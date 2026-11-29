@@ -91,12 +91,17 @@ authorities.
    and taken off, a move to another folder keeps the message's id and is
    taken back by a move to the folder before, and a keyword set as
    `Awaiting-Reply` comes back as `awaiting-reply`, so the runtime and the
-   agents compare keywords without case. Other providers are still to
-   verify.
-3. **Folder-narrowed grants and moves.** To verify
-   ([mailbox service](../mailbox-agents/concept/mailbox-service.md)). It decides whether
-   the grant of an instance of `categorization` can be narrowed to the
-   inbox and the folders its list moves to.
+   agents compare keywords without case. Measured 2026-11-29 for the other
+   providers: JMAP and Microsoft (as Outlook categories) have keywords,
+   POP3 and Gmail have none, and each account names whether it has them.
+   Gmail's labels are its folders.
+3. **Folder-narrowed grants and moves.** Measured 2026-11-29 with IMAP and
+   JMAP ([mailbox service](../mailbox-agents/concept/mailbox-service.md)): the grant
+   of an instance of `categorization` can be narrowed to the inbox and the
+   folders its list moves to. Keywords, folders made below those folders
+   and moves between them work, a move outside answers `403`. A folder at
+   the top is refused under such a grant, so the owner makes the folders
+   at the top of the list first.
 4. **Automatic answers.** The agents read no header of a message, so
    `Auto-Submitted` is not read. `awaiting_reply` uses a heuristic on
    sender and subject (decided 2026-11-17) and the evaluation counts what

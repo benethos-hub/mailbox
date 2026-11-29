@@ -11,7 +11,7 @@ Operation names below are the service's `operationId`s.
 | A message, its text and attachment list | `get_message` |
 | The conversation a message belongs to | `get_thread` |
 | Set or remove a keyword, move to a folder | `update_message` |
-| The folders of an account, read anew in every pass: a renamed folder keeps its id with Microsoft, Gmail and JMAP **(to verify)** | `list_folders` |
+| The folders of an account, read anew in every pass: a renamed folder keeps its id with Microsoft and JMAP, at IMAP its id follows its path (measured 2026-11-29), with Gmail **(to verify)** | `list_folders` |
 | Make a folder, below a parent or at the top | `create_folder` |
 | A forward of a message as a draft, and whether one is there already | `create_draft` with a `reference` to forward, `list_drafts` and `get_message` |
 | The messages received since a day, for `backfill` | `list_all_messages`, once for the inbox and once for sent mail |
@@ -67,8 +67,16 @@ What the agents rely on:
 - A change of flags made in another mail client reaches the feed only where
   the provider reports it, for IMAP with CONDSTORE. `awaiting_reply` depends
   on this ([awaiting reply](agent-awaiting-reply.md)).
-- Keywords are not available on every provider **(to verify per account
-  before an agent is switched to the stage `suggest`)**. At Stalwart over
+- Keywords are not available on every provider. An account names
+  `keywords` among its capabilities where it has them, and an agent is
+  switched to the stage `suggest` only on an account that names them.
+  Measured 2026-11-29 against 0.11.1: IMAP and JMAP at Stalwart and the
+  Microsoft test account name them, and a keyword set through
+  `update_message` was read back and taken off again. At Microsoft a
+  keyword is an Outlook category. POP3 names none. Gmail names none
+  either: its labels are the folders
+  ([GOOGLE.md](../../mailbox-service/GOOGLE.md)), and the service refuses a
+  keyword there with `501`. At Stalwart over
   IMAP they are: measured 2026-11-17 against 0.7.5, a keyword set and
   taken off again, and 2026-11-20 against 0.8.0 and 2026-11-21 against
   0.9.0, where `live/mailbox-agents/categorization.py` and `live/mailbox-agents/invoices.py`, removed with the agent `invoices`, set an agent's
@@ -126,6 +134,23 @@ Stalwart, on the test account:
   the folders and the move of a message, and after such an answer to a
   folder or a move it asks for the message again: when it answers, the
   action is refused, and the message is not ended as gone.
+- A renamed folder keeps its id with JMAP at Stalwart and with the
+  Microsoft test account, measured 2026-11-29 against 0.11.1. At IMAP its
+  id follows its path and changes with the name, as above.
+- A grant narrowed to folders carries what an instance of
+  `categorization` needs, measured 2026-11-29 against 0.11.1 with IMAP and
+  JMAP at Stalwart. A user with `mail.read` and `mail.write` on the inbox
+  and one folder of its own (`folders` of the grant) lists the inbox,
+  that folder and the folders below it, reads the feed and `get_me`, sets
+  and takes off a keyword on a message of the inbox, makes a folder below
+  its folder, and moves the message into a subfolder and back into the
+  inbox under the same id. A folder at the top answers `403`, as does a
+  move into a folder outside the grant, and the message stays where it
+  was. The service refuses every folder at the top under such a grant,
+  also one whose name the grant lists (`create_folder` in its
+  `domain/mailbox/folders.py`). So the folders at the top of an
+  instance's list, such as `Providers`, exist before its grant is
+  narrowed to them, and the instance makes the folders below them.
 - A message that arrives straight in a folder other than the inbox, as one
   a mail server files by a rule of its own, reaches the feed as
   `message.created`, here about 20 seconds after it arrived, and is read
