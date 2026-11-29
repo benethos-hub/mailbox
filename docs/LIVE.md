@@ -204,7 +204,9 @@ own. How the client is set up: [GOOGLE.md](mailbox-service/GOOGLE.md).
   `Keywords/mailbox-live` stay in the account for the next run: the
   folder routes of the service do not reach them.
 - Then the first test account sends one mail to it, which must arrive
-  in the inbox, be found, open and turn read.
+  in the inbox, be found, open and turn read. A move to the role
+  `archive` puts it into All Mail alone, and a move puts it back into
+  the inbox.
 - A reply draft to it and a reply sent back must be in its thread.
 - All is deleted for good on both sides.
 

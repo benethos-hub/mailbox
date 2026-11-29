@@ -11,8 +11,8 @@ What every package's checks share is in ``live/common/``.
   sign-in between runs, for ``gmail.py`` and ``microsoft.py``.
 - ``microsoft_mail``: the mail of ``microsoft.py``, sent, read, answered
   and labelled.
-- ``gmail_keywords``: a keyword of ``gmail.py``, set, read, moved with
-  its mail and taken off.
+- ``gmail_mail``: the mail of ``gmail.py``: a keyword set, read, moved
+  with its mail and taken off, and a mail archived by the role.
 - ``imap``: a plain IMAP connection, standing in for another mail client.
 - ``receiver``: a webhook receiver on 127.0.0.1.
 - ``changes_trip`` and ``changes_stages``: one run of ``changes.py``, and

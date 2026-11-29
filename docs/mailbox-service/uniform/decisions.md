@@ -128,3 +128,15 @@ Decided 2026-10-12, each with the options weighed and why.
     labels show in Gmail's list and on the mail. The first sync pass
     after a start asks every account again what it can do, so an
     account stored before names `keywords` without a verification.
+13. **Archiving on an account without an archive folder.** Gmail has no
+    folder of the role `archive`, so a move to it answered `501`, while
+    a move to All Mail archives there. (a) As it was: a client archives
+    on Gmail another way. (b) A move to `archive` (`folder_ids`) on an
+    account without an archive folder goes to the server's own folder
+    of the role `all`. (c) A field `archive: true` of a change.
+    *Decided: (b), 2026-11-29.* A client then archives the same way on
+    every account that can. As every move, it takes the message out of
+    its other folders. Only `folder_ids` takes it. `add_folder_ids`,
+    `remove_folder_ids`, a list of `archive` and a folder made in it
+    still answer `501`, and so does a move where the service only
+    emulates `all`, which takes no move.

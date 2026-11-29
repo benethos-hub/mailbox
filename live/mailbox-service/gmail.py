@@ -29,7 +29,8 @@ must name it, which the service learns of through Gmail's history only.
 Then the first test account sends one mail to the Gmail test account,
 with umlauts in its subject. It must arrive
 in the inbox, be found by a search, open with its body and source, be
-named by the change feed, and turn read. A reply draft to it and a
+named by the change feed, turn read, go to All Mail alone by a move to
+the role ``archive``, and come back to the inbox. A reply draft to it and a
 reply sent back to the first test account must each be in its thread:
 Gmail puts them there only when told. The draft is deleted, the reply
 deleted for good on both sides. The mail is deleted for good in Gmail
@@ -59,7 +60,7 @@ from common.mail import (
 from common.processes import start_service, stop
 from common.run import Run
 from common.service import Service
-from service_common import capabilities, gmail_keywords
+from service_common import capabilities, gmail_mail
 from service_common.own_service import (
     SYNC_INTERVAL,
     URL,
@@ -236,7 +237,7 @@ def _send_and_check(
         " ".join(types) or "nothing",
     )
     _labels(run, client, base, copy)
-    gmail_keywords.check(
+    gmail_mail.keyword(
         run, client, mailbox, (gmail_id, base), (copy, subject), 4 * SYNC_INTERVAL
     )
     held, said = thread_holds(client, base, copy)
@@ -299,6 +300,7 @@ def _receive_and_check(
     )
     read = client.patch(f"{base}/messages/{message.id}", json={"unread": False})
     run.check("it turns read", read.status_code == 200 and not read.json()["unread"])
+    gmail_mail.archived(run, client, f"{base}/messages/{message.id}", message.id)
     _reply_and_check(run, client, mailbox, base, opened, bot_id)
     purged = client.delete(
         f"{base}/messages/{message.id}", params={"permanent": "true"}

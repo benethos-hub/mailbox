@@ -41,7 +41,9 @@ it is.
   Microsoft, IMAP and JMAP. POP3 answers `501`.
 - **A role the account has no folder for answers `501`**, announced by
   no capability. Gmail has no `archive`. Across accounts such an account
-  is named in `incomplete` with `not_supported`.
+  is named in `incomplete` with `not_supported`. A move to `archive`
+  (`folder_ids`) is the one exception: it goes to the server's own
+  folder of the role `all`, such as Gmail's All Mail (decision 6.13).
 
 ### 4.3 Dates and order
 

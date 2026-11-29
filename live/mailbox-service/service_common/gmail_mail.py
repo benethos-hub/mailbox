@@ -1,8 +1,9 @@
-"""The keywords of the Gmail live check: one set on the copy in Sent,
+"""The mail of the Gmail live check. A keyword set on the copy in Sent,
 read in a list and the message, no folder for it, kept by a move, named
 by the change feed and taken off again. The service keeps it as the
 label ``Keywords/mailbox-live``, which the check leaves in the account
-for the next run: the folder routes do not reach a keyword's label."""
+for the next run: the folder routes do not reach a keyword's label. And
+a mail archived by the role ``archive``, which Gmail has no folder for."""
 
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from benethos_mailbox_client import SyncMailboxClient
 KEYWORD = "mailbox-live"
 
 
-def check(
+def keyword(
     run: Run,
     client: httpx.Client,
     mailbox: SyncMailboxClient,
@@ -66,4 +67,22 @@ def check(
     run.check(
         "the keyword taken off",
         taken.status_code == 200 and KEYWORD not in taken.json().get("keywords", []),
+    )
+
+
+def archived(run: Run, client: httpx.Client, url: str, message_id: str) -> None:
+    """A mail of the inbox moved to the role ``archive``: Gmail has no
+    archive folder, so it lands in All Mail alone, under the same id, and
+    is moved back into the inbox."""
+    moved = client.patch(url, json={"folder_ids": ["archive"]})
+    body = moved.json() if moved.status_code == 200 else {}
+    run.check(
+        "archived by the role: in All Mail alone, the same id",
+        body.get("folder_ids") == ["ALL_MAIL"] and body.get("id") == message_id,
+        f"{moved.status_code} {' '.join(body.get('folder_ids', []))}",
+    )
+    back = client.patch(url, json={"folder_ids": ["inbox"]})
+    run.check(
+        "and back in the inbox",
+        back.status_code == 200 and "INBOX" in back.json().get("folder_ids", []),
     )

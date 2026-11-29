@@ -172,7 +172,8 @@ when access is taken back under the Google account's security settings.
 - **All Mail** is the folder `ALL_MAIL` with the role `all`: every
   message outside the trash and the spam. It is no label at Gmail.
 - A message can be in **several folders**. A move sets its folders
-  exactly: `["Label_1"]` takes the inbox off, `["ALL_MAIL"]` archives.
+  exactly: `["Label_1"]` takes the inbox off, `["ALL_MAIL"]` archives,
+  and so does `["archive"]`, the role Gmail has no folder for.
   `add_folder_ids` and `remove_folder_ids` put a message into a label or
   take it out and leave the rest as it is. `remove_folder_ids` with the
   inbox archives. Sent and Drafts are Gmail's own and cannot be a
