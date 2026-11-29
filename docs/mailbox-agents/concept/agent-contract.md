@@ -21,9 +21,11 @@ and `counting` are classifiers. An actor acts on mail by its keywords,
 by a list its owner wrote, with no model and without reading what a
 mail says. Actors are agents of their own, not instances of
 `categorization` (decided 2026-11-25). `categorization` keeps its
-moves until an actor that files mail has proven itself in `shadow` and
-Gmail is reached through labels: until then there are two ways to the
-same move (decided 2026-11-27).
+moves until an actor that files mail has proven itself in `shadow`:
+until then there are two ways to the same move (decided 2026-11-27).
+The second condition of that decision, Gmail reached through labels,
+counts as met since the service keeps keywords on Gmail as labels
+(2026-11-29).
 
 An actor sees a message as `Placed`:
 

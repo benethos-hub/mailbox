@@ -11,7 +11,7 @@ Operation names below are the service's `operationId`s.
 | A message, its text and attachment list | `get_message` |
 | The conversation a message belongs to | `get_thread` |
 | Set or remove a keyword, move to a folder | `update_message` |
-| The folders of an account, read anew in every pass: a renamed folder keeps its id with Microsoft and JMAP, at IMAP its id follows its path (measured 2026-11-29), with Gmail **(to verify)** | `list_folders` |
+| The folders of an account, read anew in every pass: a renamed folder keeps its id with Microsoft, JMAP and Gmail, at IMAP its id follows its path (measured 2026-11-29) | `list_folders` |
 | Make a folder, below a parent or at the top | `create_folder` |
 | A forward of a message as a draft, and whether one is there already | `create_draft` with a `reference` to forward, `list_drafts` and `get_message` |
 | The messages received since a day, for `backfill` | `list_all_messages`, once for the inbox and once for sent mail |
@@ -48,8 +48,8 @@ action and the original alone. That an `inline` forward carries the
 attachments of the original is not measured **(to verify)**.
 An answer from `500` on and a `429` count as the service away: the pass
 ends and the runtime waits. A `501` with the code `not_supported` is
-not: it says what an account cannot do, a keyword on Gmail or POP3, a
-draft on an account without a drafts folder. It is a refusal of that
+not: it says what an account cannot do, a keyword on POP3, a draft on
+an account without a drafts folder. It is a refusal of that
 request, logged as refused and not recorded, the message ends and the
 pass goes on (2026-11-27).
 `list_all_messages` without a folder lists the inbox alone (measured
@@ -73,10 +73,13 @@ What the agents rely on:
   Measured 2026-11-29 against 0.11.1: IMAP and JMAP at Stalwart and the
   Microsoft test account name them, and a keyword set through
   `update_message` was read back and taken off again. At Microsoft a
-  keyword is an Outlook category. POP3 names none. Gmail names none
-  either: its labels are the folders
-  ([GOOGLE.md](../../mailbox-service/GOOGLE.md)), and the service refuses a
-  keyword there with `501`. At Stalwart over
+  keyword is an Outlook category. POP3 names none. Gmail names them as
+  well since the service keeps a keyword there as a label below the
+  label `Keywords`, which is no folder
+  ([GOOGLE.md](../../mailbox-service/GOOGLE.md)): measured 2026-11-29 on
+  the Gmail test account after 0.11.1, a keyword set, read in a list and
+  in the message, kept by a move, named by the feed as
+  `message.updated` and taken off again. At Stalwart over
   IMAP they are: measured 2026-11-17 against 0.7.5, a keyword set and
   taken off again, and 2026-11-20 against 0.8.0 and 2026-11-21 against
   0.9.0, where `live/mailbox-agents/categorization.py` and `live/mailbox-agents/invoices.py`, removed with the agent `invoices`, set an agent's
@@ -135,8 +138,9 @@ Stalwart, on the test account:
   folder or a move it asks for the message again: when it answers, the
   action is refused, and the message is not ended as gone.
 - A renamed folder keeps its id with JMAP at Stalwart and with the
-  Microsoft test account, measured 2026-11-29 against 0.11.1. At IMAP its
-  id follows its path and changes with the name, as above.
+  Microsoft test account, measured 2026-11-29 against 0.11.1, and with
+  the Gmail test account, measured the same day. At IMAP its id follows
+  its path and changes with the name, as above.
 - A grant narrowed to folders carries what an instance of
   `categorization` needs, measured 2026-11-29 against 0.11.1 with IMAP and
   JMAP at Stalwart. A user with `mail.read` and `mail.write` on the inbox

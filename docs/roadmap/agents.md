@@ -93,8 +93,9 @@ authorities.
    `Awaiting-Reply` comes back as `awaiting-reply`, so the runtime and the
    agents compare keywords without case. Measured 2026-11-29 for the other
    providers: JMAP and Microsoft (as Outlook categories) have keywords,
-   POP3 and Gmail have none, and each account names whether it has them.
-   Gmail's labels are its folders.
+   POP3 has none, and each account names whether it has them. Gmail has
+   them since the same day, as labels below `Keywords` the service
+   keeps, measured on the Gmail test account.
 3. **Folder-narrowed grants and moves.** Measured 2026-11-29 with IMAP and
    JMAP ([mailbox service](../mailbox-agents/concept/mailbox-service.md)): the grant
    of an instance of `categorization` can be narrowed to the inbox and the

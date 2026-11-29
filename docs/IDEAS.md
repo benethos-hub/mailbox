@@ -256,9 +256,10 @@ drafts folder: that answers `400`. Every other move still comes with
   `delete_message_permanent` is one for `DELETE` with `permanent`.
 - Who would use it: a tool that only labels, an assistant over MCP
   that may mark and not tidy.
-- Open: with Gmail a label is a folder as well, so marking and moving
-  are not apart there. And a new right changes every grant that names
-  single operations.
+- Open: with Gmail a label a person made is a folder as well, so
+  labelling and moving are not apart there. A keyword is apart since
+  2026-11-29, a label below `Keywords`. And a new right changes every
+  grant that names single operations.
 - Asked for once so far.
 
 ## A list and a move of ours at the same time

@@ -246,16 +246,19 @@ and may correct (decided 2026-11-25). The example of the live setup,
   `message.updated` of the same id, measured through the mailbox service
   at Stalwart ([mailbox service](mailbox-service.md)). One set or taken
   off in a mail client over IMAP comes the same way, measured there too.
-- **An account without keywords**, Gmail and POP3 in the mailbox
-  service, gets no keyword: the service refuses it and the runtime logs
-  the refusal **(to verify)**. There one instance with `when` is the
-  way.
+- **An account without keywords**, POP3 or an IMAP server that keeps
+  none, gets no keyword: the service refuses it with `501
+  not_supported`, the runtime logs the refusal and records nothing, the
+  message ends and the pass goes on (`tests/runtime/test_runtime_actions.py`
+  in the agents' suite). There one instance with `when` is the way.
+  Gmail keeps keywords through the service since 2026-11-29.
 
 The agent [filing](agent-filing.md) does what the instance `filing`
 does, as an actor of its own: it waits for keywords and moves by a
 list of rules, with no model. Both stay side by side until the agent
-has proven itself in `shadow` and Gmail is reached through labels
-(decided 2026-11-27).
+has proven itself in `shadow` (decided 2026-11-27). The second
+condition of that decision, Gmail reached through labels, counts as met
+since the service keeps keywords on Gmail as labels (2026-11-29).
 
 ### The recognizer `invoice` in place of `invoices`
 
@@ -295,16 +298,15 @@ that names that keyword in its `keywords` takes it up as an invoice. The
 state file `invoices.db` stays where it is and nothing reads it. Its open
 items are not carried over: an invoice that a person moved by hand into a
 folder is no longer followed there. A keyword set by hand starts an
-instance that waits for it instead. On an account without keywords, such
-as Gmail, one instance with `when` does the same in one pass. On POP3
-nothing of it applies, as POP3 has no folders.
+instance that waits for it instead. On an IMAP account whose server
+keeps no keywords, one instance with `when` does the same in one pass.
+On POP3 nothing of it applies, as POP3 has no folders.
 
 ## 9. Not part of it
 
 - Forwarding a message. A forward as a draft is the action
   `draft_forward` of the [agent contract](agent-contract.md), which the
   actor `forwarding` takes, not `categorization` (2026-11-27).
-- Labels on Gmail in place of keywords.
 - A threshold on how sure a recognizer is. The field `confidence` of a
   `Choice` is there and stays empty, until a gold set is large enough to
   measure it.
