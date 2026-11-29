@@ -57,7 +57,9 @@ that `GET /v1/accounts/{id}` lists. The domain checks it once for every
 operation, before the adapter is called. Only what the call itself
 shows answers `501` without one: a role the account has no folder for,
 an IMAP `update_draft` without UIDPLUS, an IMAP subfolder on a server
-without a folder hierarchy, an IMAP sign-in with `xoauth2`, a JMAP
+without a folder hierarchy, an IMAP sign-in with `xoauth2`, a new
+IMAP keyword in a folder that keeps fewer flags than the inbox, whose
+PERMANENTFLAGS decide `keywords`, a JMAP
 method or filter the server does not know, and on Microsoft a `$`
 keyword other than `$answered` and `$forwarded`.
 

@@ -7,14 +7,16 @@ from __future__ import annotations
 import pytest
 
 from benethos_mailbox_service.data.models import (
+    Capability,
     MessageUpdate,
 )
 from benethos_mailbox_service.data.providers.imap import mappers
 from benethos_mailbox_service.errors import (
     NotFoundError,
+    NotSupportedError,
 )
 
-from ...imap_fake import FakeMailBox
+from ...imap_fake import FakeMailBox, make_message
 from .imap_adapter import provider
 from .provider_helpers import update
 
@@ -74,3 +76,30 @@ async def test_update_of_an_unknown_message(
 ) -> None:
     with pytest.raises(NotFoundError):
         await update(provider(server), message_id, MessageUpdate(starred=True))
+
+
+async def test_a_folder_that_keeps_fewer_keywords_than_the_inbox(
+    server: FakeMailBox,
+) -> None:
+    """The account names keywords by what its inbox keeps (UNIFORM R4). A
+    folder whose server keeps no keywords of its own refuses a new one
+    with 501, on an account that names keywords (UNIFORM R3)."""
+    server.folders["Sent"].permanent_flags = [
+        "\\Answered",
+        "\\Flagged",
+        "\\Deleted",
+        "\\Seen",
+    ]
+    server.add("Sent", 1, make_message("Sent mail"))
+    imap = provider(server)
+    assert Capability.KEYWORDS in (await imap.abilities()).capabilities
+    with pytest.raises(NotSupportedError, match="keeps no new keywords"):
+        await update(
+            imap,
+            mappers.message_id("Sent", 1, 1),
+            MessageUpdate(add_keywords=["work"]),
+        )
+    inbox = await update(
+        imap, mappers.message_id("INBOX", 7, 3), MessageUpdate(add_keywords=["work"])
+    )
+    assert inbox.keywords == ["work"]
