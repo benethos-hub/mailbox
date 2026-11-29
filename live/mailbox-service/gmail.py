@@ -21,8 +21,10 @@ label inside a label, renames the outer one and removes both, writes and
 replaces a draft and deletes it, and sends one mail from the Gmail test
 account to the first test account. There it is deleted for good. In
 Gmail the copy in Sent is starred, given the label, which is taken off
-alone and added again, and its thread must hold it. Then it is archived
-and deleted for good. The change feed
+alone and added again, archived, given the keyword ``mailbox-live`` and
+moved with it, and its thread must hold it. Then it is deleted for good.
+The keyword's label ``Keywords/mailbox-live`` stays in the account for
+the next run. The change feed
 must name it, which the service learns of through Gmail's history only.
 Then the first test account sends one mail to the Gmail test account,
 with umlauts in its subject. It must arrive
@@ -57,7 +59,7 @@ from common.mail import (
 from common.processes import start_service, stop
 from common.run import Run
 from common.service import Service
-from service_common import capabilities
+from service_common import capabilities, gmail_keywords
 from service_common.own_service import (
     SYNC_INTERVAL,
     URL,
@@ -128,9 +130,6 @@ def check(
         run.check("a message opens", one.status_code == 200)
         raw = client.get(f"{base}/messages/{items[0]['id']}/raw")
         run.check("its source", raw.status_code == 200 and b":" in raw.content[:200])
-        # Gmail keeps no keywords: its labels are the folders.
-        url = f"{base}/messages/{items[0]['id']}"
-        capabilities.refused(run, client, url, {"add_keywords": ["mailbox-live"]})
     searched = client.get(f"{base}/messages", params={"q": "zz-no-such-mail-zz"})
     run.check("a search", searched.status_code == 200 and not searched.json()["items"])
     _folders(run, client, base)
@@ -237,6 +236,9 @@ def _send_and_check(
         " ".join(types) or "nothing",
     )
     _labels(run, client, base, copy)
+    gmail_keywords.check(
+        run, client, mailbox, (gmail_id, base), (copy, subject), 4 * SYNC_INTERVAL
+    )
     held, said = thread_holds(client, base, copy)
     run.check("its thread holds it (threads.get)", held, said)
     purged = client.delete(f"{base}/messages/{copy}", params={"permanent": "true"})

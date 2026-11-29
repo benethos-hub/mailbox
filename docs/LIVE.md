@@ -31,7 +31,7 @@ checks of the agents run against a setup of their own
 | [`mcp_http.py`](#mcp_httppy) | the test accounts, a service of its own | nothing |
 | [`ui.py`](#uipy) | the test accounts, a service of its own | mail, a folder, drafts, all removed |
 | [`microsoft.py`](#microsoftpy) | the Microsoft test account | mail to the first test account, deleted for good |
-| [`gmail.py`](#gmailpy) | the Gmail test account | mail to and from the first test account, deleted for good |
+| [`gmail.py`](#gmailpy) | the Gmail test account | mail to and from the first test account, deleted for good, and the label of one keyword, kept |
 | [`pop3.py`](#pop3py) | the test mail server in a container | one mail, deleted for good |
 | [`jmap.py`](#jmappy) | the test mail server in a container | one mail, a folder and a draft, deleted for good |
 | [`imap.py`](#imappy) | the test mail server in a container | one mail, a folder and a draft, deleted for good |
@@ -197,6 +197,12 @@ own. How the client is set up: [GOOGLE.md](mailbox-service/GOOGLE.md).
   stars, labels, unlabels and labels again, reads the thread of and
   archives the copy in Sent, deletes it for good, and checks that the
   change feed learns of it through Gmail's history.
+- It gives the copy in Sent the keyword `mailbox-live`, which the
+  service keeps as the label `Keywords/mailbox-live`, checks that it is
+  no folder, that a move keeps it and that the change feed names the
+  mail, and takes it off again. The labels `Keywords` and
+  `Keywords/mailbox-live` stay in the account for the next run: the
+  folder routes of the service do not reach them.
 - Then the first test account sends one mail to it, which must arrive
   in the inbox, be found, open and turn read.
 - A reply draft to it and a reply sent back must be in its thread.
