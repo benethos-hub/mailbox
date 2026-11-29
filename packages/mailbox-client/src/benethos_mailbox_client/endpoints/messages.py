@@ -169,8 +169,9 @@ def update_message(
 ) -> Call[MessageSummary]:
     """Flags, keywords and folders of one message. ``keywords`` replaces
     its list, ``folder_ids`` moves it, by id or by a role such as
-    ``archive``. The ``add_`` and ``remove_`` lists change the keywords and
-    folders it has instead. Answers its summary."""
+    ``archive``, which archives on every account that can. The ``add_``
+    and ``remove_`` lists change the keywords and folders it has instead.
+    Answers its summary."""
     return Call(
         "PATCH",
         path("accounts", account_id, "messages", message_id),
