@@ -37,7 +37,10 @@ request stays visible, storable and mockable.
   against the message.
 - **An answer outside the schema, or a request the gateway refuses** with
   another 4xx, counts as an attempt of that message. Its next attempt waits
-  twice as long, and after `MAX_ATTEMPTS` it is `failed`.
+  twice as long, and after `MAX_ATTEMPTS` it is `failed`. A key whose
+  budget is spent is such a refusal: LiteLLM 1.110.4 of the live setup
+  answers `422` with the type `budget_exceeded` and no `Retry-After`,
+  before it asks the model (measured 2026-11-29 with a key of budget 0).
 - **A key or an alias the gateway refuses** (401, 403, 404) is a
   configuration error. The pass stops and nothing is decided.
 - **A redirect** (3xx), such as for http where the gateway answers
