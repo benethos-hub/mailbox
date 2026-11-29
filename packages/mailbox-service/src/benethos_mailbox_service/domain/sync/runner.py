@@ -93,6 +93,8 @@ class SyncRunner:
         self._activity = activity
         self._locks: KeyedLocks[str] = KeyedLocks()
         self._states: dict[str, SyncState] = {}
+        # The accounts whose server was asked what it can do since the start.
+        self._asked: set[str] = set()
 
     def mapped(self, account_id: str) -> bool:
         """Whether the account's ids go through the index."""
@@ -108,11 +110,13 @@ class SyncRunner:
     def forget(self, account_id: str) -> None:
         """An account is deleted: how its passes went goes."""
         self._states.pop(account_id, None)
+        self._asked.discard(account_id)
 
     async def sync_account(self, account_id: str) -> None:
         """Bring the index of one account up to date. Reads only the folders
         whose state changed. A failure changes nothing, nor does a pass
         given up."""
+        await self._ask_once(account_id)
         if not self.watched(account_id):
             return
         lock = self._locks.get(account_id)
@@ -202,6 +206,20 @@ class SyncRunner:
         return await self._adapters.call(
             account_id, lambda p: deltas(p).folder_changes(folder_id, token, since)
         )
+
+    async def _ask_once(self, account_id: str) -> None:
+        """The first pass after the start asks the account's server what
+        it can do (UNIFORM R4). A new version of the service may bring an
+        adapter that can do more than what was stored, and the account
+        would refuse that with ``501`` until it is verified. Where the
+        server cannot be asked, the next pass asks again."""
+        if account_id in self._asked:
+            return
+        try:
+            await self._adapters.learn(account_id)
+        except MailboxServiceError:
+            return
+        self._asked.add(account_id)
 
     async def _other_folders(
         self, account_id: str, now: Mapping[str, object], before: Mapping[str, object]
