@@ -68,8 +68,9 @@ Decided 2026-10-12, each with the options weighed and why.
    itself. Substrings for every account would need an index of the
    service's own, an idea for later (IDEAS.md).
 
-   What `q=rechnung` finds, by the providers' documentation (the
-   Gmail and Microsoft rows are to be confirmed live):
+   What `q=rechnung` finds, by the providers' documentation. The Gmail
+   column was confirmed on the Gmail test account on 2026-11-29, the
+   Microsoft column is still to be confirmed live:
 
    | In the mail | IMAP | Microsoft | Gmail | JMAP (Stalwart) |
    |---|---|---|---|---|
@@ -80,7 +81,9 @@ Decided 2026-10-12, each with the options weighed and why.
 
    And `from=mail`: IMAP finds `max@gmail.example` and `mail@example.org`,
    Gmail and Microsoft only the second, where `mail` is a word of the
-   address.
+   address. On Gmail `from=` found the whole part before the `@` and the
+   first word of the domain, and not the first two letters of that
+   part (2026-11-29).
 8. **Inner capabilities.** `stable_ids`, `delta` and `server_search` (a)
    leave the API or (b) stay, documented.
    *Decided: (a).* They are the service's inner workings. What
