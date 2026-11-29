@@ -1,5 +1,5 @@
 """Messages listed, read, changed and deleted. A change is one ``modify``
-of a message's labels: flags and folders at once."""
+of a message's labels: flags, folders and keywords at once."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from ....errors import (
     BadRequestError,
     MailboxServiceError,
     NotFoundError,
-    NotSupportedError,
+    ProviderError,
     missing,
     missing_message,
 )
@@ -23,7 +23,7 @@ from ...models import (
 from ...protocols import path_part
 from .. import rules
 from ..base import ThreadMessages
-from . import mappers, reading
+from . import keywords, mappers, reading
 from .api import GmailApi
 from .shapes import GmailMessage, GmailThread, Messages
 
@@ -65,14 +65,14 @@ async def thread_messages(api: GmailApi, thread_id: str, limit: int) -> ThreadMe
         )
     except NotFoundError:
         raise missing("thread", thread_id) from None
-    known = await reading.known_folders(api)
+    known = await reading.known(api)
     every = [mappers.summary(m, known) for m in found.messages]
     return ThreadMessages(every[-limit:], truncated=len(every) > limit)
 
 
 async def get_message(api: GmailApi, message_id: str) -> Message:
     found = await _with_source(api, message_id)
-    known = await reading.known_folders(api)
+    known = await reading.known(api)
     return mappers.message(found, reading.source(found), known)
 
 
@@ -102,28 +102,36 @@ async def update_messages(
     changes: MessageUpdate,
 ) -> dict[str, MessageSummary | MailboxServiceError]:
     failure: MailboxServiceError
-    if changes.keywords or changes.add_keywords or changes.remove_keywords:
-        failure = NotSupportedError(
-            "gmail keeps no keywords: its labels are the folders"
-        )
-        return dict.fromkeys(message_ids, failure)
-    known: set[str] = set()
+    known = mappers.Known()
     if changes.changes_folders:
         rules.move_target(changes, labels=True)
-        known = await reading.known_folders(api)
+        known = await reading.known(api)
         named = changes.named_folders()
         unknown = next(
-            (t for t in sorted(named) if t not in known | {mappers.ALL_MAIL}), None
+            (t for t in sorted(named) if t not in known.folders | {mappers.ALL_MAIL}),
+            None,
         )
         if unknown is not None:
             return dict.fromkeys(message_ids, missing("folder", unknown))
         if set(named) & mappers.NOT_TARGETS:
             failure = BadRequestError("gmail puts messages in sent and drafts itself")
             return dict.fromkeys(message_ids, failure)
+    if changes.changes_keywords:
+        try:
+            await keywords.make_missing(api, changes)
+            known = await reading.known(api)
+        except MailboxServiceError as exc:
+            return dict.fromkeys(message_ids, exc)
+        held = {k.lower() for k in known.keywords.values()}
+        if set(keywords.wanted(changes)) - held:
+            failure = ProviderError("gmail lists no label for a keyword just made")
+            return dict.fromkeys(message_ids, failure)
+    reads = changes.changes_folders or changes.changes_keywords
 
     async def one(message_id: str) -> MessageSummary:
-        current = await _labels(api, message_id) if changes.changes_folders else set()
-        after = changes.folders_after(mappers.folder_ids(sorted(current), known))
+        current = await _labels(api, message_id) if reads else set()
+        now = mappers.folder_ids(sorted(current), known.folders)
+        after = changes.folders_after(now)
         if after == []:
             raise rules.no_folder_left()
         targets = set(after) if after is not None else None
@@ -138,18 +146,26 @@ async def update_messages(
 def _change(
     current: set[str],
     targets: set[str] | None,
-    known: set[str],
+    known: mappers.Known,
     changes: MessageUpdate,
 ) -> tuple[list[str], list[str]]:
     """The labels to add and to take off: the folders become exactly
-    ``targets``, and the flags as asked."""
+    ``targets``, the flags and the keywords as asked. A label that is no
+    folder, a keyword's among them, stays through a move."""
     add: set[str] = set()
     remove: set[str] = set()
     if targets is not None:
-        folders = (known | mappers.OUTSIDE_ALL) - mappers.NOT_TARGETS
+        folders = (known.folders | mappers.OUTSIDE_ALL) - mappers.NOT_TARGETS
         wanted = targets - {mappers.ALL_MAIL}
         add |= wanted - current
         remove |= (current & folders) - wanted
+    has = {i: known.keywords[i] for i in current if i in known.keywords}
+    after = changes.keywords_after(has.values())
+    if after is not None:
+        by_keyword = {k.lower(): i for i, k in known.keywords.items()}
+        kept = {k.lower() for k in has.values()}
+        add |= {by_keyword[k] for k in after if k not in kept and k in by_keyword}
+        remove |= {i for i, k in has.items() if k.lower() not in after}
     for flag, label in (
         (changes.unread, mappers.UNREAD),
         (changes.starred, mappers.STARRED),

@@ -181,8 +181,11 @@ when access is taken back under the Google account's security settings.
   of RFC 8621: a reply leaves `$answered` off and `original_marked`
   false, and setting a mark answers `501`. Important, the categories
   (Promotions, Social, ...) and the chats are left out.
-- **Keywords** do not exist at Gmail: its labels are the folders.
-  Setting one answers `501 not_supported`.
+- **Keywords** are labels below the label `Keywords`, such as
+  `Keywords/invoice`, made with the first keyword that needs it. Gmail
+  shows them in its list of labels and on the mail. They are no
+  folders, and a move keeps them. A label named `Keywords` that was
+  there before holds the keywords from then on.
 - **A replaced draft** gets a new id, as at Microsoft and JMAP.
 - **Changes** come from Gmail's history, asked every
   `MAILBOX_SERVICE_SYNC_INTERVAL` seconds. Gmail pushes changes only

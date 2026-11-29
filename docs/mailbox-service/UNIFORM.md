@@ -96,7 +96,7 @@ Each capability guards exactly one thing:
 |---|---|---|---|---|---|---|
 | `read_state` | `unread` is kept and can be set | yes | no | yes | yes | yes |
 | `stars` | `starred` is kept and can be set | yes | no | yes | yes | yes |
-| `keywords` | own keywords, without `$` | if the server keeps them | no | no | yes, as categories | yes |
+| `keywords` | own keywords, without `$` | if the server keeps them | no | yes, as labels below `Keywords` | yes, as categories | yes |
 | `marks` | which marks of RFC 8621 the account reads, and which it writes | those the server keeps | none | reads `$draft` | reads `$draft`, `$answered` and `$forwarded`, writes the last two | all |
 | `folders` | folders: create, rename, delete | yes | no | yes | yes | yes |
 | `move` | moving messages | with MOVE or UIDPLUS | no | yes | yes | yes |
@@ -118,8 +118,8 @@ The marks are the keywords RFC 8621 names besides `$seen` and
 `$forwarded`, `$draft`, `$junk`, `$notjunk` and `$phishing`. The list
 draws the line between a mark and a server note (4.1). Other `$`
 keywords, such as `$important` or Thunderbird's `$label1`, are
-keywords. IMAP and JMAP keep them. Microsoft has no place for them and
-answers `501`.
+keywords. IMAP, JMAP and Gmail keep them. Microsoft has no place for
+them and answers `501`.
 
 A yes or no would be too coarse for `marks`, as it was for `flags`.
 Microsoft keeps `$answered` and `$forwarded` but no `$junk`, and Gmail

@@ -115,3 +115,16 @@ Decided 2026-10-12, each with the options weighed and why.
     while its server cannot be reached, where (b) would answer none.
     Before 0.5.0 an account whose adapter could not be built answered
     an empty list, which read as "can do nothing" but meant "unknown".
+12. **Keywords on Gmail.** Gmail keeps labels and no keywords. (a) The
+    service keeps keywords on Gmail as labels below one label of a
+    fixed name, `Keywords`, which are no folders. (b) A client that
+    wants keywords on Gmail uses labels itself. (c) Gmail stays without
+    keywords.
+    *Decided: (a), 2026-11-29.* A client of the API then sets keywords
+    on Gmail as on the other accounts, as Microsoft keeps them in
+    Outlook's categories. The name is fixed and not a setting. A label
+    of that name a person had made became the place of the keywords.
+    A `$` keyword that is no mark is a label like any other, and the
+    labels show in Gmail's list and on the mail. The first sync pass
+    after a start asks every account again what it can do, so an
+    account stored before names `keywords` without a verification.

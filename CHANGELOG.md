@@ -313,8 +313,27 @@ adheres to [Semantic Versioning](https://semver.org/).
   entrance for peers over A2A directly and through the A2A gateway of
   LiteLLM in the live setup, which it enters the agent in and deletes it
   from again. It changes no mail.
+- `benethos-mailbox-service`: Gmail accounts keep keywords. A keyword is
+  a label below the label `Keywords`, such as `Keywords/invoice`, made
+  with the first keyword that needs it and shown in Gmail beside the
+  mail. A Gmail account names the capability `keywords`, and
+  `keywords`, `add_keywords` and `remove_keywords` work as on the other
+  accounts that keep them. Keywords compare without case, a new one takes
+  the spelling of a label there is. A move keeps them. A keyword that
+  ends in a space answers `400`, since Gmail would cut the space off.
+  Marks stay as they were: Gmail writes none.
 
 ### Changed
+
+- `benethos-mailbox-service`: on Gmail the label `Keywords` and the
+  labels below it are no folders any more. A label of that name a
+  person made before leaves the list of folders and the `folder_ids` of
+  its mail, and its labels below it are read as keywords. A folder
+  named `Keywords` at the top answers `400`.
+- `benethos-mailbox-service`: the first sync pass after a start asks
+  the server of every account what it can do. An account stored by an
+  older version names what the new version can do, such as `keywords`
+  on Gmail, without a verification.
 
 - `benethos-mailbox-service`: on PostgreSQL the service closes its
   database to every other role at each start, where its role owns the

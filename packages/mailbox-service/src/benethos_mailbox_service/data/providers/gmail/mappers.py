@@ -2,7 +2,8 @@
 
 Labels are folders, and a message can carry several (``LABELS``). The
 system labels with a role are folders, and so are the labels a person
-made. ``STARRED`` and ``UNREAD`` are flags. ``IMPORTANT``, the
+made, but ``Keywords`` and the labels below it, which are keywords
+(``keywords``). ``STARRED`` and ``UNREAD`` are flags. ``IMPORTANT``, the
 categories and the chats are left out. "All Mail" has no label: it is
 every message outside the trash and the spam, here the folder
 ``ALL_MAIL`` with the role ``all``. Archiving takes ``INBOX`` off.
@@ -11,12 +12,14 @@ every message outside the trash and the spam, here the folder
 from __future__ import annotations
 
 import html
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
 
 from ...mail import authentication, convert, parse
 from ...models import Folder, FolderRole, Message, MessageFilter, MessageSummary
 from .. import rules
+from . import keywords
 from .shapes import GmailMessage, Label, Part
 
 INBOX = "INBOX"
@@ -28,8 +31,8 @@ UNREAD = "UNREAD"
 STARRED = "STARRED"
 # "All Mail": no label of Gmail's, so an id that is none either.
 ALL_MAIL = "ALL_MAIL"
-# The keyword of a draft, as JMAP names it: Gmail keeps no keywords, but
-# a draft carries the label ``DRAFT``.
+# The keyword of a draft, as JMAP names it: a draft carries the label
+# ``DRAFT``.
 DRAFT_KEYWORD = "$draft"
 
 # The system labels that are folders, with their role and name.
@@ -61,14 +64,34 @@ SUMMARY_HEADERS = (
 TRUST = authentication.Trust(("mx.google.com",))
 
 
+@dataclass(frozen=True)
+class Known:
+    """What the labels of a mailbox are: the ids of those that are
+    folders, and the keywords of those that hold one, by id."""
+
+    folders: set[str] = field(default_factory=set)
+    keywords: dict[str, str] = field(default_factory=dict)
+
+
 def is_folder(label: Label) -> bool:
-    return label.id in SYSTEM or label.type == "user"
+    if label.id in SYSTEM:
+        return True
+    return label.type == "user" and not keywords.is_keyword_place(label)
+
+
+def known(labels: list[Label]) -> Known:
+    return Known(
+        {label.id for label in labels if is_folder(label)},
+        keywords.keywords(labels),
+    )
 
 
 def folders(labels: list[Label]) -> list[Folder]:
     """The labels that are folders, and "All Mail". A label named
     ``a/b`` sits in the one named ``a`` where there is one."""
-    by_name = {label.name: label.id for label in labels if label.type == "user"}
+    made = [label for label in labels if is_folder(label) and label.id not in SYSTEM]
+    by_name = {label.name: label.id for label in made}
+    own_ids = {label.id for label in made}
     found = [
         Folder(id=ALL_MAIL, name=ALL_MAIL_NAME, role=FolderRole.ALL),
     ]
@@ -76,7 +99,7 @@ def folders(labels: list[Label]) -> list[Folder]:
         if label.id in SYSTEM:
             role, name = SYSTEM[label.id]
             found.append(_counted(Folder(id=label.id, name=name, role=role), label))
-        elif label.type == "user" and label.name:
+        elif label.id in own_ids and label.name:
             parent, _, own = label.name.rpartition("/")
             folder = Folder(id=label.id, name=own or label.name)
             folder.parent_id = by_name.get(parent) if parent else None
@@ -108,7 +131,7 @@ def in_folder(folder_id: str, label_ids: set[str]) -> bool:
     return folder_id in folder_ids(sorted(label_ids), label_ids | {folder_id})
 
 
-def summary(message: GmailMessage, known: set[str]) -> MessageSummary:
+def summary(message: GmailMessage, known: Known) -> MessageSummary:
     """A message in the format ``full`` without its contents, or
     ``metadata``."""
     headers = message.payload.headers if message.payload else []
@@ -141,7 +164,7 @@ def _shapes(part: Part) -> list[parse.PartShape]:
     return found
 
 
-def message(meta: GmailMessage, raw: bytes, known: set[str]) -> Message:
+def message(meta: GmailMessage, raw: bytes, known: Known) -> Message:
     """The whole message: what Gmail knows of it, and what its source says."""
     parsed = parse.ParsedMessage(raw)
     fields = {
@@ -151,9 +174,10 @@ def message(meta: GmailMessage, raw: bytes, known: set[str]) -> Message:
     return Message.model_validate({**_gmail_fields(meta, known), **fields})
 
 
-def _gmail_fields(message: GmailMessage, known: set[str]) -> dict[str, Any]:
+def _gmail_fields(message: GmailMessage, known: Known) -> dict[str, Any]:
     """What Gmail knows of a message beside its headers: its ids, its
-    labels as folders and marks, the snippet and when it arrived."""
+    labels as folders, flags and keywords, the snippet and when it
+    arrived."""
     return {
         "id": message.id,
         "thread_id": message.thread_id,
@@ -163,14 +187,21 @@ def _gmail_fields(message: GmailMessage, known: set[str]) -> dict[str, Any]:
     }
 
 
-def _labels(message: GmailMessage, known: set[str]) -> dict[str, Any]:
+def _labels(message: GmailMessage, known: Known) -> dict[str, Any]:
     labels = message.label_ids
     return {
-        "folder_ids": folder_ids(labels, known),
+        "folder_ids": folder_ids(labels, known.folders),
         "unread": UNREAD in labels,
         "starred": STARRED in labels,
-        "keywords": [DRAFT_KEYWORD] if DRAFT in labels else [],
+        "keywords": message_keywords(labels, known),
     }
+
+
+def message_keywords(label_ids: list[str], known: Known) -> list[str]:
+    """The keywords of a message with these labels, and ``$draft`` for a
+    draft."""
+    found = [known.keywords[i] for i in label_ids if i in known.keywords]
+    return [*found, DRAFT_KEYWORD] if DRAFT in label_ids else found
 
 
 def received(message: GmailMessage) -> datetime | None:

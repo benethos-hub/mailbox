@@ -276,9 +276,10 @@ live against a Gmail account (`live/mailbox-service/gmail.py`):
   labels a person made, nested by their names (`a/b` in `a`). "All Mail"
   is the folder `ALL_MAIL` with the role `all`. A message in the trash or
   the spam is in that folder alone. `STARRED` and `UNREAD` are flags.
-  `IMPORTANT`, the categories and the chats are left out. Gmail has no
-  keywords and lacks `keywords`: setting one answers 501. A draft reads `$draft`, from its
-  label `DRAFT`, as on the other providers.
+  `IMPORTANT`, the categories and the chats are left out. Keywords are
+  labels below the label `Keywords`, which are no folders (2026-11-29).
+  A draft reads `$draft`, from its label `DRAFT`, as on the other
+  providers.
 - A reply and its draft name the thread of the mail they answer, found
   by its `Message-ID` (`rfc822msgid:`). Gmail threads a reply only when
   told the thread, besides `In-Reply-To`, `References` and the subject.

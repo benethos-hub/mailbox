@@ -207,3 +207,38 @@ def test_an_account_without_an_adapter_answers_what_is_stored(
     accounts.set_abilities("acc_gmail", Abilities.of({Capability.LABELS}))
     found = client.get("/v1/accounts/acc_gmail").json()
     assert found["capabilities"] == ["labels"]
+
+
+async def test_the_first_pass_after_the_start_asks_the_server(
+    services: Services,
+    account_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Stored by an older version that offered less, such as Gmail
+    without keywords: the first pass after the start asks the server, and
+    the account names what it can do now. Later passes do not ask."""
+    adapters = services.adapters
+    now = adapters.stored(account_id)
+    assert now is not None and now.has(Capability.KEYWORDS)
+    services.repositories.accounts.set_abilities(
+        account_id, Abilities.of({Capability.READ_STATE})
+    )
+    memory = memory_of(services, account_id)
+    learn = memory.abilities
+    asked: list[str] = []
+
+    async def counted() -> Abilities:
+        asked.append(account_id)
+        return await learn()
+
+    monkeypatch.setattr(memory, "abilities", counted)
+    with caplog.at_level(logging.INFO):
+        await services.sync.sync_account(account_id)
+        await services.sync.sync_account(account_id)
+    assert adapters.stored(account_id) == now
+    assert asked == [account_id]
+    [line] = [
+        r for r in caplog.records if r.name.endswith(".activity.accounts.capabilities")
+    ]
+    assert "+keywords" in line.getMessage()

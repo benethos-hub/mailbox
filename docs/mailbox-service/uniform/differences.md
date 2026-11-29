@@ -15,7 +15,12 @@ it is.
 - **Microsoft keeps `$answered` and `$forwarded`** as the verb Outlook
   last carried out, and has no place for another `$` keyword: it answers
   `501`, though the account has `keywords`. IMAP and JMAP keep it.
-- **Gmail has no keywords.** The account lacks `keywords`.
+- **Gmail keeps keywords as labels** below the label `Keywords`, such
+  as `Keywords/invoice`, made with the first keyword that needs it
+  (decision 6.12). They show in Gmail beside the mail, as Outlook shows
+  categories. A keyword that ends in a space answers `400`: Gmail cuts
+  the space off a label's name. A label below `Keywords` named like a
+  mark reads as none, since Gmail writes no mark.
 - **The account's `marks`** say which marks it reads and which it
   writes (section 3).
 - **Keywords keep the provider's spelling**, the marks that of RFC 8621.
@@ -112,6 +117,10 @@ it is.
   Graph with a general error. Left so.
 - **The subfolders of an IMAP `\Noselect` folder** go below the nearest
   listed folder, or to the top.
+- **On Gmail `Keywords` and the labels below it are no folders.** They
+  hold the keywords (4.1). A folder named `Keywords` at the top answers
+  `400`, and the folder routes do not reach those labels. A label of
+  that name a person had made left the folders with the change.
 
 ### 4.8 Message fields
 
