@@ -5,15 +5,16 @@ token from its ``TokenSource``. A refused token is renewed once. If it is
 refused again, the account needs a new sign-in.
 
 Ids are Gmail's own and stay when a message moves (``STABLE_IDS``).
-Labels are folders, so a message can be in several (``LABELS``). Each
+Labels are folders, so a message can be in several (``LABELS``). The
+labels below ``Keywords`` are its keywords instead (``KEYWORDS``). Each
 message names its thread, which Gmail reads as a whole (``THREADS``). The
 sync asks what changed since a history id (``DELTA``). There is no
 push: Gmail pushes through Cloud Pub/Sub only, which needs more of
 Google Cloud set up. The worker asks instead.
 
 The parts are in ``api`` (the wire), ``messages``, ``folders``,
-``sending`` (with the drafts) and ``changes``. ``live/mailbox-service/gmail.py`` checks
-them against a Gmail account.
+``keywords``, ``sending`` (with the drafts) and ``changes``.
+``live/mailbox-service/gmail.py`` checks them against a Gmail account.
 """
 
 from __future__ import annotations
@@ -51,6 +52,7 @@ ABILITIES = Abilities.of(
     {
         Capability.READ_STATE,
         Capability.STARS,
+        Capability.KEYWORDS,
         Capability.FOLDERS,
         Capability.MOVE,
         Capability.TRASH,
@@ -125,8 +127,9 @@ class GmailProvider:
 
     async def abilities(self) -> Abilities:
         """The same for every Gmail account. Its labels are the folders,
-        it keeps no keywords, and its receiving server is known. A draft
-        shows by its label, but no mark can be set (UNIFORM 6.4)."""
+        the keywords labels below ``Keywords``, and its receiving server
+        is known. A draft shows by its label, but no mark can be set
+        (UNIFORM 6.4)."""
         return ABILITIES
 
     async def verify(self) -> None:

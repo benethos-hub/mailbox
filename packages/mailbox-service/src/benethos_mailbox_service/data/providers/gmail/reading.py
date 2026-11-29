@@ -61,9 +61,14 @@ def by_id(
         raise absent(value) from None
 
 
+async def known(api: GmailApi) -> mappers.Known:
+    """What the labels are: folders, and keywords."""
+    return mappers.known(await api.labels())
+
+
 async def known_folders(api: GmailApi) -> set[str]:
     """The ids of the labels that are folders."""
-    return {label.id for label in await api.labels() if mappers.is_folder(label)}
+    return (await known(api)).folders
 
 
 async def require_folder(api: GmailApi, folder_id: str) -> None:
@@ -140,18 +145,18 @@ async def messages(
 
 async def summaries(api: GmailApi, message_ids: list[str]) -> dict[str, MessageSummary]:
     """The summaries of the messages that are there."""
-    known = await known_folders(api)
+    labels = await known(api)
     found = await messages(api, message_ids, summary_params())
-    return {i: mappers.summary(m, known) for i, m in found.items()}
+    return {i: mappers.summary(m, labels) for i, m in found.items()}
 
 
 async def folders_of(api: GmailApi, message_ids: list[str]) -> dict[str, list[str]]:
     """The folders of the messages that are there, from their labels
     alone (``minimal``)."""
-    known = await known_folders(api)
+    folders = await known_folders(api)
     params = [("format", "minimal"), ("fields", "id,labelIds")]
     found = await messages(api, message_ids, params)
-    return {i: mappers.folder_ids(m.label_ids, known) for i, m in found.items()}
+    return {i: mappers.folder_ids(m.label_ids, folders) for i, m in found.items()}
 
 
 async def summary(api: GmailApi, message_id: str) -> MessageSummary | None:

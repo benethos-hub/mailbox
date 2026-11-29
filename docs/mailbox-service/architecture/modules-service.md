@@ -310,7 +310,8 @@ packages/mailbox-service/
                         #   gmail: api.py (the Gmail API over
                         #   data/protocols/http), signin.py,
                         #   reading.py (what the parts read alike),
-                        #   folders (labels), messages, sending
+                        #   folders (labels), keywords.py (the labels
+                        #   below Keywords), messages, sending
                         #   (with the drafts), changes (history).
                         #   pop3: one inbox, a session per step,
                         #   mappers.py its ids and cursors.

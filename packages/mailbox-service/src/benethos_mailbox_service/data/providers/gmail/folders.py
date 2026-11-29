@@ -1,6 +1,7 @@
 """Folders as Gmail's labels. A label nests in another by its name,
 ``a/b`` in ``a``: a rename renames the labels inside too, so they stay
-where they are. Gmail's own labels cannot be changed."""
+where they are. Gmail's own labels cannot be changed, and ``Keywords``
+and the labels below it hold the keywords, no folders."""
 
 from __future__ import annotations
 
@@ -8,7 +9,7 @@ from ....errors import BadRequestError, missing
 from ...models import Folder
 from ...protocols import path_part
 from .. import rules
-from . import mappers
+from . import keywords, mappers
 from .api import GmailApi
 from .reading import at_once
 from .shapes import Label
@@ -29,6 +30,7 @@ async def _counted(api: GmailApi, labels: list[Label]) -> list[Label]:
 
 async def create_folder(api: GmailApi, name: str, parent_id: str | None) -> Folder:
     parent = await _own(api, parent_id) if parent_id is not None else None
+    _not_the_keywords(name, parent)
     label = await api.read(
         Label,
         "POST",
@@ -50,6 +52,7 @@ async def update_folder(
     parent = await _own(api, parent_id) if parent_id is not None else None
     if parent is not None and _inside(parent, label):
         raise rules.into_itself()
+    _not_the_keywords(name, parent)
     old = label.name or ""
     new = mappers.label_name(_name(name), parent)
     if new != old:
@@ -77,6 +80,15 @@ def _inside(label: Label, outer: Label) -> bool:
     return bool(top) and (name == top or name.startswith(top + "/"))
 
 
+def _not_the_keywords(name: str, parent: Label | None) -> None:
+    """A folder at the top named like the label of the keywords would be
+    no folder once made."""
+    if parent is None and keywords.is_parent_name(name):
+        raise BadRequestError(
+            f"gmail keeps the keywords below {keywords.PARENT}: no folder of that name"
+        )
+
+
 def _name(name: str) -> str:
     if "/" in name:
         raise BadRequestError("a gmail label name holds no /: it nests labels")
@@ -84,9 +96,10 @@ def _name(name: str) -> str:
 
 
 async def _own(api: GmailApi, folder_id: str) -> Label:
-    """A label a person made: Gmail's own cannot be changed or hold others."""
+    """A label a person made: Gmail's own cannot be changed or hold others.
+    One that holds the keywords is no folder."""
     for label in await api.labels():
-        if label.id == folder_id:
+        if label.id == folder_id and not keywords.is_keyword_place(label):
             if label.type != "user":
                 raise BadRequestError(f"gmail's own folder {folder_id} stays as it is")
             return label

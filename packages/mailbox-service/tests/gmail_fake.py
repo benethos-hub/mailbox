@@ -78,6 +78,9 @@ class FakeGmail:
         self.history: list[dict[str, Any]] = []
         # History ids older than this are no longer kept: 404.
         self.oldest = 0
+        # Labels left out of the next list of labels, as one another
+        # request made a moment ago.
+        self.unlisted_once: set[str] = set()
 
     # --- setting up -----------------------------------------------------------------
 
@@ -169,7 +172,9 @@ class FakeGmail:
     def _labels_route(self, method: str, rest: list[str], body: Any) -> httpx.Response:
         match method, rest:
             case "GET", []:
-                return _ok({"labels": list(self.labels.values())})
+                hidden, self.unlisted_once = self.unlisted_once, set()
+                listed = [x for x in self.labels.values() if x["id"] not in hidden]
+                return _ok({"labels": listed})
             case "GET", [label_id]:
                 return self._label(label_id)
             case "POST", []:
@@ -226,7 +231,8 @@ class FakeGmail:
 
     def _create_label(self, body: dict[str, Any]) -> httpx.Response:
         name = body["name"]
-        if any(label["name"] == name for label in self.labels.values()):
+        # Gmail compares the names without case.
+        if any(label["name"].lower() == name.lower() for label in self.labels.values()):
             return _error(409, "Label name exists or conflicts", "ALREADY_EXISTS")
         return _ok(self.labels[self.new_label(name)])
 

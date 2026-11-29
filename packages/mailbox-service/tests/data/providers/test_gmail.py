@@ -29,7 +29,6 @@ from benethos_mailbox_service.errors import (
     ConflictError,
     MessageNotFoundError,
     NotFoundError,
-    NotSupportedError,
     ProviderError,
 )
 
@@ -110,14 +109,15 @@ async def test_the_adapter_offers_what_gmail_can() -> None:
     found = set((await adapter.abilities()).capabilities)
     assert {
         Capability.LABELS,
+        Capability.KEYWORDS,
         Capability.DRAFTS,
         Capability.FOLDERS,
         Capability.MOVE,
         Capability.SEND,
         Capability.SENT_COPY,
     } <= found
-    # No keywords and no push (UNIFORM 4.1).
-    assert not found & {Capability.KEYWORDS, Capability.PUSH, Capability.REFUSED}
+    # No push, and a refused recipient comes back as a bounce later.
+    assert not found & {Capability.PUSH, Capability.REFUSED}
     marks = (await adapter.abilities()).marks
     assert (marks.read, marks.written) == ([Mark.DRAFT], [])
     assert adapter.stable_ids and isinstance(adapter, Deltas)
@@ -285,10 +285,6 @@ async def test_a_label_added_and_taken_off(gmail: FakeGmail) -> None:
         [message_id], MessageUpdate(remove_folder_ids=["INBOX"])
     )
     assert set(gmail.messages[message_id]["labelIds"]) == {"UNREAD", work}
-    tagged = await provider.update_messages(
-        [message_id], MessageUpdate(add_keywords=["work"])
-    )
-    assert isinstance(tagged[message_id], NotSupportedError)
     sent = await provider.update_messages(
         [message_id], MessageUpdate(add_folder_ids=["SENT"])
     )
@@ -306,10 +302,6 @@ async def test_moves_gmail_does_itself_are_refused(gmail: FakeGmail) -> None:
         [message_id], MessageUpdate(folder_ids=["Label_9"])
     )
     assert isinstance(unknown[message_id], NotFoundError)
-    tagged = await provider.update_messages(
-        [message_id], MessageUpdate(keywords=["work"])
-    )
-    assert isinstance(tagged[message_id], NotSupportedError)
     gone = await provider.update_messages(
         ["00000000000000ff"], MessageUpdate(unread=True)
     )

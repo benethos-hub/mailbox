@@ -1,7 +1,7 @@
 """A Gmail account under a grant narrowed to folders (PERMISSIONS.md 8.5):
 a change that replaces a message's labels keeps those out of reach, while
-labels in reach join and leave, and All Mail, which holds every message,
-refuses nothing by itself."""
+labels in reach join and leave, All Mail, which holds every message,
+refuses nothing by itself, and a keyword is no folder to reach."""
 
 from __future__ import annotations
 
@@ -73,3 +73,19 @@ def test_all_mail_refuses_no_move_by_itself(
     moved = client.patch(url, json={"folder_ids": [labels["kept"]]})
     assert moved.status_code == 200, moved.text
     assert labels["kept"] in moved.json()["folder_ids"]
+
+
+def test_a_keyword_needs_no_folder_beyond_reach(
+    gmail: tuple[TestClient, str, dict[str, str]],
+) -> None:
+    """A keyword is a label below Keywords, no folder: it is set on a
+    message in reach, and a move later is not refused for it."""
+    client, account_id, labels = gmail
+    inbox = by_subject(client, account_id)["Inbox"]
+    url = f"/v1/accounts/{account_id}/messages/{inbox['id']}"
+    tagged = client.patch(url, json={"add_keywords": ["due"]})
+    assert tagged.status_code == 200, tagged.text
+    assert tagged.json()["keywords"] == ["due"]
+    moved = client.patch(url, json={"folder_ids": [labels["kept"]]})
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["keywords"] == ["due"]
