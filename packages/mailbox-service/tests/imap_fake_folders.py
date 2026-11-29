@@ -22,6 +22,9 @@ class FakeFolder:
     # and the highest of the folder, which never goes down either.
     modseqs: dict[int, int] = field(default_factory=dict)
     highest_modseq: int = 0
+    # What SELECT reports as PERMANENTFLAGS here, where it differs from
+    # the server's ``permanent_flags``.
+    permanent_flags: list[str] | None = None
 
     @property
     def uidnext(self) -> int:
@@ -121,7 +124,14 @@ class FolderCommands:
             b"UIDVALIDITY": folder.uidvalidity,
             b"UIDNEXT": folder.uidnext,
             b"EXISTS": len(folder.messages),
-            b"PERMANENTFLAGS": tuple(f.encode() for f in self.permanent_flags),
+            b"PERMANENTFLAGS": tuple(
+                f.encode()
+                for f in (
+                    self.permanent_flags
+                    if folder.permanent_flags is None
+                    else folder.permanent_flags
+                )
+            ),
         }
         answer[b"READ-ONLY" if readonly else b"READ-WRITE"] = True
         self.writable = not readonly

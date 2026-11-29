@@ -74,6 +74,7 @@ from common.mail import (
 from common.processes import start_service, stop
 from common.run import Run
 from common.service import Service
+from service_common import capabilities
 from service_common.microsoft_mail import bounces, inline, large, marks, send_and_check
 from service_common.own_service import (
     SYNC_INTERVAL,
@@ -165,6 +166,7 @@ def check(
     ):
         print("connect the account again with --connect, then run this again")
         return
+    capabilities.named(run, verified.json(), capabilities.MICROSOFT)
     items = _reading(run, client, base)
     inline(run, client, base)
     # One that came back late, after an earlier run had ended.
