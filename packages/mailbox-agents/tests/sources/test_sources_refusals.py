@@ -17,7 +17,7 @@ REF = MessageRef(account_id=ACCOUNT, message_id="m1")
 async def test_what_an_account_cannot_do_is_a_refusal(
     fake_service: FakeService, mailbox: Mailbox
 ) -> None:
-    """A 501 not_supported, as for a keyword on Gmail or POP3: the service
+    """A 501 not_supported, as for a keyword on POP3: the service
     is there, the request is refused."""
     fake_service.add(wire_message("m1"))
     fake_service.write_refusal = (501, "not_supported")

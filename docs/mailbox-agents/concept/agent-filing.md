@@ -98,5 +98,7 @@ A user of its own in the mailbox service with `mail.read` and
 The instance `filing` of `categorization` in
 `containers/live/mailbox-agents/chain/` does the same work with the
 actions `move` and `move_below` of its list. Both stay: `categorization`
-keeps its moves until this agent has proven itself in `shadow` and Gmail
-is reached through labels (decided 2026-11-27).
+keeps its moves until this agent has proven itself in `shadow` (decided
+2026-11-27). The second condition of that decision, Gmail reached
+through labels, counts as met since the service keeps keywords on Gmail
+as labels (2026-11-29).
