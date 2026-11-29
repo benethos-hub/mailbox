@@ -118,6 +118,12 @@ def all_mail() -> Folder:
     return Folder(id=ALL, name="All Mail", role=FolderRole.ALL)
 
 
+def is_emulated_all(folder: Folder) -> bool:
+    """Whether ``folder`` is the ``all`` an adapter emulates, no folder of
+    the server's own: no move reaches it."""
+    return folder.id == ALL
+
+
 def into_all() -> BadRequestError:
     """A move into the folder ``all`` the adapter emulates."""
     return BadRequestError(

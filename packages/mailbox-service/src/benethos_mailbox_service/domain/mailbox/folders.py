@@ -19,6 +19,7 @@ from ...data.models import (
     FolderUpdate,
     MessageUpdate,
 )
+from ...data.providers import is_emulated_all
 from ...errors import (
     ConflictError,
     MailboxServiceError,
@@ -185,15 +186,33 @@ def holder(folders: list[Folder], folder_id: str) -> Callable[[Iterable[str]], b
 
 def with_roles_resolved(folders: list[Folder], changes: MessageUpdate) -> MessageUpdate:
     """The changes with every role among the folders they name resolved:
-    ``501`` for a role the account has no folder for."""
-    fields = ("folder_ids", "add_folder_ids", "remove_folder_ids")
-    return changes.model_copy(
-        update={
-            field: [resolved(folders, wanted) for wanted in named]
-            for field in fields
-            if (named := getattr(changes, field))
-        }
-    )
+    ``501`` for a role the account has no folder for. A move to
+    ``archive`` goes to the server's own ``all`` where the account has no
+    archive folder (``archived``)."""
+    update: dict[str, list[str]] = {
+        field: [resolved(folders, wanted) for wanted in named]
+        for field in ("add_folder_ids", "remove_folder_ids")
+        if (named := getattr(changes, field))
+    }
+    if changes.folder_ids:
+        update["folder_ids"] = [archived(folders, f) for f in changes.folder_ids]
+    return changes.model_copy(update=update)
+
+
+def archived(folders: list[Folder], wanted: str) -> str:
+    """The folder a move to ``wanted`` goes into. ``archive`` on an
+    account without an archive folder, whose server keeps an ``all`` of
+    its own, is that ``all``: a move there takes the message out of every
+    other folder, which is archiving there (UNIFORM decision 6.13). An
+    ``all`` the adapter emulates takes no move, so there it stays ``501``."""
+    if wanted == FolderRole.ARCHIVE.value and find_folder(folders, wanted) is None:
+        own = next(
+            (f for f in folders if f.role is FolderRole.ALL and not is_emulated_all(f)),
+            None,
+        )
+        if own is not None:
+            return own.id
+    return resolved(folders, wanted)
 
 
 def require_listed(folders: list[Folder], changes: MessageUpdate) -> None:
