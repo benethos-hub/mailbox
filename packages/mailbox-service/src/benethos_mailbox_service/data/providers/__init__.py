@@ -51,6 +51,7 @@ from .registry import (
     settings_from_servers,
     sign_in,
 )
+from .rules import is_emulated_all
 from .settings import AUTHSERV_ID, hosts_in
 
 __all__ = [
@@ -83,6 +84,7 @@ __all__ = [
     "TokenSource",
     "build_provider",
     "hosts_in",
+    "is_emulated_all",
     "probe_server",
     "project_client_id",
     "settings_defaults",

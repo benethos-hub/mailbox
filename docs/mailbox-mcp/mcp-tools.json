@@ -963,7 +963,7 @@
   {
     "name": "update_messages",
     "title": "Change messages",
-    "description": "Change mail of one account: mark read or unread, star, move,\narchive, label, add and remove keywords, or put into the trash. Where\na mail can be in several folders at once, add_folders puts it in one\nmore and leaves it where it is, remove_folders takes it out of one,\nand remove_folders inbox archives it. Ids stay the same after a move.\ntrash moves mail to the trash and deletes nothing for good. Answers\nwhich ids were done and which failed, with the reason.",
+    "description": "Change mail of one account: mark read or unread, star, move,\narchive, label, add and remove keywords, or put into the trash.\nmove_to archive archives on every account that can. Where a mail can\nbe in several folders at once, a move takes it out of the others as\nwell, add_folders puts it in one more and leaves it where it is,\nremove_folders takes it out of one, and remove_folders inbox archives\nit and keeps the others. Ids stay the same after a move.\ntrash moves mail to the trash and deletes nothing for good. Answers\nwhich ids were done and which failed, with the reason.",
     "inputSchema": {
       "properties": {
         "account_id": {

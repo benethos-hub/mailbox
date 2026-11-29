@@ -65,10 +65,12 @@ async def update_messages(
     ] = False,
 ) -> answers.Outcome:
     """Change mail of one account: mark read or unread, star, move,
-    archive, label, add and remove keywords, or put into the trash. Where
-    a mail can be in several folders at once, add_folders puts it in one
-    more and leaves it where it is, remove_folders takes it out of one,
-    and remove_folders inbox archives it. Ids stay the same after a move.
+    archive, label, add and remove keywords, or put into the trash.
+    move_to archive archives on every account that can. Where a mail can
+    be in several folders at once, a move takes it out of the others as
+    well, add_folders puts it in one more and leaves it where it is,
+    remove_folders takes it out of one, and remove_folders inbox archives
+    it and keeps the others. Ids stay the same after a move.
     trash moves mail to the trash and deletes nothing for good. Answers
     which ids were done and which failed, with the reason."""
     labels = (add_folders, remove_folders, add_keywords, remove_keywords)

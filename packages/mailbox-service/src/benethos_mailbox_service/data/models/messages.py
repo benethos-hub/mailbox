@@ -286,8 +286,10 @@ class MessageUpdate(BaseModel):
         max_length=20,
         description=(
             "The folders the message is to be in, by id or by a role such as "
-            "`archive`. A change moves it, and the id stays. Needs `move`, and "
-            "more than one folder `labels`."
+            "`archive`. A change moves it, and the id stays. `archive` on an "
+            "account without an archive folder is its own folder of the role "
+            "`all`, where it has one: the message leaves its other folders. "
+            "Needs `move`, and more than one folder `labels`."
         ),
     )
     add_folder_ids: FolderIds = Field(

@@ -330,6 +330,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   person made before leaves the list of folders and the `folder_ids` of
   its mail, and its labels below it are read as keywords. A folder
   named `Keywords` at the top answers `400`.
+- `benethos-mailbox-service`: a move to the role `archive`
+  (`folder_ids: ["archive"]`) on an account without an archive folder
+  goes to the server's own folder of the role `all`, where it has one,
+  such as Gmail's All Mail: the message leaves every other folder, which
+  is archiving there. It answered `501` before. Where the service only
+  emulates `all`, and for `add_folder_ids`, `remove_folder_ids`, a list
+  of `archive` and a folder made in it, `archive` still answers `501`.
 - `benethos-mailbox-service`: the first sync pass after a start asks
   the server of every account what it can do. An account stored by an
   older version names what the new version can do, such as `keywords`
