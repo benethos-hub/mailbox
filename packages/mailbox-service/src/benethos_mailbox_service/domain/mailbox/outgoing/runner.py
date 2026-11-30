@@ -28,7 +28,7 @@ from ....errors import (
     SendLimitError,
     StorageError,
 )
-from ...activity import OUTBOX, ActivityLog
+from ...activity import OUTBOX, ActivityLog, system
 from ...activity import mailbox as said
 from ...rights import Access
 from ...rounds import rounds
@@ -104,7 +104,7 @@ class OutboxRunner:
         now = self._clock()
         for job in self._jobs.open():
             if job.state == "sending":
-                await self._unclear(job, "interrupted", now)
+                await self._alone(self._unclear(job, "interrupted", now))
 
     async def send_due(self) -> None:
         """One round: per account the earliest job, if it is due. The
@@ -118,15 +118,28 @@ class OutboxRunner:
             if job.account_id in seen:
                 continue
             seen.add(job.account_id)
-            if job.due_at > now:
-                continue
-            if job.state == "copying":
-                await self._copy(job, now)
-            elif job.state == "queued" and now > job.expires_at:
-                # The service was away past the job's time: not sent late.
-                self._end(job, "failed", EXPIRED, note=True)
-            elif job.state == "queued":
-                await self._attempt(job, now)
+            if job.due_at <= now:
+                await self._alone(self._due(job, now))
+
+    async def _alone(self, step: Awaitable[None]) -> None:
+        """One job's step. Its failure is recorded and holds up no other
+        job. A failure of the service's database ends the round: it
+        fails for every job alike."""
+        try:
+            await step
+        except StorageError:
+            raise
+        except Exception as exc:
+            self._activity.record(system.RoundFailed(by=OUTBOX, error=exc))
+
+    async def _due(self, job: OutboxJob, now: datetime) -> None:
+        if job.state == "copying":
+            await self._copy(job, now)
+        elif job.state == "queued" and now > job.expires_at:
+            # The service was away past the job's time: not sent late.
+            self._end(job, "failed", EXPIRED, note=True)
+        elif job.state == "queued":
+            await self._attempt(job, now)
 
     async def _attempt(self, job: OutboxJob, now: datetime) -> None:
         access = self._access_for(job)

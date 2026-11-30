@@ -533,7 +533,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - A send of the outbox whose outcome was unclear and that is then found
   in the sent folder ends as `sent` even when its draft is gone or
   cannot be deleted. Before, it stayed `sending`, and no later send of
-  any account went out.
+  any account went out. A send of the outbox that fails in any other way
+  no longer holds up the sends of other accounts: it goes into the log,
+  and the round goes on with the next.
 
 ### Removed
 
