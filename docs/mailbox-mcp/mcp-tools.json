@@ -963,7 +963,7 @@
   {
     "name": "update_messages",
     "title": "Change messages",
-    "description": "Change mail of one account: mark read or unread, star, move,\narchive, label, add and remove keywords, or put into the trash.\nmove_to archive archives on every account that can. Where a mail can\nbe in several folders at once, a move takes it out of the others as\nwell, add_folders puts it in one more and leaves it where it is,\nremove_folders takes it out of one, and remove_folders inbox archives\nit and keeps the others. Ids stay the same after a move.\ntrash moves mail to the trash and deletes nothing for good. Answers\nwhich ids were done and which failed, with the reason.",
+    "description": "Change mails of one account: mark read or unread, star, move,\narchive, add and remove keywords, or put into the trash. Each mail is\nchanged on its own: the answer lists the ids done and the ids that\nfailed, with the reason. move_to archive archives on every account that\ncan. Ids stay the same after a move. trash goes alone, moves mail to the\ntrash and deletes nothing for good. Where a mail can be in several\nfolders at once, move_to takes it out of the others, add_folders puts it\nin one more, remove_folders takes it out of one, and remove_folders\ninbox archives it. Needs `write` in the account's `can`. To change the\ntext of a draft, use update_draft.",
     "inputSchema": {
       "properties": {
         "account_id": {
@@ -1159,7 +1159,7 @@
   {
     "name": "create_folder",
     "title": "Create a folder",
-    "description": "Create a folder in an account. Answers its id, which update_messages\ntakes as move_to. Fails on an account without folders, which\nlist_accounts names under unsupported. To rename or move a folder that\nexists, use update_folder. Folders are not deleted by any tool.",
+    "description": "Create a folder in an account. Answers its id, which update_messages\ntakes as move_to. A name already used in that place is refused. It fails\non an account without folders, which list_accounts names under\n`unsupported`. Needs `write` in the account's `can`. To rename or move a\nfolder that exists, use update_folder. Folders are not deleted by any\ntool.",
     "inputSchema": {
       "properties": {
         "account_id": {
@@ -1224,7 +1224,7 @@
   {
     "name": "update_folder",
     "title": "Rename or move a folder",
-    "description": "Rename a folder or move it, with the mail and folders inside. Answers\nits id from now on, which can change with the name and the place.\nOther mail programs then find the folder under its new name. To make a\nnew folder, use create_folder. Folders are not deleted by any tool.",
+    "description": "Rename a folder or move it, with the mail and the folders inside.\nAnswers its id from now on, which can change with the name and the\nplace. Other mail programs then find the folder under its new name. A\nfolder with a role, such as the inbox, is refused. Give name, parent or\nto_top, and never parent beside to_top. Needs `write` in the account's\n`can`. To make a new folder, use create_folder. Folders are not deleted\nby any tool.",
     "inputSchema": {
       "properties": {
         "account_id": {

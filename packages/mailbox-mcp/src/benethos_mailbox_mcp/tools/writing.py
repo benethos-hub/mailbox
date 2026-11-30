@@ -64,15 +64,16 @@ async def update_messages(
         bool, Field(description="Into the trash, alone and without other changes")
     ] = False,
 ) -> answers.Outcome:
-    """Change mail of one account: mark read or unread, star, move,
-    archive, label, add and remove keywords, or put into the trash.
-    move_to archive archives on every account that can. Where a mail can
-    be in several folders at once, a move takes it out of the others as
-    well, add_folders puts it in one more and leaves it where it is,
-    remove_folders takes it out of one, and remove_folders inbox archives
-    it and keeps the others. Ids stay the same after a move.
-    trash moves mail to the trash and deletes nothing for good. Answers
-    which ids were done and which failed, with the reason."""
+    """Change mails of one account: mark read or unread, star, move,
+    archive, add and remove keywords, or put into the trash. Each mail is
+    changed on its own: the answer lists the ids done and the ids that
+    failed, with the reason. move_to archive archives on every account that
+    can. Ids stay the same after a move. trash goes alone, moves mail to the
+    trash and deletes nothing for good. Where a mail can be in several
+    folders at once, move_to takes it out of the others, add_folders puts it
+    in one more, remove_folders takes it out of one, and remove_folders
+    inbox archives it. Needs `write` in the account's `can`. To change the
+    text of a draft, use update_draft."""
     labels = (add_folders, remove_folders, add_keywords, remove_keywords)
     if trash:
         if (
@@ -114,9 +115,11 @@ async def create_folder(
     ] = None,
 ) -> answers.FolderName:
     """Create a folder in an account. Answers its id, which update_messages
-    takes as move_to. Fails on an account without folders, which
-    list_accounts names under unsupported. To rename or move a folder that
-    exists, use update_folder. Folders are not deleted by any tool."""
+    takes as move_to. A name already used in that place is refused. It fails
+    on an account without folders, which list_accounts names under
+    `unsupported`. Needs `write` in the account's `can`. To rename or move a
+    folder that exists, use update_folder. Folders are not deleted by any
+    tool."""
     folder = await client().create_folder(account_id, name, parent)
     return render.folder_name(folder)
 
@@ -132,10 +135,13 @@ async def update_folder(
     ] = None,
     to_top: Annotated[bool, Field(description="Move it to the top")] = False,
 ) -> answers.FolderName:
-    """Rename a folder or move it, with the mail and folders inside. Answers
-    its id from now on, which can change with the name and the place.
-    Other mail programs then find the folder under its new name. To make a
-    new folder, use create_folder. Folders are not deleted by any tool."""
+    """Rename a folder or move it, with the mail and the folders inside.
+    Answers its id from now on, which can change with the name and the
+    place. Other mail programs then find the folder under its new name. A
+    folder with a role, such as the inbox, is refused. Give name, parent or
+    to_top, and never parent beside to_top. Needs `write` in the account's
+    `can`. To make a new folder, use create_folder. Folders are not deleted
+    by any tool."""
     if parent is not None and to_top:
         raise ToolError("parent or to_top, not both")
     if name is None and parent is None and not to_top:

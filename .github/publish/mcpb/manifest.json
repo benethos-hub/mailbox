@@ -70,7 +70,7 @@
     },
     {
       "name": "update_messages",
-      "description": "Change mail of one account: mark read or unread, star, move, archive, label, add and remove keywords, or put into the trash."
+      "description": "Change mails of one account: mark read or unread, star, move, archive, add and remove keywords, or put into the trash."
     },
     {
       "name": "create_folder",
@@ -78,7 +78,7 @@
     },
     {
       "name": "update_folder",
-      "description": "Rename a folder or move it, with the mail and folders inside."
+      "description": "Rename a folder or move it, with the mail and the folders inside."
     },
     {
       "name": "list_drafts",
