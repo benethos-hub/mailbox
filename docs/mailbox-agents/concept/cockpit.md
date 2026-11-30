@@ -155,7 +155,9 @@ token anew. The service paces the requests
 to an IMAP server, 60 a minute by default
 (`MAILBOX_SERVICE_IMAP_REQUESTS_PER_MINUTE`): measured 2026-11-30 on the
 live setup, a message page took about two seconds while it read the
-folders as well, and about one without them.
+folders as well, and about one without them. The page of an instance
+with 26 rows took 16.6 s and 27.8 s with one request per row, and 0.3 s
+and 0.1 s with one request for all (measured the same day).
 
 ## Every answer
 

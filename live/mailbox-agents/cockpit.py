@@ -8,9 +8,11 @@ containers/live/mailbox-agents/. It writes nothing to that account.
 It runs ``backfill`` of the agent counting into a state file in a folder
 of its own, so the worker writes its profile, then starts the command
 ``cockpit`` as a process on a free port, with a secret from a file of the
-same folder. It signs in and reads the overview, the page of the instance
-and the page of one message: the instance stands there with its stage,
-and a message shows the subject the mailbox service names for it. A wrong
+same folder. It signs in and reads the overview and the page of the
+instance: the instance stands there with its stage, and every row shows
+the subject and the sender the mailbox service names for it. The page
+is timed twice, right after the backfill used up the pace of the
+service and once more after a pause that fills it again. A wrong
 secret is refused. A second cockpit without the token of the service
 shows the ids alone. Each check says ok or FAILED, and the exit code is 1
 if one failed. Never point it at an account that is not a test account.
@@ -50,8 +52,14 @@ from benethos_mailbox_agents.store import Store
 SECRET = "live-cockpit-secret-value"  # pragma: allowlist secret
 # How long the cockpit may take to open its port.
 START_SECONDS = 30
-# How long a page may take: it asks the service for each of 50 messages.
+# How long a page may take: no limit of the check, the pace of the
+# service decides.
 PAGE = 120
+# The rows of the page of an instance, as the cockpit shows by default.
+ROWS = 50
+# Long enough for the pace of the service to fill again: 10 requests at
+# one a second.
+REFILL_SECONDS = 12
 
 
 @dataclass
@@ -59,7 +67,7 @@ class Live:
     settings: Settings
     env_file: Path
     folder: Path
-    ref: MessageRef | None = None
+    refs: list[MessageRef] | None = None
 
 
 def _environment(live: Live, **values: str) -> dict[str, str]:
@@ -125,34 +133,46 @@ async def profile(live: Live) -> str:
         raise AssertionError(f"backfill ended with {done.returncode}: {done.stderr}")
     with Store.open(live.folder / "data" / "counting.db", read_only=True) as store:
         found = store.profile()
-        rows = store.messages(None, 1)
+        rows = store.messages(None, ROWS)
     if found is None:
         raise AssertionError("the state file holds no profile")
     if not rows:
         raise AssertionError("counting took up no message")
-    live.ref = rows[0].ref
+    live.refs = [row.ref for row in rows]
     return f"stage {found.stage}, {found.poll_seconds:g} s between polls"
 
 
+def _timed(client: httpx.Client, path: str) -> tuple[str, float]:
+    started = time.monotonic()
+    page = client.get(path).text
+    return page, time.monotonic() - started
+
+
 async def pages(live: Live) -> str:
-    if live.ref is None:
+    if not live.refs:
         raise AssertionError("no message to look at")
     async with connect_mailbox(live.settings) as mailbox:
-        subject = (await mailbox.message(live.ref)).subject or ""
+        found = await mailbox.headlines(live.refs)
+    if len(found) != len(live.refs):
+        raise AssertionError("the service finds not every message of the rows")
     with _cockpit(live) as url, httpx.Client(base_url=url, timeout=PAGE) as client:
         if _signed_in(client).headers.get("location") != "/":
             raise AssertionError("the right secret did not sign in")
         overview = client.get("/").text
-        started = time.monotonic()
-        instance = client.get("/agents/counting").text
-        took = time.monotonic() - started
+        instance, drained = _timed(client, "/agents/counting")
+        time.sleep(REFILL_SECONDS)
+        _, filled = _timed(client, "/agents/counting")
     if "counting" not in overview or ">shadow<" not in overview:
         raise AssertionError("the overview does not show counting in shadow")
-    if html.escape(subject, quote=False) not in instance:
-        raise AssertionError("the page of the instance does not show the subject")
+    for headline in found.values():
+        subject = html.escape(headline.subject or "", quote=False)
+        sender = headline.sender.email if headline.sender else ""
+        if subject not in instance or sender not in instance:
+            raise AssertionError("a row does not show its subject and sender")
     return (
-        "the overview shows counting in shadow, its page a subject of the "
-        f"account, in {took:.1f} s"
+        f"the overview shows counting in shadow, its page {len(found)} rows "
+        f"with subject and sender, in {drained:.1f} s after the backfill "
+        f"and {filled:.1f} s after a pause"
     )
 
 
@@ -168,7 +188,7 @@ async def wrong(live: Live) -> str:
 
 
 async def ids_alone(live: Live) -> str:
-    if live.ref is None:
+    if not live.refs:
         raise AssertionError("no message to look at")
     with (
         _cockpit(live, service_token="", service_token_file="") as url,
@@ -178,7 +198,7 @@ async def ids_alone(live: Live) -> str:
         instance = client.get("/agents/counting").text
     if "Subject and sender are shown with a token" not in instance:
         raise AssertionError("the page does not say it shows the ids alone")
-    if html.escape(live.ref.message_id, quote=False) not in instance:
+    if html.escape(live.refs[0].message_id, quote=False) not in instance:
         raise AssertionError("the page does not show the id of the message")
     return "the ids alone, and the page says so"
 
