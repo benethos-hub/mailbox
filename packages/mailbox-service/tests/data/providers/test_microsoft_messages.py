@@ -13,8 +13,16 @@ import httpx
 import pytest
 
 from benethos_mailbox_service.data.models import Capability, MessageUpdate
+from benethos_mailbox_service.data.protocols.http import ApiClient
 from benethos_mailbox_service.data.providers.microsoft import (
     messages as microsoft_messages,
+)
+from benethos_mailbox_service.data.providers.microsoft.api import Graph
+from benethos_mailbox_service.data.providers.microsoft.shapes import (
+    Batch,
+)
+from benethos_mailbox_service.data.providers.microsoft.shapes import (
+    Message as GraphMessage,
 )
 from benethos_mailbox_service.errors import (
     BadRequestError,
@@ -24,7 +32,8 @@ from benethos_mailbox_service.errors import (
     ProviderUnavailableError,
 )
 
-from ...graph_fake import FakeGraph
+from ...graph_fake import TOKEN, FakeGraph
+from ...oauth_fake import Tokens
 from .microsoft_adapter import adapter
 from .provider_helpers import delete, update
 
@@ -264,3 +273,12 @@ async def test_a_file_that_cannot_go_takes_the_draft_back(
 async def test_a_small_mail_is_one_request(graph: FakeGraph) -> None:
     await adapter(graph).save_draft(mime("Short").as_bytes(), None)
     assert not [r for r in graph.requests if "attachments" in r.url.path]
+
+
+async def test_a_batch_refuses_a_path_any_single_request_refuses(
+    graph: FakeGraph,
+) -> None:
+    client = Graph(Tokens(TOKEN), ApiClient(transport=httpx.MockTransport(graph)))
+    with pytest.raises(NotFoundError):
+        await client.batch(["/me/messages/..?$select=id"], Batch[GraphMessage])
+    assert not any(r.url.path.endswith("/$batch") for r in graph.requests)
