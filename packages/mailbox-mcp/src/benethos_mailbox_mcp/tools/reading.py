@@ -41,7 +41,10 @@ async def list_folders(account_id: AccountId) -> list[answers.Folder]:
 
 OneAccount = Annotated[
     str | None,
-    Field(description="One account. Left out: every account, or those of account_ids"),
+    Field(
+        description="One account, by the id list_accounts names. "
+        "Left out: every account, or those of account_ids"
+    ),
 ]
 AccountIds = Annotated[
     list[str] | None,
@@ -84,15 +87,21 @@ async def search_messages(
             "where the account has it"
         ),
     ] = None,
-    text: Annotated[str | None, _filter("Anywhere in the mail")] = None,
-    sender: Annotated[str | None, _filter("Part of From")] = None,
-    to: Annotated[str | None, _filter("Part of To")] = None,
+    text: Annotated[
+        str | None, _filter("Words anywhere in the mail, headers and body")
+    ] = None,
+    sender: Annotated[
+        str | None, _filter("Part of the sender's address or name")
+    ] = None,
+    to: Annotated[str | None, _filter("Part of a To address")] = None,
     subject: Annotated[str | None, _filter("Part of the subject")] = None,
     after: Annotated[
-        str | None, Field(description="Received from this day, YYYY-MM-DD")
+        str | None,
+        Field(description="Received from this day on, including it, YYYY-MM-DD"),
     ] = None,
     before: Annotated[
-        str | None, Field(description="Received before this day, YYYY-MM-DD")
+        str | None,
+        Field(description="Received before this day, not including it, YYYY-MM-DD"),
     ] = None,
     unread: Annotated[
         bool | None,
@@ -104,7 +113,11 @@ async def search_messages(
     ] = None,
     has_attachments: Annotated[
         bool | None,
-        Field(description="true: mail with attachments only. false: without"),
+        Field(
+            description="true: mail with attachments only. false: without. "
+            "By the mail server's own search, which can differ from "
+            "has_attachments of a summary"
+        ),
     ] = None,
     limit: Limit = 20,
     cursor: Cursor = None,
@@ -210,7 +223,11 @@ async def get_thread(
         str | None, Field(description="A mail of the thread, such as a search hit")
     ] = None,
     thread_id: Annotated[
-        str | None, Field(description="The thread a mail names")
+        str | None,
+        Field(
+            description="The thread a mail names, as thread_id in a search hit "
+            "or as thread in get_message"
+        ),
     ] = None,
     max_chars: Annotated[
         int,
@@ -285,8 +302,20 @@ async def get_attachment(
     account_id: AccountId,
     message_id: MessageId,
     attachment_id: AttachmentId,
-    first_page: Annotated[int, Field(ge=1, description="PDF: first page")] = 1,
-    pages: Annotated[int, Field(ge=1, le=MAX_PAGES, description="PDF: pages")] = 3,
+    first_page: Annotated[
+        int,
+        Field(
+            ge=1, description="PDF only: the first page to hand over, counted from 1"
+        ),
+    ] = 1,
+    pages: Annotated[
+        int,
+        Field(
+            ge=1,
+            le=MAX_PAGES,
+            description="PDF only: how many pages, from first_page on",
+        ),
+    ] = 3,
     max_chars: Annotated[
         int,
         Field(
@@ -371,7 +400,8 @@ async def share_attachment(
         Field(
             ge=10,
             le=86_400,
-            description="Seconds the link lives, at most the service's default",
+            description="Seconds until the link ends. Left out: the lifetime the "
+            "service is set to. More than that is refused",
         ),
     ] = None,
 ) -> ToolResult:

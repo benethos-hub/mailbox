@@ -233,7 +233,7 @@
             }
           ],
           "default": null,
-          "description": "One account. Left out: every account, or those of account_ids",
+          "description": "One account, by the id list_accounts names. Left out: every account, or those of account_ids",
           "title": "Account Id"
         },
         "account_ids": {
@@ -280,7 +280,7 @@
             }
           ],
           "default": null,
-          "description": "Anywhere in the mail. One line, at most 200 characters",
+          "description": "Words anywhere in the mail, headers and body. One line, at most 200 characters",
           "title": "Text"
         },
         "sender": {
@@ -296,7 +296,7 @@
             }
           ],
           "default": null,
-          "description": "Part of From. One line, at most 200 characters",
+          "description": "Part of the sender's address or name. One line, at most 200 characters",
           "title": "Sender"
         },
         "to": {
@@ -312,7 +312,7 @@
             }
           ],
           "default": null,
-          "description": "Part of To. One line, at most 200 characters",
+          "description": "Part of a To address. One line, at most 200 characters",
           "title": "To"
         },
         "subject": {
@@ -341,7 +341,7 @@
             }
           ],
           "default": null,
-          "description": "Received from this day, YYYY-MM-DD",
+          "description": "Received from this day on, including it, YYYY-MM-DD",
           "title": "After"
         },
         "before": {
@@ -354,7 +354,7 @@
             }
           ],
           "default": null,
-          "description": "Received before this day, YYYY-MM-DD",
+          "description": "Received before this day, not including it, YYYY-MM-DD",
           "title": "Before"
         },
         "unread": {
@@ -393,7 +393,7 @@
             }
           ],
           "default": null,
-          "description": "true: mail with attachments only. false: without",
+          "description": "true: mail with attachments only. false: without. By the mail server's own search, which can differ from has_attachments of a summary",
           "title": "Has Attachments"
         },
         "limit": {
@@ -680,7 +680,7 @@
             }
           ],
           "default": null,
-          "description": "The thread a mail names",
+          "description": "The thread a mail names, as thread_id in a search hit or as thread in get_message",
           "title": "Thread Id"
         },
         "max_chars": {
@@ -746,7 +746,7 @@
             }
           ],
           "default": null,
-          "description": "One account. Left out: every account, or those of account_ids",
+          "description": "One account, by the id list_accounts names. Left out: every account, or those of account_ids",
           "title": "Account Id"
         },
         "account_ids": {
@@ -865,20 +865,20 @@
           "type": "string"
         },
         "attachment_id": {
-          "description": "The id get_message lists",
+          "description": "An attachment of that mail, by the id get_message lists",
           "title": "Attachment Id",
           "type": "string"
         },
         "first_page": {
           "default": 1,
-          "description": "PDF: first page",
+          "description": "PDF only: the first page to hand over, counted from 1",
           "minimum": 1,
           "title": "First Page",
           "type": "integer"
         },
         "pages": {
           "default": 3,
-          "description": "PDF: pages",
+          "description": "PDF only: how many pages, from first_page on",
           "maximum": 10,
           "minimum": 1,
           "title": "Pages",
@@ -924,7 +924,7 @@
           "type": "string"
         },
         "attachment_id": {
-          "description": "The id get_message lists",
+          "description": "An attachment of that mail, by the id get_message lists",
           "title": "Attachment Id",
           "type": "string"
         },
@@ -940,7 +940,7 @@
             }
           ],
           "default": null,
-          "description": "Seconds the link lives, at most the service's default",
+          "description": "Seconds until the link ends. Left out: the lifetime the service is set to. More than that is refused",
           "title": "Expires In"
         }
       },
@@ -1578,7 +1578,7 @@
             }
           ],
           "default": null,
-          "description": "A message to answer or forward. Recipients and quote follow",
+          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it",
           "title": "Original Id"
         },
         "action": {
@@ -1871,7 +1871,7 @@
             }
           ],
           "default": null,
-          "description": "A message to answer or forward. Recipients and quote follow",
+          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it",
           "title": "Original Id"
         },
         "action": {
@@ -1965,7 +1965,7 @@
             }
           ],
           "default": null,
-          "description": "Ids of the stored draft's attachments to keep",
+          "description": "Attachments of the stored draft to keep, by the ids get_message lists for it. Left out: none is kept",
           "title": "Keep Attachments"
         }
       },
@@ -2221,7 +2221,7 @@
             }
           ],
           "default": null,
-          "description": "A message to answer or forward. Recipients and quote follow",
+          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it",
           "title": "Original Id"
         },
         "action": {
@@ -2683,7 +2683,7 @@
           "type": "string"
         },
         "job_id": {
-          "description": "A send of the outbox, by its job_id",
+          "description": "A send of the outbox, by the job_id that send_message, send_draft or list_outbox answers",
           "title": "Job Id",
           "type": "string"
         }

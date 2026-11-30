@@ -96,7 +96,10 @@ async def update_draft(
     attach_from: AttachFrom = None,
     keep_attachments: Annotated[
         list[str] | None,
-        Field(description="Ids of the stored draft's attachments to keep"),
+        Field(
+            description="Attachments of the stored draft to keep, by the ids "
+            "get_message lists for it. Left out: none is kept"
+        ),
     ] = None,
 ) -> answers.Draft:
     """Replace a stored draft as a whole: what the call leaves out is gone

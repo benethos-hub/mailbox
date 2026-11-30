@@ -32,7 +32,10 @@ ReplyTo = Annotated[
 
 OriginalId = Annotated[
     str | None,
-    Field(description="A message to answer or forward. Recipients and quote follow"),
+    Field(
+        description="A mail of that account to answer or forward, by its id. "
+        "The recipients of a reply and the quote follow from it"
+    ),
 ]
 
 

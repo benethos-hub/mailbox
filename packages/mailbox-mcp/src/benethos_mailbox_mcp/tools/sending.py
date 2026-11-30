@@ -43,7 +43,13 @@ SendAt = Annotated[
         "days ahead. Puts it into the outbox"
     ),
 ]
-JobId = Annotated[str, Field(description="A send of the outbox, by its job_id")]
+JobId = Annotated[
+    str,
+    Field(
+        description="A send of the outbox, by the job_id that send_message, "
+        "send_draft or list_outbox answers"
+    ),
+]
 OutboxState = Annotated[
     Literal["queued", "sending", "copying", "sent", "failed", "unknown", "cancelled"]
     | None,
