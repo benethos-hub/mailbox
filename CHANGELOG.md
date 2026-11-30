@@ -554,6 +554,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `failed`, and counts against `max_sends_per_day` as a send that went
   out does. Before, a client that tried again after the `502` could
   send past the limit.
+- A send put into the outbox and repeated with the same
+  `Idempotency-Key` answers its job as it stands now. Before, it
+  answered `queued` even when the job had been cancelled, had failed or
+  had gone out.
 
 ### Removed
 

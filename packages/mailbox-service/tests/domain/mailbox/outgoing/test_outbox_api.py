@@ -151,6 +151,18 @@ def test_the_same_key_queues_once(client: TestClient, account_id: str) -> None:
     assert len(page["items"]) == 1
 
 
+def test_the_same_key_again_answers_the_job_as_it_stands(
+    client: TestClient, account_id: str
+) -> None:
+    headers = {"Idempotency-Key": "k-1"}
+    body = {**MAIL, "outbox": True}
+    first = client.post(send_url(account_id), json=body, headers=headers).json()
+    client.delete(outbox_url(account_id, first["id"]))
+    again = client.post(send_url(account_id), json=body, headers=headers)
+    assert again.status_code == 202
+    assert (again.json()["id"], again.json()["state"]) == (first["id"], "cancelled")
+
+
 def test_the_status_counts_the_outbox(client: TestClient, account_id: str) -> None:
     client.post(send_url(account_id), json={**MAIL, "outbox": True})
     status = client.get("/v1/status").json()

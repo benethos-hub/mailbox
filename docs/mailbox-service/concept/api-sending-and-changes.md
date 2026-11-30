@@ -103,7 +103,8 @@ the background. Without either, sending stays synchronous as above.
 
 `Idempotency-Key`: the result of the first request is stored for 24 hours.
 The same key with the same body returns the stored result, with a different
-body `409 idempotency_conflict`. A key counts per account and per user:
+body `409 idempotency_conflict`. A send put into the outbox is answered
+again with its job as it stands now, such as `cancelled` or `sent`. A key counts per account and per user:
 the same key from another user is a request of its own, never the first
 user's result. Two MCP clients, whose keys follow from the call, do not
 meet. Requests with the same key run one after the other, so a retry
