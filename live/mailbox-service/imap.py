@@ -18,7 +18,10 @@ every ten minutes: what it reports in between came through IDLE. Then:
    under the same id, renames that folder with the mail in it, moves it
    back to the inbox and deletes the folder, and the change feed names
    the mail as updated,
-4. a reply draft is stored, replaced under the same id and deleted,
+4. a reply draft is stored and replaced under the same id, the
+   summaries of the mail and the draft, read by id in one request, are
+   their rows in the lists of the inbox and the drafts, an unknown id is
+   left out, and the draft is deleted,
 5. the mail goes to the trash, where ``all`` no longer finds it, and
    then for good, and the change feed names it as deleted. The sent copy
    is deleted for good as well.
@@ -263,6 +266,7 @@ def check_draft(run: Run, client: httpx.Client, base: str, message_id: str) -> N
         },
     )
     listed = [d["id"] for d in client.get(drafts).json().get("items", [])]
+    check_summaries(run, client, base, [message_id, draft_id])
     deleted = client.delete(f"{drafts}/{draft_id}")
     run.check(
         "a draft stored, replaced under its id, listed and deleted",
@@ -272,6 +276,25 @@ def check_draft(run: Run, client: httpx.Client, base: str, message_id: str) -> N
         and listed == [draft_id]
         and deleted.status_code == 204,
         f"{draft.status_code} {replaced.status_code} {deleted.status_code}",
+    )
+
+
+def check_summaries(run: Run, client: httpx.Client, base: str, ids: list[str]) -> None:
+    """The summaries of mails in two folders, read by id in one request,
+    are their rows in the lists. An unknown id is left out. Reads only."""
+    rows: dict[str, Any] = {}
+    for folder in ("inbox", "drafts"):
+        listed = client.get(f"{base}/messages", params={"folder": folder}).json()
+        rows.update((item["id"], item) for item in listed.get("items", []))
+    unknown = f"unknown-{secrets.token_hex(4)}"
+    answer = client.post(f"{base}/messages/summaries", json={"ids": [*ids, unknown]})
+    items = answer.json().get("items", [])
+    run.check(
+        "the summaries by id are the rows of the lists, an unknown id left out",
+        answer.status_code == 200
+        and [item["id"] for item in items] == ids
+        and all(item == rows.get(item["id"]) for item in items),
+        f"{answer.status_code} {len(items)}",
     )
 
 

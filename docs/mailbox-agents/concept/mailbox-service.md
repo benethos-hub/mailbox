@@ -9,7 +9,7 @@ Operation names below are the service's `operationId`s.
 |---|---|
 | What changed since the last look | `list_all_changes` with a state token |
 | A message, its text and attachment list | `get_message` |
-| Subject and sender of many messages, for the cockpit and `report` | `get_message_summaries`, up to 100 ids in one request, those the service finds in the order asked. On IMAP one step of the pace per folder the messages lie in **(to verify)** |
+| Subject and sender of many messages, for the cockpit and `report` | `get_message_summaries`, up to 100 ids in one request, those the service finds in the order asked. On IMAP one step of the pace per folder the messages lie in: measured 2026-11-30 on the live setup, the page of an instance with 26 rows in 2 folders took 0.3 s right after a backfill and 0.1 s after a pause, where one request per row had taken 16.6 s and 27.8 s |
 | The conversation a message belongs to | `get_thread` |
 | Set or remove a keyword, move to a folder | `update_message` |
 | The folders of an account, read anew in every pass: a renamed folder keeps its id with Microsoft, JMAP and Gmail, at IMAP its id follows its path (measured 2026-11-29) | `list_folders` |
