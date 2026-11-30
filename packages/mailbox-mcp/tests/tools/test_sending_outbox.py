@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
+from benethos_mailbox_mcp import render
 from benethos_mailbox_mcp.tools import sending
 
 JOB = {
@@ -41,6 +42,21 @@ async def test_a_queued_mail_is_not_sent_yet(api: Callable) -> None:
     assert call.path == "/v1/accounts/acc_1/send"
     assert call.body["outbox"] is True
     assert call.body["send_at"] == "2026-11-26T08:00:00+00:00"
+
+
+async def test_a_repeated_send_tells_how_its_first_stands(api: Callable) -> None:
+    api({**JOB, "state": "cancelled", "last_error": "cancelled_by_user"})
+    result = await sending.send_message(
+        "acc_1", to=["bob@example.com"], text="Hello", outbox=True
+    )
+    assert result["queued"] is False and result["sent"] is False
+    assert result["note"] != render.QUEUED_NOTE
+    assert "cancelled" in result["note"] and render.OUTBOX_NOTE in result["note"]
+    api({**JOB, "state": "copying"})
+    went = await sending.send_message(
+        "acc_1", to=["bob@example.com"], text="Hello", outbox=True
+    )
+    assert went["sent"] is True and went["queued"] is False
 
 
 async def test_a_queued_call_has_a_key_of_its_own(api: Callable) -> None:

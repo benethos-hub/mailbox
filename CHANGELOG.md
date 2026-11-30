@@ -558,6 +558,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `Idempotency-Key` answers its job as it stands now. Before, it
   answered `queued` even when the job had been cancelled, had failed or
   had gone out.
+- `benethos-mailbox-mcp`: `send_message` and `send_draft` with `outbox`
+  or `send_at`, repeated, say how the first send stands: `queued` and
+  the note on waiting only while it waits, `sent` true once it went
+  out, and a note that names the state otherwise.
+- `benethos-mailbox-mcp`: the note of `list_outbox` explains `copying`:
+  the mail went out and its copy in the sent folder follows.
 
 ### Removed
 
@@ -575,6 +581,23 @@ adheres to [Semantic Versioning](https://semver.org/).
   `docs/mailbox-agents/concept/categorization-chain.md`, section "From
   invoices", maps each setting. The compose files of the agents have no
   service `invoices` any more.
+
+### Security
+
+- `benethos-mailbox-mcp`: a mail cannot close the marker around its
+  content with a tag spelled with spaces, invisible characters or the
+  look-alike brackets and slashes of other scripts. Such a tag is
+  defused as the plain one was.
+- `benethos-mailbox-mcp`: `get_attachment` hands an image to the model
+  only when its header reads as an image of the type the sender named,
+  with no side over 8000 pixels. Any other comes by name, type and
+  size, as an image over 5 MiB does. Before, bytes that were no image,
+  or a header naming a huge picture, went to the model, whose API
+  refuses them, and a client that keeps the result failed on every
+  turn after.
+- `benethos-mailbox-client`: `request` refuses a path that does not
+  start with one `/` with a `ConfigurationError`. Before, an address of
+  another host went there with the token, over `http://` as well.
 
 ## [0.11.1] - 2026-11-24
 

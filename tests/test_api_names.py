@@ -8,8 +8,11 @@ from __future__ import annotations
 import ast
 import json
 from pathlib import Path
+from typing import Any, get_args
 
-from benethos_mailbox_service.domain.mailbox.outgoing import idempotency
+from benethos_mailbox_common.values import sizes
+from benethos_mailbox_mcp import answers
+from benethos_mailbox_service.domain.mailbox.outgoing import checks, idempotency, outbox
 
 from .repository_helpers import ROOT
 
@@ -39,6 +42,47 @@ def test_the_limits_an_account_names_are_capabilities_of_the_api() -> None:
     limits = _keys_of(RENDER, "ACCOUNT_LIMITS")
     assert limits, "ACCOUNT_LIMITS is empty"
     assert limits <= capabilities, sorted(limits - capabilities)
+
+
+def _openapi() -> dict[str, Any]:
+    return json.loads((ROOT / "docs/mailbox-service/openapi.json").read_text("utf-8"))
+
+
+def test_the_states_of_the_outbox_are_the_apis() -> None:
+    """``answers.OutboxJobState`` is what ``list_outbox`` filters by and
+    what a job's state reads as: the API's states, no more, no fewer."""
+    route = _openapi()["paths"]["/v1/accounts/{account_id}/outbox"]["get"]
+    [state] = [p for p in route["parameters"] if p["name"] == "state"]
+    [named] = [s for s in state["schema"]["anyOf"] if "enum" in s]
+    assert set(get_args(answers.OutboxJobState)) == set(named["enum"])
+
+
+def test_each_status_of_an_account_has_its_attention() -> None:
+    """``render.ATTENTION`` says what to tell the user for each status
+    the API names, and for none it does not."""
+    status = _openapi()["components"]["schemas"]["AccountStatus"]["enum"]
+    assert _keys_of(RENDER, "ATTENTION") == set(status)
+
+
+def _parameter(tool: str, name: str) -> str:
+    """The description of a parameter of a tool, its white space made one."""
+    record = json.loads((ROOT / "docs/mailbox-mcp/mcp-tools.json").read_text("utf-8"))
+    tools = record["tools"] if isinstance(record, dict) else record
+    [found] = [t for t in tools if t["name"] == tool]
+    schema = found["inputSchema"]["properties"][name]
+    return " ".join(json.dumps(schema).split())
+
+
+def test_the_attachments_name_the_size_the_service_takes() -> None:
+    mib = checks.MAX_ATTACHMENT_BYTES // sizes.MIB
+    for tool in ("send_message", "create_draft", "update_draft"):
+        assert f"{mib} MiB together at most" in _parameter(tool, "attachments"), tool
+
+
+def test_a_send_at_names_how_far_ahead_the_service_takes_it() -> None:
+    days = outbox.FURTHEST.days
+    for tool in ("send_message", "send_draft"):
+        assert f"at most {days} days ahead" in _parameter(tool, "send_at"), tool
 
 
 def test_the_sending_tools_name_the_window_of_a_repeated_send() -> None:

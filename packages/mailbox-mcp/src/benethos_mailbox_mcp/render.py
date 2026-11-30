@@ -404,9 +404,26 @@ def foreign(source: str, text: str) -> str:
     )
 
 
+# What may stand between the characters of the marker's tag and still
+# read as the tag to a model: white space, the soft hyphen, the
+# zero-width characters and marks of direction, the word joiner and the
+# byte order mark. Written as escapes, never as the characters.
+_GAP = "[\\s­​-‏⁠﻿]*"
+# The tag, opening or closing, with its brackets and slashes in the
+# forms of other scripts that look alike.
+_TAG = re.compile(
+    "[<＜﹤]"
+    + _GAP
+    + "[/／∕⁄]?"
+    + _GAP
+    + "".join(re.escape(letter) + _GAP for letter in "mail-content"),
+    re.IGNORECASE,
+)
+
+
 def _defused(body: str) -> str:
     """A body cannot close the marker early and speak outside it."""
-    return re.sub(r"</?\s*mail-content", "[mail-content", body, flags=re.IGNORECASE)
+    return _TAG.sub("[mail-content", body)
 
 
 QUEUED_NOTE = (
@@ -416,23 +433,30 @@ QUEUED_NOTE = (
     "folder until it went out."
 )
 OUTBOX_NOTE = (
-    "state: queued waits, sending goes out now, sent went out, failed and "
+    "state: queued waits, sending goes out now, copying went out and its "
+    "copy in the sent folder follows, sent went out, failed and "
     "cancelled did not go out and their draft stays, unknown cannot be told "
     "and is not sent again: ask the user to look whether it arrived."
 )
 
 
 def queued(entry: OutboxEntry) -> answers.Sent:
-    """A send put into the outbox: not sent yet."""
+    """A send put into the outbox: not sent yet. A repeated call answers
+    the job of the first as it stands now, which may have gone out or
+    ended."""
+    waits = entry.state in ("queued", "sending")
     found: answers.Sent = {
-        "sent": False,
-        "queued": True,
+        "sent": entry.state in ("sent", "copying"),
+        "queued": waits,
         "job_id": entry.id,
         "state": entry.state,
         "due_at": entry.due_at.isoformat(),
         "draft_id": entry.draft_id,
         "message_id_header": entry.message_id_header,
-        "note": QUEUED_NOTE,
+        "note": QUEUED_NOTE
+        if waits
+        else f"This call repeated an earlier one, whose send is {entry.state} "
+        f"now. {OUTBOX_NOTE}",
     }
     if entry.send_at is not None:
         found["send_at"] = entry.send_at.isoformat()
