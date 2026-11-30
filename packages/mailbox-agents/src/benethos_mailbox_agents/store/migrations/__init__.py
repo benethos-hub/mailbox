@@ -4,8 +4,8 @@ Each step is a class ``VNNNN<Subject>`` of :class:`Migration` in its own
 module ``versions/vNNNN_<subject>.py``, listed in ``MIGRATIONS`` at its
 number. A file's ``user_version`` says how many have run. **A migration is
 never changed once released**: ``RELEASED`` in
-``packages/mailbox-agents/tests/store/test_store.py`` holds the fingerprint of each
-released step. A change of the schema is a new step at the end.
+``packages/mailbox-agents/tests/store/test_store_steps.py`` holds the
+fingerprint of each released step. A change of the schema is a new step at the end.
 docs/mailbox-agents/concept/state.md names the tables.
 """
 

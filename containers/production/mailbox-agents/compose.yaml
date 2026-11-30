@@ -197,7 +197,7 @@ services:
       - inquiries-data:/state/inquiries:ro
       - ./secrets/cockpit:/run/secrets:ro
     ports:
-      - "127.0.0.1:${MAILBOX_AGENTS_COCKPIT_PORT:-9480}:9480"
+      - "127.0.0.1:${MAILBOX_AGENTS_COCKPIT_PORT:-9476}:9480"
 
 volumes:
   awaiting-reply-data:

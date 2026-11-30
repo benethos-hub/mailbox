@@ -218,7 +218,7 @@ jobs:
       editable: |
         packages/mailbox-client
         packages/mailbox-mcp
-        packages/mailbox-common[all]
+        packages/mailbox-common[paths,settings]
       requirements: |
         pytest>=9.1.1
         pytest-asyncio>=1.4
@@ -319,16 +319,27 @@ jobs:
       # production, which is there to listen on 80 and 443 everywhere.
       # Production is checked with the MCP server instances of its
       # example override file. Anyone running them may still publish
-      # wider in their own copy or override file.
+      # wider in their own copy or override file. The test database, the
+      # test mail server and the agents' live setup are checked as well.
+      # Every service of development and production but PostgreSQL keeps
+      # its root file system read-only, drops every capability and gains
+      # no privileges.
       - name: Compose files are valid and keep every port on the loopback address
         working-directory: containers
         run: |
           set -euo pipefail
           # A folder per place and package. The place decides who may
           # listen on every address.
-          for folder in development/mailbox-service production/mailbox-service; do
+          for folder in development/mailbox-service production/mailbox-service             test-database test-mail-server live/mailbox-agents; do
             place="${folder%%/*}"
             mkdir -p "$folder/secrets" && touch "$folder/secrets/master_key"
+            # The settings and secrets compose reads, empty.
+            case "$folder" in
+              test-database) touch "$folder/secrets/admin_password" ;;
+              test-mail-server) touch "$folder/secrets/admin.env" ;;
+              live/mailbox-agents)
+                touch "$folder/secrets/gateway.env" "$folder/secrets/gateway-db.env"                   "$folder/secrets/grafana.env" ;;
+            esac
             if [ "$place" = production ]; then
               touch "$folder/secrets/database_password" "$folder/secrets/database_admin_password"
             fi
@@ -341,8 +352,11 @@ jobs:
                 touch "$folder/secrets/mcp/$instance/service_token" "$folder/secrets/mcp/$instance/bearer_token"
               done
             fi
-            (cd "$folder" && docker compose --profile mcp --profile https --profile postgres config -q)
-            (cd "$folder" && docker compose --profile mcp --profile https --profile postgres config --format json) > "/tmp/compose.json"
+            profiles="--profile mcp --profile https --profile postgres --profile cpu --profile gpu"
+            # shellcheck disable=SC2086
+            (cd "$folder" && docker compose $profiles config -q)
+            # shellcheck disable=SC2086
+            (cd "$folder" && docker compose $profiles config --format json) > "/tmp/compose.json"
             python3 - "$place" "$folder" <<'PY'
           import json
           import sys
@@ -363,6 +377,13 @@ jobs:
                       f"{host_ip or 'every interface'}, not on the loopback address"
                   )
                   print(f"OK: {folder} {name} publishes {host_ip}:{published}")
+              if place in ("development", "production") and name != "postgres":
+                  assert service.get("read_only") is True, f"{folder}: {name} is not read-only"
+                  assert service.get("cap_drop") == ["ALL"], f"{folder}: {name} keeps capabilities"
+                  assert "no-new-privileges:true" in (service.get("security_opt") or []), (
+                      f"{folder}: {name} may gain privileges"
+                  )
+                  print(f"OK: {folder} {name} is read-only, without capabilities")
           PY
           done
 

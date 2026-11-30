@@ -75,7 +75,8 @@ each agent.
   and why. It runs on SQLite and on PostgreSQL, and only forward. The
   old steps up to schema 5 in `store/migrations/` are closed. A release
   freezes what it brought: the fingerprint of each old step goes into
-  `RELEASED` in `tests/store/test_store_steps.py`.
+  `RELEASED` in `tests/store/test_store_steps.py`, that of each
+  revision into `RELEASED_REVISIONS` there.
 - **The concept moves with the code.** `docs/mailbox-agents/CONCEPT.md`
   is the overview, and `docs/mailbox-agents/concept/` holds one file per
   topic and one per agent. A change that departs from them changes them

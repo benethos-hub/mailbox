@@ -126,7 +126,11 @@ version as the PyPI packages:
   compose files of `development/` and `production/` add a read-only root
   file system, no capabilities and `no-new-privileges`, to Caddy as
   well, which keeps only `NET_BIND_SERVICE` for its ports 80 and 443.
-  The test mail server runs Stalwart without these.
+  PostgreSQL of the profile `postgres` in `production/` has
+  `no-new-privileges` alone. The
+  test mail server runs Stalwart without these. The CI checks each of
+  them, and that every compose file here publishes its ports on the
+  loopback address only, Caddy's 80 and 443 aside.
 - Settings come from the environment only.
 - The service and the MCP server have a health check: the service on
   `GET /health`, the MCP server on its port.
@@ -173,8 +177,8 @@ another machine:
 
 | Folder | Ports | Compose project |
 |---|---|---|
-| `production/mailbox-agents/` | metrics on 9470 to 9475, 127.0.0.1 | `benethos-mailbox-agents` |
-| `development/mailbox-agents/` | metrics on 9480 to 9482, 127.0.0.1 | `benethos-mailbox-agents-dev` |
+| `production/mailbox-agents/` | metrics on 9470 to 9475, the cockpit on 9476, 127.0.0.1 | `benethos-mailbox-agents` |
+| `development/mailbox-agents/` | metrics on 9480 to 9482, the cockpit on 9490, 127.0.0.1 | `benethos-mailbox-agents-dev` |
 | `live/mailbox-agents/` | 38080, 38081, 38400, 38465, 38993, 127.0.0.1 | `mailbox-agents-live` |
 
 Each has its own volumes, so a trial in `development/` never reaches the

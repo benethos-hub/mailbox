@@ -4,6 +4,7 @@ forward with its rows."""
 
 from __future__ import annotations
 
+import hashlib
 import inspect
 import pkgutil
 import re
@@ -22,6 +23,7 @@ from benethos_mailbox_agents.store import (
     Migrated,
     Store,
     path_for,
+    revisions,
 )
 from benethos_mailbox_agents.store.migrations import (
     Migration,
@@ -82,6 +84,35 @@ def test_a_released_migration_is_never_changed() -> None:
         assert MIGRATIONS.step(number).fingerprint() == fingerprint, (
             f"migration {number} shipped in a release: make a new one instead"
         )
+
+
+# -- the revisions ----------------------------------------------------------------
+
+# What each revision of a release runs, as a hash of its module: a state
+# file of that release has run it, so it is never changed. A release adds
+# its own. None so far. The base in revision.py is not part of it: a
+# change there that changes what a released step does is a new revision,
+# never an edit.
+RELEASED_REVISIONS: dict[int, str] = {}
+
+
+def revision_fingerprint(number: int) -> str:
+    [path] = revisions.VERSIONS.glob(f"r{number:04d}_*.py")
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def test_a_released_revision_is_never_changed() -> None:
+    changed = [
+        number
+        for number, digest in sorted(RELEASED_REVISIONS.items())
+        if revision_fingerprint(number) != digest
+    ]
+    assert changed == [], "shipped in a release: make a new revision instead"
+
+
+def test_the_fingerprint_of_a_revision_is_its_module() -> None:
+    """The check above holds a released revision, once one is listed."""
+    assert len(revision_fingerprint(revisions.SCHEMA_VERSION)) == 64
 
 
 def test_each_migration_module_is_in_the_list_at_its_number() -> None:

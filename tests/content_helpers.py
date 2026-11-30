@@ -23,6 +23,8 @@ ALLOW = "pragma: allowlist secret"
 PATH = re.compile(
     r"[A-Za-z]:[\\/]+Users[\\/]|(?<![\w.])/Users/\w|(?<![\w.])/home/\w"
     r"|(?<![\w.])/mnt/[a-z]/"
+    # The home of root, and a path into WSL from Windows.
+    r"|(?<![\w.])/root/[\w.]|\\wsl(?:\.localhost|\$)\\"
     r"|(?<![\w.])/[A-Za-z]/(?:Users|home|projects)/\w"
     r"|(?<![\w\\.])[A-Za-z]:[\\/]+(?!Program Files|Windows\b)\w"
 )
@@ -42,7 +44,7 @@ CREDENTIAL = re.compile(
     r"|[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"
     r"|Bearer [A-Za-z0-9._-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}"
     r"|github_pat_[A-Za-z0-9_]{20,}"
-    r"|BEGIN (?:RSA |OPENSSH |EC |DSA |PGP )?PRIVATE KEY"
+    r"|BEGIN (?:RSA |OPENSSH |EC |DSA |PGP |ENCRYPTED )?PRIVATE KEY"
     # The recovery key keys init prints, a basic authorization, the secret
     # of a second factor as an otpauth link, and a URL with a password.
     r"|(?:[A-Z2-7]{4}-){12}[A-Z2-7]{4}"
@@ -162,6 +164,7 @@ CREDENTIALS = {
     "gitlab-token": "glpat" + "-" + "A1b2C3d4E5f6G7h8I9j0",
     "aws-key": "AKIA" + "ABCDEFGHIJKLMNOP",
     "private-key": "-----" + "BEGIN " + "OPENSSH PRIVATE KEY-----",
+    "pkcs8-key": "-----" + "BEGIN " + "ENCRYPTED PRIVATE KEY-----",
     "env-bare": "MAILBOX_SERVICE_TOKEN" + "=" + _RANDOM,
     "env-spaced-quoted": "LIVE_IMAP_PASSWORD = " + '"' + _RANDOM + '"',
     "env-app-password": "LIVE_IMAP_PASSWORD" + "=" + "abcdefghijklmnop",

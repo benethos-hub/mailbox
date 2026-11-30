@@ -39,9 +39,13 @@ client and the common package.
    `fingerprint(N)` of each old step, up to schema 26, to `RELEASED` in
    `packages/mailbox-service/tests/data/storage/test_sqlite.py`, of each
    revision to `RELEASED_REVISIONS` in
-   `packages/mailbox-service/tests/data/storage/test_sql_revisions.py`,
-   and those of the agents' state file to `RELEASED` in
-   `packages/mailbox-agents/tests/store/test_store.py`.
+   `packages/mailbox-service/tests/data/storage/test_sql_revisions.py`.
+   Those of the agents' state file likewise: each old step, up to
+   schema 5, to `RELEASED` in
+   `packages/mailbox-agents/tests/store/test_store_steps.py`, and of
+   each revision, with `revision_fingerprint(N)`, to
+   `RELEASED_REVISIONS` in
+   `packages/mailbox-agents/tests/store/test_store_steps.py`.
 5. After the squash merge: an annotated tag `vX.Y.Z` on `main`, pushed,
    then `gh release create vX.Y.Z --verify-tag --title X.Y.Z` with the
    changelog section as the notes. The published release starts `publish.yml`, which
