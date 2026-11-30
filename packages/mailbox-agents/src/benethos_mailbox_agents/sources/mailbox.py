@@ -57,6 +57,7 @@ from ..records import (
     Thread,
 )
 from .answers import as_described, sound, sound_or_none
+from .folders import with_paths
 from .versions import matches, shown, taken
 
 __all__ = ["Mailbox", "connect"]
@@ -284,7 +285,7 @@ class Mailbox:
         ``fresh`` asks for them again, or until :meth:`forget_folders`."""
         if fresh or account_id not in self._folders:
             found = await _call(self._client.list_folders(account_id))
-            self._folders[account_id] = _with_paths(found)
+            self._folders[account_id] = with_paths(found)
         return self._folders[account_id]
 
     async def folder_at(self, account_id: str, path: str) -> FolderRef | None:
@@ -443,30 +444,6 @@ class Mailbox:
                     return True
             if not (cursor := found.next_cursor):
                 return False
-
-
-def _with_paths(found: list[wire.Folder]) -> dict[str, FolderRef]:
-    by_id = {folder.id: folder for folder in found}
-
-    def path(folder: wire.Folder) -> str:
-        names = [sound(folder.name)]
-        seen = {folder.id}
-        parent = by_id.get(folder.parent_id) if folder.parent_id else None
-        while parent is not None and parent.id not in seen:
-            names.append(sound(parent.name))
-            seen.add(parent.id)
-            parent = by_id.get(parent.parent_id) if parent.parent_id else None
-        return "/".join(reversed(names))
-
-    return {
-        folder.id: FolderRef(
-            id=folder.id,
-            name=sound(folder.name),
-            role=folder.role,
-            path=path(folder),
-        )
-        for folder in found
-    }
 
 
 @asynccontextmanager
