@@ -586,6 +586,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   content with a tag spelled with spaces, invisible characters or the
   look-alike brackets and slashes of other scripts. Such a tag is
   defused as the plain one was.
+- `benethos-mailbox-mcp`: `get_attachment` hands an image to the model
+  only when its header reads as an image of the type the sender named,
+  with no side over 8000 pixels. Any other comes by name, type and
+  size, as an image over 5 MiB does. Before, bytes that were no image,
+  or a header naming a huge picture, went to the model, whose API
+  refuses them, and a client that keeps the result failed on every
+  turn after.
 
 ## [0.11.1] - 2026-11-24
 

@@ -18,6 +18,7 @@ from mcp.types import ContentBlock, ImageContent, TextContent
 from benethos_mailbox_common.values import sizes
 from benethos_mailbox_mcp import pdf, server
 from benethos_mailbox_mcp.errors import ToolError
+from benethos_mailbox_mcp.images import MAX_IMAGE_SIDE
 from benethos_mailbox_mcp.tools import reading
 
 URL = "/v1/accounts/acc_1/messages/msg_1/attachments/att_0"
@@ -267,6 +268,23 @@ async def test_a_large_image_goes_by_name_only(
     assert "photo.png" in text
 
 
+@pytest.mark.parametrize(
+    "data",
+    [
+        b"\x89PNG\r\n\x1a\n" + b"this is no picture" * 4,
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR" + struct.pack(">II", 60000, 60000),
+    ],
+)
+async def test_an_image_its_header_refuses_goes_by_name_only(
+    make_client: Callable, data: bytes
+) -> None:
+    make_client(serving(data, "image/png", "photo.png"))
+    content = await call()
+    [text] = texts(content)
+    assert images(content) == []
+    assert "Not handed over" in text and "photo.png" in text
+
+
 def test_a_huge_page_is_rendered_within_the_budget() -> None:
     picture = pdf.render(make_pdf(1, width=20000, height=20000), first=1, count=1)
     width, height = png_size(picture.images[0])
@@ -284,3 +302,4 @@ def test_the_description_names_the_sizes_the_tool_keeps() -> None:
     described = inspect.getdoc(reading.get_attachment) or ""
     assert f"over {reading.MAX_IMAGE_BYTES // sizes.MIB} MiB" in described
     assert f"over {reading.MAX_ATTACHMENT_BYTES // sizes.MIB} MiB" in described
+    assert f"{MAX_IMAGE_SIDE} pixels a side" in described

@@ -63,6 +63,8 @@ packages/mailbox-mcp/
     answers.py          # what a tool answers as JSON, by name: one
                         #   TypedDict per answer, the output schema
     pdf.py              # PDF pages as PNG (pypdfium2)
+    images.py           # the size of an image from its header, and
+                        #   the longest side handed over
     client.py           # the client package's MailboxClient, the
                         #   one way to the REST API
     models.py           # the client package's records
@@ -85,7 +87,7 @@ The modules stand in lines, each importing only lines below:
  cli
  server · transport
  tools · listeners
- client · render · pdf
+ client · render · pdf · images
  models · errors · config · answers
 ```
 
