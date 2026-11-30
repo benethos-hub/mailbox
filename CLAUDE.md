@@ -50,7 +50,7 @@ alone. Before a change in a package, read its file as well as this one:
 - [packages/mailbox-common/CLAUDE.md](packages/mailbox-common/CLAUDE.md):
   the public interface
 - [packages/mailbox-agents/CLAUDE.md](packages/mailbox-agents/CLAUDE.md):
-  shadow first, nothing of a mail in a log line, one module per
+  shadow first, nothing of a mail in a log line, one home per
   upstream, a model without tools, prompts and migrations
 
 ## Environment
