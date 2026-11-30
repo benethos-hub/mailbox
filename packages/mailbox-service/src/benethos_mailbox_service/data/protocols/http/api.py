@@ -15,7 +15,7 @@ import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 
@@ -37,6 +37,11 @@ TIMEOUT = 30.0
 MAX_BYTES = 40 * sizes.MIB
 # A server that asks to be asked again later, or a gateway before it.
 BUSY = frozenset({429, 502, 503, 504})
+
+# Segments of a path that name another place once the path is resolved,
+# which an id set into it with ``path_part`` may be: refused before
+# anything is sent.
+NO_SEGMENTS = frozenset({"", ".", ".."})
 
 # A query: names and values, or pairs where a name repeats.
 Params = Mapping[str, str] | Sequence[tuple[str, str]]
@@ -88,6 +93,13 @@ def path_part(value: object) -> str:
     return quote(str(value), safe="")
 
 
+def in_place(url: str) -> None:
+    """Refuse ``url`` when a segment of its path is empty, ``.`` or ``..``:
+    as one that is not there, without naming the value."""
+    if any(part in NO_SEGMENTS for part in urlsplit(url).path.split("/")[1:]):
+        raise NotFoundError("the provider has nothing at such a path")
+
+
 def refused(
     answer: Answer,
     who: str,
@@ -135,6 +147,7 @@ class ApiClient:
         target = parse_url(url)
         if target.scheme != "https":
             raise ProviderError(f"refused to call {target.host}: HTTPS only")
+        in_place(url)
         request = self._client.build_request(
             method,
             target,
