@@ -83,14 +83,20 @@ async def collect(
     state: str | None = None,
 ) -> list[Entry]:
     """The newest ``limit`` messages, in ``state`` if named, with their
-    subjects and senders fetched now in one go unless ``mailbox`` is None.
-    A refusal of them all shows the messages without, as one of a single
-    message does."""
+    subjects and senders fetched now unless ``mailbox`` is None: one call
+    per account. An account the service refuses shows its messages
+    without them, the others keep theirs. A refused token ends the
+    asking, since every further call would end the same way."""
     rows = store.messages(state, limit)
     found: dict[MessageRef, Headline] = {}
-    if mailbox is not None and rows:
-        try:
-            found = await mailbox.headlines([row.ref for row in rows])
-        except MailboxRefusedError:
-            found = {}
+    if mailbox is not None:
+        by_account: dict[str, list[MessageRef]] = {}
+        for row in rows:
+            by_account.setdefault(row.ref.account_id, []).append(row.ref)
+        for refs in by_account.values():
+            try:
+                found.update(await mailbox.headlines(refs))
+            except MailboxRefusedError as exc:
+                if exc.token_refused:
+                    break
     return [_entry(store, row, found.get(row.ref)) for row in rows]
