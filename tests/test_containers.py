@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import itertools
 import re
+import subprocess
 
 from .repository_helpers import ROOT
 
@@ -43,3 +44,21 @@ def test_the_agents_folders_publish_ports_apart() -> None:
     assert all(found.values()), found
     for one, other in itertools.combinations(AGENT_FOLDERS, 2):
         assert not found[one] & found[other], (one, other, found[one] & found[other])
+
+
+def test_the_production_readme_downloads_every_file_of_its_folder() -> None:
+    """The loop of "Get the folder" names the files of the folder as git
+    keeps them, no more and no fewer."""
+    folder = "containers/production/mailbox-service"
+    readme = (ROOT / folder / "README.md").read_text("utf-8")
+    found = re.search(r"^for file in (.*?); do$", readme, re.M | re.S)
+    assert found, "the README has no loop over its files"
+    named = set(found.group(1).replace("\\", " ").split())
+    kept = subprocess.run(
+        ["git", "ls-files", folder],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert named == {path.removeprefix(f"{folder}/") for path in kept}
