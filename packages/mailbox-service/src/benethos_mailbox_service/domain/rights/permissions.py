@@ -39,6 +39,7 @@ GROUPS: dict[str, tuple[str, ...]] = {
         "list_folders",
         "list_messages",
         "get_message",
+        "get_message_summaries",
         "get_message_raw",
         "get_attachment",
         "list_threads",
