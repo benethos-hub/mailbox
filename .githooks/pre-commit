@@ -75,7 +75,7 @@ credential="$credential|[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"
 credential="$credential|Bearer [A-Za-z0-9._-]{16,}"
 credential="$credential|gh[pousr]_[A-Za-z0-9]{16,}"
 credential="$credential|github_pat_[A-Za-z0-9_]{20,}"
-credential="$credential|BEGIN (RSA |OPENSSH |EC |DSA |PGP )?PRIVATE KEY"
+credential="$credential|BEGIN (RSA |OPENSSH |EC |DSA |PGP |ENCRYPTED )?PRIVATE KEY"
 # The recovery key keys init prints, a basic authorization, the secret
 # of a second factor as an otpauth link, and a URL with a password.
 credential="$credential|([A-Z2-7]{4}-){12}[A-Z2-7]{4}"

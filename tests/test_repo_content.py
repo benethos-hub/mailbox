@@ -61,6 +61,9 @@ def test_the_repository_holds_none_of_it() -> None:
         "cd /" + "d/projects/mailbox",
         "D:" + "\\projects\\mailbox\\data",
         "d:" + "/projects/mailbox",
+        "/" + "root/.ssh/id_ed25519",
+        "\\\\" + "wsl.localhost\\Ubuntu\\home\\someone",
+        "\\\\" + "wsl$\\Ubuntu\\srv",
     ],
 )
 def test_a_path_of_a_machine_is_found(line: str) -> None:
