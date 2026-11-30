@@ -137,11 +137,10 @@ The three layers and what each may import:
 
   ```
    backup
-   export
    secrets
    storage · providers · discovery
    protocols
-   mail · files
+   mail
    models · logbook
   ```
 - **The domain logs activities.** A line at `INFO` or above is an

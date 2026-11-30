@@ -56,7 +56,8 @@ REST client can do too.
    storage/    own records: accounts, users, credentials
    secrets/    envelope encryption, key providers, password hashes
    discovery/  autodiscovery sources
-   backup.py, files.py, logbook.py
+   backup/     encrypted backups of the database
+   logbook.py  the newest log lines
  common/       CROSS-CUTTING ─ helpers every layer reads: cursors,
                the clock, pacing. config.py and errors.py sit
                next to the layers
@@ -85,7 +86,7 @@ The data layer the same way (REFACTORING.md section 8):
  secrets                          cipher, keys, password hashes, the vault
  storage · providers · discovery  own records, the adapters, autodiscovery
  protocols                        the wire: IMAP, POP3, SMTP, JMAP, HTTP, OAuth
- mail · files                     messages in RFC 5322, files for the owner
+ mail                             messages in RFC 5322
  models · logbook                 the neutral types, the newest log lines
 ```
 
