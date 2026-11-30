@@ -93,10 +93,13 @@ def test_a_database_whose_two_numbers_disagree_is_refused(tmp_path: Path) -> Non
 
 # What each revision of a release runs, as a hash of its module: a
 # database of that release has run it, so it is never changed. A release
-# adds its own. None so far. The base in revision.py is not part of it:
-# a change there that changes what a released step does is a new
-# revision, never an edit.
-RELEASED_REVISIONS: dict[int, str] = {}
+# adds its own. The base in revision.py is not part of it: a change
+# there that changes what a released step does is a new revision, never
+# an edit.
+RELEASED_REVISIONS: dict[int, str] = {
+    # 0.12.0
+    26: "ab7644a64afb9cf0f522fd6f0cecb03993525dc72ffbc3dbd72cae9c7e669983",
+}
 
 
 def _module(number: int) -> Path:

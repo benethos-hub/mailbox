@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-30
+
 ### Added
 
 - `benethos-mailbox-service`: `POST /v1/accounts/{account_id}/messages/summaries`
@@ -172,7 +174,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   A send whose outcome cannot be told, also one left `sending` by a
   round the service's own database broke off, is looked for in the sent
   folder at the next round. Found, it ends as `sent`, even when its
-  draft is gone or cannot be deleted. Else it is tried again, or it ends
+  draft is gone or cannot be deleted. A look that fails is made again
+  later, never a second send. Not found, it is tried again, or it ends
   as `unknown` with `forbidden` when its user lost the right to send, or
   with `expired` when its time is up. Cancelled while it waits to be
   looked for, it ends as `unknown` with `cancelled_by_user`: its draft
@@ -3203,7 +3206,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/benethos-hub/mailbox/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/benethos-hub/mailbox/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/benethos-hub/mailbox/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/benethos-hub/mailbox/compare/v0.9.0...v0.10.0
