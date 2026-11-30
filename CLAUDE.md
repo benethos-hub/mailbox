@@ -257,6 +257,8 @@ tests/                    # what the repository holds, across the five
   test_packaging.py       # the LICENSE copies, the Python versions, one
                           #   version and its examples in the
                           #   documentation
+  test_cockpit_parity.py  # the agents' cockpit as the pages of the
+                          #   service: its stylesheet, its sign-in counts
   test_publish.py         # the PyPI jobs of publish.yml, their order and
                           #   the trial run
   test_releasing.py       # docs/RELEASING.md against the files it names
