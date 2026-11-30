@@ -102,6 +102,14 @@ async def test_summaries_by_id_cost_one_step_per_folder(server: FakeMailBox) -> 
     assert time.sleeps == [pytest.approx(1.0)]
 
 
+async def test_summaries_leave_out_a_folder_that_is_gone(server: FakeMailBox) -> None:
+    server.add("Sent", 1, make_message("Sent 1"))
+    ids = [inbox(1), mappers.message_id("Sent", 1, 1)]
+    del server.folders["Sent"]
+    found = await provider(server).summaries(ids)
+    assert list(found) == [inbox(1)]
+
+
 async def test_a_batch_into_the_trash(server: FakeMailBox) -> None:
     server.folders["Trash"] = server.folders.pop("Archive")
     server.folders["Trash"].flags = ("\\Trash",)

@@ -81,8 +81,13 @@ def summaries(
     box: Mailbox, folder: str, validity: int, by_uid: dict[int, str]
 ) -> dict[str, MessageSummary]:
     """The summaries of messages of one folder, by id. A renumbered
-    folder holds none of them any more."""
-    if box.session.select(folder) != validity:
+    folder holds none of them any more, and neither does one that is gone,
+    renamed or deleted by another program: the caller finds them where the
+    next sync pass puts them."""
+    try:
+        if box.session.select(folder) != validity:
+            return {}
+    except NotFoundError:
         return {}
     return {
         by_uid[int(m.uid)]: mappers.summary(m, folder, validity, box.trust)
