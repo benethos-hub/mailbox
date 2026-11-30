@@ -126,7 +126,11 @@ version as the PyPI packages:
   compose files of `development/` and `production/` add a read-only root
   file system, no capabilities and `no-new-privileges`, to Caddy as
   well, which keeps only `NET_BIND_SERVICE` for its ports 80 and 443.
-  The test mail server runs Stalwart without these.
+  PostgreSQL of the profile `postgres` in `production/` has
+  `no-new-privileges` alone. The
+  test mail server runs Stalwart without these. The CI checks each of
+  them, and that every compose file here publishes its ports on the
+  loopback address only, Caddy's 80 and 443 aside.
 - Settings come from the environment only.
 - The service and the MCP server have a health check: the service on
   `GET /health`, the MCP server on its port.
