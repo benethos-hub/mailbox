@@ -542,6 +542,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   right to send, it is still looked for: found it ends as `sent`, else
   as `unknown` with `forbidden`, no longer as `failed`. The same holds
   when its time is up: it ends as `sent` or as `unknown` with `expired`.
+- A send of the outbox whose mail server is away, or refuses the
+  sign-in, while its draft is read waits for the next attempt, as when
+  the send itself fails for it. Before, it ended as `failed`.
 
 ### Removed
 

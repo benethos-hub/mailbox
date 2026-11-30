@@ -202,6 +202,13 @@ class OutboxRunner:
             return None
         except StorageError:
             raise  # the database failed, not the draft: as in _attempt
+        except ProviderAuthError as exc:
+            self._again(job, exc.code, now, LATER)
+            return None
+        except ProviderUnavailableError as exc:
+            # A server away while the draft is read waits as a send does.
+            self._again(job, exc.code, now)
+            return None
         except MailboxServiceError as exc:
             self._end(job, "failed", exc.code, note=True)
             return None

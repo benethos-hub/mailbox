@@ -70,6 +70,28 @@ def test_a_server_away_is_tried_again_later(box: Outbox) -> None:
     assert box.job(job.id).state == "sent" and len(box.sent()) == 1
 
 
+def test_a_server_away_while_the_draft_is_read_is_tried_again_later(
+    box: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = QueuedSend.draft
+    left = [ProviderUnavailableError("away")]
+
+    async def draft(self: QueuedSend, job: OutboxJob) -> bytes:
+        if left:
+            raise left.pop()
+        return await real(self, job)
+
+    monkeypatch.setattr(QueuedSend, "draft", draft)
+    job = box.queue()
+    box.round()
+    waiting = box.job(job.id)
+    assert (waiting.state, waiting.attempts) == ("queued", 1)
+    assert waiting.due_at == box.clock.now + timedelta(seconds=60)
+    box.clock.tick(seconds=60)
+    box.round()
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+
+
 def test_a_refusal_ends_the_job_and_keeps_the_draft(box: Outbox) -> None:
     box.failing(BadRequestError("no"))
     job = box.queue()
