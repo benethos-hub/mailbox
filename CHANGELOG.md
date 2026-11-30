@@ -580,6 +580,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   invoices", maps each setting. The compose files of the agents have no
   service `invoices` any more.
 
+### Security
+
+- `benethos-mailbox-mcp`: a mail cannot close the marker around its
+  content with a tag spelled with spaces, invisible characters or the
+  look-alike brackets and slashes of other scripts. Such a tag is
+  defused as the plain one was.
+
 ## [0.11.1] - 2026-11-24
 
 ### Changed

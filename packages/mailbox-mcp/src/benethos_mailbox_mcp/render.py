@@ -404,9 +404,26 @@ def foreign(source: str, text: str) -> str:
     )
 
 
+# What may stand between the characters of the marker's tag and still
+# read as the tag to a model: white space, the soft hyphen, the
+# zero-width characters and marks of direction, the word joiner and the
+# byte order mark. Written as escapes, never as the characters.
+_GAP = "[\\s­​-‏⁠﻿]*"
+# The tag, opening or closing, with its brackets and slashes in the
+# forms of other scripts that look alike.
+_TAG = re.compile(
+    "[<＜﹤]"
+    + _GAP
+    + "[/／∕⁄]?"
+    + _GAP
+    + "".join(re.escape(letter) + _GAP for letter in "mail-content"),
+    re.IGNORECASE,
+)
+
+
 def _defused(body: str) -> str:
     """A body cannot close the marker early and speak outside it."""
-    return re.sub(r"</?\s*mail-content", "[mail-content", body, flags=re.IGNORECASE)
+    return _TAG.sub("[mail-content", body)
 
 
 QUEUED_NOTE = (
