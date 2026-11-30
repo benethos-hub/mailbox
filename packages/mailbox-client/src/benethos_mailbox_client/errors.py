@@ -9,7 +9,8 @@ class MailboxError(Exception):
 
 
 class ConfigurationError(MailboxError):
-    """The client cannot start: no token, or an address it refuses."""
+    """The client cannot start or send: no token, an address it refuses,
+    or a path for ``request`` that does not start with one ``/``."""
 
 
 class ServiceUnavailableError(MailboxError):
