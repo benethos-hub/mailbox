@@ -538,7 +538,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   and the round goes on with the next.
 - A send of the outbox whose outcome was unclear is no longer sent again
   when the second look into the sent folder fails. It waits and is
-  looked for once more.
+  looked for once more. When the user who queued it is gone or lost the
+  right to send, it is still looked for: found it ends as `sent`, else
+  as `unknown` with `forbidden`, no longer as `failed`.
 
 ### Removed
 

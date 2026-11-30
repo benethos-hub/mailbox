@@ -143,7 +143,7 @@ class OutboxRunner:
 
     async def _attempt(self, job: OutboxJob, now: datetime) -> None:
         access = self._access_for(job)
-        if access is None:
+        if access is None and job.unclear_since is None:
             self._end(job, "failed", "forbidden", note=True)
             return
         taken = job.model_copy(
@@ -152,9 +152,15 @@ class OutboxRunner:
         if not self._jobs.update(taken, was="queued"):
             return
         if taken.unclear_since is not None:
+            # Looked into before the rights count: a job that may have
+            # gone out never ends unseen.
             if not await self._looked(taken, now):
                 return
             taken = taken.model_copy(update={"unclear_since": None})
+        if access is None:
+            # Not in the sent folder, and it may still have gone out.
+            self._end(taken, "unknown", "forbidden", note=True)
+            return
         prepared = await self._prepared(taken, now)
         if prepared is None:
             return

@@ -179,6 +179,32 @@ def test_a_look_that_fails_never_sends_again(
     assert box.job(job.id).state == "sent" and len(box.sent()) == 1
 
 
+@pytest.mark.parametrize(
+    ("goes_out", "state", "code"),
+    [(True, "sent", None), (False, "unknown", "forbidden")],
+)
+def test_an_unclear_send_is_looked_for_when_its_user_is_gone(
+    box: Outbox,
+    monkeypatch: pytest.MonkeyPatch,
+    goes_out: bool,
+    state: str,
+    code: str | None,
+) -> None:
+    looks(monkeypatch, False, goes_out)
+    unclear_once(box, goes_out=goes_out)
+    job = box.queue()
+    box.round()
+    box.services.users.delete_user(ADMIN, box.user_id)
+    box.clock.tick(minutes=15)
+    box.round()
+    ended = box.job(job.id)
+    assert (ended.state, ended.last_error) == (state, code)
+    assert len(box.sent()) == int(goes_out)
+    box.clock.tick(hours=1)
+    box.round()
+    assert len(box.sent()) == int(goes_out)
+
+
 def test_an_unclear_send_found_in_the_sent_folder_went_out(box: Outbox) -> None:
     unclear_once(box, goes_out=True)
     job = box.queue()
