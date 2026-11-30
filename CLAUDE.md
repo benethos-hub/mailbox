@@ -231,7 +231,9 @@ tests/                    # what the repository holds, across the five
   test_boundaries.py      # records, not tuples, where a package hands
                           #   values on, in all five
   test_api_names.py       # names the MCP server takes from the API,
-                          #   held to docs/mailbox-service/openapi.json
+                          #   held to docs/mailbox-service/openapi.json,
+                          #   and numbers its tools name, held to the
+                          #   service's constants
   test_interfaces.py      # docs/mailbox-client/client-interface.json and
                           #   docs/mailbox-common/common-interface.json against the code
   test_code_rules.py      # the rules for the tests of all five

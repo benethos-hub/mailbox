@@ -1,12 +1,15 @@
 """Names the MCP server takes from the API as literals, held to the API's
-own document, docs/mailbox-service/openapi.json. The MCP server cannot import the
-service, so its names are checked here, where both are read."""
+own document, docs/mailbox-service/openapi.json, and numbers its tools
+name, held to the service's constants. The MCP server cannot import the
+service, so they are checked here, where both are read."""
 
 from __future__ import annotations
 
 import ast
 import json
 from pathlib import Path
+
+from benethos_mailbox_service.domain.mailbox.outgoing import idempotency
 
 from .repository_helpers import ROOT
 
@@ -36,3 +39,14 @@ def test_the_limits_an_account_names_are_capabilities_of_the_api() -> None:
     limits = _keys_of(RENDER, "ACCOUNT_LIMITS")
     assert limits, "ACCOUNT_LIMITS is empty"
     assert limits <= capabilities, sorted(limits - capabilities)
+
+
+def test_the_sending_tools_name_the_window_of_a_repeated_send() -> None:
+    """``send_message`` and ``send_draft`` say how long the same call
+    sends nothing, the time the service keeps an idempotency key."""
+    record = json.loads((ROOT / "docs/mailbox-mcp/mcp-tools.json").read_text("utf-8"))
+    tools = record["tools"] if isinstance(record, dict) else record
+    described = {t["name"]: " ".join(t["description"].split()) for t in tools}
+    hours = int(idempotency.KEEP.total_seconds() // 3600)
+    for name in ("send_message", "send_draft"):
+        assert f"within {hours} hours" in described[name], name
