@@ -2075,7 +2075,7 @@
   {
     "name": "send_message",
     "title": "Send a mail",
-    "description": "Send a mail at once. It cannot be taken back. With original_id it\nanswers or forwards that message, and a reply without recipients goes\nwhere the original asks answers to go, its Reply-To, else its sender.\nThe same call repeated within 24 hours sends nothing and\nanswers the first result. It answers the id of the copy in the sent\nfolder where the account keeps one. refused lists recipients the\nserver did not take. With outbox or send_at it is queued instead and\ngoes out in the background: use it when the mail must not be lost to\na mail server that is away, or to send it later. When a person should\nlook at the mail first, use create_draft instead.",
+    "description": "Send a mail at once. It cannot be taken back. With original_id it\nanswers or forwards that message. A reply without recipients goes to the\noriginal's Reply-To, else to its sender. attachments attaches new files,\nattach_from those of other mail. It is refused unless a grant allows it:\nlist_accounts names them under `sending`, to whom and how many are left.\nRepeated within 24 hours, the same call sends nothing and answers the\nfirst result. Answers the id of the copy in the sent folder where the\naccount keeps one, and refused, the recipients the server did not take.\nWith outbox or send_at it is queued and goes out in the background. When\na person should look first, use create_draft.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -2402,7 +2402,7 @@
   {
     "name": "send_draft",
     "title": "Send a draft",
-    "description": "Send a draft as it is stored. It cannot be taken back. Afterwards the\ndraft is gone. It answers the id of the copy in the sent folder where\nthe account keeps one. Use it once a draft from create_draft or\nupdate_draft is right. The same call repeated within 24 hours sends\nnothing and answers the first result. With outbox or send_at it is\nqueued instead and goes out in the background. A draft changed before\nthen is not sent.",
+    "description": "Send a stored draft as it is. It cannot be taken back, and the draft\nis gone afterwards. Use it once a draft from create_draft or\nupdate_draft is right. For a mail that is no draft yet, send_message\nsends in one step. The same grants decide as there: list_accounts names\nthem under `sending`. The same call repeated within 24 hours sends\nnothing and answers the first result. Answers the id of the copy in the\nsent folder where the account keeps one. With outbox or send_at it is\nqueued and goes out in the background. A draft changed before then is\nnot sent.",
     "inputSchema": {
       "properties": {
         "account_id": {
@@ -2516,7 +2516,7 @@
   {
     "name": "list_outbox",
     "title": "List the outbox",
-    "description": "The sends of the outbox of an account, newest first: those waiting\nand those that ended, with their state. It reads only. Use it to learn\nwhether a queued send went out, or to find one for cancel_send.",
+    "description": "List the sends of one account's outbox, newest first: those that wait\nand those that ended, with their state. Use it to learn whether a send\nqueued by send_message or send_draft went out, or to find a job_id for\ncancel_send. A send in the state unknown is not sent again: ask the user\nto look whether it arrived.",
     "inputSchema": {
       "properties": {
         "account_id": {
@@ -2674,7 +2674,7 @@
   {
     "name": "cancel_send",
     "title": "Cancel a queued send",
-    "description": "Cancel a send of the outbox that still waits. Its draft stays in the\ndrafts folder. One that is being sent or ended cannot be cancelled.",
+    "description": "Cancel one send of the outbox that still waits, by the job_id that\nsend_message, send_draft or list_outbox answers. Its draft stays in the\ndrafts folder. A send that goes out now or has ended, a cancelled one\ntoo, is refused. Needs `send` in the account's `can`.",
     "inputSchema": {
       "properties": {
         "account_id": {

@@ -102,15 +102,15 @@
     },
     {
       "name": "send_draft",
-      "description": "Send a draft as it is stored."
+      "description": "Send a stored draft as it is."
     },
     {
       "name": "list_outbox",
-      "description": "The sends of the outbox of an account, newest first: those waiting and those that ended, with their state."
+      "description": "List the sends of one account's outbox, newest first: those that wait and those that ended, with their state."
     },
     {
       "name": "cancel_send",
-      "description": "Cancel a send of the outbox that still waits."
+      "description": "Cancel one send of the outbox that still waits, by the job_id that send_message, send_draft or list_outbox answers."
     },
     {
       "name": "server_status",

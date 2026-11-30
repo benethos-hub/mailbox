@@ -79,15 +79,15 @@ async def send_message(
     send_at: SendAt = None,
 ) -> answers.Sent:
     """Send a mail at once. It cannot be taken back. With original_id it
-    answers or forwards that message, and a reply without recipients goes
-    where the original asks answers to go, its Reply-To, else its sender.
-    The same call repeated within 24 hours sends nothing and
-    answers the first result. It answers the id of the copy in the sent
-    folder where the account keeps one. refused lists recipients the
-    server did not take. With outbox or send_at it is queued instead and
-    goes out in the background: use it when the mail must not be lost to
-    a mail server that is away, or to send it later. When a person should
-    look at the mail first, use create_draft instead."""
+    answers or forwards that message. A reply without recipients goes to the
+    original's Reply-To, else to its sender. attachments attaches new files,
+    attach_from those of other mail. It is refused unless a grant allows it:
+    list_accounts names them under `sending`, to whom and how many are left.
+    Repeated within 24 hours, the same call sends nothing and answers the
+    first result. Answers the id of the copy in the sent folder where the
+    account keeps one, and refused, the recipients the server did not take.
+    With outbox or send_at it is queued and goes out in the background. When
+    a person should look first, use create_draft."""
     body = composed(
         to,
         cc,
@@ -118,13 +118,15 @@ async def send_draft(
     outbox: UseOutbox = False,
     send_at: SendAt = None,
 ) -> answers.Sent:
-    """Send a draft as it is stored. It cannot be taken back. Afterwards the
-    draft is gone. It answers the id of the copy in the sent folder where
-    the account keeps one. Use it once a draft from create_draft or
-    update_draft is right. The same call repeated within 24 hours sends
-    nothing and answers the first result. With outbox or send_at it is
-    queued instead and goes out in the background. A draft changed before
-    then is not sent."""
+    """Send a stored draft as it is. It cannot be taken back, and the draft
+    is gone afterwards. Use it once a draft from create_draft or
+    update_draft is right. For a mail that is no draft yet, send_message
+    sends in one step. The same grants decide as there: list_accounts names
+    them under `sending`. The same call repeated within 24 hours sends
+    nothing and answers the first result. Answers the id of the copy in the
+    sent folder where the account keeps one. With outbox or send_at it is
+    queued and goes out in the background. A draft changed before then is
+    not sent."""
     if outbox or send_at is not None:
         when = send_at.isoformat() if send_at else None
         key = _idempotency_key("queue_draft", account_id, [draft_id, when])
@@ -140,17 +142,21 @@ async def list_outbox(
     limit: Limit = 20,
     cursor: Cursor = None,
 ) -> answers.Outbox:
-    """The sends of the outbox of an account, newest first: those waiting
-    and those that ended, with their state. It reads only. Use it to learn
-    whether a queued send went out, or to find one for cancel_send."""
+    """List the sends of one account's outbox, newest first: those that wait
+    and those that ended, with their state. Use it to learn whether a send
+    queued by send_message or send_draft went out, or to find a job_id for
+    cancel_send. A send in the state unknown is not sent again: ask the user
+    to look whether it arrived."""
     return render.outbox(
         await client().list_outbox(account_id, state=state, limit=limit, cursor=cursor)
     )
 
 
 async def cancel_send(account_id: AccountId, job_id: JobId) -> answers.OutboxJob:
-    """Cancel a send of the outbox that still waits. Its draft stays in the
-    drafts folder. One that is being sent or ended cannot be cancelled."""
+    """Cancel one send of the outbox that still waits, by the job_id that
+    send_message, send_draft or list_outbox answers. Its draft stays in the
+    drafts folder. A send that goes out now or has ended, a cancelled one
+    too, is refused. Needs `send` in the account's `can`."""
     return render.outbox_job(await client().cancel_send(account_id, job_id))
 
 
