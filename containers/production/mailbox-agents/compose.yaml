@@ -87,7 +87,7 @@ services:
       start_period: 120s
       retries: 3
 
-  # Asks no model: needs the mailbox service alone.
+  # Asks a model only for a group with a topic or the recognizer invoice.
   categorization:
     <<: *agent
     profiles: ["categorization"]

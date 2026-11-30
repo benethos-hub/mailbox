@@ -9,7 +9,7 @@ server read theirs.
 A process runs one agent, so one environment describes one agent. A secret
 may be given as a file with the suffix `_FILE`. An empty line, such as
 `MAILBOX_AGENTS_CATEGORIZATION_FILE=`, counts as not set for a secret, a file,
-`KEYWORD`, `INSTANCE`, `OTLP_ENDPOINT` and `A2A_URL`.
+`KEYWORD`, `INSTANCE`, `OTLP_ENDPOINT`, `A2A_URL` and `DATABASE_URL`.
 
 | Setting | Meaning |
 |---|---|
@@ -70,8 +70,9 @@ As the service finds its own (2026-11-22), first found first:
 
 Outside the layout of the repository a relative path in the settings,
 `DATA_DIR`, `CATEGORIZATION_FILE`, `FILING_FILE`, `FORWARDING_FILE`,
-`INQUIRIES_PATTERNS_FILE`, `CA_FILE` and the
-`_FILE` of a secret, counts from the folder of the settings file. In it,
+`INQUIRIES_PATTERNS_FILE`, `CA_FILE`, `OTLP_HEADERS_FILE`,
+`DATABASE_CA_FILE`, the `_FILE` of a secret and the password files
+`DATABASE_PASSWORD_FILE` and `COCKPIT_DATABASE_PASSWORD_FILE`, counts from the folder of the settings file. In it,
 it counts from the working directory. A container sets `DATA_DIR` to
 `/data`. `paths` names what applies.
 

@@ -23,9 +23,14 @@ Part of the [roadmap](../ROADMAP.md): phase 5, in progress, and phase 5a, done.
   browser only, labels as folders with "All Mail", flags, moves,
   trash and delete for good, drafts, sending, the search filter as a
   Gmail query (`docs/mailbox-service/GOOGLE.md`). Checked live against a Gmail account
-  (`live/mailbox-service/gmail.py`)
+  (`live/mailbox-service/gmail.py`). Since 2026-11-29 keywords as labels
+  below `Keywords`, and a move to `archive` into All Mail
 - **Gmail history in the worker**, built: `history.list` since a
   history id, polled
+- **Summaries of several messages by id**, done 2026-11-30:
+  `POST /v1/accounts/{account_id}/messages/summaries`, up to 100 ids in
+  one request, in both clients. The agents' cockpit and `report` read
+  their rows with it. Live-checked in `live/mailbox-service/imap.py`
 - **A second factor for the UI sign-in, TOTP with recovery codes
   ([AUTHENTICATION.md](../mailbox-service/AUTHENTICATION.md))**, decided 2026-10-09, done:
   schemas 18 and 19, the code after the password, up to ten named devices on

@@ -65,7 +65,7 @@ domain/
 | change | what changed in a mailbox: `message.created` and the like | `domain/changes/`, the change feed, webhooks |
 | event | not used for either. Kept free for an event-driven design | |
 
-A webhook's `events` and its five values keep their names, since they
+A webhook's `events` and their values keep their names, since they
 are part of the API. The code's names around them are `ChangeKind` and
 `ChangeRecord` ([REFACTORING.md](../../REFACTORING.md) section 3).
 

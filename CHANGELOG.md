@@ -81,8 +81,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   `status`, `health` or the cockpit, refuses a state file of an older
   schema as well as one of a newer: start the agent once first.
 - `benethos-mailbox-agents`: depends on the extra `storage` of
-  `benethos-mailbox-common`, which brings SQLAlchemy and Alembic, for the
-  lock of its state file.
+  `benethos-mailbox-common`, which brings SQLAlchemy and Alembic, for its
+  state file.
 - PostgreSQL 19 as the storage of the service, beside SQLite, which
   stays the default: `MAILBOX_SERVICE_STORAGE=postgres` keeps the
   records in a schema on a PostgreSQL server, named after the role the
@@ -188,7 +188,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   names the job of an attempt in `outbox_job_id`.
 - The compose file of `containers/production/mailbox-agents` runs the
   cockpit with the profile `cockpit`, started by hand and never again by
-  itself, on `127.0.0.1:9480` (`MAILBOX_AGENTS_COCKPIT_PORT`). It reads
+  itself, on `127.0.0.1:9476` (`MAILBOX_AGENTS_COCKPIT_PORT`), beside the
+  metrics on 9470 to 9475. It reads
   the volume of each agent read-only, its secret from
   `secrets/cockpit/cockpit_secret`, its settings from `cockpit/.env`.
 - `benethos-mailbox-agents`: the command `cockpit`, a page of what every
@@ -207,8 +208,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   agent: `worker`, `run` and `backfill` write the stage, the accounts,
   the keyword, the poll and gateway seconds, the model alias and the
   versions when they start, so a process that reads the file from
-  outside knows what it belongs to. A writer migrates the file to
-  schema 4 when it opens it.
+  outside knows what it belongs to.
 - `benethos-mailbox-agents`: the agent `forwarding`, an actor that
   drafts a forward of mail by its keywords and sends nothing
   (`MAILBOX_AGENTS_FORWARDING_FILE`, `forwarding.example.json`): to the
@@ -267,9 +267,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   collector, Tempo or Langfuse. `MAILBOX_AGENTS_OTLP_HEADERS_FILE` names a
   file of headers such as a key, never logged. A span holds ids, states,
   codes and counts, never anything of a mail, nor the name of a category,
-  a keyword or a folder of a list. Unset, nothing is exported. New
-  dependencies `opentelemetry-sdk` and
-  `opentelemetry-exporter-otlp-proto-http`.
+  a keyword or a folder of a list. Unset, nothing is exported. An
+  `http://` endpoint on another machine is refused unless
+  `MAILBOX_AGENTS_OTLP_ALLOW_HTTP` is set. New dependencies
+  `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http` and
+  `requests`.
 - `benethos-mailbox-agents`: `MAILBOX_AGENTS_INSTANCE` runs one of
   several processes of one agent, each with settings and a list of its
   own. An instance keeps its state file as `<agent>-<instance>.db`, sets
@@ -314,7 +316,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   never anything of the mail. It acts on nothing and stores no decision.
   Its model calls count against the agent's limits. A2A 1.0 and 0.3 on
   one endpoint, the agent card at `/.well-known/agent-card.json`, every
-  request with `Authorization: Bearer`. Off unless the port is set.
+  request with `Authorization: Bearer`. Off unless the port is set. It
+  listens on `MAILBOX_AGENTS_A2A_HOST`, `127.0.0.1` when unset, and the
+  agent card names `MAILBOX_AGENTS_A2A_URL` as its address. New
+  dependencies `a2a-sdk[http-server]` and `uvicorn`.
 - The live setup of the agents runs Jaeger, Prometheus and Grafana, on
   127.0.0.1 only. The `agent.env` it makes sends the agents' spans to
   Jaeger and opens the metrics of a worker at port 38900 for
@@ -330,7 +335,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   `keywords`, `add_keywords` and `remove_keywords` work as on the other
   accounts that keep them. Keywords compare without case, a new one takes
   the spelling of a label there is. A move keeps them. A keyword that
-  ends in a space answers `400`, since Gmail would cut the space off.
+  ends in white space answers `400`, since Gmail would cut it off.
   Marks stay as they were: Gmail writes none.
 
 ### Changed
@@ -374,8 +379,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 - `benethos-mailbox-service`: on PostgreSQL the service closes its
   database to every other role at each start, where its role owns the
-  database: `CONNECT` and `TEMPORARY` are taken from `PUBLIC`. After the
-  update another role no longer gets into that database. Where its role
+  database: `CONNECT` and `TEMPORARY` are taken from `PUBLIC`, so
+  another role does not get into that database. Where its role
   does not own the database and no administrator closed it, each start
   warns (`system.db_open`). The `setup.sh` of the production
   compose file closes the database of a new installation.
@@ -390,9 +395,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   database: its route answers `503` with `Retry-After`, and the attempt
   does not count against the address that asks.
 - The service keeps its records through SQLAlchemy Core, still in
-  SQLite, and moves its schema from schema 26 on with Alembic. Nothing is
-  to be done for an update: the database file and its schema stay as
-  they are, and it gets a table `alembic_version` beside them.
+  SQLite, and takes the steps of its schema from schema 26 on as
+  revisions of Alembic. The database gets a table `alembic_version`.
+  The service depends on `sqlalchemy` and `alembic`, and on the extra
+  `storage` of `benethos-mailbox-common`.
 - The images of the service, the MCP server and the agents install
   httpx 0.29.0, uvicorn 0.55.0 and platformdirs 4.14.9 from the
   lockfile, the service image also publicsuffixlist 1.1.2.20261130,
@@ -453,8 +459,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   answer `404`. The messages of the other folders come as before, and
   those of a renamed folder are found again after one sync pass.
 - `benethos-mailbox-agents`: an answer `501 not_supported` of the
-  mailbox service, what an account cannot do such as a keyword on
-  Gmail or POP3, is a refusal of that action. Before, it counted as
+  mailbox service, what an account cannot do, such as a keyword on
+  POP3 or a draft without a drafts folder, is a refusal of that action. Before, it counted as
   the service away, ended the pass and came again with every message.
 - `benethos-mailbox-agents`: a peer over A2A is told the fields of a
   decision only by an agent whose fields are categories of the list,
@@ -583,16 +589,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-client`: `get_attachment` takes a charset such as
   `undefined` or `idna`, which decodes no text, as none. Before, it
   raised a `UnicodeError` instead of answering.
-- `benethos-mailbox-agents`: the cockpit reads its settings anew after
-  the mailbox service refused its token, so a token replaced in
-  `MAILBOX_AGENTS_SERVICE_TOKEN_FILE` counts without a restart. Before,
-  it kept sending the old one.
-
-- The compose file of the agents in `containers/production/` publishes
-  the cockpit on `127.0.0.1:9476`, beside the metrics on 9470 to 9475.
-  Before, it took 9480, which the development compose file gives the
-  metrics of `counting`, so the two could not run on one host. A
-  `MAILBOX_AGENTS_COCKPIT_PORT` of your own stays as it is.
 
 ### Removed
 

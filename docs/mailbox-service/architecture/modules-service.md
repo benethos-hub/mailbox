@@ -197,7 +197,9 @@ packages/mailbox-service/
                         #   checks, replies), grant limits and the send
                         #   audit (sending), the Idempotency-Key
                         #   (idempotency), a send put into the drafts
-                        #   folder to go out later (outbox), how a job
+                        #   folder to go out later (outbox), its jobs
+                        #   as callers list, read and cancel them
+                        #   (jobs), how a job
                         #   of it is sent (queued) and the rounds that
                         #   send what is due (runner, OutboxRunner).
                         #   Reads through ..calls and ..reach

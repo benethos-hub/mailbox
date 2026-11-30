@@ -56,7 +56,7 @@ containers/
 | `test-database/` | the storage against PostgreSQL | PostgreSQL |
 | `production/mailbox-agents/` | running the agents, without a clone of the repository | from the GitHub container registry, the version named in `.env` |
 | `development/mailbox-agents/` | trying a change of the agents in a container | built from this repository |
-| `live/mailbox-agents/` | the agents' test account | Stalwart, the mailbox service built from this repository (a published release with `MAILBOX_LIVE_SERVICE=published`), LiteLLM with its database, llama.cpp |
+| `live/mailbox-agents/` | the agents' test account | Stalwart, the mailbox service built from this repository (a published release with `MAILBOX_LIVE_SERVICE=published`), LiteLLM with its database, llama.cpp, Jaeger, Prometheus and Grafana |
 
 How to start and run the service and the MCP server, with `docker run`
 or with compose:
@@ -114,7 +114,8 @@ version as the PyPI packages:
 - The service image holds the service, with the driver of PostgreSQL
   (its extra `postgres`), and the common package, the MCP
   image the MCP server, the client and the common package, the agents'
-  image the agents, the client and the common package. Each is installed
+  image the agents, with the driver of PostgreSQL (their extra
+  `postgres`), the client and the common package. Each is installed
   from `uv.lock` without the development tools.
 - All three build on `python:3.15-slim` and take `uv` from its image,
   each named by its tag and the digest of that tag. Dependabot raises
@@ -158,10 +159,12 @@ mounted as a secret when the container starts. The warning is left as
 it is.
 
 `ci.yml` builds all three on every pull request and every push to `main`,
-for arm64 as well. It checks that the
-compose files in `development/` and `production/` keep every port on the loopback
-address, all but Caddy's 80 and 443, production with the instances of
-its example override file. It also starts the
+for arm64 as well. It checks that every
+compose file here keeps every port on the loopback address, all but
+Caddy's 80 and 443. These are the files of `development/` and
+`production/`, production with the instances of its example override
+file, and those of `test-database/`, `test-mail-server/` and
+`live/mailbox-agents/`. It also starts the
 service until its health check reports healthy, and the MCP server's
 image twice: once for its version, and once as a catalogue
 (`MAILBOX_MCP_CATALOGUE=true`, over stdio), whose tools must be as
@@ -178,8 +181,8 @@ another machine:
 | Folder | Ports | Compose project |
 |---|---|---|
 | `production/mailbox-agents/` | metrics on 9470 to 9475, the cockpit on 9476, 127.0.0.1 | `benethos-mailbox-agents` |
-| `development/mailbox-agents/` | metrics on 9480 to 9482, the cockpit on 9490, 127.0.0.1 | `benethos-mailbox-agents-dev` |
-| `live/mailbox-agents/` | 38080, 38081, 38400, 38465, 38993, 127.0.0.1 | `mailbox-agents-live` |
+| `development/mailbox-agents/` | metrics on 9480 and 9482, the cockpit on 9490, 127.0.0.1 | `benethos-mailbox-agents-dev` |
+| `live/mailbox-agents/` | 38080, 38081, 38090, 38300, 38318, 38400, 38465, 38686, 38993, 127.0.0.1 | `mailbox-agents-live` |
 
 Each has its own volumes, so a trial in `development/` never reaches the
 state of an installation in `production/`, and nothing in

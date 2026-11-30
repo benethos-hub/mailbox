@@ -31,8 +31,9 @@ are left out (2026-11-22).
 A message carries `sender_check`, what the account's receiving server
 stated about the domain of its sender: `pass`, `fail` or `unknown`,
 and `unknown` when the answer has none. Another value is an answer that
-is not what the API describes, a refusal (2026-11-27). No agent acts on
-it yet.
+is not what the API describes, a refusal (2026-11-27). The actor
+`forwarding` acts on it ([forwarding](agent-forwarding.md)). No other
+agent does yet.
 A forward is drafted with `create_draft`: the addresses, no subject and
 no text of its own, and a `reference` to the message with the action
 `forward` and its form. Whether it is there is looked up on the first

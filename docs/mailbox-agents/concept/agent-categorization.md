@@ -314,10 +314,10 @@ sender (SPF, DKIM, DMARC), which the server writes into the message. The
 agents read no header of a message: `get_message` names none, and they do
 not fetch the raw source. Since 0.8.0 the mailbox service names that result for each message as
 `sender_check`, and `unknown` for an account without the name of its
-receiving server set (measured 2026-11-19 on the test account). The agents
-do not read it yet.
+receiving server set (measured 2026-11-19 on the test account).
+`categorization` does not read it yet. The actor `forwarding` does.
 
-Until they do **a group can be held (decided 2026-11-18)**: `"hold": true`
+Until `categorization` does **a group can be held (decided 2026-11-18)**: `"hold": true`
 records its moves as `shadow` does, whatever the stage of the agent, and
 `report` shows them. It is meant for a group whose folder would lend trust.
 Left out, a group is not held.

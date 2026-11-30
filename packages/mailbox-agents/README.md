@@ -101,7 +101,7 @@ What the project is for: [the repository's README](https://github.com/benethos-h
   decisions, never the text of a mail.
 - `benethos-mailbox-agents cockpit`, started by hand, shows what every
   agent did on read-only pages, read from the state files, behind a
-  secret.
+  secret. It is a small tool that may change or go away in any release.
 - A new agent starts in the stage `shadow`, where it only records what it
   would do. The stages `suggest` and `full` follow after it was measured
   against labelled mail.

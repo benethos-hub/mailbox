@@ -34,6 +34,10 @@ Part of the [concept](../CONCEPT.md).
   drafts, the user and its token again. It sends nothing.
   `live/mailbox-agents/peers.py` asks the entrance for peers over A2A,
   directly and through LiteLLM, and changes no mail.
+  `live/mailbox-agents/cockpit.py` backfills `counting` into a state file
+  of a temporary folder and reads the pages of the command `cockpit`.
+  `live/mailbox-agents/postgres_state.py` keeps the state of three
+  instances on the test database of `containers/test-database/`.
   The model gateway belongs to it (decided 2026-11-17): LiteLLM with Claude
   through the owner's API key, and local models under llama.cpp, one
   service on the graphics card and one on the CPU. `live/mailbox-agents/gold.py` turns

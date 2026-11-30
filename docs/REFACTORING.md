@@ -25,7 +25,8 @@ classes and a recorder, so a reader who knows one knows the other.
 ## 3. The change feed, shaped like the activities
 
 One module holds the catalogue, `domain/changes/catalogue.py`, not a
-folder: there are five kinds. Each kind is a frozen dataclass with its
+folder: there were five kinds. The outbox added three in 2026-11,
+`SendFailed`, `SendUnknown` and `SendCancelled`, below `SendEnded`. Each kind is a frozen dataclass with its
 `kind` as a class variable. The three kinds the feed answers extend
 `MessagesChanged`. The base class is `MailboxChange`, not `Change`:
 `Change` is the API model in `data/models`.
@@ -105,7 +106,9 @@ the wire, one library each, in our types.
 **8.3 Inside `data`.** The lines of its packages are in ARCHITECTURE.md,
 section 2. What is where, and why:
 
-- `backup` is `data/backup.py`, beside `files.py`. It imports `secrets`
+- `backup` was `data/backup.py`, beside `files.py`, and is the package
+  `data/backup/` since 2026-11. `files.py` moved to `mailbox-common`
+  (section 17). `backup` imports `secrets`
   for the cipher and `storage` for the file, and nothing imports
   `backup` but the command line.
 - `sender.py` stays with the providers, since it uses `Guard` and

@@ -12,7 +12,10 @@ folders), `Deletes`, `Drafts`, `Sends`, `Watches` (push), `Deltas`
 with CONDSTORE), `Threads` (threads the server keeps. Where it keeps
 none, the index keeps them: `indexed_threads` of `Reads`, IMAP), `ServerNames` (the
 names receiving servers wrote into the newest mails, for choosing
-`authserv_id`) and `Places` (the
+`authserv_id`), `KeepsSent` (makes the copy in the sent folder again
+after a send whose copy failed, IMAP), `FindsSent` (whether the sent
+folder holds a Message-ID, for an outbox send whose outcome is unclear:
+Gmail, Microsoft, JMAP) and `Places` (the
 folders of messages read by id without their content, where no index
 keeps them: for a change under grants that name folders, and for a
 change that names the drafts folder). One protocol per ability, checked with

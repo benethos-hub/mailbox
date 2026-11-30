@@ -162,7 +162,9 @@ answer the job, an `OutboxEntry`, and `message_body` builds the body of
 a send or a draft, as in the example above.
 
 `request(method, path, ...)` sends any request and answers its JSON as
-it comes, e.g. for a field a record leaves out. The routes and their
+it comes, e.g. for a field a record leaves out. `path` starts with one
+`/`. Anything else is refused with `ConfigurationError`, so the token
+never goes to another host. The routes and their
 fields:
 [`docs/mailbox-service/openapi.json`](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/openapi.json).
 
@@ -190,10 +192,10 @@ Everything the client raises is a `MailboxError`:
 
 | Error | When |
 |---|---|
-| `ConfigurationError` | no token, or an address it refuses |
+| `ConfigurationError` | no token, an address it refuses, or a path for `request` that does not start with one `/` |
 | `ServiceUnavailableError` | the service cannot be reached |
 | `ServiceTimeoutError` | the service took the request but did not answer in time |
-| `ApiError` | the API answered with an error: `status`, `code`, `message`, and `retry_after`, the seconds a limit asks to wait, or the service while it is not available for now (`503`, `service_unavailable`), else `None`. An answer of another shape has the code `unexpected_response`. So has one that cannot be read, with the status `502` |
+| `ApiError` | the API answered with an error: `status`, `code`, `message`, and `retry_after`, the seconds a limit asks to wait, or the service while it is not available for now (`503`, `service_unavailable`), else `None`. A request the API cannot validate (`422`) has the code `validation_error`, and its message names each field and what is wrong with it. Any other answer of another shape has the code `unexpected_response`. So has one that cannot be read, with the status `502` |
 
 ## Inside
 

@@ -2,10 +2,13 @@
 
 Part of the [concept](../CONCEPT.md).
 
-**Status: prototype, 2026-11-27.** Its stylesheet,
+**Status: prototype, 2026-11-27.** The cockpit is a small tool beside the agents, not a part of them to
+rely on: it may change or go away in any release (2026-11-30).
+
+Its stylesheet,
 `cockpit/static/css/app.css`, is a copy of the one of the mailbox
 service, `web/pages/static/css/app.css` of `mailbox-service`, held equal
-byte for byte by `tests/test_packaging.py`: a wheel carries the files of
+byte for byte by `tests/test_cockpit_parity.py`: a wheel carries the files of
 its own folder alone.
 
 The cockpit is a page of what every agent did, for its owner. It reads

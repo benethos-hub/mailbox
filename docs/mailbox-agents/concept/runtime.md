@@ -90,8 +90,8 @@ skipped. The baseline is stored once per agent version and prompt
 version, so `report` never shows a baseline older than the decision
 beside it (since 2026-11-18). The decision, with the model
 calls it made and its evidence checked, is stored once per prompt version
-and model alias. A message that reached its daily limit of model calls
-waits for the next day.
+and model alias. When the agent has made its model calls of the day, a
+message that asks one waits for the next day.
 
 Rules:
 

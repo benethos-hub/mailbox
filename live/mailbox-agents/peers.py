@@ -21,7 +21,9 @@ Then:
    sender,
 3. the agent is entered in the gateway with the token as its static
    header, and the key of the agents asks it through ``/a2a/<agent>``,
-   in A2A 1.0 and 0.3, and is told what it is told directly,
+   the invoice in A2A 1.0 and the other mail in 0.3, and is told what it
+   is told directly. A peer may ask about a message twice a day, as the
+   agent may call the model twice for it,
 4. an agent entered without the token is told nothing, and the
    classifier is not asked,
 5. the inbox is as it was.
@@ -96,6 +98,7 @@ class Live:
     other: MessageRef | None = None
     hidden: list[str] = field(default_factory=list)
     told: dict[str, Any] = field(default_factory=dict)
+    told_other: dict[str, Any] = field(default_factory=dict)
     entered: list[str] = field(default_factory=list)
 
     @property
@@ -178,12 +181,12 @@ async def direct(live: Live) -> str:
         invoice = await peer.post("/", json=_send(_ids(live.invoice)), headers=headers)
         other = await peer.post("/", json=_send(_ids(live.other)), headers=headers)
     live.told = _data(invoice)
-    told_other = _data(other)
+    live.told_other = _data(other)
     if live.told.get("fields", {}).get("kind") != "Invoice":
         raise AssertionError(f"the invoice was told {live.told}")
     if not live.told["found"].get("kind"):
         raise AssertionError("the kind of the invoice is told without its quote")
-    if told_other.get("fields", {}).get("kind") == "Invoice":
+    if live.told_other.get("fields", {}).get("kind") == "Invoice":
         raise AssertionError("the other mail was told an invoice")
     text = invoice.text + other.text
     if any(value and value in text for value in live.hidden):
@@ -232,20 +235,23 @@ async def _enter(live: Live, name: str, headers: dict[str, str] | None) -> str:
 
 
 async def through_gateway(live: Live) -> str:
-    assert live.invoice is not None
+    assert live.invoice is not None and live.other is not None
     agent_id = await _enter(
         live, "mailbox-agents-live-a2a", {"Authorization": f"Bearer {live.token}"}
     )
     key = {"Authorization": f"Bearer {live.settings.secret('gateway_key')}"}
-    told = []
-    for version in ("1.0", "0.3"):
+    # Each message once more, so none is asked a third time today.
+    asks = (
+        ("1.0", live.invoice, live.told),
+        ("0.3", live.other, live.told_other),
+    )
+    for version, ref, direct_answer in asks:
         headers = {**key, **(V1 if version == "1.0" else {})}
         sent = await live.gateway.post(
-            f"/a2a/{agent_id}", json=_send(_ids(live.invoice), version), headers=headers
+            f"/a2a/{agent_id}", json=_send(_ids(ref), version), headers=headers
         )
-        told.append(_data(sent))
-    if any(found != live.told for found in told):
-        raise AssertionError("the gateway passed on another answer")
+        if _data(sent) != direct_answer:
+            raise AssertionError(f"the gateway passed on another answer in {version}")
     return "the key of the agents is told the same in A2A 1.0 and 0.3"
 
 
