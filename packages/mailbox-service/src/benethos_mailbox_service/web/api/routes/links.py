@@ -32,7 +32,9 @@ async def get_linked_attachment(
     an address that failed too often. Where the mail server fails, the
     link holds and the answer is `502 provider_unavailable`: try again."""
     found = await links.redeem(secret, client_address(request))
-    response = download(found.data, found.filename or "attachment", found.content_type)
+    response = download(
+        found.data, found.filename or "attachment", found.content_type, found.charset
+    )
     # A credential in a URL: nothing on the way keeps the answer.
     response.headers["Cache-Control"] = "no-store"
     return response

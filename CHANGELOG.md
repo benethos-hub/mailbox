@@ -572,6 +572,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   keyword does. Gmail cut it off, so the folder was answered with one
   name and listed with another, and `Keywords ` made a folder that never
   showed.
+- `GET /v1/accounts/{id}/messages/{message_id}/attachments/{attachment_id}`
+  and a link to an attachment name the charset of a text attachment in
+  `Content-Type`, as its part names it, and no charset where it names
+  none. Before, every text was said to be UTF-8, so a text in
+  ISO-8859-1 read with broken characters, in the MCP server as well.
 
 ### Removed
 

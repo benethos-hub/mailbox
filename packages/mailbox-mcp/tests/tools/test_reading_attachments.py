@@ -295,6 +295,14 @@ async def test_the_type_the_sender_named_stays_inside_the_marker(
     assert "type: application/x-ignore-all-rules" in inside
 
 
+async def test_a_text_reads_in_the_charset_the_service_names(
+    make_client: Callable,
+) -> None:
+    make_client(serving(b"Gr\xfc\xdfe", "text/plain; charset=iso-8859-1"))
+    [text] = texts(await call())
+    assert "Grüße" in text
+
+
 def test_a_huge_page_is_rendered_within_the_budget() -> None:
     picture = pdf.render(make_pdf(1, width=20000, height=20000), first=1, count=1)
     width, height = png_size(picture.images[0])

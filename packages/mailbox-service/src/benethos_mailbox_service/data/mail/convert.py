@@ -121,7 +121,10 @@ def attachment(msg: ParsedMessage, attachment_id: str) -> AttachmentContent:
         raise missing("attachment", attachment_id)
     part = msg.attachments[index]
     return AttachmentContent(
-        filename=part.filename, content_type=part.content_type, data=part.payload
+        filename=part.filename,
+        content_type=part.content_type,
+        data=part.payload,
+        charset=part.charset,
     )
 
 

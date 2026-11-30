@@ -191,7 +191,10 @@ async def get_attachment(
         caller, account_id, message_id, attachment_id
     )
     return download(
-        attachment.data, attachment.filename or attachment_id, attachment.content_type
+        attachment.data,
+        attachment.filename or attachment_id,
+        attachment.content_type,
+        attachment.charset,
     )
 
 
