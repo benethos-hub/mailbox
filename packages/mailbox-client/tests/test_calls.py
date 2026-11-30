@@ -6,8 +6,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import httpx
+import pytest
 
 from benethos_mailbox_client import endpoints
+from benethos_mailbox_client.errors import ConfigurationError
 
 
 async def test_none_stays_out_of_a_request(make_client: Callable) -> None:
@@ -23,6 +25,26 @@ async def test_none_stays_out_of_a_request(make_client: Callable) -> None:
     )
     assert dict(seen[0].url.params) == {"a": "1"}
     assert seen[0].content == b'{"d":2}'
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["https://evil.example/collect", "http://evil.example/x", "//evil.example/x"],
+)
+async def test_a_request_to_another_host_is_refused(
+    make_client: Callable, path: str
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    client = make_client(handler)
+    with pytest.raises(ConfigurationError) as refused:
+        await client.request("GET", path)
+    assert "evil" not in str(refused.value)
+    assert seen == []
 
 
 async def test_ids_are_quoted_in_paths(make_client: Callable) -> None:

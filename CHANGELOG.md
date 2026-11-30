@@ -593,6 +593,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   or a header naming a huge picture, went to the model, whose API
   refuses them, and a client that keeps the result failed on every
   turn after.
+- `benethos-mailbox-client`: `request` refuses a path that does not
+  start with one `/` with a `ConfigurationError`. Before, an address of
+  another host went there with the token, over `http://` as well.
 
 ## [0.11.1] - 2026-11-24
 

@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..calls import Call, as_is, given
+from ..errors import ConfigurationError
 
 
 def request(
@@ -17,7 +18,13 @@ def request(
     headers: dict[str, str] | None = None,
 ) -> Call[Any]:
     """Any request, answered with its JSON as it comes, None for no
-    content. Parameters and fields that are None are left out."""
+    content. Parameters and fields that are None are left out. ``path``
+    is a path on the service, from its first ``/``: an address of
+    another host is refused, so the token never goes there."""
+    if not path.startswith("/") or path.startswith("//"):
+        raise ConfigurationError(
+            "a request names a path on the service, starting with one /"
+        )
     return Call(
         method,
         path,
