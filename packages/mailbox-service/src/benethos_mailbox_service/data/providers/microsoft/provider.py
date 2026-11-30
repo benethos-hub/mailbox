@@ -79,6 +79,7 @@ ABILITIES = Abilities.of(
 
 class MicrosoftProvider:
     stable_ids = True
+    indexed_threads = False
 
     def __init__(
         self,

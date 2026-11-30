@@ -99,6 +99,9 @@ class Reads(Protocol):
     # A message keeps its id when it is moved. Without it the domain keeps
     # an id mapping (CONCEPT 4.1).
     stable_ids: bool
+    # The domain keeps the account's threads in its index, from the
+    # headers of each message: the server names none (IMAP).
+    indexed_threads: bool
 
     async def abilities(self) -> Abilities:
         """What the account can do, as its server answers now: asked when
@@ -351,7 +354,7 @@ class Places(Protocol):
 
 # The protocols an adapter implements where its account may have a
 # capability, any one of them. The domain threads an account of its own
-# where the adapter reads summaries.
+# where the adapter says so (``indexed_threads``).
 PROTOCOLS: Mapping[Capability, tuple[type, ...]] = {
     Capability.READ_STATE: (Writes,),
     Capability.STARS: (Writes,),
@@ -366,5 +369,5 @@ PROTOCOLS: Mapping[Capability, tuple[type, ...]] = {
     Capability.SENT_COPY: (Sends,),
     Capability.REFUSED: (Sends,),
     Capability.PUSH: (Watches,),
-    Capability.THREADS: (Threads, Summaries),
+    Capability.THREADS: (Threads,),
 }

@@ -45,3 +45,11 @@ def test_each_adapter_implements_what_it_can(adapter: type, able: set[type]) -> 
 def test_each_adapter_says_whether_its_ids_stay(adapter: type, able: set[type]) -> None:
     # IMAP and POP3 ids name a place, and the domain maps them.
     assert adapter.stable_ids is (adapter not in (ImapProvider, Pop3Provider))
+
+
+@pytest.mark.parametrize(("adapter", "able"), ADAPTERS, ids=NAMES)
+def test_only_imap_has_its_threads_kept_in_the_index(
+    adapter: type, able: set[type]
+) -> None:
+    # POP3 has ids that name a place as well, and keeps no threads.
+    assert adapter.indexed_threads is (adapter is ImapProvider)

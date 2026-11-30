@@ -52,6 +52,7 @@ from .connect import read_settings
 
 class JmapProvider:
     stable_ids = True
+    indexed_threads = False
 
     def __init__(
         self,

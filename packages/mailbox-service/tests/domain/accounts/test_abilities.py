@@ -23,6 +23,7 @@ class OnlyReads:
     """An adapter that reads and does nothing else."""
 
     stable_ids = True
+    indexed_threads = False
 
     def __getattr__(self, name: str) -> Any:
         raise AttributeError(name)

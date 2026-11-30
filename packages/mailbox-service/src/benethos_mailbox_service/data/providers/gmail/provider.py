@@ -72,6 +72,7 @@ ABILITIES = Abilities.of(
 
 class GmailProvider:
     stable_ids = True
+    indexed_threads = False
 
     def __init__(
         self,

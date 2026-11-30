@@ -27,6 +27,7 @@ from . import drafts, folders, messages, store
 
 class MemoryProvider:
     stable_ids = True
+    indexed_threads = False
 
     def __init__(
         self,

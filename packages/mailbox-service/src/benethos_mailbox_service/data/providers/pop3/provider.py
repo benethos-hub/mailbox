@@ -104,6 +104,7 @@ class Pop3Provider(MailServerAdapter):
     # ids, as for IMAP without IDLE. The ids never move, so the mapping the
     # domain keeps stays as it was.
     stable_ids = False
+    indexed_threads = False
 
     def __init__(
         self,

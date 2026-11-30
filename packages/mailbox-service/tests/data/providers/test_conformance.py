@@ -132,6 +132,8 @@ async def test_each_capability_has_its_protocol(found: Box) -> None:
     able = await adapter.abilities()
     assert able.capabilities, "every kind of mailbox can do something"
     for capability in able.capabilities:
+        if capability is Capability.THREADS and adapter.indexed_threads:
+            continue  # the domain keeps them in its index
         assert isinstance(adapter, PROTOCOLS.get(capability, Reads)), capability
 
 
