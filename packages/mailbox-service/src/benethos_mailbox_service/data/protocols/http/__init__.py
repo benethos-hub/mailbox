@@ -13,8 +13,8 @@ from .api import (
     Answer,
     ApiClient,
     Params,
-    in_place,
     path_part,
+    refuse_dot_segments,
     refused,
     standard_refusals,
 )
@@ -44,7 +44,7 @@ __all__ = [
     "WebhookPoster",
     "host_addresses",
     "host_addresses_now",
-    "in_place",
+    "refuse_dot_segments",
     "is_receiver_address",
     "is_public_address",
     "path_part",

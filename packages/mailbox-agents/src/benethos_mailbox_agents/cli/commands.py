@@ -49,7 +49,7 @@ from .session import (
     state_reader,
     upstreams,
 )
-from .status import _counts, _say
+from .status import counts_line, say
 
 __all__ = [
     "backfill",
@@ -148,7 +148,7 @@ def run(args: argparse.Namespace, settings: Settings) -> int:
 async def _run(name: str, settings: Settings) -> int:
     async with session(load_agent(name), settings) as found:
         await found.worker.run_pass()
-        print(f"{found.agent.label}: {_counts(found.store)}")
+        print(f"{found.agent.label}: {counts_line(found.store)}")
         return 1 if found.worker.away else 0
 
 
@@ -163,7 +163,7 @@ async def _backfill(name: str, days: int, settings: Settings) -> int:
     async with session(load_agent(name), settings) as found:
         added = await found.worker.backfill(days, again=True)
         await found.worker.drain()
-        print(f"{found.agent.label}: {added} taken up, {_counts(found.store)}")
+        print(f"{found.agent.label}: {added} taken up, {counts_line(found.store)}")
         return 0
 
 
@@ -207,9 +207,9 @@ def check_lists(args: argparse.Namespace, settings: Settings) -> int:
         configured[name] = Path(path)
     problems = agent.check_together(configured)
     for line in problems:
-        _say(f"{agent.name}: {line}")
+        say(f"{agent.name}: {line}")
     if not problems:
-        _say(f"{agent.name}: {len(configured)} lists, no problem found")
+        say(f"{agent.name}: {len(configured)} lists, no problem found")
     return 1 if problems else 0
 
 

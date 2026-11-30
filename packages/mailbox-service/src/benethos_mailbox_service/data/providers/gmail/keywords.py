@@ -98,17 +98,9 @@ async def make_missing(api: GmailApi, changes: MessageUpdate) -> None:
 
 
 async def _make(api: GmailApi, name: str) -> None:
-    """A label shown in the list of labels and on the mail, as a person
-    sees a category in Outlook."""
+    """A label for a keyword. One made by another request meanwhile is
+    taken as it is."""
     try:
-        await api.call(
-            "POST",
-            "/labels",
-            json_body={
-                "name": name,
-                "labelListVisibility": "labelShow",
-                "messageListVisibility": "show",
-            },
-        )
+        await api.make_label(name)
     except ConflictError:
         return

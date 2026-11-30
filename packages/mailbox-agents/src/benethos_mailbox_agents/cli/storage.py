@@ -39,9 +39,6 @@ from .session import state_file
 
 __all__ = ["add", "move", "provision", "suggested_name"]
 
-# The role that may read the database of every instance, without
-# signing in, and the role the cockpit signs in with, a member of it.
-
 
 def add(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     """The command ``storage`` and its actions."""

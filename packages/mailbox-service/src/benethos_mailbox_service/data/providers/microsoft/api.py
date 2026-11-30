@@ -26,7 +26,7 @@ from ...models import FolderRole
 from ...protocols import (
     Answer,
     ApiClient,
-    in_place,
+    refuse_dot_segments,
     refused,
     standard_refusals,
     wire,
@@ -164,7 +164,7 @@ class Graph(TokenApi):
         URL passes the check of a path any single request passes: inside
         the body of ``$batch`` no other check sees it."""
         for url in urls:
-            in_place(f"{GRAPH}{VERSION}{url}")
+            refuse_dot_segments(f"{GRAPH}{VERSION}{url}")
         bodies: dict[int, T] = {}
         for chunk in batched(list(enumerate(urls)), BATCH_SIZE):
             requests = [

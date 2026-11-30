@@ -463,3 +463,29 @@ def test_the_badges_name_the_packages() -> None:
     assert _badges("README.md") == names
     for package in PACKAGES:
         assert _badges(f"packages/{package.name}/README.md") == names
+
+
+def test_the_lowest_jobs_take_the_test_tools_of_the_dev_group() -> None:
+    """Each lowest-* job of ci.yml installs pytest and its plugins at the
+    lower bound the dev group of the root names, so the two move
+    together."""
+    root = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
+    group = root["dependency-groups"]["dev"]
+    bounds = dict(
+        found.groups()
+        for line in group
+        if isinstance(line, str) and (found := re.fullmatch(r"([\w-]+)(>=\S+)", line))
+    )
+    ci = read("ci.yml")
+    jobs = re.findall(r"^  (lowest-[\w-]+):\n(.*?)(?=^  \S|\Z)", ci, re.M | re.S)
+    assert len(jobs) >= 7, [name for name, _ in jobs]
+    for name, body in jobs:
+        block = re.search(r"requirements: \|\n((?:\s{8}\S.*\n)+)", body)
+        assert block, f"{name} names no requirements"
+        for line in block.group(1).split():
+            pinned = re.fullmatch(r"([\w-]+)(>=\S+)", line)
+            assert pinned, f"{name}: {line} names no lower bound"
+            tool, bound = pinned.groups()
+            assert bounds.get(tool) == bound, (
+                f"{name}: {line}, dev has {bounds.get(tool)}"
+            )

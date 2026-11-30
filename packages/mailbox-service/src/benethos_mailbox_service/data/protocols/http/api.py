@@ -93,7 +93,7 @@ def path_part(value: object) -> str:
     return quote(str(value), safe="")
 
 
-def in_place(url: str) -> None:
+def refuse_dot_segments(url: str) -> None:
     """Refuse ``url`` when a segment of its path is empty, ``.`` or ``..``:
     as one that is not there, without naming the value."""
     if any(part in NO_SEGMENTS for part in urlsplit(url).path.split("/")[1:]):
@@ -147,7 +147,7 @@ class ApiClient:
         target = parse_url(url)
         if target.scheme != "https":
             raise ProviderError(f"refused to call {target.host}: HTTPS only")
-        in_place(url)
+        refuse_dot_segments(url)
         request = self._client.build_request(
             method,
             target,

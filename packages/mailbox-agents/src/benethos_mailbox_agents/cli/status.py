@@ -30,10 +30,10 @@ from .session import (
     state_file,
 )
 
-__all__ = ["paths", "status"]
+__all__ = ["counts_line", "paths", "say", "status"]
 
 
-def _counts(store: Store) -> str:
+def counts_line(store: Store) -> str:
     return " ".join(f"{state}={count}" for state, count in store.counts().items())
 
 
@@ -83,7 +83,7 @@ async def _version(settings: Settings) -> str:
         return await mailbox.version()
 
 
-def _say(line: str) -> None:
+def say(line: str) -> None:
     """Print one line of ``status``. A folder's name is the owner's or the
     server's: a control or direction character in it is written escaped,
     as in ``report``."""
@@ -92,13 +92,13 @@ def _say(line: str) -> None:
 
 def status(args: argparse.Namespace, settings: Settings) -> int:
     if settings.keyword is not None:
-        _say(
+        say(
             f"{PREFIX}KEYWORD is set for every agent of these settings: "
             "give each agent its own env file"
         )
     service = _service(settings)
     if service is not None:
-        _say(service)
+        say(service)
     on_server = settings.storage == "postgres"
     shown = _server_state(settings) if on_server else {}
     for cls in discover().values():
@@ -109,17 +109,17 @@ def status(args: argparse.Namespace, settings: Settings) -> int:
             state = "misses " + ", ".join(found.missing)
         else:
             state = f"not ready: {found.problem}"
-        _say(f"{label_of(found.name, settings.instance)} {found.version}: {state}")
+        say(f"{label_of(found.name, settings.instance)} {found.version}: {state}")
         if found.agent is not None:
             for line in _folders(found.agent, settings):
-                _say(f"  {line}")
+                say(f"  {line}")
         for line in (
             shown.get(cls.name, []) if on_server else _state(cls.name, settings)
         ):
-            _say(f"  {line}")
+            say(f"  {line}")
         former = former_file(settings.data_dir, cls, settings.instance)
         if former is not None:
-            _say(
+            say(
                 f"  a state file lies at {former.resolve()} under a former name: "
                 "rename it to the agent's name"
             )
@@ -146,24 +146,27 @@ def _state(name: str, settings: Settings) -> list[str]:
 
 def _lines(store: Store) -> list[str]:
     last = store.progress()
-    return [_counts(store), f"last progress: {last.isoformat() if last else 'none'}"]
+    return [
+        counts_line(store),
+        f"last progress: {last.isoformat() if last else 'none'}",
+    ]
 
 
 def _server_state(settings: Settings) -> dict[str, list[str]]:
     """The state on the server the settings name, read once: where it
     lies, said at once, and its lines under the agent whose profile it
     holds."""
-    _say(f"state: {server_place_shown(settings)}")
+    say(f"state: {server_place_shown(settings)}")
     try:
         reader = server_reader(settings)
         if reader is None:
-            _say("  nothing yet: no agent has started on it")
+            say("  nothing yet: no agent has started on it")
             return {}
         with reader as store:
             profile = store.profile()
             lines = _lines(store)
     except (StateFileError, ConfigError, UnavailableError) as exc:
-        _say(f"  unreadable: {exc.message}")
+        say(f"  unreadable: {exc.message}")
         return {}
     if profile is None:
         return {}

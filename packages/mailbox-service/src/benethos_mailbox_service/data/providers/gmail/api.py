@@ -142,6 +142,24 @@ class GmailApi(TokenApi):
         """One label, with its counts."""
         return await self.read(Label, "GET", f"/labels/{path_part(label_id)}")
 
+    async def make_label(self, name: str) -> Label:
+        """A label shown in the list of labels and on the mail, as a
+        person sees a folder or a category in Outlook. The labels are read
+        again after it."""
+        try:
+            return await self.read(
+                Label,
+                "POST",
+                "/labels",
+                json_body={
+                    "name": name,
+                    "labelListVisibility": "labelShow",
+                    "messageListVisibility": "show",
+                },
+            )
+        finally:
+            self.forget()
+
     def forget(self) -> None:
         """The labels read again: they changed, or a new sign-in may see
         others."""
