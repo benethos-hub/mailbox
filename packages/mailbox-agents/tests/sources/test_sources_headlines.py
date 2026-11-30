@@ -1,5 +1,5 @@
 """Subject and sender of messages for a review, from the mailbox
-service behind sources/mailbox.py, mocked: one message, and many in a
+service behind sources/mailbox/, mocked: one message, and many in a
 request per account and per hundred."""
 
 from __future__ import annotations

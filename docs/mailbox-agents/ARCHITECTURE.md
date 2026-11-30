@@ -67,7 +67,7 @@ top-level module.
 - `cli` wires everything on top, and `__main__` calls it.
 
 Of the other packages of the repository, the agents take the client,
-in `sources/mailbox.py` alone, and `mailbox-common` with its extras
+in `sources/mailbox/` alone, and `mailbox-common` with its extras
 `paths`, `settings` and `storage`: the lines of the log, the masking of
 secrets, the digest of a secret, text, pauses, the plain text and the
 addresses of a mail, settings from a file, the folders of the operating
@@ -86,8 +86,8 @@ the agents too, with four differences of their own design:
   process, not on anyio
   ([their CLAUDE.md](../../packages/mailbox-agents/CLAUDE.md)).
 - **The homes of a library (7.1).** The agents talk to two upstreams,
-  each in a module of its own. So httpx has two homes,
-  `sources/mailbox.py` and `llm/gateway.py`, and ssl three, with
+  each in a home of its own. So httpx has two homes,
+  `sources/mailbox/connecting.py` and `llm/gateway.py`, and ssl three, with
   `settings/model.py`, which reads the CA of the setup. `CONFINED`
   names them.
 - **Imports through `__init__.py` (5.3).** `contract`, `records`,
@@ -135,7 +135,11 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # a mailbox: Event, MailMessage, Address, Attachment,
                   # FolderRef, Thread
   sources/
-    mailbox.py    # the only module importing benethos_mailbox_client
+    mailbox/      # the only package importing benethos_mailbox_client,
+                  # imported as a whole: service.py the class Mailbox,
+                  # calls.py the errors of the client as the agents'
+                  # own, mappers.py its answers as records,
+                  # connecting.py a client of its own
     versions.py   # which versions of the service the agents take
     answers.py    # an answer made sound, a record of what the API describes
     folders.py    # the folders of an account, each with its path
@@ -251,9 +255,12 @@ assets/mailbox-agents/  # brand/icon.svg and architecture/architecture.html,
 - **One process per agent, one image for all.** `worker --agent inquiries`
   runs one agent. Each has its own credentials, its own state file, its own
   health and its own restart. They share code and nothing else.
-- **The mailbox service and the gateway each sit behind one module.**
-  `sources/mailbox.py` and `llm/gateway.py` are the only places that know
-  them. The order of the layers below holds it.
+- **The mailbox service and the gateway each sit behind one home.**
+  `sources/mailbox/` and `llm/gateway.py` are the only places that know
+  them. The order of the layers below holds it. A home is one module,
+  and becomes a package once the module reaches the size limit of the
+  project, 500 lines. The other layers import the package, never one of
+  its modules (decided 2026-11-30).
 - **Agents are self-contained.** Prompt, schema and baseline belong to one
   agent and are never shared. What several agents need lives in `runtime/`,
   or in `contract/` and `records/` where an agent needs it.

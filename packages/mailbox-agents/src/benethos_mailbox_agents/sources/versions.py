@@ -1,6 +1,6 @@
 """Which versions of the mailbox service the agents take: the check of
 a version the service names, the versions taken in words, and a version
-cut for a line of text. No client here: ``sources/mailbox.py`` asks the
+cut for a line of text. No client here: ``sources/mailbox/`` asks the
 service and checks its answer with these. See
 docs/mailbox-agents/concept/mailbox-service.md."""
 

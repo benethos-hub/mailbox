@@ -300,7 +300,7 @@ lies in.
 
 The [agent contract](agent-contract.md), [safety](safety.md) and
 [mailbox service](mailbox-service.md) describe the action, the folders
-an agent declares, and folder creation in `sources/mailbox.py`.
+an agent declares, and folder creation in `sources/mailbox/`.
 
 ## 5. The sender is not proof
 
