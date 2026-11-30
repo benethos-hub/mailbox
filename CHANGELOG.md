@@ -339,6 +339,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   parameters start with what each tool does, name the right a changing
   tool needs, the tool to use instead, and the limits and failures a
   caller has to plan for. No tool, name or behaviour changes.
+- `benethos-mailbox-mcp`: the output schemas of the tools describe the
+  fields whose name does not carry their meaning, such as `next_cursor`,
+  `sender_check`, `can` and the state of a send.
 - `benethos-mailbox-agents`: the cockpit and the command `report` ask
   the mailbox service for each message alone, no longer for the list of
   the account's folders as well, which they did not show. On an IMAP
