@@ -179,8 +179,10 @@ packages/mailbox-service/
                         #   candidates.py: an address read, candidates
                         #   merged and filled in, what can be connected
       mailbox/          # MailboxService, the facade for mail: calls under
-                        #   our ids, an account's folders and their
-                        #   roles (folders), the folders a grant
+                        #   our ids (calls), the reads under them, a
+                        #   message, summaries, folders of messages, an
+                        #   attachment (reading), an account's folders
+                        #   and their roles (folders), the folders a grant
                         #   reaches (reach), the checks of a message's
                         #   folders against them (guards),
                         #   lists across accounts (across, merge),
