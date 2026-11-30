@@ -45,6 +45,8 @@ class ParsedAttachment:
     content_id: str | None = None
     # "attachment", "inline" or "" when the part names none.
     disposition: str = ""
+    # The charset the part names, for a text in another than UTF-8.
+    charset: str | None = None
 
     @property
     def attached(self) -> bool:
@@ -219,6 +221,7 @@ class ParsedMessage:
                 payload=part.payload,
                 content_id=part.content_id or None,
                 disposition=(part.content_disposition or "").lower(),
+                charset=part.part.get_content_charset(),
             )
             for part in self._parsed.attachments
             if not _body(part)

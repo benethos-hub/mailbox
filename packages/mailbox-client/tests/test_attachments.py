@@ -33,7 +33,14 @@ async def test_an_attachment_is_read_up_to_the_limit(make_client: Callable) -> N
 
 @pytest.mark.parametrize(
     ("charset", "known"),
-    [("utf-8", "utf-8"), ("ISO-8859-1", "ISO-8859-1"), ("z", None), ("base64", None)],
+    [
+        ("utf-8", "utf-8"),
+        ("ISO-8859-1", "ISO-8859-1"),
+        ("z", None),
+        ("base64", None),
+        ("undefined", None),
+        ("idna", None),
+    ],
 )
 async def test_a_charset_is_one_that_decodes_text(
     make_client: Callable, charset: str, known: str | None

@@ -172,6 +172,8 @@ class AttachmentContent(BaseModel):
     filename: str | None = None
     content_type: str
     data: bytes
+    # The charset its part names, None where it names none.
+    charset: str | None = None
 
 
 class Message(MessageSummary):

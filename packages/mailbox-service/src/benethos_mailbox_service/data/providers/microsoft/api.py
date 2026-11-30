@@ -26,6 +26,7 @@ from ...models import FolderRole
 from ...protocols import (
     Answer,
     ApiClient,
+    in_place,
     refused,
     standard_refusals,
     wire,
@@ -159,7 +160,11 @@ class Graph(TokenApi):
     async def batch(self, urls: list[str], batch: type[Batch[T]]) -> dict[int, T]:
         """GET each of ``urls`` under immutable ids, twenty to a JSON
         batch. The body of each answered with 200, by its index.
-        ``batch`` names what the bodies are, e.g. ``Batch[Message]``."""
+        ``batch`` names what the bodies are, e.g. ``Batch[Message]``. Each
+        URL passes the check of a path any single request passes: inside
+        the body of ``$batch`` no other check sees it."""
+        for url in urls:
+            in_place(f"{GRAPH}{VERSION}{url}")
         bodies: dict[int, T] = {}
         for chunk in batched(list(enumerate(urls)), BATCH_SIZE):
             requests = [

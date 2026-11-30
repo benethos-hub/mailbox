@@ -176,6 +176,16 @@ async def test_a_move_and_a_keyword_are_one_modify(gmail: FakeGmail) -> None:
     assert modifies(gmail) == 1
 
 
+@pytest.mark.parametrize("note", ["$MDNSent", "$HasAttachment"])
+async def test_a_note_of_the_server_makes_no_label(gmail: FakeGmail, note: str) -> None:
+    message_id = gmail.add_message()
+    summary = await changed(gmail, message_id, MessageUpdate(add_keywords=[note]))
+    assert summary.keywords == []
+    assert all(x["type"] == "system" for x in gmail.labels.values())
+    made = [r for r in gmail.requests if r.method == "POST"]
+    assert not any(r.url.path.endswith("/labels") for r in made)
+
+
 async def test_a_name_gmail_refuses_is_a_bad_request(gmail: FakeGmail) -> None:
     message_id = gmail.add_message()
     provider = adapter(gmail)
@@ -198,6 +208,20 @@ async def test_no_folder_named_keywords_at_the_top(gmail: FakeGmail, name: str) 
     work = gmail.new_label("Work")
     with pytest.raises(BadRequestError):
         await provider.update_folder(work, name, None)
+    assert gmail.labels[work]["name"] == "Work"
+
+
+async def test_a_folder_name_with_a_space_at_its_end_is_refused(
+    gmail: FakeGmail,
+) -> None:
+    provider = adapter(gmail)
+    work = gmail.new_label("Work")
+    with pytest.raises(BadRequestError):
+        await provider.create_folder("Keywords ", None)
+    with pytest.raises(BadRequestError):
+        await provider.update_folder(work, "Work ", None)
+    changing = [r for r in gmail.requests if r.method in ("POST", "PATCH")]
+    assert not any("/labels" in r.url.path for r in changing)
     assert gmail.labels[work]["name"] == "Work"
 
 

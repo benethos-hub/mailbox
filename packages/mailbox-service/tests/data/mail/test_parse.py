@@ -217,3 +217,19 @@ def test_a_raw_utf_8_from_is_judged() -> None:
     trust = authentication.Trust(("mx.example.org",))
     found = convert.summary_fields(parsed, trust)["sender_check"]
     assert (found.result, found.domain) == ("pass", "xn--bcher-kva.example")
+
+
+def test_an_attachment_keeps_the_charset_of_its_part() -> None:
+    mail = EmailMessage()
+    mail["Subject"] = "Hi"
+    mail.set_content("See the file.")
+    mail.add_attachment(
+        "Grüße".encode("iso-8859-1"),
+        maintype="text",
+        subtype="plain",
+        filename="note.txt",
+        params={"charset": "iso-8859-1"},
+    )
+    found = convert.attachment_of(mail.as_bytes(), "att_0")
+    assert (found.content_type, found.charset) == ("text/plain", "iso-8859-1")
+    assert found.data == b"Gr\xfc\xdfe"

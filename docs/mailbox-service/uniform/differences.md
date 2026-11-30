@@ -123,6 +123,9 @@ it is.
   hold the keywords (4.1). A folder named `Keywords` at the top answers
   `400`, and the folder routes do not reach those labels. A label of
   that name a person had made left the folders with the change.
+- **A Gmail folder's name ends in no space.** Gmail cuts it off and
+  keeps the name without it, so a name with white space at its end
+  answers `400`, as a keyword does. Other accounts take it.
 
 ### 4.8 Message fields
 
