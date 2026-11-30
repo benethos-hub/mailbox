@@ -64,9 +64,10 @@ def media_type(value: str) -> str:
 
 def _known_charset(name: str) -> str | None:
     """``name`` where it decodes text. Python knows codecs such as
-    ``base64`` too, which turn bytes into bytes."""
+    ``base64`` too, which turn bytes into bytes, and ``undefined`` or
+    ``idna``, which decode no text a mail holds."""
     try:
         b"x".decode(name, "replace")
-    except LookupError:
+    except (LookupError, UnicodeError):
         return None
     return name

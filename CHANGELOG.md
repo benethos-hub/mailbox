@@ -577,6 +577,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `Content-Type`, as its part names it, and no charset where it names
   none. Before, every text was said to be UTF-8, so a text in
   ISO-8859-1 read with broken characters, in the MCP server as well.
+- `benethos-mailbox-client`: `get_attachment` takes a charset such as
+  `undefined` or `idna`, which decodes no text, as none. Before, it
+  raised a `UnicodeError` instead of answering.
 
 ### Removed
 
