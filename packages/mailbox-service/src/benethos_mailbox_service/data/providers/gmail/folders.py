@@ -31,17 +31,7 @@ async def _counted(api: GmailApi, labels: list[Label]) -> list[Label]:
 async def create_folder(api: GmailApi, name: str, parent_id: str | None) -> Folder:
     parent = await _own(api, parent_id) if parent_id is not None else None
     _not_the_keywords(name, parent)
-    label = await api.read(
-        Label,
-        "POST",
-        "/labels",
-        json_body={
-            "name": mappers.label_name(_name(name), parent),
-            "labelListVisibility": "labelShow",
-            "messageListVisibility": "show",
-        },
-    )
-    api.forget()
+    label = await api.make_label(mappers.label_name(_name(name), parent))
     return Folder(id=label.id, name=name, parent_id=parent.id if parent else None)
 
 
