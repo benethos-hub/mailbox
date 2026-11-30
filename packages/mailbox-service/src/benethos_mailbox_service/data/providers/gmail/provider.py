@@ -103,6 +103,9 @@ class GmailProvider:
     async def get_message(self, message_id: str) -> Message:
         return await messages.get_message(self._api, message_id)
 
+    async def summaries(self, message_ids: list[str]) -> dict[str, MessageSummary]:
+        return await reading.summaries(self._api, message_ids)
+
     async def folders_of(self, message_ids: list[str]) -> dict[str, list[str]]:
         return await reading.folders_of(self._api, message_ids)
 

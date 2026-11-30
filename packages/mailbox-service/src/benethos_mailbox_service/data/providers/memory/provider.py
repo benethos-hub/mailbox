@@ -71,6 +71,9 @@ class MemoryProvider:
     async def get_message(self, message_id: str) -> Message:
         return store.message(self, message_id)
 
+    async def summaries(self, message_ids: list[str]) -> dict[str, MessageSummary]:
+        return messages.summaries(self, message_ids)
+
     async def get_attachment(
         self, message_id: str, attachment_id: str
     ) -> AttachmentContent:

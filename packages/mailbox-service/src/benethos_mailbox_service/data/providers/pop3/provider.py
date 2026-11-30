@@ -208,18 +208,24 @@ class Pop3Provider(MailServerAdapter):
         return [mappers.message_id(uid) for uid in await self._run(_unique_ids)]
 
     async def message_headers(self, message_ids: list[str]) -> dict[str, ThreadHeaders]:
-        wanted = {}
-        for message_id in message_ids:
-            try:
-                wanted[mappers.unique_id(message_id)] = message_id
-            except MailboxServiceError:
-                continue  # no id of this adapter: left out, as one that is gone
+        wanted = _wanted(message_ids)
         found: dict[str, ThreadHeaders] = {}
         # One session per batch, so a long first sync never holds the
         # mailbox for long.
         for uids in batched(list(wanted), HEADER_BATCH):
             batch = {uid: wanted[uid] for uid in uids}
             found.update(await self._run(partial(_thread_headers, wanted=batch)))
+        return found
+
+    async def summaries(self, message_ids: list[str]) -> dict[str, MessageSummary]:
+        """In one session per batch, from the headers, like a page."""
+        wanted = _wanted(message_ids)
+        found: dict[str, MessageSummary] = {}
+        for uids in batched(list(wanted), HEADER_BATCH):
+            batch = {uid: wanted[uid] for uid in uids}
+            found.update(
+                await self._run(partial(_summaries, wanted=batch, trust=self._trust))
+            )
         return found
 
     async def abilities(self) -> Abilities:
@@ -334,6 +340,30 @@ def _message(session: Pop3Session, uid: str, message_id: str) -> bytes:
     if number is None:
         raise missing_message(message_id)
     return session.message(number)
+
+
+def _wanted(message_ids: list[str]) -> dict[str, str]:
+    """The id of each message by its unique id at the server."""
+    wanted = {}
+    for message_id in message_ids:
+        try:
+            wanted[mappers.unique_id(message_id)] = message_id
+        except MailboxServiceError:
+            continue  # no id of this adapter: left out, as one that is gone
+    return wanted
+
+
+def _summaries(
+    session: Pop3Session, wanted: dict[str, str], trust: authentication.Trust | None
+) -> dict[str, MessageSummary]:
+    """The summary of each wanted message that is there."""
+    return {
+        wanted[uid]: mappers.summary(
+            parse.ParsedMessage(session.headers(number)), uid, trust
+        )
+        for uid, number in _numbers(session).items()
+        if uid in wanted
+    }
 
 
 def _thread_headers(

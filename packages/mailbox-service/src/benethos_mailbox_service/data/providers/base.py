@@ -128,6 +128,12 @@ class Reads(Protocol):
 
     async def get_message(self, message_id: str) -> Message: ...
 
+    async def summaries(self, message_ids: list[str]) -> dict[str, MessageSummary]:
+        """The summary of each message that is there, by id, wherever it
+        is, as a list would show it. A message that is not there is left
+        out. Any other failure is raised."""
+        ...
+
     async def get_attachment(
         self, message_id: str, attachment_id: str
     ) -> AttachmentContent: ...
@@ -314,16 +320,6 @@ class Threads(Protocol):
     async def thread_messages(self, thread_id: str, limit: int) -> ThreadMessages:
         """The messages of a thread in every folder, at most ``limit``.
         Raises ``NotFoundError`` for a thread that is not there."""
-        ...
-
-
-@runtime_checkable
-class Summaries(Protocol):
-    """Reads the summaries of messages named by id, wherever they are. The
-    domain needs it for the threads it keeps itself (IMAP)."""
-
-    async def summaries(self, message_ids: list[str]) -> dict[str, MessageSummary]:
-        """The summary of each message that is there, by id."""
         ...
 
 
