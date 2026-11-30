@@ -2740,7 +2740,7 @@
   {
     "name": "cancel_send",
     "title": "Cancel a queued send",
-    "description": "Cancel one send of the outbox that still waits, by the job_id that\nsend_message, send_draft or list_outbox answers. Its draft stays in the\ndrafts folder. A send that goes out now or has ended, a cancelled one\ntoo, is refused. Needs `send` in the account's `can`.",
+    "description": "Cancel one send of the outbox that still waits, by the job_id that\nsend_message, send_draft or list_outbox answers. Its draft stays in the\ndrafts folder. A send that goes out now or has ended, a cancelled one\ntoo, is refused. One whose earlier attempt may have gone out ends as\nunknown, not cancelled, and is not sent again. Needs `send` in the\naccount's `can`.",
     "inputSchema": {
       "properties": {
         "account_id": {

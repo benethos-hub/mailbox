@@ -10120,7 +10120,7 @@
           "mailbox"
         ],
         "summary": "Cancel Send",
-        "description": "Cancel a send that waits: its draft stays in the drafts folder.\nThe caller's own sends, or every one with `update_account`. One that\nis being sent or ended answers `409`.",
+        "description": "Cancel a send that waits: its draft stays in the drafts folder.\nThe caller's own sends, or every one with `update_account`. One that\nis being sent or ended answers `409`. One whose earlier attempt may\nhave gone out ends as `unknown`, not `cancelled`, and is not sent\nagain.",
         "operationId": "cancel_send",
         "security": [
           {

@@ -92,6 +92,8 @@ the background. Without either, sending stays synchronous as above.
   once the server took the message, is never sent twice: the service
   looks for its Message-ID in the sent folder. Found, it went out. Where
   an account cannot look, it ends as `unknown` and is not sent again.
+  Cancelled while it waits for the next look, it ends as `unknown` as
+  well, its draft stays, and the service no longer looks for it.
 - A draft deleted or changed in a mail client after it was queued is not
   sent: the job is cancelled.
 - The send goes with the rights of the user who queued it, read anew for

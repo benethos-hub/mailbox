@@ -243,6 +243,29 @@ def test_an_unclear_send_counts_once_against_the_limit(
     assert counted == ["sent"]
 
 
+def test_a_cancelled_unclear_send_ends_unknown_and_is_not_sent_again(
+    box: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    looks(monkeypatch, False, False)
+    unclear_once(box, goes_out=True)
+    job = box.queue()
+    box.round()
+    jobs = box.services.mailbox.outgoing.jobs
+    answered = jobs.cancel_send(box.access, box.account_id, job.id)
+    ended = box.job(job.id)
+    for found in (answered, ended):
+        assert (found.state, found.last_error) == ("unknown", "cancelled_by_user")
+    assert box.drafts() == [job.draft_id]
+    kinds = [kind for kind, _ in feed(box)]
+    assert "message.send_unknown" in kinds
+    assert "message.send_cancelled" not in kinds
+    assert ("unknown", "cancelled_by_user") in box.outcomes()
+    assert [o for o, _ in box.outcomes() if o in sending.COUNTED] == ["unknown"]
+    box.clock.tick(minutes=15)
+    box.round()
+    assert len(box.sent()) == 1
+
+
 def test_an_unclear_send_found_in_the_sent_folder_went_out(box: Outbox) -> None:
     unclear_once(box, goes_out=True)
     job = box.queue()

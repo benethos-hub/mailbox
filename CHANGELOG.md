@@ -542,6 +542,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   right to send, it is still looked for: found it ends as `sent`, else
   as `unknown` with `forbidden`, no longer as `failed`. The same holds
   when its time is up: it ends as `sent` or as `unknown` with `expired`.
+  Cancelled while it waits for the next look, `DELETE
+  /v1/accounts/{id}/outbox/{job_id}` and `cancel_send` end it as
+  `unknown` with `cancelled_by_user`, no longer as `cancelled`: it is not
+  sent again, its draft stays, and it counts against the send limit.
 - A send of the outbox whose mail server is away, or refuses the
   sign-in, while its draft is read waits for the next attempt, as when
   the send itself fails for it. Before, it ended as `failed`.
