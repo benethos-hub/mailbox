@@ -96,7 +96,7 @@ with the role
   | Group | Operations |
   |---|---|
   | `accounts.read` | `list_accounts`, `get_account`, `get_status` |
-  | `mail.read` | `list_all_messages`, `list_folders`, `list_messages`, `get_message`, `get_message_raw`, `get_attachment`, `list_threads`, `get_thread`, `list_changes`, `list_all_changes` |
+  | `mail.read` | `list_all_messages`, `list_folders`, `list_messages`, `get_message`, `get_message_summaries`, `get_message_raw`, `get_attachment`, `list_threads`, `get_thread`, `list_changes`, `list_all_changes` |
   | `mail.write` | `update_message`, `delete_message` to trash (also by a move), `batch_messages`, `create_folder`, `update_folder` |
   | `mail.delete` | `delete_message_permanent` (`delete_message` with `permanent=true`), `delete_folder` |
   | `drafts` | `list_drafts`, `create_draft`, `update_draft`, `delete_draft` |

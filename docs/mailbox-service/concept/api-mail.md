@@ -83,6 +83,7 @@ Rules of the implementation (phase 2):
 | GET | `/v1/messages` | list and search **across accounts** (6.6) |
 | GET | `{acc}/messages` | list and search in one account (6.6) |
 | GET | `{acc}/messages/{message_id}` | full message, text and HTML body |
+| POST | `{acc}/messages/summaries` | the summaries of up to 100 messages by id (`get_message_summaries`), as a list shows them, in the order asked. Reads only. An id that is unknown, gone or out of the caller's reach is left out, the same for each |
 | PATCH | `{acc}/messages/{message_id}` | `unread`, `starred`, `keywords`, `folder_ids` (a move is a change of `folder_ids`), `add_keywords`, `remove_keywords`, `add_folder_ids`, `remove_folder_ids` |
 | DELETE | `{acc}/messages/{message_id}` | to trash, `?permanent=true` expunges |
 | GET | `{acc}/messages/{message_id}/raw` | RFC 822 source (`message/rfc822`) |
