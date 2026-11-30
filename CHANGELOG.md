@@ -530,6 +530,34 @@ adheres to [Semantic Versioning](https://semver.org/).
 - A failure of the service's own database no longer signs anyone out of
   the UI. The page says the service is not available, and the session
   stays.
+- A send of the outbox whose outcome was unclear and that is then found
+  in the sent folder ends as `sent` even when its draft is gone or
+  cannot be deleted. Before, it stayed `sending`, and no later send of
+  any account went out. A send of the outbox that fails in any other way
+  no longer holds up the sends of other accounts: it goes into the log,
+  and the round goes on with the next.
+- A send of the outbox whose outcome was unclear is no longer sent again
+  when the second look into the sent folder fails. It waits and is
+  looked for once more. When the user who queued it is gone or lost the
+  right to send, it is still looked for: found it ends as `sent`, else
+  as `unknown` with `forbidden`, no longer as `failed`. The same holds
+  when its time is up: it ends as `sent` or as `unknown` with `expired`.
+  Cancelled while it waits for the next look, `DELETE
+  /v1/accounts/{id}/outbox/{job_id}` and `cancel_send` end it as
+  `unknown` with `cancelled_by_user`, no longer as `cancelled`: it is not
+  sent again, its draft stays, and it counts against the send limit.
+- A send of the outbox whose mail server is away, or refuses the
+  sign-in, while its draft is read waits for the next attempt, as when
+  the send itself fails for it. Before, it ended as `failed`.
+- A direct send whose connection broke while the server took the
+  message is recorded in the audit of sends as `unknown`, not as
+  `failed`, and counts against `max_sends_per_day` as a send that went
+  out does. Before, a client that tried again after the `502` could
+  send past the limit.
+- A send put into the outbox and repeated with the same
+  `Idempotency-Key` answers its job as it stands now. Before, it
+  answered `queued` even when the job had been cancelled, had failed or
+  had gone out.
 
 ### Removed
 

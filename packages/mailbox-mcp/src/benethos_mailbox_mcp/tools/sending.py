@@ -162,7 +162,9 @@ async def cancel_send(account_id: AccountId, job_id: JobId) -> answers.OutboxJob
     """Cancel one send of the outbox that still waits, by the job_id that
     send_message, send_draft or list_outbox answers. Its draft stays in the
     drafts folder. A send that goes out now or has ended, a cancelled one
-    too, is refused. Needs `send` in the account's `can`."""
+    too, is refused. One whose earlier attempt may have gone out ends as
+    unknown, not cancelled, and is not sent again. Needs `send` in the
+    account's `can`."""
     return render.outbox_job(await client().cancel_send(account_id, job_id))
 
 

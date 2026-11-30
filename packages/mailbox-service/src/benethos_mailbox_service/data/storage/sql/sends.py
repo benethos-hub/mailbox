@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import builtins
 import json
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -47,7 +47,12 @@ class SqlSendLogRepository:
         )
 
     def sent_since(
-        self, user_id: str, account_id: str, since: datetime, *, outcome: SendOutcome
+        self,
+        user_id: str,
+        account_id: str,
+        since: datetime,
+        *,
+        outcomes: Collection[SendOutcome],
     ) -> list[datetime]:
         with self._db.connected() as conn:
             found = conn.execute(
@@ -55,7 +60,7 @@ class SqlSendLogRepository:
                 .where(
                     _s.user_id == user_id,
                     _s.account_id == account_id,
-                    _s.outcome == outcome,
+                    _s.outcome.in_(list(outcomes)),
                     _s.created_at > iso(since),
                 )
                 .order_by(_s.created_at)

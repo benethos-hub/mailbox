@@ -27,6 +27,7 @@ from ....data.models import (
     SendResult,
 )
 from ....data.storage import OutboxRepository
+from ....errors import NotFoundError
 from ...accounts import NEEDS, drafts
 from ...activity import ActivityLog
 from ...rights import Access
@@ -130,7 +131,7 @@ class Outgoing:
         """Put a message into the outbox: kept as a draft now, sent at
         ``send_at`` or at once. With an ``idempotency_key`` a retry returns
         the same job."""
-        return await self._idempotency.run(
+        job = await self._idempotency.run(
             account_id,
             idempotency_key,
             "queue_message",
@@ -139,6 +140,7 @@ class Outgoing:
             OutboxJob,
             user_id=access.user_id,
         )
+        return self._as_it_stands(job)
 
     async def queue_draft(
         self,
@@ -150,7 +152,7 @@ class Outgoing:
     ) -> OutboxJob:
         """Put a draft into the outbox, sent at ``send_at`` or at once."""
         await permitted(self._calls, access, "send_draft", account_id)
-        return await self._idempotency.run(
+        job = await self._idempotency.run(
             account_id,
             idempotency_key,
             "queue_draft",
@@ -159,6 +161,16 @@ class Outgoing:
             OutboxJob,
             user_id=access.user_id,
         )
+        return self._as_it_stands(job)
+
+    def _as_it_stands(self, job: OutboxJob) -> OutboxJob:
+        """The job as it stands now: a repeated request answers what
+        became of the first one, not how it stood then. One already
+        removed is answered as it was stored."""
+        try:
+            return self.outbox.jobs.get(job.id)
+        except NotFoundError:
+            return job
 
     def list_sends(
         self,

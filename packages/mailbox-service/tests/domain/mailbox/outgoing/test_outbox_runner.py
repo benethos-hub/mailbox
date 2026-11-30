@@ -5,7 +5,7 @@ missing sent copy is made again."""
 from __future__ import annotations
 
 import asyncio
-from datetime import timedelta
+from datetime import datetime, timedelta
 from email import message_from_bytes
 
 import pytest
@@ -13,9 +13,14 @@ import pytest
 from benethos_mailbox_service.data.models import (
     DraftMessage,
     Message,
+    OutboxJob,
     ProviderType,
     Recipient,
     SentMessage,
+)
+from benethos_mailbox_service.domain.mailbox.outgoing.queued import (
+    Prepared,
+    QueuedSend,
 )
 from benethos_mailbox_service.errors import BadRequestError, ProviderUnavailableError
 
@@ -60,6 +65,28 @@ def test_a_server_away_is_tried_again_later(box: Outbox) -> None:
     assert waiting.due_at == box.clock.now + timedelta(seconds=60)
     box.round()
     assert box.sent() == []
+    box.clock.tick(seconds=60)
+    box.round()
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+
+
+def test_a_server_away_while_the_draft_is_read_is_tried_again_later(
+    box: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = QueuedSend.draft
+    left = [ProviderUnavailableError("away")]
+
+    async def draft(self: QueuedSend, job: OutboxJob) -> bytes:
+        if left:
+            raise left.pop()
+        return await real(self, job)
+
+    monkeypatch.setattr(QueuedSend, "draft", draft)
+    job = box.queue()
+    box.round()
+    waiting = box.job(job.id)
+    assert (waiting.state, waiting.attempts) == ("queued", 1)
+    assert waiting.due_at == box.clock.now + timedelta(seconds=60)
     box.clock.tick(seconds=60)
     box.round()
     assert box.job(job.id).state == "sent" and len(box.sent()) == 1
@@ -139,6 +166,27 @@ def test_one_job_per_account_at_a_time(box: Outbox) -> None:
     assert box.job(elsewhere.id).state == "sent"
     box.round()
     assert box.job(second.id).state == "sent"
+
+
+def test_a_job_that_fails_holds_up_no_other_account(
+    box: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = create_account(
+        box.services.accounts, ProviderType.MEMORY, "other@example.com"
+    ).id
+    real = QueuedSend.prepare
+
+    async def prepare(self: QueuedSend, job: OutboxJob, at: datetime) -> Prepared:
+        if job.account_id == box.account_id:
+            raise RuntimeError("a fault of the service")
+        return await real(self, job, at)
+
+    monkeypatch.setattr(QueuedSend, "prepare", prepare)
+    box.queue()
+    box.clock.tick(seconds=1)
+    elsewhere = box.queue(other)
+    box.round()
+    assert box.job(elsewhere.id).state == "sent" and len(box.sent(other)) == 1
 
 
 def test_a_draft_deleted_since_cancels_the_job(box: Outbox) -> None:

@@ -56,5 +56,7 @@ async def cancel_send(
 ) -> OutboxEntry:
     """Cancel a send that waits: its draft stays in the drafts folder.
     The caller's own sends, or every one with `update_account`. One that
-    is being sent or ended answers `409`."""
+    is being sent or ended answers `409`. One whose earlier attempt may
+    have gone out ends as `unknown`, not `cancelled`, and is not sent
+    again."""
     return OutboxEntry.of(mailbox.outgoing.jobs.cancel_send(caller, account_id, job_id))

@@ -28,7 +28,7 @@ from ....errors import (
     SendLimitError,
     StorageError,
 )
-from ...activity import OUTBOX, ActivityLog
+from ...activity import OUTBOX, ActivityLog, system
 from ...activity import mailbox as said
 from ...rights import Access
 from ...rounds import rounds
@@ -104,7 +104,7 @@ class OutboxRunner:
         now = self._clock()
         for job in self._jobs.open():
             if job.state == "sending":
-                await self._unclear(job, "interrupted", now)
+                await self._alone(self._unclear(job, "interrupted", now))
 
     async def send_due(self) -> None:
         """One round: per account the earliest job, if it is due. The
@@ -118,19 +118,35 @@ class OutboxRunner:
             if job.account_id in seen:
                 continue
             seen.add(job.account_id)
-            if job.due_at > now:
-                continue
-            if job.state == "copying":
-                await self._copy(job, now)
-            elif job.state == "queued" and now > job.expires_at:
-                # The service was away past the job's time: not sent late.
+            if job.due_at <= now:
+                await self._alone(self._due(job, now))
+
+    async def _alone(self, step: Awaitable[None]) -> None:
+        """One job's step. Its failure is recorded and holds up no other
+        job. A failure of the service's database ends the round: it
+        fails for every job alike."""
+        try:
+            await step
+        except StorageError:
+            raise
+        except Exception as exc:
+            self._activity.record(system.RoundFailed(by=OUTBOX, error=exc))
+
+    async def _due(self, job: OutboxJob, now: datetime) -> None:
+        if job.state == "copying":
+            await self._copy(job, now)
+        elif job.state == "queued" and now > job.expires_at:
+            # The service was away past the job's time: not sent late.
+            if job.unclear_since is None:
                 self._end(job, "failed", EXPIRED, note=True)
-            elif job.state == "queued":
-                await self._attempt(job, now)
+            else:
+                await self._last_look(job, now)
+        elif job.state == "queued":
+            await self._attempt(job, now)
 
     async def _attempt(self, job: OutboxJob, now: datetime) -> None:
         access = self._access_for(job)
-        if access is None:
+        if access is None and job.unclear_since is None:
             self._end(job, "failed", "forbidden", note=True)
             return
         taken = job.model_copy(
@@ -139,9 +155,15 @@ class OutboxRunner:
         if not self._jobs.update(taken, was="queued"):
             return
         if taken.unclear_since is not None:
+            # Looked into before the rights count: a job that may have
+            # gone out never ends unseen.
             if not await self._looked(taken, now):
                 return
             taken = taken.model_copy(update={"unclear_since": None})
+        if access is None:
+            # Not in the sent folder, and it may still have gone out.
+            self._end(taken, "unknown", "forbidden", note=True)
+            return
         prepared = await self._prepared(taken, now)
         if prepared is None:
             return
@@ -180,6 +202,13 @@ class OutboxRunner:
             return None
         except StorageError:
             raise  # the database failed, not the draft: as in _attempt
+        except ProviderAuthError as exc:
+            self._again(job, exc.code, now, LATER)
+            return None
+        except ProviderUnavailableError as exc:
+            # A server away while the draft is read waits as a send does.
+            self._again(job, exc.code, now)
+            return None
         except MailboxServiceError as exc:
             self._end(job, "failed", exc.code, note=True)
             return None
@@ -194,29 +223,30 @@ class OutboxRunner:
         it went out. An account that cannot look ends it as unknown: it is
         never sent twice. Else it is looked for again after a while, and
         sent anew only when it is not there then."""
-        found = await self._find(job)
+        try:
+            found = await self._find(job)
+        except StorageError:
+            raise
+        except MailboxServiceError:
+            found = False  # a look that failed: not found yet
         if found is None:
             self._end(job, "unknown", code, note=True)
         elif found:
             await self._was_sent(job, job.unclear_since or now)
         else:
-            self._stored(
-                job.model_copy(
-                    update={
-                        "state": "queued",
-                        "unclear_since": job.unclear_since or now,
-                        "due_at": now + UNCLEAR,
-                        "last_error": code,
-                    }
-                ),
-                was=job.state,
-            )
-            self._waits(job, code, int(UNCLEAR.total_seconds()))
+            self._looks_later(job, code, now)
 
     async def _looked(self, job: OutboxJob, now: datetime) -> bool:
         """For a job with an unclear attempt: whether it may be sent now,
-        because the sent folder still does not hold it."""
-        found = await self._find(job)
+        because the sent folder still does not hold it. A look that
+        failed tells nothing: the job is looked into again later."""
+        try:
+            found = await self._find(job)
+        except StorageError:
+            raise
+        except MailboxServiceError as exc:
+            self._looks_later(job, exc.code, now)
+            return False
         if found is None:
             self._end(job, "unknown", job.last_error, note=True)
             return False
@@ -225,15 +255,42 @@ class OutboxRunner:
             return False
         return True
 
+    async def _last_look(self, job: OutboxJob, now: datetime) -> None:
+        """A job with an unclear attempt whose time is up: found in the
+        sent folder it went out, else its outcome cannot be told."""
+        try:
+            found = await self._find(job)
+        except StorageError:
+            raise
+        except MailboxServiceError:
+            found = False
+        if found:
+            await self._was_sent(job, job.unclear_since or now)
+        else:
+            self._end(job, "unknown", EXPIRED, note=True)
+
     async def _find(self, job: OutboxJob) -> bool | None:
         """Whether the sent folder holds the job's message, None where the
-        account cannot look. A failure to look counts as not found yet."""
+        account cannot look. A look that fails raises its error."""
         try:
             return await self._queued.find_sent(job)
         except NotSupportedError:
             return None
-        except MailboxServiceError:
-            return False
+
+    def _looks_later(self, job: OutboxJob, code: str, now: datetime) -> None:
+        """The job with an unclear attempt waits, to be looked for again."""
+        self._stored(
+            job.model_copy(
+                update={
+                    "state": "queued",
+                    "unclear_since": job.unclear_since or now,
+                    "due_at": now + UNCLEAR,
+                    "last_error": code,
+                }
+            ),
+            was=job.state,
+        )
+        self._waits(job, code, int(UNCLEAR.total_seconds()))
 
     async def _was_sent(self, job: OutboxJob, at: datetime) -> None:
         """The job's message went out after all."""

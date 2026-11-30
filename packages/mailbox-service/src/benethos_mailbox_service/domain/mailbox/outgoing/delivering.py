@@ -98,6 +98,14 @@ class Delivery:
             )
         )
 
+    def sent_but(
+        self, by: Actor, account: Account, what: str, error: Exception
+    ) -> None:
+        """A step after the message went out failed, into the log only."""
+        self._activity.record(
+            said.SentBut(by=by, account=account, what=what, error=error)
+        )
+
     async def mark_answered(
         self, account_id: str, reference: MessageReference, original: Message
     ) -> bool:

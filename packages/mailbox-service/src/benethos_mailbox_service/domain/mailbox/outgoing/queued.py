@@ -9,8 +9,10 @@ from datetime import datetime
 
 from ....data.mail import compose
 from ....data.models import Account, OutboxJob, SendResult
+from ....errors import MailboxServiceError, NotFoundError, StorageError
 from ... import changes
 from ...accounts import drafts, finds_sent, keeps_sent
+from ...activity import OUTBOX
 from ...rights import Access
 from ..calls import Calls
 from . import checks
@@ -102,8 +104,22 @@ class QueuedSend:
 
     async def found(self, job: OutboxJob) -> None:
         """The job's message went out after all: its draft goes, and the
-        change feed hears of the send."""
-        await self._calls.delete_draft(job.account_id, job.draft_id)
+        change feed hears of the send. The send stands whatever the draft
+        does: one already gone is what deleting it would make, one that
+        cannot be deleted now stays and is logged."""
+        try:
+            await self._calls.delete_draft(job.account_id, job.draft_id)
+        except StorageError:
+            raise
+        except MailboxServiceError as exc:
+            # A draft gone already is what deleting it would have made.
+            if not isinstance(exc, NotFoundError):
+                self._delivery.sent_but(
+                    OUTBOX,
+                    self._calls.record(job.account_id),
+                    "the draft is still there",
+                    exc,
+                )
         self._calls.changed(changes.MessageSent(job.account_id, job.message_id_header))
 
     def ended(self, job: OutboxJob) -> None:

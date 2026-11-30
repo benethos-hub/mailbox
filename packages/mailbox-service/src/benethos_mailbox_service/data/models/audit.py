@@ -29,8 +29,9 @@ class SendRecord(BaseModel):
             "or send limit stopped it. `failed`: an error before or while "
             "sending. `queued`: put into the outbox, sent later. "
             "`cancelled`: an outbox job that ended without a send. "
-            "`unknown`: an outbox job whose send may or may not have gone "
-            "out."
+            "`unknown`: a send that may or may not have gone out, an outbox "
+            "job or a direct send whose connection broke while the server "
+            "took it. `sent` and `unknown` count against a send limit."
         )
     )
     error: str | None = Field(default=None, description="The error code, if any.")

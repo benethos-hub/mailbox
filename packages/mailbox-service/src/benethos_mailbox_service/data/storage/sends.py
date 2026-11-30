@@ -4,6 +4,7 @@ what a record says and what counts against a send limit."""
 from __future__ import annotations
 
 import builtins
+from collections.abc import Collection
 from datetime import datetime
 from typing import Protocol
 
@@ -15,10 +16,15 @@ class SendLogRepository(Protocol):
     def add(self, record: SendRecord) -> None: ...
 
     def sent_since(
-        self, user_id: str, account_id: str, since: datetime, *, outcome: SendOutcome
+        self,
+        user_id: str,
+        account_id: str,
+        since: datetime,
+        *,
+        outcomes: Collection[SendOutcome],
     ) -> list[datetime]:
-        """When the user's sends from the account with ``outcome`` happened
-        after ``since``, oldest first."""
+        """When the user's sends from the account with one of ``outcomes``
+        happened after ``since``, oldest first."""
         ...
 
     def list(
@@ -50,14 +56,19 @@ class InMemorySendLogRepository:
         self._records.add(record.id, record)
 
     def sent_since(
-        self, user_id: str, account_id: str, since: datetime, *, outcome: SendOutcome
+        self,
+        user_id: str,
+        account_id: str,
+        since: datetime,
+        *,
+        outcomes: Collection[SendOutcome],
     ) -> list[datetime]:
         return sorted(
             r.created_at
             for r in self._records.list()
             if r.user_id == user_id
             and r.account_id == account_id
-            and r.outcome == outcome
+            and r.outcome in outcomes
             and r.created_at > since
         )
 
