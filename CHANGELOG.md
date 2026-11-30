@@ -536,6 +536,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   any account went out. A send of the outbox that fails in any other way
   no longer holds up the sends of other accounts: it goes into the log,
   and the round goes on with the next.
+- A send of the outbox whose outcome was unclear is no longer sent again
+  when the second look into the sent folder fails. It waits and is
+  looked for once more.
 
 ### Removed
 

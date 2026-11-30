@@ -161,6 +161,24 @@ def test_a_draft_that_cannot_be_deleted_keeps_the_send(
     assert "message.sent" in [kind for kind, _ in feed(box)]
 
 
+def test_a_look_that_fails_never_sends_again(
+    box: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    looks(monkeypatch, False, ProviderUnavailableError("away"))
+    unclear_once(box, goes_out=True)
+    job = box.queue()
+    box.round()
+    box.clock.tick(minutes=15)
+    box.round()
+    waiting = box.job(job.id)
+    assert (waiting.state, waiting.last_error) == ("queued", "provider_unavailable")
+    assert waiting.unclear_since is not None
+    assert len(box.sent()) == 1
+    box.clock.tick(minutes=15)
+    box.round()
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+
+
 def test_an_unclear_send_found_in_the_sent_folder_went_out(box: Outbox) -> None:
     unclear_once(box, goes_out=True)
     job = box.queue()

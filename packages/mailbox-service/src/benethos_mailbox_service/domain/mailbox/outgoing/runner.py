@@ -207,29 +207,30 @@ class OutboxRunner:
         it went out. An account that cannot look ends it as unknown: it is
         never sent twice. Else it is looked for again after a while, and
         sent anew only when it is not there then."""
-        found = await self._find(job)
+        try:
+            found = await self._find(job)
+        except StorageError:
+            raise
+        except MailboxServiceError:
+            found = False  # a look that failed: not found yet
         if found is None:
             self._end(job, "unknown", code, note=True)
         elif found:
             await self._was_sent(job, job.unclear_since or now)
         else:
-            self._stored(
-                job.model_copy(
-                    update={
-                        "state": "queued",
-                        "unclear_since": job.unclear_since or now,
-                        "due_at": now + UNCLEAR,
-                        "last_error": code,
-                    }
-                ),
-                was=job.state,
-            )
-            self._waits(job, code, int(UNCLEAR.total_seconds()))
+            self._looks_later(job, code, now)
 
     async def _looked(self, job: OutboxJob, now: datetime) -> bool:
         """For a job with an unclear attempt: whether it may be sent now,
-        because the sent folder still does not hold it."""
-        found = await self._find(job)
+        because the sent folder still does not hold it. A look that
+        failed tells nothing: the job is looked into again later."""
+        try:
+            found = await self._find(job)
+        except StorageError:
+            raise
+        except MailboxServiceError as exc:
+            self._looks_later(job, exc.code, now)
+            return False
         if found is None:
             self._end(job, "unknown", job.last_error, note=True)
             return False
@@ -240,13 +241,26 @@ class OutboxRunner:
 
     async def _find(self, job: OutboxJob) -> bool | None:
         """Whether the sent folder holds the job's message, None where the
-        account cannot look. A failure to look counts as not found yet."""
+        account cannot look. A look that fails raises its error."""
         try:
             return await self._queued.find_sent(job)
         except NotSupportedError:
             return None
-        except MailboxServiceError:
-            return False
+
+    def _looks_later(self, job: OutboxJob, code: str, now: datetime) -> None:
+        """The job with an unclear attempt waits, to be looked for again."""
+        self._stored(
+            job.model_copy(
+                update={
+                    "state": "queued",
+                    "unclear_since": job.unclear_since or now,
+                    "due_at": now + UNCLEAR,
+                    "last_error": code,
+                }
+            ),
+            was=job.state,
+        )
+        self._waits(job, code, int(UNCLEAR.total_seconds()))
 
     async def _was_sent(self, job: OutboxJob, at: datetime) -> None:
         """The job's message went out after all."""
