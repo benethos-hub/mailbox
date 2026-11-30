@@ -114,7 +114,7 @@
     },
     {
       "name": "server_status",
-      "description": "What this server is and how long it has run: its name and version, the transport, Python, the MCP library and the uptime."
+      "description": "Report which server runs, from memory and without a request to anyone: its name and version, the transport, Python, the MCP library and the uptime."
     }
   ],
   "user_config": {
