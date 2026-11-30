@@ -4,7 +4,7 @@ outbox, and the outbox itself. A send cannot be taken back."""
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from pydantic import Field
 
@@ -51,8 +51,7 @@ JobId = Annotated[
     ),
 ]
 OutboxState = Annotated[
-    Literal["queued", "sending", "copying", "sent", "failed", "unknown", "cancelled"]
-    | None,
+    answers.OutboxJobState | None,
     Field(description="Only the sends in this state"),
 ]
 

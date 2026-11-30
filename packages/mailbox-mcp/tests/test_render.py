@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 
-from benethos_mailbox_mcp import render
+from benethos_mailbox_mcp import answers, render
 from benethos_mailbox_mcp.models import Address, AttachedFile, Message, SenderCheck
 
 
@@ -112,6 +112,11 @@ def test_a_long_body_is_cut() -> None:
     text = render.message("acc_1", mail(text_body="x" * 5000), 1000)
     assert "note: body cut to 1000 characters" in text
     assert "x" * 1000 in text and "x" * 1001 not in text
+
+
+def test_the_note_on_the_outbox_explains_every_state() -> None:
+    for state in get_args(answers.OutboxJobState):
+        assert f" {state} " in render.OUTBOX_NOTE, state
 
 
 def test_a_body_cannot_close_the_marker() -> None:

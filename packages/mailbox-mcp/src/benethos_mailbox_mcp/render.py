@@ -433,7 +433,8 @@ QUEUED_NOTE = (
     "folder until it went out."
 )
 OUTBOX_NOTE = (
-    "state: queued waits, sending goes out now, sent went out, failed and "
+    "state: queued waits, sending goes out now, copying went out and its "
+    "copy in the sent folder follows, sent went out, failed and "
     "cancelled did not go out and their draft stays, unknown cannot be told "
     "and is not sent again: ask the user to look whether it arrived."
 )

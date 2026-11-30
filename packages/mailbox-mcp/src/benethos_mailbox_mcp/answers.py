@@ -8,7 +8,7 @@ rather than sent as null, since the model reads every key: those are
 
 from __future__ import annotations
 
-from typing import Annotated, NotRequired
+from typing import Annotated, Literal, NotRequired, get_args
 
 from pydantic import Field
 
@@ -26,9 +26,14 @@ MessageIdHeader = Annotated[str, Field(description="The Message-ID header of the
 JobId = Annotated[str, Field(description="For cancel_send and list_outbox")]
 DueAt = Annotated[str, Field(description="When the next attempt is due")]
 DraftId = Annotated[str, Field(description="The draft kept until the mail went out")]
+# The states of a send of the outbox, as the API names them.
+OutboxJobState = Literal[
+    "queued", "sending", "copying", "sent", "failed", "unknown", "cancelled"
+]
+_STATES = get_args(OutboxJobState)
 JobState = Annotated[
     str,
-    Field(description="queued, sending, copying, sent, failed, unknown or cancelled"),
+    Field(description=", ".join(_STATES[:-1]) + " or " + _STATES[-1]),
 ]
 
 

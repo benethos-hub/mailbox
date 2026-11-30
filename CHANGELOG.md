@@ -562,6 +562,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   or `send_at`, repeated, say how the first send stands: `queued` and
   the note on waiting only while it waits, `sent` true once it went
   out, and a note that names the state otherwise.
+- `benethos-mailbox-mcp`: the note of `list_outbox` explains `copying`:
+  the mail went out and its copy in the sent folder follows.
 
 ### Removed
 
