@@ -218,7 +218,7 @@ jobs:
       editable: |
         packages/mailbox-client
         packages/mailbox-mcp
-        packages/mailbox-common[all]
+        packages/mailbox-common[paths,settings]
       requirements: |
         pytest>=9.1.1
         pytest-asyncio>=1.4

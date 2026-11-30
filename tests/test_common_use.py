@@ -5,6 +5,8 @@ it defined again (docs/mailbox-service/ARCHITECTURE.md 13)."""
 from __future__ import annotations
 
 import ast
+import re
+import tomllib
 from pathlib import Path
 
 from .repository_helpers import ROOT
@@ -110,3 +112,52 @@ def _functions(path: Path) -> set[str]:
 
 def _private(name: str) -> bool:
     return name.startswith("_") and not name.startswith("__")
+
+
+def _groups_imported(consumer: str) -> set[str]:
+    """The groups of the common package the source of ``consumer``
+    imports: ``benethos_mailbox_common.<group>`` or ``from
+    benethos_mailbox_common import <group>``."""
+    found: set[str] = set()
+    for path in (PACKAGES / consumer / "src").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+            if isinstance(node, ast.ImportFrom) and not node.level:
+                module = node.module or ""
+                if module == COMMON:
+                    found.update(alias.name for alias in node.names)
+                elif module.startswith(f"{COMMON}."):
+                    found.add(module.split(".")[1])
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.startswith(f"{COMMON}."):
+                        found.add(alias.name.split(".")[1])
+    return found
+
+
+def _pinned_extras(consumer: str) -> set[str]:
+    project = tomllib.loads((PACKAGES / consumer / "pyproject.toml").read_text("utf-8"))
+    for requirement in project["project"]["dependencies"]:
+        found = re.match(r"benethos-mailbox-common\[([\w,]+)\]", requirement)
+        if found:
+            return set(found.group(1).split(","))
+        if requirement.startswith("benethos-mailbox-common"):
+            return set()
+    raise AssertionError(f"{consumer} does not pin the common package")
+
+
+def test_the_pin_names_the_extra_of_each_group_imported() -> None:
+    """A group with an extra of its own needs that extra in the pin, or
+    the package breaks when installed from PyPI, while every check that
+    installs the common package with all its extras stays green."""
+    common = tomllib.loads(
+        (PACKAGES / "mailbox-common/pyproject.toml").read_text("utf-8")
+    )
+    groups = {p.name for p in COMMON_SOURCE.iterdir() if (p / "__init__.py").is_file()}
+    with_extra = set(common["project"]["optional-dependencies"]) & groups
+    missing = {
+        consumer: sorted(
+            (_groups_imported(consumer) & with_extra) - _pinned_extras(consumer)
+        )
+        for consumer in CONSUMERS
+    }
+    assert not any(missing.values()), f"extras missing in the pin: {missing}"
