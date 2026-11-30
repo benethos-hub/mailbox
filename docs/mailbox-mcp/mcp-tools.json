@@ -33,6 +33,7 @@
               "title": "Name"
             },
             "can": {
+              "description": "What this token may do here: read, write, drafts, send, share",
               "items": {
                 "type": "string"
               },
@@ -40,6 +41,7 @@
               "type": "array"
             },
             "unsupported": {
+              "description": "What this account cannot do. Tools for it fail here",
               "items": {
                 "type": "string"
               },
@@ -47,6 +49,7 @@
               "type": "array"
             },
             "marks_written": {
+              "description": "The marks this account keeps, for add_keywords",
               "items": {
                 "type": "string"
               },
@@ -54,6 +57,7 @@
               "type": "array"
             },
             "sending": {
+              "description": "One line per grant: to whom, how many a day, how many are left",
               "items": {
                 "type": "string"
               },
@@ -61,14 +65,17 @@
               "type": "array"
             },
             "warning": {
+              "description": "Set where the token may read mail and send it anywhere",
               "title": "Warning",
               "type": "string"
             },
             "status": {
+              "description": "Left out while the account is connected",
               "title": "Status",
               "type": "string"
             },
             "attention": {
+              "description": "What a person has to do before its tools work again",
               "title": "Attention",
               "type": "string"
             },
@@ -148,6 +155,7 @@
                   "type": "null"
                 }
               ],
+              "description": "inbox, sent, drafts, trash, junk, archive or all. null for a folder without a role",
               "title": "Role"
             },
             "parent": {
@@ -159,6 +167,7 @@
                   "type": "null"
                 }
               ],
+              "description": "Id of the folder it is in. null at the top",
               "title": "Parent"
             },
             "unread": {
@@ -170,6 +179,7 @@
                   "type": "null"
                 }
               ],
+              "description": "null where the mail server names none",
               "title": "Unread"
             },
             "total": {
@@ -181,6 +191,7 @@
                   "type": "null"
                 }
               ],
+              "description": "null where the mail server names none",
               "title": "Total"
             }
           },
@@ -427,14 +438,17 @@
           "description": "The receiving server's check of the domain in from: its result,\nthe domain where it named one, and why it is unknown.",
           "properties": {
             "result": {
+              "description": "pass, fail or unknown",
               "title": "Result",
               "type": "string"
             },
             "domain": {
+              "description": "The domain the receiving server checked",
               "title": "Domain",
               "type": "string"
             },
             "reason": {
+              "description": "Why the result is unknown",
               "title": "Reason",
               "type": "string"
             }
@@ -460,6 +474,7 @@
                   "type": "null"
                 }
               ],
+              "description": "The account the mail is in",
               "title": "Account Id"
             },
             "date": {
@@ -471,9 +486,11 @@
                   "type": "null"
                 }
               ],
+              "description": "The Date header, else when it was received",
               "title": "Date"
             },
             "from": {
+              "description": "The sender as the mail names it",
               "title": "From",
               "type": "string"
             },
@@ -501,6 +518,7 @@
               "type": "boolean"
             },
             "folders": {
+              "description": "Ids of the folders it is in",
               "items": {
                 "type": "string"
               },
@@ -511,6 +529,7 @@
               "$ref": "#/$defs/SenderCheck"
             },
             "marks": {
+              "description": "Marks a mail program shows, in words",
               "items": {
                 "type": "string"
               },
@@ -518,6 +537,7 @@
               "type": "array"
             },
             "keywords": {
+              "description": "Its other keywords",
               "items": {
                 "type": "string"
               },
@@ -525,10 +545,12 @@
               "type": "array"
             },
             "thread_id": {
+              "description": "Its conversation, for get_thread",
               "title": "Thread Id",
               "type": "string"
             },
             "snippet": {
+              "description": "The start of its text",
               "title": "Snippet",
               "type": "string"
             }
@@ -567,6 +589,7 @@
               "type": "null"
             }
           ],
+          "description": "Pass it as cursor for the next page. null at the end",
           "title": "Next Cursor"
         },
         "note": {
@@ -574,6 +597,7 @@
           "type": "string"
         },
         "accounts_not_answering": {
+          "description": "Accounts that did not answer: their mail is missing here",
           "items": {
             "type": "string"
           },
@@ -785,10 +809,12 @@
           "description": "A change of the feed: its type and the message's ids.",
           "properties": {
             "type": {
+              "description": "What happened, such as message.created",
               "title": "Type",
               "type": "string"
             },
             "id": {
+              "description": "The mail, for get_message",
               "title": "Id",
               "type": "string"
             },
@@ -797,6 +823,7 @@
               "type": "string"
             },
             "at": {
+              "description": "When the service noticed the change",
               "title": "At",
               "type": "string"
             }
@@ -821,10 +848,12 @@
           "type": "array"
         },
         "state": {
+          "description": "Pass it as since the next time",
           "title": "State",
           "type": "string"
         },
         "more": {
+          "description": "true: more changes wait, call again with state",
           "title": "More",
           "type": "boolean"
         },
@@ -1112,6 +1141,7 @@
               "type": "string"
             },
             "error": {
+              "description": "Why it was not changed",
               "title": "Error",
               "type": "string"
             }
@@ -1127,6 +1157,7 @@
       "description": "A batch: the ids done, and per failed id why not.",
       "properties": {
         "done": {
+          "description": "Ids of the mails changed",
           "items": {
             "type": "string"
           },
@@ -1134,6 +1165,7 @@
           "type": "array"
         },
         "failed": {
+          "description": "The mails not changed",
           "items": {
             "$ref": "#/$defs/Failure"
           },
@@ -1198,6 +1230,7 @@
       "description": "A folder just made, renamed or moved: its id from now on.",
       "properties": {
         "id": {
+          "description": "Its id from now on",
           "title": "Id",
           "type": "string"
         },
@@ -1282,6 +1315,7 @@
       "description": "A folder just made, renamed or moved: its id from now on.",
       "properties": {
         "id": {
+          "description": "Its id from now on",
           "title": "Id",
           "type": "string"
         },
@@ -1365,6 +1399,7 @@
               "title": "Date"
             },
             "to": {
+              "description": "The recipients, in one line",
               "title": "To",
               "type": "string"
             },
@@ -1408,6 +1443,7 @@
               "type": "null"
             }
           ],
+          "description": "Pass it as cursor for the next page. null at the end",
           "title": "Next Cursor"
         },
         "note": {
@@ -1685,6 +1721,7 @@
           "title": "Date"
         },
         "to": {
+          "description": "The recipients, in one line",
           "title": "To",
           "type": "string"
         },
@@ -1995,6 +2032,7 @@
           "title": "Date"
         },
         "to": {
+          "description": "The recipients, in one line",
           "title": "To",
           "type": "string"
         },
@@ -2333,18 +2371,22 @@
       "description": "A mail sent: its Message-ID, the copy in Sent, who refused it. Or\none put into the outbox, not sent yet: ``queued`` with its job.",
       "properties": {
         "sent": {
+          "description": "false: queued, not sent yet",
           "title": "Sent",
           "type": "boolean"
         },
         "message_id_header": {
+          "description": "The Message-ID header of the mail",
           "title": "Message Id Header",
           "type": "string"
         },
         "sent_copy_id": {
+          "description": "The copy in the sent folder, for get_message",
           "title": "Sent Copy Id",
           "type": "string"
         },
         "refused": {
+          "description": "Recipients the server did not take",
           "items": {
             "type": "string"
           },
@@ -2352,6 +2394,7 @@
           "type": "array"
         },
         "original_marked": {
+          "description": "Of a reply or a forward: whether the original carries the mark now",
           "title": "Original Marked",
           "type": "boolean"
         },
@@ -2360,22 +2403,27 @@
           "type": "boolean"
         },
         "job_id": {
+          "description": "For cancel_send and list_outbox",
           "title": "Job Id",
           "type": "string"
         },
         "state": {
+          "description": "queued, sending, copying, sent, failed, unknown or cancelled",
           "title": "State",
           "type": "string"
         },
         "due_at": {
+          "description": "When the next attempt is due",
           "title": "Due At",
           "type": "string"
         },
         "send_at": {
+          "description": "The time asked for",
           "title": "Send At",
           "type": "string"
         },
         "draft_id": {
+          "description": "The draft kept until the mail went out",
           "title": "Draft Id",
           "type": "string"
         },
@@ -2447,18 +2495,22 @@
       "description": "A mail sent: its Message-ID, the copy in Sent, who refused it. Or\none put into the outbox, not sent yet: ``queued`` with its job.",
       "properties": {
         "sent": {
+          "description": "false: queued, not sent yet",
           "title": "Sent",
           "type": "boolean"
         },
         "message_id_header": {
+          "description": "The Message-ID header of the mail",
           "title": "Message Id Header",
           "type": "string"
         },
         "sent_copy_id": {
+          "description": "The copy in the sent folder, for get_message",
           "title": "Sent Copy Id",
           "type": "string"
         },
         "refused": {
+          "description": "Recipients the server did not take",
           "items": {
             "type": "string"
           },
@@ -2466,6 +2518,7 @@
           "type": "array"
         },
         "original_marked": {
+          "description": "Of a reply or a forward: whether the original carries the mark now",
           "title": "Original Marked",
           "type": "boolean"
         },
@@ -2474,22 +2527,27 @@
           "type": "boolean"
         },
         "job_id": {
+          "description": "For cancel_send and list_outbox",
           "title": "Job Id",
           "type": "string"
         },
         "state": {
+          "description": "queued, sending, copying, sent, failed, unknown or cancelled",
           "title": "State",
           "type": "string"
         },
         "due_at": {
+          "description": "When the next attempt is due",
           "title": "Due At",
           "type": "string"
         },
         "send_at": {
+          "description": "The time asked for",
           "title": "Send At",
           "type": "string"
         },
         "draft_id": {
+          "description": "The draft kept until the mail went out",
           "title": "Draft Id",
           "type": "string"
         },
@@ -2580,10 +2638,12 @@
           "description": "A send of the outbox and how it stands.",
           "properties": {
             "job_id": {
+              "description": "For cancel_send and list_outbox",
               "title": "Job Id",
               "type": "string"
             },
             "state": {
+              "description": "queued, sending, copying, sent, failed, unknown or cancelled",
               "title": "State",
               "type": "string"
             },
@@ -2595,22 +2655,27 @@
               "type": "array"
             },
             "due_at": {
+              "description": "When the next attempt is due",
               "title": "Due At",
               "type": "string"
             },
             "attempts": {
+              "description": "Tries so far",
               "title": "Attempts",
               "type": "integer"
             },
             "draft_id": {
+              "description": "The draft kept until the mail went out",
               "title": "Draft Id",
               "type": "string"
             },
             "message_id_header": {
+              "description": "The Message-ID header of the mail",
               "title": "Message Id Header",
               "type": "string"
             },
             "last_error": {
+              "description": "Why the last try failed",
               "title": "Last Error",
               "type": "string"
             },
@@ -2650,6 +2715,7 @@
               "type": "null"
             }
           ],
+          "description": "Pass it as cursor for the next page. null at the end",
           "title": "Next Cursor"
         },
         "note": {
@@ -2699,10 +2765,12 @@
       "description": "A send of the outbox and how it stands.",
       "properties": {
         "job_id": {
+          "description": "For cancel_send and list_outbox",
           "title": "Job Id",
           "type": "string"
         },
         "state": {
+          "description": "queued, sending, copying, sent, failed, unknown or cancelled",
           "title": "State",
           "type": "string"
         },
@@ -2714,22 +2782,27 @@
           "type": "array"
         },
         "due_at": {
+          "description": "When the next attempt is due",
           "title": "Due At",
           "type": "string"
         },
         "attempts": {
+          "description": "Tries so far",
           "title": "Attempts",
           "type": "integer"
         },
         "draft_id": {
+          "description": "The draft kept until the mail went out",
           "title": "Draft Id",
           "type": "string"
         },
         "message_id_header": {
+          "description": "The Message-ID header of the mail",
           "title": "Message Id Header",
           "type": "string"
         },
         "last_error": {
+          "description": "Why the last try failed",
           "title": "Last Error",
           "type": "string"
         },
