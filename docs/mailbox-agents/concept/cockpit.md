@@ -147,12 +147,15 @@ well, and the page says so.
 A page of an instance asks for the subjects and senders of all its rows
 in one request per account and per 100 rows (`get_message_summaries`),
 a message page for its one message, neither for the folders of the
-account. The command `report` reads the same way. A refusal of the whole
-request shows the rows without subject and sender. It keeps one client of the
-service while it serves, opened with the first page that needs it. A
-token the service refuses drops that client, so the next page reads the
-token anew. The service paces the requests
-to an IMAP server, 60 a minute by default
+account. The command `report` reads the same way. An account the
+service refuses shows its rows without subject and sender, the rows of
+the other accounts keep theirs. A refused token ends the asking for the
+page.
+
+The cockpit keeps one client of the service while it serves, opened
+with the first page that needs it. A token the service refuses drops
+that client, so the next page reads the token anew. The service paces
+the requests to an IMAP server, 60 a minute by default
 (`MAILBOX_SERVICE_IMAP_REQUESTS_PER_MINUTE`): measured 2026-11-30 on the
 live setup, a message page took about two seconds while it read the
 folders as well, and about one without them. The page of an instance
