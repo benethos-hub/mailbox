@@ -183,10 +183,15 @@ def test_an_access_line_leaves_out_the_query(
 
 
 @pytest.mark.parametrize("colours", [False, True])
+@pytest.mark.parametrize(
+    "sent",
+    ["/v1/links/{key}?x=1", "/v1/l%69nks/{key}", "/v1/links/s3%63r3t{key}"],
+)
 def test_an_access_line_masks_the_secret_of_a_link(
-    capsys: pytest.CaptureFixture[str], colours: bool
+    capsys: pytest.CaptureFixture[str], colours: bool, sent: str
 ) -> None:
-    """Whoever holds the path of a link fetches the attachment."""
+    """Whoever holds the path of a link fetches the attachment. uvicorn
+    names the path as the client sent it, percent-encoded as well."""
     link_key = "s3cr3t" * 21
     book = LogBook()
     logging.config.dictConfig(logs.log_config("info", book, colours=colours))
@@ -194,14 +199,29 @@ def test_an_access_line_masks_the_secret_of_a_link(
         '%s - "%s %s HTTP/%s" %d',
         "127.0.0.1:5000",
         "GET",
-        f"/v1/links/{link_key}?x=1",
+        sent.format(key=link_key),
         "1.1",
         200,
     )
     err = capsys.readouterr().err
-    assert "/v1/links/…" in err and link_key not in err
+    assert "/v1/links/…" in err and "s3cr3t" not in err
     [entry] = book.newest_first()
-    assert link_key not in entry.message
+    assert "s3cr3t" not in entry.message
+
+
+def test_an_access_line_keeps_another_path_as_sent(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    logging.config.dictConfig(logs.log_config("info", colours=False))
+    logging.getLogger("uvicorn.access").info(
+        '%s - "%s %s HTTP/%s" %d',
+        "127.0.0.1:5000",
+        "GET",
+        "/v1/messages/a%2Fb?q=holiday",
+        "1.1",
+        200,
+    )
+    assert "/v1/messages/a%2Fb " in capsys.readouterr().err
 
 
 # --- as JSON for a log collector ------------------------------------------------------
