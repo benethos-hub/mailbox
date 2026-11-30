@@ -109,17 +109,17 @@ class QueuedSend:
         cannot be deleted now stays and is logged."""
         try:
             await self._calls.delete_draft(job.account_id, job.draft_id)
-        except NotFoundError:
-            pass
         except StorageError:
             raise
         except MailboxServiceError as exc:
-            self._delivery.sent_but(
-                OUTBOX,
-                self._calls.record(job.account_id),
-                "the draft is still there",
-                exc,
-            )
+            # A draft gone already is what deleting it would have made.
+            if not isinstance(exc, NotFoundError):
+                self._delivery.sent_but(
+                    OUTBOX,
+                    self._calls.record(job.account_id),
+                    "the draft is still there",
+                    exc,
+                )
         self._calls.changed(changes.MessageSent(job.account_id, job.message_id_header))
 
     def ended(self, job: OutboxJob) -> None:
