@@ -99,7 +99,8 @@ async def list_server_names(
     counts the mails whose topmost entry carries the name. Where the
     server writes none, the topmost is one the mail brought along. The
     service never sets the name. Empty for an account that names its
-    server itself, as Gmail and Microsoft do. Needs `update_account`."""
+    server itself, as Gmail and Microsoft do. Needs `list_server_names`
+    and `update_account`."""
     found = await accounts.server_names(caller, account_id)
     return ServerNameList(
         mails=found.mails,

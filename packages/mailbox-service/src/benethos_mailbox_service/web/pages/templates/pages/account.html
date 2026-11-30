@@ -58,7 +58,7 @@
   {% endif %}
   <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
 </form>
-{% if takes_server_name %}
+{% if takes_server_name and can_list_names %}
 {% if names is none %}
 <div class="fold toolbar">
   <span class="muted grow">The receiving server's name, for the sender check, stands at the start of Authentication-Results in a mail it received.</span>

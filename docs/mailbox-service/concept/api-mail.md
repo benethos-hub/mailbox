@@ -18,7 +18,7 @@ Base path `/v1`, JSON, bearer authentication on everything except
 | PATCH | `/v1/accounts/{account_id}` | display name, settings, new credentials |
 | DELETE | `/v1/accounts/{account_id}` | remove, credentials deleted |
 | POST | `/v1/accounts/{account_id}/verify` | test the connection now |
-| GET | `/v1/accounts/{account_id}/server-names` | the names receiving servers wrote into the newest ten mails of the inbox, each with how many mails carry it and in how many it is the topmost entry, for choosing `settings.authserv_id` (6.3). Empty for Gmail and Microsoft. Needs `update_account` |
+| GET | `/v1/accounts/{account_id}/server-names` | the names receiving servers wrote into the newest ten mails of the inbox, each with how many mails carry it and in how many it is the topmost entry, for choosing `settings.authserv_id` (6.3). Empty for Gmail and Microsoft. Needs `list_server_names` and `update_account` |
 | POST | `/v1/oauth/{provider}/device` | sign in with a code (5.4): the code, the page to enter it at and a `sign_in_id`, to connect an account or, with `account_id`, sign it in again |
 | POST | `/v1/oauth/{provider}/device/{sign_in_id}` | poll the sign-in with a code: `connected` false until the person signed in, then the account, no sooner than its `interval` |
 | GET | `/ui/oauth/{provider}/callback` | where the provider sends the browser back after the UI's sign-in in a browser: a UI page, not part of the API. The person is signed in to the UI as the user who started. The account is created or signed in again |

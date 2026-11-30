@@ -78,7 +78,8 @@ GROUPS: dict[str, tuple[str, ...]] = {
     # the service (docs/mailbox-service/AUDIT.md).
     "audit": ("list_sends", "list_all_sends", "list_activity"),
     # Signing in again by OAuth is update_account: the domain checks it.
-    # So is list_server_names, which serves choosing a setting.
+    # list_server_names serves choosing a setting and needs update_account
+    # as well: the domain checks both.
     "accounts.manage": (
         "update_account",
         "delete_account",

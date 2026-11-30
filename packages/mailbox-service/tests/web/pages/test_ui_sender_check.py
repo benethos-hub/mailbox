@@ -197,20 +197,28 @@ def test_a_gmail_account_is_not_offered_it(
     assert calls == []
 
 
+@pytest.mark.parametrize(
+    "allow",
+    [
+        ["list_accounts", "get_account"],
+        ["list_accounts", "get_account", "update_account"],
+    ],
+)
 def test_a_reader_is_not_offered_it(
     app_client: TestClient,
     services: Services,
     account_id: str,
     monkeypatch: pytest.MonkeyPatch,
+    allow: list[str],
 ) -> None:
+    """Neither a reader nor whoever may change the account without the
+    right to list the names."""
     calls = asked(services, monkeypatch)
     sign_in(
         app_client,
-        *browser_user(
-            services,
-            Grant(accounts=[account_id], allow=["list_accounts", "get_account"]),
-        ),
+        *browser_user(services, Grant(accounts=[account_id], allow=allow)),
     )
     page = app_client.get(f"/ui/accounts/{account_id}", params={"suggest": "1"}).text
     assert "Look in the mailbox" not in page and "Seen in the newest" not in page
+    assert "No mail in the inbox" not in page
     assert calls == []
