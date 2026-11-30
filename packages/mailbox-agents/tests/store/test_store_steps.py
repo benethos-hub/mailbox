@@ -76,6 +76,10 @@ RELEASED: dict[int, str] = {
     # 0.1.0
     1: "7d0c1acff1d2e09ab1f24e0ff0f76f50c4b86e4210309a07e96b5ee945bc12ad",
     2: "c1bb1bdec56c2a961402d2453861d2cd6049d8f5196265df26207ce8a4a46409",
+    # 0.12.0
+    3: "38d05e904368b5a0dbfa196c130fd6a4c0ffc93260e18bab7cec6992a9f580eb",
+    4: "84eb0d3e4f7f37137d7d834d9ccc1be96ae3ae43fc7ddf485564fae759b48d46",
+    5: "a5b88a4d0548a5c68193d3477bb7e1d6181eecdd1d62b78e670ed7f290c437b2",
 }
 
 
@@ -90,10 +94,13 @@ def test_a_released_migration_is_never_changed() -> None:
 
 # What each revision of a release runs, as a hash of its module: a state
 # file of that release has run it, so it is never changed. A release adds
-# its own. None so far. The base in revision.py is not part of it: a
-# change there that changes what a released step does is a new revision,
-# never an edit.
-RELEASED_REVISIONS: dict[int, str] = {}
+# its own. The base in revision.py is not part of it: a change there
+# that changes what a released step does is a new revision, never an
+# edit.
+RELEASED_REVISIONS: dict[int, str] = {
+    # 0.12.0
+    5: "24c7fbd0e066e327b5bc93133003be5c7d8c965dc79929a2a440d79c519c66d9",
+}
 
 
 def revision_fingerprint(number: int) -> str:
