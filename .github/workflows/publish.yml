@@ -284,7 +284,7 @@ jobs:
   mcp-registry:
     name: MCP Registry
     if: github.event_name == 'release' && !github.event.release.prerelease
-    needs: [pypi-mcp, mcpb-bundle]
+    needs: [pypi-mcp, ghcr-publish, mcpb-bundle]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

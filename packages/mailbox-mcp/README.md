@@ -219,9 +219,12 @@ The container image is `ghcr.io/benethos-hub/benethos-mailbox-mcp`. See
 [Container](#container).
 
 The server is listed in the official MCP Registry as
-`io.github.benethos-hub/benethos-mailbox-mcp`, with the PyPI package
-and the Claude Desktop extension. An MCP client
-that reads the registry finds it there.
+`io.github.benethos-hub/benethos-mailbox-mcp`, with the PyPI package,
+the container image and the Claude Desktop extension. An MCP client
+that reads the registry finds it there. The image runs over stdio
+there and needs `MAILBOX_SERVICE_URL` as the container reaches the
+service, best an https address: in the container 127.0.0.1 is the
+container itself.
 
 ## A token for it
 

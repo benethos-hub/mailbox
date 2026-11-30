@@ -59,6 +59,49 @@
       ]
     },
     {
+      "registryType": "oci",
+      "identifier": "ghcr.io/benethos-hub/benethos-mailbox-mcp:0.12.0",
+      "runtimeHint": "docker",
+      "transport": {
+        "type": "stdio"
+      },
+      "runtimeArguments": [
+        { "type": "named", "name": "-i" },
+        { "type": "named", "name": "--rm" },
+        { "type": "named", "name": "--no-healthcheck" },
+        { "type": "named", "name": "--read-only" },
+        { "type": "named", "name": "--tmpfs", "value": "/tmp" },
+        { "type": "named", "name": "--cap-drop", "value": "ALL" },
+        { "type": "named", "name": "--security-opt", "value": "no-new-privileges:true" },
+        { "type": "named", "name": "--add-host", "value": "host.docker.internal:host-gateway" }
+      ],
+      "packageArguments": [
+        { "type": "named", "name": "--transport", "value": "stdio" }
+      ],
+      "environmentVariables": [
+        {
+          "name": "MAILBOX_SERVICE_TOKEN",
+          "description": "An API token of benethos-mailbox-service, made on a user's page in its UI. The server acts with that user's rights.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "MAILBOX_SERVICE_URL",
+          "description": "The address of benethos-mailbox-service as the container reaches it, best over https. In the container 127.0.0.1 is the container itself. A service on this machine is http://host.docker.internal:8080 where it listens on more than 127.0.0.1, with MAILBOX_SERVICE_ALLOW_HTTP.",
+          "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "MAILBOX_SERVICE_ALLOW_HTTP",
+          "description": "Set to true to send the token over plain http, as to a service on this machine through host.docker.internal. Not needed for https.",
+          "isRequired": false,
+          "format": "boolean",
+          "default": "false"
+        }
+      ]
+    },
+    {
       "registryType": "mcpb",
       "identifier": "https://github.com/benethos-hub/mailbox/releases/download/v0.12.0/benethos-mailbox-mcp-0.12.0.mcpb",
       "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",

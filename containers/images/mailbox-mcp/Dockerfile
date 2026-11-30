@@ -58,4 +58,9 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["python", "-c", "import os, socket; socket.create_connection(('127.0.0.1', int(os.environ.get('MAILBOX_MCP_PORT', '8000'))), 3).close()"]
 
+# The MCP Registry's proof that this image belongs to the entry in
+# .github/publish/mcp-registry/server.json. The registry reads it from the
+# image configuration, so a label on the index alone would not count.
+LABEL io.modelcontextprotocol.server.name="io.github.benethos-hub/benethos-mailbox-mcp"
+
 ENTRYPOINT ["benethos-mailbox-mcp"]

@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `benethos-mailbox-mcp`: its entry in the MCP Registry names the
+  container image as well, `ghcr.io/benethos-hub/benethos-mailbox-mcp`,
+  started with `docker run` over stdio, read-only and without
+  capabilities. There `MAILBOX_SERVICE_URL` is required and has no
+  default, since 127.0.0.1 is the container itself: best an https
+  address, or `http://host.docker.internal:8080` with
+  `MAILBOX_SERVICE_ALLOW_HTTP` for a service on the same machine that
+  listens on more than 127.0.0.1. The image carries the label
+  `io.modelcontextprotocol.server.name` the registry checks.
+
 ## [0.12.0] - 2026-11-30
 
 ### Added
