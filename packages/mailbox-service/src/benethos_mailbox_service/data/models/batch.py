@@ -1,4 +1,5 @@
-"""One action for many messages, and a result per message."""
+"""Many messages at once: one action and a result per message, and the
+summaries of messages named by id."""
 
 from __future__ import annotations
 
@@ -49,3 +50,23 @@ class BatchResult(BaseModel):
     """One result per id, in the order of the request, a repeated id once."""
 
     results: list[BatchItemResult]
+
+
+class MessageIds(BaseModel):
+    """Up to 100 messages of one account, named by id. An id given twice
+    counts once."""
+
+    ids: list[str] = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def _once(self) -> MessageIds:
+        self.ids = list(dict.fromkeys(self.ids))
+        return self
+
+
+class MessageSummaries(BaseModel):
+    """The summaries of the messages found, in the order of the request.
+    An id that is unknown, gone or out of the caller's reach is left
+    out."""
+
+    items: list[MessageSummary]

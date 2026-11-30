@@ -94,6 +94,7 @@ class SyncMailboxClient:
     list_changes = blocking(endpoints.list_changes)
     list_all_changes = blocking(endpoints.list_all_changes)
     get_message = blocking(endpoints.get_message)
+    get_message_summaries = blocking(endpoints.get_message_summaries)
     get_message_raw = blocking(endpoints.get_message_raw)
     share_attachment = blocking(endpoints.share_attachment)
     update_message = blocking(endpoints.update_message)

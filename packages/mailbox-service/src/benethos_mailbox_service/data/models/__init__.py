@@ -25,7 +25,14 @@ from .audit import (
     SendOutcome,
     SendRecord,
 )
-from .batch import BatchItemResult, BatchResult, ItemError, MessageBatch
+from .batch import (
+    BatchItemResult,
+    BatchResult,
+    ItemError,
+    MessageBatch,
+    MessageIds,
+    MessageSummaries,
+)
 from .changes import (
     FEED_KINDS,
     Change,
@@ -140,6 +147,8 @@ __all__ = [
     "Marks",
     "Message",
     "MessageBatch",
+    "MessageIds",
+    "MessageSummaries",
     "MessageFilter",
     "MessagePage",
     "MessageReference",

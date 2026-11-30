@@ -1,7 +1,8 @@
 """Messages: listed and searched in one account or across every account
 the caller may read, one message and its source, flags, keywords and
-moves for one or many at once, deleting. A summary, a message and a page
-of summaries are read here for the drafts as well."""
+moves for one or many at once, deleting, the summaries of many by id.
+A summary, a message and a page of summaries are read here for the
+drafts as well."""
 
 from __future__ import annotations
 
@@ -109,6 +110,20 @@ def list_all_messages(
 
 def get_message(account_id: str, message_id: str) -> Call[Message]:
     return Call("GET", path("accounts", account_id, "messages", message_id), message)
+
+
+def get_message_summaries(
+    account_id: str, message_ids: list[str]
+) -> Call[list[MessageSummary]]:
+    """The summaries of up to 100 messages by id, as a list shows them, in
+    the order asked. One that is unknown, gone or out of the caller's
+    reach is left out."""
+    return Call(
+        "POST",
+        path("accounts", account_id, "messages", "summaries"),
+        _summaries,
+        json={"ids": message_ids},
+    )
 
 
 def get_message_raw(account_id: str, message_id: str) -> Call[bytes]:
@@ -248,6 +263,10 @@ def page(found: dict[str, Any]) -> Page:
         not_answering=[f"{f.account_id}: {f.message}" for f in incomplete],
         incomplete=incomplete,
     )
+
+
+def _summaries(found: dict[str, Any]) -> list[MessageSummary]:
+    return [summary(item) for item in found.get("items", [])]
 
 
 def _outcome(found: dict[str, Any]) -> Outcome:

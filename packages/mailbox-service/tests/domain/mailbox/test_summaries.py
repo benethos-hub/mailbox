@@ -1,10 +1,12 @@
-"""The summaries of messages named by id: in the order asked, the
-missing left out, a message another program moved followed with one
-pass for all, and the grants and their folders."""
+"""POST .../messages/summaries, the summaries of messages named by id:
+in the order asked, the missing left out, a message another program
+moved followed with one pass for all, and the grants and their
+folders."""
 
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Folder, Grant
@@ -23,6 +25,31 @@ def reader(account_id: str, folders: list[str] | None = None) -> Access:
         accounts=[account_id], allow=["get_message_summaries"], folders=folders
     )
     return Access("u", "u", [grant])
+
+
+def test_the_api_answers_the_found_in_the_order_asked(
+    client: TestClient, account_id: str
+) -> None:
+    answer = client.post(
+        f"/v1/accounts/{account_id}/messages/summaries",
+        json={"ids": ["m1", "nope", "m0", "m1"]},
+    )
+    assert answer.status_code == 200
+    items = answer.json()["items"]
+    assert [m["id"] for m in items] == ["m1", "m0"]
+    assert items[0]["subject"] == "Invoice 1"
+
+
+@pytest.mark.parametrize("ids", [[], ["m0"] * 101])
+def test_the_api_takes_one_to_a_hundred_ids(
+    client: TestClient, account_id: str, ids: list[str]
+) -> None:
+    answer = client.post(
+        f"/v1/accounts/{account_id}/messages/summaries", json={"ids": ids}
+    )
+    # The validation error of every route, as for a batch.
+    assert answer.status_code == 422
+    assert answer.json()["detail"][0]["loc"] == ["body", "ids"]
 
 
 async def test_in_the_order_asked_each_once_the_unknown_left_out(

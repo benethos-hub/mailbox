@@ -92,6 +92,7 @@ class MailboxClient:
     list_changes = awaiting(endpoints.list_changes)
     list_all_changes = awaiting(endpoints.list_all_changes)
     get_message = awaiting(endpoints.get_message)
+    get_message_summaries = awaiting(endpoints.get_message_summaries)
     get_message_raw = awaiting(endpoints.get_message_raw)
     share_attachment = awaiting(endpoints.share_attachment)
     update_message = awaiting(endpoints.update_message)
