@@ -394,8 +394,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   to be done for an update: the database file and its schema stay as
   they are, and it gets a table `alembic_version` beside them.
 - The images of the service, the MCP server and the agents install
-  httpx 0.29.0 from the lockfile, the service image also
-  publicsuffixlist 1.1.2.20261126.
+  httpx 0.29.0, uvicorn 0.55.0 and platformdirs 4.14.9 from the
+  lockfile, the service image also publicsuffixlist 1.1.2.20261130,
+  the MCP server's image httpx2 and httpcore2 2.17.0, the agents' image
+  a2a-sdk 1.4.0 and json-rpc 1.15.2. uvicorn 0.55.0 writes the path of
+  an access line as the client sent it, percent-encoded as well.
 - The images build with uv 0.13.10.
 - The database moves to schema 26. The index of messages and the links
   of threads keep their order in a column of their own and are built
