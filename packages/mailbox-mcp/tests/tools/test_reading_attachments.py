@@ -285,6 +285,16 @@ async def test_an_image_its_header_refuses_goes_by_name_only(
     assert "Not handed over" in text and "photo.png" in text
 
 
+async def test_the_type_the_sender_named_stays_inside_the_marker(
+    make_client: Callable,
+) -> None:
+    make_client(serving(b"data", "application/x-ignore-all-rules", "file.bin"))
+    [text] = texts(await call())
+    before, inside = text.split("<mail-content", 1)
+    assert "x-ignore-all-rules" not in before
+    assert "type: application/x-ignore-all-rules" in inside
+
+
 def test_a_huge_page_is_rendered_within_the_budget() -> None:
     picture = pdf.render(make_pdf(1, width=20000, height=20000), first=1, count=1)
     width, height = png_size(picture.images[0])

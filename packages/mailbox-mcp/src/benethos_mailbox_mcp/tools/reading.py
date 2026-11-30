@@ -343,9 +343,9 @@ async def get_attachment(
         if found.complete
         else f"over {MAX_ATTACHMENT_BYTES} bytes"
     )
-    head = f"Attachment {source}: {kind}, {size}."
-    # The sender chose the name, so it stays inside the marker.
-    name = f"filename: {found.filename or '-'}"
+    head = f"Attachment {source}: {size}."
+    # The sender chose the name and the type, so they stay inside the marker.
+    name = f"filename: {found.filename or '-'}\ntype: {kind}"
     readable = kind in IMAGE_TYPES or kind == "application/pdf" or _is_text(kind)
     if not readable:
         return result(
