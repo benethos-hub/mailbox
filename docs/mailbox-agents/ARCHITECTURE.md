@@ -133,7 +133,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # Evidence, StepResult, OpenItem, Classified and
                   # NotClassified, and what an agent sees of
                   # a mailbox: Event, MailMessage, Address, Attachment,
-                  # FolderRef, Thread
+                  # FolderRef, Thread, and Headline, the subject and
+                  # sender of one message
   sources/
     mailbox/      # the only package importing benethos_mailbox_client,
                   # imported as a whole: service.py the class Mailbox,
@@ -273,9 +274,9 @@ assets/mailbox-agents/  # brand/icon.svg and architecture/architecture.html,
   mailbox client, an async httpx client for the gateway, one event loop per
   process. Calls to the state are short and serialized.
 - **A state can be read by another process.** A file runs in WAL mode and
-  its schema is part of the concept ([state](concept/state.md)), so a
-  later overview of what every agent did ([roadmap](../roadmap/agents.md)) reads the
-  files without the agents knowing of it. Another process of the same
+  its schema is part of the concept ([state](concept/state.md)), so the
+  overview of what every agent did, the [cockpit](concept/cockpit.md),
+  reads the files without the agents knowing of it. Another process of the same
   user, that is: the command line sets the umask to 077, so a state file
   is readable by its owner only (decided 2026-11-17). On a server the
   agent closes its database at each start and gives the read to the

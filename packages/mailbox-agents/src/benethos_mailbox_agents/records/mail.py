@@ -20,6 +20,7 @@ __all__ = [
     "Event",
     "EventType",
     "FolderRef",
+    "Headline",
     "MailMessage",
     "OWN_ROLES",
     "MessageRef",
