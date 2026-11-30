@@ -17,3 +17,8 @@ class MailboxRefusedError(MailboxAgentError):
         super().__init__(message)
         self.status = status
         self.reason = reason
+
+    @property
+    def token_refused(self) -> bool:
+        """Whether the service no longer takes the token (``401``)."""
+        return self.status == 401

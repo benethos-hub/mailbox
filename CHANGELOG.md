@@ -329,7 +329,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the mailbox service for each message alone, no longer for the list of
   the account's folders as well, which they did not show. On an IMAP
   account, whose requests the service paces, a message page of the
-  cockpit opens in about half the time.
+  cockpit opens in about half the time. The cockpit keeps one client of
+  the service while it serves, and opens a new one, with the token read
+  anew, when the service refuses the token.
 - `benethos-mailbox-service`: on Gmail the label `Keywords` and the
   labels below it are no folders any more. A label of that name a
   person made before leaves the list of folders and the `folder_ids` of
