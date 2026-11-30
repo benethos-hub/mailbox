@@ -2,7 +2,7 @@
   {
     "name": "list_accounts",
     "title": "List accounts",
-    "description": "The mail accounts you may use: id, address and what you may do there\n(read, write, drafts, send, share). Call it first: other tools take the\naccount id. It reads only. Where you may send, `sending` names the\nlimits, one entry per grant: to whom, how many a day and how many are\nleft. A send passes when one of them allows it. `warning` marks an\naccount where you may read mail and send it anywhere. `unsupported`\nnames what an account cannot do, such as folders on a mailbox without\nthem: tools for that fail there.",
+    "description": "List the mail accounts this token may use: id, address and what it\nmay do on each, in `can` (read, write, drafts, send, share). Every other\ntool takes an account id from here, so call it first. Where you may\nsend, `sending` names the limits, one entry per grant: to whom, how many\na day and how many are left. A send passes when one of them allows it.\n`warning` marks an account where you may read mail and send it anywhere.\n`unsupported` names what an account cannot do, such as folders on a\nmailbox without them: tools for that fail there. `status` and\n`attention` mark an account that waits for a person: tell the user, do\nnot retry.",
     "inputSchema": {
       "properties": {},
       "title": "list_accountsArguments",
