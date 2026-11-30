@@ -186,6 +186,22 @@ class MailboxService:
         thread = self._calls.thread_of(account_id, message_id)
         return public(message, message_id, account_id, thread)
 
+    async def get_message_summaries(
+        self, access: Access, account_id: str, message_ids: list[str]
+    ) -> list[MessageSummary]:
+        """The summaries of the messages named, in the order asked, an id
+        given twice once. One that is unknown, gone or out of the caller's
+        reach is left out, the same for each."""
+        access.require("get_message_summaries", account_id)
+        wanted = list(dict.fromkeys(message_ids))
+        found = await self._calls.summaries(account_id, wanted)
+        reach = await reach_of(self._calls, access, "get_message_summaries", account_id)
+        return [
+            found[i]
+            for i in wanted
+            if i in found and (reach is None or reach.sees(found[i].folder_ids))
+        ]
+
     async def list_threads(
         self,
         access: Access,

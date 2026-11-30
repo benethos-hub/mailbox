@@ -10,11 +10,9 @@ instead, as many as ``AT_ONCE``.
 from __future__ import annotations
 
 import re
-from collections.abc import Awaitable, Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import TypeVar
-
-import anyio
 
 from ....common.opaque import from_base64
 from ....errors import (
@@ -26,6 +24,7 @@ from ....errors import (
 )
 from ...models import MessageSummary
 from ...protocols import Params, path_part
+from .. import rules
 from . import mappers
 from .api import GmailApi
 from .shapes import GmailMessage, Messages
@@ -107,40 +106,12 @@ def summary_params(within: str | None = None) -> list[tuple[str, str]]:
     return [("format", "full"), ("fields", fields)]
 
 
-async def at_once(
-    keys: Iterable[str], fetch: Callable[[str], Awaitable[T]]
-) -> dict[str, T]:
-    """``fetch`` for each key, as many as ``AT_ONCE`` at a time. What is
-    not found is left out. Any other failure stops it all and is raised."""
-    found: dict[str, T] = {}
-    failures: list[MailboxServiceError] = []
-    limiter = anyio.CapacityLimiter(AT_ONCE)
-
-    async def one(key: str) -> None:
-        async with limiter:
-            if failures:
-                return
-            try:
-                found[key] = await fetch(key)
-            except NotFoundError:
-                return
-            except MailboxServiceError as exc:
-                failures.append(exc)
-
-    async with anyio.create_task_group() as group:
-        for key in dict.fromkeys(keys):
-            group.start_soon(one, key)
-    if failures:
-        raise failures[0]
-    return found
-
-
 async def messages(
     api: GmailApi, message_ids: list[str], params: Params
 ) -> dict[str, GmailMessage]:
     """The messages that are there."""
     wanted = (i for i in message_ids if is_id(i))
-    return await at_once(wanted, lambda i: get(api, i, params))
+    return await rules.at_once(wanted, lambda i: get(api, i, params), AT_ONCE)
 
 
 async def summaries(api: GmailApi, message_ids: list[str]) -> dict[str, MessageSummary]:

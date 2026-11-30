@@ -139,7 +139,9 @@ with SyncMailboxClient() as mailbox:
 
 A message comes as a `Message`, a message in a page, a changed one
 and a written draft as a `MessageSummary`, its sender and recipients
-as `Address` records.
+as `Address` records. `get_message_summaries` reads up to 100 messages
+by id in one request and answers a list of `MessageSummary`, without
+those that are unknown, gone or out of reach.
 
 A secret the service shows once, a new token, a one-time password, a
 webhook's signing secret or the address of a link to an attachment,

@@ -7,7 +7,6 @@ import pytest
 
 from benethos_mailbox_service.data.providers import (
     Capability,
-    Summaries,
     Threads,
 )
 from benethos_mailbox_service.data.providers.imap import mappers
@@ -123,7 +122,7 @@ async def test_graph_answers_a_missing_conversation_as_not_found() -> None:
 async def test_imap_reads_summaries_in_any_folder(server: FakeMailBox) -> None:
     server.add("Sent", 4, make_message("Re: Invoice 1"))
     imap = provider(server)
-    assert isinstance(imap, Summaries)
+    assert imap.indexed_threads
     assert not isinstance(imap, Threads)
     assert (await imap.abilities()).has(Capability.THREADS)
     wanted = [

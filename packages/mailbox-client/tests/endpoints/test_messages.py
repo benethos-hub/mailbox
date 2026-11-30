@@ -97,6 +97,14 @@ async def test_get_message(make_client: Callable) -> None:
     assert api.call() == ("GET", "/v1/accounts/acc_1/messages/msg_1", {}, None)
 
 
+async def test_get_message_summaries(make_client: Callable) -> None:
+    api = FakeApi({"items": [SUMMARY]})
+    found = await make_client(api).get_message_summaries("acc_1", ["msg_1", "msg_9"])
+    body = {"ids": ["msg_1", "msg_9"]}
+    assert api.call() == ("POST", "/v1/accounts/acc_1/messages/summaries", {}, body)
+    assert found == [READ_SUMMARY]
+
+
 async def test_a_message_reads_what_the_api_may_leave_out(
     make_client: Callable,
 ) -> None:

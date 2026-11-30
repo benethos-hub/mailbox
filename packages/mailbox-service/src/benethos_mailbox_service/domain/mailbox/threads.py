@@ -3,7 +3,7 @@ messages of a folder by threads.
 
 Gmail, JMAP and Microsoft keep threads themselves (``Threads``). For IMAP
 the index keeps them (``sync``), and the messages are read by id
-(``Summaries``). A message the index has no thread for yet is listed as
+(``summaries``). A message the index has no thread for yet is listed as
 a thread of its own under the message's id, and that id finds the thread
 it is in later. POP3 has none: ``501``. A grant that names folders sees
 the messages of a thread in those folders only, and a thread without
@@ -32,7 +32,7 @@ from ...data.models import (
 from ...data.providers import Reads
 from ...errors import MailboxServiceError, NotFoundError, missing
 from .. import paging
-from ..accounts import summaries, threads
+from ..accounts import threads
 from ..rights import Access
 from .calls import Calls, public
 from .folders import Folders, holder, resolved
@@ -157,7 +157,7 @@ class Threads:
                 found = await self._calls.on_message(
                     account_id,
                     message_id,
-                    lambda p, native: summaries(p).summaries([native]),
+                    lambda p, native: p.summaries([native]),
                 )
             except NotFoundError:
                 return None
@@ -209,9 +209,7 @@ class Threads:
         wanted = {t: found[-self._limit :] for t, found in entries.items()}
         natives = [e.native_id for found in wanted.values() for e in found]
         read = (
-            await self._calls.call(
-                account_id, lambda p: summaries(p).summaries(natives)
-            )
+            await self._calls.call(account_id, lambda p: p.summaries(natives))
             if natives
             else {}
         )

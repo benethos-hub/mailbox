@@ -15,6 +15,8 @@ from ....data.models import (
     BatchResult,
     Message,
     MessageBatch,
+    MessageIds,
+    MessageSummaries,
     MessageSummary,
     MessageUpdate,
     Page,
@@ -65,6 +67,18 @@ async def get_message(
     account_id: str, message_id: str, caller: Caller, mailbox: Mailbox
 ) -> Message:
     return await mailbox.get_message(caller, account_id, message_id)
+
+
+@router.post("/messages/summaries")
+async def get_message_summaries(
+    account_id: str, wanted: MessageIds, caller: Caller, mailbox: Mailbox
+) -> MessageSummaries:
+    """The summaries of up to 100 messages named by id, as a list shows
+    them, in the order of the request. Reads only. An id that is unknown,
+    gone or out of the caller's reach is left out, the same for each:
+    compare the ids to see which."""
+    found = await mailbox.get_message_summaries(caller, account_id, wanted.ids)
+    return MessageSummaries(items=found)
 
 
 @router.patch("/messages/{message_id}")

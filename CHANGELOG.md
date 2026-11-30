@@ -8,6 +8,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `benethos-mailbox-service`: `POST /v1/accounts/{account_id}/messages/summaries`
+  (`get_message_summaries`) answers the summaries of up to 100 messages
+  by id in one request, as a list shows them, in the order asked. An id
+  that is unknown, gone or out of the caller's reach is left out. On
+  IMAP the read costs one step of the pace per folder the messages lie
+  in, not one per message. The right `get_message_summaries` is part of
+  `mail.read`: a grant that names single operations names it to use the
+  route.
+- `benethos-mailbox-client`: `get_message_summaries(account_id,
+  message_ids)` in both clients, a list of `MessageSummary`.
 - `benethos-mailbox-common`: the group `storage`, the storage of a
   program on SQLAlchemy Core for a file of SQLite and a schema on a
   PostgreSQL server, with the extra `storage` (SQLAlchemy, Alembic) and

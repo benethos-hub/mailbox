@@ -45,6 +45,12 @@ def list_messages(
     )
 
 
+def summaries(store: Store, message_ids: list[str]) -> dict[str, MessageSummary]:
+    """The summary of each message that is there."""
+    wanted = set(message_ids)
+    return {m.id: _summary(m) for m in store.messages if m.id in wanted}
+
+
 def get_attachment(
     store: Store, message_id: str, attachment_id: str
 ) -> AttachmentContent:

@@ -4,12 +4,13 @@ Part of the [concept](../CONCEPT.md): sections 5 to 5.7.
 
 ## 5. Provider adapters and libraries
 
-Every adapter implements `Reads` of `data.providers.base`, and of the
-protocols beyond it those it may be able to do: `Writes` (flags and
+Every adapter implements `Reads` of `data.providers.base`, the
+summaries of messages read by id among it, and of the protocols beyond
+it those it may be able to do: `Writes` (flags and
 folders), `Deletes`, `Drafts`, `Sends`, `Watches` (push), `Deltas`
 (changes since a token), `FlagChanges` (whose flags changed, IMAP
-with CONDSTORE), `Threads` (threads the server keeps), `Summaries`
-(messages read by id, for threads the index keeps), `ServerNames` (the
+with CONDSTORE), `Threads` (threads the server keeps. Where it keeps
+none, the index keeps them: `indexed_threads` of `Reads`, IMAP), `ServerNames` (the
 names receiving servers wrote into the newest mails, for choosing
 `authserv_id`) and `Places` (the
 folders of messages read by id without their content, where no index

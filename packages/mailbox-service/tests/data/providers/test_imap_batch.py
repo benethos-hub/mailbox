@@ -1,10 +1,13 @@
 """A batch over IMAP: one round per folder, keywords per message, one
 move for many, an unknown message failing alone, and the pace of a
-batch."""
+batch and of summaries read by id."""
 
 from __future__ import annotations
 
+import pytest
+
 from benethos_mailbox_service.data.models import MessageUpdate
+from benethos_mailbox_service.data.providers.guard import Pace
 from benethos_mailbox_service.data.providers.imap import mappers
 from benethos_mailbox_service.errors import MailboxServiceError, NotFoundError
 
@@ -82,6 +85,21 @@ async def test_a_batch_is_paced_per_folder_not_per_message(
     results = await imap.update_messages(ids, MessageUpdate(unread=False))
     assert len(results) == 100
     assert time.sleeps == []
+
+
+async def test_summaries_by_id_cost_one_step_per_folder(server: FakeMailBox) -> None:
+    for uid in range(100, 140):
+        server.add("INBOX", uid, make_message(f"Bulk {uid}"))
+    for uid in range(1, 11):
+        server.add("Sent", uid, make_message(f"Sent {uid}"))
+    time = Seconds()
+    # One step without a pause, each further one waits a second.
+    imap = provider(server, time, Pace(per_minute=60, burst=1))
+    ids = [inbox(uid) for uid in range(100, 140)]
+    ids += [mappers.message_id("Sent", 1, uid) for uid in range(1, 11)]
+    found = await imap.summaries(ids)
+    assert len(found) == 50
+    assert time.sleeps == [pytest.approx(1.0)]
 
 
 async def test_a_batch_into_the_trash(server: FakeMailBox) -> None:

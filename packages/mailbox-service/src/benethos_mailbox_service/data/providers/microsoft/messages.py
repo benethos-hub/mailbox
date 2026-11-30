@@ -25,6 +25,10 @@ from .api import PAGE_SIZE, Graph, own_path
 from .shapes import Item, Listing
 from .shapes import Message as GraphMessage
 
+# Requests at once, where a message is read by itself: Graph allows four
+# at a time for one mailbox.
+AT_ONCE = 4
+
 
 @contextmanager
 def _by_id(message_id: str) -> Iterator[None]:
@@ -50,6 +54,18 @@ async def get_message(graph: Graph, message_id: str) -> Message:
     with _by_id(message_id):
         item = await summary_of(graph, f"/me/messages/{path_part(message_id)}")
     return mappers.message(item, await get_raw(graph, message_id))
+
+
+async def summaries(graph: Graph, message_ids: list[str]) -> dict[str, MessageSummary]:
+    """The summary of each message that is there, as in a list: a
+    request per message, ``AT_ONCE`` at a time."""
+
+    async def one(message_id: str) -> MessageSummary:
+        with _by_id(message_id):
+            path = f"/me/messages/{path_part(message_id)}"
+            return mappers.summary(await summary_of(graph, path))
+
+    return await rules.at_once(message_ids, one, AT_ONCE)
 
 
 async def folders_of(graph: Graph, message_ids: list[str]) -> dict[str, list[str]]:

@@ -95,6 +95,20 @@ async def test_pages_hand_on_each_mail_once(found: Box) -> None:
     assert len(seen) == 3 == len(set(seen))
 
 
+async def test_summaries_by_id_are_the_rows_of_the_list(found: Box) -> None:
+    for subject in ("By id 1", "By id 2", "Purged"):
+        found.put(mail(subject))
+    adapter = found.make()
+    inbox = await inbox_of(adapter)
+    page = await adapter.list_messages(inbox, limit=10, cursor=None)
+    [purged] = [m.id for m in page.items if m.subject == "Purged"]
+    assert isinstance(adapter, Deletes)
+    await adapter.delete_messages([purged], True)
+    listed = {m.id: m for m in page.items if m.id != purged}
+    found_by_id = await adapter.summaries([*listed, purged, "no-such-id"])
+    assert found_by_id == listed
+
+
 async def test_a_message_deleted_for_good_is_not_found(found: Box) -> None:
     found.put(mail("Gone"))
     adapter = found.make()
@@ -132,6 +146,8 @@ async def test_each_capability_has_its_protocol(found: Box) -> None:
     able = await adapter.abilities()
     assert able.capabilities, "every kind of mailbox can do something"
     for capability in able.capabilities:
+        if capability is Capability.THREADS and adapter.indexed_threads:
+            continue  # the domain keeps them in its index
         assert isinstance(adapter, PROTOCOLS.get(capability, Reads)), capability
 
 

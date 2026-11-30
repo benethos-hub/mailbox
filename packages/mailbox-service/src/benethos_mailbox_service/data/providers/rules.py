@@ -12,10 +12,12 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from typing import TypeVar
+
+import anyio
 
 from benethos_mailbox_common.values import canonical, secret
 
@@ -24,6 +26,7 @@ from ...errors import (
     BadRequestError,
     ConflictError,
     MailboxServiceError,
+    NotFoundError,
     NotSupportedError,
     ProviderAuthError,
     ProviderError,
@@ -39,6 +42,35 @@ from ..models import (
 )
 
 R = TypeVar("R")
+
+
+async def at_once(
+    keys: Iterable[str], fetch: Callable[[str], Awaitable[R]], limit: int
+) -> dict[str, R]:
+    """``fetch`` for each key, as many as ``limit`` at a time, for a
+    provider that reads one item per request. What is not found is left
+    out. Any other failure stops it all and is raised."""
+    found: dict[str, R] = {}
+    failures: list[MailboxServiceError] = []
+    limiter = anyio.CapacityLimiter(limit)
+
+    async def one(key: str) -> None:
+        async with limiter:
+            if failures:
+                return
+            try:
+                found[key] = await fetch(key)
+            except NotFoundError:
+                return
+            except MailboxServiceError as exc:
+                failures.append(exc)
+
+    async with anyio.create_task_group() as group:
+        for key in dict.fromkeys(keys):
+            group.start_soon(one, key)
+    if failures:
+        raise failures[0]
+    return found
 
 
 async def sent(

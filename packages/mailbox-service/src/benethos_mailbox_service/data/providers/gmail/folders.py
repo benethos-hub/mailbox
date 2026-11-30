@@ -11,7 +11,7 @@ from ...protocols import path_part
 from .. import rules
 from . import keywords, mappers
 from .api import GmailApi
-from .reading import at_once
+from .reading import AT_ONCE
 from .shapes import Label
 
 
@@ -24,7 +24,7 @@ async def list_folders(api: GmailApi) -> list[Folder]:
 async def _counted(api: GmailApi, labels: list[Label]) -> list[Label]:
     """Each label read again, with its counts, in the same order. A label
     gone since stays as it was listed."""
-    found = await at_once((label.id for label in labels), api.label)
+    found = await rules.at_once((label.id for label in labels), api.label, AT_ONCE)
     return [found.get(label.id, label) for label in labels]
 
 

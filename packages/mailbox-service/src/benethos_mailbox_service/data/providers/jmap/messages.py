@@ -131,6 +131,14 @@ async def thread_messages(
     )
 
 
+async def summaries(
+    account: JmapAccount, message_ids: list[str]
+) -> dict[str, MessageSummary]:
+    """The summaries of the emails that are there, as in a list."""
+    found = await account.emails(message_ids, mappers.SUMMARY_PROPERTIES)
+    return {i: mappers.summary(e, account.trust) for i, e in found.items()}
+
+
 async def get_message(account: JmapAccount, message_id: str) -> Message:
     email = await account.email(message_id, mappers.SUMMARY_PROPERTIES)
     source = await account.source(email, message_id)

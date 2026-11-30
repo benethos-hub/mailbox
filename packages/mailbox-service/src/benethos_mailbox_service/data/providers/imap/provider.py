@@ -61,6 +61,7 @@ class ImapProvider(MailServerAdapter):
     account = "an IMAP account"
     ports = IMAP_PORTS
     stable_ids = False
+    indexed_threads = True
     # Nothing renews the access token yet (CONCEPT 5.1): the login would be
     # rejected within the hour.
     not_yet = {

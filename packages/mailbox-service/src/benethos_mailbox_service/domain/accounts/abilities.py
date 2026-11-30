@@ -32,7 +32,6 @@ from ...data.providers import (
     KeepsSent,
     Reads,
     Sends,
-    Summaries,
     Threads,
     Watches,
     Writes,
@@ -240,12 +239,6 @@ def watches(adapter: Reads) -> Watches:
 
 def threads(adapter: Reads) -> Threads:
     if isinstance(adapter, Threads):
-        return adapter
-    raise NotSupportedError("this account keeps no threads")
-
-
-def summaries(adapter: Reads) -> Summaries:
-    if isinstance(adapter, Summaries):
         return adapter
     raise NotSupportedError("this account keeps no threads")
 

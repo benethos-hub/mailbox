@@ -296,6 +296,10 @@
           "sends": "benethos_mailbox_client.endpoints.messages.get_message_raw",
           "async": true
         },
+        "get_message_summaries": {
+          "sends": "benethos_mailbox_client.endpoints.messages.get_message_summaries",
+          "async": true
+        },
         "get_metrics": {
           "sends": "benethos_mailbox_client.endpoints.status.get_metrics",
           "async": true
@@ -531,6 +535,7 @@
       "get_me",
       "get_message",
       "get_message_raw",
+      "get_message_summaries",
       "get_metrics",
       "get_outbox_job",
       "get_role",
@@ -726,6 +731,9 @@
     },
     "get_message_raw": {
       "signature": "(account_id: 'str', message_id: 'str') -> 'Call[bytes]'"
+    },
+    "get_message_summaries": {
+      "signature": "(account_id: 'str', message_ids: 'list[str]') -> 'Call[list[MessageSummary]]'"
     },
     "list_all_messages": {
       "signature": "(*, accounts: 'list[str] | None' = None, folder: 'str | None' = None, text: 'str | None' = None, sender: 'str | None' = None, to: 'str | None' = None, subject: 'str | None' = None, after: 'str | None' = None, before: 'str | None' = None, unread: 'bool | None' = None, starred: 'bool | None' = None, has_attachments: 'bool | None' = None, limit: 'int | None' = None, cursor: 'str | None' = None) -> 'Call[Page]'"
@@ -2657,6 +2665,9 @@
         },
         "get_message_raw": {
           "sends": "benethos_mailbox_client.endpoints.messages.get_message_raw"
+        },
+        "get_message_summaries": {
+          "sends": "benethos_mailbox_client.endpoints.messages.get_message_summaries"
         },
         "get_metrics": {
           "sends": "benethos_mailbox_client.endpoints.status.get_metrics"

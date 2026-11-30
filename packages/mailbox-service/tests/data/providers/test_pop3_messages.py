@@ -159,6 +159,16 @@ async def test_every_step_sees_the_mailbox_as_it_is_now(
     assert [c[0] for c in server.calls].count("quit") == 2
 
 
+async def test_summaries_by_id_in_one_session(server: FakePop3Server) -> None:
+    for n in range(6, 51):
+        server.add(f"uid-{n}", make_message(f"Mail {n}"))
+    ids = [mappers.message_id(f"uid-{n}") for n in range(1, 51)]
+    found = await provider(server).summaries([*ids, mappers.message_id("uid-99")])
+    assert list(found) == ids
+    assert found[ids[0]].subject == "Mail 1"
+    assert server.connections == 1
+
+
 # --- changing messages ------------------------------------------------------------
 
 
