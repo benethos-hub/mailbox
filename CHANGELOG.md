@@ -169,6 +169,20 @@ adheres to [Semantic Versioning](https://semver.org/).
   and `message.send_cancelled`, the audit of sends of `queued`,
   `cancelled` and `unknown` with the job in `outbox_job_id`. Without
   `outbox` and `send_at` a send is as before.
+  A send whose outcome cannot be told, also one left `sending` by a
+  round the service's own database broke off, is looked for in the sent
+  folder at the next round. Found, it ends as `sent`, even when its
+  draft is gone or cannot be deleted. Else it is tried again, or it ends
+  as `unknown` with `forbidden` when its user lost the right to send, or
+  with `expired` when its time is up. Cancelled while it waits to be
+  looked for, it ends as `unknown` with `cancelled_by_user`: its draft
+  stays, and it counts against the send limit. A mail server that is
+  away, or refuses the sign-in, while the draft is read makes the send
+  wait for its next attempt. A send that fails in any other way goes
+  into the log and holds up no send of another account, and a failure
+  of the database at the start of the outbox does not stop the service.
+  A send repeated with the same `Idempotency-Key` answers its job as it
+  stands now.
 - The outbox in `GET /v1/status` and `GET /v1/metrics`: each account
   names its sends waiting (`outbox_queued`) and those of the last 24
   hours that failed or whose outcome is unknown (`outbox_failed`,
@@ -180,7 +194,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   its sends, and the outcomes of the outbox on Sends.
 - `benethos-mailbox-mcp`: `send_message` and `send_draft` take `outbox`
   and `send_at`, and then answer `queued` with the job instead of a
-  send. New tools `list_outbox` and `cancel_send`.
+  send. Repeated, they say how the first send stands: `queued` and the
+  note on waiting only while it waits, `sent` true once it went out, and
+  a note that names the state otherwise. New tools `list_outbox`, whose
+  note explains `copying`, and `cancel_send`.
 - `benethos-mailbox-client`: `queue_message` and `queue_draft` put a
   send into the outbox and answer its job, an `OutboxEntry`.
   `list_outbox`, `get_outbox_job` and `cancel_send` read and cancel the
@@ -202,7 +219,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   of the connection, and serves on
   `MAILBOX_AGENTS_COCKPIT_HOST` and `MAILBOX_AGENTS_COCKPIT_PORT`
   (`127.0.0.1:9480`). Subject and sender show only with the settings of
-  the mailbox service and while it answers, else the ids. The package
+  the mailbox service and while it answers, else the ids. It keeps one
+  client of the service while it serves, and opens a new one, with the
+  token read anew, when the service refuses the token. The package
   depends on `fastapi`, `jinja2` and `python-multipart` for it.
 - `benethos-mailbox-agents`: the state file keeps the profile of its
   agent: `worker`, `run` and `backfill` write the stage, the accounts,
@@ -216,8 +235,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `attachment`, once per message and at most 20 a day. A message whose
   sender check failed, or did not pass where the rule asks for it, is
   recorded only, and none goes back to its sender. It drafts in
-  `suggest` and `full`, its user needs `mail.read` and `drafts`. A
-  profile `forwarding` in the production compose file, metrics on 9475.
+  `suggest` and `full`, its user needs `mail.read` and `drafts`.
+  Whether a forward is drafted already is looked up in every page of the
+  drafts, and asked of the service first after a draft whose answer did
+  not come, so none is drafted twice. Past the 20 of a day, a forward
+  that would only be recorded is still recorded. A profile `forwarding`
+  in the production compose file, metrics on 9475.
 - `benethos-mailbox-agents`: the action `draft_forward` of the agent
   contract, which only an actor may declare, to the addresses its
   `recipients()` names.
@@ -226,9 +249,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   (`MAILBOX_AGENTS_FILING_FILE`, `filing.example.json`): from the inbox
   to the folder of the first rule with a `move`, below it the folder of
   the first rule with a `below`, and from a folder of the owner only
-  below it. It asks no model, moves a message once and marks it
-  `agent-filed`. A profile `filing` in the production compose file,
-  metrics on 9471.
+  below it. A `below` may name two folders or more, such as
+  `Archive/2026`. It asks no model, moves a message once and marks it
+  `agent-filed`, also at the next attempt when the move went through and
+  the keyword did not. A profile `filing` in the production compose
+  file, metrics on 9471.
 - `benethos-mailbox-agents`: the kind `Actor` beside `Classifier`, for
   an agent that acts on mail by its keywords, sees a message only as
   `Placed` and asks no model.
@@ -269,7 +294,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   codes and counts, never anything of a mail, nor the name of a category,
   a keyword or a folder of a list. Unset, nothing is exported. An
   `http://` endpoint on another machine is refused unless
-  `MAILBOX_AGENTS_OTLP_ALLOW_HTTP` is set. New dependencies
+  `MAILBOX_AGENTS_OTLP_ALLOW_HTTP` is set. The export takes no proxy and
+  no bundle of authorities from the environment, as the client and the
+  gateway take none. New dependencies
   `opentelemetry-sdk`, `opentelemetry-exporter-otlp-proto-http` and
   `requests`.
 - `benethos-mailbox-agents`: `MAILBOX_AGENTS_INSTANCE` runs one of
@@ -289,11 +316,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   a person, is decided again. What code decides is worked out anew, what
   the model answered is taken as stored, with no new call. A move is
   taken once, a keyword already there not again. A list that waits for
-  a keyword it sets itself is refused.
+  a keyword it sets itself is refused. `backfill`, and the backfill after
+  an expired feed, take up the mail such an instance waits for when it
+  carries the keywords already.
 - `benethos-mailbox-agents`: the command `check --agent categorization
   partner=partner.json bookkeeping=bookkeeping.json ...` reads the lists of several
   instances together and names each circle of lists that set each other
-  off, exit code 1, else 0.
+  off, also one closed with a list's own keyword after a `move_below`,
+  exit code 1, else 0.
 - The live setup of the agents: three example lists of instances of
   `categorization` that hand a message on, in `containers/live/mailbox-agents/chain/`.
 - `benethos-mailbox-agents`: the recognizer `invoice` of `categorization`. A
@@ -314,7 +344,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   A2A gateway of LiteLLM, sends the ids of a message and is told the
   categories of the agent's decision and whether a quote backs each,
   never anything of the mail. It acts on nothing and stores no decision.
-  Its model calls count against the agent's limits. A2A 1.0 and 0.3 on
+  Only `categorization`, whose fields are categories of its list, tells
+  the fields of a decision, `inquiries` the label alone. A message of an
+  account outside `MAILBOX_AGENTS_ACCOUNTS`, or in the trash, junk,
+  spam, drafts or sent mail, is refused with `message_refused` before
+  anything is read. Its model calls count against the agent's limit per
+  day, and those for one message against its limit per message: asked
+  again, the peer is told `limit_reached` until the next day. A2A 1.0 and 0.3 on
   one endpoint, the agent card at `/.well-known/agent-card.json`, every
   request with `Authorization: Bearer`. Off unless the port is set. It
   listens on `MAILBOX_AGENTS_A2A_HOST`, `127.0.0.1` when unset, and the
@@ -335,8 +371,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `keywords`, `add_keywords` and `remove_keywords` work as on the other
   accounts that keep them. Keywords compare without case, a new one takes
   the spelling of a label there is. A move keeps them. A keyword that
-  ends in white space answers `400`, since Gmail would cut it off.
-  Marks stay as they were: Gmail writes none.
+  ends in white space answers `400`, since Gmail would cut it off. A
+  note a server keeps for itself, such as `$MDNSent`, given as a keyword
+  changes nothing and succeeds, as on IMAP. Marks stay as they were:
+  Gmail writes none.
 
 ### Changed
 
@@ -347,19 +385,15 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: the output schemas of the tools describe the
   fields whose name does not carry their meaning, such as `next_cursor`,
   `sender_check`, `can` and the state of a send.
-- `benethos-mailbox-agents`: the cockpit and the command `report` ask
-  the mailbox service for each message alone, no longer for the list of
-  the account's folders as well, which they did not show. On an IMAP
-  account, whose requests the service paces, a message page of the
-  cockpit opens in about half the time. The cockpit keeps one client of
-  the service while it serves, and opens a new one, with the token read
-  anew, when the service refuses the token.
-- `benethos-mailbox-agents`: the cockpit's page of an instance and the
-  command `report` read the subjects and senders of all their rows with
-  `get_message_summaries`, one request per account and per 100 rows,
-  in place of one request per row. They call the service of their own
-  version: a service without the route shows the rows without subject
-  and sender.
+- `benethos-mailbox-agents`: the command `report` asks the mailbox
+  service for each message alone, no longer for the list of the
+  account's folders as well, which it did not show.
+- `benethos-mailbox-agents`: the command `report`, and the cockpit's page
+  of an instance, read the subjects and senders of all their rows with
+  `get_message_summaries`, one request per account and per 100 rows. The
+  command did one request per row before. Both call the service of their
+  own version: a service without the route shows the rows without
+  subject and sender.
 - `benethos-mailbox-service`: on Gmail the label `Keywords` and the
   labels below it are no folders any more. A label of that name a
   person made before leaves the list of folders and the `folder_ids` of
@@ -460,73 +494,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   those of a renamed folder are found again after one sync pass.
 - `benethos-mailbox-agents`: an answer `501 not_supported` of the
   mailbox service, what an account cannot do, such as a keyword on
-  POP3 or a draft without a drafts folder, is a refusal of that action. Before, it counted as
-  the service away, ended the pass and came again with every message.
-- `benethos-mailbox-agents`: a peer over A2A is told the fields of a
-  decision only by an agent whose fields are categories of the list,
-  `categorization`. `inquiries` tells the label alone. Before, it told
-  values taken from the mail, such as a rate or a client.
-- `benethos-mailbox-agents`: a peer over A2A is refused a message of an
-  account outside `MAILBOX_AGENTS_ACCOUNTS`, before anything is read,
-  and one in the trash, junk, spam, drafts or sent mail that the agent
-  itself would not take. Both are told `message_refused`. Before, the
-  agent read and classified any mail the service user could read.
-- `benethos-mailbox-agents`: a peer that asks for the same message
-  again is held to the agent's model calls per message for the day,
-  then told `limit_reached`. Before, each question was a new call, and
-  a peer could use up the worker's calls of the day.
-- `benethos-mailbox-agents`: the export of spans over OTLP takes no
-  proxy and no bundle of authorities from the environment, as the
-  client and the gateway take none. Before, `HTTPS_PROXY` held for it
-  and `REQUESTS_CA_BUNDLE` took the place of `MAILBOX_AGENTS_CA_FILE`.
-- `benethos-mailbox-agents`: a forward whose draft was made while the
-  answer did not come, and the service could not be asked right after,
-  is no longer drafted a second time. The next pass asks the service
-  first and counts the draft as made.
-- `benethos-mailbox-agents`: whether a forward is drafted already is
-  looked up in every page of the drafts, not in the first alone.
-- `benethos-mailbox-agents`: `filing` files mail under the owner's
-  folder with a `below` of two names or more, such as `Archive/2026`.
-  Before, the folder in between was refused and the mail stayed where
-  it was.
-- `benethos-mailbox-agents`: `backfill`, and the backfill after an
-  expired feed, take up the mail an instance of `categorization` that
-  waits for keywords alone waits for, when it carries them already.
-  Before, such an instance took up nothing in a backfill.
+  POP3 or a draft without a drafts folder, is a refusal of that action.
+  Before, it counted as the service away, ended the pass and came again
+  with every message.
 - `benethos-mailbox-agents`: a keyword with half of a surrogate pair,
   which cannot be written as UTF-8, is read with U+FFFD in its place,
   as every other text of a mail. Before, it ended the worker when the
   state file was written, again after each start.
-- `benethos-mailbox-agents`: `filing` sets its keyword on a message
-  whose move went through while the keyword did not. Before, the next
-  attempt found the message in its folder, left it without the keyword,
-  and every later update took it up again.
 - `benethos-mailbox-agents`: the backfill after an expired feed takes
   up a message the agent skipped before, such as one given a keyword an
   actor waits for while the feed expired. Before, it stayed `skipped`.
-- `benethos-mailbox-agents`: past the 20 forwards of a day, a forward
-  that would only be recorded, held by its sender check or in a stage
-  below `suggest`, is still recorded. Before, it was refused and left no
-  trace.
-- `benethos-mailbox-agents`: `check` finds a circle of `categorization`
-  lists that one closes with its own keyword after a `move_below`, as it
-  finds one closed after a `move`.
 - The agents refuse a mailbox service at `http://` on another machine
   naming their own settings, `MAILBOX_AGENTS_SERVICE_URL` and
   `MAILBOX_AGENTS_SERVICE_ALLOW_HTTP`, not those of the client.
 - `restore` and `backup verify` refuse a backup whose manifest holds a
   field of the wrong type, such as the schema as a text, with a message
   instead of a traceback.
-- A failure of the service's own database while the outbox prepares or
-  sends a job no longer ends the job as `failed` with `storage_error`.
-  The job stays `sending` and is looked into as one whose outcome is
-  unclear: found in the sent folder it ends as `sent`, else it is tried
-  again. It is never sent twice.
-- A send of the outbox left `sending`, by a round that failed, is looked
-  into at the next round, not only when the service starts again, and no
-  longer holds up the later sends of its account until then. A failure
-  of the database at the start of the outbox no longer stops the
-  service.
 - A webhook whose record cannot be read for a failure of the service's
   own database is no longer passed over as removed: the round fails, and
   the next one posts.
@@ -539,44 +522,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - A failure of the service's own database no longer signs anyone out of
   the UI. The page says the service is not available, and the session
   stays.
-- A send of the outbox whose outcome was unclear and that is then found
-  in the sent folder ends as `sent` even when its draft is gone or
-  cannot be deleted. Before, it stayed `sending`, and no later send of
-  any account went out. A send of the outbox that fails in any other way
-  no longer holds up the sends of other accounts: it goes into the log,
-  and the round goes on with the next.
-- A send of the outbox whose outcome was unclear is no longer sent again
-  when the second look into the sent folder fails. It waits and is
-  looked for once more. When the user who queued it is gone or lost the
-  right to send, it is still looked for: found it ends as `sent`, else
-  as `unknown` with `forbidden`, no longer as `failed`. The same holds
-  when its time is up: it ends as `sent` or as `unknown` with `expired`.
-  Cancelled while it waits for the next look, `DELETE
-  /v1/accounts/{id}/outbox/{job_id}` and `cancel_send` end it as
-  `unknown` with `cancelled_by_user`, no longer as `cancelled`: it is not
-  sent again, its draft stays, and it counts against the send limit.
-- A send of the outbox whose mail server is away, or refuses the
-  sign-in, while its draft is read waits for the next attempt, as when
-  the send itself fails for it. Before, it ended as `failed`.
 - A direct send whose connection broke while the server took the
   message is recorded in the audit of sends as `unknown`, not as
   `failed`, and counts against `max_sends_per_day` as a send that went
   out does. Before, a client that tried again after the `502` could
   send past the limit.
-- A send put into the outbox and repeated with the same
-  `Idempotency-Key` answers its job as it stands now. Before, it
-  answered `queued` even when the job had been cancelled, had failed or
-  had gone out.
-- `benethos-mailbox-mcp`: `send_message` and `send_draft` with `outbox`
-  or `send_at`, repeated, say how the first send stands: `queued` and
-  the note on waiting only while it waits, `sent` true once it went
-  out, and a note that names the state otherwise.
-- `benethos-mailbox-mcp`: the note of `list_outbox` explains `copying`:
-  the mail went out and its copy in the sent folder follows.
-- Gmail: a note a server keeps for itself, such as `$MDNSent`, given as
-  a keyword changes nothing and succeeds, as on IMAP. Before, it made a
-  label below `Keywords` that the API could neither list nor take off,
-  and the message answered an error.
 - Gmail: a folder name with white space at its end answers `400`, as a
   keyword does. Gmail cut it off, so the folder was answered with one
   name and listed with another, and `Keywords ` made a folder that never
