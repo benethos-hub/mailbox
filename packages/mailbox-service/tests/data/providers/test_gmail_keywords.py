@@ -211,6 +211,20 @@ async def test_no_folder_named_keywords_at_the_top(gmail: FakeGmail, name: str) 
     assert gmail.labels[work]["name"] == "Work"
 
 
+async def test_a_folder_name_with_a_space_at_its_end_is_refused(
+    gmail: FakeGmail,
+) -> None:
+    provider = adapter(gmail)
+    work = gmail.new_label("Work")
+    with pytest.raises(BadRequestError):
+        await provider.create_folder("Keywords ", None)
+    with pytest.raises(BadRequestError):
+        await provider.update_folder(work, "Work ", None)
+    changing = [r for r in gmail.requests if r.method in ("POST", "PATCH")]
+    assert not any("/labels" in r.url.path for r in changing)
+    assert gmail.labels[work]["name"] == "Work"
+
+
 async def test_the_keyword_labels_are_out_of_reach_of_folders(
     gmail: FakeGmail,
 ) -> None:

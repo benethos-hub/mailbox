@@ -92,6 +92,11 @@ def _not_the_keywords(name: str, parent: Label | None) -> None:
 def _name(name: str) -> str:
     if "/" in name:
         raise BadRequestError("a gmail label name holds no /: it nests labels")
+    if name != name.rstrip():
+        # Gmail would keep the name without it, and answer another.
+        raise BadRequestError(
+            "a folder on gmail ends in no space: gmail cuts it off its label"
+        )
     return name
 
 

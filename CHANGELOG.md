@@ -568,6 +568,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   a keyword changes nothing and succeeds, as on IMAP. Before, it made a
   label below `Keywords` that the API could neither list nor take off,
   and the message answered an error.
+- Gmail: a folder name with white space at its end answers `400`, as a
+  keyword does. Gmail cut it off, so the folder was answered with one
+  name and listed with another, and `Keywords ` made a folder that never
+  showed.
 
 ### Removed
 
