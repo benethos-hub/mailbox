@@ -174,7 +174,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   A send whose outcome cannot be told, also one left `sending` by a
   round the service's own database broke off, is looked for in the sent
   folder at the next round. Found, it ends as `sent`, even when its
-  draft is gone or cannot be deleted. Else it is tried again, or it ends
+  draft is gone or cannot be deleted. A look that fails is made again
+  later, never a second send. Not found, it is tried again, or it ends
   as `unknown` with `forbidden` when its user lost the right to send, or
   with `expired` when its time is up. Cancelled while it waits to be
   looked for, it ends as `unknown` with `cancelled_by_user`: its draft

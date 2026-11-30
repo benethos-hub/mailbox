@@ -45,7 +45,8 @@ for IMAP, POP3 and JMAP accounts.
 There **Look in the mailbox** reloads the page with the names receiving
 servers wrote into the newest ten mails, each with a copy button, how
 many mails carry it and in how many it is on top, for the field of the
-receiving server's name.
+receiving server's name. It shows for whoever holds
+`list_server_names` as well as `update_account`.
 The page reads nothing from the mailbox without it.
 OAuth accounts have
 **Sign in again** and, where the provider offers codes, **Sign in again
