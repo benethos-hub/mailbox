@@ -82,19 +82,19 @@
     },
     {
       "name": "list_drafts",
-      "description": "The drafts of an account, newest first."
+      "description": "List the drafts of one account, newest first: id, date, recipients and subject, with a next_cursor for more."
     },
     {
       "name": "create_draft",
-      "description": "Write a draft into the drafts folder."
+      "description": "Write a new draft into the drafts folder."
     },
     {
       "name": "update_draft",
-      "description": "Replace a draft as a whole: what is left out is gone afterwards, attachments too unless keep_attachments names them."
+      "description": "Replace a stored draft as a whole: what the call leaves out is gone afterwards, its attachments too unless keep_attachments names them."
     },
     {
       "name": "delete_draft",
-      "description": "Delete a draft for good."
+      "description": "Delete one draft for good, to discard it."
     },
     {
       "name": "send_message",

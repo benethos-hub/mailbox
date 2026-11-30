@@ -1308,7 +1308,7 @@
   {
     "name": "list_drafts",
     "title": "List drafts",
-    "description": "The drafts of an account, newest first. get_message reads one by\nits id. It reads only. Use it to find a draft for send_draft,\nupdate_draft or delete_draft.",
+    "description": "List the drafts of one account, newest first: id, date, recipients\nand subject, with a next_cursor for more. Use it to find a draft for\nsend_draft, update_draft or delete_draft. get_message reads one by its\nid. For other mail, use search_messages.",
     "inputSchema": {
       "properties": {
         "account_id": {
@@ -1432,7 +1432,7 @@
   {
     "name": "create_draft",
     "title": "Write a draft",
-    "description": "Write a draft into the drafts folder. Nothing is sent. With\noriginal_id it answers or forwards that message: the service adds\nrecipients of a reply, the subject prefix and the quote. Recipients may\nstay empty. Use it instead of send_message when a person should look\nat the mail before it goes: send_draft sends it later. Answers the\ndraft's id.",
+    "description": "Write a new draft into the drafts folder. Nothing is sent. With\noriginal_id it answers or forwards that message: the service adds the\nrecipients of a reply, the subject prefix and the quote. Recipients may\nstay empty. attachments attaches new files, attach_from those of other\nmail. Every call makes one more draft: to change one, use update_draft.\nUse it instead of send_message when a person should look at the mail\nbefore it goes: send_draft sends it later. Answers the draft's id. Needs\n`drafts` in the account's `can`.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -1720,7 +1720,7 @@
   {
     "name": "update_draft",
     "title": "Replace a draft",
-    "description": "Replace a draft as a whole: what is left out is gone afterwards,\nattachments too unless keep_attachments names them. Read it with\nget_message first to keep parts of it. A draft that answers a message\nkeeps that link with original_id, action and quote=false, as its text\nholds the quote already. Use the id it answers with from now on: some\nproviders store the draft under a new one. Nothing is sent.",
+    "description": "Replace a stored draft as a whole: what the call leaves out is gone\nafterwards, its attachments too unless keep_attachments names them. Read\nit with get_message first to keep parts of it. A draft that answers a\nmessage keeps that link with original_id, action and quote false, as its\ntext holds the quote already. Use the id it answers with from now on:\nsome providers store the draft under a new one. Nothing is sent:\nsend_draft does that. For a new draft use create_draft, to discard one\ndelete_draft. Needs `drafts` in the account's `can`.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -2030,7 +2030,7 @@
   {
     "name": "delete_draft",
     "title": "Delete a draft",
-    "description": "Delete a draft for good. Reaches drafts only, never other mail.\nIt cannot be undone. Not needed after send_draft, which removes the\ndraft itself. To change a draft, use update_draft.",
+    "description": "Delete one draft for good, to discard it. It cannot be undone. It\nreaches drafts only: update_messages puts other mail into the trash. Not\nneeded after send_draft, which removes the draft itself. To change a\ndraft, use update_draft. Needs `drafts` in the account's `can`.",
     "inputSchema": {
       "properties": {
         "account_id": {

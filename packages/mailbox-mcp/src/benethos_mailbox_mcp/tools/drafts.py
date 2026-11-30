@@ -29,9 +29,10 @@ async def list_drafts(
     limit: Limit = 20,
     cursor: Cursor = None,
 ) -> answers.Drafts:
-    """The drafts of an account, newest first. get_message reads one by
-    its id. It reads only. Use it to find a draft for send_draft,
-    update_draft or delete_draft."""
+    """List the drafts of one account, newest first: id, date, recipients
+    and subject, with a next_cursor for more. Use it to find a draft for
+    send_draft, update_draft or delete_draft. get_message reads one by its
+    id. For other mail, use search_messages."""
     return render.drafts(await client().list_drafts(account_id, limit, cursor))
 
 
@@ -51,12 +52,14 @@ async def create_draft(
     attachments: Attachments = None,
     attach_from: AttachFrom = None,
 ) -> answers.Draft:
-    """Write a draft into the drafts folder. Nothing is sent. With
-    original_id it answers or forwards that message: the service adds
+    """Write a new draft into the drafts folder. Nothing is sent. With
+    original_id it answers or forwards that message: the service adds the
     recipients of a reply, the subject prefix and the quote. Recipients may
-    stay empty. Use it instead of send_message when a person should look
-    at the mail before it goes: send_draft sends it later. Answers the
-    draft's id."""
+    stay empty. attachments attaches new files, attach_from those of other
+    mail. Every call makes one more draft: to change one, use update_draft.
+    Use it instead of send_message when a person should look at the mail
+    before it goes: send_draft sends it later. Answers the draft's id. Needs
+    `drafts` in the account's `can`."""
     body = composed(
         to,
         cc,
@@ -96,12 +99,14 @@ async def update_draft(
         Field(description="Ids of the stored draft's attachments to keep"),
     ] = None,
 ) -> answers.Draft:
-    """Replace a draft as a whole: what is left out is gone afterwards,
-    attachments too unless keep_attachments names them. Read it with
-    get_message first to keep parts of it. A draft that answers a message
-    keeps that link with original_id, action and quote=false, as its text
-    holds the quote already. Use the id it answers with from now on: some
-    providers store the draft under a new one. Nothing is sent."""
+    """Replace a stored draft as a whole: what the call leaves out is gone
+    afterwards, its attachments too unless keep_attachments names them. Read
+    it with get_message first to keep parts of it. A draft that answers a
+    message keeps that link with original_id, action and quote false, as its
+    text holds the quote already. Use the id it answers with from now on:
+    some providers store the draft under a new one. Nothing is sent:
+    send_draft does that. For a new draft use create_draft, to discard one
+    delete_draft. Needs `drafts` in the account's `can`."""
     body = composed(
         to,
         cc,
@@ -123,9 +128,10 @@ async def update_draft(
 
 
 async def delete_draft(account_id: AccountId, draft_id: DraftId) -> str:
-    """Delete a draft for good. Reaches drafts only, never other mail.
-    It cannot be undone. Not needed after send_draft, which removes the
-    draft itself. To change a draft, use update_draft."""
+    """Delete one draft for good, to discard it. It cannot be undone. It
+    reaches drafts only: update_messages puts other mail into the trash. Not
+    needed after send_draft, which removes the draft itself. To change a
+    draft, use update_draft. Needs `drafts` in the account's `can`."""
     await client().delete_draft(account_id, draft_id)
     return f"draft {draft_id} deleted"
 
