@@ -3,8 +3,9 @@ serves pages, in place of one opened and closed for each page."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
+from typing import TypeVar
 
 import anyio
 
@@ -13,6 +14,8 @@ from ..records import Headline, MessageRef
 from ..sources.mailbox import Mailbox
 
 __all__ = ["KeptMailbox"]
+
+T = TypeVar("T")
 
 
 class KeptMailbox:
@@ -33,9 +36,15 @@ class KeptMailbox:
         yield self
 
     async def headline(self, ref: MessageRef) -> Headline:
+        return await self._asked(lambda mailbox: mailbox.headline(ref))
+
+    async def headlines(self, refs: list[MessageRef]) -> dict[MessageRef, Headline]:
+        return await self._asked(lambda mailbox: mailbox.headlines(refs))
+
+    async def _asked(self, ask: Callable[[Mailbox], Awaitable[T]]) -> T:
         mailbox = await self._opened()
         try:
-            return await mailbox.headline(ref)
+            return await ask(mailbox)
         except MailboxRefusedError as exc:
             if exc.token_refused:
                 await self.aclose()

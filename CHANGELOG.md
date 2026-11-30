@@ -342,6 +342,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   cockpit opens in about half the time. The cockpit keeps one client of
   the service while it serves, and opens a new one, with the token read
   anew, when the service refuses the token.
+- `benethos-mailbox-agents`: the cockpit's page of an instance and the
+  command `report` read the subjects and senders of all their rows with
+  `get_message_summaries`, one request per account and per 100 rows,
+  in place of one request per row. They call the service of their own
+  version: a service without the route shows the rows without subject
+  and sender.
 - `benethos-mailbox-service`: on Gmail the label `Keywords` and the
   labels below it are no folders any more. A label of that name a
   person made before leaves the list of folders and the `folder_ids` of

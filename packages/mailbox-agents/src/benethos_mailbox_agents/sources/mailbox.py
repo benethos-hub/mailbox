@@ -3,7 +3,7 @@
 It offers what the agents need of the service and nothing else: its
 version and whether it matches this package's (by :mod:`.versions`),
 the change feed, the messages of the last days for a backfill, the
-accounts, a message, a thread, the folders,
+accounts, a message, the subjects of many, a thread, the folders,
 a keyword set or taken off, a move, a folder made, and a forward put into
 the drafts folder. There is no way here to send, delete or trash, so the
 runtime cannot do any of it whatever an agent asks. Which folder may be
@@ -57,6 +57,7 @@ from ..records import (
     Thread,
 )
 from .answers import as_described, sound, sound_or_none
+from .folders import with_paths
 from .versions import matches, shown, taken
 
 __all__ = ["Mailbox", "connect"]
@@ -65,6 +66,8 @@ T = TypeVar("T")
 
 # The size of one page of the feed and of a message list.
 _PAGE = 200
+# The messages the service reads by id in one request.
+_SUMMARIES = 100
 
 # How each refusal of a service of another version ends.
 _RUN_MATCHING = ": run the agents of the same version as the service"
@@ -115,6 +118,12 @@ def _record(found: wire.Address) -> Address:
 
 def _address(found: wire.Address | None) -> Address | None:
     return _record(found) if found else None
+
+
+def _headline(ref: MessageRef, found: wire.MessageSummary) -> Headline:
+    with as_described():
+        subject = sound_or_none(found.subject)
+        return Headline(ref=ref, subject=subject, sender=_address(found.sender))
 
 
 def _addresses(found: Iterable[wire.Address]) -> tuple[Address, ...]:
@@ -284,7 +293,7 @@ class Mailbox:
         ``fresh`` asks for them again, or until :meth:`forget_folders`."""
         if fresh or account_id not in self._folders:
             found = await _call(self._client.list_folders(account_id))
-            self._folders[account_id] = _with_paths(found)
+            self._folders[account_id] = with_paths(found)
         return self._folders[account_id]
 
     async def folder_at(self, account_id: str, path: str) -> FolderRef | None:
@@ -305,9 +314,24 @@ class Mailbox:
     async def headline(self, ref: MessageRef) -> Headline:
         """Subject and sender alone, without a list of the folders."""
         found = await _call(self._client.get_message(ref.account_id, ref.message_id))
-        with as_described():
-            subject = sound_or_none(found.subject)
-            return Headline(ref=ref, subject=subject, sender=_address(found.sender))
+        return _headline(ref, found)
+
+    async def headlines(self, refs: Iterable[MessageRef]) -> dict[MessageRef, Headline]:
+        """Subject and sender of many, a request per account and per
+        ``_SUMMARIES``. One the service does not find is left out."""
+        by_account: dict[str, dict[str, MessageRef]] = {}
+        for ref in refs:
+            by_account.setdefault(ref.account_id, {})[ref.message_id] = ref
+        found: dict[MessageRef, Headline] = {}
+        for account_id, wanted in by_account.items():
+            ids = list(wanted)
+            for start in range(0, len(ids), _SUMMARIES):
+                part = ids[start : start + _SUMMARIES]
+                read = self._client.get_message_summaries(account_id, part)
+                for item in await _call(read):
+                    if (named := wanted.get(item.id)) is not None:
+                        found[named] = _headline(named, item)
+        return found
 
     async def message(self, ref: MessageRef) -> MailMessage:
         found = await _call(self._client.get_message(ref.account_id, ref.message_id))
@@ -443,30 +467,6 @@ class Mailbox:
                     return True
             if not (cursor := found.next_cursor):
                 return False
-
-
-def _with_paths(found: list[wire.Folder]) -> dict[str, FolderRef]:
-    by_id = {folder.id: folder for folder in found}
-
-    def path(folder: wire.Folder) -> str:
-        names = [sound(folder.name)]
-        seen = {folder.id}
-        parent = by_id.get(folder.parent_id) if folder.parent_id else None
-        while parent is not None and parent.id not in seen:
-            names.append(sound(parent.name))
-            seen.add(parent.id)
-            parent = by_id.get(parent.parent_id) if parent.parent_id else None
-        return "/".join(reversed(names))
-
-    return {
-        folder.id: FolderRef(
-            id=folder.id,
-            name=sound(folder.name),
-            role=folder.role,
-            path=path(folder),
-        )
-        for folder in found
-    }
 
 
 @asynccontextmanager

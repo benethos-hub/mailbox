@@ -204,7 +204,8 @@ class FakeService:
             return _error(503, "service_unavailable")
         if self.refusal:
             return _error(*self.refusal)
-        if self.write_refusal and request.method in ("PATCH", "POST"):
+        reads = request.url.path.endswith("/messages/summaries")
+        if self.write_refusal and request.method in ("PATCH", "POST") and not reads:
             return _error(*self.write_refusal)
         parts = _parts(request)
         route: Callable[[httpx.Request, list[str]], httpx.Response] | None = {
@@ -215,6 +216,7 @@ class FakeService:
             ("GET", "message"): self._message,
             ("GET", "thread"): self._thread,
             ("PATCH", "message"): self._update,
+            ("POST", "message"): self._summaries,
             ("POST", "folders"): self._create_folder,
             ("GET", "me"): self._me,
             ("POST", "drafts"): lambda r, p: drafts.made(self.messages, p[1], r),
@@ -320,6 +322,14 @@ class FakeService:
         if found is None:
             return _error(404, "not_found", "no such message")
         return _escaped(200, found)
+
+    def _summaries(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
+        """The messages named by id that are there, in the order asked."""
+        if parts[3] != "summaries":
+            return _error(404, "not_found", "no such path")
+        ids = json.loads(request.content)["ids"]
+        found = [self.messages.get((parts[1], i)) for i in ids]
+        return _escaped(200, {"items": [m for m in found if m is not None]})
 
     def _thread(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
         account, thread = parts[1], parts[3]
