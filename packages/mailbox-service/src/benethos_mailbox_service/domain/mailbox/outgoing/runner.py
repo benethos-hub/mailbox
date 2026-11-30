@@ -137,7 +137,10 @@ class OutboxRunner:
             await self._copy(job, now)
         elif job.state == "queued" and now > job.expires_at:
             # The service was away past the job's time: not sent late.
-            self._end(job, "failed", EXPIRED, note=True)
+            if job.unclear_since is None:
+                self._end(job, "failed", EXPIRED, note=True)
+            else:
+                await self._last_look(job, now)
         elif job.state == "queued":
             await self._attempt(job, now)
 
@@ -244,6 +247,20 @@ class OutboxRunner:
             await self._was_sent(job, job.unclear_since or now)
             return False
         return True
+
+    async def _last_look(self, job: OutboxJob, now: datetime) -> None:
+        """A job with an unclear attempt whose time is up: found in the
+        sent folder it went out, else its outcome cannot be told."""
+        try:
+            found = await self._find(job)
+        except StorageError:
+            raise
+        except MailboxServiceError:
+            found = False
+        if found:
+            await self._was_sent(job, job.unclear_since or now)
+        else:
+            self._end(job, "unknown", EXPIRED, note=True)
 
     async def _find(self, job: OutboxJob) -> bool | None:
         """Whether the sent folder holds the job's message, None where the

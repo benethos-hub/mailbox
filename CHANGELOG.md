@@ -540,7 +540,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   when the second look into the sent folder fails. It waits and is
   looked for once more. When the user who queued it is gone or lost the
   right to send, it is still looked for: found it ends as `sent`, else
-  as `unknown` with `forbidden`, no longer as `failed`.
+  as `unknown` with `forbidden`, no longer as `failed`. The same holds
+  when its time is up: it ends as `sent` or as `unknown` with `expired`.
 
 ### Removed
 

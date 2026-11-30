@@ -205,6 +205,29 @@ def test_an_unclear_send_is_looked_for_when_its_user_is_gone(
     assert len(box.sent()) == int(goes_out)
 
 
+@pytest.mark.parametrize(
+    ("goes_out", "state", "code"),
+    [(True, "sent", None), (False, "unknown", "expired")],
+)
+def test_an_unclear_send_whose_time_is_up_is_looked_for(
+    messages: list[Message],
+    monkeypatch: pytest.MonkeyPatch,
+    goes_out: bool,
+    state: str,
+    code: str | None,
+) -> None:
+    box = build(messages, hours=1)
+    looks(monkeypatch, False, goes_out)
+    unclear_once(box, goes_out=goes_out)
+    job = box.queue()
+    box.round()
+    box.clock.tick(hours=2)
+    box.round()
+    ended = box.job(job.id)
+    assert (ended.state, ended.last_error) == (state, code)
+    assert len(box.sent()) == int(goes_out)
+
+
 def test_an_unclear_send_found_in_the_sent_folder_went_out(box: Outbox) -> None:
     unclear_once(box, goes_out=True)
     job = box.queue()
