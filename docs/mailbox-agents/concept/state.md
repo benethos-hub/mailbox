@@ -79,7 +79,8 @@ There is no way back. The store logs nothing: it keeps what opening did
 as `Migrated`, and the command that opened the file logs it. A step that
 shipped in a release is never changed, down to a comment: `RELEASED` in
 `packages/mailbox-agents/tests/store/test_store_steps.py` holds the
-sha256 of each released old step's module.
+sha256 of each released old step's module, and `RELEASED_REVISIONS`
+there the sha256 of each released revision's module.
 
 What is stored: ids, decisions, evidence quotes, counts and times, and the
 paths of folders and the keywords an action names or found. What is not: the text of a mail, its subject, its sender or an attachment. A message

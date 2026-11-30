@@ -77,9 +77,11 @@ skill and the token it wants. It names no category of a list.
   between may log them, LiteLLM among them.
 - **It costs no more than the limits allow.** A decision the worker
   stored for the message, under the same prompt version and model, is
-  taken as it is, without a call. Otherwise the agent decides, and its
-  calls count against its limits per message and per day in its state
-  file, as the worker's do. One message at a time.
+  taken as it is, without a call. Otherwise the agent decides. Its model
+  calls are kept in its state file and count against its limit per day,
+  as the worker's do. The calls for one message on one day count against
+  its limit per message: a message that had them is told `limit_reached`
+  until the next day. One message at a time.
 - **It takes no peer unasked.** With a port set, the worker does not
   start without a token. Every request carries it as
   `Authorization: Bearer <token>`, the agent card too, compared in
@@ -131,7 +133,8 @@ them.
 
 - `runtime/classify.py`: the decision on one message for a peer, its
   limits, the line of the log.
-- `peers/a2a.py`: the only module that imports a2a-sdk, Starlette and
-  uvicorn. The agent card, the token, the protocol.
+- `peers/a2a.py`: the only module that imports a2a-sdk and Starlette.
+  The agent card, the token, the protocol. `serving/port.py` serves it
+  on its port with uvicorn.
 - `cli/commands.py`: the worker starts it beside the loop and stops it
   with the loop.

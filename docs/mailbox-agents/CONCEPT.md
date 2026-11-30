@@ -35,7 +35,7 @@ code.
 | [Operation](concept/operation.md) | Containers, health, metrics, cost, logs. |
 | [Testing](concept/testing.md) | The offline suite and the live checks. |
 | [The chain of categorization](concept/categorization-chain.md) | Dimensions run one after another, recognizers and actions as registers, the priority of a move, the stage of an entry. |
-| [Cockpit](concept/cockpit.md) | The read-only page of what every agent did, read from the state files, started by hand, a prototype. |
+| [Cockpit](concept/cockpit.md) | The read-only page of what every agent did, read from the state files, started by hand, a prototype: a small tool that may change or go away in any release. |
 | [Peers over A2A](concept/a2a.md) | The entrance for another agent: it classifies a message by its ids, acts on nothing, tells nothing of the mail. |
 
 ## The agents
@@ -102,8 +102,9 @@ agent against a labelled set of mail, and exposing health and metrics.
   ([mailbox service](concept/mailbox-service.md)).
 - A conversation or session store. Every model call is a single turn
   ([state](concept/state.md)).
-- A user interface. The mailbox is the interface: a keyword or a folder is
-  what a person sees, and taking a keyword off is how a person answers.
+- A user interface to act on mail. The mailbox is the interface: a keyword
+  or a folder is what a person sees, and taking a keyword off is how a
+  person answers. The cockpit only shows what the agents did.
 
 **Deliberately gated rather than excluded:** writing a reply as a draft. It
 needs a right the first agents do not get, and it comes after the agents

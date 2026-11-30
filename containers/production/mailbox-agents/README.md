@@ -26,7 +26,7 @@ This folder is all it needs, no clone of the repository.
    `agents/forwarding/forwarding.json`, made after
    `forwarding.example.json`. `counting`, `filing` and `forwarding` ask
    no model and have no `gateway_key`. `categorization` asks one only when a group of its list has a
-   topic: then it needs the gateway settings in its `.env`, as
+   topic or names the recognizer `invoice`: then it needs the gateway settings in its `.env`, as
    `agents/categorization/.env.example` shows, and a `gateway_key`.
 3. Put the agent's secrets into `secrets/<name>/`, one file each,
    readable by the container's user (uid 10001) and nobody else:
@@ -67,7 +67,8 @@ its stage.
 A read-only page of what every agent did, read from the state files,
 started by hand and never again by itself
 ([cockpit.md](../../../docs/mailbox-agents/concept/cockpit.md)). It
-reads the volume of each agent read-only and changes nothing.
+reads the volume of each agent read-only and changes nothing. It is a
+small tool that may change or go away in any release.
 
 1. Copy `cockpit/.env.example` to `cockpit/.env`.
 2. Put its secret into `secrets/cockpit/`. Whoever holds it signs in and

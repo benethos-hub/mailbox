@@ -93,6 +93,7 @@ What it makes stays in `secrets/` beside it, never versioned:
 | `service-admin`, `stalwart-admin` | the administrators' passwords |
 | `gateway.env` | the gateway's master key, the address of its database, and the Claude API key if any |
 | `gateway-db.env` | the password of the gateway's database |
+| `grafana.env` | the password of the Grafana user `admin` |
 | `anthropic_api_key` | the Claude API key, when given |
 | `master_key` | the service's master key, a test key readable by all |
 | `tls/` | the test CA, and the mail server's certificate and key |
