@@ -111,11 +111,23 @@ Claude Desktop installs it with uv and Python of its own. Both ask for
 `MAILBOX_SERVICE_TOKEN` alone, and take `MAILBOX_SERVICE_URL` (default
 `http://127.0.0.1:8080`) and `MAILBOX_SERVICE_ALLOW_HTTP` if set. The
 bearer token of the HTTP transport stays out, since a client starts the
-server over stdio, and the image is not in the entry. The package
+server over stdio. The package
 description is one sentence of at most 100 characters, the same on PyPI
 and in the entry. The entry and the manifest of the extension live in
 `.github/publish/`, each held by a test, and `publish.yml` builds the
 extension after the PyPI upload and publishes the entry last.
+
+**Decided 2026-11-30:** the container image is the entry's third
+package, started by `docker run` over stdio, read-only, without
+capabilities and with `host.docker.internal` named. In the container
+127.0.0.1 is the container itself, so there `MAILBOX_SERVICE_URL` has no
+default and is required: best an https address. A service on the same
+machine is reached at `http://host.docker.internal:8080` with
+`MAILBOX_SERVICE_ALLOW_HTTP`, and only where it listens on more than
+127.0.0.1 (measured 2026-11-30 under Linux: a port on 127.0.0.1 alone
+refuses the container). The image carries the label
+`io.modelcontextprotocol.server.name`, and the entry is published once
+the images are pushed.
 
 ### 8.1 Operation
 
