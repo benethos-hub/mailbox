@@ -3,7 +3,7 @@
 It offers what the agents need of the service and nothing else: its
 version and whether it matches this package's (by :mod:`.versions`),
 the change feed, the messages of the last days for a backfill, the
-accounts, a message, a thread, the folders,
+accounts, a message, the subjects of many, a thread, the folders,
 a keyword set or taken off, a move, a folder made, and a forward put into
 the drafts folder. There is no way here to send, delete or trash, so the
 runtime cannot do any of it whatever an agent asks. Which folder may be

@@ -9,6 +9,7 @@ Operation names below are the service's `operationId`s.
 |---|---|
 | What changed since the last look | `list_all_changes` with a state token |
 | A message, its text and attachment list | `get_message` |
+| Subject and sender of many messages, for the cockpit and `report` | `get_message_summaries`, up to 100 ids in one request, those the service finds in the order asked. On IMAP one step of the pace per folder the messages lie in **(to verify)** |
 | The conversation a message belongs to | `get_thread` |
 | Set or remove a keyword, move to a folder | `update_message` |
 | The folders of an account, read anew in every pass: a renamed folder keeps its id with Microsoft, JMAP and Gmail, at IMAP its id follows its path (measured 2026-11-29) | `list_folders` |
@@ -259,6 +260,12 @@ service of their own version (decided 2026-11-22):
 - **`status`** names the version of the service and whether it matches,
   or that it names none, and starts no agent. `status` and `report` read
   only for showing and are not refused.
+- **The cockpit and `report`** read subjects and senders with
+  `get_message_summaries`, which a service of their own version has.
+  They ask no version first. A service of an older version refuses the
+  route, and the rows show without subject and sender. No second way of
+  reading for an older service while the agents are alpha (decided
+  2026-11-30).
 - **The client** is pinned to the agents' version, `==X.Y.Z`, as the
   workspace releases both together.
 
