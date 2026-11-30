@@ -102,7 +102,7 @@ The limits apply in this order. The first that refuses answers.
      first, then the password is hashed, two at a time.
 4. **The domain.** Rights first (`403`, or `404` for an account the
    caller may not see). Then the discovery limit, or the send limit,
-   where only mails that went out count.
+   where only mails that went out or may have count.
 5. **The mail server.** The account's pace makes the request wait. A
    rejected login, an unreachable server or a pause Graph, Gmail or a
    JMAP server asked for refuses it.
@@ -173,7 +173,9 @@ sign-in of its address, like any other.
 **Sending.** A send passes the limit on requests, then the grants: their
 recipients and their `max_sends_per_day`. A recipient no grant allows
 answers `403 recipient_not_allowed`. A refused or failed attempt
-sent nothing and does not count. A repeated request with the same
+sent nothing and does not count. A send whose outcome is unknown, such
+as one whose connection broke while the server took it, may have gone
+out and counts. A repeated request with the same
 `Idempotency-Key` within 24 hours answers the first result and sends
 nothing again. Its SMTP connection passes the account's pace like any
 IMAP command. A send through the outbox is checked with the rights of

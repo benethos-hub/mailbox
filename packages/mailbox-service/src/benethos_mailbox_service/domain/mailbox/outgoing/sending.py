@@ -30,6 +30,7 @@ from ....data.models import (
 from ....data.storage import SendLogRepository
 from ....errors import (
     MailboxServiceError,
+    OutcomeUnknownError,
     RecipientNotAllowedError,
     SendLimitError,
 )
@@ -43,6 +44,8 @@ WINDOW = timedelta(hours=24)
 # keeps every record.
 KEEP_DAYS = 90
 CURSOR = "s_"
+# What counts against a send limit: what went out, and what may have.
+COUNTED: tuple[SendOutcome, ...] = ("sent", "unknown")
 
 Operation = Literal["send_message", "send_draft"]
 
@@ -118,7 +121,11 @@ class SendControl:
             try:
                 sent = await action()
             except MailboxServiceError as exc:
-                record("failed", error=exc.code)
+                # A direct send whose outcome is unclear may have gone out.
+                # An attempt of an outbox job is not: its runner records
+                # how the job ends, so the mail counts once.
+                unclear = isinstance(exc, OutcomeUnknownError) and job_id is None
+                record("unknown" if unclear else "failed", error=exc.code)
                 self._activity.record(
                     said.SendFailed(by=by, account_id=account_id, code=exc.code)
                 )
@@ -139,7 +146,7 @@ class SendControl:
         """Mails the user sent from the account in the last 24 hours: what
         its send limits count."""
         since = self._clock() - WINDOW
-        return len(self._store.sent_since(user_id, account_id, since, outcome="sent"))
+        return len(self._store.sent_since(user_id, account_id, since, outcomes=COUNTED))
 
     @property
     def days(self) -> int:
@@ -259,9 +266,10 @@ class SendControl:
             return
         cap = max(cap for cap in caps if cap is not None)
         now = self._clock()
-        # Only what went out counts. A denied or failed attempt sent nothing.
+        # What went out counts, and what may have. A denied or failed
+        # attempt sent nothing.
         sent = self._store.sent_since(
-            access.user_id, account_id, now - WINDOW, outcome="sent"
+            access.user_id, account_id, now - WINDOW, outcomes=COUNTED
         )
         if len(sent) < cap:
             return

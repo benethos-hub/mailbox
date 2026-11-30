@@ -545,6 +545,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - A send of the outbox whose mail server is away, or refuses the
   sign-in, while its draft is read waits for the next attempt, as when
   the send itself fails for it. Before, it ended as `failed`.
+- A direct send whose connection broke while the server took the
+  message is recorded in the audit of sends as `unknown`, not as
+  `failed`, and counts against `max_sends_per_day` as a send that went
+  out does. Before, a client that tried again after the `502` could
+  send past the limit.
 
 ### Removed
 

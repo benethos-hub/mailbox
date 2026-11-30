@@ -19,6 +19,7 @@ from benethos_mailbox_service.data.models import (
 from benethos_mailbox_service.data.storage import (
     Database,
     InMemorySendLogRepository,
+    Repositories,
     repositories_on,
 )
 from benethos_mailbox_service.domain.mailbox import SendControl
@@ -26,6 +27,7 @@ from benethos_mailbox_service.domain.rights.access import (
     Access,
 )
 from benethos_mailbox_service.errors import (
+    OutcomeUnknownError,
     ProviderError,
     RecipientNotAllowedError,
     SendLimitError,
@@ -155,6 +157,31 @@ def test_a_failed_send_is_recorded_and_not_counted() -> None:
     )
 
 
+def test_an_unclear_send_is_recorded_and_counted(repositories: Repositories) -> None:
+    store = repositories.sends
+    control = SendControl(store)
+    access = Access(
+        "usr_1", "u", [Grant(accounts=["acc_1"], allow=["send"], max_sends_per_day=1)]
+    )
+
+    async def unclear() -> SentMessage:
+        raise OutcomeUnknownError("no answer")
+
+    with pytest.raises(OutcomeUnknownError):
+        asyncio.run(
+            control.send(
+                access, "send_message", "acc_1", ["a@x.example"], unclear, "<m>"
+            )
+        )
+    [record] = store.list("acc_1", limit=10, before=None)
+    assert (record.outcome, record.error) == ("unknown", "provider_unavailable")
+    assert control.sent_recently("usr_1", "acc_1") == 1
+    with pytest.raises(SendLimitError):
+        asyncio.run(
+            control.send(access, "send_message", "acc_1", ["a@x.example"], sent, "<n>")
+        )
+
+
 def test_a_send_the_audit_cannot_record_is_still_sent(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -212,8 +239,8 @@ def test_sqlite_send_log(tmp_path: object) -> None:
         assert records[0].credential_id == "tok_1"
         assert records[0].operation == "send_draft"
         since = clock.now - timedelta(minutes=1, seconds=30)
-        assert len(store.sent_since("usr_1", "acc_1", since, outcome="sent")) == 2
-        assert store.sent_since("usr_2", "acc_1", since, outcome="sent") == []
+        assert len(store.sent_since("usr_1", "acc_1", since, outcomes=("sent",))) == 2
+        assert store.sent_since("usr_2", "acc_1", since, outcomes=("sent",)) == []
     finally:
         db.close()
 

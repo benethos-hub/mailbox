@@ -26,7 +26,7 @@ from benethos_mailbox_service.data.protocols.smtp import (
     SmtpSession,
 )
 from benethos_mailbox_service.domain.mailbox.calls import Calls
-from benethos_mailbox_service.domain.mailbox.outgoing import queued
+from benethos_mailbox_service.domain.mailbox.outgoing import queued, sending
 from benethos_mailbox_service.errors import (
     NotSupportedError,
     OutcomeUnknownError,
@@ -226,6 +226,21 @@ def test_an_unclear_send_whose_time_is_up_is_looked_for(
     ended = box.job(job.id)
     assert (ended.state, ended.last_error) == (state, code)
     assert len(box.sent()) == int(goes_out)
+
+
+@pytest.mark.parametrize("goes_out", [True, False])
+def test_an_unclear_send_counts_once_against_the_limit(
+    box: Outbox, monkeypatch: pytest.MonkeyPatch, goes_out: bool
+) -> None:
+    looks(monkeypatch, False, goes_out)
+    unclear_once(box, goes_out=goes_out)
+    job = box.queue()
+    box.round()
+    box.clock.tick(minutes=15)
+    box.round()
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+    counted = [o for o, _ in box.outcomes() if o in sending.COUNTED]
+    assert counted == ["sent"]
 
 
 def test_an_unclear_send_found_in_the_sent_folder_went_out(box: Outbox) -> None:
