@@ -42,31 +42,31 @@
     },
     {
       "name": "list_folders",
-      "description": "The folders of an account: id, name, role (inbox, sent, drafts, trash, junk, archive, all) and counts."
+      "description": "List the folders of one account: id, name, role (inbox, sent, drafts, trash, junk, archive, all), parent and counts."
     },
     {
       "name": "search_messages",
-      "description": "Find mail, newest first."
+      "description": "Find mail in one account or across accounts, newest first."
     },
     {
       "name": "get_message",
-      "description": "Read one mail: headers, attachment ids and the body as plain text, cut to max_chars."
+      "description": "Read one mail: headers, attachment ids and the body as plain text, made from the HTML where the mail has no text part."
     },
     {
       "name": "get_thread",
-      "description": "Read a conversation: its mails in every folder, oldest first, each as plain text."
+      "description": "Read a conversation: its mails from every folder together, oldest first, each as plain text."
     },
     {
       "name": "whats_new",
-      "description": "What changed since an earlier call: mail created, updated (moved, flags) or deleted, oldest first, ids only."
+      "description": "List what changed in mail since an earlier call: mail created, updated (moved, flags) or deleted, oldest first, ids only."
     },
     {
       "name": "get_attachment",
-      "description": "Read an attachment."
+      "description": "Read the content of one attachment, by an id get_message lists."
     },
     {
       "name": "share_attachment",
-      "description": "Share an attachment with another service that fetches the file itself, so it does not pass through you: a URL that service can fetch once, without a token, until it ends."
+      "description": "Make a link to one attachment for another service that fetches the file itself, so the file does not pass through you."
     },
     {
       "name": "update_messages",

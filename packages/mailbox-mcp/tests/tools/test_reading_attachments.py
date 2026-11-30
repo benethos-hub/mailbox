@@ -4,6 +4,7 @@ as text, anything else by name only."""
 from __future__ import annotations
 
 import base64
+import inspect
 import struct
 import time
 import zlib
@@ -14,6 +15,7 @@ import httpx
 import pytest
 from mcp.types import ContentBlock, ImageContent, TextContent
 
+from benethos_mailbox_common.values import sizes
 from benethos_mailbox_mcp import pdf, server
 from benethos_mailbox_mcp.errors import ToolError
 from benethos_mailbox_mcp.tools import reading
@@ -275,3 +277,10 @@ def test_a_huge_page_is_rendered_within_the_budget() -> None:
 async def test_registered_with_the_right() -> None:
     names = {t.name for t in await server.build_server({"get_attachment"}).list_tools()}
     assert "get_attachment" in names
+
+
+def test_the_description_names_the_sizes_the_tool_keeps() -> None:
+    """The largest image and the largest file, as the code holds them."""
+    described = inspect.getdoc(reading.get_attachment) or ""
+    assert f"over {reading.MAX_IMAGE_BYTES // sizes.MIB} MiB" in described
+    assert f"over {reading.MAX_ATTACHMENT_BYTES // sizes.MIB} MiB" in described
