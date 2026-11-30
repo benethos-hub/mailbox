@@ -124,6 +124,17 @@ async def test_a_grant_on_folders_sees_the_messages_in_them(
         )
 
 
+async def test_a_thread_with_a_folder_gone_shows_the_others(
+    imap_services: Services, imap_account_id: str, conversation: FakeMailBox
+) -> None:
+    threads = await synced(imap_services, imap_account_id)
+    del conversation.folders["Sent"]
+    thread = await imap_services.mailbox.get_thread(
+        ADMIN, imap_account_id, threads["Mail 1"]
+    )
+    assert [m.subject for m in thread.messages] == ["Mail 1", "Re: Re: Mail 1"]
+
+
 async def test_the_right_is_needed(
     imap_services: Services, imap_account_id: str
 ) -> None:

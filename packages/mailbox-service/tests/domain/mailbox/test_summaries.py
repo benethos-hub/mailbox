@@ -127,3 +127,33 @@ async def test_moved_by_another_program_found_with_one_pass(
     assert [m.id for m in found] == wanted
     assert [m.subject for m in found] == [f"Mail {n}" for n in range(1, 6)]
     assert passes == [5]
+
+
+async def test_a_folder_renamed_by_another_program_is_followed(
+    imap_services: Services,
+    imap_account_id: str,
+    imap_server: FakeMailBox,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    imap_server.add("Archive", 1, make_message("Filed"))
+    ids = await ids_by_subject(imap_services, imap_account_id)
+    page = await imap_services.mailbox.list_messages(
+        ADMIN, imap_account_id, folder_id="all", limit=50, cursor=None
+    )
+    filed = next(m.id for m in page.items if m.subject == "Filed")
+    imap_server.folders["Ablage"] = imap_server.folders.pop("Archive")
+    sync = imap_services.sync
+    real = sync.follow
+    passes: list[int] = []
+
+    async def counted(account_id: str, natives: dict[str, str]) -> dict[str, str]:
+        passes.append(len(natives))
+        return await real(account_id, natives)
+
+    monkeypatch.setattr(sync, "follow", counted)
+    wanted = [ids["Mail 1"], filed]
+    found = await imap_services.mailbox.get_message_summaries(
+        ADMIN, imap_account_id, wanted
+    )
+    assert [m.subject for m in found] == ["Mail 1", "Filed"]
+    assert passes == [1]
