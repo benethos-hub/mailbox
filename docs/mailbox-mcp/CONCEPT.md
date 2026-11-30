@@ -96,8 +96,10 @@ Principles:
   Whether the model may send or only draft is the operator's choice, both
   are supported equally (7.7).
 - Mail content in tool output is marked as foreign content (7.7).
-- Descriptions under 700 characters, compact output (no headers the model
-  does not need, bodies truncated, HTML converted to text).
+- Descriptions under 700 characters that say what a tool does, when to
+  use it and what limits it (the rules: the MCP server's CLAUDE.md),
+  compact output (no headers the model does not need, bodies
+  truncated, HTML converted to text).
 - Every error surfaces as an MCP `ToolError` with the REST error message.
 
 **Decided 2026-10-10, how a client finds it:** the MCP server is listed

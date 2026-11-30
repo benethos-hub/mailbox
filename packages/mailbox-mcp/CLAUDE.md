@@ -18,3 +18,24 @@ client lists them (golden rule 4). After any change to a tool,
 regenerate it with
 `uv run benethos-mailbox-mcp --list-tools > docs/mailbox-mcp/mcp-tools.json`
 and review the diff of its descriptions like code.
+
+## Writing a tool description
+
+A description briefs the model that calls the tool, and it travels with
+every request. It holds what changes the caller's decision, and nothing
+else. The rules, set on 2026-11-30:
+
+- The first sentence starts with a verb and names what the tool acts
+  on. The bundle manifest shows this sentence alone, so it has to stand
+  by itself.
+- Say when to use the tool, and name the neighbour to use instead.
+- Say what the annotations do not: the right a changing tool needs in
+  the account's `can`, the limits, the failures to plan for, and what
+  cannot be taken back.
+- Repeat nothing the name, the input schema or the annotations already
+  say, such as "It reads only".
+- Stay under 700 characters. A test holds every tool to it.
+- A number in a description, such as a size or a count, is held to its
+  constant by a test.
+- A field of an answer gets a description only where its name does not
+  carry its meaning.
