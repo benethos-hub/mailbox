@@ -208,24 +208,27 @@ class Pop3Provider(MailServerAdapter):
         return [mappers.message_id(uid) for uid in await self._run(_unique_ids)]
 
     async def message_headers(self, message_ids: list[str]) -> dict[str, ThreadHeaders]:
-        wanted = _wanted(message_ids)
-        found: dict[str, ThreadHeaders] = {}
-        # One session per batch, so a long first sync never holds the
-        # mailbox for long.
-        for uids in batched(list(wanted), HEADER_BATCH):
-            batch = {uid: wanted[uid] for uid in uids}
-            found.update(await self._run(partial(_thread_headers, wanted=batch)))
-        return found
+        return await self._per_batch(message_ids, _thread_headers)
 
     async def summaries(self, message_ids: list[str]) -> dict[str, MessageSummary]:
-        """In one session per batch, from the headers, like a page."""
+        """From the headers, like a page."""
+        return await self._per_batch(
+            message_ids, partial(_summaries, trust=self._trust)
+        )
+
+    async def _per_batch(
+        self,
+        message_ids: list[str],
+        step: Callable[[Pop3Session, dict[str, str]], dict[str, T]],
+    ) -> dict[str, T]:
+        """``step`` over the messages of ``message_ids`` this adapter
+        knows, in one session per batch, so a long first sync never holds
+        the mailbox for long."""
         wanted = _wanted(message_ids)
-        found: dict[str, MessageSummary] = {}
+        found: dict[str, T] = {}
         for uids in batched(list(wanted), HEADER_BATCH):
             batch = {uid: wanted[uid] for uid in uids}
-            found.update(
-                await self._run(partial(_summaries, wanted=batch, trust=self._trust))
-            )
+            found.update(await self._run(partial(_in_session, step, batch)))
         return found
 
     async def abilities(self) -> Abilities:
@@ -364,6 +367,14 @@ def _summaries(
         for uid, number in _numbers(session).items()
         if uid in wanted
     }
+
+
+def _in_session(
+    step: Callable[[Pop3Session, dict[str, str]], dict[str, T]],
+    wanted: dict[str, str],
+    session: Pop3Session,
+) -> dict[str, T]:
+    return step(session, wanted)
 
 
 def _thread_headers(
