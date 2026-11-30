@@ -50,7 +50,7 @@ alone. Before a change in a package, read its file as well as this one:
 - [packages/mailbox-common/CLAUDE.md](packages/mailbox-common/CLAUDE.md):
   the public interface
 - [packages/mailbox-agents/CLAUDE.md](packages/mailbox-agents/CLAUDE.md):
-  shadow first, nothing of a mail in a log line, one module per
+  shadow first, nothing of a mail in a log line, one home per
   upstream, a model without tools, prompts and migrations
 
 ## Environment
@@ -231,7 +231,9 @@ tests/                    # what the repository holds, across the five
   test_boundaries.py      # records, not tuples, where a package hands
                           #   values on, in all five
   test_api_names.py       # names the MCP server takes from the API,
-                          #   held to docs/mailbox-service/openapi.json
+                          #   held to docs/mailbox-service/openapi.json,
+                          #   and numbers its tools name, held to the
+                          #   service's constants
   test_interfaces.py      # docs/mailbox-client/client-interface.json and
                           #   docs/mailbox-common/common-interface.json against the code
   test_code_rules.py      # the rules for the tests of all five
