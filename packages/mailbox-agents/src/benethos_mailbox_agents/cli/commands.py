@@ -6,11 +6,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import functools
 import signal
 import tempfile
 from collections.abc import AsyncIterator
-from contextlib import ExitStack, asynccontextmanager, suppress
+from contextlib import (
+    AbstractAsyncContextManager,
+    ExitStack,
+    asynccontextmanager,
+    suppress,
+)
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +36,8 @@ from ..peers import Card, Server
 from ..runtime.classify import PeerClassifier
 from ..runtime.health import check
 from ..runtime.readiness import MAILBOX_SETTINGS, start
-from ..settings import Settings, folders
+from ..settings import Settings, folders, load_settings
+from ..sources.mailbox import Mailbox
 from ..store import STATES, Store
 from .kept import KeptMailbox
 from .report import report as make_report
@@ -236,13 +241,25 @@ def health(args: argparse.Namespace, settings: Settings) -> int:
 # -- cockpit --------------------------------------------------------------------------
 
 
+def kept_mailbox(args: argparse.Namespace, settings: Settings) -> KeptMailbox | None:
+    """The cockpit's client of the mailbox service, None without its
+    settings. Each client is opened with the settings read anew, with
+    the same checks as at the start: a token the service refused may
+    have been replaced in its file since."""
+    if settings.missing(MAILBOX_SETTINGS):
+        return None
+
+    def opens() -> AbstractAsyncContextManager[Mailbox]:
+        return mailbox_for(load_settings(args.env_file))
+
+    return KeptMailbox(opens)
+
+
 def cockpit(args: argparse.Namespace, settings: Settings) -> int:
     """Serve the cockpit until stopped. Without its secret it does not
     start, and without the mailbox service it shows the ids alone."""
     given = settings.secret("cockpit_secret")
-    kept = None
-    if not settings.missing(MAILBOX_SETTINGS):
-        kept = KeptMailbox(functools.partial(mailbox_for, settings))
+    kept = kept_mailbox(args, settings)
     # The servers first: a file left by storage move does not hide
     # the database of its name.
     places: tuple[Source, ...] = (Files(settings.data_dir),)

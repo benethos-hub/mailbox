@@ -580,6 +580,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-client`: `get_attachment` takes a charset such as
   `undefined` or `idna`, which decodes no text, as none. Before, it
   raised a `UnicodeError` instead of answering.
+- `benethos-mailbox-agents`: the cockpit reads its settings anew after
+  the mailbox service refused its token, so a token replaced in
+  `MAILBOX_AGENTS_SERVICE_TOKEN_FILE` counts without a restart. Before,
+  it kept sending the old one.
 
 ### Removed
 

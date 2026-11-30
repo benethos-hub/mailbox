@@ -3,11 +3,10 @@ serves pages, in place of one opened and closed for each page."""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from typing import TypeVar
-
-import anyio
 
 from ..errors import MailboxRefusedError
 from ..records import Headline, MessageRef
@@ -28,7 +27,7 @@ class KeptMailbox:
         self._opens = opens
         self._stack: AsyncExitStack | None = None
         self._mailbox: Mailbox | None = None
-        self._lock = anyio.Lock()
+        self._lock = asyncio.Lock()
 
     @asynccontextmanager
     async def use(self) -> AsyncIterator[KeptMailbox]:

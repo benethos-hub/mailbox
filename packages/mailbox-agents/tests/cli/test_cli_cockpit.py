@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import contextlib
 import logging
@@ -14,12 +15,15 @@ from typing import Any
 import httpx
 import pytest
 
-from benethos_mailbox_agents.cli import build_parser, commands, main
+from benethos_mailbox_agents.cli import build_parser, commands, main, session
 from benethos_mailbox_agents.cockpit import security, sources
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.cockpit.server import serve
-from benethos_mailbox_agents.settings import PREFIX
+from benethos_mailbox_agents.errors import MailboxRefusedError
+from benethos_mailbox_agents.records import MessageRef
+from benethos_mailbox_agents.settings import PREFIX, load_settings
 
+from ..agents_fake import FakeService
 from ..clocks import Clock
 
 SECRET = "cockpit-secret-value"  # pragma: allowlist secret
@@ -172,3 +176,34 @@ def test_ctrl_c_ends_the_cockpit_without_a_traceback(
 
     assert main(["cockpit"]) == 0
     assert "Traceback" not in capsys.readouterr().err
+
+
+async def test_a_refused_token_is_read_anew_from_its_file(
+    service: FakeService, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    token = tmp_path / "service_token"
+    token.write_text("old-token-value", "utf-8")
+    monkeypatch.setenv(f"{PREFIX}SERVICE_URL", "https://mailbox.example.test")
+    monkeypatch.setenv(f"{PREFIX}SERVICE_TOKEN_FILE", str(token))
+    sent: list[str] = []
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/health":
+            return service.handle(request)
+        sent.append(request.headers["authorization"])
+        return httpx.Response(
+            401, json={"error": {"code": "unauthorized", "message": "no"}}
+        )
+
+    monkeypatch.setitem(session.TRANSPORTS, "service", httpx.MockTransport(refuse))
+    args = argparse.Namespace(env_file=None)
+    kept = commands.kept_mailbox(args, load_settings())
+    assert kept is not None
+    ref = MessageRef(account_id="acc1", message_id="m1")
+    with pytest.raises(MailboxRefusedError):
+        await kept.headline(ref)
+    token.write_text("new-token-value", "utf-8")
+    with pytest.raises(MailboxRefusedError):
+        await kept.headline(ref)
+    await kept.aclose()
+    assert sent == ["Bearer old-token-value", "Bearer new-token-value"]

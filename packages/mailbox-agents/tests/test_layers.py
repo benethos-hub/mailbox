@@ -128,6 +128,8 @@ CONFINED: dict[str, frozenset[str]] = {
     # socket besides the metrics, which prometheus_client opens.
     **dict.fromkeys(("a2a", "starlette"), frozenset({"peers/a2a.py"})),
     "uvicorn": frozenset({"serving/port.py"}),
+    # asyncio throughout: anyio comes with httpx, the agents do not use it.
+    "anyio": frozenset(),
     # The pages of the cockpit, on the framework of the mailbox service.
     "fastapi": frozenset({"cockpit/app.py", "cockpit/templates.py"}),
     "jinja2": frozenset({"cockpit/templates.py"}),

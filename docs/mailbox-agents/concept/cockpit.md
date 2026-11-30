@@ -154,7 +154,8 @@ page.
 
 The cockpit keeps one client of the service while it serves, opened
 with the first page that needs it. A token the service refuses drops
-that client, so the next page reads the token anew. The service paces
+that client, so the next page reads the settings anew, the token file
+among them. The service paces
 the requests to an IMAP server, 60 a minute by default
 (`MAILBOX_SERVICE_IMAP_REQUESTS_PER_MINUTE`): measured 2026-11-30 on the
 live setup, a message page took about two seconds while it read the
