@@ -16,6 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   in, not one per message. The right `get_message_summaries` is part of
   `mail.read`: a grant that names single operations names it to use the
   route.
+- `benethos-mailbox-client`: `get_message_summaries(account_id,
+  message_ids)` in both clients, a list of `MessageSummary`.
 - `benethos-mailbox-common`: the group `storage`, the storage of a
   program on SQLAlchemy Core for a file of SQLite and a schema on a
   PostgreSQL server, with the extra `storage` (SQLAlchemy, Alembic) and
