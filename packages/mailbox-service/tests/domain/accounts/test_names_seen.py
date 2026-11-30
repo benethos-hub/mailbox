@@ -98,6 +98,27 @@ async def test_it_needs_the_right_to_change_the_account(
         await imap_services.accounts.server_names(reader, imap_account_id)
 
 
+@pytest.mark.parametrize(
+    ("allow", "reads"),
+    [
+        (["update_account"], False),
+        (["list_server_names"], False),
+        (["update_account", "list_server_names"], True),
+        (["accounts.manage"], True),
+    ],
+)
+async def test_it_needs_its_own_right_and_that_to_change_the_account(
+    imap_services: Services, imap_account_id: str, allow: list[str], reads: bool
+) -> None:
+    bearer = bearer_for(imap_services, Grant(accounts=[imap_account_id], allow=allow))
+    caller = imap_services.auth.authenticate(bearer["Authorization"].split()[1])
+    if reads:
+        await imap_services.accounts.server_names(caller, imap_account_id)
+    else:
+        with pytest.raises(ForbiddenError):
+            await imap_services.accounts.server_names(caller, imap_account_id)
+
+
 async def test_an_account_that_names_its_server_itself_reads_none(
     imap_services: Services,
 ) -> None:

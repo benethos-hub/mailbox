@@ -623,6 +623,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-client`: `request` refuses a path that does not
   start with one `/` with a `ConfigurationError`. Before, an address of
   another host went there with the token, over `http://` as well.
+- `benethos-mailbox-service`: `GET /v1/accounts/{account_id}/server-names`
+  needs the right `list_server_names` as well as `update_account`, in the
+  API and on the account's page of the UI. Before, `update_account` alone
+  was enough, also for a grant that left `list_server_names` out.
 - `benethos-mailbox-service`: the access log masks the secret of a link
   also when the client sends its path percent-encoded, such as
   `/v1/l%69nks/...`. uvicorn 0.55 logs the path as the client sent it,

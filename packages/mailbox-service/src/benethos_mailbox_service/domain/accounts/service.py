@@ -358,7 +358,9 @@ class AccountService:
         on top, one a mail brought along stands below. Nothing read and
         no names where the account names its server itself, as Gmail and
         Microsoft do. The
-        service never sets one: a mail can carry any name."""
+        service never sets one: a mail can carry any name. It needs its own
+        right and that to change the account."""
+        access.require("list_server_names", account_id)
         access.require("update_account", account_id)
 
         async def read(adapter: Reads) -> builtins.list[builtins.list[str | None]]:

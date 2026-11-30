@@ -3831,7 +3831,7 @@
           "accounts"
         ],
         "summary": "List Server Names",
-        "description": "The names receiving servers wrote into the newest ten mails of the\ninbox, for choosing `settings.authserv_id`. `mails` says how many were\nread. A mail can carry any name, and the order is no verdict: never\ntake the first one unseen. A server adds its entry on top, so `top`\ncounts the mails whose topmost entry carries the name. Where the\nserver writes none, the topmost is one the mail brought along. The\nservice never sets the name. Empty for an account that names its\nserver itself, as Gmail and Microsoft do. Needs `update_account`.",
+        "description": "The names receiving servers wrote into the newest ten mails of the\ninbox, for choosing `settings.authserv_id`. `mails` says how many were\nread. A mail can carry any name, and the order is no verdict: never\ntake the first one unseen. A server adds its entry on top, so `top`\ncounts the mails whose topmost entry carries the name. Where the\nserver writes none, the topmost is one the mail brought along. The\nservice never sets the name. Empty for an account that names its\nserver itself, as Gmail and Microsoft do. Needs `list_server_names`\nand `update_account`.",
         "operationId": "list_server_names",
         "security": [
           {

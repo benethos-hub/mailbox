@@ -288,6 +288,7 @@ async def account(
     if (
         request.query_params.get("suggest") == "1"
         and caller.allows("update_account", account_id)
+        and caller.allows("list_server_names", account_id)
         and takes_server_name(accounts.get(caller, account_id).provider)
     ):
         try:
@@ -334,6 +335,7 @@ def _account_page(
         sets_marks=_marks(found),
         sync=status.sync_of(caller, account_id),
         takes_server_name=takes_server_name(found.provider),
+        can_list_names=caller.allows("list_server_names", account_id),
         names=names,
     )
 
