@@ -23,6 +23,7 @@ from ....errors import missing_message
 from ...rights import Access
 from ..calls import Calls
 from ..reach import reach_of
+from ..reading import Reading
 from . import checks, replies
 
 M = TypeVar("M", bound=DraftMessage)
@@ -40,8 +41,11 @@ class Composed(Generic[M]):
 
 
 class Composer:
-    def __init__(self, calls: Calls, clock: Callable[[], datetime]) -> None:
+    def __init__(
+        self, calls: Calls, reading: Reading, clock: Callable[[], datetime]
+    ) -> None:
         self._calls = calls
+        self._reading = reading
         self._clock = clock
 
     async def make(
@@ -55,7 +59,7 @@ class Composer:
         original: Message | None = None
         reference = message.reference
         if reference is not None:
-            original = await self._calls.message(account_id, reference.message_id)
+            original = await self._reading.message(account_id, reference.message_id)
             reach = await reach_of(self._calls, access, "get_message", account_id)
             if reach is not None and not reach.sees(original.folder_ids):
                 raise missing_message(reference.message_id)
@@ -92,7 +96,7 @@ class Composer:
         fetched = []
         for source in message.attachments_from:
             if reach is not None:
-                holder = await self._calls.message(account_id, source.message_id)
+                holder = await self._reading.message(account_id, source.message_id)
                 if not reach.sees(holder.folder_ids):
                     raise missing_message(source.message_id)
             fetched.append(
@@ -113,7 +117,7 @@ class Composer:
         as a caller's would be: a stranger named it, and a name too long for
         the API, which the message carried, goes again as it came, on one
         line, as ``Recipient`` takes a stored display name in ``make``."""
-        found = await self._calls.attachment(account_id, message_id, attachment_id)
+        found = await self._reading.attachment(account_id, message_id, attachment_id)
         return OutgoingAttachment.model_construct(
             filename=text.joined(found.filename or attachment_id),
             content_type=found.content_type,
@@ -140,7 +144,7 @@ class Composer:
         files: list[OutgoingAttachment] = []
         if reference.forward_as == "inline" and reference.quote:
             for attachment in original.attachments:
-                content = await self._calls.attachment(
+                content = await self._reading.attachment(
                     account_id, reference.message_id, attachment.id
                 )
                 # Not checked, as in ``attachment``: a stranger named it.

@@ -16,6 +16,7 @@ from ..rights import Access
 from .calls import Calls
 from .folders import Folders, in_trash
 from .reach import Reach, outside, reach_of
+from .reading import Reading
 
 
 class Lookups:
@@ -23,9 +24,15 @@ class Lookups:
     its folders and the places of the messages ``ids``."""
 
     def __init__(
-        self, calls: Calls, folders: Folders, account_id: str, ids: list[str]
+        self,
+        calls: Calls,
+        reading: Reading,
+        folders: Folders,
+        account_id: str,
+        ids: list[str],
     ) -> None:
         self._calls = calls
+        self._reading = reading
         self._folders = folders
         self.account_id = account_id
         self._ids = ids
@@ -40,7 +47,7 @@ class Lookups:
     async def places(self) -> dict[str, list[str]]:
         """Each message's folders, empty for one not found."""
         if self._places is None:
-            self._places = await self._calls.places(self.account_id, self._ids)
+            self._places = await self._reading.places(self.account_id, self._ids)
         return self._places
 
     async def reach(self, access: Access, operation: str) -> Reach | None:
@@ -55,13 +62,14 @@ class Lookups:
 class Guards:
     """The checks of ``MailboxService`` on the folders of messages."""
 
-    def __init__(self, calls: Calls, folders: Folders) -> None:
+    def __init__(self, calls: Calls, reading: Reading, folders: Folders) -> None:
         self._calls = calls
+        self._reading = reading
         self._folders = folders
 
     def looking(self, account_id: str, ids: list[str]) -> Lookups:
         """What the checks of one call on ``ids`` share."""
-        return Lookups(self._calls, self._folders, account_id, ids)
+        return Lookups(self._calls, self._reading, self._folders, account_id, ids)
 
     async def outside(
         self,

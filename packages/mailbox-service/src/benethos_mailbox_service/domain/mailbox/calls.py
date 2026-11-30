@@ -4,7 +4,8 @@ Callers name messages by our ids (``sync``), providers by their own. This
 module translates between the two, follows a message another client moved,
 and keeps the account's status in step with how each call went. Each change
 it makes goes into the change feed. It checks no rights: the services that
-use it do.
+use it do. The reads of a message, of summaries, of the folders of messages
+and of an attachment are ``Reading``'s (``reading``), on top of it.
 """
 
 from __future__ import annotations
@@ -17,13 +18,11 @@ from typing import Any, TypeVar
 from ...data.models import (
     Abilities,
     Account,
-    AttachmentContent,
-    Message,
     MessageSummary,
     MessageUpdate,
     Page,
 )
-from ...data.providers import Places, Reads
+from ...data.providers import Reads
 from ...data.storage import IndexEntry
 from ...errors import MailboxServiceError, MessageNotFoundError, missing_message
 from ..accounts import Adapters, Needs, deletes, drafts, writes
@@ -125,69 +124,6 @@ class Calls:
             if message_id not in moved:
                 raise missing_message(message_id) from None
             return await run(moved[message_id])
-
-    async def message(self, account_id: str, message_id: str) -> Message:
-        """The message behind one of our ids, as the provider names it."""
-        return await self.on_message(
-            account_id, message_id, lambda p, native: p.get_message(native)
-        )
-
-    async def summaries(
-        self, account_id: str, ids: list[str]
-    ) -> dict[str, MessageSummary]:
-        """The summaries of the messages behind ``ids`` that are there, under
-        our ids, with the threads the index keeps. Those the provider does
-        not find where the index says get one sync for all of them and a
-        second read, as ``on_message`` does for one. A read: no change of
-        ours, so neither ``writing`` nor ``pausing``."""
-        natives = {i: n for i, n in self._sync.natives(account_id, ids).items() if n}
-        found = await self._summaries_of(account_id, natives)
-        missing = {i: n for i, n in natives.items() if i not in found}
-        if missing and self._sync.mapped(account_id):
-            moved = await self._sync.follow(account_id, missing)
-            found.update(await self._summaries_of(account_id, moved))
-        threads = self._sync.thread_ids(account_id, list(found))
-        return {
-            i: public(summary, i, account_id, threads.get(i))
-            for i, summary in found.items()
-        }
-
-    async def _summaries_of(
-        self, account_id: str, natives: dict[str, str]
-    ) -> dict[str, MessageSummary]:
-        """One read of the provider, its summaries by our ids."""
-        if not natives:
-            return {}
-        read = await self.call(
-            account_id, lambda p: p.summaries(list(natives.values()))
-        )
-        return {i: read[n] for i, n in natives.items() if n in read}
-
-    async def places(self, account_id: str, ids: list[str]) -> dict[str, list[str]]:
-        """Each message's folders: from the index, or asked of the provider
-        where the account keeps none. Empty for one not found."""
-        found: dict[str, list[str]] = {}
-        for message_id in ids:
-            folder = self._sync.folder_of(account_id, message_id)
-            if folder is not None:
-                found[message_id] = [folder]
-                continue
-            try:
-                found[message_id] = await self.on_message(
-                    account_id, message_id, _folders_of
-                )
-            except MessageNotFoundError:
-                found[message_id] = []
-        return found
-
-    async def attachment(
-        self, account_id: str, message_id: str, attachment_id: str
-    ) -> AttachmentContent:
-        return await self.on_message(
-            account_id,
-            message_id,
-            lambda p, native: p.get_attachment(native, attachment_id),
-        )
 
     # --- our ids ----------------------------------------------------------------------
 
@@ -393,17 +329,6 @@ class Calls:
         )
         absent = missing_message()
         return {i: by_native.get(n, absent) for i, n in natives.items()}
-
-
-async def _folders_of(provider: Reads, native: str) -> list[str]:
-    """A message's folders, read without its content where the provider
-    can."""
-    if isinstance(provider, Places):
-        found = await provider.folders_of([native])
-        if native not in found:
-            raise missing_message(native)
-        return found[native]
-    return list((await provider.get_message(native)).folder_ids)
 
 
 def _settle_each(

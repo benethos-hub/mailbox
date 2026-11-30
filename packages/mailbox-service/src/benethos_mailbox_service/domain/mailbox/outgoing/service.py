@@ -34,6 +34,7 @@ from ...rights import Access
 from ..calls import Calls
 from ..cursors import Cursors
 from ..reach import permitted
+from ..reading import Reading
 from . import checks
 from .composing import Composer
 from .delivering import Delivery
@@ -48,6 +49,7 @@ class Outgoing:
     def __init__(
         self,
         calls: Calls,
+        reading: Reading,
         idempotency: Idempotency,
         sends: SendControl,
         cursors: Cursors,
@@ -59,11 +61,12 @@ class Outgoing:
         """``jobs`` hold the outbox, ``retry_hours`` how long its attempts
         go on."""
         self._calls = calls
+        self._reading = reading
         self._cursors = cursors
         self._idempotency = idempotency
         self._sends = sends
-        self._composer = Composer(calls, clock)
-        self._delivery = Delivery(calls, sends, activity or ActivityLog(clock))
+        self._composer = Composer(calls, reading, clock)
+        self._delivery = Delivery(calls, reading, sends, activity or ActivityLog(clock))
         self.outbox = Outbox(calls, self._composer, sends, jobs, clock, retry_hours)
         self.queued = QueuedSend(calls, self._delivery)
         self.jobs = OutboxJobs(calls, sends, jobs, clock)
@@ -256,7 +259,7 @@ class Outgoing:
         )
         if checks.unchanged(convert.stored_draft(raw), draft, keep_attachments):
             # Stored as it is: the provider is left alone.
-            stored = await self._calls.message(account_id, draft_id)
+            stored = await self._reading.message(account_id, draft_id)
             return await self._calls.published_one(account_id, stored)
         draft = await self._composer.with_sources(access, account_id, draft)
         if keep_attachments:

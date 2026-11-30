@@ -49,6 +49,7 @@ from .folders import Folders, require_listed, with_roles_resolved
 from .guards import Guards, Lookups
 from .outgoing import RETRY_HOURS, Idempotency, Outgoing, SendControl
 from .reach import of_the_account, permitted, reach_of
+from .reading import Reading
 from .threads import THREAD_MESSAGES, Threads
 
 # The keyword of a draft, \Draft on IMAP.
@@ -73,15 +74,17 @@ class MailboxService:
         outbox_retry_hours: int = RETRY_HOURS,
     ) -> None:
         self._calls = Calls(adapters, sync)
+        self._reading = Reading(self._calls, sync)
         self._cursors = Cursors()
         self._changes = sync.feed
         self._across = AcrossAccounts(self._calls)
         self._folders = Folders(self._calls)
-        self._guards = Guards(self._calls, self._folders)
+        self._guards = Guards(self._calls, self._reading, self._folders)
         self._threads = Threads(self._calls, self._folders, thread_messages)
         # Sending, drafts and the audit of sends: mailbox.outgoing.send_message.
         self.outgoing = Outgoing(
             self._calls,
+            self._reading,
             idempotency,
             sends,
             self._cursors,
@@ -175,7 +178,7 @@ class MailboxService:
         self, access: Access, account_id: str, message_id: str
     ) -> Message:
         access.require("get_message", account_id)
-        message = await self._calls.message(account_id, message_id)
+        message = await self._reading.message(account_id, message_id)
         reach = await reach_of(self._calls, access, "get_message", account_id)
         if reach is not None and not reach.sees(message.folder_ids):
             raise missing_message(message_id)
@@ -194,7 +197,7 @@ class MailboxService:
         reach is left out, the same for each."""
         access.require("get_message_summaries", account_id)
         wanted = list(dict.fromkeys(message_ids))
-        found = await self._calls.summaries(account_id, wanted)
+        found = await self._reading.summaries(account_id, wanted)
         reach = await reach_of(self._calls, access, "get_message_summaries", account_id)
         return [
             found[i]
@@ -334,7 +337,7 @@ class MailboxService:
         await self._guards.require_reached(
             access, "get_attachment", account_id, message_id
         )
-        return await self._calls.attachment(account_id, message_id, attachment_id)
+        return await self._reading.attachment(account_id, message_id, attachment_id)
 
     # --- links to attachments ---------------------------------------------------------
 
@@ -346,7 +349,7 @@ class MailboxService:
         ``share_attachment`` on the message."""
         for operation in SHARING:
             access.require(operation, account_id)
-        message = await self._calls.message(account_id, message_id)
+        message = await self._reading.message(account_id, message_id)
         for operation in SHARING:
             reach = await reach_of(self._calls, access, operation, account_id)
             if reach is not None and not reach.sees(message.folder_ids):
@@ -373,7 +376,7 @@ class MailboxService:
                 access, operation, account_id, message_id
             )
         claim()
-        return await self._calls.attachment(account_id, message_id, attachment_id)
+        return await self._reading.attachment(account_id, message_id, attachment_id)
 
     # --- changes ----------------------------------------------------------------------
 

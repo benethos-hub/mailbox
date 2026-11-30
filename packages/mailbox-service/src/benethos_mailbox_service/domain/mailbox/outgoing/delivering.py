@@ -25,13 +25,21 @@ from ...activity import mailbox as said
 from ...rights import Access
 from ..calls import Calls
 from ..reach import reach_of
+from ..reading import Reading
 from . import replies
 from .sending import Operation, SendControl
 
 
 class Delivery:
-    def __init__(self, calls: Calls, sends: SendControl, activity: ActivityLog) -> None:
+    def __init__(
+        self,
+        calls: Calls,
+        reading: Reading,
+        sends: SendControl,
+        activity: ActivityLog,
+    ) -> None:
         self._calls = calls
+        self._reading = reading
         self._sends = sends
         self._activity = activity
 
@@ -132,7 +140,7 @@ class Delivery:
         reference = compose.read_reference(header)
         if reference is None or not access.allows("update_message", account_id):
             return False
-        original = await self._calls.message(account_id, reference.message_id)
+        original = await self._reading.message(account_id, reference.message_id)
         reach = await reach_of(self._calls, access, "update_message", account_id)
         if reach is not None and not reach.sees(original.folder_ids):
             return False
