@@ -83,7 +83,7 @@ reads the volume of each agent read-only and changes nothing.
    the mailbox service with `mail.read` alone, its token as
    `secrets/cockpit/service_token`, and the two lines of
    `cockpit/.env.example` for it. Without them it shows the ids.
-4. Start it, open `http://127.0.0.1:9480`, and stop it when you are done:
+4. Start it, open `http://127.0.0.1:9476`, and stop it when you are done:
 
    ```sh
    docker compose --profile cockpit up -d cockpit
@@ -186,4 +186,4 @@ an update you may want to undo.
 | its token and key | `secrets/<agent>/`, mounted read-only at `/run/secrets` |
 | its metrics | `127.0.0.1:947x/metrics`, the port in `.env` |
 | its log | `docker compose logs <agent>`, five files of 10 MB at most |
-| the cockpit | `127.0.0.1:9480`, its settings in `cockpit/.env`, its secret in `secrets/cockpit/` |
+| the cockpit | `127.0.0.1:9476`, its settings in `cockpit/.env`, its secret in `secrets/cockpit/` |

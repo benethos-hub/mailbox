@@ -585,6 +585,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_AGENTS_SERVICE_TOKEN_FILE` counts without a restart. Before,
   it kept sending the old one.
 
+- The compose file of the agents in `containers/production/` publishes
+  the cockpit on `127.0.0.1:9476`, beside the metrics on 9470 to 9475.
+  Before, it took 9480, which the development compose file gives the
+  metrics of `counting`, so the two could not run on one host. A
+  `MAILBOX_AGENTS_COCKPIT_PORT` of your own stays as it is.
+
 ### Removed
 
 - `benethos-mailbox-agents`: the agent `invoices`. Its question is the

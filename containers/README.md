@@ -177,8 +177,8 @@ another machine:
 
 | Folder | Ports | Compose project |
 |---|---|---|
-| `production/mailbox-agents/` | metrics on 9470 to 9475, 127.0.0.1 | `benethos-mailbox-agents` |
-| `development/mailbox-agents/` | metrics on 9480 to 9482, 127.0.0.1 | `benethos-mailbox-agents-dev` |
+| `production/mailbox-agents/` | metrics on 9470 to 9475, the cockpit on 9476, 127.0.0.1 | `benethos-mailbox-agents` |
+| `development/mailbox-agents/` | metrics on 9480 to 9482, the cockpit on 9490, 127.0.0.1 | `benethos-mailbox-agents-dev` |
 | `live/mailbox-agents/` | 38080, 38081, 38400, 38465, 38993, 127.0.0.1 | `mailbox-agents-live` |
 
 Each has its own volumes, so a trial in `development/` never reaches the
