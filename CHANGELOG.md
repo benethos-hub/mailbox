@@ -325,6 +325,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `benethos-mailbox-agents`: the cockpit and the command `report` ask
+  the mailbox service for each message alone, no longer for the list of
+  the account's folders as well, which they did not show. On an IMAP
+  account, whose requests the service paces, a message page of the
+  cockpit opens in about half the time.
 - `benethos-mailbox-service`: on Gmail the label `Keywords` and the
   labels below it are no folders any more. A label of that name a
   person made before leaves the list of folders and the `folder_ids` of

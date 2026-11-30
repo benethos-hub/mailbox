@@ -9,15 +9,22 @@ mailbox service at the moment of reading and are never stored.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from pydantic import ValidationError
 
-from ..contract import Reader
 from ..errors import MailboxRefusedError
-from ..records import Decision, MailMessage, StepResult
+from ..records import Decision, Headline, MessageRef, StepResult
 from ..store import ActionRow, MessageRow, Store
 
-__all__ = ["Entry", "collect", "entry"]
+__all__ = ["Entry", "Headlines", "collect", "entry"]
+
+
+class Headlines(Protocol):
+    """The mailbox service, asked for what a review shows of a message."""
+
+    async def headline(self, ref: MessageRef) -> Headline:
+        """Its subject and its sender as they are now."""
 
 
 @dataclass
@@ -25,7 +32,7 @@ class Entry:
     """One message of the report."""
 
     row: MessageRow
-    message: MailMessage | None
+    message: Headline | None
     decision: Decision | None
     model: str
     baseline: Decision | None
@@ -45,13 +52,13 @@ def _latest(steps: list[StepResult], step: str) -> tuple[Decision | None, str]:
         return None, found[-1].model
 
 
-async def entry(store: Store, mailbox: Reader | None, row: MessageRow) -> Entry:
+async def entry(store: Store, mailbox: Headlines | None, row: MessageRow) -> Entry:
     """The message of ``row`` with what the agent decided and did, its
     subject and sender fetched now unless ``mailbox`` is None."""
     message = None
     if mailbox is not None:
         try:
-            message = await mailbox.message(row.ref)
+            message = await mailbox.headline(row.ref)
         except MailboxRefusedError:
             message = None
     steps = store.steps(row.ref)
@@ -62,7 +69,7 @@ async def entry(store: Store, mailbox: Reader | None, row: MessageRow) -> Entry:
 
 async def collect(
     store: Store,
-    mailbox: Reader | None,
+    mailbox: Headlines | None,
     *,
     limit: int,
     state: str | None = None,

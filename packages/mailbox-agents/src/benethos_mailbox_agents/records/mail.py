@@ -91,6 +91,15 @@ class FolderRef(_Record):
     path: str
 
 
+class Headline(_Record):
+    """What a person sees of a message in a list: its subject and its
+    sender, no folder, no text."""
+
+    ref: MessageRef
+    subject: str | None = None
+    sender: Address | None = None
+
+
 class MailMessage(_Record):
     """A message as an agent reads it. ``text`` is its text part, else
     the visible text of its HTML part, hidden HTML content already

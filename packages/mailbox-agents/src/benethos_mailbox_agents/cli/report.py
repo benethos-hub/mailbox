@@ -14,7 +14,7 @@ from benethos_mailbox_common.values import text as text_values
 
 from ..contract import Action, Agent, Shown, ShownAction
 from ..errors import ConfigError
-from ..records import Decision, MailMessage
+from ..records import Decision, Headline
 from ..runtime.review import Entry, collect
 from ..settings import Settings
 from ..store import ActionRow
@@ -23,7 +23,7 @@ from .session import mailbox_for, state_place, state_reader
 __all__ = ["render", "report", "summary"]
 
 
-def _sender(message: MailMessage) -> str:
+def _sender(message: Headline) -> str:
     if message.sender is None:
         return "(no sender)"
     return addresses.readable(message.sender.name, message.sender.email)
