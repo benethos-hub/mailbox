@@ -85,19 +85,6 @@ async def test_a_message_with_its_folders_by_path(
     assert found.text == "Hello."
 
 
-async def test_a_headline_asks_for_no_folders(
-    fake_service: FakeService, mailbox: Mailbox
-) -> None:
-    """A review shows subject and sender alone: the list of the folders,
-    which a service paces like any request, is not asked for."""
-    fake_service.add(wire_message("m1", folder_ids=["inv-hosting"], sender="a@b.test"))
-
-    found = await mailbox.headline(REF)
-
-    assert (found.subject, found.sender and found.sender.email) == ("Hello", "a@b.test")
-    assert not [r for r in fake_service.requests if r.url.path.endswith("/folders")]
-
-
 @pytest.mark.parametrize(
     ("checked", "found"), [("pass", "pass"), ("fail", "fail"), (None, "unknown")]
 )

@@ -66,6 +66,8 @@ T = TypeVar("T")
 
 # The size of one page of the feed and of a message list.
 _PAGE = 200
+# The messages the service reads by id in one request.
+_SUMMARIES = 100
 
 # How each refusal of a service of another version ends.
 _RUN_MATCHING = ": run the agents of the same version as the service"
@@ -116,6 +118,12 @@ def _record(found: wire.Address) -> Address:
 
 def _address(found: wire.Address | None) -> Address | None:
     return _record(found) if found else None
+
+
+def _headline(ref: MessageRef, found: wire.MessageSummary) -> Headline:
+    with as_described():
+        subject = sound_or_none(found.subject)
+        return Headline(ref=ref, subject=subject, sender=_address(found.sender))
 
 
 def _addresses(found: Iterable[wire.Address]) -> tuple[Address, ...]:
@@ -306,9 +314,24 @@ class Mailbox:
     async def headline(self, ref: MessageRef) -> Headline:
         """Subject and sender alone, without a list of the folders."""
         found = await _call(self._client.get_message(ref.account_id, ref.message_id))
-        with as_described():
-            subject = sound_or_none(found.subject)
-            return Headline(ref=ref, subject=subject, sender=_address(found.sender))
+        return _headline(ref, found)
+
+    async def headlines(self, refs: Iterable[MessageRef]) -> dict[MessageRef, Headline]:
+        """Subject and sender of many, a request per account and per
+        ``_SUMMARIES``. One the service does not find is left out."""
+        by_account: dict[str, dict[str, MessageRef]] = {}
+        for ref in refs:
+            by_account.setdefault(ref.account_id, {})[ref.message_id] = ref
+        found: dict[MessageRef, Headline] = {}
+        for account_id, wanted in by_account.items():
+            ids = list(wanted)
+            for start in range(0, len(ids), _SUMMARIES):
+                part = ids[start : start + _SUMMARIES]
+                read = self._client.get_message_summaries(account_id, part)
+                for item in await _call(read):
+                    if (named := wanted.get(item.id)) is not None:
+                        found[named] = _headline(named, item)
+        return found
 
     async def message(self, ref: MessageRef) -> MailMessage:
         found = await _call(self._client.get_message(ref.account_id, ref.message_id))
