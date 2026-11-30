@@ -564,6 +564,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   out, and a note that names the state otherwise.
 - `benethos-mailbox-mcp`: the note of `list_outbox` explains `copying`:
   the mail went out and its copy in the sent folder follows.
+- Gmail: a note a server keeps for itself, such as `$MDNSent`, given as
+  a keyword changes nothing and succeeds, as on IMAP. Before, it made a
+  label below `Keywords` that the API could neither list nor take off,
+  and the message answered an error.
 
 ### Removed
 

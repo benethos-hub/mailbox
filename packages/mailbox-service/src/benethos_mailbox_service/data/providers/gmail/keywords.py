@@ -61,10 +61,12 @@ def label_name(keyword: str) -> str:
 
 def wanted(changes: MessageUpdate) -> dict[str, str]:
     """The keywords ``changes`` put on, by their lower case, the marks
-    left out: Gmail keeps those as labels of its own or not at all."""
+    left out: Gmail keeps those as labels of its own or not at all. A
+    note a server keeps for itself is no keyword (UNIFORM 6.2): it is
+    left out as IMAP leaves it, and makes no label."""
     found: dict[str, str] = {}
     for keyword in [*(changes.keywords or []), *(changes.add_keywords or [])]:
-        if keyword.lower() not in _MARKS:
+        if keyword.lower() not in _MARKS and as_keyword(keyword) is not None:
             found.setdefault(keyword.lower(), keyword)
     return found
 

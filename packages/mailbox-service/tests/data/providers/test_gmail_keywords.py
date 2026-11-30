@@ -176,6 +176,16 @@ async def test_a_move_and_a_keyword_are_one_modify(gmail: FakeGmail) -> None:
     assert modifies(gmail) == 1
 
 
+@pytest.mark.parametrize("note", ["$MDNSent", "$HasAttachment"])
+async def test_a_note_of_the_server_makes_no_label(gmail: FakeGmail, note: str) -> None:
+    message_id = gmail.add_message()
+    summary = await changed(gmail, message_id, MessageUpdate(add_keywords=[note]))
+    assert summary.keywords == []
+    assert all(x["type"] == "system" for x in gmail.labels.values())
+    made = [r for r in gmail.requests if r.method == "POST"]
+    assert not any(r.url.path.endswith("/labels") for r in made)
+
+
 async def test_a_name_gmail_refuses_is_a_bad_request(gmail: FakeGmail) -> None:
     message_id = gmail.add_message()
     provider = adapter(gmail)
