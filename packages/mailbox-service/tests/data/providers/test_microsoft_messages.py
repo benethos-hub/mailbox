@@ -142,6 +142,22 @@ async def test_an_id_graph_cannot_read_is_a_message_not_found(
             await delete(provider, "not an id", permanent)
 
 
+@pytest.mark.parametrize("bad", ["", ".", ".."])
+async def test_an_id_that_would_leave_its_path_is_never_sent(
+    graph: FakeGraph, bad: str
+) -> None:
+    """The path of the request would name another place: nothing goes to
+    Graph, and the id reads as one that is not there."""
+    real = graph.add_message(subject="Real")
+    provider = adapter(graph)
+    found = await provider.summaries(["", ".", "..", real])
+    assert list(found) == [real]
+    assert len(graph.requests) == 1
+    outcome = await provider.update_messages([bad], MessageUpdate(unread=False))
+    assert isinstance(outcome[bad], NotFoundError)
+    assert len(graph.requests) == 1
+
+
 # --- sending ------------------------------------------------------------------------
 
 

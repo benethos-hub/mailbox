@@ -433,6 +433,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `benethos-mailbox-service`: a message id that is empty, `.` or `..`
+  names nothing on a Microsoft or Gmail account. It is answered as an
+  id that is not there: `404` for one message, `not_found` for its item
+  in a batch, left out of the summaries by id. Before, on Microsoft
+  such an id could make the request reach another path of Graph.
 - `benethos-mailbox-agents`: an answer `501 not_supported` of the
   mailbox service, what an account cannot do such as a keyword on
   Gmail or POP3, is a refusal of that action. Before, it counted as

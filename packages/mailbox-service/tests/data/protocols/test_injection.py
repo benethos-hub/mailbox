@@ -5,6 +5,10 @@ or a command. IMAP, POP3 and SMTP are protocols of lines: CR, LF and NUL
 end a command, and a quote or a backslash only matters inside an IMAP
 quoted string, which the library escapes. Graph's ``$search`` is KQL
 inside quotes. JMAP sends JSON, which carries every character as data.
+An id set into the path of a request to Graph or Gmail stays one
+segment: the client of the providers' APIs refuses a path with an empty
+segment, ``.`` or ``..`` before it sends, since those would name
+another place once the path is resolved.
 """
 
 from __future__ import annotations
@@ -14,17 +18,23 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 import pytest
 
 from benethos_mailbox_service.data.models import MessageFilter
 from benethos_mailbox_service.data.protocols import Server
+from benethos_mailbox_service.data.protocols.http import ApiClient, path_part
 from benethos_mailbox_service.data.protocols.imap import ImapSession, SearchCriteria
 from benethos_mailbox_service.data.protocols.pop3 import Pop3Session
 from benethos_mailbox_service.data.protocols.smtp import SmtpLogin, SmtpSession
 from benethos_mailbox_service.data.protocols.transport import refuse_line_ends
 from benethos_mailbox_service.data.providers.jmap import mappers as jmap
 from benethos_mailbox_service.data.providers.microsoft import mappers as graph
-from benethos_mailbox_service.errors import BadRequestError, MailboxServiceError
+from benethos_mailbox_service.errors import (
+    BadRequestError,
+    MailboxServiceError,
+    NotFoundError,
+)
 
 from ...imap_fake import FakeFolder, FakeMailBox, make_message
 from ...smtp_fake import FakeSmtpServer
@@ -213,3 +223,34 @@ def test_the_session_refuses_a_line_break_in_a_search(box: FakeMailBox) -> None:
         with pytest.raises(BadRequestError, match="control characters"):
             session.messages.search(SearchCriteria(**{field: "a\r\nX1 DELETE INBOX"}))
     assert not [c for c in box.calls if c[0] == "search"]
+
+
+def _api(seen: list[httpx.Request]) -> ApiClient:
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    return ApiClient(transport=httpx.MockTransport(answer))
+
+
+@pytest.mark.parametrize("value", ["", ".", ".."])
+async def test_a_path_segment_that_leaves_its_place_is_never_sent(value: str) -> None:
+    seen: list[httpx.Request] = []
+    url = f"https://graph.example/v1.0/me/messages/{path_part(value)}"
+    with pytest.raises(NotFoundError) as raised:
+        await _api(seen).request("GET", url)
+    assert seen == []
+    # The text names neither the address nor the id.
+    assert "/me/messages" not in raised.value.message
+
+
+@pytest.mark.parametrize(
+    ("value", "sent"), [("%2e%2e", "%252e%252e"), ("a/b", "a%2Fb")]
+)
+async def test_a_quoted_dot_or_slash_stays_in_its_segment(
+    value: str, sent: str
+) -> None:
+    seen: list[httpx.Request] = []
+    url = f"https://graph.example/v1.0/me/messages/{path_part(value)}"
+    await _api(seen).request("GET", url)
+    assert seen[0].url.raw_path.decode() == f"/v1.0/me/messages/{sent}"

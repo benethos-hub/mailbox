@@ -172,7 +172,7 @@ async def test_an_unreachable_host() -> None:
 
     api = ApiClient(transport=httpx.MockTransport(fail))
     with pytest.raises(ProviderUnavailableError, match="did not answer in time"):
-        await api.request("GET", "https://login.example/")
+        await api.request("GET", "https://login.example/token")
 
 
 async def test_an_answer_too_large() -> None:
@@ -181,7 +181,7 @@ async def test_an_answer_too_large() -> None:
         max_bytes=10,
     )
     with pytest.raises(ProviderError, match="larger than"):
-        await api.request("GET", "https://login.example/")
+        await api.request("GET", "https://login.example/token")
 
 
 # --- refreshing -----------------------------------------------------------------------
