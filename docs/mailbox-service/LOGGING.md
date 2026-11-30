@@ -128,7 +128,7 @@ text stays the default. The MCP server has no such setting.
    session ids, CSRF tokens, the secret of a link to an attachment. A
    token is named by its name and id, a link by its id. The access log
    of uvicorn and the lines of 5.9 name the path of a link masked,
-   `/v1/links/…`.
+   `/v1/links/…`, also when the client sent it percent-encoded.
 2. **Mail content**: subject, body, attachment names, headers. A message
    is its `msg_` id. A draft the same.
 3. **Recipients and senders of mail**: addresses of people. A send is

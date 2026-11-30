@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 from http import HTTPStatus
 from typing import Any
+from urllib.parse import unquote
 
 from benethos_mailbox_common.log import lines
 
@@ -81,7 +82,11 @@ class WithoutQuery(logging.Filter):
         if isinstance(args, tuple) and len(args) == _ACCESS_ARGS:
             path = args[2]
             if isinstance(path, str):
-                shown = logged_path(path.partition("?")[0])
+                bare = path.partition("?")[0]
+                # uvicorn names the path as the client sent it. A link
+                # is masked by the path it reaches, also when encoded.
+                masked = logged_path(unquote(bare))
+                shown = bare if masked == unquote(bare) else masked
                 record.args = (*args[:2], shown, *args[3:])
         return True
 
