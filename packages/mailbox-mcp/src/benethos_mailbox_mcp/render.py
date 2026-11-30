@@ -423,16 +423,22 @@ OUTBOX_NOTE = (
 
 
 def queued(entry: OutboxEntry) -> answers.Sent:
-    """A send put into the outbox: not sent yet."""
+    """A send put into the outbox: not sent yet. A repeated call answers
+    the job of the first as it stands now, which may have gone out or
+    ended."""
+    waits = entry.state in ("queued", "sending")
     found: answers.Sent = {
-        "sent": False,
-        "queued": True,
+        "sent": entry.state in ("sent", "copying"),
+        "queued": waits,
         "job_id": entry.id,
         "state": entry.state,
         "due_at": entry.due_at.isoformat(),
         "draft_id": entry.draft_id,
         "message_id_header": entry.message_id_header,
-        "note": QUEUED_NOTE,
+        "note": QUEUED_NOTE
+        if waits
+        else f"This call repeated an earlier one, whose send is {entry.state} "
+        f"now. {OUTBOX_NOTE}",
     }
     if entry.send_at is not None:
         found["send_at"] = entry.send_at.isoformat()

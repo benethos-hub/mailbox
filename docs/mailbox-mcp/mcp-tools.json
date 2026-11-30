@@ -2371,7 +2371,7 @@
       "description": "A mail sent: its Message-ID, the copy in Sent, who refused it. Or\none put into the outbox, not sent yet: ``queued`` with its job.",
       "properties": {
         "sent": {
-          "description": "false: queued, not sent yet",
+          "description": "false: not sent, or queued and not yet",
           "title": "Sent",
           "type": "boolean"
         },
@@ -2495,7 +2495,7 @@
       "description": "A mail sent: its Message-ID, the copy in Sent, who refused it. Or\none put into the outbox, not sent yet: ``queued`` with its job.",
       "properties": {
         "sent": {
-          "description": "false: queued, not sent yet",
+          "description": "false: not sent, or queued and not yet",
           "title": "Sent",
           "type": "boolean"
         },

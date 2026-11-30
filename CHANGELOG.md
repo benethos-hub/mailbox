@@ -558,6 +558,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `Idempotency-Key` answers its job as it stands now. Before, it
   answered `queued` even when the job had been cancelled, had failed or
   had gone out.
+- `benethos-mailbox-mcp`: `send_message` and `send_draft` with `outbox`
+  or `send_at`, repeated, say how the first send stands: `queued` and
+  the note on waiting only while it waits, `sent` true once it went
+  out, and a note that names the state otherwise.
 
 ### Removed
 

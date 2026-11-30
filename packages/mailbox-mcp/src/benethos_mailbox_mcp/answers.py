@@ -235,7 +235,7 @@ class Sent(TypedDict):
     """A mail sent: its Message-ID, the copy in Sent, who refused it. Or
     one put into the outbox, not sent yet: ``queued`` with its job."""
 
-    sent: Annotated[bool, Field(description="false: queued, not sent yet")]
+    sent: Annotated[bool, Field(description="false: not sent, or queued and not yet")]
     message_id_header: MessageIdHeader
     sent_copy_id: NotRequired[
         Annotated[
