@@ -13,13 +13,19 @@ from datetime import timedelta
 import httpx
 import pytest
 
-from benethos_mailbox_service.data.models import Message, SentMessage
+from benethos_mailbox_service.data.models import (
+    Message,
+    OutboxJob,
+    ProviderType,
+    SentMessage,
+)
 from benethos_mailbox_service.data.protocols.http.base import unreachable
 from benethos_mailbox_service.data.protocols.smtp import (
     Server,
     SmtpLogin,
     SmtpSession,
 )
+from benethos_mailbox_service.domain.mailbox.calls import Calls
 from benethos_mailbox_service.domain.mailbox.outgoing import queued
 from benethos_mailbox_service.errors import (
     NotSupportedError,
@@ -27,6 +33,7 @@ from benethos_mailbox_service.errors import (
     ProviderUnavailableError,
 )
 
+from ....conftest import ADMIN, create_account
 from ....smtp_fake import FakeSmtpServer
 from .outbox_helpers import Outbox, build
 
@@ -93,6 +100,65 @@ def unclear_once(box: Outbox, *, goes_out: bool) -> None:
         raise OutcomeUnknownError("no answer")
 
     provider.send = send  # type: ignore[method-assign]
+
+
+def looks(monkeypatch: pytest.MonkeyPatch, *answers: bool | Exception) -> None:
+    """The looks into the sent folder answer ``answers`` in turn, then
+    find the message: the provider files its copy late."""
+    left = list(answers)
+
+    async def find_sent(self: queued.QueuedSend, job: OutboxJob) -> bool:
+        answer = left.pop(0) if left else True
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(queued.QueuedSend, "find_sent", find_sent)
+
+
+def feed(box: Outbox) -> list[tuple[str, str]]:
+    changes = box.services.changes.after([box.account_id], 0, limit=50)
+    return [(e.record.type, e.record.id) for e in changes]
+
+
+def test_a_draft_gone_before_the_send_is_found_holds_nothing_up(
+    box: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    other = create_account(
+        box.services.accounts, ProviderType.MEMORY, "two@example.com"
+    ).id
+    looks(monkeypatch, False)
+    unclear_once(box, goes_out=True)
+    job = box.queue()
+    box.round()
+    asyncio.run(
+        box.services.mailbox.outgoing.delete_draft(ADMIN, box.account_id, job.draft_id)
+    )
+    box.clock.tick(minutes=15)
+    box.round()
+    assert box.job(job.id).state == "sent"
+    assert "message.sent" in [kind for kind, _ in feed(box)]
+    later = box.queue(account_id=other)
+    box.round()
+    assert box.job(later.id).state == "sent" and len(box.sent(other)) == 1
+
+
+def test_a_draft_that_cannot_be_deleted_keeps_the_send(
+    box: Outbox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def away(self: Calls, account_id: str, draft_id: str) -> None:
+        raise ProviderUnavailableError("away")
+
+    looks(monkeypatch, False)
+    unclear_once(box, goes_out=True)
+    job = box.queue()
+    box.round()
+    monkeypatch.setattr(Calls, "delete_draft", away)
+    box.clock.tick(minutes=15)
+    box.round()
+    assert box.job(job.id).state == "sent" and len(box.sent()) == 1
+    assert box.drafts() == [job.draft_id]
+    assert "message.sent" in [kind for kind, _ in feed(box)]
 
 
 def test_an_unclear_send_found_in_the_sent_folder_went_out(box: Outbox) -> None:

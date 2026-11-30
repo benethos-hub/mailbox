@@ -530,6 +530,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - A failure of the service's own database no longer signs anyone out of
   the UI. The page says the service is not available, and the session
   stays.
+- A send of the outbox whose outcome was unclear and that is then found
+  in the sent folder ends as `sent` even when its draft is gone or
+  cannot be deleted. Before, it stayed `sending`, and no later send of
+  any account went out.
 
 ### Removed
 
