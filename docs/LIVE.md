@@ -239,8 +239,9 @@ with a service of its own as a process: one mail from the first account
 to the second and to an address the server does not know, which the send
 names as refused, reported through IDLE, found in the folder `all`, its
 thread read, changed, moved into a new folder that is renamed with the
-mail in it, moved back, a draft replaced under its id, left out of `all`
-in the trash, then deleted for good on both sides. The folder is deleted
+mail in it, moved back, a draft replaced under its id, the summaries of the mail
+and the draft read by id in one request equal to their rows in the
+lists, an unknown id left out, the mail left out of `all` in the trash, then deleted for good on both sides. The folder is deleted
 as well.
 
 ## `outbox.py`
