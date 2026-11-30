@@ -3,7 +3,8 @@ state file for a person to review: the command ``report`` prints it, the
 cockpit shows it.
 
 The state file holds ids only, so subject and sender are fetched from the
-mailbox service at the moment of reading and are never stored.
+mailbox service at the moment of reading and are never stored: those of
+a whole list in one go, those of one message on its own.
 """
 
 from __future__ import annotations
@@ -25,6 +26,9 @@ class Headlines(Protocol):
 
     async def headline(self, ref: MessageRef) -> Headline:
         """Its subject and its sender as they are now."""
+
+    async def headlines(self, refs: list[MessageRef]) -> dict[MessageRef, Headline]:
+        """The same of many, those the service finds."""
 
 
 @dataclass
@@ -61,6 +65,10 @@ async def entry(store: Store, mailbox: Headlines | None, row: MessageRow) -> Ent
             message = await mailbox.headline(row.ref)
         except MailboxRefusedError:
             message = None
+    return _entry(store, row, message)
+
+
+def _entry(store: Store, row: MessageRow, message: Headline | None) -> Entry:
     steps = store.steps(row.ref)
     decision, model = _latest(steps, "decision")
     baseline, _ = _latest(steps, "baseline")
@@ -74,6 +82,15 @@ async def collect(
     limit: int,
     state: str | None = None,
 ) -> list[Entry]:
-    """The newest ``limit`` messages, in ``state`` if named, each with its
-    subject and sender fetched now unless ``mailbox`` is None."""
-    return [await entry(store, mailbox, row) for row in store.messages(state, limit)]
+    """The newest ``limit`` messages, in ``state`` if named, with their
+    subjects and senders fetched now in one go unless ``mailbox`` is None.
+    A refusal of them all shows the messages without, as one of a single
+    message does."""
+    rows = store.messages(state, limit)
+    found: dict[MessageRef, Headline] = {}
+    if mailbox is not None and rows:
+        try:
+            found = await mailbox.headlines([row.ref for row in rows])
+        except MailboxRefusedError:
+            found = {}
+    return [_entry(store, row, found.get(row.ref)) for row in rows]

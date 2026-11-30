@@ -101,6 +101,9 @@ class _Mailbox:
             sender=Address(email="billing@example.org", name="Billing‮"),
         )
 
+    async def headlines(self, refs: list[MessageRef]) -> dict[MessageRef, Headline]:
+        return {ref: await self.headline(ref) for ref in refs}
+
 
 @asynccontextmanager
 async def mailbox() -> AsyncIterator[Headlines]:

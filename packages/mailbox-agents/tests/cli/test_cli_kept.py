@@ -33,6 +33,9 @@ class _Opened:
             raise refusal
         return Headline(ref=ref, subject="Hello")
 
+    async def headlines(self, refs: list[MessageRef]) -> dict[MessageRef, Headline]:
+        return {ref: await self.headline(ref) for ref in refs}
+
     def opens(self) -> AbstractAsyncContextManager[Mailbox]:
         @asynccontextmanager
         async def client() -> AsyncIterator[Any]:
@@ -75,6 +78,19 @@ async def test_a_refused_token_drops_the_client() -> None:
     await _headline(kept)
 
     assert (found.opened, found.closed) == (2, 1)
+
+
+async def test_headlines_go_through_the_kept_client_too() -> None:
+    found = _Opened()
+    kept = KeptMailbox(found.opens)
+    async with kept.use() as reader:
+        assert (await reader.headlines([REF]))[REF].subject == "Hello"
+    found.refusal = MailboxRefusedError("refused", status=401, reason="unauthorized")
+
+    with pytest.raises(MailboxRefusedError):
+        await kept.headlines([REF])
+
+    assert (found.opened, found.closed) == (1, 1)
 
 
 async def test_another_refusal_keeps_the_client() -> None:

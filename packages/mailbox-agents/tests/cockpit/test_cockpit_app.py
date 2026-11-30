@@ -195,6 +195,9 @@ class _Away:
     async def headline(self, ref: MessageRef) -> Headline:
         raise MailboxUnavailableError("the mailbox service did not answer")
 
+    async def headlines(self, refs: list[MessageRef]) -> dict[MessageRef, Headline]:
+        raise MailboxUnavailableError("the mailbox service did not answer")
+
 
 @asynccontextmanager
 async def _away() -> AsyncIterator[Headlines]:
