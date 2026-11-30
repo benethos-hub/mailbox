@@ -16,13 +16,13 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_agents.cockpit import security, views
 from benethos_mailbox_agents.cockpit.app import Cockpit
 from benethos_mailbox_agents.cockpit.templates import STATIC_DIR, TEMPLATE_DIR
-from benethos_mailbox_agents.contract import Reader
 from benethos_mailbox_agents.errors import (
     ConfigError,
     MailboxUnavailableError,
     StateFileError,
 )
-from benethos_mailbox_agents.records import MailMessage, MessageRef, StepResult, Thread
+from benethos_mailbox_agents.records import Headline, MessageRef, StepResult
+from benethos_mailbox_agents.runtime.review import Headlines
 from benethos_mailbox_agents.store import Store
 
 from .cockpit_helpers import NOW, REF, SECRET, signed_in
@@ -192,20 +192,17 @@ def test_the_sessions_end_when_idle_or_too_old() -> None:
 
 
 class _Away:
-    async def message(self, ref: MessageRef) -> MailMessage:
+    async def headline(self, ref: MessageRef) -> Headline:
         raise MailboxUnavailableError("the mailbox service did not answer")
-
-    async def thread(self, account_id: str, thread_id: str) -> Thread:
-        raise NotImplementedError
 
 
 @asynccontextmanager
-async def _away() -> AsyncIterator[Reader]:
+async def _away() -> AsyncIterator[Headlines]:
     yield _Away()
 
 
 @asynccontextmanager
-async def _misconfigured() -> AsyncIterator[Reader]:
+async def _misconfigured() -> AsyncIterator[Headlines]:
     raise ConfigError("MAILBOX_AGENTS_SERVICE_URL is http://: set it to https://")
     yield _Away()  # pragma: no cover
 

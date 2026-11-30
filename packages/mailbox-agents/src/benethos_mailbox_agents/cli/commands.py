@@ -34,6 +34,7 @@ from ..runtime.health import check
 from ..runtime.readiness import MAILBOX_SETTINGS, start
 from ..settings import Settings, folders
 from ..store import STATES, Store
+from .kept import KeptMailbox
 from .report import report as make_report
 from .session import (
     Session,
@@ -239,25 +240,32 @@ def cockpit(args: argparse.Namespace, settings: Settings) -> int:
     """Serve the cockpit until stopped. Without its secret it does not
     start, and without the mailbox service it shows the ids alone."""
     given = settings.secret("cockpit_secret")
-    mailbox = None
+    kept = None
     if not settings.missing(MAILBOX_SETTINGS):
-        mailbox = functools.partial(mailbox_for, settings)
+        kept = KeptMailbox(functools.partial(mailbox_for, settings))
     # The servers first: a file left by storage move does not hide
     # the database of its name.
     places: tuple[Source, ...] = (Files(settings.data_dir),)
     if settings.cockpit_database_urls:
         places = (Servers(tuple(settings.cockpit_servers())), *places)
+    mailbox = kept.use if kept is not None else None
     found = Cockpit(places=places, secret=given, mailbox=mailbox, now=now)
-    # Ctrl+C ends it: uvicorn raises the interrupt again once it closed.
-    with suppress(KeyboardInterrupt):
-        asyncio.run(
-            serve(
+
+    async def serving() -> None:
+        try:
+            await serve(
                 make_app(found),
                 settings.cockpit_host,
                 settings.cockpit_port,
-                named=mailbox is not None,
+                named=kept is not None,
             )
-        )
+        finally:
+            if kept is not None:
+                await kept.aclose()
+
+    # Ctrl+C ends it: uvicorn raises the interrupt again once it closed.
+    with suppress(KeyboardInterrupt):
+        asyncio.run(serving())
     return 0
 
 

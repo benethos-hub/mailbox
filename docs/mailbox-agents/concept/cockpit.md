@@ -144,6 +144,16 @@ in the log says when it shows the ids alone. A mailbox service that
 does not answer, or whose settings are wrong, leaves the ids alone as
 well, and the page says so.
 
+It asks for one message at a time and not for the folders of the
+account, as the command `report` does. It keeps one client of the
+service while it serves, opened with the first page that needs it. A
+token the service refuses drops that client, so the next page reads the
+token anew. The service paces the requests
+to an IMAP server, 60 a minute by default
+(`MAILBOX_SERVICE_IMAP_REQUESTS_PER_MINUTE`): measured 2026-11-30 on the
+live setup, a message page took about two seconds while it read the
+folders as well, and about one without them.
+
 ## Every answer
 
 - `content-security-policy: default-src 'self'; script-src 'none';

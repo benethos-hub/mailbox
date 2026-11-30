@@ -51,6 +51,7 @@ from ..records import (
     Attachment,
     Event,
     FolderRef,
+    Headline,
     MailMessage,
     MessageRef,
     Thread,
@@ -300,6 +301,13 @@ class Mailbox:
         if any(i not in known for i in ids):
             known = await self.folders(account_id, fresh=True)
         return tuple(known[i] for i in ids if i in known)
+
+    async def headline(self, ref: MessageRef) -> Headline:
+        """Subject and sender alone, without a list of the folders."""
+        found = await _call(self._client.get_message(ref.account_id, ref.message_id))
+        with as_described():
+            subject = sound_or_none(found.subject)
+            return Headline(ref=ref, subject=subject, sender=_address(found.sender))
 
     async def message(self, ref: MessageRef) -> MailMessage:
         found = await _call(self._client.get_message(ref.account_id, ref.message_id))

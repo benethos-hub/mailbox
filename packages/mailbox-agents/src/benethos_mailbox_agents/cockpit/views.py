@@ -21,16 +21,16 @@ from urllib.parse import quote
 from benethos_mailbox_common.mail import addresses
 from benethos_mailbox_common.values import text as text_values
 
-from ..contract import Actor, Reader, discover
+from ..contract import Actor, discover
 from ..errors import (
     ConfigError,
     MailboxAgentError,
     StateFileError,
     UnavailableError,
 )
-from ..records import Decision, MailMessage, MessageRef, OpenItem, Profile
+from ..records import Decision, Headline, MessageRef, OpenItem, Profile
 from ..runtime.health import window_of
-from ..runtime.review import Entry, collect, entry
+from ..runtime.review import Entry, Headlines, collect, entry
 from ..store import ActionRow, Store
 from .sources import Instance
 
@@ -54,7 +54,7 @@ __all__ = [
 ]
 
 # Opens the mailbox service for the length of one request.
-MailboxFactory = Callable[[], AbstractAsyncContextManager[Reader]]
+MailboxFactory = Callable[[], AbstractAsyncContextManager[Headlines]]
 
 # How far back the overview counts the decisions per label.
 LABELS_SINCE = timedelta(hours=24)
@@ -287,7 +287,7 @@ def row(file: Instance, now: datetime) -> Row:
     )
 
 
-def _sender(message: MailMessage | None) -> str | None:
+def _sender(message: Headline | None) -> str | None:
     if message is None or message.sender is None:
         return None
     return _e(addresses.readable(message.sender.name, message.sender.email))

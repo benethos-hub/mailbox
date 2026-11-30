@@ -13,15 +13,14 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_agents.contract import Reader
 from benethos_mailbox_agents.records import (
     Address,
-    MailMessage,
+    Headline,
     MessageRef,
     Profile,
     StepResult,
-    Thread,
 )
+from benethos_mailbox_agents.runtime.review import Headlines
 from benethos_mailbox_agents.store import MIGRATIONS, Store
 
 from ..agents_helpers import profile
@@ -95,19 +94,16 @@ def newer(path: Path) -> Path:
 
 
 class _Mailbox:
-    async def message(self, ref: MessageRef) -> MailMessage:
-        return MailMessage(
+    async def headline(self, ref: MessageRef) -> Headline:
+        return Headline(
             ref=ref,
             subject=SUBJECT,
             sender=Address(email="billing@example.org", name="Billing‮"),
         )
 
-    async def thread(self, account_id: str, thread_id: str) -> Thread:
-        raise NotImplementedError
-
 
 @asynccontextmanager
-async def mailbox() -> AsyncIterator[Reader]:
+async def mailbox() -> AsyncIterator[Headlines]:
     """The mailbox service, answering every message with :data:`SUBJECT`."""
     yield _Mailbox()
 
