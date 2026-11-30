@@ -259,6 +259,7 @@ tests/                    # what the repository holds, across the five
                           #   documentation
   test_publish.py         # the PyPI jobs of publish.yml, their order and
                           #   the trial run
+  test_releasing.py       # docs/RELEASING.md against the files it names
   test_mcp_registry.py    # the MCP Registry entry held to the package
   test_mcpb.py            # the Claude Desktop bundle held to the package
   test_freshness.py       # the call of freshness.yml
