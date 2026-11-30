@@ -133,12 +133,13 @@ async def server_status(
         Field(description="Also the service as this server last saw it"),
     ] = False,
 ) -> ToolResult:
-    """What this server is and how long it has run: its name and version,
-    the transport, Python, the MCP library and the uptime. With `details`
-    also the service as this server last saw it: whether it answered and
-    how long ago, its version and whether it matches this server's,
-    whether it took the token, and the tools offered, of which the client
-    may hide some."""
+    """Report which server runs, from memory and without a request to
+    anyone: its name and version, the transport, Python, the MCP library and
+    the uptime. With `details` also the mail service as this server last saw
+    it, to tell why a tool fails or is missing: whether it answered and how
+    long ago, its version and whether it matches this server's, whether it
+    took the token, and the tools offered, of which the client may hide
+    some."""
     running = _running.get() or Running()
     return result(answer(running, details, time.monotonic()))
 
