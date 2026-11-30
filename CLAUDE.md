@@ -43,7 +43,8 @@ alone. Before a change in a package, read its file as well as this one:
   configuration UI and its check in real browsers, the suite against
   PostgreSQL
 - [packages/mailbox-mcp/CLAUDE.md](packages/mailbox-mcp/CLAUDE.md): the
-  REST client, the tools and their record
+  REST client, the tools and their record, how to write a tool's
+  description
 - [packages/mailbox-client/CLAUDE.md](packages/mailbox-client/CLAUDE.md):
   the public interface and the requests held to the OpenAPI document
 - [packages/mailbox-common/CLAUDE.md](packages/mailbox-common/CLAUDE.md):
