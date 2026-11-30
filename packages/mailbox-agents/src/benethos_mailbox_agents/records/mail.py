@@ -1,6 +1,6 @@
 """What the agents see of a mailbox.
 
-``sources/mailbox.py`` turns the client's answers into these, so no other
+``sources/mailbox/`` turns the client's answers into these, so no other
 module needs to know the client. None of them is ever stored: the state
 file holds a :class:`MessageRef` and fetches the rest again by it.
 """

@@ -19,12 +19,15 @@ each agent.
    and durations. Never a subject, a sender, a text or an attachment
    name. The service token and the gateway key are never stored in a
    state file either.
-3. **One module per upstream.** `sources/mailbox.py` is the only module
-   that imports `benethos_mailbox_client`, `llm/gateway.py` the only one
-   that talks to the model gateway. The cockpit reaches the mailbox
-   service only through a reader the command line hands it, and the
-   state files only through the store. `tests/test_layers.py` holds the
-   import order: a new top-level module or subpackage needs a row there.
+3. **One home per upstream.** `sources/mailbox/` is the only package
+   that imports `benethos_mailbox_client`, `llm/gateway.py` the only
+   module that talks to the model gateway. A home is one module until it
+   reaches the size limit of the project, 500 lines, and then a package
+   that the rest imports as a whole, never one of its modules. The
+   cockpit reaches the mailbox service only through a reader the command
+   line hands it, and the state files only through the store.
+   `tests/test_layers.py` holds the import order: a new top-level module
+   or subpackage needs a row there.
 4. **A model that reads mail has no tools.** It returns a value in a
    fixed schema. Acting on the value is code, and the code checks the
    evidence first

@@ -93,7 +93,11 @@ CONFINED: dict[str, frozenset[str]] = {
     # The parts of the state file, its tables, its baseline.
     "sqlalchemy": frozenset(map(_STORE, (*_PARTS, "schema", "store", _BASELINE))),
     "alembic": frozenset({_STORE(_BASELINE)}),
-    "benethos_mailbox_client": frozenset({"sources/mailbox.py"}),
+    # The mailbox service, behind one package (decided 2026-11-30).
+    "benethos_mailbox_client": frozenset(
+        f"sources/mailbox/{name}.py"
+        for name in ("calls", "mappers", "service", "connecting")
+    ),
     # What the programs of Mailbox share: the lines of the log, the masking
     # of secrets, text, settings and the storage of the state.
     "benethos_mailbox_common": frozenset(
@@ -103,7 +107,7 @@ CONFINED: dict[str, frozenset[str]] = {
             *("logbook/catalogue/feed.py", "logbook/catalogue/worker.py"),
             "runtime/steps.py",
             *("settings/folders.py", "settings/model.py"),
-            "sources/mailbox.py",
+            "sources/mailbox/mappers.py",
             *("errors/state_file.py", "settings/database.py"),
             *("cli/session.py", "cli/status.py"),
             *map(_STORE, ("catalogue", "file", "items", "messages", "profile")),
@@ -116,7 +120,7 @@ CONFINED: dict[str, frozenset[str]] = {
             *("cockpit/app.py", "cockpit/security.py", "cockpit/views.py"),
         }
     ),
-    "httpx": frozenset({"sources/mailbox.py", "llm/gateway.py"}),
+    "httpx": frozenset({"sources/mailbox/connecting.py", "llm/gateway.py"}),
     "prometheus_client": frozenset({"runtime/metrics.py"}),
     "opentelemetry": frozenset({"telemetry/otlp.py"}),
     "requests": frozenset({"telemetry/otlp.py"}),
@@ -131,7 +135,9 @@ CONFINED: dict[str, frozenset[str]] = {
     "pydantic_settings": frozenset(),
     # The TLS context of the own CA: read in the settings, used by the two
     # modules that talk to an upstream.
-    "ssl": frozenset({"settings/model.py", "sources/mailbox.py", "llm/gateway.py"}),
+    "ssl": frozenset(
+        {"settings/model.py", "sources/mailbox/connecting.py", "llm/gateway.py"}
+    ),
     # Nothing starts a process or opens a socket of its own, and no mail is
     # read or sent but through the mailbox service: no IMAP, no SMTP.
     "subprocess": frozenset(),
@@ -219,6 +225,22 @@ def test_a_layer_that_offers_its_names_is_imported_through_them() -> None:
         and parts[1] != layer_of(path)
     }
     assert deep == THROUGH
+
+
+# The package of the mailbox service: the rest of the package imports it,
+# never one of its modules, so it stays the one seam to the service.
+MAILBOX = f"{PACKAGE}.sources.mailbox"
+
+
+def test_the_mailbox_service_is_imported_through_its_package() -> None:
+    deep = {
+        (path.relative_to(SOURCE).as_posix(), module)
+        for path in modules()
+        for module, _ in imports_of(path)
+        if module.startswith(f"{MAILBOX}.")
+        and not path.relative_to(SOURCE).as_posix().startswith("sources/mailbox/")
+    }
+    assert deep == set()
 
 
 def test_every_layer_has_a_row() -> None:

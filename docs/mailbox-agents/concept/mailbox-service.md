@@ -20,7 +20,7 @@ Operation names below are the service's `operationId`s.
 | The accounts to look in for those folders, and for the folders `status` checks, without `ACCOUNTS` | `get_me` |
 | The version of the service, before every pass and every backfill | `health` |
 
-`sources/mailbox.py` offers these and nothing else: no send, no delete, no
+`sources/mailbox/` offers these and nothing else: no send, no delete, no
 trash. Which folder an agent may make is the runtime's to decide
 ([agent contract](agent-contract.md)). A move sets the message's folders to
 the one target. A message is read with its text part. When that holds

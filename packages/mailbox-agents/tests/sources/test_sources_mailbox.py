@@ -1,4 +1,4 @@
-"""The mailbox service behind sources/mailbox.py, mocked."""
+"""The mailbox service behind sources/mailbox/, mocked."""
 
 from __future__ import annotations
 
@@ -16,8 +16,9 @@ from benethos_mailbox_agents.errors import (
     MailboxUnavailableError,
 )
 from benethos_mailbox_agents.records import MessageRef
-from benethos_mailbox_agents.sources import mailbox as sources
-from benethos_mailbox_agents.sources.mailbox import Mailbox, _call, connect
+from benethos_mailbox_agents.sources.mailbox import Mailbox, connect
+from benethos_mailbox_agents.sources.mailbox import connecting as sources
+from benethos_mailbox_agents.sources.mailbox.calls import call
 
 from ..agents_fake import ACCOUNT, FakeService, wire_message
 
@@ -478,4 +479,4 @@ async def test_a_recursion_error_of_the_client_is_an_upstream_away() -> None:
         raise RecursionError
 
     with pytest.raises(MailboxUnavailableError):
-        await _call(deep())
+        await call(deep())

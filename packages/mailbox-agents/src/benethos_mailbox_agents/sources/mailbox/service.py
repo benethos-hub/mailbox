@@ -1,54 +1,19 @@
-"""The mailbox service: the only module that imports benethos_mailbox_client.
-
-It offers what the agents need of the service and nothing else: its
-version and whether it matches this package's (by :mod:`.versions`),
-the change feed, the messages of the last days for a backfill, the
-accounts, a message, the subjects of many, a thread, the folders,
-a keyword set or taken off, a move, a folder made, and a forward put into
-the drafts folder. There is no way here to send, delete or trash, so the
-runtime cannot do any of it whatever an agent asks. Which folder may be
-made, and to whom a forward goes, is the runtime's to decide. Every answer
-is turned into a record of :mod:`records`, and every failure into an error
-of :mod:`errors`. See docs/mailbox-agents/concept/mailbox-service.md.
-"""
+"""One agent's view of the mailbox service: the class :class:`Mailbox`
+over one client, with what the agents need of the service and nothing
+else."""
 
 from __future__ import annotations
 
-import ssl
-from collections.abc import AsyncIterator, Awaitable, Iterable
-from contextlib import asynccontextmanager
+from collections.abc import Iterable
 from datetime import date
 from types import TracebackType
-from typing import TypeVar
 
-import httpx
+from benethos_mailbox_client import MailboxClient, Reference, message_body
 
-from benethos_mailbox_client import (
-    ApiError,
-    ConfigurationError,
-    MailboxClient,
-    MailboxError,
-    Reference,
-    ServiceTimeoutError,
-    ServiceUnavailableError,
-    message_body,
-)
-from benethos_mailbox_client import models as wire
-from benethos_mailbox_common.mail import plaintext
-
-from .. import __version__
-from ..errors import (
-    ChangesExpiredError,
-    ConfigError,
-    MailboxRefusedError,
-    MailboxUnavailableError,
-    MessageGoneError,
-    ServiceVersionError,
-)
-from ..records import (
+from ... import __version__
+from ...errors import MailboxRefusedError, ServiceVersionError
+from ...records import (
     EVENTS,
-    Address,
-    Attachment,
     Event,
     FolderRef,
     Headline,
@@ -56,13 +21,13 @@ from ..records import (
     MessageRef,
     Thread,
 )
-from .answers import as_described, sound, sound_or_none
-from .folders import with_paths
-from .versions import matches, shown, taken
+from ..answers import as_described, sound
+from ..folders import with_paths
+from ..versions import matches, shown, taken
+from .calls import call
+from .mappers import as_headline, as_message, as_thread, as_thread_entry
 
-__all__ = ["Mailbox", "connect"]
-
-T = TypeVar("T")
+__all__ = ["Mailbox"]
 
 # The size of one page of the feed and of a message list.
 _PAGE = 200
@@ -71,63 +36,6 @@ _SUMMARIES = 100
 
 # How each refusal of a service of another version ends.
 _RUN_MATCHING = ": run the agents of the same version as the service"
-
-
-async def _call(pending: Awaitable[T]) -> T:
-    """Await a call of the client and translate what it raises."""
-    try:
-        return await pending
-    except ApiError as exc:
-        if exc.status == 410 and exc.code == "changes_expired":
-            raise ChangesExpiredError("the feed state has expired") from None
-        # What an account cannot do, a keyword on POP3 or a draft
-        # without a drafts folder: a refusal of this request, the service
-        # is there.
-        unsupported = exc.status == 501 and exc.code == "not_supported"
-        if (exc.status >= 500 or exc.status == 429) and not unsupported:
-            raise MailboxUnavailableError(
-                f"the mailbox service answered {exc.status} ({exc.code})"
-            ) from None
-        refused = MessageGoneError if exc.status == 404 else MailboxRefusedError
-        raise refused(
-            f"the mailbox service refused: {exc.code}",
-            status=exc.status,
-            reason=exc.code,
-        ) from None
-    except (ServiceUnavailableError, ServiceTimeoutError) as exc:
-        raise MailboxUnavailableError(
-            f"the mailbox service is away ({type(exc).__name__})"
-        ) from None
-    except ConfigurationError as exc:
-        raise ConfigError(f"the mailbox service: {exc}") from None
-    except MailboxError as exc:
-        raise MailboxUnavailableError(
-            f"the mailbox service failed ({type(exc).__name__})"
-        ) from None
-    except RecursionError:
-        # The client reads JSON nested too deep for the parser, and catches
-        # only a ValueError of it.
-        raise MailboxUnavailableError(
-            "the mailbox service answered JSON nested too deep"
-        ) from None
-
-
-def _record(found: wire.Address) -> Address:
-    return Address(email=sound(found.email), name=sound_or_none(found.name))
-
-
-def _address(found: wire.Address | None) -> Address | None:
-    return _record(found) if found else None
-
-
-def _headline(ref: MessageRef, found: wire.MessageSummary) -> Headline:
-    with as_described():
-        subject = sound_or_none(found.subject)
-        return Headline(ref=ref, subject=subject, sender=_address(found.sender))
-
-
-def _addresses(found: Iterable[wire.Address]) -> tuple[Address, ...]:
-    return tuple(_record(a) for a in found)
 
 
 class Mailbox:
@@ -159,7 +67,7 @@ class Mailbox:
         :class:`ServiceVersionError` when it names none, or refuses: a
         service that does not answer as a matching one does not match."""
         try:
-            found = await _call(self._client.health())
+            found = await call(self._client.health())
         except MailboxRefusedError:
             raise ServiceVersionError(
                 "the mailbox service names no version at /health, and these "
@@ -182,7 +90,7 @@ class Mailbox:
 
     async def start(self, accounts: list[str] | None = None) -> str:
         """The state to read the feed from, from now on."""
-        found = await _call(self._client.list_all_changes(accounts=accounts or None))
+        found = await call(self._client.list_all_changes(accounts=accounts or None))
         return found.state
 
     async def changes(
@@ -194,7 +102,7 @@ class Mailbox:
         events: list[Event] = []
         state = since
         while True:
-            found = await _call(
+            found = await call(
                 self._client.list_all_changes(
                     accounts=accounts or None, since=state, limit=_PAGE
                 )
@@ -226,7 +134,7 @@ class Mailbox:
         for role in roles:
             cursor: str | None = None
             while True:
-                page = await _call(
+                page = await call(
                     self._client.list_all_messages(
                         accounts=accounts or None,
                         folder=role,
@@ -254,7 +162,7 @@ class Mailbox:
         refs: list[MessageRef] = []
         cursor: str | None = None
         while True:
-            page = await _call(
+            page = await call(
                 self._client.list_messages(
                     account_id,
                     folder=folder_id,
@@ -277,7 +185,7 @@ class Mailbox:
         """The ids of the accounts the user is granted, as ``get_me``
         answers them. ``list_accounts`` answers a user with ``mail.read``
         and ``mail.write`` alone no account (measured 2026-11-18)."""
-        found = await _call(self._client.get_me())
+        found = await call(self._client.get_me())
         return tuple(account.id for account in found.accounts)
 
     def forget_folders(self) -> None:
@@ -292,7 +200,7 @@ class Mailbox:
         """The folders of an account by id, each with its path. Kept until
         ``fresh`` asks for them again, or until :meth:`forget_folders`."""
         if fresh or account_id not in self._folders:
-            found = await _call(self._client.list_folders(account_id))
+            found = await call(self._client.list_folders(account_id))
             self._folders[account_id] = with_paths(found)
         return self._folders[account_id]
 
@@ -313,8 +221,8 @@ class Mailbox:
 
     async def headline(self, ref: MessageRef) -> Headline:
         """Subject and sender alone, without a list of the folders."""
-        found = await _call(self._client.get_message(ref.account_id, ref.message_id))
-        return _headline(ref, found)
+        found = await call(self._client.get_message(ref.account_id, ref.message_id))
+        return as_headline(ref, found)
 
     async def headlines(self, refs: Iterable[MessageRef]) -> dict[MessageRef, Headline]:
         """Subject and sender of many, a request per account and per
@@ -328,64 +236,26 @@ class Mailbox:
             for start in range(0, len(ids), _SUMMARIES):
                 part = ids[start : start + _SUMMARIES]
                 read = self._client.get_message_summaries(account_id, part)
-                for item in await _call(read):
+                for item in await call(read):
                     if (named := wanted.get(item.id)) is not None:
-                        found[named] = _headline(named, item)
+                        found[named] = as_headline(named, item)
         return found
 
     async def message(self, ref: MessageRef) -> MailMessage:
-        found = await _call(self._client.get_message(ref.account_id, ref.message_id))
+        found = await call(self._client.get_message(ref.account_id, ref.message_id))
         with as_described():
-            return MailMessage(
-                ref=ref,
-                thread_id=found.thread_id,
-                folders=await self._refs(ref.account_id, found.folder_ids),
-                subject=sound_or_none(found.subject),
-                sender=_address(found.sender),
-                to=_addresses(found.to),
-                cc=_addresses(found.cc),
-                date=found.date,
-                received=found.received,
-                keywords=tuple(map(sound, found.keywords)),
-                # The text part, else the visible text of the HTML part,
-                # as the mail page and the MCP server read it.
-                text=plaintext.mail_text(
-                    sound_or_none(found.text_body), sound_or_none(found.html_body)
-                ),
-                attachments=tuple(
-                    Attachment(
-                        filename=sound_or_none(a.filename),
-                        content_type=a.content_type,
-                        size=a.size,
-                        inline=a.inline,
-                    )
-                    for a in found.attachments
-                ),
-                message_id_header=found.message_id_header,
-                in_reply_to=found.in_reply_to,
-                sender_check=found.sender_check.result,
-            )
+            folders = await self._refs(ref.account_id, found.folder_ids)
+        return as_message(ref, found, folders)
 
     async def thread(self, account_id: str, thread_id: str) -> Thread:
         """A thread, its messages oldest first, each without its text."""
-        found = await _call(self._client.get_thread(account_id, thread_id))
-        with as_described():
-            messages = []
-            for item in found.messages:
-                messages.append(
-                    MailMessage(
-                        ref=MessageRef(account_id=account_id, message_id=item.id),
-                        thread_id=item.thread_id,
-                        folders=await self._refs(account_id, item.folder_ids),
-                        subject=sound_or_none(item.subject),
-                        sender=_address(item.sender),
-                        to=_addresses(item.to),
-                        date=item.date,
-                        received=item.received,
-                        keywords=tuple(map(sound, item.keywords)),
-                    )
-                )
-            return Thread(id=found.id, messages=tuple(messages))
+        found = await call(self._client.get_thread(account_id, thread_id))
+        messages = []
+        for item in found.messages:
+            with as_described():
+                folders = await self._refs(account_id, item.folder_ids)
+            messages.append(as_thread_entry(account_id, item, folders))
+        return as_thread(found, messages)
 
     # -- the actions -------------------------------------------------------------------
 
@@ -403,21 +273,21 @@ class Mailbox:
                     "the parent folder does not exist", reason="parent_missing"
                 )
             parent_id = parent.id
-        made = await _call(self._client.create_folder(account_id, name, parent_id))
+        made = await call(self._client.create_folder(account_id, name, parent_id))
         known = await self.folders(account_id, fresh=True)
         if made.id in known:
             return known[made.id]
         return FolderRef(id=made.id, name=sound(made.name), role=made.role, path=path)
 
     async def add_keyword(self, ref: MessageRef, keyword: str) -> None:
-        await _call(
+        await call(
             self._client.update_message(
                 ref.account_id, ref.message_id, add_keywords=[keyword]
             )
         )
 
     async def remove_keyword(self, ref: MessageRef, keyword: str) -> None:
-        await _call(
+        await call(
             self._client.update_message(
                 ref.account_id, ref.message_id, remove_keywords=[keyword]
             )
@@ -425,7 +295,7 @@ class Mailbox:
 
     async def move(self, ref: MessageRef, folder_id: str) -> None:
         """Move a message into the folder ``folder_id``, out of the others."""
-        await _call(
+        await call(
             self._client.update_message(
                 ref.account_id, ref.message_id, folder_ids=[folder_id]
             )
@@ -447,7 +317,7 @@ class Mailbox:
             html=None,
             reference=Reference(ref.message_id, "forward", forward_as=forward_as),
         )
-        made = await _call(self._client.create_draft(ref.account_id, body))
+        made = await call(self._client.create_draft(ref.account_id, body))
         return made.id
 
     async def forward_drafted(self, ref: MessageRef, recipients: Iterable[str]) -> bool:
@@ -457,44 +327,13 @@ class Mailbox:
         forwards = (ref.message_id, "forward")
         cursor: str | None = None
         while True:
-            found = await _call(self._client.list_drafts(ref.account_id, cursor=cursor))
+            found = await call(self._client.list_drafts(ref.account_id, cursor=cursor))
             for draft in found.items:
                 if sorted(a.email.casefold() for a in draft.to) != wanted:
                     continue
-                whole = await _call(self._client.get_message(ref.account_id, draft.id))
+                whole = await call(self._client.get_message(ref.account_id, draft.id))
                 named = whole.reference
                 if named and (named.message_id, named.action) == forwards:
                     return True
             if not (cursor := found.next_cursor):
                 return False
-
-
-@asynccontextmanager
-async def connect(
-    base_url: str,
-    token: str,
-    *,
-    allow_http: bool = False,
-    verify: ssl.SSLContext | None = None,
-    transport: httpx.AsyncBaseTransport | None = None,
-) -> AsyncIterator[Mailbox]:
-    """A :class:`Mailbox` over a client of its own, closed on the way out.
-
-    Without a transport of a test, the client gets one that reads no proxy
-    and no certificate setting from the environment, as the gateway does.
-    ``verify`` replaces the roots of certifi, as an own CA needs.
-    """
-    if transport is None:
-        transport = httpx.AsyncHTTPTransport(
-            trust_env=False, verify=True if verify is None else verify
-        )
-    try:
-        client = MailboxClient(
-            base_url=base_url, token=token, transport=transport, allow_http=allow_http
-        )
-    except ConfigurationError as exc:
-        # The client names its own settings, the agents read theirs.
-        named = str(exc).replace("MAILBOX_SERVICE_", "MAILBOX_AGENTS_SERVICE_")
-        raise ConfigError(f"the mailbox service: {named}") from None
-    async with Mailbox(client) as mailbox:
-        yield mailbox
