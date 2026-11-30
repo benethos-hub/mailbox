@@ -133,7 +133,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # Evidence, StepResult, OpenItem, Classified and
                   # NotClassified, and what an agent sees of
                   # a mailbox: Event, MailMessage, Address, Attachment,
-                  # FolderRef, Thread
+                  # FolderRef, Thread, and Headline, the subject and
+                  # sender of one message
   sources/
     mailbox/      # the only package importing benethos_mailbox_client,
                   # imported as a whole: service.py the class Mailbox,
