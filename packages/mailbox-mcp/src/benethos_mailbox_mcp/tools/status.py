@@ -30,15 +30,17 @@ _INDENT = "  "
 @dataclass(frozen=True, slots=True)
 class Seen:
     """The service as this server's own requests last found it.
-    ``reachable`` and ``token_valid`` read yes, no or unknown.
-    ``checked`` is the ``time.monotonic()`` of the last request, None for
-    none."""
+    ``reachable``, ``token_valid`` and ``available`` read yes, no or
+    unknown: ``available`` no while the service answers that it cannot
+    reach its database. ``checked`` is the ``time.monotonic()`` of the last
+    request, None for none."""
 
     token_set: bool = False
     reachable: str = UNKNOWN
     checked: float | None = None
     token_valid: str = UNKNOWN
     version: str | None = None
+    available: str = UNKNOWN
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +58,8 @@ class Running:
 # What the service may answer before it looked at the token: a limit on
 # the address, no user yet, or its database away for now.
 _BEFORE_THE_TOKEN = frozenset({429, 503})
+# What the service answers while it cannot reach its database.
+_AWAY = (503, "service_unavailable")
 # What a gateway answers in front of a service that is down, or the client
 # for an answer it could not read: no envelope, so not the service's own
 # answer. A provider's failure is the service's own 502, with its code.
@@ -83,6 +87,8 @@ def saw(
     valid = seen.token_valid
     if exc is None or isinstance(exc, ApiError):
         reachable = "yes"
+        away = isinstance(exc, ApiError) and (exc.status, exc.code) == _AWAY
+        available = "no" if away else "yes"
         if token and exc is None:
             valid = "yes"
         elif token and isinstance(exc, ApiError):
@@ -91,10 +97,11 @@ def saw(
             elif exc.status not in _BEFORE_THE_TOKEN:
                 valid = "yes"
     else:
-        reachable = "no"
+        reachable, available = "no", UNKNOWN
     seen = replace(
         seen,
         reachable=reachable,
+        available=available,
         token_valid=valid,
         checked=time.monotonic(),
         version=version or seen.version,
@@ -138,8 +145,8 @@ async def server_status(
     the uptime. With `details` also the mail service as this server last saw
     it, to tell why a tool fails or is missing: whether it answered and how
     long ago, its version and whether it matches this server's, whether it
-    took the token, and the tools offered, of which the client may hide
-    some."""
+    took the token, whether it can work (no while it cannot reach its
+    database), and the tools offered, of which the client may hide some."""
     running = _running.get() or Running()
     return result(answer(running, details, time.monotonic()))
 
@@ -178,6 +185,7 @@ def _upstream(running: Running, now: float) -> list[tuple[str, object]]:
         ("service_version", seen.version or UNKNOWN),
         ("versions_match", matches),
         ("token_valid", seen.token_valid),
+        ("available", seen.available),
         ("tools_offered", ", ".join(running.offered) or "none"),
     ]
 

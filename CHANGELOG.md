@@ -45,6 +45,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   for the PyPI package, and the addresses alone for the container image,
   which runs read-only without a folder mounted.
 
+- `benethos-mailbox-mcp`: `server_status` with `details` names
+  `available` in its block `upstream`: `no` while the service answers
+  that it cannot reach its database (503, `service_unavailable`), `yes`
+  after any other answer, `unknown` before the first and while the
+  service cannot be reached. `reachable` stays `yes` while it answers.
+  Read from the server's own requests, no request of its own.
+
 ### Changed
 
 - `benethos-mailbox-mcp`: a new file to attach without `content_type`

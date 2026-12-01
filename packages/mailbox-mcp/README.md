@@ -137,8 +137,9 @@ A few requests it handles today, across every account it was given:
   [PyPI](#install), as a [container image](#container), or from the
   official MCP Registry.
 - **A status tool.** `server_status` tells what runs, whether the
-  service answers and whether the two versions match. It is offered
-  always.
+  service answers, whether it can work (`available: no` while it
+  cannot reach its database) and whether the two versions match. It is
+  offered always.
 
 ## Getting started
 
