@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "benethos-mailbox-mcp"
-version = "0.12.0"
+version = "0.13.0"
 description = "MCP server giving AI agents your mailboxes via benethos-mailbox-service, within its token's rights."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -59,11 +59,11 @@ dependencies = [
     # its dependencies. It lives in the workspace dev group.
     "mcp>=2.3.0,<3",
     # The REST client. Released with this package under the same version.
-    "benethos-mailbox-client==0.12.0",
+    "benethos-mailbox-client==0.13.0",
     # What the MCP server shares with the service, with the folders of
     # the system and its settings file. Released with this package under
     # the same version.
-    "benethos-mailbox-common[paths,settings]==0.12.0",
+    "benethos-mailbox-common[paths,settings]==0.13.0",
     # A file to attach fetched from a URL (sources.py). The client
     # brings it too.
     "httpx>=0.28",
