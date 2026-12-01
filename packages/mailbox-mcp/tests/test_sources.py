@@ -175,12 +175,12 @@ def test_the_start_names_whether_a_folder_is_set_and_the_hosts(
             )
         )
     said = [r.getMessage() for r in caplog.records]
+    hosts = "http://127.0.0.1:8080, https://files.example.org:443"
     assert said == [
         "files to attach: no path is read",
         "files to attach: no URL is fetched",
         "files to attach: read from the folder of MAILBOX_MCP_ATTACH_DIR",
-        "files to attach: fetched from http://127.0.0.1:8080, "
-        "https://files.example.org:443",
+        f"files to attach: fetched from {hosts}",
     ]
     assert not any(str(tmp_path) in line for line in said)
 
