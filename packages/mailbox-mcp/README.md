@@ -184,6 +184,8 @@ Then:
    | **Token** | The token. Required. |
    | **Address of the service** | Where the service runs. Keep `http://127.0.0.1:8080` when it runs on this machine with its defaults. Otherwise its address, such as `https://mail.example.org`. |
    | **Plain http to another machine** | Leave it off. Turn it on only for a service on another machine that has no https, such as one in a test machine of your own. The token then travels unencrypted. On this machine it is not needed. |
+   | **Folder of files to attach** | Optional. A folder Claude may attach files from by their path, so a file does not pass through the chat. A folder of its own with only what may leave, never your home folder: anything in it can be sent. Empty: none. |
+   | **Addresses of files to attach** | Optional. Comma-separated addresses Claude may have a file fetched from to attach it, such as `https://files.example.org/shared/`. Empty: none. |
 
 4. Make sure the extension is enabled and start a new chat. Ask, for
    example, which mail accounts it can see. The answer lists the

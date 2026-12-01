@@ -33,6 +33,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   token, follows no redirect, takes nothing compressed, gives up after
   30 seconds and takes status 200 alone. Without the setting no URL is
   fetched.
+- `benethos-mailbox-mcp`: the Claude Desktop extension offers both
+  settings as optional fields, a folder to pick and the addresses. Left
+  empty, neither is set.
 
 ### Changed
 
