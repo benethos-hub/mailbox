@@ -170,7 +170,7 @@ def test_the_settings_are_the_clients() -> None:
 
 
 def test_the_files_to_attach_are_optional() -> None:
-    """Both settings on PyPI, without a default, the folder as a path. The
+    """Both settings on PyPI, without a default, the folders as a list. The
     image runs read-only without a mount, so it names the addresses alone
     and says what a folder needs."""
     (package,) = _packages("pypi")
@@ -178,7 +178,9 @@ def test_the_files_to_attach_are_optional() -> None:
     folder, addresses = (config.variable(n) for n in ("attach_dirs", "attach_urls"))
     on_pypi = {v["name"]: v for v in package["environmentVariables"]}
     in_image = {v["name"]: v for v in image["environmentVariables"]}
-    assert on_pypi[folder]["format"] == "filepath"
+    # A list of folders between commas: no single path.
+    assert on_pypi[folder]["format"] == "string"
+    assert "Comma-separated folders" in on_pypi[folder]["description"]
     assert folder not in in_image
     assert folder in in_image[addresses]["description"]
     for setting in (on_pypi[folder], on_pypi[addresses], in_image[addresses]):
