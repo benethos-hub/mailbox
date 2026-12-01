@@ -35,7 +35,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   fetched.
 - `benethos-mailbox-mcp`: the Claude Desktop extension offers both
   settings as optional fields, a folder to pick and the addresses. Left
-  empty, neither is set.
+  empty, neither is set. The MCP Registry entry names both as optional
+  for the PyPI package, and the addresses alone for the container image,
+  which runs read-only without a folder mounted.
 
 ### Changed
 
