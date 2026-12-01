@@ -1468,7 +1468,7 @@
   {
     "name": "create_draft",
     "title": "Write a draft",
-    "description": "Write a new draft into the drafts folder. Nothing is sent. With\noriginal_id it answers or forwards that message: the service adds the\nrecipients of a reply, the subject prefix and the quote. Recipients may\nstay empty. attachments attaches new files, attach_from those of other\nmail. Every call makes one more draft: to change one, use update_draft.\nUse it instead of send_message when a person should look at the mail\nbefore it goes: send_draft sends it later. Answers the draft's id. Needs\n`drafts` in the account's `can`.",
+    "description": "Write a new draft into the drafts folder. Nothing is sent. With\noriginal_id it answers or forwards that message: the service adds the\nrecipients of a reply, the subject prefix and the quote. Recipients may\nstay empty. attachments attaches new files, by content, path or URL,\nattach_from those of other mail. Every call makes one more draft: to\nchange one, use update_draft.\nUse it instead of send_message when a person should look at the mail\nbefore it goes: send_draft sends it later. Answers the draft's id. Needs\n`drafts` in the account's `can`.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -1786,7 +1786,7 @@
   {
     "name": "update_draft",
     "title": "Replace a draft",
-    "description": "Replace a stored draft as a whole: what the call leaves out is gone\nafterwards, its attachments too unless keep_attachments names them. Read\nit with get_message first to keep parts of it. A draft that answers a\nmessage keeps that link with original_id, action and quote false, as its\ntext holds the quote already. Use the id it answers with from now on:\nsome providers store the draft under a new one. Nothing is sent:\nsend_draft does that. For a new draft use create_draft, to discard one\ndelete_draft. Needs `drafts` in the account's `can`.",
+    "description": "Replace a stored draft as a whole: what the call leaves out is gone\nafterwards, its attachments too unless keep_attachments names them.\nattachments attaches new files, by content, path or URL, attach_from\nthose of other mail. Read it with get_message first to keep parts of\nit. A draft that answers a\nmessage keeps that link with original_id, action and quote false, as its\ntext holds the quote already. Use the id it answers with from now on:\nsome providers store the draft under a new one. Nothing is sent:\nsend_draft does that. For a new draft use create_draft, to discard one\ndelete_draft. Needs `drafts` in the account's `can`.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -2171,7 +2171,7 @@
   {
     "name": "send_message",
     "title": "Send a mail",
-    "description": "Send a mail at once. It cannot be taken back. With original_id it\nanswers or forwards that message. A reply without recipients goes to the\noriginal's Reply-To, else to its sender. attachments attaches new files,\nattach_from those of other mail. It is refused unless a grant allows it:\nlist_accounts names them under `sending`, to whom and how many are left.\nRepeated within 24 hours, the same call sends nothing and answers the\nfirst result. Answers the id of the copy in the sent folder where the\naccount keeps one, and refused, the recipients the server did not take.\nWith outbox or send_at it is queued and goes out in the background. When\na person should look first, use create_draft.",
+    "description": "Send a mail at once. It cannot be taken back. With original_id it\nanswers or forwards that message. A reply without recipients goes to the\noriginal's Reply-To, else to its sender. attachments attaches new files,\nby content, path or URL, attach_from those of other mail. It is refused\nunless a grant allows it:\nlist_accounts names them under `sending`, to whom and how many are left.\nRepeated within 24 hours, the same call sends nothing and answers the\nfirst result. Answers the id of the copy in the sent folder where the\naccount keeps one, and refused, the recipients the server did not take.\nWith outbox or send_at it is queued, not sent yet. When a person should\nlook first, use create_draft.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {

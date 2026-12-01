@@ -86,13 +86,14 @@ async def send_message(
     """Send a mail at once. It cannot be taken back. With original_id it
     answers or forwards that message. A reply without recipients goes to the
     original's Reply-To, else to its sender. attachments attaches new files,
-    attach_from those of other mail. It is refused unless a grant allows it:
+    by content, path or URL, attach_from those of other mail. It is refused
+    unless a grant allows it:
     list_accounts names them under `sending`, to whom and how many are left.
     Repeated within 24 hours, the same call sends nothing and answers the
     first result. Answers the id of the copy in the sent folder where the
     account keeps one, and refused, the recipients the server did not take.
-    With outbox or send_at it is queued and goes out in the background. When
-    a person should look first, use create_draft."""
+    With outbox or send_at it is queued, not sent yet. When a person should
+    look first, use create_draft."""
     body = await composed(
         to,
         cc,

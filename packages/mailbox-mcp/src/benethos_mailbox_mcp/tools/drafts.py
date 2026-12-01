@@ -55,8 +55,9 @@ async def create_draft(
     """Write a new draft into the drafts folder. Nothing is sent. With
     original_id it answers or forwards that message: the service adds the
     recipients of a reply, the subject prefix and the quote. Recipients may
-    stay empty. attachments attaches new files, attach_from those of other
-    mail. Every call makes one more draft: to change one, use update_draft.
+    stay empty. attachments attaches new files, by content, path or URL,
+    attach_from those of other mail. Every call makes one more draft: to
+    change one, use update_draft.
     Use it instead of send_message when a person should look at the mail
     before it goes: send_draft sends it later. Answers the draft's id. Needs
     `drafts` in the account's `can`."""
@@ -103,8 +104,10 @@ async def update_draft(
     ] = None,
 ) -> answers.Draft:
     """Replace a stored draft as a whole: what the call leaves out is gone
-    afterwards, its attachments too unless keep_attachments names them. Read
-    it with get_message first to keep parts of it. A draft that answers a
+    afterwards, its attachments too unless keep_attachments names them.
+    attachments attaches new files, by content, path or URL, attach_from
+    those of other mail. Read it with get_message first to keep parts of
+    it. A draft that answers a
     message keeps that link with original_id, action and quote false, as its
     text holds the quote already. Use the id it answers with from now on:
     some providers store the draft under a new one. Nothing is sent:
