@@ -24,6 +24,7 @@ from benethos_mailbox_common.values import secret
 from ...data.models import (
     Account,
     Address,
+    Capability,
     DraftMessage,
     Message,
     MessageReference,
@@ -197,10 +198,10 @@ def show(
             "update_draft" if draft_id else "create_draft", account_id
         ),
         can_delete=draft_id is not None and caller.allows("delete_draft", account_id),
-        # The outbox keeps the mail as a draft: whoever may send may queue.
-        can_queue=caller.allows(
-            "send_draft" if draft_id else "send_message", account_id
-        ),
+        # The outbox keeps the mail as a draft: whoever may send may queue,
+        # on an account that keeps drafts.
+        can_queue=Capability.DRAFTS in account.capabilities
+        and caller.allows("send_draft" if draft_id else "send_message", account_id),
     )
 
 

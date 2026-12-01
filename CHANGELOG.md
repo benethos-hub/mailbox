@@ -68,6 +68,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   leave it out unless the link should end sooner, and names the
   service's lifetime, 120 seconds unless `MAILBOX_SERVICE_LINK_SECONDS`
   sets another, which is also the most it takes.
+### Fixed
+
+- `benethos-mailbox-service`: the mail page of an account leads to its
+  outbox for whoever may send there. It was reachable only from the
+  drafts page, which a user who may send without the right to drafts
+  does not see.
+- `benethos-mailbox-service`: the mail form of an account that keeps no
+  drafts, such as POP3, no longer offers to put a mail into the outbox,
+  which keeps each send as a draft, and its outbox page says so.
+- `benethos-mailbox-service`: the card Service of the overview names
+  why a connected account needs a look: the sends of the last day
+  whose outcome is unknown, and those that failed, each with a link to
+  the outbox. It showed the account as connected and nothing more.
+- `benethos-mailbox-service`: the outbox page filters with the bar of
+  every other list, the state among its filters and the active one as a
+  chip. Its button Drafts shows only to whoever may see the drafts.
 
 ## [0.12.0] - 2026-11-30
 

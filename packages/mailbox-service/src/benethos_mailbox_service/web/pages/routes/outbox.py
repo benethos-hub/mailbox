@@ -6,11 +6,13 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....data.models import OutboxState
+from ....data.models import Capability, OutboxState
 from ....errors import MailboxServiceError
 from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
+from ..filters import Field, filter_bar
 from ..navigation import mail_trail, outbox_url
+from ..rights import mail_rights
 from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
@@ -24,6 +26,8 @@ STATES: tuple[OutboxState, ...] = (
     "unknown",
     "cancelled",
 )
+# The states as the filter offers them.
+_STATES = tuple((state, state) for state in STATES)
 
 
 @router.get("/accounts/{account_id}/outbox")
@@ -31,8 +35,8 @@ async def outbox(
     request: Request, caller: Viewer, account_id: str, mailbox: Mailbox
 ) -> HTMLResponse:
     account = account_of(request, caller, account_id)
-    wanted = request.query_params.get("state")
-    state = next((s for s in STATES if s == wanted), None)
+    bar = filter_bar(request, (Field("state", "State", "select", _STATES),))
+    state = next((s for s in STATES if s == bar.value("state")), None)
     jobs = mailbox.outgoing.jobs
     page = jobs.list_outbox(
         caller,
@@ -49,11 +53,14 @@ async def outbox(
         trail=[*mail_trail(account), ("Outbox", None)],
         jobs=page.items,
         state=state,
-        states=STATES,
+        bar=bar,
         pages=page_links(request, page.next_cursor),
         can_cancel_any=caller.allows("update_account", account_id),
         can_cancel_own=caller.allows("cancel_send", account_id),
         me_id=caller.user_id,
+        # The outbox keeps each send as a draft: none without drafts.
+        keeps_drafts=Capability.DRAFTS in account.capabilities,
+        can_drafts=mail_rights(account)["drafts"],
     )
 
 
