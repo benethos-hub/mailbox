@@ -1,6 +1,7 @@
 """Files a tool attaches by ``source``: read from the folders the
 operator allowed, or fetched below an address it allowed, and nothing
-else. No answer names the folder or the URL."""
+else. A refusal names what is allowed, never the path or the URL
+given, and no log line names a folder."""
 
 from __future__ import annotations
 
@@ -64,9 +65,11 @@ async def test_outside_reads_the_same_whether_the_file_exists(
     missing = await refused(str(tmp_path / "missing.txt"))
     upward = await refused("../secret.txt")
     assert there == missing == upward
-    assert "outside the folder" in there
-    for said in (there, missing, upward):
-        assert str(folder) not in said and str(tmp_path) not in said
+    assert there == (
+        "report.pdf: the path lies outside the folders this server attaches"
+        f" from: {folder}. Another one goes into MAILBOX_MCP_ATTACH_DIRS. {NOTHING}"
+    )
+    assert "secret" not in there and "missing" not in there
 
 
 @pytest.fixture
@@ -113,8 +116,28 @@ async def test_up_from_the_first_folder_into_the_second_is_outside(
     assert "outside the folders" in await refused("../second/report.pdf")
 
 
-async def test_a_name_in_no_folder(two: tuple[Path, Path]) -> None:
-    assert "no file of that name" in await refused("missing.pdf")
+async def test_a_name_in_no_folder_names_the_folders(
+    two: tuple[Path, Path],
+) -> None:
+    first, second = two
+    assert await refused("missing.pdf") == (
+        "report.pdf: there is no file of that name in the folders this server"
+        f" attaches from: {first}, {second}. Another one goes into"
+        f" MAILBOX_MCP_ATTACH_DIRS. {NOTHING}"
+    )
+
+
+async def test_the_refusal_names_five_folders_and_counts_the_rest(
+    tmp_path: Path,
+) -> None:
+    folders = tuple((tmp_path / f"f{n}").resolve() for n in range(7))
+    for each in folders:
+        each.mkdir()
+    with sources.allowing(sources.Allowed(folders=folders)):
+        said = await refused("missing.pdf")
+    shown = ", ".join(str(each) for each in folders[:5])
+    assert f"attaches from: {shown} and 2 more." in said
+    assert str(folders[5]) not in said
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="links need rights on Windows")

@@ -26,7 +26,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   or `--attach-dir` on the command line. A relative path is looked for
   in each folder in turn, the first file found counts. Without the
   setting no path is read. No folder may be a drive's root or the home
-  folder, and everything in them may be attached. The files of one call are all read
+  folder, and everything in them may be attached. A path outside the
+  folders, or of a file none of them holds, is refused with the folders,
+  at most five, and the setting another one goes into. The files of one call are all read
   before the service is asked, and one refused file refuses the call.
 - `benethos-mailbox-mcp`: `source` takes a URL as well, fetched by the
   server below an address of `MAILBOX_MCP_ATTACH_URLS`, compared part

@@ -142,8 +142,8 @@ set: `MAILBOX_MCP_ATTACH_DIRS` names the folders a path is read from,
 `MAILBOX_MCP_ATTACH_URLS` the addresses a URL must lie under. A folder
 that is the root of a drive or the home folder is refused at start.
 Everything inside the folders may be attached, a file whose name starts
-with a dot as well: the folders are the bound. The model never learns
-the folders, and no refusal names them.
+with a dot as well: the folders are the bound. A relative path is
+looked for in each folder.
 An address names its host in full, without wildcards, and http only
 for this machine. A file's type is the caller's, else the one the
 ending of `filename` names, else `application/octet-stream`, never what
@@ -160,6 +160,18 @@ relative path is looked for in each folder in turn, and the first file
 found counts. The Claude Desktop extension picks the folders in one
 field and hands them over as `--attach-dir`, one argument each, since
 mcpb fills a field of several values into the arguments alone.
+
+**Decided 2026-12-01, refusals that name what is allowed:** after a test
+in Claude Desktop, where the model asked for a path it could not know
+and guessed why a URL was refused, a refusal of a path names the
+folders and a refusal of a URL the addresses, with the port written
+out, at most five of either and the rest counted, and each names the
+setting another one goes into. The folder was kept from the model
+before. What that hid is the layout of the machine, a user's name in a
+path, not a file: a model with file tools of its own can read a file
+anyway, and one without them can do nothing with the folder but attach
+from it, which it may. The path or URL given is never repeated, and the
+log names neither folders nor addresses.
 
 ### 8.1 Operation
 

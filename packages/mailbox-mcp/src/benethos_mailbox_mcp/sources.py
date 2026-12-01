@@ -2,9 +2,9 @@
 path is read from the folders ``MAILBOX_MCP_ATTACH_DIRS`` names, and
 nothing else on the disk. A URL is fetched only below an address of
 ``MAILBOX_MCP_ATTACH_URLS``. Neither is allowed unless set. No log line
-names a folder, a path, a URL or a file's name. The refusal of a URL
-names the addresses that are allowed, never the URL given, which may
-carry a secret. No answer names the folders.
+names a folder, a path, a URL or a file's name. A refusal names the
+folders or the addresses that are allowed, never the path or the URL
+given, which may carry a secret.
 
 Every refusal is a ``ToolError``, the one error whose text reaches the
 model. It names the file by the caller's ``filename``, says that nothing
@@ -241,15 +241,16 @@ def _on_disk(source: str, filename: str, folders: tuple[Path, ...], left: int) -
     try:
         if Path(source).is_absolute():
             resolved = Path(source).resolve()
-            inside = any(resolved.is_relative_to(f) for f in folders)
-            return _content(resolved, filename, left) if inside else _outside(filename)
+            if not any(resolved.is_relative_to(f) for f in folders):
+                _outside(filename, folders)
+            return _content(resolved, filename, left, folders)
         found = [(folder / source).resolve() for folder in folders]
     except (OSError, RuntimeError, ValueError):
         raise _unreadable(filename) from None
     # Outside a folder, by a .. or a link, whether the file exists or not.
     if any(not path.is_relative_to(f) for path, f in zip(found, folders, strict=True)):
-        _outside(filename)
-    return _content(_first(found), filename, left)
+        _outside(filename, folders)
+    return _content(_first(found), filename, left, folders)
 
 
 def _first(found: list[Path]) -> Path:
@@ -262,26 +263,31 @@ def _first(found: list[Path]) -> Path:
     return found[0]
 
 
-def _outside(filename: str) -> NoReturn:
+def _outside(filename: str, folders: tuple[Path, ...]) -> NoReturn:
     raise _refused(
         filename,
-        "the path lies outside the folders this server attaches from.",
+        "the path lies outside the folders this server attaches from:"
+        f" {_listed(folders)}. {_another_folder()}",
         "a path outside the folders",
     )
 
 
-def _content(path: Path, filename: str, left: int) -> bytes:
+def _another_folder() -> str:
+    return f"Another one goes into {variable('attach_dirs')}."
+
+
+def _content(path: Path, filename: str, left: int, folders: tuple[Path, ...]) -> bytes:
     """The bytes of the regular file at ``path``, its size checked before
     its content is read."""
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
     try:
         handle = os.open(path, flags)
     except (FileNotFoundError, NotADirectoryError, IsADirectoryError):
-        raise _no_file(filename) from None
+        raise _no_file(filename, folders) from None
     except OSError:
         # Windows refuses to open a folder as it refuses a locked file.
         if path.is_dir():
-            raise _no_file(filename) from None
+            raise _no_file(filename, folders) from None
         raise _unreadable(filename) from None
     # Asked of the open handle: on Linux a folder opens, and only the file
     # object made from it would refuse.
@@ -292,7 +298,7 @@ def _content(path: Path, filename: str, left: int) -> bytes:
         raise _unreadable(filename) from None
     if not stat.S_ISREG(info.st_mode):
         os.close(handle)
-        raise _no_file(filename)
+        raise _no_file(filename, folders)
     try:
         with os.fdopen(handle, "rb") as file:
             _within(info.st_size, filename, left)
@@ -326,10 +332,11 @@ def _amount(size: int) -> str:
     return f"{size / _MIB:.1f} MiB" if size >= _MIB // 10 else f"{size} bytes"
 
 
-def _no_file(filename: str) -> ToolError:
+def _no_file(filename: str, folders: tuple[Path, ...]) -> ToolError:
     return _refused(
         filename,
-        "there is no file of that name in the folders this server attaches from.",
+        "there is no file of that name in the folders this server attaches"
+        f" from: {_listed(folders)}. {_another_folder()}",
         "no such file",
     )
 

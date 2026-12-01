@@ -406,9 +406,11 @@ leave it off: a server with a token offers the tools its token allows.
 `MAILBOX_MCP_ATTACH_DIRS` and `MAILBOX_MCP_ATTACH_URLS` let
 `create_draft`, `update_draft` and `send_message` attach a new file by
 its `source` instead of its content, so the file does not pass through
-the model. Both are off unless set. The folders are read alone, and the
-model never learns where they are. A relative path is looked for in
-each folder in turn, and the first file found counts. Give each a
+the model. Both are off unless set. The folders are read alone. A
+relative path is looked for in each folder in turn, and the first file
+found counts. A path refused, outside the folders or of a file none of
+them holds, is answered with the folders, at most five, so the model
+can look again or ask for another, and the log names none. Give each a
 folder of its own with only what may leave: never the home folder,
 which is refused at start like the root of a drive, and no project
 folder, since everything in the folders can be attached and sent, a

@@ -127,8 +127,9 @@ class NewFile(BaseModel):
         max_length=2000,
         description="A path on the machine this server runs on, or an https "
         "URL another service handed out. The server reads the file itself, so "
-        "its content does not pass through you. Only from the folder and the "
-        "addresses its operator allowed. In place of data, for a file that "
+        "its content does not pass through you. Only from the folders and the "
+        "addresses its operator allowed, a bare file name looked for in each "
+        "folder. A refusal names them. In place of data, for a file that "
         "exists already",
     )
 
