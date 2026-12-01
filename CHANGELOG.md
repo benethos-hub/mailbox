@@ -68,6 +68,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   leave it out unless the link should end sooner, and names the
   service's lifetime, 120 seconds unless `MAILBOX_SERVICE_LINK_SECONDS`
   sets another, which is also the most it takes.
+### Fixed
+
+- `benethos-mailbox-service`: the mail page of an account leads to its
+  outbox for whoever may send there. It was reachable only from the
+  drafts page, which a user who may send without the right to drafts
+  does not see.
 
 ## [0.12.0] - 2026-11-30
 

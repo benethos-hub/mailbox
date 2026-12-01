@@ -22,6 +22,8 @@ def mail_rights(account: Account) -> dict[str, bool]:
         "write": "send_message" in offered or "create_draft" in offered,
         "send": "send_message" in offered,
         "drafts": "list_drafts" in offered,
+        # The outbox keeps each send as a draft: none without drafts.
+        "outbox": "list_outbox" in offered and Capability.DRAFTS in able,
         # What a message shows: its read state and stars, its keywords.
         "shows_flags": Capability.READ_STATE in able,
         "shows_keywords": Capability.KEYWORDS in able,

@@ -138,3 +138,32 @@ def test_the_audit_of_sends_names_the_outbox(ui: TestClient, account_id: str) ->
     page = ui.get(f"/ui/sends?account={account_id}&outcome=queued").text
     assert ">queued<" in page
     assert f'href="/ui/accounts/{account_id}/outbox"' in page
+
+
+def test_the_mail_page_leads_to_the_outbox_of_who_may_send(
+    app_client: TestClient, services: Services, account_id: str
+) -> None:
+    """Also without the right to drafts, where the drafts page is not
+    offered (review of the documents, 2026-11-25)."""
+    outbox = f'href="/ui/accounts/{account_id}/outbox"'
+    sign_in(
+        app_client,
+        *browser_user(
+            services, Grant(accounts=[account_id], allow=["mail.read", "send"])
+        ),
+    )
+    mail = app_client.get(f"/ui/accounts/{account_id}/mail").text
+    assert outbox in mail
+    assert f'href="/ui/accounts/{account_id}/drafts"' not in mail
+
+
+def test_the_mail_page_names_no_outbox_to_who_may_only_read(
+    app_client: TestClient, services: Services, account_id: str
+) -> None:
+    sign_in(
+        app_client,
+        *browser_user(services, Grant(accounts=[account_id], allow=["mail.read"])),
+    )
+    mail = app_client.get(f"/ui/accounts/{account_id}/mail").text
+    assert f'href="/ui/accounts/{account_id}/outbox"' not in mail
+
