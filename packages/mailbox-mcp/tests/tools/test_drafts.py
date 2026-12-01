@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError as SdkToolError
 
-from benethos_mailbox_mcp import render, server
+from benethos_mailbox_mcp import render, server, sources
 from benethos_mailbox_mcp.errors import ToolError
 from benethos_mailbox_mcp.tools import drafts
+from benethos_mailbox_mcp.tools.compose import NewFile
 
 DRAFTS = "/v1/accounts/acc_1/drafts"
 SUMMARY = {
@@ -117,3 +121,85 @@ async def test_a_draft_in_html(api: Callable) -> None:
     await drafts.create_draft("acc_1", html="<p>Hi</p>", text="Hi")
     body = handler.calls[0].body
     assert (body["html"], body["text"]) == ("<p>Hi</p>", "Hi")
+
+
+async def test_a_file_from_the_folder_through_the_server(
+    api: Callable, tmp_path: Path
+) -> None:
+    """The server lets its tools read from the folder it was given."""
+    handler = api(SUMMARY, status=201)
+    (tmp_path / "report.pdf").write_bytes(b"%PDF-1.7")
+    built = server.build_server(
+        ["create_draft"], allowed=sources.Allowed(folder=tmp_path.resolve())
+    )
+    arguments = {"filename": "report.pdf", "source": "report.pdf"}
+    await built.call_tool(
+        "create_draft", {"account_id": "acc_1", "attachments": [arguments]}
+    )
+    [attached] = handler.calls[0].body["attachments"]
+    assert base64.b64decode(attached["data"]) == b"%PDF-1.7"
+    assert attached["filename"] == "report.pdf"
+
+
+async def test_without_a_folder_the_server_reads_no_path(
+    api: Callable, tmp_path: Path
+) -> None:
+    handler = api(SUMMARY, status=201)
+    (tmp_path / "report.pdf").write_bytes(b"%PDF-1.7")
+    arguments = {"filename": "report.pdf", "source": str(tmp_path / "report.pdf")}
+    built = server.build_server(["create_draft"])
+    with pytest.raises(SdkToolError, match="MAILBOX_MCP_ATTACH_DIR is not set"):
+        await built.call_tool(
+            "create_draft", {"account_id": "acc_1", "attachments": [arguments]}
+        )
+    assert handler.calls == []
+
+
+@pytest.mark.parametrize(
+    "given", [{}, {"data": "QkVHSU4=", "source": "invitation.ics"}]
+)
+async def test_data_or_source_exactly_one(api: Callable, given: dict) -> None:
+    handler = api(SUMMARY, status=201)
+    with pytest.raises(ToolError, match="a.ics: give its data or its source"):
+        await drafts.create_draft(
+            "acc_1", attachments=[NewFile(filename="a.ics", **given)]
+        )
+    assert handler.calls == []
+
+
+async def test_one_file_refused_of_two_calls_nothing(
+    api: Callable, tmp_path: Path
+) -> None:
+    handler = api(SUMMARY, status=201)
+    (tmp_path / "a.pdf").write_bytes(b"%PDF-1.7")
+    with sources.allowing(sources.Allowed(folder=tmp_path.resolve())):
+        with pytest.raises(ToolError, match="b.pdf: there is no file"):
+            await drafts.update_draft(
+                "acc_1",
+                "msg_d",
+                attachments=[
+                    NewFile(filename="a.pdf", source="a.pdf"),
+                    NewFile(filename="b.pdf", source="b.pdf"),
+                ],
+            )
+    assert handler.calls == []
+
+
+async def test_the_size_counts_the_data_before_a_source(
+    api: Callable, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What the files before it took is no longer left for a file read."""
+    monkeypatch.setattr(sources, "MAX_BYTES", 10)
+    handler = api(SUMMARY, status=201)
+    (tmp_path / "b.pdf").write_bytes(b"12345")
+    data = base64.b64encode(b"123456").decode()
+    with sources.allowing(sources.Allowed(folder=tmp_path.resolve())):
+        with pytest.raises(ToolError, match="b.pdf: 5 bytes is more than the 4"):
+            await drafts.create_draft(
+                "acc_1",
+                attachments=[
+                    NewFile(filename="a.txt", data=data),
+                    NewFile(filename="b.pdf", source="b.pdf"),
+                ],
+            )
+    assert handler.calls == []

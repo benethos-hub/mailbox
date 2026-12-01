@@ -196,7 +196,9 @@ Its own process, its own log on stderr, its own rules, the same spirit:
 
 - `INFO` at start: the settings file it read, if any, the transport,
   over HTTP its address and whether a bearer token is required, the
-  service's URL and which tools were registered, and before those a
+  service's URL and which tools were registered, whether a folder is
+  set for files to attach, never which, and the hosts a file to attach
+  may be fetched from, and before those a
   `WARNING` per account that reads mail and sends anywhere. A
   `WARNING` over HTTP without a bearer token, which only a loopback
   address or a catalogue allows, and over stdio where one is set and
@@ -218,6 +220,11 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   server raises itself says what kind it was, never the message: "the
   arguments were refused", "the PDF took too long", "the attachment is
   too large" or "no thread".
+- `INFO` for each file a tool attached by its `source`: read from disk,
+  with its bytes, or fetched, with the scheme, the host, the bytes and
+  the milliseconds. `INFO` for a file not fetched: the scheme, the host
+  and the reason, the host only where an address allows it. Never a
+  path, a URL or a file's name.
 - `DEBUG` when the service's version could not be asked at `/health`,
   which the server does at start and before each time it asks what its
   token may do. `server_status` itself logs nothing.

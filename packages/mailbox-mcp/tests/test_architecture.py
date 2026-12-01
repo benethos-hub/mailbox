@@ -23,7 +23,7 @@ LINES = (
     {"cli"},
     {"server", "transport"},
     {"tools", "listeners"},
-    {"client", "render", "pdf", "images"},
+    {"client", "render", "pdf", "images", "sources"},
     {"models", "errors", "config", "answers"},
 )
 # The same inside tools/.
@@ -37,9 +37,9 @@ TOOL_LINES = (
 # modules.
 LIBRARY_HOMES = {
     # The REST client, and its records and errors. The server speaks no
-    # HTTP to the service itself, so httpx has no home.
+    # HTTP to the service itself: httpx fetches a file to attach alone.
     "benethos_mailbox_client": {"client", "models", "errors"},
-    "httpx": set(),
+    "httpx": {"sources"},
     "pypdfium2": {"pdf"},
     "starlette": {"transport"},
     "uvicorn": {"transport"},

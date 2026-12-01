@@ -26,7 +26,7 @@ from mcp.types import ToolAnnotations
 
 from benethos_mailbox_common.values import text
 
-from . import __version__
+from . import __version__, sources
 from .client import Connect, MailboxClient
 from .config import APP, variable
 from .errors import (
@@ -77,14 +77,20 @@ def build_server(
     *,
     transport: str = "stdio",
     seen: Seen | None = None,
+    allowed: sources.Allowed | None = None,
 ) -> MCPServer:
     """A server with the tools ``operations`` allow. While it runs, its
     tools call a client of its own that ``connect`` makes. It asks what
     the token may do every ``every`` seconds and when a tool is refused for
     want of a right, if ``every`` is above 0, and serves the tools that
     allows. ``server_status`` names ``transport``, counts its uptime
-    from here and starts from what the start ``seen`` of the service."""
-    held = _Held(running=Running(transport, seen=seen or Seen()))
+    from here and starts from what the start ``seen`` of the service.
+    Its tools attach files from where ``allowed`` says, else from
+    nowhere."""
+    held = _Held(
+        running=Running(transport, seen=seen or Seen()),
+        allowed=allowed or sources.Allowed(),
+    )
     listeners = Listeners()
 
     @asynccontextmanager
@@ -172,6 +178,7 @@ class _Held:
     shown: tuple[str, ...] = ()
     rights: _Rights | None = None
     running: Running = field(default_factory=Running)
+    allowed: sources.Allowed = field(default_factory=sources.Allowed)
 
 
 # What a tool runs as, from its function and the server it runs in.
@@ -338,7 +345,7 @@ def _logged(fn: Callable[..., Any], held: _Held) -> Callable[..., Any]:
     @functools.wraps(fn)
     async def run(*args: Any, **kwargs: Any) -> Any:
         try:
-            with calling(held.client):
+            with calling(held.client), sources.allowing(held.allowed):
                 found = await fn(*args, **kwargs)
         except MailboxError as exc:
             held.running = saw(held.running, exc)
@@ -408,11 +415,18 @@ async def _at_start(connect: Connect) -> set[str]:
 
 
 def start(
-    connect: Connect, every: float, *, transport: str, url: str, token_set: bool
+    connect: Connect,
+    every: float,
+    *,
+    transport: str,
+    url: str,
+    token_set: bool,
+    allowed: sources.Allowed | None = None,
 ) -> Server:
     """The server with the tools the token may use, as the service at
-    ``url`` answers at start, asked again every ``every`` seconds. Raises
-    ``MailboxError`` or ``ToolError`` when the service cannot be asked."""
+    ``url`` answers at start, asked again every ``every`` seconds, its
+    files attached from where ``allowed`` says. Raises ``MailboxError``
+    or ``ToolError`` when the service cannot be asked."""
     operations = anyio.run(_at_start, connect)
     built = build_server(
         operations,
@@ -420,6 +434,7 @@ def start(
         every,
         transport=transport,
         seen=seen_at_start(token_set),
+        allowed=allowed,
     )
     started(operations, transport, url)
     return built

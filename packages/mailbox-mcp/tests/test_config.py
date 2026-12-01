@@ -199,3 +199,116 @@ def test_an_absolute_token_file_stays_as_it_is(tmp_path: Path) -> None:
     found = config.load_settings(config.settings_file(named))
     assert found.service_token is not None
     assert found.service_token.get_secret_value() == "absolute-token"
+
+
+def test_no_folder_and_no_address_unless_set() -> None:
+    found = config.load_settings(None)
+    assert (found.attach_dir, found.attach_urls) == (None, [])
+
+
+def test_the_folder_is_resolved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "out").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIR", "out")
+    assert config.load_settings(None).attach_dir == (tmp_path / "out").resolve()
+
+
+def test_an_empty_folder_setting_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIR", "")
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_URLS", "")
+    found = config.load_settings(None)
+    assert (found.attach_dir, found.attach_urls) == (None, [])
+
+
+def test_a_relative_folder_counts_from_the_settings_file(tmp_path: Path) -> None:
+    folder = tmp_path / "elsewhere"
+    (folder / "outgoing").mkdir(parents=True)
+    named = write(folder / "mcp.env", "MAILBOX_MCP_ATTACH_DIR=outgoing\n")
+    found = config.load_settings(config.settings_file(named))
+    assert found.attach_dir == (folder / "outgoing").resolve()
+
+
+@pytest.mark.parametrize("given", ["missing", "file", "home", "root"])
+def test_a_folder_that_holds_too_much_or_none_is_refused(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    given: str,
+) -> None:
+    """The refusal names the setting, never the folder."""
+    write(tmp_path / "a-file", "x")
+    paths = {
+        "missing": str(tmp_path / "missing"),
+        "file": str(tmp_path / "a-file"),
+        "home": "~",
+        "root": Path(tmp_path.anchor).as_posix(),
+    }
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIR", paths[given])
+    with pytest.raises(SystemExit):
+        cli.main([])
+    err = capsys.readouterr().err
+    assert "MAILBOX_MCP_ATTACH_DIR: " in err
+    assert str(tmp_path) not in err
+
+
+def test_the_addresses_are_taken_apart() -> None:
+    found = config.load_settings(
+        None,
+        attach_urls="https://Files.example.org/shared/, http://127.0.0.1:8080/v1/links",
+    )
+    assert found.attach_addresses == (
+        config.Address("https", "files.example.org", 443, ("shared",)),
+        config.Address("http", "127.0.0.1", 8080, ("v1", "links")),
+    )
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "ftp://files.example.org/",
+        "files.example.org/shared",
+        "https:///shared",
+        "https://user@files.example.org/",
+        "https://files.example.org/shared?key=1",
+        "https://files.example.org/shared#part",
+        "https://files.example.org/a/../b",
+        "https://files.example.org/a/%2e%2e/b",
+        "https://files.example.org/a%5Cb",
+        "https://files.example.org/a%2525b",
+        "https://files.example.org/a//b",
+        "https://files.example.org:99999/",
+        "https://files.example.org/a b",
+        "http://files.example.org/",
+    ],
+)
+def test_an_address_is_refused_by_its_rule(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], value: str
+) -> None:
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_URLS", f"https://ok.example.org/,{value}")
+    with pytest.raises(SystemExit):
+        cli.main([])
+    err = capsys.readouterr().err
+    assert "MAILBOX_MCP_ATTACH_URLS: " in err
+    assert value not in err
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "[::1]", "localhost"])
+def test_http_only_for_this_machine(host: str) -> None:
+    found = config.load_settings(None, attach_urls=f"http://{host}:8080/v1/links/")
+    assert found.attach_addresses[0].scheme == "http"
+
+
+def test_an_address_covers_its_paths_segment_by_segment() -> None:
+    prefix = config.address("https://files.example.org/shared/")
+    assert prefix.covers(config.address("https://files.example.org/shared/a.pdf"))
+    assert prefix.covers(config.address("https://FILES.example.org:443/shared/x"))
+    for other in (
+        "https://files.example.org/shared-not/a.pdf",
+        "https://files.example.org.elsewhere.example/shared/a.pdf",
+        "https://files.example.org:8443/shared/a.pdf",
+        "http://files.example.org/shared/a.pdf",
+        "https://files.example.org/",
+    ):
+        assert not prefix.covers(config.address(other)), other

@@ -18,6 +18,30 @@ adheres to [Semantic Versioning](https://semver.org/).
   listens on more than 127.0.0.1. The image carries the label
   `io.modelcontextprotocol.server.name` the registry checks.
 
+- `benethos-mailbox-mcp`: `create_draft`, `update_draft` and
+  `send_message` attach a new file by `source` in place of `data`: a
+  path the server reads itself, so the content does not pass through
+  the model. Only from the one folder `MAILBOX_MCP_ATTACH_DIR` names, a
+  relative path counted from there. Without the setting no path is
+  read. The folder must not be a drive's root or the home folder, and
+  everything in it may be attached. The files of one call are all read
+  before the service is asked, and one refused file refuses the call.
+- `benethos-mailbox-mcp`: `source` takes a URL as well, fetched by the
+  server below an address of `MAILBOX_MCP_ATTACH_URLS`, compared part
+  by part. An address is https, or http for 127.0.0.1, ::1 and
+  localhost, with a host and the start of a path. The server sends no
+  token, follows no redirect, takes nothing compressed, gives up after
+  30 seconds and takes status 200 alone. Without the setting no URL is
+  fetched.
+
+### Changed
+
+- `benethos-mailbox-mcp`: a new file to attach without `content_type`
+  takes the type the ending of its `filename` names, such as
+  `application/pdf` for `report.pdf`, by its content and by its source
+  alike. A name without a known ending stays
+  `application/octet-stream`, as every such file was before.
+
 ## [0.12.0] - 2026-11-30
 
 ### Added

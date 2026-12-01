@@ -292,6 +292,28 @@ async def test_every_tool_carries_its_title_and_hints() -> None:
         assert lines and all(line == line.lstrip() for line in lines), tool.name
 
 
+async def test_the_tools_that_attach_name_both_ways_alike() -> None:
+    """Each tool that takes attachments and attach_from says the same of
+    them, word for word."""
+    said = (
+        "attachments attaches new files, by content, path or URL, "
+        "attach_from those of other mail."
+    )
+    tools = await server.build_server(EVERY_OPERATION).list_tools()
+    attaching = [
+        tool
+        for tool in tools
+        if {"attachments", "attach_from"} <= set(tool.input_schema["properties"])
+    ]
+    assert {tool.name for tool in attaching} == {
+        "create_draft",
+        "update_draft",
+        "send_message",
+    }
+    for tool in attaching:
+        assert said in " ".join((tool.description or "").split()), tool.name
+
+
 @pytest.mark.parametrize(
     ("error", "said"),
     [

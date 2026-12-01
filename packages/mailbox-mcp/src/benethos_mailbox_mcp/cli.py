@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from benethos_mailbox_common.log import lines, redact
 from benethos_mailbox_common.settings import files
 
-from . import __version__, config, server, transport
+from . import __version__, config, server, sources, transport
 from .client import Environment, connector, from_environment
 from .errors import MailboxError, ToolError
 
@@ -149,7 +149,8 @@ def _catalogue(settings: config.Settings, environment: Environment) -> server.Se
 
 def _built(settings: config.Settings, environment: Environment) -> server.Server:
     """The server with the tools the token may use, asked at the
-    service."""
+    service, and where its tools may attach files from."""
+    allowed = sources.Allowed(settings.attach_dir, settings.attach_addresses)
     try:
         built = server.start(
             connector(environment),
@@ -157,9 +158,11 @@ def _built(settings: config.Settings, environment: Environment) -> server.Server
             transport=settings.transport,
             url=environment.url,
             token_set=bool(environment.token),
+            allowed=allowed,
         )
     except (MailboxError, ToolError) as exc:
         sys.exit(f"{config.APP}: {exc}")
+    sources.started(allowed)
     return built
 
 

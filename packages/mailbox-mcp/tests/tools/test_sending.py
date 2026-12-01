@@ -3,12 +3,14 @@ idempotency key."""
 
 from __future__ import annotations
 
+import base64
 import hashlib
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
-from benethos_mailbox_mcp import server
+from benethos_mailbox_mcp import server, sources
 from benethos_mailbox_mcp.errors import ToolError
 from benethos_mailbox_mcp.tools import sending
 from benethos_mailbox_mcp.tools.compose import FromMessage, NewFile
@@ -173,3 +175,42 @@ def test_the_key_is_written_as_the_service_writes_a_fingerprint() -> None:
     for arguments in ({"b": "Grüße", "a": [1]}, {"a": [1], "b": "Grüße"}):
         key = sending._idempotency_key("send_message", "acc_1", arguments)
         assert key == expected
+
+
+async def test_a_file_from_the_folder_is_sent(api: Callable, tmp_path: Path) -> None:
+    handler = api(SENT)
+    (tmp_path / "plan.csv").write_bytes(b"a,b;")
+    with sources.allowing(sources.Allowed(folder=tmp_path.resolve())):
+        await sending.send_message(
+            "acc_1",
+            to=["bob@example.com"],
+            attachments=[NewFile(filename="plan.csv", source="plan.csv")],
+        )
+    [attached] = handler.calls[0].body["attachments"]
+    assert base64.b64decode(attached["data"]) == b"a,b;"
+
+
+async def test_a_send_with_data_and_source_sends_nothing(api: Callable) -> None:
+    handler = api(SENT)
+    both = NewFile(filename="a.ics", data="QkVHSU4=", source="a.ics")
+    with pytest.raises(ToolError, match="exactly one of them"):
+        await sending.send_message("acc_1", to=["bob@example.com"], attachments=[both])
+    assert handler.calls == []
+
+
+@pytest.mark.parametrize(
+    ("filename", "given", "sent"),
+    [
+        ("report.pdf", None, "application/pdf"),
+        ("REPORT.PDF", None, "application/pdf"),
+        ("notes", None, "application/octet-stream"),
+        ("report.pdf", "text/plain", "text/plain"),
+    ],
+)
+async def test_the_type_follows_from_the_name_unless_given(
+    api: Callable, filename: str, given: str | None, sent: str
+) -> None:
+    handler = api(SENT)
+    attached = NewFile(filename=filename, content_type=given, data="QkVHSU4=")
+    await sending.send_message("acc_1", to=["bob@example.com"], attachments=[attached])
+    assert handler.calls[0].body["attachments"][0]["content_type"] == sent

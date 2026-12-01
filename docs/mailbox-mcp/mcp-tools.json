@@ -1468,7 +1468,7 @@
   {
     "name": "create_draft",
     "title": "Write a draft",
-    "description": "Write a new draft into the drafts folder. Nothing is sent. With\noriginal_id it answers or forwards that message: the service adds the\nrecipients of a reply, the subject prefix and the quote. Recipients may\nstay empty. attachments attaches new files, attach_from those of other\nmail. Every call makes one more draft: to change one, use update_draft.\nUse it instead of send_message when a person should look at the mail\nbefore it goes: send_draft sends it later. Answers the draft's id. Needs\n`drafts` in the account's `can`.",
+    "description": "Write a new draft into the drafts folder. Nothing is sent. With\noriginal_id it answers or forwards that message: the service adds the\nrecipients of a reply, the subject prefix and the quote. Recipients may\nstay empty. attachments attaches new files, by content, path or URL,\nattach_from those of other mail. Every call makes one more draft: to\nchange one, use update_draft.\nUse it instead of send_message when a person should look at the mail\nbefore it goes: send_draft sends it later. Answers the draft's id. Needs\n`drafts` in the account's `can`.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -1493,7 +1493,7 @@
           "type": "object"
         },
         "NewFile": {
-          "description": "A file to attach that the caller made, such as an invitation.",
+          "description": "A new file to attach, by its content or by where the server reads\nit from.",
           "properties": {
             "filename": {
               "description": "The name the recipient sees",
@@ -1503,20 +1503,49 @@
               "type": "string"
             },
             "content_type": {
-              "default": "application/octet-stream",
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf",
-              "title": "Content Type",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
+              "title": "Content Type"
             },
             "data": {
-              "description": "The content, base64-encoded",
-              "title": "Data",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
+              "title": "Data"
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folder and the addresses its operator allowed. In place of data, for a file that exists already",
+              "title": "Source"
             }
           },
           "required": [
-            "filename",
-            "data"
+            "filename"
           ],
           "title": "NewFile",
           "type": "object"
@@ -1675,7 +1704,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, 25 MiB together at most",
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
           "title": "Attachments"
         },
         "attach_from": {
@@ -1757,7 +1786,7 @@
   {
     "name": "update_draft",
     "title": "Replace a draft",
-    "description": "Replace a stored draft as a whole: what the call leaves out is gone\nafterwards, its attachments too unless keep_attachments names them. Read\nit with get_message first to keep parts of it. A draft that answers a\nmessage keeps that link with original_id, action and quote false, as its\ntext holds the quote already. Use the id it answers with from now on:\nsome providers store the draft under a new one. Nothing is sent:\nsend_draft does that. For a new draft use create_draft, to discard one\ndelete_draft. Needs `drafts` in the account's `can`.",
+    "description": "Replace a stored draft as a whole: what the call leaves out is gone\nafterwards, its attachments too unless keep_attachments names them.\nattachments attaches new files, by content, path or URL, attach_from\nthose of other mail. Read it with get_message first to keep parts of\nit. A draft that answers a\nmessage keeps that link with original_id, action and quote false, as its\ntext holds the quote already. Use the id it answers with from now on:\nsome providers store the draft under a new one. Nothing is sent:\nsend_draft does that. For a new draft use create_draft, to discard one\ndelete_draft. Needs `drafts` in the account's `can`.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -1782,7 +1811,7 @@
           "type": "object"
         },
         "NewFile": {
-          "description": "A file to attach that the caller made, such as an invitation.",
+          "description": "A new file to attach, by its content or by where the server reads\nit from.",
           "properties": {
             "filename": {
               "description": "The name the recipient sees",
@@ -1792,20 +1821,49 @@
               "type": "string"
             },
             "content_type": {
-              "default": "application/octet-stream",
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf",
-              "title": "Content Type",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
+              "title": "Content Type"
             },
             "data": {
-              "description": "The content, base64-encoded",
-              "title": "Data",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
+              "title": "Data"
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folder and the addresses its operator allowed. In place of data, for a file that exists already",
+              "title": "Source"
             }
           },
           "required": [
-            "filename",
-            "data"
+            "filename"
           ],
           "title": "NewFile",
           "type": "object"
@@ -1969,7 +2027,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, 25 MiB together at most",
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
           "title": "Attachments"
         },
         "attach_from": {
@@ -2113,7 +2171,7 @@
   {
     "name": "send_message",
     "title": "Send a mail",
-    "description": "Send a mail at once. It cannot be taken back. With original_id it\nanswers or forwards that message. A reply without recipients goes to the\noriginal's Reply-To, else to its sender. attachments attaches new files,\nattach_from those of other mail. It is refused unless a grant allows it:\nlist_accounts names them under `sending`, to whom and how many are left.\nRepeated within 24 hours, the same call sends nothing and answers the\nfirst result. Answers the id of the copy in the sent folder where the\naccount keeps one, and refused, the recipients the server did not take.\nWith outbox or send_at it is queued and goes out in the background. When\na person should look first, use create_draft.",
+    "description": "Send a mail at once. It cannot be taken back. With original_id it\nanswers or forwards that message. A reply without recipients goes to the\noriginal's Reply-To, else to its sender. attachments attaches new files,\nby content, path or URL, attach_from those of other mail. It is refused\nunless a grant allows it:\nlist_accounts names them under `sending`, to whom and how many are left.\nRepeated within 24 hours, the same call sends nothing and answers the\nfirst result. Answers the id of the copy in the sent folder where the\naccount keeps one, and refused, the recipients the server did not take.\nWith outbox or send_at it is queued, not sent yet. When a person should\nlook first, use create_draft.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -2138,7 +2196,7 @@
           "type": "object"
         },
         "NewFile": {
-          "description": "A file to attach that the caller made, such as an invitation.",
+          "description": "A new file to attach, by its content or by where the server reads\nit from.",
           "properties": {
             "filename": {
               "description": "The name the recipient sees",
@@ -2148,20 +2206,49 @@
               "type": "string"
             },
             "content_type": {
-              "default": "application/octet-stream",
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf",
-              "title": "Content Type",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
+              "title": "Content Type"
             },
             "data": {
-              "description": "The content, base64-encoded",
-              "title": "Data",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
+              "title": "Data"
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folder and the addresses its operator allowed. In place of data, for a file that exists already",
+              "title": "Source"
             }
           },
           "required": [
-            "filename",
-            "data"
+            "filename"
           ],
           "title": "NewFile",
           "type": "object"
@@ -2320,7 +2407,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, 25 MiB together at most",
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
           "title": "Attachments"
         },
         "attach_from": {

@@ -186,8 +186,9 @@ lines below (ARCHITECTURE.md 3.3). Inside `tools/` the lines are
 then `compose`, then `base`. Each library has its home: the client
 package in `client`, `models` and `errors`, `pypdfium2` in `pdf`,
 starlette and uvicorn in `transport`, the MCP library in `server`,
-`transport`, `listeners`, `errors` and `tools/base.py`. httpx has none:
-the server speaks no HTTP to the service itself.
+`transport`, `listeners`, `errors` and `tools/base.py`. httpx had none:
+the server speaks no HTTP to the service itself. Since 2026-12-01 it
+has one, `sources`, which fetches a file to attach from a URL.
 `tests/test_architecture.py` of the package holds all of it.
 `test_server.py` keeps what goes through the server: the choice by
 rights, the bounds of the arguments, the start and the log.

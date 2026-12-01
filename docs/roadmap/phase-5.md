@@ -31,6 +31,13 @@ Part of the [roadmap](../ROADMAP.md): phase 5, in progress, and phase 5a, done.
   `POST /v1/accounts/{account_id}/messages/summaries`, up to 100 ids in
   one request, in both clients. The agents' cockpit and `report` read
   their rows with it. Live-checked in `live/mailbox-service/imap.py`
+- **A new file by its path or URL in the MCP server**, done 2026-12-01:
+  `source` in place of `data` in the `attachments` of `create_draft`,
+  `update_draft` and `send_message`, read from the folder of
+  `MAILBOX_MCP_ATTACH_DIR` or fetched below an address of
+  `MAILBOX_MCP_ATTACH_URLS`, both off unless set
+  ([CONCEPT 8](../mailbox-mcp/CONCEPT.md)). A file without
+  `content_type` takes the type of its name's ending
 - **A second factor for the UI sign-in, TOTP with recovery codes
   ([AUTHENTICATION.md](../mailbox-service/AUTHENTICATION.md))**, decided 2026-10-09, done:
   schemas 18 and 19, the code after the password, up to ten named devices on
