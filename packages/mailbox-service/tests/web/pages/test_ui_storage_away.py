@@ -13,7 +13,7 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.errors import StorageUnavailableError
 
 from ...conftest import browser_admin
-from ..outage_helpers import CAUSE, RETRY, away
+from ..outage_helpers import CAUSE, RETRY, away, known_away
 
 
 def test_a_failing_database_signs_nobody_out(
@@ -52,3 +52,17 @@ def test_a_sign_in_while_the_database_is_away(
     )
     assert answer.status_code == 503
     assert answer.headers["Retry-After"] == str(RETRY)
+
+
+def test_the_sign_in_page_answers_503_while_the_database_is_known_away(
+    app_client: TestClient, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It asks the database nothing itself, and answered 200 with a form
+    that could not sign anyone in, where every other route and /health
+    answer 503 with service_unavailable."""
+    assert app_client.get("/ui/login").status_code == 200
+    known_away(services, monkeypatch)
+    answer = app_client.get("/ui/login", follow_redirects=False)
+    assert answer.status_code == 503
+    assert answer.headers["Retry-After"] == str(RETRY)
+    assert CAUSE not in answer.text

@@ -71,11 +71,18 @@ case ",$profiles," in
         say "Making the role mailbox in PostgreSQL"
         docker compose up -d --wait postgres
         role=$(password)
-        # On stdin, so the password stands in no list of processes. The
+        # On stdin, so the password stands in no list of processes, and
+        # in a transaction that logs none of its statements, so it stands
+        # in no log of the server either, not even when it fails. The
         # role owns its schema and has no right beyond it, and the
         # database is closed to every other role.
         printf '%s\n' \
+            "BEGIN;" \
+            "SET LOCAL log_statement = 'none';" \
+            "SET LOCAL log_min_duration_statement = -1;" \
+            "SET LOCAL log_min_error_statement = 'panic';" \
             "CREATE ROLE mailbox LOGIN PASSWORD '$role' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT CONNECTION LIMIT 5;" \
+            "COMMIT;" \
             "CREATE SCHEMA mailbox AUTHORIZATION mailbox;" \
             "REVOKE CONNECT, TEMPORARY ON DATABASE mailbox FROM PUBLIC;" \
             "GRANT CONNECT ON DATABASE mailbox TO mailbox;" |
