@@ -67,9 +67,10 @@ packages/mailbox-mcp/
                         #   the longest side handed over
     sources.py          # a new file to attach by its source: read
                         #   from the one folder of
-                        #   MAILBOX_MCP_ATTACH_DIR, the size the
-                        #   service takes (MAX_BYTES), each refusal
-                        #   as a ToolError
+                        #   MAILBOX_MCP_ATTACH_DIR, or fetched below
+                        #   an address of MAILBOX_MCP_ATTACH_URLS
+                        #   (httpx), the size the service takes
+                        #   (MAX_BYTES), each refusal as a ToolError
     client.py           # the client package's MailboxClient, the
                         #   one way to the REST API
     models.py           # the client package's records

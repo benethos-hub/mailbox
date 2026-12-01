@@ -64,6 +64,9 @@ dependencies = [
     # the system and its settings file. Released with this package under
     # the same version.
     "benethos-mailbox-common[paths,settings]==0.12.0",
+    # A file to attach fetched from a URL (sources.py). The client
+    # brings it too.
+    "httpx>=0.28",
     # PDF attachments reach the model as page images (pdf.py).
     "pypdfium2>=4.30",
     # The HTTP transport (transport.py); mcp brings it too.

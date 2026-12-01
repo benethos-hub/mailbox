@@ -1,7 +1,8 @@
 """The files a tool attaches by ``source`` instead of their content. A
 path is read from the one folder ``MAILBOX_MCP_ATTACH_DIR`` names, and
-nothing else on the disk. Neither is allowed unless set. No answer and
-no log line names the folder, a path or a file's name.
+nothing else on the disk. A URL is fetched only below an address of
+``MAILBOX_MCP_ATTACH_URLS``. Neither is allowed unless set. No answer and
+no log line names the folder, a path, a URL or a file's name.
 
 Every refusal is a ``ToolError``, the one error whose text reaches the
 model. It names the file by the caller's ``filename``, says that nothing
@@ -14,6 +15,7 @@ import logging
 import os
 import re
 import stat
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -21,8 +23,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import anyio
+import httpx
 
-from .config import Address, variable
+from .config import LOOPBACK, Address, address, variable
 from .errors import ToolError
 
 logger = logging.getLogger(__name__)
@@ -40,6 +43,11 @@ _SEPARATORS = "/\\"
 
 _NOTHING = "Nothing was saved or sent."
 
+# One fetch, connecting and reading together.
+FETCH_SECONDS = 30
+_REDIRECTS = range(300, 400)
+_SERVER_ERRORS = range(500, 600)
+
 
 @dataclass(frozen=True, slots=True)
 class Allowed:
@@ -48,6 +56,8 @@ class Allowed:
 
     folder: Path | None = None
     addresses: tuple[Address, ...] = ()
+    # How a URL is fetched. None: over the network, a test's mock else.
+    transport: httpx.AsyncBaseTransport | None = None
 
 
 # What the server whose tool runs now allows. Set around each call, as
@@ -70,13 +80,19 @@ def allowing(allowed: Allowed | None) -> Iterator[None]:
 
 
 def started(allowed: Allowed) -> None:
-    """Whether a folder is set, at start, never which."""
+    """At start, whether a folder is set, never which, and the hosts a
+    URL is fetched from."""
     if allowed.folder is None:
         logger.info("files to attach: no path is read")
     else:
         logger.info(
             "files to attach: read from the folder of %s", variable("attach_dir")
         )
+    if allowed.addresses:
+        hosts = sorted({f"{a.scheme}://{a.host}:{a.port}" for a in allowed.addresses})
+        logger.info("files to attach: fetched from %s", ", ".join(hosts))
+    else:
+        logger.info("files to attach: no URL is fetched")
 
 
 async def read(source: str, filename: str, left: int) -> bytes:
@@ -84,17 +100,118 @@ async def read(source: str, filename: str, left: int) -> bytes:
     for the attachment ``filename``."""
     if source[:5].lower() == "file:":
         raise _refused(filename, "a file: URL is not read.", "a file: URL was given")
+    allowed = _allowed.get() or Allowed()
     if _SCHEME.match(source):
+        return await _fetched(source, filename, allowed, left)
+    folder = allowed.folder
+    data = await anyio.to_thread.run_sync(_on_disk, source, filename, folder, left)
+    logger.info("attached a file read from disk: %d bytes", len(data))
+    return data
+
+
+async def _fetched(source: str, filename: str, allowed: Allowed, left: int) -> bytes:
+    """The file at the URL ``source``, held to the addresses ``allowed``
+    names before anything is asked."""
+    if not allowed.addresses:
         raise _refused(
             filename,
             f"this server fetches no URL ({variable('attach_urls')} is not set)."
             " Give its content as data instead.",
             "a URL was given, no address is set",
         )
-    folder = (_allowed.get() or Allowed()).folder
-    data = await anyio.to_thread.run_sync(_on_disk, source, filename, folder, left)
-    logger.info("attached a file read from disk: %d bytes", len(data))
+    try:
+        wanted = address(source, query=True)
+    except ValueError:
+        wanted = None
+    if wanted is None or not any(a.covers(wanted) for a in allowed.addresses):
+        logger.info("a file to attach was not fetched: not under an allowed address")
+        raise _refused(
+            filename,
+            "the URL lies under no address this server fetches from. Nothing was"
+            " requested.",
+            "a URL outside the addresses",
+        )
+    began = time.monotonic()
+    try:
+        data = await _download(source, filename, wanted, allowed.transport, left)
+    except ToolError as exc:
+        logger.info(
+            "a file to attach was not fetched over %s from %s: %s",
+            wanted.scheme,
+            wanted.host,
+            exc.kind,
+        )
+        raise
+    logger.info(
+        "fetched a file to attach over %s from %s: %d bytes in %d ms",
+        wanted.scheme,
+        wanted.host,
+        len(data),
+        (time.monotonic() - began) * 1000,
+    )
     return data
+
+
+async def _download(
+    source: str,
+    filename: str,
+    wanted: Address,
+    transport: httpx.AsyncBaseTransport | None,
+    left: int,
+) -> bytes:
+    """The body of a GET of ``source``: no token, no redirect followed,
+    no proxy for this machine, nothing compressed, at most ``left``
+    bytes, and all of it within ``FETCH_SECONDS``."""
+    try:
+        with anyio.fail_after(FETCH_SECONDS):
+            async with (
+                httpx.AsyncClient(
+                    transport=transport,
+                    follow_redirects=False,
+                    timeout=FETCH_SECONDS,
+                    trust_env=wanted.host not in LOOPBACK,
+                    headers={"Accept-Encoding": "identity"},
+                ) as http,
+                http.stream("GET", source) as response,
+            ):
+                return await _body(response, filename, wanted.host, left)
+    except (TimeoutError, httpx.TransportError):
+        raise _refused(
+            filename,
+            f"{wanted.host} could not be reached or did not answer in time. Try"
+            " again, or give its content as data.",
+            "the host could not be reached",
+        ) from None
+
+
+async def _body(response: httpx.Response, filename: str, host: str, left: int) -> bytes:
+    """The body of a ``response`` of 200, unchanged, checked before and
+    while it is read. Nothing of another answer reaches the model."""
+    status = response.status_code
+    if status != httpx.codes.OK:
+        said = f"{host} answered {status}."
+        if status in _REDIRECTS:
+            said += " No redirect is followed."
+        elif status in _SERVER_ERRORS:
+            said += " Try again later."
+        else:
+            said += " A link that ran out answers so."
+        raise _refused(filename, said, f"the URL answered {status}")
+    if response.headers.get("content-encoding", "identity").lower() != "identity":
+        raise _refused(
+            filename, "the answer came compressed, which is not taken.", "compressed"
+        )
+    length = response.headers.get("content-length", "")
+    if length.isdigit():
+        _within(int(length), filename, left)
+    data = bytearray()
+    # It decodes nothing: an encoding other than identity was refused.
+    async for chunk in response.aiter_bytes():
+        data += chunk
+        if len(data) > left:
+            raise too_large(filename, len(data), left)
+    _within(len(data), filename, left)
+    return bytes(data)
 
 
 def _on_disk(source: str, filename: str, folder: Path | None, left: int) -> bytes:

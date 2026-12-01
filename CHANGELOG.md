@@ -26,6 +26,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   read. The folder must not be a drive's root or the home folder, and
   everything in it may be attached. The files of one call are all read
   before the service is asked, and one refused file refuses the call.
+- `benethos-mailbox-mcp`: `source` takes a URL as well, fetched by the
+  server below an address of `MAILBOX_MCP_ATTACH_URLS`, compared part
+  by part. An address is https, or http for 127.0.0.1, ::1 and
+  localhost, with a host and the start of a path. The server sends no
+  token, follows no redirect, takes nothing compressed, gives up after
+  30 seconds and takes status 200 alone. Without the setting no URL is
+  fetched.
 
 ## [0.12.0] - 2026-11-30
 
