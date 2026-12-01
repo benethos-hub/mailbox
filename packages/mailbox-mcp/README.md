@@ -364,7 +364,7 @@ exits. It needs no service and no token.
 | – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send |
 | – | `MAILBOX_MCP_BEARER_TOKEN_FILE` | none, a file that holds that token, in place of `MAILBOX_MCP_BEARER_TOKEN` |
 | – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
-| – | `MAILBOX_MCP_ATTACH_DIR` | none, the one folder a file to attach is read from by its path, see below |
+| `--attach-dir` | `MAILBOX_MCP_ATTACH_DIRS` | none, comma-separated folders a file to attach is read from by its path, see below |
 | – | `MAILBOX_MCP_ATTACH_URLS` | none, comma-separated addresses a file to attach is fetched from, see below |
 | `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
 
@@ -403,23 +403,37 @@ HTTP a catalogue needs neither the bearer token nor a list of hosts,
 on any address, since it runs no tool but `server_status`. In use,
 leave it off: a server with a token offers the tools its token allows.
 
-`MAILBOX_MCP_ATTACH_DIR` and `MAILBOX_MCP_ATTACH_URLS` let
+`MAILBOX_MCP_ATTACH_DIRS` and `MAILBOX_MCP_ATTACH_URLS` let
 `create_draft`, `update_draft` and `send_message` attach a new file by
 its `source` instead of its content, so the file does not pass through
-the model. Both are off unless set. The folder is read alone, a
-relative path counted from it, and the model never learns where it is.
-Give it a folder of its own with only what may leave: never the home
-folder, which is refused at start like the root of a drive, and no
-project folder, since everything in the folder can be attached and
-sent, a `.env` too. A mail can ask the model to attach a file. Over
-HTTP and in the container the folder is the server's, mounted
-read-only. Each address is a scheme, a host, a port and the start of a
-path, such as `https://files.example.org/shared/`, for a link another
-service hands out, or `http://127.0.0.1:8080/v1/links/`. The port
-counts: without one, 80 for http and 443 for https. A URL is fetched only below one, compared part by
-part, with no token, no redirect followed, nothing compressed, within
-30 seconds and with status 200. `http` is taken for `127.0.0.1`, `::1`
-and `localhost` alone. The files of one mail stay at 25 MiB together.
+the model. Both are off unless set. The folders are read alone, and the
+model never learns where they are. A relative path is looked for in
+each folder in turn, and the first file found counts. Give each a
+folder of its own with only what may leave: never the home folder,
+which is refused at start like the root of a drive, and no project
+folder, since everything in the folders can be attached and sent, a
+`.env` too. A mail can ask the model to attach a file. Over HTTP and in
+the container the folders are the server's, mounted read-only.
+
+The folders are separated by commas. A folder with a comma in its name
+stands in double quotes, a double quote in it doubled:
+`attach\share,"attach\Mueller, Hans"`. In a settings file, write them
+without double quotes around the whole value, which would turn `\t` and
+`\n` into a tab and a line break, and put a quoted folder after
+another: a line that starts with a double quote and goes on after it is
+not read. Single quotes around the whole value work as well, but not
+for a network share. `--attach-dir` names the folders on the command
+line, each value one folder, and takes the place of the setting.
+
+Each address is a scheme, a host, a port and the start of a path, such
+as `https://files.example.org/shared/`, for a link another service
+hands out, or `http://127.0.0.1:8080/v1/links/`. The port counts:
+without one, 80 for http and 443 for https. A comma in a path is
+written `%2C`. A URL is fetched only below an address, compared part
+by part, with no token, no redirect followed, nothing compressed,
+within 30 seconds and with status 200. `http` is taken for
+`127.0.0.1`, `::1` and `localhost` alone. The files of one mail stay at
+25 MiB together.
 
 ## Over HTTP
 

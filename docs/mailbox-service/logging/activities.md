@@ -196,7 +196,7 @@ Its own process, its own log on stderr, its own rules, the same spirit:
 
 - `INFO` at start: the settings file it read, if any, the transport,
   over HTTP its address and whether a bearer token is required, the
-  service's URL and which tools were registered, whether a folder is
+  service's URL and which tools were registered, how many folders are
   set for files to attach, never which, and the hosts a file to attach
   may be fetched from, and before those a
   `WARNING` per account that reads mail and sends anywhere. A

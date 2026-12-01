@@ -110,7 +110,7 @@ carries. The extension pins the PyPI package of the same version and
 Claude Desktop installs it with uv and Python of its own. Both ask for
 `MAILBOX_SERVICE_TOKEN` alone, and take `MAILBOX_SERVICE_URL` (default
 `http://127.0.0.1:8080`) and `MAILBOX_SERVICE_ALLOW_HTTP` if set, and
-since 2026-12-01 `MAILBOX_MCP_ATTACH_DIR` and `MAILBOX_MCP_ATTACH_URLS`
+since 2026-12-01 `MAILBOX_MCP_ATTACH_DIRS` and `MAILBOX_MCP_ATTACH_URLS`
 as optional settings. The container image of the entry names the
 addresses alone: it runs read-only, and a folder needs a mount the
 command does not hold. The
@@ -138,16 +138,28 @@ write a mail take a new file by `source` in place of its content, a
 path or a URL. The MCP server reads or fetches it itself, so the
 content does not pass through the model, and the API, the client
 package and the service stay as they are. Both ways are off unless
-set: `MAILBOX_MCP_ATTACH_DIR` names the one folder a path is read from,
+set: `MAILBOX_MCP_ATTACH_DIRS` names the folders a path is read from,
 `MAILBOX_MCP_ATTACH_URLS` the addresses a URL must lie under. A folder
 that is the root of a drive or the home folder is refused at start.
-Everything inside the folder may be attached, a file whose name starts
-with a dot as well: the folder is the bound. The model never learns
-the folder. A relative path counts from it, and no refusal names it.
+Everything inside the folders may be attached, a file whose name starts
+with a dot as well: the folders are the bound. The model never learns
+the folders, and no refusal names them.
 An address names its host in full, without wildcards, and http only
 for this machine. A file's type is the caller's, else the one the
 ending of `filename` names, else `application/octet-stream`, never what
 another server says of it.
+
+**Decided 2026-12-01, several folders:** `MAILBOX_MCP_ATTACH_DIRS` takes
+a list of folders and replaces the setting of one folder, which no
+release held. The list is comma separated, as every list setting of the
+project, the same on every system. A folder with a comma in its name
+stands in double quotes, read by the rules of csv, and only double
+quotes quote, since an apostrophe is part of many a name. A comma in an
+address of `MAILBOX_MCP_ATTACH_URLS` is written `%2C` instead. A
+relative path is looked for in each folder in turn, and the first file
+found counts. The Claude Desktop extension picks the folders in one
+field and hands them over as `--attach-dir`, one argument each, since
+mcpb fills a field of several values into the arguments alone.
 
 ### 8.1 Operation
 
