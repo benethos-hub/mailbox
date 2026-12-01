@@ -68,6 +68,8 @@ The MCP server's own, towards the model:
 | Mails of a conversation | per `get_thread` | the newest 20, which share `max_chars` | the older ones are left out | fixed |
 | Hits of a search or a list | per call, `limit` | 50 at most | refused | fixed |
 | Changes of `whats_new` | per call, `limit` | 200 at most | refused | fixed |
+| New files of a mail | per `create_draft`, `update_draft` and `send_message`, together | 25 MiB, held before the service is asked for a file by its `source` | refused, nothing saved or sent | fixed, the service's |
+| Fetching a file to attach | per URL, one after another | 30 seconds to connect and read, status 200 alone, no redirect followed, nothing compressed | refused, nothing saved or sent | fixed |
 
 Every `429` carries `Retry-After` in seconds. A limit of `0` switches the
 limit on requests off. The other limits can be set, not switched off.

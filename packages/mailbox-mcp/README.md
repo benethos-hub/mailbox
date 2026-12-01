@@ -362,6 +362,8 @@ exits. It needs no service and no token.
 | – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send |
 | – | `MAILBOX_MCP_BEARER_TOKEN_FILE` | none, a file that holds that token, in place of `MAILBOX_MCP_BEARER_TOKEN` |
 | – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
+| – | `MAILBOX_MCP_ATTACH_DIR` | none, the one folder a file to attach is read from by its path, see below |
+| – | `MAILBOX_MCP_ATTACH_URLS` | none, comma-separated addresses a file to attach is fetched from, see below |
 | `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
 
 The command line wins over the environment, the environment over a
@@ -398,6 +400,23 @@ With `MAILBOX_SERVICE_TOKEN` set beside it, it does not start. Over
 HTTP a catalogue needs neither the bearer token nor a list of hosts,
 on any address, since it runs no tool but `server_status`. In use,
 leave it off: a server with a token offers the tools its token allows.
+
+`MAILBOX_MCP_ATTACH_DIR` and `MAILBOX_MCP_ATTACH_URLS` let
+`create_draft`, `update_draft` and `send_message` attach a new file by
+its `source` instead of its content, so the file does not pass through
+the model. Both are off unless set. The folder is read alone, a
+relative path counted from it, and the model never learns where it is.
+Give it a folder of its own with only what may leave: never the home
+folder, which is refused at start like the root of a drive, and no
+project folder, since everything in the folder can be attached and
+sent, a `.env` too. A mail can ask the model to attach a file. Over
+HTTP and in the container the folder is the server's, mounted
+read-only. Each address is a scheme, a host, a port and the start of a
+path, such as `https://files.example.org/shared/`, for a link another
+service hands out. A URL is fetched only below one, compared part by
+part, with no token, no redirect followed, nothing compressed, within
+30 seconds and with status 200. `http` is taken for `127.0.0.1`, `::1`
+and `localhost` alone. The files of one mail stay at 25 MiB together.
 
 ## Over HTTP
 
@@ -535,7 +554,7 @@ beside `server_status`, and it lists no account. The tools:
 | `create_folder` | `mail.write` | a new folder, named in up to 200 characters, at the top or in a parent (id or role) |
 | `update_folder` | `mail.write` | renames a folder, in up to 200 characters, or moves it into another one or to the top. Deleting a folder is not a tool |
 | `list_drafts` | `drafts` | the drafts of an account |
-| `create_draft` | `drafts` | a draft in plain text or HTML, recipients optional. With `original_id` a reply, reply to all or forward, with `quote` false without the original, `forward_as` attachment for the original as a file. `reply_to`, `attachments` as base64, `attach_from` for attachments of other mail. |
+| `create_draft` | `drafts` | a draft in plain text or HTML, recipients optional. With `original_id` a reply, reply to all or forward, with `quote` false without the original, `forward_as` attachment for the original as a file. `reply_to`, `attachments` by their content as base64 or by `source`, a path or a URL the server reads itself (see Options), `attach_from` for attachments of other mail. |
 | `update_draft` | `drafts` | replaces a draft as a whole, `keep_attachments` keeps stored files. It answers with the draft's id from now on, a new one at Microsoft, JMAP and Gmail |
 | `delete_draft` | `drafts` | deletes a draft for good, reaches drafts only |
 | `send_message` | `send` | sends a mail at once, plain text or HTML. It takes what `create_draft` takes. It answers the mail's `Message-ID`, the recipients the server refused and `sent_copy_id`, the copy in the sent folder where the account keeps one. With `outbox` or `send_at` (at most 30 days ahead) it goes into the outbox instead: kept as a draft and sent in the background, tried again while the mail server is away. It then answers `queued` with its `job_id` and its `state`. The same call repeated answers that job as it stands now |

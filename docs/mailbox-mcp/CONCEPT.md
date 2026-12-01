@@ -53,7 +53,7 @@ one or two `operationId`s.
 | `create_folder` | write | `create_folder` |
 | `update_folder` | write | `update_folder`: rename or move. Deleting a folder stays out of the tools |
 | `list_drafts` | drafts | `list_drafts` |
-| `create_draft` | drafts | `create_draft`, incl. reply / forward by reference, with or without the quote, a forward inline or as a file, `reply_to`, attachments as base64 and of other mail |
+| `create_draft` | drafts | `create_draft`, incl. reply / forward by reference, with or without the quote, a forward inline or as a file, `reply_to`, new files as base64 or by a path or URL the server reads itself, attachments of other mail |
 | `update_draft` | drafts | `update_draft`, replaces the whole draft |
 | `delete_draft` | drafts | `delete_draft` |
 | `send_message` | send | `send_message`, with an idempotency key derived from the call. With `outbox` or `send_at` the client's `queue_message`, its key derived the same way |
@@ -128,6 +128,22 @@ machine is reached at `http://host.docker.internal:8080` with
 refuses the container). The image carries the label
 `io.modelcontextprotocol.server.name`, and the entry is published once
 the images are pushed.
+
+**Decided 2026-12-01, a new file by its path or URL:** the tools that
+write a mail take a new file by `source` in place of its content, a
+path or a URL. The MCP server reads or fetches it itself, so the
+content does not pass through the model, and the API, the client
+package and the service stay as they are. Both ways are off unless
+set: `MAILBOX_MCP_ATTACH_DIR` names the one folder a path is read from,
+`MAILBOX_MCP_ATTACH_URLS` the addresses a URL must lie under. A folder
+that is the root of a drive or the home folder is refused at start.
+Everything inside the folder may be attached, a file whose name starts
+with a dot as well: the folder is the bound. The model never learns
+the folder. A relative path counts from it, and no refusal names it.
+An address names its host in full, without wildcards, and http only
+for this machine. A file's type is the caller's, else the one the
+ending of `filename` names, else `application/octet-stream`, never what
+another server says of it.
 
 ### 8.1 Operation
 
