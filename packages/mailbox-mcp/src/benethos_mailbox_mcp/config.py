@@ -4,12 +4,14 @@ the file is, and the settings read with it."""
 
 from __future__ import annotations
 
+import csv
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 from urllib.parse import unquote, urlsplit
 
 from pydantic import (
+    BeforeValidator,
     Field,
     SecretStr,
     ValidationInfo,
@@ -99,6 +101,31 @@ def _segments(path: str) -> tuple[str, ...]:
     return tuple(parts)
 
 
+def attach_folders(value: str) -> list[str]:
+    """The folders of ``MAILBOX_MCP_ATTACH_DIRS``: between commas, a folder
+    with a comma in its name in double quotes by the rules of csv, a double
+    quote in it doubled. Blanks around each taken off, an empty one left
+    out. A tab or a line break is refused: a settings file makes them of
+    ``\\t`` and ``\\n`` in a value written in double quotes."""
+    if any(char in value for char in "\t\r\n"):
+        raise ValueError(
+            "a folder holds no tab or line break: in a settings file, write"
+            " the folders without double quotes around the whole value"
+        )
+    rows = list(csv.reader([value], skipinitialspace=True))
+    return [each.strip() for each in (rows[0] if rows else []) if each.strip()]
+
+
+def _listed(value: object) -> object:
+    """A text from the environment or a file as ``attach_folders``, a list given
+    in code or on the command line as it is."""
+    return attach_folders(value) if isinstance(value, str) else value
+
+
+# A list of folders, read by ``attach_folders``.
+Folders = Annotated[list[Path], files.NoDecode, BeforeValidator(_listed)]
+
+
 class Settings(files.FileSettings):
     """Every setting of the MCP server, prefix ``MAILBOX_MCP_``, and the
     service's address and token by the names the client reads. An empty
@@ -134,9 +161,9 @@ class Settings(files.FileSettings):
         default=None, alias="MAILBOX_SERVICE_TOKEN_FILE"
     )
     service_allow_http: bool = Field(default=False, alias="MAILBOX_SERVICE_ALLOW_HTTP")
-    # The one folder a tool may attach a file from, by its path. None: no
-    # path is read.
-    attach_dir: Path | None = None
+    # The folders a tool may attach a file from, by its path, comma
+    # separated. Empty: no path is read.
+    attach_dirs: Folders = Field(default_factory=list)
     # Comma-separated addresses a tool may fetch a file to attach from,
     # each a scheme, a host, a port and the start of a path. Empty: no URL
     # is fetched.
@@ -168,25 +195,19 @@ class Settings(files.FileSettings):
             _read(value)
         return value
 
-    @field_validator("attach_dir")
+    @field_validator("attach_dirs")
     @classmethod
-    def _a_folder_of_its_own(cls, value: Path | None) -> Path | None:
-        """The folder resolved, ``~`` too. Not the root of a file system
-        and not the home folder, which hold far more than may leave."""
-        if value is None:
-            return None
-        try:
-            folder = value.expanduser().resolve()
-            home = Path.home().resolve()
-        except (OSError, RuntimeError):
-            raise ValueError("the folder cannot be found") from None
-        if not folder.is_dir():
-            raise ValueError("not a folder that exists")
-        if folder.parent == folder or folder == home:
-            raise ValueError(
-                "a folder of its own, not the root of a drive or the home folder"
-            )
-        return folder
+    def _folders_of_their_own(cls, value: list[Path]) -> list[Path]:
+        """Each folder resolved, ``~`` too, and each once, in the order
+        given. None the root of a file system or the home folder, which
+        hold far more than may leave. An error names the entry by its
+        number, never its path."""
+        found: list[Path] = []
+        for number, each in enumerate(value, start=1):
+            folder = _folder_of_its_own(each, number)
+            if folder not in found:
+                found.append(folder)
+        return found
 
     @field_validator("attach_urls")
     @classmethod
@@ -211,6 +232,24 @@ class Settings(files.FileSettings):
         if self.service_token_file is not None:
             self.service_token = SecretStr(_read(self.service_token_file))
         return self
+
+
+def _folder_of_its_own(value: Path, number: int) -> Path:
+    """``value`` resolved, a folder that exists and is not the root of a
+    file system or the home folder."""
+    try:
+        folder = value.expanduser().resolve()
+        home = Path.home().resolve()
+    except (OSError, RuntimeError):
+        raise ValueError(f"folder {number} cannot be found") from None
+    if not folder.is_dir():
+        raise ValueError(f"folder {number} is not a folder that exists")
+    if folder.parent == folder or folder == home:
+        raise ValueError(
+            f"folder {number}: a folder of its own, not the root of a drive"
+            " or the home folder"
+        )
+    return folder
 
 
 def _read(path: Path) -> str:
@@ -267,7 +306,7 @@ class _Paths(files.FileSettings):
     service_token_file: str | None = Field(
         default=None, alias="MAILBOX_SERVICE_TOKEN_FILE"
     )
-    attach_dir: str | None = None
+    attach_dirs: str | None = None
 
 
 def _rebased(env_file: Path | None, given: dict[str, object]) -> dict[str, object]:
@@ -279,14 +318,30 @@ def _rebased(env_file: Path | None, given: dict[str, object]) -> dict[str, objec
         return given
     found = files.load(_Paths, env_file)
     moved = dict(given)
-    for key in ("bearer_token_file", "service_token_file", "attach_dir"):
+    for key in ("bearer_token_file", "service_token_file"):
         value = getattr(found, key)
         if key in given or not value or Path(value).is_absolute():
             continue
         # By the alias where there is one: given by the field's name, an
         # older pydantic-settings lets the file's value under the alias win.
         moved[Settings.model_fields[key].alias or key] = env_file.parent / value
+    if "attach_dirs" not in given and found.attach_dirs:
+        moved["attach_dirs"] = _each_rebased(found.attach_dirs, env_file.parent)
     return moved
+
+
+def _each_rebased(value: str, base: Path) -> object:
+    """The folders of ``value``, each relative one counted from ``base``.
+    A value ``attach_folders`` refuses stays as it is, for the settings to
+    refuse with their rule."""
+    try:
+        listed = attach_folders(value)
+    except ValueError:
+        return value
+    return [
+        Path(each) if Path(each).expanduser().is_absolute() else base / each
+        for each in listed
+    ]
 
 
 def variable(name: str) -> str:

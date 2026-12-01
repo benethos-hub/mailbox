@@ -1,5 +1,5 @@
 """The files a tool attaches by ``source`` instead of their content. A
-path is read from the one folder ``MAILBOX_MCP_ATTACH_DIR`` names, and
+path is read from the folders ``MAILBOX_MCP_ATTACH_DIRS`` names, and
 nothing else on the disk. A URL is fetched only below an address of
 ``MAILBOX_MCP_ATTACH_URLS``. Neither is allowed unless set. No answer and
 no log line names the folder, a path, a URL or a file's name.
@@ -21,6 +21,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
+from typing import NoReturn
 
 import anyio
 import httpx
@@ -51,10 +52,11 @@ _SERVER_ERRORS = range(500, 600)
 
 @dataclass(frozen=True, slots=True)
 class Allowed:
-    """Where a tool may take a file from: the folder, the addresses.
-    Neither by default."""
+    """Where a tool may take a file from: the folders, in the order a
+    relative path is looked for in them, the addresses. Neither by
+    default."""
 
-    folder: Path | None = None
+    folders: tuple[Path, ...] = ()
     addresses: tuple[Address, ...] = ()
     # How a URL is fetched. None: over the network, a test's mock else.
     transport: httpx.AsyncBaseTransport | None = None
@@ -80,13 +82,15 @@ def allowing(allowed: Allowed | None) -> Iterator[None]:
 
 
 def started(allowed: Allowed) -> None:
-    """At start, whether a folder is set, never which, and the hosts a
+    """At start, how many folders are set, never which, and the hosts a
     URL is fetched from."""
-    if allowed.folder is None:
+    if not allowed.folders:
         logger.info("files to attach: no path is read")
     else:
         logger.info(
-            "files to attach: read from the folder of %s", variable("attach_dir")
+            "files to attach: read from %d folder(s) of %s",
+            len(allowed.folders),
+            variable("attach_dirs"),
         )
     if allowed.addresses:
         hosts = sorted({f"{a.scheme}://{a.host}:{a.port}" for a in allowed.addresses})
@@ -103,8 +107,8 @@ async def read(source: str, filename: str, left: int) -> bytes:
     allowed = _allowed.get() or Allowed()
     if _SCHEME.match(source):
         return await _fetched(source, filename, allowed, left)
-    folder = allowed.folder
-    data = await anyio.to_thread.run_sync(_on_disk, source, filename, folder, left)
+    folders = allowed.folders
+    data = await anyio.to_thread.run_sync(_on_disk, source, filename, folders, left)
     logger.info("attached a file read from disk: %d bytes", len(data))
     return data
 
@@ -214,15 +218,14 @@ async def _body(response: httpx.Response, filename: str, host: str, left: int) -
     return bytes(data)
 
 
-def _on_disk(source: str, filename: str, folder: Path | None, left: int) -> bytes:
-    """The file at ``source`` in ``folder``, a relative path counted from
-    there. Checked as text first, then resolved once, compared, and that
-    resolved path read."""
-    if folder is None:
+def _on_disk(source: str, filename: str, folders: tuple[Path, ...], left: int) -> bytes:
+    """The file at ``source`` in one of ``folders``. Checked as text first,
+    then resolved once, compared, and that resolved path read."""
+    if not folders:
         raise _refused(
             filename,
             "this server reads no file from its disk"
-            f" ({variable('attach_dir')} is not set). Give its content as data"
+            f" ({variable('attach_dirs')} is not set). Give its content as data"
             " instead.",
             "a path was given, no folder is set",
         )
@@ -231,16 +234,35 @@ def _on_disk(source: str, filename: str, folder: Path | None, left: int) -> byte
     ):
         raise _refused(filename, "a network path is not read.", "a network path")
     try:
-        resolved = (folder / source).resolve()
+        if Path(source).is_absolute():
+            resolved = Path(source).resolve()
+            inside = any(resolved.is_relative_to(f) for f in folders)
+            return _content(resolved, filename, left) if inside else _outside(filename)
+        found = [(folder / source).resolve() for folder in folders]
     except (OSError, RuntimeError, ValueError):
         raise _unreadable(filename) from None
-    if not resolved.is_relative_to(folder):
-        raise _refused(
-            filename,
-            "the path lies outside the folder this server attaches from.",
-            "a path outside the folder",
-        )
-    return _content(resolved, filename, left)
+    # Outside a folder, by a .. or a link, whether the file exists or not.
+    if any(not path.is_relative_to(f) for path, f in zip(found, folders, strict=True)):
+        _outside(filename)
+    return _content(_first(found), filename, left)
+
+
+def _first(found: list[Path]) -> Path:
+    """The first of the paths ``found`` that is a file, else the first that
+    exists, which ``_content`` then refuses as it is, else the first."""
+    for wanted in (Path.is_file, Path.exists):
+        for path in found:
+            if wanted(path):
+                return path
+    return found[0]
+
+
+def _outside(filename: str) -> NoReturn:
+    raise _refused(
+        filename,
+        "the path lies outside the folders this server attaches from.",
+        "a path outside the folders",
+    )
 
 
 def _content(path: Path, filename: str, left: int) -> bytes:
@@ -302,7 +324,7 @@ def _amount(size: int) -> str:
 def _no_file(filename: str) -> ToolError:
     return _refused(
         filename,
-        "there is no file of that name in the folder this server attaches from.",
+        "there is no file of that name in the folders this server attaches from.",
         "no such file",
     )
 

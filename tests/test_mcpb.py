@@ -122,7 +122,7 @@ def test_the_settings_are_the_clients() -> None:
         environment.TOKEN_ENV: "${user_config.service_token}",
         environment.URL_ENV: "${user_config.service_url}",
         environment.ALLOW_HTTP_ENV: "${user_config.allow_http}",
-        mcp_config.variable("attach_dir"): "${user_config.attach_dir}",
+        mcp_config.variable("attach_dirs"): "${user_config.attach_dir}",
         mcp_config.variable("attach_urls"): "${user_config.attach_urls}",
     }
     assert "privacy_policies" not in manifest

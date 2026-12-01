@@ -150,7 +150,7 @@ def _catalogue(settings: config.Settings, environment: Environment) -> server.Se
 def _built(settings: config.Settings, environment: Environment) -> server.Server:
     """The server with the tools the token may use, asked at the
     service, and where its tools may attach files from."""
-    allowed = sources.Allowed(settings.attach_dir, settings.attach_addresses)
+    allowed = sources.Allowed(tuple(settings.attach_dirs), settings.attach_addresses)
     try:
         built = server.start(
             connector(environment),

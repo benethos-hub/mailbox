@@ -152,7 +152,7 @@ def test_the_settings_are_the_clients() -> None:
         environment.TOKEN_ENV,
         environment.URL_ENV,
         environment.ALLOW_HTTP_ENV,
-        config.variable("attach_dir"),
+        config.variable("attach_dirs"),
         config.variable("attach_urls"),
     ]
     token = settings[environment.TOKEN_ENV]
@@ -175,7 +175,7 @@ def test_the_files_to_attach_are_optional() -> None:
     and says what a folder needs."""
     (package,) = _packages("pypi")
     (image,) = _packages("oci")
-    folder, addresses = (config.variable(n) for n in ("attach_dir", "attach_urls"))
+    folder, addresses = (config.variable(n) for n in ("attach_dirs", "attach_urls"))
     on_pypi = {v["name"]: v for v in package["environmentVariables"]}
     in_image = {v["name"]: v for v in image["environmentVariables"]}
     assert on_pypi[folder]["format"] == "filepath"

@@ -32,7 +32,7 @@
         "MAILBOX_SERVICE_TOKEN": "${user_config.service_token}",
         "MAILBOX_SERVICE_URL": "${user_config.service_url}",
         "MAILBOX_SERVICE_ALLOW_HTTP": "${user_config.allow_http}",
-        "MAILBOX_MCP_ATTACH_DIR": "${user_config.attach_dir}",
+        "MAILBOX_MCP_ATTACH_DIRS": "${user_config.attach_dir}",
         "MAILBOX_MCP_ATTACH_URLS": "${user_config.attach_urls}"
       }
     }

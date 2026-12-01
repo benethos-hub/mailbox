@@ -28,7 +28,7 @@ async def check_attach(
     with tempfile.TemporaryDirectory(prefix="mailbox-mcp-attach-") as folder:
         Path(folder, "mcp-attach.txt").write_bytes(CONTENT)
         settings = {
-            "MAILBOX_MCP_ATTACH_DIR": folder,
+            "MAILBOX_MCP_ATTACH_DIRS": folder,
             "MAILBOX_MCP_ATTACH_URLS": f"{url}/v1/links/",
         }
         async with mcp_session(url, token, settings=settings) as session:

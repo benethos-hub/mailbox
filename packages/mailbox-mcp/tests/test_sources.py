@@ -1,4 +1,4 @@
-"""Files a tool attaches by ``source``: read from the one folder the
+"""Files a tool attaches by ``source``: read from the folders the
 operator allowed, or fetched below an address it allowed, and nothing
 else. No answer names the folder or the URL."""
 
@@ -25,7 +25,7 @@ def folder(tmp_path: Path) -> Iterator[Path]:
     """The folder files are read from, allowed for the test."""
     found = (tmp_path / "outgoing").resolve()
     found.mkdir()
-    with sources.allowing(sources.Allowed(folder=found)):
+    with sources.allowing(sources.Allowed(folders=(found,))):
         yield found
 
 
@@ -67,6 +67,54 @@ async def test_outside_reads_the_same_whether_the_file_exists(
     assert "outside the folder" in there
     for said in (there, missing, upward):
         assert str(folder) not in said and str(tmp_path) not in said
+
+
+@pytest.fixture
+def two(tmp_path: Path) -> Iterator[tuple[Path, Path]]:
+    """Two folders allowed, in this order."""
+    first, second = (tmp_path / "first").resolve(), (tmp_path / "second").resolve()
+    for each in (first, second):
+        each.mkdir()
+    with sources.allowing(sources.Allowed(folders=(first, second))):
+        yield first, second
+
+
+async def test_the_same_name_in_two_folders_is_the_first(
+    two: tuple[Path, Path],
+) -> None:
+    first, second = two
+    (first / "report.pdf").write_bytes(b"first")
+    (second / "report.pdf").write_bytes(b"second")
+    assert await sources.read("report.pdf", "report.pdf", 100) == b"first"
+
+
+async def test_a_name_in_the_second_folder_alone_is_found(
+    two: tuple[Path, Path],
+) -> None:
+    first, second = two
+    (first / "report.pdf").mkdir()
+    (second / "report.pdf").write_bytes(b"second")
+    assert await sources.read("report.pdf", "report.pdf", 100) == b"second"
+
+
+async def test_an_absolute_path_in_the_second_folder(two: tuple[Path, Path]) -> None:
+    _, second = two
+    (second / "report.pdf").write_bytes(b"second")
+    found = await sources.read(str(second / "report.pdf"), "report.pdf", 100)
+    assert found == b"second"
+
+
+async def test_up_from_the_first_folder_into_the_second_is_outside(
+    two: tuple[Path, Path],
+) -> None:
+    """Each folder bounds the relative path looked for in it."""
+    _, second = two
+    (second / "report.pdf").write_bytes(b"second")
+    assert "outside the folders" in await refused("../second/report.pdf")
+
+
+async def test_a_name_in_no_folder(two: tuple[Path, Path]) -> None:
+    assert "no file of that name" in await refused("missing.pdf")
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="links need rights on Windows")
@@ -145,7 +193,7 @@ async def test_what_the_system_refuses_is_an_answer(
 async def test_without_the_folder_setting_no_path_is_read(tmp_path: Path) -> None:
     (tmp_path / "report.pdf").write_bytes(b"x")
     said = await refused(str(tmp_path / "report.pdf"))
-    assert "MAILBOX_MCP_ATTACH_DIR is not set" in said
+    assert "MAILBOX_MCP_ATTACH_DIRS is not set" in said
     assert "as data" in said
 
 
@@ -166,7 +214,7 @@ def test_the_start_names_whether_a_folder_is_set_and_the_hosts(
         sources.started(sources.Allowed())
         sources.started(
             sources.Allowed(
-                folder=tmp_path,
+                folders=(tmp_path,),
                 addresses=(
                     config.address("https://files.example.org/shared/"),
                     config.address("https://files.example.org/other/"),
@@ -179,7 +227,7 @@ def test_the_start_names_whether_a_folder_is_set_and_the_hosts(
     assert said == [
         "files to attach: no path is read",
         "files to attach: no URL is fetched",
-        "files to attach: read from the folder of MAILBOX_MCP_ATTACH_DIR",
+        "files to attach: read from 1 folder(s) of MAILBOX_MCP_ATTACH_DIRS",
         f"files to attach: fetched from {hosts}",
     ]
     assert not any(str(tmp_path) in line for line in said)
