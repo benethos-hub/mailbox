@@ -151,7 +151,7 @@
     "attach_urls": {
       "type": "string",
       "title": "Addresses of files to attach",
-      "description": "Comma-separated addresses Claude may have a file fetched from to attach it, such as https://files.example.org/shared/. https, or http to this machine. Empty: no URL is fetched.",
+      "description": "Comma-separated addresses Claude may have a file fetched from to attach it, such as https://files.example.org/shared/ or http://127.0.0.1:8080/v1/links/. The port counts: without one, 80 for http and 443 for https. https, or http to this machine. Empty: no URL is fetched.",
       "default": "",
       "required": false
     }
