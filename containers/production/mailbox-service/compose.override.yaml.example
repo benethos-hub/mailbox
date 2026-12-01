@@ -32,6 +32,12 @@ services:
       MAILBOX_SERVICE_TOKEN_FILE: /run/secrets/assistant_service_token
       MAILBOX_MCP_BEARER_TOKEN_FILE: /run/secrets/assistant_bearer_token
       MAILBOX_MCP_ALLOWED_HOSTS: 127.0.0.1:8101,localhost:8101
+      # Files its tools may attach by their path: a folder of its own with
+      # only what may leave, mounted read-only below. Anything in it can
+      # be sent.
+      # MAILBOX_MCP_ATTACH_DIR: /attach
+    # volumes:
+    #   - ./attach/assistant:/attach:ro
 
   # For clients elsewhere, through Caddy of the profile https:
   # https://<MAILBOX_DOMAIN>/mcp/agent, with caddy.d/agent.caddy
