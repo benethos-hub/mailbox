@@ -269,12 +269,13 @@ async def fetched(allowed: sources.Allowed, url: str = URL, left: int = 100) -> 
 
 
 async def refused_url(allowed: sources.Allowed, url: str = URL, left: int = 100) -> str:
-    """What the model reads when ``url`` is refused: never the URL."""
+    """What the model reads when ``url`` is refused: never the URL, which
+    may carry a secret."""
     with sources.allowing(allowed), pytest.raises(ToolError) as caught:
         await sources.read(url, "report.pdf", left)
     said = str(caught.value)
     assert said.startswith("report.pdf: ") and said.endswith(NOTHING), said
-    assert url not in said and "key=abc" not in said and "shared" not in said
+    assert url not in said and "key=abc" not in said and "report.pdf?" not in said
     return said
 
 
@@ -321,7 +322,11 @@ async def test_a_url_under_no_address_asks_nothing(
     other, allowed = remote(httpx.Response(200, content=b"x"))
     with caplog.at_level(logging.INFO, "benethos_mailbox_mcp"):
         said = await refused_url(allowed, url)
-    assert "under no address" in said and "Nothing was requested" in said
+    assert said == (
+        "report.pdf: the URL lies under none of the addresses this server fetches"
+        " from: https://files.example.org:443/shared/. Another one goes into"
+        f" MAILBOX_MCP_ATTACH_URLS. Nothing was requested. {NOTHING}"
+    )
     assert other.asked == []
     [line] = [r.getMessage() for r in caplog.records]
     assert "example" not in line
@@ -427,3 +432,28 @@ async def test_this_machine_is_asked_without_the_proxy_of_the_environment(
         )
         await fetched(allowed, prefix + "abc")
     assert made == [False, True]
+
+
+async def test_the_refusal_names_five_addresses_and_counts_the_rest() -> None:
+    addresses = tuple(
+        config.address(f"https://files{n}.example.org/shared/") for n in range(6)
+    )
+    said = await refused_url(sources.Allowed(addresses=addresses))
+    shown = ", ".join(f"https://files{n}.example.org:443/shared/" for n in range(5))
+    assert f"fetches from: {shown} and 1 more." in said
+    assert "files5" not in said
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        ("http://127.0.0.1", "http://127.0.0.1:80/"),
+        ("http://127.0.0.1:8080/v1/links", "http://127.0.0.1:8080/v1/links/"),
+        ("http://[::1]:8080/a/", "http://[::1]:8080/a/"),
+        ("https://Files.example.org/a%2Cb/", "https://files.example.org:443/a%2Cb/"),
+    ],
+)
+def test_an_address_is_shown_with_its_port(written: str, shown: str) -> None:
+    """As it is compared: the port written out, the host in small
+    letters, a comma in the path as %2C."""
+    assert str(config.address(written)) == shown

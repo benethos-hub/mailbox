@@ -34,7 +34,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   localhost, with a host and the start of a path. The server sends no
   token, follows no redirect, takes nothing compressed, gives up after
   30 seconds and takes status 200 alone. Without the setting no URL is
-  fetched.
+  fetched. A URL under none of them is refused with the addresses that
+  are allowed, their port written out, at most five, and the setting
+  another one goes into. The URL itself is not repeated.
 - `benethos-mailbox-mcp`: the Claude Desktop extension offers both
   settings as optional fields, folders to pick and the addresses. Left
   empty, neither is set. The MCP Registry entry names both as optional

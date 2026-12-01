@@ -432,8 +432,9 @@ without one, 80 for http and 443 for https. A comma in a path is
 written `%2C`. A URL is fetched only below an address, compared part
 by part, with no token, no redirect followed, nothing compressed,
 within 30 seconds and with status 200. `http` is taken for
-`127.0.0.1`, `::1` and `localhost` alone. The files of one mail stay at
-25 MiB together.
+`127.0.0.1`, `::1` and `localhost` alone. A URL under none of them is
+refused with the addresses, their port written out, so a model can say
+which one is missing. The files of one mail stay at 25 MiB together.
 
 ## Over HTTP
 

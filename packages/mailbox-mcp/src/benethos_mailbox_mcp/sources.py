@@ -1,8 +1,10 @@
 """The files a tool attaches by ``source`` instead of their content. A
 path is read from the folders ``MAILBOX_MCP_ATTACH_DIRS`` names, and
 nothing else on the disk. A URL is fetched only below an address of
-``MAILBOX_MCP_ATTACH_URLS``. Neither is allowed unless set. No answer and
-no log line names the folder, a path, a URL or a file's name.
+``MAILBOX_MCP_ATTACH_URLS``. Neither is allowed unless set. No log line
+names a folder, a path, a URL or a file's name. The refusal of a URL
+names the addresses that are allowed, never the URL given, which may
+carry a secret. No answer names the folders.
 
 Every refusal is a ``ToolError``, the one error whose text reaches the
 model. It names the file by the caller's ``filename``, says that nothing
@@ -43,6 +45,8 @@ _FOREIGN = ("\\??\\", "/??/")
 _SEPARATORS = "/\\"
 
 _NOTHING = "Nothing was saved or sent."
+# The folders or addresses a refusal names at most, the rest counted.
+SHOWN = 5
 
 # One fetch, connecting and reading together.
 FETCH_SECONDS = 30
@@ -131,8 +135,9 @@ async def _fetched(source: str, filename: str, allowed: Allowed, left: int) -> b
         logger.info("a file to attach was not fetched: not under an allowed address")
         raise _refused(
             filename,
-            "the URL lies under no address this server fetches from. Nothing was"
-            " requested.",
+            "the URL lies under none of the addresses this server fetches from:"
+            f" {_listed(allowed.addresses)}. Another one goes into"
+            f" {variable('attach_urls')}. Nothing was requested.",
             "a URL outside the addresses",
         )
     began = time.monotonic()
@@ -335,6 +340,13 @@ def _unreadable(filename: str) -> ToolError:
         "the system refused to read it. Try again later, or give its content as data.",
         "the file could not be read",
     )
+
+
+def _listed(allowed: tuple[object, ...]) -> str:
+    """The first ``SHOWN`` of ``allowed``, the rest counted."""
+    shown = ", ".join(str(each) for each in allowed[:SHOWN])
+    more = len(allowed) - SHOWN
+    return f"{shown} and {more} more" if more > 0 else shown
 
 
 def _refused(filename: str, said: str, kind: str) -> ToolError:
