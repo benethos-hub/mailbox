@@ -6,6 +6,8 @@ What every package's checks share is in ``live/common/``.
 - ``mcp_writing``, ``mcp_links`` and ``mcp_rights``: writing, a link to
   an attachment and the rights of its token, through the MCP server of
   ``mcp_stdio.py``.
+- ``mcp_attach``: files attached by a path or a link, through the MCP
+  server of ``mcp_stdio.py``.
 - ``mcp_status``: the MCP server's ``server_status``, for
   ``mcp_stdio.py`` and ``mcp_http.py``.
 """

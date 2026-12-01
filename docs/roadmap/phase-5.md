@@ -37,7 +37,8 @@ Part of the [roadmap](../ROADMAP.md): phase 5, in progress, and phase 5a, done.
   `MAILBOX_MCP_ATTACH_DIR` or fetched below an address of
   `MAILBOX_MCP_ATTACH_URLS`, both off unless set
   ([CONCEPT 8](../mailbox-mcp/CONCEPT.md)). A file without
-  `content_type` takes the type of its name's ending
+  `content_type` takes the type of its name's ending. Live-checked in
+  `live/mailbox-mcp/mcp_stdio.py`
 - **A second factor for the UI sign-in, TOTP with recovery codes
   ([AUTHENTICATION.md](../mailbox-service/AUTHENTICATION.md))**, decided 2026-10-09, done:
   schemas 18 and 19, the code after the password, up to ten named devices on
