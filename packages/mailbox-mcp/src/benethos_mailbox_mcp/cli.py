@@ -67,6 +67,15 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--allowed-origins", help="comma-separated Origin values")
     parser.add_argument("--log-level", type=str.upper, choices=LOG_LEVELS)
+    parser.add_argument(
+        "--attach-dir",
+        action="extend",
+        nargs="*",
+        metavar="FOLDER",
+        help="a folder a tool may attach a file from by its path, several "
+        "after one option or the option again. Given, it takes the place of "
+        f"{config.variable('attach_dirs')}.",
+    )
     return parser
 
 
@@ -86,6 +95,9 @@ def _settings(
             allowed_hosts=args.allowed_hosts,
             allowed_origins=args.allowed_origins,
             log_level=args.log_level,
+            # Given without a folder, as an empty field of the extension
+            # leaves it: not given.
+            attach_dirs=args.attach_dir or None,
         )
     except ValidationError as exc:
         # Each setting and its rule, never what was given.

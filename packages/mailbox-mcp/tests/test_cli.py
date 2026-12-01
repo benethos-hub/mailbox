@@ -6,12 +6,13 @@ import importlib.util
 import logging
 import re
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_common.log import redact
-from benethos_mailbox_mcp import __version__, cli, server
+from benethos_mailbox_mcp import __version__, cli, config, server
 from benethos_mailbox_mcp.errors import ToolError
 from benethos_mailbox_mcp.tools import client
 
@@ -258,3 +259,58 @@ def test_the_catalogue_over_http_serves_without_them(
     )
     cli.main(["--transport", "streamable-http", "--host", "0.0.0.0"])
     assert [call["host"] for call in served] == ["0.0.0.0"]
+
+
+class _StartedError(Exception):
+    """Raised in place of the start, once the settings are read."""
+
+
+def _folders_given(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> list[Path]:
+    """The folders the settings hold after ``argv``, the start left out."""
+    found: list[list[Path]] = []
+
+    def built(settings: config.Settings, _: object) -> None:
+        found.append(settings.attach_dirs)
+        raise _StartedError
+
+    monkeypatch.setenv("MAILBOX_SERVICE_TOKEN", "tok")
+    monkeypatch.setattr(cli, "_built", built)
+    with pytest.raises(_StartedError):
+        cli.main(argv)
+    return found[0]
+
+
+def test_attach_dir_takes_several_folders_once_or_repeated(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Each value a folder of its own, a comma in it too: the way the
+    extension hands its folders over."""
+    names = ("a", "b, c", "d")
+    for name in names:
+        (tmp_path / name).mkdir()
+    a, bc, d = (str(tmp_path / name) for name in names)
+    wanted = [(tmp_path / name).resolve() for name in names]
+    assert _folders_given(monkeypatch, ["--attach-dir", a, bc, d]) == wanted
+    argv = ["--attach-dir", a, "--attach-dir", bc, d]
+    assert _folders_given(monkeypatch, argv) == wanted
+
+
+def test_attach_dir_wins_over_the_environment(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    for name in ("given", "set"):
+        (tmp_path / name).mkdir()
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", str(tmp_path / "set"))
+    found = _folders_given(monkeypatch, ["--attach-dir", str(tmp_path / "given")])
+    assert found == [(tmp_path / "given").resolve()]
+
+
+def test_attach_dir_without_a_folder_is_not_given(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """An empty field of the extension leaves the option alone, and the
+    environment counts."""
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", str(tmp_path))
+    assert _folders_given(monkeypatch, ["--attach-dir"]) == [tmp_path.resolve()]
+    monkeypatch.delenv("MAILBOX_MCP_ATTACH_DIRS")
+    assert _folders_given(monkeypatch, ["--attach-dir"]) == []
