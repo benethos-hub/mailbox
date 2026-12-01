@@ -13,7 +13,7 @@ import pytest
 
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_mcp import __version__, server
-from benethos_mailbox_mcp.errors import ApiError
+from benethos_mailbox_mcp.errors import ApiError, ServiceUnavailableError
 from benethos_mailbox_mcp.tools import Running, Seen, status
 
 from ..rights_helpers import (
@@ -34,6 +34,7 @@ UPSTREAM = [
     "service_version",
     "versions_match",
     "token_valid",
+    "available",
     "tools_offered",
 ]
 
@@ -121,6 +122,7 @@ def test_the_answer_of_a_server_that_saw_nothing() -> None:
         "service_version": "unknown",
         "versions_match": "unknown",
         "token_valid": "unknown",
+        "available": "unknown",
         "tools_offered": "none",
     }
 
@@ -262,3 +264,37 @@ def test_a_failure_of_a_provider_is_the_service_answering() -> None:
     error = ApiError(502, "provider_error", "the mail server failed")
     seen = status.saw(Running(seen=Seen(token_valid="no")), error).seen
     assert (seen.reachable, seen.token_valid) == ("yes", "yes")
+
+
+def test_a_service_without_its_database_answers_but_cannot_work() -> None:
+    """Every route of the service, ``/health`` too, answers 503 with
+    ``service_unavailable`` while its database is away: reachable, not
+    available, and the token as unknown as before."""
+    away = ApiError(503, "service_unavailable", "the service cannot work now")
+    seen = status.saw(Running(), away, token=False).seen
+    assert (seen.reachable, seen.available, seen.token_valid) == (
+        "yes",
+        "no",
+        "unknown",
+    )
+    seen = status.saw(Running(seen=seen), token=False).seen
+    assert (seen.reachable, seen.available) == ("yes", "yes")
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ApiError(429, "rate_limited", "too many requests"),
+        ApiError(503, "setup_required", "no user exists yet"),
+        ApiError(403, "forbidden", "not allowed"),
+    ],
+)
+def test_other_refusals_leave_the_service_available(error: ApiError) -> None:
+    seen = status.saw(Running(), error).seen
+    assert (seen.reachable, seen.available) == ("yes", "yes")
+
+
+def test_a_service_that_does_not_answer_is_of_unknown_availability() -> None:
+    before = Running(seen=Seen(reachable="yes", available="no"))
+    seen = status.saw(before, ServiceUnavailableError("down")).seen
+    assert (seen.reachable, seen.available) == ("no", "unknown")

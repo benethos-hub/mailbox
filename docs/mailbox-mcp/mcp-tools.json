@@ -2921,7 +2921,7 @@
   {
     "name": "server_status",
     "title": "Server status",
-    "description": "Report which server runs, from memory and without a request to\nanyone: its name and version, the transport, Python, the MCP library and\nthe uptime. With `details` also the mail service as this server last saw\nit, to tell why a tool fails or is missing: whether it answered and how\nlong ago, its version and whether it matches this server's, whether it\ntook the token, and the tools offered, of which the client may hide\nsome.",
+    "description": "Report which server runs, from memory and without a request to\nanyone: its name and version, the transport, Python, the MCP library and\nthe uptime. With `details` also the mail service as this server last saw\nit, to tell why a tool fails or is missing: whether it answered and how\nlong ago, its version and whether it matches this server's, whether it\ntook the token, whether it can work (no while it cannot reach its\ndatabase), and the tools offered, of which the client may hide some.",
     "inputSchema": {
       "properties": {
         "details": {
