@@ -143,9 +143,8 @@ set: `MAILBOX_MCP_ATTACH_DIRS` names the folders a path is read from,
 that is the root of a drive or the home folder is refused at start.
 Everything inside the folders may be attached, a file whose name starts
 with a dot as well: the folders are the bound. A relative path is
-looked for in each folder.
-An address names its host in full, without wildcards, and http only
-for this machine. A file's type is the caller's, else the one the
+looked for in each folder. An address names its host in full, without
+wildcards, and http only for this machine. A file's type is the caller's, else the one the
 ending of `filename` names, else `application/octet-stream`, never what
 another server says of it.
 
