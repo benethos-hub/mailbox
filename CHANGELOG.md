@@ -81,6 +81,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   why a connected account needs a look: the sends of the last day
   whose outcome is unknown, and those that failed, each with a link to
   the outbox. It showed the account as connected and nothing more.
+- `benethos-mailbox-service`: the outbox page filters with the bar of
+  every other list, the state among its filters and the active one as a
+  chip. Its button Drafts shows only to whoever may see the drafts.
 
 ## [0.12.0] - 2026-11-30
 

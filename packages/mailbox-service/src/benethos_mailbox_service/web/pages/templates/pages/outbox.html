@@ -1,23 +1,16 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, ago, breadcrumb, empty, link_button, pager with context %}
+{% from "components/ui.html" import action, ago, breadcrumb, empty, filter_bar, link_button, pager with context %}
 {% block title %}Outbox · {{ account.email }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}Outbox{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
 {% block actions %}
-{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "pencil") }}
+{% if can_drafts %}{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "pencil") }}{% endif %}
 {% endblock %}
 {% block content %}
 {% if not keeps_drafts %}<div class="notice">This account keeps no drafts, so it has no outbox: each send goes out at once.</div>{% endif %}
 <section class="card">
   <div class="body">
-    <form class="toolbar" method="get" action="/ui/accounts/{{ account.id }}/outbox">
-      <label for="f-state">State</label>
-      <select id="f-state" name="state">
-        <option value=""{% if not state %} selected{% endif %}>any</option>
-        {% for s in states %}<option value="{{ s }}"{% if s == state %} selected{% endif %}>{{ s }}</option>{% endfor %}
-      </select>
-      <button type="submit">Filter</button>
-    </form>
+    {{ filter_bar(bar) }}
     <p class="hint">A send in the outbox waits as a draft in the drafts folder and goes out in the background, tried again for 48 hours while the mail server is away. Times are UTC.</p>
   </div>
   <div class="body tight">

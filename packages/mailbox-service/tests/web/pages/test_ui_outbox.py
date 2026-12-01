@@ -155,6 +155,8 @@ def test_the_mail_page_leads_to_the_outbox_of_who_may_send(
     mail = app_client.get(f"/ui/accounts/{account_id}/mail").text
     assert outbox in mail
     assert f'href="/ui/accounts/{account_id}/drafts"' not in mail
+    page = app_client.get(f"/ui/accounts/{account_id}/outbox").text
+    assert f'href="/ui/accounts/{account_id}/drafts"' not in page
 
 
 def test_the_mail_page_names_no_outbox_to_who_may_only_read(
@@ -191,3 +193,17 @@ def test_the_service_card_names_a_send_of_unknown_outcome(
     assert f'<a href="{outbox}?state=unknown">1 send of the last day with an' in card
     assert "look whether it arrived" in card
     assert f'<a href="{outbox}?state=failed">1 send of the last day failed</a>' in card
+
+
+def test_the_outbox_filters_with_the_shared_bar(
+    ui: TestClient, account_id: str
+) -> None:
+    """The bar of every other list: the state among the filters, and the
+    active one a chip that takes it away (UI.md 4.5)."""
+    _queue(ui, account_id)
+    page = ui.get(f"/ui/accounts/{account_id}/outbox?state=queued").text
+    assert 'class="filter-bar"' in page and 'id="f-filter-state"' in page
+    assert '<option value="queued" selected>' in page
+    assert f'href="/ui/accounts/{account_id}/outbox"' in page  # the chip
+    assert ">queued<" in page
+    assert 'id="f-state"' not in page
