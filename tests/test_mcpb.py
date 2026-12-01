@@ -18,6 +18,7 @@ from types import ModuleType
 from typing import Any
 
 from benethos_mailbox_client import environment
+from benethos_mailbox_mcp import config as mcp_config
 from benethos_mailbox_mcp.tools import TOOLS
 
 from .publish_helpers import MCP, ROOT, project_of, workflow_job
@@ -70,6 +71,21 @@ def test_the_bundle_lists_every_tool_in_order() -> None:
     assert all(inspect.getdoc(tool.fn) for tool in TOOLS)
 
 
+def test_the_files_to_attach_are_optional_and_off_when_left_empty() -> None:
+    """A folder to pick and a field for the addresses, both optional. Each
+    has the empty text as its default: Claude Desktop leaves a variable
+    without a value or a default as it is written, which the server would
+    take for a folder. An empty setting counts as not set."""
+    config = _manifest()["user_config"]
+    assert list(config)[3:] == ["attach_dir", "attach_urls"]
+    folder, addresses = config["attach_dir"], config["attach_urls"]
+    assert (folder["type"], addresses["type"]) == ("directory", "string")
+    for setting in (folder, addresses):
+        assert (setting["required"], setting["default"]) == (False, "")
+        assert not setting.get("sensitive") and not setting.get("multiple")
+    assert mcp_config.Settings.model_config["env_ignore_empty"] is True
+
+
 def test_uv_starts_the_locked_server() -> None:
     server = _manifest()["server"]
     assert server["type"] == "uv"
@@ -88,8 +104,8 @@ def test_the_settings_are_the_clients() -> None:
     names no privacy policy."""
     manifest = _manifest()
     config = manifest["user_config"]
-    assert list(config) == ["service_token", "service_url", "allow_http"]
-    token, address, allow = config.values()
+    assert list(config)[:3] == ["service_token", "service_url", "allow_http"]
+    token, address, allow = list(config.values())[:3]
     assert (token["type"], token["sensitive"], token["required"]) == (
         "string",
         True,
@@ -106,6 +122,8 @@ def test_the_settings_are_the_clients() -> None:
         environment.TOKEN_ENV: "${user_config.service_token}",
         environment.URL_ENV: "${user_config.service_url}",
         environment.ALLOW_HTTP_ENV: "${user_config.allow_http}",
+        mcp_config.variable("attach_dir"): "${user_config.attach_dir}",
+        mcp_config.variable("attach_urls"): "${user_config.attach_urls}",
     }
     assert "privacy_policies" not in manifest
 

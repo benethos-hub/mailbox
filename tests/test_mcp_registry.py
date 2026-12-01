@@ -13,6 +13,7 @@ import re
 from typing import Any
 
 from benethos_mailbox_client import environment
+from benethos_mailbox_mcp import config
 
 from .publish_helpers import MCP, ROOT, project_of, workflow_job
 from .repository_helpers import RAW, REPOSITORY
@@ -82,6 +83,7 @@ def test_the_image_asks_for_the_address_of_the_service() -> None:
         environment.TOKEN_ENV,
         environment.URL_ENV,
         environment.ALLOW_HTTP_ENV,
+        config.variable("attach_urls"),
     ]
     token = settings[environment.TOKEN_ENV]
     assert (token["isRequired"], token["isSecret"]) == (True, True)
@@ -150,6 +152,8 @@ def test_the_settings_are_the_clients() -> None:
         environment.TOKEN_ENV,
         environment.URL_ENV,
         environment.ALLOW_HTTP_ENV,
+        config.variable("attach_dir"),
+        config.variable("attach_urls"),
     ]
     token = settings[environment.TOKEN_ENV]
     assert (token["isRequired"], token["isSecret"]) == (True, True)
@@ -163,6 +167,26 @@ def test_the_settings_are_the_clients() -> None:
         "false",
     )
     assert not any(v.get("isSecret") for v in settings.values() if v is not token)
+
+
+def test_the_files_to_attach_are_optional() -> None:
+    """Both settings on PyPI, without a default, the folder as a path. The
+    image runs read-only without a mount, so it names the addresses alone
+    and says what a folder needs."""
+    (package,) = _packages("pypi")
+    (image,) = _packages("oci")
+    folder, addresses = (config.variable(n) for n in ("attach_dir", "attach_urls"))
+    on_pypi = {v["name"]: v for v in package["environmentVariables"]}
+    in_image = {v["name"]: v for v in image["environmentVariables"]}
+    assert on_pypi[folder]["format"] == "filepath"
+    assert folder not in in_image
+    assert folder in in_image[addresses]["description"]
+    for setting in (on_pypi[folder], on_pypi[addresses], in_image[addresses]):
+        assert setting["isRequired"] is False
+        assert "default" not in setting and not setting.get("isSecret")
+    assert not any(
+        "--volume" in a["name"] or a["name"] == "-v" for a in image["runtimeArguments"]
+    )
 
 
 def test_each_icon_is_a_file_of_the_repository() -> None:

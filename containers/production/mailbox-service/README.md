@@ -203,6 +203,14 @@ claude mcp add --transport http mailbox https://mail.example.org/mcp/agent \
   --header "Authorization: Bearer <bearer token>"
 ```
 
+An instance attaches a file by its path only from a folder it is
+given: a folder of its own on the host with only what may leave,
+mounted read-only, and `MAILBOX_MCP_ATTACH_DIR` naming it inside the
+container, as the commented lines of `mcp-assistant` show. Anything in
+the folder can be sent. `MAILBOX_MCP_ATTACH_URLS` names the addresses
+it may fetch a file to attach from (the MCP server's
+[README](../../../packages/mailbox-mcp/README.md#options)).
+
 To remove an instance: delete its block, its secrets and its route,
 run `docker compose up -d --remove-orphans` and reload Caddy. Revoke its
 token in the UI.

@@ -133,6 +133,10 @@ version as the PyPI packages:
   them, and that every compose file here publishes its ports on the
   loopback address only, Caddy's 80 and 443 aside.
 - Settings come from the environment only.
+- The MCP server attaches a file by its path only from a folder
+  mounted read-only and named in `MAILBOX_MCP_ATTACH_DIR`, a folder of
+  its own with only what may leave, as the commented lines in
+  `production/mailbox-service/compose.override.yaml.example` show.
 - The service and the MCP server have a health check: the service on
   `GET /health`, the MCP server on its port.
 - The compose files of `development/` and `production/` cap the log Docker

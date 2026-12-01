@@ -109,7 +109,11 @@ Desktop extension, `benethos-mailbox-mcp.mcpb`, which every release
 carries. The extension pins the PyPI package of the same version and
 Claude Desktop installs it with uv and Python of its own. Both ask for
 `MAILBOX_SERVICE_TOKEN` alone, and take `MAILBOX_SERVICE_URL` (default
-`http://127.0.0.1:8080`) and `MAILBOX_SERVICE_ALLOW_HTTP` if set. The
+`http://127.0.0.1:8080`) and `MAILBOX_SERVICE_ALLOW_HTTP` if set, and
+since 2026-12-01 `MAILBOX_MCP_ATTACH_DIR` and `MAILBOX_MCP_ATTACH_URLS`
+as optional settings. The container image of the entry names the
+addresses alone: it runs read-only, and a folder needs a mount the
+command does not hold. The
 bearer token of the HTTP transport stays out, since a client starts the
 server over stdio. The package
 description is one sentence of at most 100 characters, the same on PyPI

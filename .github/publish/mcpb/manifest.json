@@ -31,7 +31,9 @@
       "env": {
         "MAILBOX_SERVICE_TOKEN": "${user_config.service_token}",
         "MAILBOX_SERVICE_URL": "${user_config.service_url}",
-        "MAILBOX_SERVICE_ALLOW_HTTP": "${user_config.allow_http}"
+        "MAILBOX_SERVICE_ALLOW_HTTP": "${user_config.allow_http}",
+        "MAILBOX_MCP_ATTACH_DIR": "${user_config.attach_dir}",
+        "MAILBOX_MCP_ATTACH_URLS": "${user_config.attach_urls}"
       }
     }
   },
@@ -137,6 +139,20 @@
       "title": "Plain http to another machine",
       "description": "Send the token unencrypted to a service on another machine. Not needed for localhost or https. Leave off and use https there.",
       "default": false,
+      "required": false
+    },
+    "attach_dir": {
+      "type": "directory",
+      "title": "Folder of files to attach",
+      "description": "Claude may attach a file from this folder to a mail by its path, without reading it. A folder of its own with only what may leave, never your home folder: anything in it can be sent. Empty: no path is read.",
+      "default": "",
+      "required": false
+    },
+    "attach_urls": {
+      "type": "string",
+      "title": "Addresses of files to attach",
+      "description": "Comma-separated addresses Claude may have a file fetched from to attach it, such as https://files.example.org/shared/. https, or http to this machine. Empty: no URL is fetched.",
+      "default": "",
       "required": false
     }
   },

@@ -55,6 +55,18 @@
           "isRequired": false,
           "format": "boolean",
           "default": "false"
+        },
+        {
+          "name": "MAILBOX_MCP_ATTACH_DIR",
+          "description": "A folder the server may attach a file from by its path. A folder of its own with only what may leave, never the home folder: anything in it can be sent. Not set: no path is read.",
+          "isRequired": false,
+          "format": "filepath"
+        },
+        {
+          "name": "MAILBOX_MCP_ATTACH_URLS",
+          "description": "Comma-separated addresses the server may fetch a file to attach from, such as https://files.example.org/shared/. https, or http to this machine. Not set: no URL is fetched.",
+          "isRequired": false,
+          "format": "string"
         }
       ]
     },
@@ -98,6 +110,12 @@
           "isRequired": false,
           "format": "boolean",
           "default": "false"
+        },
+        {
+          "name": "MAILBOX_MCP_ATTACH_URLS",
+          "description": "Comma-separated addresses the server may fetch a file to attach from, such as https://files.example.org/shared/. Not set: no URL is fetched. A file by its path needs a folder mounted read-only and MAILBOX_MCP_ATTACH_DIR naming it, which this command does not hold.",
+          "isRequired": false,
+          "format": "string"
         }
       ]
     },
