@@ -21,10 +21,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: `create_draft`, `update_draft` and
   `send_message` attach a new file by `source` in place of `data`: a
   path the server reads itself, so the content does not pass through
-  the model. Only from the one folder `MAILBOX_MCP_ATTACH_DIR` names, a
-  relative path counted from there. Without the setting no path is
-  read. The folder must not be a drive's root or the home folder, and
-  everything in it may be attached. The files of one call are all read
+  the model. Only from the folders `MAILBOX_MCP_ATTACH_DIRS` names,
+  comma separated, a folder with a comma in its name in double quotes,
+  or `--attach-dir` on the command line. A relative path is looked for
+  in each folder in turn, the first file found counts. Without the
+  setting no path is read. No folder may be a drive's root or the home
+  folder, and everything in them may be attached. The files of one call are all read
   before the service is asked, and one refused file refuses the call.
 - `benethos-mailbox-mcp`: `source` takes a URL as well, fetched by the
   server below an address of `MAILBOX_MCP_ATTACH_URLS`, compared part
@@ -34,7 +36,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   30 seconds and takes status 200 alone. Without the setting no URL is
   fetched.
 - `benethos-mailbox-mcp`: the Claude Desktop extension offers both
-  settings as optional fields, a folder to pick and the addresses. Left
+  settings as optional fields, folders to pick and the addresses. Left
   empty, neither is set. The MCP Registry entry names both as optional
   for the PyPI package, and the addresses alone for the container image,
   which runs read-only without a folder mounted.

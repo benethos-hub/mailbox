@@ -130,7 +130,7 @@ async def test_a_file_from_the_folder_through_the_server(
     handler = api(SUMMARY, status=201)
     (tmp_path / "report.pdf").write_bytes(b"%PDF-1.7")
     built = server.build_server(
-        ["create_draft"], allowed=sources.Allowed(folder=tmp_path.resolve())
+        ["create_draft"], allowed=sources.Allowed(folders=(tmp_path.resolve(),))
     )
     arguments = {"filename": "report.pdf", "source": "report.pdf"}
     await built.call_tool(
@@ -148,7 +148,7 @@ async def test_without_a_folder_the_server_reads_no_path(
     (tmp_path / "report.pdf").write_bytes(b"%PDF-1.7")
     arguments = {"filename": "report.pdf", "source": str(tmp_path / "report.pdf")}
     built = server.build_server(["create_draft"])
-    with pytest.raises(SdkToolError, match="MAILBOX_MCP_ATTACH_DIR is not set"):
+    with pytest.raises(SdkToolError, match="MAILBOX_MCP_ATTACH_DIRS is not set"):
         await built.call_tool(
             "create_draft", {"account_id": "acc_1", "attachments": [arguments]}
         )
@@ -172,7 +172,7 @@ async def test_one_file_refused_of_two_calls_nothing(
 ) -> None:
     handler = api(SUMMARY, status=201)
     (tmp_path / "a.pdf").write_bytes(b"%PDF-1.7")
-    with sources.allowing(sources.Allowed(folder=tmp_path.resolve())):
+    with sources.allowing(sources.Allowed(folders=(tmp_path.resolve(),))):
         with pytest.raises(ToolError, match="b.pdf: there is no file"):
             await drafts.update_draft(
                 "acc_1",
@@ -193,7 +193,7 @@ async def test_the_size_counts_the_data_before_a_source(
     handler = api(SUMMARY, status=201)
     (tmp_path / "b.pdf").write_bytes(b"12345")
     data = base64.b64encode(b"123456").decode()
-    with sources.allowing(sources.Allowed(folder=tmp_path.resolve())):
+    with sources.allowing(sources.Allowed(folders=(tmp_path.resolve(),))):
         with pytest.raises(ToolError, match="b.pdf: 5 bytes is more than the 4"):
             await drafts.create_draft(
                 "acc_1",

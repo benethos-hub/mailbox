@@ -26,13 +26,14 @@
         "--directory",
         "${__dirname}",
         "--frozen",
-        "server.py"
+        "server.py",
+        "--attach-dir",
+        "${user_config.attach_dirs}"
       ],
       "env": {
         "MAILBOX_SERVICE_TOKEN": "${user_config.service_token}",
         "MAILBOX_SERVICE_URL": "${user_config.service_url}",
         "MAILBOX_SERVICE_ALLOW_HTTP": "${user_config.allow_http}",
-        "MAILBOX_MCP_ATTACH_DIR": "${user_config.attach_dir}",
         "MAILBOX_MCP_ATTACH_URLS": "${user_config.attach_urls}"
       }
     }
@@ -141,11 +142,12 @@
       "default": false,
       "required": false
     },
-    "attach_dir": {
+    "attach_dirs": {
       "type": "directory",
-      "title": "Folder of files to attach",
-      "description": "Claude may attach a file from this folder to a mail by its path, without reading it. A folder of its own with only what may leave, never your home folder: anything in it can be sent. Empty: no path is read.",
-      "default": "",
+      "title": "Folders of files to attach",
+      "description": "Claude may attach a file from these folders to a mail by its path, without reading it. Folders of their own with only what may leave, never your home folder: anything in them can be sent. None: no path is read.",
+      "multiple": true,
+      "default": [],
       "required": false
     },
     "attach_urls": {

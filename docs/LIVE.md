@@ -106,10 +106,11 @@ service and database of its own.
 - The draft tools write a reply draft there without the quote, with a
   file, replace it with the file of the stored draft and delete it.
 - A user that may write drafts and share has its server attach a file
-  by its path from a temporary folder (`MAILBOX_MCP_ATTACH_DIR`) and a
-  PDF fetched from a link of the service (`MAILBOX_MCP_ATTACH_URLS`),
-  each in a draft of the first test account, read back with its type
-  and bytes and deleted. A path outside the folder writes no draft, and
+  by its bare name, found in the second of two temporary folders
+  (`MAILBOX_MCP_ATTACH_DIRS`), and a PDF fetched from a link of the
+  service (`MAILBOX_MCP_ATTACH_URLS`), each in a draft of the first test
+  account, read back with its type and bytes and deleted. A path
+  outside the folders writes no draft, and
   the link fetched a second time answers `404`. Nothing is sent.
 - The send tools send three mails from the first test account to the
   second, one of them twice with the same call, one from a draft and

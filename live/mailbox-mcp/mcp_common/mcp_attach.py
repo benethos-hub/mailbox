@@ -1,8 +1,9 @@
-"""Files attached by their source through the MCP server: one read from a
-temporary folder, one fetched from a link the service hands out, each
-in a draft of the first test account, read back through the REST API
-and deleted. A path outside the folder is refused. Nothing is sent,
-and neither a path nor a URL is printed."""
+"""Files attached by their source through the MCP server: one found by
+its bare name in the second of two temporary folders, one fetched from a
+link the service hands out, each in a draft of the first test account,
+read back through the REST API and deleted. A path outside the folders
+is refused. Nothing is sent, and neither a path nor a URL is
+printed."""
 
 from __future__ import annotations
 
@@ -24,16 +25,20 @@ async def check_attach(
     run: Run, url: str, token: str, admin: SyncMailboxClient, account_id: str
 ) -> None:
     """``token`` may read, share and write drafts in ``account_id``. The
-    server may read a temporary folder and fetch the service's links."""
-    with tempfile.TemporaryDirectory(prefix="mailbox-mcp-attach-") as folder:
-        Path(folder, "mcp-attach.txt").write_bytes(CONTENT)
+    server may read two temporary folders and fetch the service's
+    links."""
+    with (
+        tempfile.TemporaryDirectory(prefix="mailbox-mcp-attach-") as first,
+        tempfile.TemporaryDirectory(prefix="mailbox-mcp-attach-") as second,
+    ):
+        Path(second, "mcp-attach.txt").write_bytes(CONTENT)
         settings = {
-            "MAILBOX_MCP_ATTACH_DIR": folder,
+            "MAILBOX_MCP_ATTACH_DIRS": f"{first},{second}",
             "MAILBOX_MCP_ATTACH_URLS": f"{url}/v1/links/",
         }
         async with mcp_session(url, token, settings=settings) as session:
             await _by_path(run, session, admin, account_id)
-            await _outside(run, session, account_id, folder)
+            await _outside(run, session, account_id, (first, second))
             await _by_link(run, session, url, admin, account_id)
 
 
@@ -77,7 +82,7 @@ async def _by_path(
     try:
         stored = _stored(admin, account_id, draft_id) if draft_id else None
         run.check(
-            "create_draft attaches a file of the folder by its relative path",
+            "create_draft attaches a file of the second folder by its bare name",
             stored == ("mcp-attach.txt", "text/plain", CONTENT),
             error or (f"{stored[1]}, {len(stored[2])} bytes" if stored else ""),
         )
@@ -87,7 +92,7 @@ async def _by_path(
 
 
 async def _outside(
-    run: Run, session: ClientSession, account_id: str, folder: str
+    run: Run, session: ClientSession, account_id: str, folders: tuple[str, str]
 ) -> None:
     before = await session.call_tool("list_drafts", {"account_id": account_id})
     draft_id, error = await _drafted(
@@ -98,10 +103,10 @@ async def _outside(
         len((r.structured_content or {}).get("drafts", [])) for r in (before, after)
     ]
     run.check(
-        "a path outside the folder is refused, no draft written, the folder unnamed",
+        "a path outside the folders is refused, no draft written, none named",
         draft_id is None
-        and "outside the folder" in error
-        and folder not in error
+        and "outside the folders" in error
+        and not any(folder in error for folder in folders)
         and drafts[0] == drafts[1],
     )
 

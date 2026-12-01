@@ -308,9 +308,9 @@ What applies in both modes:
    server attaches a file it reads from its disk or fetches from a link
    another service hands out, both off unless set. An instruction in a
    mail can ask for such a file to be attached and sent. What bounds
-   it: the one folder of `MAILBOX_MCP_ATTACH_DIR`, a folder of its own
-   with only what may leave, never the home folder or a project folder,
-   since everything in it can be attached, a `.env` too. The addresses
+   it: the folders of `MAILBOX_MCP_ATTACH_DIRS`, each a folder of its
+   own with only what may leave, never the home folder or a project
+   folder, since everything in them can be attached, a `.env` too. The addresses
    of `MAILBOX_MCP_ATTACH_URLS`, each with its host in full. The
    `drafts` and `send` rights, and the grants that say to whom an
    account may send.

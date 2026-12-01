@@ -66,8 +66,8 @@ packages/mailbox-mcp/
     images.py           # the size of an image from its header, and
                         #   the longest side handed over
     sources.py          # a new file to attach by its source: read
-                        #   from the one folder of
-                        #   MAILBOX_MCP_ATTACH_DIR, or fetched below
+                        #   from the folders of
+                        #   MAILBOX_MCP_ATTACH_DIRS, or fetched below
                         #   an address of MAILBOX_MCP_ATTACH_URLS
                         #   (httpx), the size the service takes
                         #   (MAX_BYTES), each refusal as a ToolError

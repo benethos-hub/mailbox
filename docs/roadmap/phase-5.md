@@ -33,8 +33,8 @@ Part of the [roadmap](../ROADMAP.md): phase 5, in progress, and phase 5a, done.
   their rows with it. Live-checked in `live/mailbox-service/imap.py`
 - **A new file by its path or URL in the MCP server**, done 2026-12-01:
   `source` in place of `data` in the `attachments` of `create_draft`,
-  `update_draft` and `send_message`, read from the folder of
-  `MAILBOX_MCP_ATTACH_DIR` or fetched below an address of
+  `update_draft` and `send_message`, read from the folders of
+  `MAILBOX_MCP_ATTACH_DIRS` or fetched below an address of
   `MAILBOX_MCP_ATTACH_URLS`, both off unless set
   ([CONCEPT 8](../mailbox-mcp/CONCEPT.md)). A file without
   `content_type` takes the type of its name's ending. Live-checked in

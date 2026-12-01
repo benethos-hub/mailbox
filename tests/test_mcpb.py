@@ -18,6 +18,7 @@ from types import ModuleType
 from typing import Any
 
 from benethos_mailbox_client import environment
+from benethos_mailbox_mcp import cli
 from benethos_mailbox_mcp import config as mcp_config
 from benethos_mailbox_mcp.tools import TOOLS
 
@@ -72,18 +73,31 @@ def test_the_bundle_lists_every_tool_in_order() -> None:
 
 
 def test_the_files_to_attach_are_optional_and_off_when_left_empty() -> None:
-    """A folder to pick and a field for the addresses, both optional. Each
-    has the empty text as its default: Claude Desktop leaves a variable
-    without a value or a default as it is written, which the server would
-    take for a folder. An empty setting counts as not set."""
+    """Folders to pick and a field for the addresses, both optional. Each
+    has an empty default: Claude Desktop leaves a variable without a value
+    or a default as it is written, which the server would take for a
+    folder. An empty setting counts as not set."""
     config = _manifest()["user_config"]
-    assert list(config)[3:] == ["attach_dir", "attach_urls"]
-    folder, addresses = config["attach_dir"], config["attach_urls"]
-    assert (folder["type"], addresses["type"]) == ("directory", "string")
-    for setting in (folder, addresses):
-        assert (setting["required"], setting["default"]) == (False, "")
-        assert not setting.get("sensitive") and not setting.get("multiple")
+    assert list(config)[3:] == ["attach_dirs", "attach_urls"]
+    folders, addresses = config["attach_dirs"], config["attach_urls"]
+    assert (folders["type"], addresses["type"]) == ("directory", "string")
+    assert (folders["required"], folders["default"]) == (False, [])
+    assert (addresses["required"], addresses["default"]) == (False, "")
+    assert folders["multiple"] is True and not addresses.get("multiple")
+    assert not folders.get("sensitive") and not addresses.get("sensitive")
     assert mcp_config.Settings.model_config["env_ignore_empty"] is True
+
+
+def test_the_folders_reach_the_server_as_arguments() -> None:
+    """mcpb fills a field of several values into ``args`` alone, one
+    argument each, and nothing at all when none is picked. The option
+    takes them so, and none counts as not given."""
+    args = _manifest()["server"]["mcp_config"]["args"]
+    assert args[-2:] == ["--attach-dir", "${user_config.attach_dirs}"]
+    option = next(
+        a for a in cli._build_parser()._actions if "--attach-dir" in a.option_strings
+    )
+    assert (option.nargs, type(option).__name__) == ("*", "_ExtendAction")
 
 
 def test_uv_starts_the_locked_server() -> None:
@@ -92,7 +106,7 @@ def test_uv_starts_the_locked_server() -> None:
     assert server["entry_point"] == "server.py"
     args = server["mcp_config"]["args"]
     assert server["mcp_config"]["command"] == "uv"
-    assert args[:1] == ["run"] and args[-1] == server["entry_point"]
+    assert args[:1] == ["run"] and args[-3] == server["entry_point"]
     assert "--frozen" in args
     assert (BUNDLE / server["entry_point"]).is_file()
 
@@ -122,7 +136,6 @@ def test_the_settings_are_the_clients() -> None:
         environment.TOKEN_ENV: "${user_config.service_token}",
         environment.URL_ENV: "${user_config.service_url}",
         environment.ALLOW_HTTP_ENV: "${user_config.allow_http}",
-        mcp_config.variable("attach_dir"): "${user_config.attach_dir}",
         mcp_config.variable("attach_urls"): "${user_config.attach_urls}",
     }
     assert "privacy_policies" not in manifest

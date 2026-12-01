@@ -180,7 +180,7 @@ def test_the_key_is_written_as_the_service_writes_a_fingerprint() -> None:
 async def test_a_file_from_the_folder_is_sent(api: Callable, tmp_path: Path) -> None:
     handler = api(SENT)
     (tmp_path / "plan.csv").write_bytes(b"a,b;")
-    with sources.allowing(sources.Allowed(folder=tmp_path.resolve())):
+    with sources.allowing(sources.Allowed(folders=(tmp_path.resolve(),))):
         await sending.send_message(
             "acc_1",
             to=["bob@example.com"],

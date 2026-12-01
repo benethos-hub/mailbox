@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -203,31 +204,112 @@ def test_an_absolute_token_file_stays_as_it_is(tmp_path: Path) -> None:
 
 def test_no_folder_and_no_address_unless_set() -> None:
     found = config.load_settings(None)
-    assert (found.attach_dir, found.attach_urls) == (None, [])
+    assert (found.attach_dirs, found.attach_urls) == ([], [])
 
 
-def test_the_folder_is_resolved(
+def test_the_folders_are_resolved_each_once_in_their_order(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (tmp_path / "out").mkdir()
+    for name in ("out", "more"):
+        (tmp_path / name).mkdir()
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIR", "out")
-    assert config.load_settings(None).attach_dir == (tmp_path / "out").resolve()
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", "more, out,more,")
+    found = config.load_settings(None).attach_dirs
+    assert found == [(tmp_path / "more").resolve(), (tmp_path / "out").resolve()]
 
 
 def test_an_empty_folder_setting_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIR", "")
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", "")
     monkeypatch.setenv("MAILBOX_MCP_ATTACH_URLS", "")
     found = config.load_settings(None)
-    assert (found.attach_dir, found.attach_urls) == (None, [])
+    assert (found.attach_dirs, found.attach_urls) == ([], [])
 
 
-def test_a_relative_folder_counts_from_the_settings_file(tmp_path: Path) -> None:
+def test_the_old_setting_of_one_folder_is_not_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIR", str(tmp_path))
+    assert config.load_settings(None).attach_dirs == []
+
+
+def test_each_relative_folder_counts_from_the_settings_file(tmp_path: Path) -> None:
     folder = tmp_path / "elsewhere"
-    (folder / "outgoing").mkdir(parents=True)
-    named = write(folder / "mcp.env", "MAILBOX_MCP_ATTACH_DIR=outgoing\n")
+    for name in ("outgoing", "more"):
+        (folder / name).mkdir(parents=True)
+    absolute = tmp_path / "absolute"
+    absolute.mkdir()
+    named = write(
+        folder / "mcp.env", f"MAILBOX_MCP_ATTACH_DIRS=outgoing,{absolute},more\n"
+    )
     found = config.load_settings(config.settings_file(named))
-    assert found.attach_dir == (folder / "outgoing").resolve()
+    assert found.attach_dirs == [
+        (folder / "outgoing").resolve(),
+        absolute.resolve(),
+        (folder / "more").resolve(),
+    ]
+
+
+# Each line of a settings file as the scheme of list settings writes it,
+# and the folders it names, made below a temporary folder: {d} is it, with
+# the separator of this system. Measured with python-dotenv on 2026-12-01.
+LINES = {
+    "plain": ("{d}a,{d}b", ["a", "b"]),
+    "blanks in a name": ("{d}a,{d}Program Files", ["a", "Program Files"]),
+    "an apostrophe": ("{d}John's files,{d}b", ["John's files", "b"]),
+    "a comma, quoted, not first": ('{d}b,"{d}Mueller, Hans"', ["b", "Mueller, Hans"]),
+    "the whole value in single quotes": (
+        "'\"{d}new, x\",{d}b'",
+        ["new, x", "b"],
+    ),
+    "a double quote, doubled": ('{d}b,"{d}a ""q"", c"', ["b", 'a "q", c']),
+}
+
+
+@pytest.mark.parametrize("line", LINES)
+def test_a_line_of_folders_in_a_settings_file(tmp_path: Path, line: str) -> None:
+    written, names = LINES[line]
+    if '"' in "".join(names) and sys.platform == "win32":
+        pytest.skip("Windows allows no double quote in a name")
+    base = tmp_path / "f"
+    for name in names:
+        (base / name).mkdir(parents=True)
+    value = written.format(d=f"{base}{os.sep}")
+    named = write(tmp_path / "mcp.env", f"MAILBOX_MCP_ATTACH_DIRS={value}\n")
+    found = config.load_settings(config.settings_file(named)).attach_dirs
+    assert found == [(base / name).resolve() for name in names]
+
+
+def test_forward_slashes_name_a_folder_on_every_system(tmp_path: Path) -> None:
+    (tmp_path / "a").mkdir()
+    named = write(
+        tmp_path / "mcp.env",
+        f"MAILBOX_MCP_ATTACH_DIRS={(tmp_path / 'a').as_posix()}\n",
+    )
+    found = config.load_settings(config.settings_file(named)).attach_dirs
+    assert found == [(tmp_path / "a").resolve()]
+
+
+def test_a_value_in_double_quotes_with_a_backslash_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """dotenv makes \\t a tab and \\n a line break in a value written in
+    double quotes. The start says so, not that no such folder exists."""
+    named = write(tmp_path / "mcp.env", 'MAILBOX_MCP_ATTACH_DIRS="out\\temp\\new"\n')
+    monkeypatch.setenv("MAILBOX_MCP_ENV_FILE", str(named))
+    with pytest.raises(SystemExit):
+        cli.main([])
+    err = capsys.readouterr().err
+    assert "MAILBOX_MCP_ATTACH_DIRS: " in err
+    assert "without double quotes around the whole value" in err
+
+
+def test_a_line_that_starts_quoted_and_goes_on_is_not_read(tmp_path: Path) -> None:
+    """dotenv cannot read it, and the setting is then missing: the reason
+    the scheme puts a quoted folder after another."""
+    named = write(
+        tmp_path / "mcp.env", f'MAILBOX_MCP_ATTACH_DIRS="{tmp_path}, x",{tmp_path}\n'
+    )
+    assert config.load_settings(config.settings_file(named)).attach_dirs == []
 
 
 @pytest.mark.parametrize("given", ["missing", "file", "home", "root"])
@@ -237,19 +319,22 @@ def test_a_folder_that_holds_too_much_or_none_is_refused(
     capsys: pytest.CaptureFixture[str],
     given: str,
 ) -> None:
-    """The refusal names the setting, never the folder."""
+    """One entry wrong stops the start. The refusal names the setting and
+    the entry's number, never the folder."""
     write(tmp_path / "a-file", "x")
+    (tmp_path / "fine").mkdir()
     paths = {
         "missing": str(tmp_path / "missing"),
         "file": str(tmp_path / "a-file"),
         "home": "~",
         "root": Path(tmp_path.anchor).as_posix(),
     }
-    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIR", paths[given])
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", f"{tmp_path / 'fine'},{paths[given]}")
     with pytest.raises(SystemExit):
         cli.main([])
     err = capsys.readouterr().err
-    assert "MAILBOX_MCP_ATTACH_DIR: " in err
+    assert "MAILBOX_MCP_ATTACH_DIRS: " in err
+    assert "folder 2" in err
     assert str(tmp_path) not in err
 
 
