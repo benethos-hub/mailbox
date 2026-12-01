@@ -68,6 +68,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   leave it out unless the link should end sooner, and names the
   service's lifetime, 120 seconds unless `MAILBOX_SERVICE_LINK_SECONDS`
   sets another, which is also the most it takes.
+
 ### Fixed
 
 - `benethos-mailbox-service`: the mail page of an account leads to its
@@ -84,6 +85,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the outbox page filters with the bar of
   every other list, the state among its filters and the active one as a
   chip. Its button Drafts shows only to whoever may see the drafts.
+- `benethos-mailbox-service`: the sign-in page answers 503 with
+  `Retry-After` while the database is known to be away, as every other
+  route does. It showed a form that could not sign anyone in.
 
 ## [0.12.0] - 2026-11-30
 

@@ -14,7 +14,7 @@ from benethos_mailbox_common.values import secret
 
 from ....domain.auth import SignedIn
 from ....errors import RateLimitedError, SetupRequiredError, UnauthorizedError
-from ...services import Passwords, get_auth
+from ...services import Passwords, Status, get_auth
 from ...urls import client_address
 from ..deps import Actor, Viewer
 from ..forms import failing
@@ -65,10 +65,14 @@ NOTICE_SIGNED_OUT = "signed_out"
 @router.get("/login")
 async def login_page(
     request: Request,
+    status: Status,
     next: str | None = None,
     notice: str | None = None,
     minutes: int = 1,
 ) -> Response:
+    # It asks the database nothing, so it answers 503 like every route
+    # while the database is known away, not a form that cannot sign in.
+    status.reachable()
     try:
         current(request)
         return RedirectResponse(local_path(next, PATH), status_code=303)
