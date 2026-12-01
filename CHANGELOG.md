@@ -74,6 +74,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   outbox for whoever may send there. It was reachable only from the
   drafts page, which a user who may send without the right to drafts
   does not see.
+- `benethos-mailbox-service`: the mail form of an account that keeps no
+  drafts, such as POP3, no longer offers to put a mail into the outbox,
+  which keeps each send as a draft, and its outbox page says so.
 
 ## [0.12.0] - 2026-11-30
 

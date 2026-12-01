@@ -6,7 +6,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....data.models import OutboxState
+from ....data.models import Capability, OutboxState
 from ....errors import MailboxServiceError
 from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
@@ -54,6 +54,8 @@ async def outbox(
         can_cancel_any=caller.allows("update_account", account_id),
         can_cancel_own=caller.allows("cancel_send", account_id),
         me_id=caller.user_id,
+        # The outbox keeps each send as a draft: none without drafts.
+        keeps_drafts=Capability.DRAFTS in account.capabilities,
     )
 
 

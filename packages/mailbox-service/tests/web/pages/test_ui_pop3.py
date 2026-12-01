@@ -54,6 +54,21 @@ def test_the_account_page_names_pop3(
     assert "995 for tls, 110 for starttls" in page
 
 
+def test_no_outbox_without_drafts(
+    pop3_browser: TestClient, pop3_account_id: str
+) -> None:
+    """The outbox keeps each send as a draft, and POP3 keeps none: the
+    form offers no queue, the mail page no outbox, and the outbox page
+    says why (review of the documents, 2026-11-25)."""
+    form = pop3_browser.get(f"/ui/accounts/{pop3_account_id}/compose").text
+    assert 'name="to"' in form
+    assert 'value="queue"' not in form
+    mail = pop3_browser.get(f"/ui/accounts/{pop3_account_id}/mail").text
+    assert f'href="/ui/accounts/{pop3_account_id}/outbox"' not in mail
+    outbox = pop3_browser.get(f"/ui/accounts/{pop3_account_id}/outbox").text
+    assert "This account keeps no drafts, so it has no outbox" in outbox
+
+
 class OnlyPop3:
     """Discovery without the network: a provider with POP3 alone."""
 

@@ -166,4 +166,3 @@ def test_the_mail_page_names_no_outbox_to_who_may_only_read(
     )
     mail = app_client.get(f"/ui/accounts/{account_id}/mail").text
     assert f'href="/ui/accounts/{account_id}/outbox"' not in mail
-

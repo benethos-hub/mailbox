@@ -7,6 +7,7 @@
 {{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "pencil") }}
 {% endblock %}
 {% block content %}
+{% if not keeps_drafts %}<div class="notice">This account keeps no drafts, so it has no outbox: each send goes out at once.</div>{% endif %}
 <section class="card">
   <div class="body">
     <form class="toolbar" method="get" action="/ui/accounts/{{ account.id }}/outbox">
