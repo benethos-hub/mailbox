@@ -207,9 +207,10 @@ An instance attaches a file by its path only from the folders it is
 given: each a folder of its own on the host with only what may leave,
 mounted read-only, and `MAILBOX_MCP_ATTACH_DIRS` naming them inside the
 container, comma separated, as the commented lines of `mcp-assistant`
-show. Anything in the folders can be sent. `MAILBOX_MCP_ATTACH_URLS` names the addresses
-it may fetch a file to attach from, the port counting, 80 for http and
-443 for https when none is given (the MCP server's
+show. Anything in the folders can be sent. `MAILBOX_MCP_ATTACH_URLS`
+names the addresses it may fetch a file to attach from, the port
+counting, 80 for http and 443 for https when none is given (the MCP
+server's
 [README](../../../packages/mailbox-mcp/README.md#options)).
 
 To remove an instance: delete its block, its secrets and its route,

@@ -185,8 +185,8 @@ Then:
    | **Token** | The token. Required. |
    | **Address of the service** | Where the service runs. Keep `http://127.0.0.1:8080` when it runs on this machine with its defaults. Otherwise its address, such as `https://mail.example.org`. |
    | **Plain http to another machine** | Leave it off. Turn it on only for a service on another machine that has no https, such as one in a test machine of your own. The token then travels unencrypted. On this machine it is not needed. |
-   | **Folder of files to attach** | Optional. A folder Claude may attach files from by their path, so a file does not pass through the chat. A folder of its own with only what may leave, never your home folder: anything in it can be sent. Empty: none. |
-   | **Addresses of files to attach** | Optional. Comma-separated addresses Claude may have a file fetched from to attach it, such as `https://files.example.org/shared/`. Empty: none. |
+   | **Folders of files to attach** | Optional. Folders Claude may attach files from by their path, so a file does not pass through the chat, each added with Add directory. Folders of their own with only what may leave, never your home folder: anything in them can be sent. None: no path is read. |
+   | **Addresses of files to attach** | Optional. Comma-separated addresses Claude may have a file fetched from to attach it, such as `https://files.example.org/shared/`. The port counts: without one, 80 for http and 443 for https. Empty: none. |
 
 4. Make sure the extension is enabled and start a new chat. Ask, for
    example, which mail accounts it can see. The answer lists the
@@ -560,8 +560,7 @@ takes the new list without a restart. Claude Desktop, as tested on
 keeps the old list until the extension or the app is restarted. A
 call of a tool no longer offered is answered with the right it needs,
 not as an unknown tool. When the service refuses the token, every tool
-but
-`server_status` goes away and the server asks no more, since each
+but `server_status` goes away and the server asks no more, since each
 refusal counts against the address like a wrong token. A new token then
 needs a restart. A user that may do nothing keeps `list_accounts` alone
 beside `server_status`, and it lists no account. The tools:
