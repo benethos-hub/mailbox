@@ -88,6 +88,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the sign-in page answers 503 with
   `Retry-After` while the database is known to be away, as every other
   route does. It showed a form that could not sign anyone in.
+- Production containers: `setup.sh` makes the role `mailbox` of the
+  profile `postgres` in a transaction that logs none of its statements,
+  so its password stands in no log of PostgreSQL, also where the server
+  logs statements or the statement fails.
 
 ## [0.12.0] - 2026-11-30
 

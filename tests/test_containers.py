@@ -62,3 +62,19 @@ def test_the_production_readme_downloads_every_file_of_its_folder() -> None:
         check=True,
     ).stdout.split()
     assert named == {path.removeprefix(f"{folder}/") for path in kept}
+
+
+def test_the_role_password_stands_in_no_log_of_the_database() -> None:
+    """setup.sh of production makes the role mailbox with a password. The
+    statement runs in a transaction that logs none of its statements,
+    also when it fails, so the server's log never holds the password."""
+    script = (CONTAINERS / "production/mailbox-service/setup.sh").read_text("utf-8")
+    sql = re.findall(r'^\s*"([^"]*;)" \\$', script, re.M)
+    create = next(i for i, line in enumerate(sql) if "CREATE ROLE mailbox" in line)
+    begin = max(i for i, line in enumerate(sql[:create]) if line == "BEGIN;")
+    assert sql[begin + 1 : create] == [
+        "SET LOCAL log_statement = 'none';",
+        "SET LOCAL log_min_duration_statement = -1;",
+        "SET LOCAL log_min_error_statement = 'panic';",
+    ]
+    assert sql[create + 1] == "COMMIT;"
