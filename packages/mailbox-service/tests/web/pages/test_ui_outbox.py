@@ -166,3 +166,28 @@ def test_the_mail_page_names_no_outbox_to_who_may_only_read(
     )
     mail = app_client.get(f"/ui/accounts/{account_id}/mail").text
     assert f'href="/ui/accounts/{account_id}/outbox"' not in mail
+
+
+def test_the_service_card_names_a_send_of_unknown_outcome(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    """An account that is connected but needs a look for a send whose
+    outcome is unknown says so, with a link to it (review of the
+    documents, 2026-11-25). A failed one is named beside it."""
+    _queue(ui, account_id)
+    _queue(ui, account_id)
+    jobs = services.mailbox.outgoing.outbox.jobs
+    now = datetime.now(UTC)
+    first, second = jobs.open()
+    assert jobs.update(
+        first.model_copy(update={"state": "unknown", "finished_at": now}), was="queued"
+    )
+    assert jobs.update(
+        second.model_copy(update={"state": "failed", "finished_at": now}), was="queued"
+    )
+    page = ui.get("/ui").text
+    card = page[page.index("Service") :]
+    outbox = f"/ui/accounts/{account_id}/outbox"
+    assert f'<a href="{outbox}?state=unknown">1 send of the last day with an' in card
+    assert "look whether it arrived" in card
+    assert f'<a href="{outbox}?state=failed">1 send of the last day failed</a>' in card

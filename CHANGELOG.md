@@ -77,6 +77,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the mail form of an account that keeps no
   drafts, such as POP3, no longer offers to put a mail into the outbox,
   which keeps each send as a draft, and its outbox page says so.
+- `benethos-mailbox-service`: the card Service of the overview names
+  why a connected account needs a look: the sends of the last day
+  whose outcome is unknown, and those that failed, each with a link to
+  the outbox. It showed the account as connected and nothing more.
 
 ## [0.12.0] - 2026-11-30
 

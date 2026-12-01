@@ -59,6 +59,9 @@
     <a href="/ui/accounts/{{ health.account.id }}">{{ health.account.email }}</a>
     {% set account = health.account %}{% include "partials/account_status.html" %}
     {% if health.sync.last_error %}<span class="muted">sync failed {{ health.sync.last_error_at | when }}: {{ health.sync.last_error }}</span>{% endif %}
+    {% set outbox = "/ui/accounts/" ~ health.account.id ~ "/outbox" %}
+    {% if health.outbox.unknown %}<span class="muted"><a href="{{ outbox }}?state=unknown">{{ health.outbox.unknown }} send{{ "s" if health.outbox.unknown != 1 }} of the last day with an unknown outcome</a>: look whether {{ "they" if health.outbox.unknown != 1 else "it" }} arrived</span>{% endif %}
+    {% if health.outbox.failed %}<span class="muted"><a href="{{ outbox }}?state=failed">{{ health.outbox.failed }} send{{ "s" if health.outbox.failed != 1 }} of the last day failed</a>, the draft{{ "s" if health.outbox.failed != 1 }} kept</span>{% endif %}
   </li>
   {% endfor %}
   {% for webhook in service.failing %}
