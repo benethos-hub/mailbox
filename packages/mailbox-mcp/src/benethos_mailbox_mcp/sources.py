@@ -256,11 +256,18 @@ def _content(path: Path, filename: str, left: int) -> bytes:
         if path.is_dir():
             raise _no_file(filename) from None
         raise _unreadable(filename) from None
+    # Asked of the open handle: on Linux a folder opens, and only the file
+    # object made from it would refuse.
+    try:
+        info = os.fstat(handle)
+    except OSError:
+        os.close(handle)
+        raise _unreadable(filename) from None
+    if not stat.S_ISREG(info.st_mode):
+        os.close(handle)
+        raise _no_file(filename)
     try:
         with os.fdopen(handle, "rb") as file:
-            info = os.fstat(file.fileno())
-            if not stat.S_ISREG(info.st_mode):
-                raise _no_file(filename)
             _within(info.st_size, filename, left)
             data = file.read(left + 1)
     except OSError:
