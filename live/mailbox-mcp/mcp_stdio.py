@@ -20,7 +20,11 @@ moves and trashes the newest inbox message there, and puts everything
 back as it was. A label is refused there. whats_new must name those
 changes. A third user may write drafts: it writes a reply draft without
 the quote, with a file and a reply-to, replaces it with the file taken
-from the stored draft, and deletes it. Nothing is sent. A fourth
+from the stored draft, and deletes it. Nothing is sent. Another user
+may write drafts and share: its server attaches a file by its path from
+a temporary folder and one fetched from a link of the service, in drafts
+read back and deleted, and refuses a path outside the folder and the
+link a second time. A fourth
 user may send: it sends one mail twice with the same call, one draft and
 one HTML mail, from the first test account to the second only, and
 deletes them for good afterwards. Two more users check that a grant's
@@ -41,6 +45,7 @@ from common.admin import user_token
 from common.run import Run
 from common.service import throwaway_service
 from mcp import ClientSession
+from mcp_common.mcp_attach import check_attach
 from mcp_common.mcp_links import check_links, first_pdf
 from mcp_common.mcp_rights import check_rights
 from mcp_common.mcp_sending import check_constraints, check_sending
@@ -325,6 +330,9 @@ def main() -> int:
             ids[0],
             test_accounts[1]["email"],
         )
+        attacher = user_token(client, ids, ["mail.read", "drafts", "mail.share"])
+        print("\n== the MCP server over stdio, files attached by a path or a link")
+        anyio.run(check_attach, run, url, attacher, client, ids[0])
         # Sends from the first test account to the second, nowhere else.
         sender = user_token(client, ids, ["mail.read", "drafts", "send"])
         print("\n== the MCP server over stdio, sending")
