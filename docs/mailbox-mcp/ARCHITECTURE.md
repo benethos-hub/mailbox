@@ -65,6 +65,11 @@ packages/mailbox-mcp/
     pdf.py              # PDF pages as PNG (pypdfium2)
     images.py           # the size of an image from its header, and
                         #   the longest side handed over
+    sources.py          # a new file to attach by its source: read
+                        #   from the one folder of
+                        #   MAILBOX_MCP_ATTACH_DIR, the size the
+                        #   service takes (MAX_BYTES), each refusal
+                        #   as a ToolError
     client.py           # the client package's MailboxClient, the
                         #   one way to the REST API
     models.py           # the client package's records
@@ -87,7 +92,7 @@ The modules stand in lines, each importing only lines below:
  cli
  server · transport
  tools · listeners
- client · render · pdf · images
+ client · render · pdf · images · sources
  models · errors · config · answers
 ```
 

@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, get_args
 
 from benethos_mailbox_common.values import sizes
-from benethos_mailbox_mcp import answers
+from benethos_mailbox_mcp import answers, sources
 from benethos_mailbox_service.domain.mailbox.outgoing import checks, idempotency, outbox
 
 from .repository_helpers import ROOT
@@ -74,6 +74,9 @@ def _parameter(tool: str, name: str) -> str:
 
 
 def test_the_attachments_name_the_size_the_service_takes() -> None:
+    """The parameter names it, and a file read by its source is held
+    to it before the service is asked."""
+    assert sources.MAX_BYTES == checks.MAX_ATTACHMENT_BYTES
     mib = checks.MAX_ATTACHMENT_BYTES // sizes.MIB
     for tool in ("send_message", "create_draft", "update_draft"):
         assert f"{mib} MiB together at most" in _parameter(tool, "attachments"), tool

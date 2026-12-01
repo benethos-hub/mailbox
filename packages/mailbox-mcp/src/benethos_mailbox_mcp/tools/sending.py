@@ -93,7 +93,7 @@ async def send_message(
     account keeps one, and refused, the recipients the server did not take.
     With outbox or send_at it is queued and goes out in the background. When
     a person should look first, use create_draft."""
-    body = composed(
+    body = await composed(
         to,
         cc,
         bcc,

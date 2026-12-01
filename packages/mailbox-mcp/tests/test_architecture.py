@@ -23,7 +23,7 @@ LINES = (
     {"cli"},
     {"server", "transport"},
     {"tools", "listeners"},
-    {"client", "render", "pdf", "images"},
+    {"client", "render", "pdf", "images", "sources"},
     {"models", "errors", "config", "answers"},
 )
 # The same inside tools/.

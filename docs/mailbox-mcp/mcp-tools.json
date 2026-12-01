@@ -1493,7 +1493,7 @@
           "type": "object"
         },
         "NewFile": {
-          "description": "A file to attach that the caller made, such as an invitation.",
+          "description": "A new file to attach, by its content or by where the server reads\nit from.",
           "properties": {
             "filename": {
               "description": "The name the recipient sees",
@@ -1509,14 +1509,36 @@
               "type": "string"
             },
             "data": {
-              "description": "The content, base64-encoded",
-              "title": "Data",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
+              "title": "Data"
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folder and the addresses its operator allowed. In place of data, for a file that exists already",
+              "title": "Source"
             }
           },
           "required": [
-            "filename",
-            "data"
+            "filename"
           ],
           "title": "NewFile",
           "type": "object"
@@ -1675,7 +1697,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, 25 MiB together at most",
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
           "title": "Attachments"
         },
         "attach_from": {
@@ -1782,7 +1804,7 @@
           "type": "object"
         },
         "NewFile": {
-          "description": "A file to attach that the caller made, such as an invitation.",
+          "description": "A new file to attach, by its content or by where the server reads\nit from.",
           "properties": {
             "filename": {
               "description": "The name the recipient sees",
@@ -1798,14 +1820,36 @@
               "type": "string"
             },
             "data": {
-              "description": "The content, base64-encoded",
-              "title": "Data",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
+              "title": "Data"
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folder and the addresses its operator allowed. In place of data, for a file that exists already",
+              "title": "Source"
             }
           },
           "required": [
-            "filename",
-            "data"
+            "filename"
           ],
           "title": "NewFile",
           "type": "object"
@@ -1969,7 +2013,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, 25 MiB together at most",
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
           "title": "Attachments"
         },
         "attach_from": {
@@ -2138,7 +2182,7 @@
           "type": "object"
         },
         "NewFile": {
-          "description": "A file to attach that the caller made, such as an invitation.",
+          "description": "A new file to attach, by its content or by where the server reads\nit from.",
           "properties": {
             "filename": {
               "description": "The name the recipient sees",
@@ -2154,14 +2198,36 @@
               "type": "string"
             },
             "data": {
-              "description": "The content, base64-encoded",
-              "title": "Data",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
+              "title": "Data"
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folder and the addresses its operator allowed. In place of data, for a file that exists already",
+              "title": "Source"
             }
           },
           "required": [
-            "filename",
-            "data"
+            "filename"
           ],
           "title": "NewFile",
           "type": "object"
@@ -2320,7 +2386,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, 25 MiB together at most",
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
           "title": "Attachments"
         },
         "attach_from": {

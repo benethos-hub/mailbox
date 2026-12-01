@@ -60,7 +60,7 @@ async def create_draft(
     Use it instead of send_message when a person should look at the mail
     before it goes: send_draft sends it later. Answers the draft's id. Needs
     `drafts` in the account's `can`."""
-    body = composed(
+    body = await composed(
         to,
         cc,
         bcc,
@@ -110,7 +110,7 @@ async def update_draft(
     some providers store the draft under a new one. Nothing is sent:
     send_draft does that. For a new draft use create_draft, to discard one
     delete_draft. Needs `drafts` in the account's `can`."""
-    body = composed(
+    body = await composed(
         to,
         cc,
         bcc,

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from benethos_mailbox_common.mail import addresses as typed_addresses
 
+from .. import sources
 from ..client import message_body
 from ..errors import ToolError
 from ..models import Address, AttachmentSource, OutgoingFile, Recipient, Reference
@@ -95,7 +96,8 @@ Html = Annotated[
 
 
 class NewFile(BaseModel):
-    """A file to attach that the caller made, such as an invitation."""
+    """A new file to attach, by its content or by where the server reads
+    it from."""
 
     filename: str = Field(
         min_length=1, max_length=200, description="The name the recipient sees"
@@ -104,7 +106,21 @@ class NewFile(BaseModel):
         default="application/octet-stream",
         description="Its type, e.g. text/calendar, text/csv, application/pdf",
     )
-    data: str = Field(description="The content, base64-encoded")
+    data: str | None = Field(
+        default=None,
+        description="The content, base64-encoded. In place of source, for a "
+        "small file you made, such as an invitation",
+    )
+    source: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2000,
+        description="A path on the machine this server runs on, or an https "
+        "URL another service handed out. The server reads the file itself, so "
+        "its content does not pass through you. Only from the folder and the "
+        "addresses its operator allowed. In place of data, for a file that "
+        "exists already",
+    )
 
 
 class FromMessage(BaseModel):
@@ -116,7 +132,11 @@ class FromMessage(BaseModel):
 
 Attachments = Annotated[
     list[NewFile] | None,
-    Field(max_length=20, description="Files to attach, 25 MiB together at most"),
+    Field(
+        max_length=20,
+        description="Files to attach, each by its content, a path or a URL, "
+        "25 MiB together at most",
+    ),
 ]
 
 
@@ -144,19 +164,36 @@ def recipients(addresses: list[str] | None) -> list[Recipient]:
     return found
 
 
-def files(attachments: list[NewFile] | None) -> list[OutgoingFile]:
-    """The files the model gave, decoded."""
+async def files(attachments: list[NewFile] | None) -> list[OutgoingFile]:
+    """The files the model gave, decoded or read, all of them before the
+    API is called. A file read counts against what the files before it
+    left of the size the service takes."""
     found = []
+    used = 0
     for attachment in attachments or []:
-        try:
-            data = base64.b64decode(attachment.data, validate=True)
-        except binascii.Error:
-            raise ToolError(f"not base64: the data of {attachment.filename}") from None
+        data = await _content(attachment, sources.MAX_BYTES - used)
+        used += len(data)
         found.append(OutgoingFile(attachment.filename, data, attachment.content_type))
     return found
 
 
-def composed(
+async def _content(attachment: NewFile, left: int) -> bytes:
+    """The bytes of one file, by its data or its source, never both."""
+    name = attachment.filename
+    if (attachment.data is None) == (attachment.source is None):
+        raise ToolError(
+            f"{name}: give its data or its source, exactly one of them. "
+            "Nothing was saved or sent."
+        )
+    if attachment.source is not None:
+        return await sources.read(attachment.source, name, left)
+    try:
+        return base64.b64decode(attachment.data or "", validate=True)
+    except binascii.Error:
+        raise ToolError(f"not base64: the data of {name}") from None
+
+
+async def composed(
     to: list[str] | None,
     cc: list[str] | None,
     bcc: list[str] | None,
@@ -186,7 +223,7 @@ def composed(
             else None
         ),
         reply_to=recipients(reply_to),
-        attachments=files(attachments),
+        attachments=await files(attachments),
         attachments_from=[
             AttachmentSource(source.message_id, source.attachment_id)
             for source in attach_from or []
