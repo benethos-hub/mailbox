@@ -213,7 +213,9 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   how many clients were told, with the same `WARNING`s after it.
   `WARNING` once when the service could not be asked, `INFO` when it
   answers again. `WARNING` when it refused the token or its user may do
-  nothing.
+  nothing. `WARNING` for a call of a tool it does not offer now, from a
+  client whose list is older, with the tool's name and none of its
+  arguments.
 - `WARNING` for a tool that failed, with the tool's name and the code of
   the service's error and its HTTP status, not its message: a message
   may repeat an address or a search term the model sent. An error the

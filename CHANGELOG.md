@@ -52,6 +52,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `application/pdf` for `report.pdf`, by its content and by its source
   alike. A name without a known ending stays
   `application/octet-stream`, as every such file was before.
+- `benethos-mailbox-mcp`: a call of a tool the server knows but does not
+  offer now, from a client whose tool list is older than the token's
+  rights, is answered with the right it needs in an account's `can`,
+  or with the refused token, and that the client should reconnect. It
+  was "Unknown tool" before. A name the server does not know still is.
 - `benethos-mailbox-mcp`: `expires_in` of `share_attachment` says to
   leave it out unless the link should end sooner, and names the
   service's lifetime, 120 seconds unless `MAILBOX_SERVICE_LINK_SECONDS`

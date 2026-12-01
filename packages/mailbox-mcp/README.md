@@ -556,8 +556,10 @@ in the service shows without a restart. Each time it also asks
 `/health` for the service's version, which no limit counts. Claude Code
 takes the new list without a restart. Claude Desktop, as tested on
 2026-12-01, shows it in the extension's settings at once, but a chat
-keeps the old list until the extension or the app is restarted. When
-the service refuses the token, every tool but
+keeps the old list until the extension or the app is restarted. A
+call of a tool no longer offered is answered with the right it needs,
+not as an unknown tool. When the service refuses the token, every tool
+but
 `server_status` goes away and the server asks no more, since each
 refusal counts against the address like a wrong token. A new token then
 needs a restart. A user that may do nothing keeps `list_accounts` alone

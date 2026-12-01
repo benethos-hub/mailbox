@@ -4,7 +4,8 @@ At start the server asks ``/v1/me`` what its token may do and registers only
 the tools that need one of those rights: a model never sees a tool it could
 not use (CONCEPT 8). While it runs it asks again every
 ``MAILBOX_MCP_RIGHTS_SECONDS`` and when a tool is refused for want of a
-right, changes its tools to match and tells its clients (``listeners``).
+right, changes its tools to match and tells its clients (``listeners``),
+and answers a call of a tool taken away with the right it misses.
 A catalogue (``build_catalogue``) asks nothing: it lists every tool and
 runs none but ``server_status``, and ``tools_json`` writes that list.
 """
@@ -38,7 +39,7 @@ from .errors import (
     reason,
     refused_token,
 )
-from .listeners import Listeners
+from .listeners import Listeners, withdrawn
 from .models import Me
 from .tools import (
     TOOLS,
@@ -108,7 +109,14 @@ def build_server(
 
     server = _new_server(
         lifespan=lifespan,
-        middleware=[listeners.middleware],
+        middleware=[
+            listeners.middleware,
+            withdrawn(
+                {tool.fn.__name__: tool.kind for tool in TOOLS},
+                lambda: held.shown,
+                lambda: rights.refused,
+            ),
+        ],
         subscriptions=listeners.bus,
     )
     rights = held.rights = _Rights(server, held, listeners, every)

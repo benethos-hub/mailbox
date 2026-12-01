@@ -31,7 +31,8 @@ packages/mailbox-mcp/
                         #   them, docs/mailbox-mcp/mcp-tools.json
     listeners.py        # the clients told that the tool list changed:
                         #   their connections, the announcement, the
-                        #   bus of listen streams
+                        #   bus of listen streams, and the answer to a
+                        #   call of a tool taken away (withdrawn)
     transport.py        # stdio, and streamable HTTP: bearer guard, host
                         #   check (uvicorn)
     tools/              # one module per kind with its part of TOOLS,

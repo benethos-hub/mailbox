@@ -10,16 +10,29 @@ asks for the list is not the one it calls tools on.
 The SDK makes a session per request and throws it away, so the
 connection is what lasts. Clients on the protocol of 2026-07-28 learn of
 a change through ``subscriptions/listen`` instead, which the bus serves.
+
+A client may call a tool after it was taken away, before it listed the
+tools anew: Claude Desktop keeps a chat's list until it restarts.
+``withdrawn`` answers such a call with the right that is missing.
 """
 
 from __future__ import annotations
 
+import logging
 import weakref
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from typing import Any
 
 from mcp.server.connection import Connection
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.subscriptions import InMemorySubscriptionBus, ToolsListChanged
+from mcp.types import CallToolResult, TextContent
+
+logger = logging.getLogger(__name__)
+
+Middleware = Callable[
+    [ServerRequestContext[Any, Any], CallNext], Awaitable[HandlerResult]
+]
 
 
 class Listeners:
@@ -55,3 +68,48 @@ class Listeners:
             # in the SDK's log.
             await connection.send_tool_list_changed()
         return len(connections)
+
+
+def withdrawn(
+    kinds: Mapping[str, str | None],
+    shown: Callable[[], Collection[str]],
+    refused: Callable[[], bool],
+) -> Middleware:
+    """A call of a tool of ``kinds`` that is not ``shown`` now, answered
+    with the right it needs, by its kind in list_accounts' ``can``, or
+    with the refused token. The MCP library would answer "Unknown tool",
+    and a name not in ``kinds`` keeps that answer. The log names the
+    tool, never its arguments."""
+
+    async def middleware(
+        ctx: ServerRequestContext[Any, Any], call_next: CallNext
+    ) -> HandlerResult:
+        name = (ctx.params or {}).get("name") if ctx.method == "tools/call" else None
+        if not isinstance(name, str) or name not in kinds or name in shown():
+            return await call_next(ctx)
+        logger.warning("a call of %s, which this token is not offered now", name)
+        said = _not_offered(name, kinds[name], refused())
+        return CallToolResult(
+            content=[TextContent(type="text", text=said)], is_error=True
+        )
+
+    return middleware
+
+
+def _not_offered(name: str, kind: str | None, refused: bool) -> str:
+    """Why the tool ``name`` is not offered, and what helps."""
+    if refused or kind is None:
+        why = (
+            "the service refused this server's token, so it offers"
+            " server_status alone. A new token needs a restart of the server."
+        )
+    else:
+        why = (
+            f"it needs {kind} in the can of an account (list_accounts),"
+            " which none holds now."
+        )
+    return (
+        f"{name} is not offered to this token now: {why} The client's tool"
+        " list is older than the token's rights: reconnect the client, or"
+        " restart it, for the tools offered now."
+    )
