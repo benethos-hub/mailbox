@@ -4,8 +4,10 @@ the file is, and the settings read with it."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Self
+from urllib.parse import unquote, urlsplit
 
 from pydantic import (
     Field,
@@ -27,6 +29,74 @@ PREFIX = "MAILBOX_MCP_"
 
 Transport = Literal["stdio", "streamable-http"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
+
+# The hosts an address may name over plain http: this machine.
+LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost"})
+_PORTS = {"http": 80, "https": 443}
+
+
+@dataclass(frozen=True, slots=True)
+class Address:
+    """A URL taken apart: an address of ``MAILBOX_MCP_ATTACH_URLS``, or a
+    URL a tool is given, held to those. The host in small letters, the
+    port also where the URL leaves it out, the path decoded once and cut
+    into its segments."""
+
+    scheme: str
+    host: str
+    port: int
+    path: tuple[str, ...]
+
+    def covers(self, other: Address) -> bool:
+        """Whether ``other`` lies under this address, compared part by
+        part and the path segment by segment, never as text."""
+        return (self.scheme, self.host, self.port) == (
+            other.scheme,
+            other.host,
+            other.port,
+        ) and other.path[: len(self.path)] == self.path
+
+
+def address(value: str, *, query: bool = False) -> Address:
+    """``value`` taken apart, else ValueError with the rule it breaks, never
+    the value. http or https, a host, no user name and no fragment, a query
+    only where ``query`` allows it. The path holds no backslash, no ``.``
+    or ``..`` segment, no empty one but at its end, and no ``%`` once
+    decoded."""
+    if any(char.isspace() or ord(char) < 32 for char in value):
+        raise ValueError("an address holds no blank or control character")
+    try:
+        found = urlsplit(value)
+        port = found.port
+    except ValueError:
+        raise ValueError("not an address") from None
+    scheme = found.scheme.lower()
+    if scheme not in _PORTS or not found.hostname:
+        raise ValueError("an address is http or https and names a host")
+    if "@" in found.netloc:
+        raise ValueError("an address names no user")
+    if "#" in value:
+        raise ValueError("an address has no fragment")
+    if "?" in value and not query:
+        raise ValueError("an address has no query")
+    return Address(
+        scheme, found.hostname, port or _PORTS[scheme], _segments(found.path)
+    )
+
+
+def _segments(path: str) -> tuple[str, ...]:
+    """The segments of a URL's ``path``, decoded once."""
+    decoded = unquote(path)
+    if "%" in decoded or "\\" in decoded:
+        raise ValueError("a path holds no backslash and no %, once decoded")
+    if decoded and not decoded.startswith("/"):
+        raise ValueError("not an address")
+    parts = decoded.split("/")[1:]
+    if parts and parts[-1] == "":
+        parts.pop()
+    if any(part in ("", ".", "..") for part in parts):
+        raise ValueError("a path holds no empty, . or .. segment")
+    return tuple(parts)
 
 
 class Settings(files.FileSettings):
@@ -64,6 +134,13 @@ class Settings(files.FileSettings):
         default=None, alias="MAILBOX_SERVICE_TOKEN_FILE"
     )
     service_allow_http: bool = Field(default=False, alias="MAILBOX_SERVICE_ALLOW_HTTP")
+    # The one folder a tool may attach a file from, by its path. None: no
+    # path is read.
+    attach_dir: Path | None = None
+    # Comma-separated addresses a tool may fetch a file to attach from,
+    # each a scheme, a host, a port and the start of a path. Empty: no URL
+    # is fetched.
+    attach_urls: files.Names = Field(default_factory=list)
 
     @field_validator("log_level", mode="before")
     @classmethod
@@ -90,6 +167,42 @@ class Settings(files.FileSettings):
                 raise ValueError(f"set {variable(token)} or this, not both")
             _read(value)
         return value
+
+    @field_validator("attach_dir")
+    @classmethod
+    def _a_folder_of_its_own(cls, value: Path | None) -> Path | None:
+        """The folder resolved, ``~`` too. Not the root of a file system
+        and not the home folder, which hold far more than may leave."""
+        if value is None:
+            return None
+        try:
+            folder = value.expanduser().resolve()
+            home = Path.home().resolve()
+        except (OSError, RuntimeError):
+            raise ValueError("the folder cannot be found") from None
+        if not folder.is_dir():
+            raise ValueError("not a folder that exists")
+        if folder.parent == folder or folder == home:
+            raise ValueError(
+                "a folder of its own, not the root of a drive or the home folder"
+            )
+        return folder
+
+    @field_validator("attach_urls")
+    @classmethod
+    def _addresses(cls, value: list[str]) -> list[str]:
+        """Each address as ``address`` takes it apart, no query, and http
+        only for this machine."""
+        for each in value:
+            found = address(each)
+            if found.scheme == "http" and found.host not in LOOPBACK:
+                raise ValueError("http only for 127.0.0.1, ::1 or localhost")
+        return value
+
+    @property
+    def attach_addresses(self) -> tuple[Address, ...]:
+        """The addresses of ``attach_urls``, taken apart."""
+        return tuple(address(each) for each in self.attach_urls)
 
     @model_validator(mode="after")
     def _from_files(self) -> Self:
@@ -154,10 +267,11 @@ class _Paths(files.FileSettings):
     service_token_file: str | None = Field(
         default=None, alias="MAILBOX_SERVICE_TOKEN_FILE"
     )
+    attach_dir: str | None = None
 
 
 def _rebased(env_file: Path | None, given: dict[str, object]) -> dict[str, object]:
-    """``given`` with each relative token file it does not name counted
+    """``given`` with each relative path it does not name counted
     from the folder of ``env_file``. Without a file, and in the layout of
     the repository, paths count from the working directory and ``given``
     stays as it is."""
@@ -165,7 +279,7 @@ def _rebased(env_file: Path | None, given: dict[str, object]) -> dict[str, objec
         return given
     found = files.load(_Paths, env_file)
     moved = dict(given)
-    for key in ("bearer_token_file", "service_token_file"):
+    for key in ("bearer_token_file", "service_token_file", "attach_dir"):
         value = getattr(found, key)
         if key in given or not value or Path(value).is_absolute():
             continue
