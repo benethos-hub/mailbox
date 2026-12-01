@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import base64
 import binascii
+import mimetypes
+from pathlib import PurePath
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field
@@ -95,6 +97,12 @@ Html = Annotated[
 ]
 
 
+# The types of the endings Python knows, without those this machine adds,
+# so a name gives the same type everywhere.
+_TYPES = mimetypes.MimeTypes().types_map[True]
+_BYTES = "application/octet-stream"
+
+
 class NewFile(BaseModel):
     """A new file to attach, by its content or by where the server reads
     it from."""
@@ -102,9 +110,11 @@ class NewFile(BaseModel):
     filename: str = Field(
         min_length=1, max_length=200, description="The name the recipient sees"
     )
-    content_type: str = Field(
-        default="application/octet-stream",
-        description="Its type, e.g. text/calendar, text/csv, application/pdf",
+    content_type: str | None = Field(
+        default=None,
+        description="Its type, e.g. text/calendar, text/csv, application/pdf. "
+        "Left out, it follows from the ending of filename, else "
+        "application/octet-stream",
     )
     data: str | None = Field(
         default=None,
@@ -173,8 +183,15 @@ async def files(attachments: list[NewFile] | None) -> list[OutgoingFile]:
     for attachment in attachments or []:
         data = await _content(attachment, sources.MAX_BYTES - used)
         used += len(data)
-        found.append(OutgoingFile(attachment.filename, data, attachment.content_type))
+        kind = attachment.content_type or content_type(attachment.filename)
+        found.append(OutgoingFile(attachment.filename, data, kind))
     return found
+
+
+def content_type(filename: str) -> str:
+    """The type the ending of ``filename`` names, else that of unknown
+    bytes. Never what another server says of the file."""
+    return _TYPES.get(PurePath(filename).suffix.lower(), _BYTES)
 
 
 async def _content(attachment: NewFile, left: int) -> bytes:

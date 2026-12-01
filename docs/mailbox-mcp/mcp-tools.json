@@ -1503,10 +1503,17 @@
               "type": "string"
             },
             "content_type": {
-              "default": "application/octet-stream",
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf",
-              "title": "Content Type",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
+              "title": "Content Type"
             },
             "data": {
               "anyOf": [
@@ -1814,10 +1821,17 @@
               "type": "string"
             },
             "content_type": {
-              "default": "application/octet-stream",
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf",
-              "title": "Content Type",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
+              "title": "Content Type"
             },
             "data": {
               "anyOf": [
@@ -2192,10 +2206,17 @@
               "type": "string"
             },
             "content_type": {
-              "default": "application/octet-stream",
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf",
-              "title": "Content Type",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
+              "title": "Content Type"
             },
             "data": {
               "anyOf": [

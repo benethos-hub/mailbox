@@ -34,6 +34,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   30 seconds and takes status 200 alone. Without the setting no URL is
   fetched.
 
+### Changed
+
+- `benethos-mailbox-mcp`: a new file to attach without `content_type`
+  takes the type the ending of its `filename` names, such as
+  `application/pdf` for `report.pdf`, by its content and by its source
+  alike. A name without a known ending stays
+  `application/octet-stream`, as every such file was before.
+
 ## [0.12.0] - 2026-11-30
 
 ### Added

@@ -196,3 +196,21 @@ async def test_a_send_with_data_and_source_sends_nothing(api: Callable) -> None:
     with pytest.raises(ToolError, match="exactly one of them"):
         await sending.send_message("acc_1", to=["bob@example.com"], attachments=[both])
     assert handler.calls == []
+
+
+@pytest.mark.parametrize(
+    ("filename", "given", "sent"),
+    [
+        ("report.pdf", None, "application/pdf"),
+        ("REPORT.PDF", None, "application/pdf"),
+        ("notes", None, "application/octet-stream"),
+        ("report.pdf", "text/plain", "text/plain"),
+    ],
+)
+async def test_the_type_follows_from_the_name_unless_given(
+    api: Callable, filename: str, given: str | None, sent: str
+) -> None:
+    handler = api(SENT)
+    attached = NewFile(filename=filename, content_type=given, data="QkVHSU4=")
+    await sending.send_message("acc_1", to=["bob@example.com"], attachments=[attached])
+    assert handler.calls[0].body["attachments"][0]["content_type"] == sent
