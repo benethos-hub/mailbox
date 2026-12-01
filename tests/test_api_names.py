@@ -12,6 +12,7 @@ from typing import Any, get_args
 
 from benethos_mailbox_common.values import sizes
 from benethos_mailbox_mcp import answers, sources
+from benethos_mailbox_service.domain.mailbox import links
 from benethos_mailbox_service.domain.mailbox.outgoing import checks, idempotency, outbox
 
 from .repository_helpers import ROOT
@@ -97,3 +98,11 @@ def test_the_sending_tools_name_the_window_of_a_repeated_send() -> None:
     hours = int(idempotency.KEEP.total_seconds() // 3600)
     for name in ("send_message", "send_draft"):
         assert f"within {hours} hours" in described[name], name
+
+
+def test_a_link_names_the_lifetime_the_service_gives_it() -> None:
+    """``share_attachment`` tells the model to leave ``expires_in`` out
+    and names the service's lifetime, which is also the most."""
+    text = _parameter("share_attachment", "expires_in")
+    assert f"{links.LINK_SECONDS} seconds unless set otherwise" in text
+    assert "Leave it out otherwise" in text

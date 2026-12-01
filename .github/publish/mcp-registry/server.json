@@ -64,7 +64,7 @@
         },
         {
           "name": "MAILBOX_MCP_ATTACH_URLS",
-          "description": "Comma-separated addresses the server may fetch a file to attach from, such as https://files.example.org/shared/. https, or http to this machine. Not set: no URL is fetched.",
+          "description": "Comma-separated addresses the server may fetch a file to attach from, such as https://files.example.org/shared/ or http://127.0.0.1:8080/v1/links/. The port counts: without one, 80 for http and 443 for https. https, or http to this machine. Not set: no URL is fetched.",
           "isRequired": false,
           "format": "string"
         }
@@ -113,7 +113,7 @@
         },
         {
           "name": "MAILBOX_MCP_ATTACH_URLS",
-          "description": "Comma-separated addresses the server may fetch a file to attach from, such as https://files.example.org/shared/. Not set: no URL is fetched. A file by its path needs a folder mounted read-only and MAILBOX_MCP_ATTACH_DIR naming it, which this command does not hold.",
+          "description": "Comma-separated addresses the server may fetch a file to attach from, such as https://files.example.org/shared/. The port counts: without one, 80 for http and 443 for https. Not set: no URL is fetched. A file by its path needs a folder mounted read-only and MAILBOX_MCP_ATTACH_DIR naming it, which this command does not hold.",
           "isRequired": false,
           "format": "string"
         }

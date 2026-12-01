@@ -46,6 +46,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `application/pdf` for `report.pdf`, by its content and by its source
   alike. A name without a known ending stays
   `application/octet-stream`, as every such file was before.
+- `benethos-mailbox-mcp`: `expires_in` of `share_attachment` says to
+  leave it out unless the link should end sooner, and names the
+  service's lifetime, 120 seconds unless `MAILBOX_SERVICE_LINK_SECONDS`
+  sets another, which is also the most it takes.
 
 ## [0.12.0] - 2026-11-30
 

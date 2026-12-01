@@ -408,8 +408,9 @@ async def share_attachment(
         Field(
             ge=10,
             le=86_400,
-            description="Seconds until the link ends. Left out: the lifetime the "
-            "service is set to. More than that is refused",
+            description="Seconds until the link ends, to end it sooner than the "
+            "service does. Leave it out otherwise: the service's lifetime, 120 "
+            "seconds unless set otherwise, is also the most",
         ),
     ] = None,
 ) -> ToolResult:

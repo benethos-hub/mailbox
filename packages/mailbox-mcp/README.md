@@ -415,7 +415,8 @@ sent, a `.env` too. A mail can ask the model to attach a file. Over
 HTTP and in the container the folder is the server's, mounted
 read-only. Each address is a scheme, a host, a port and the start of a
 path, such as `https://files.example.org/shared/`, for a link another
-service hands out. A URL is fetched only below one, compared part by
+service hands out, or `http://127.0.0.1:8080/v1/links/`. The port
+counts: without one, 80 for http and 443 for https. A URL is fetched only below one, compared part by
 part, with no token, no redirect followed, nothing compressed, within
 30 seconds and with status 200. `http` is taken for `127.0.0.1`, `::1`
 and `localhost` alone. The files of one mail stay at 25 MiB together.
@@ -535,8 +536,11 @@ the token, the server does not start. While it runs it asks again every
 missing right, and tells its client when the tools change
 (`notifications/tools/list_changed`), so a right granted or taken away
 in the service shows without a restart. Each time it also asks
-`/health` for the service's version, which no limit counts. Claude
-Desktop lists the tools anew when told. When the service refuses the token, every tool but
+`/health` for the service's version, which no limit counts. Claude Code
+takes the new list without a restart. Claude Desktop, as tested on
+2026-12-01, shows it in the extension's settings at once, but a chat
+keeps the old list until the extension or the app is restarted. When
+the service refuses the token, every tool but
 `server_status` goes away and the server asks no more, since each
 refusal counts against the address like a wrong token. A new token then
 needs a restart. A user that may do nothing keeps `list_accounts` alone
