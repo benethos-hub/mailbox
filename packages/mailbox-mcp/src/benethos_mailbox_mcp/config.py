@@ -8,7 +8,7 @@ import csv
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Literal, Self
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from pydantic import (
     BeforeValidator,
@@ -57,6 +57,13 @@ class Address:
             other.host,
             other.port,
         ) and other.path[: len(self.path)] == self.path
+
+    def __str__(self) -> str:
+        """The address with its port written out, as it is compared:
+        ``http://127.0.0.1:80/v1/links/``."""
+        host = f"[{self.host}]" if ":" in self.host else self.host
+        path = "".join(f"/{quote(part, safe='')}" for part in self.path)
+        return f"{self.scheme}://{host}:{self.port}{path}/"
 
 
 def address(value: str, *, query: bool = False) -> Address:

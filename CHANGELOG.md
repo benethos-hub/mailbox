@@ -26,7 +26,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   or `--attach-dir` on the command line. A relative path is looked for
   in each folder in turn, the first file found counts. Without the
   setting no path is read. No folder may be a drive's root or the home
-  folder, and everything in them may be attached. The files of one call are all read
+  folder, and everything in them may be attached. A path outside the
+  folders, or of a file none of them holds, is refused with the folders,
+  at most five, and the setting another one goes into. The files of one call are all read
   before the service is asked, and one refused file refuses the call.
 - `benethos-mailbox-mcp`: `source` takes a URL as well, fetched by the
   server below an address of `MAILBOX_MCP_ATTACH_URLS`, compared part
@@ -34,7 +36,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   localhost, with a host and the start of a path. The server sends no
   token, follows no redirect, takes nothing compressed, gives up after
   30 seconds and takes status 200 alone. Without the setting no URL is
-  fetched.
+  fetched. A URL under none of them is refused with the addresses that
+  are allowed, their port written out, at most five, and the setting
+  another one goes into. The URL itself is not repeated.
 - `benethos-mailbox-mcp`: the Claude Desktop extension offers both
   settings as optional fields, folders to pick and the addresses. Left
   empty, neither is set. The MCP Registry entry names both as optional
@@ -48,6 +52,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `application/pdf` for `report.pdf`, by its content and by its source
   alike. A name without a known ending stays
   `application/octet-stream`, as every such file was before.
+- `benethos-mailbox-mcp`: a call of a tool the server knows but does not
+  offer now, from a client whose tool list is older than the token's
+  rights, is answered with the right it needs in an account's `can`,
+  or with the refused token, and that the client should reconnect. It
+  was "Unknown tool" before. A name the server does not know still is.
 - `benethos-mailbox-mcp`: `expires_in` of `share_attachment` says to
   leave it out unless the link should end sooner, and names the
   service's lifetime, 120 seconds unless `MAILBOX_SERVICE_LINK_SECONDS`

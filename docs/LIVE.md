@@ -110,7 +110,7 @@ service and database of its own.
   (`MAILBOX_MCP_ATTACH_DIRS`), and a PDF fetched from a link of the
   service (`MAILBOX_MCP_ATTACH_URLS`), each in a draft of the first test
   account, read back with its type and bytes and deleted. A path
-  outside the folders writes no draft, and
+  outside the folders writes no draft and is answered with both, and
   the link fetched a second time answers `404`. Nothing is sent.
 - The send tools send three mails from the first test account to the
   second, one of them twice with the same call, one from a draft and

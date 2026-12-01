@@ -310,10 +310,12 @@ What applies in both modes:
    mail can ask for such a file to be attached and sent. What bounds
    it: the folders of `MAILBOX_MCP_ATTACH_DIRS`, each a folder of its
    own with only what may leave, never the home folder or a project
-   folder, since everything in them can be attached, a `.env` too. The addresses
-   of `MAILBOX_MCP_ATTACH_URLS`, each with its host in full. The
-   `drafts` and `send` rights, and the grants that say to whom an
-   account may send.
+   folder, since everything in them can be attached, a `.env` too. The
+   addresses of `MAILBOX_MCP_ATTACH_URLS`, each with its host in full.
+   The `drafts` and `send` rights, and the grants that say to whom an
+   account may send. A refusal names the folders and the addresses to
+   the model, not to the log: they tell it where it may take a file
+   from, and nothing it could not attach anyway.
 
 Recipient constraints and send limits therefore came with the MCP send
 tools.

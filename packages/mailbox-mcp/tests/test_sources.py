@@ -1,6 +1,7 @@
 """Files a tool attaches by ``source``: read from the folders the
 operator allowed, or fetched below an address it allowed, and nothing
-else. No answer names the folder or the URL."""
+else. A refusal names what is allowed, never the path or the URL
+given, and no log line names a folder."""
 
 from __future__ import annotations
 
@@ -64,9 +65,11 @@ async def test_outside_reads_the_same_whether_the_file_exists(
     missing = await refused(str(tmp_path / "missing.txt"))
     upward = await refused("../secret.txt")
     assert there == missing == upward
-    assert "outside the folder" in there
-    for said in (there, missing, upward):
-        assert str(folder) not in said and str(tmp_path) not in said
+    assert there == (
+        "report.pdf: the path lies outside the folders this server attaches"
+        f" from: {folder}. Another one goes into MAILBOX_MCP_ATTACH_DIRS. {NOTHING}"
+    )
+    assert "secret" not in there and "missing" not in there
 
 
 @pytest.fixture
@@ -113,8 +116,28 @@ async def test_up_from_the_first_folder_into_the_second_is_outside(
     assert "outside the folders" in await refused("../second/report.pdf")
 
 
-async def test_a_name_in_no_folder(two: tuple[Path, Path]) -> None:
-    assert "no file of that name" in await refused("missing.pdf")
+async def test_a_name_in_no_folder_names_the_folders(
+    two: tuple[Path, Path],
+) -> None:
+    first, second = two
+    assert await refused("missing.pdf") == (
+        "report.pdf: there is no file of that name in the folders this server"
+        f" attaches from: {first}, {second}. Another one goes into"
+        f" MAILBOX_MCP_ATTACH_DIRS. {NOTHING}"
+    )
+
+
+async def test_the_refusal_names_five_folders_and_counts_the_rest(
+    tmp_path: Path,
+) -> None:
+    folders = tuple((tmp_path / f"f{n}").resolve() for n in range(7))
+    for each in folders:
+        each.mkdir()
+    with sources.allowing(sources.Allowed(folders=folders)):
+        said = await refused("missing.pdf")
+    shown = ", ".join(str(each) for each in folders[:5])
+    assert f"attaches from: {shown} and 2 more." in said
+    assert str(folders[5]) not in said
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="links need rights on Windows")
@@ -269,12 +292,13 @@ async def fetched(allowed: sources.Allowed, url: str = URL, left: int = 100) -> 
 
 
 async def refused_url(allowed: sources.Allowed, url: str = URL, left: int = 100) -> str:
-    """What the model reads when ``url`` is refused: never the URL."""
+    """What the model reads when ``url`` is refused: never the URL, which
+    may carry a secret."""
     with sources.allowing(allowed), pytest.raises(ToolError) as caught:
         await sources.read(url, "report.pdf", left)
     said = str(caught.value)
     assert said.startswith("report.pdf: ") and said.endswith(NOTHING), said
-    assert url not in said and "key=abc" not in said and "shared" not in said
+    assert url not in said and "key=abc" not in said and "report.pdf?" not in said
     return said
 
 
@@ -321,7 +345,11 @@ async def test_a_url_under_no_address_asks_nothing(
     other, allowed = remote(httpx.Response(200, content=b"x"))
     with caplog.at_level(logging.INFO, "benethos_mailbox_mcp"):
         said = await refused_url(allowed, url)
-    assert "under no address" in said and "Nothing was requested" in said
+    assert said == (
+        "report.pdf: the URL lies under none of the addresses this server fetches"
+        " from: https://files.example.org:443/shared/. Another one goes into"
+        f" MAILBOX_MCP_ATTACH_URLS. Nothing was requested. {NOTHING}"
+    )
     assert other.asked == []
     [line] = [r.getMessage() for r in caplog.records]
     assert "example" not in line
@@ -427,3 +455,28 @@ async def test_this_machine_is_asked_without_the_proxy_of_the_environment(
         )
         await fetched(allowed, prefix + "abc")
     assert made == [False, True]
+
+
+async def test_the_refusal_names_five_addresses_and_counts_the_rest() -> None:
+    addresses = tuple(
+        config.address(f"https://files{n}.example.org/shared/") for n in range(6)
+    )
+    said = await refused_url(sources.Allowed(addresses=addresses))
+    shown = ", ".join(f"https://files{n}.example.org:443/shared/" for n in range(5))
+    assert f"fetches from: {shown} and 1 more." in said
+    assert "files5" not in said
+
+
+@pytest.mark.parametrize(
+    ("written", "shown"),
+    [
+        ("http://127.0.0.1", "http://127.0.0.1:80/"),
+        ("http://127.0.0.1:8080/v1/links", "http://127.0.0.1:8080/v1/links/"),
+        ("http://[::1]:8080/a/", "http://[::1]:8080/a/"),
+        ("https://Files.example.org/a%2Cb/", "https://files.example.org:443/a%2Cb/"),
+    ],
+)
+def test_an_address_is_shown_with_its_port(written: str, shown: str) -> None:
+    """As it is compared: the port written out, the host in small
+    letters, a comma in the path as %2C."""
+    assert str(config.address(written)) == shown

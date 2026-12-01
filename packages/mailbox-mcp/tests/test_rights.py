@@ -193,3 +193,42 @@ async def test_refusals_in_a_row_ask_once() -> None:
         for _ in range(3):
             await client.session.call_tool("get_message", MESSAGE)
         assert service.asked == 1
+
+
+async def test_a_tool_taken_away_answers_the_right_it_misses(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A client that calls the tool before it lists anew learns why, not
+    "Unknown tool". The log names the tool and none of the arguments."""
+    service = Service(me_with(SHARE))
+    with caplog.at_level(logging.WARNING, logger="benethos_mailbox_mcp.listeners"):
+        async with connected(following(service, [*READ, SHARE])) as client:
+            service.me = ME
+            await client.told()
+            arguments = {"account_id": "acc_1", "message_id": "m-secret"}
+            result = await client.session.call_tool(SHARE, arguments)
+    said = result.content[0].text  # type: ignore[union-attr]
+    assert result.is_error
+    assert said.startswith(f"{SHARE} is not offered to this token now: ")
+    assert "it needs share in the can of an account" in said
+    assert "reconnect the client" in said
+    assert f"a call of {SHARE}, which this token is not offered now" in caplog.text
+    assert "m-secret" not in caplog.text
+
+
+async def test_a_name_the_server_does_not_know_stays_unknown() -> None:
+    async with connected(following(Service(ME), READ)) as client:
+        result = await client.session.call_tool("no_such_tool", {})
+    assert result.is_error
+    assert "Unknown tool" in result.content[0].text  # type: ignore[union-attr]
+
+
+async def test_after_a_refused_token_a_call_says_so() -> None:
+    service = Service(ME)
+    async with connected(following(service, READ)) as client:
+        service.status = 401
+        await client.told()
+        result = await client.session.call_tool("list_accounts", {})
+    said = result.content[0].text  # type: ignore[union-attr]
+    assert "the service refused this server's token" in said
+    assert "A new token needs a restart of the server" in said

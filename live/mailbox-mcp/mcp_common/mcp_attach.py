@@ -2,8 +2,8 @@
 its bare name in the second of two temporary folders, one fetched from a
 link the service hands out, each in a draft of the first test account,
 read back through the REST API and deleted. A path outside the folders
-is refused. Nothing is sent, and neither a path nor a URL is
-printed."""
+is refused with the folders named. Nothing is sent, and neither a path
+nor a URL is printed."""
 
 from __future__ import annotations
 
@@ -103,10 +103,11 @@ async def _outside(
         len((r.structured_content or {}).get("drafts", [])) for r in (before, after)
     ]
     run.check(
-        "a path outside the folders is refused, no draft written, none named",
+        "a path outside the folders is refused, no draft written, both named",
         draft_id is None
         and "outside the folders" in error
-        and not any(folder in error for folder in folders)
+        and all(str(Path(folder).resolve()) in error for folder in folders)
+        and "MAILBOX_MCP_ATTACH_DIRS" in error
         and drafts[0] == drafts[1],
     )
 

@@ -406,9 +406,11 @@ leave it off: a server with a token offers the tools its token allows.
 `MAILBOX_MCP_ATTACH_DIRS` and `MAILBOX_MCP_ATTACH_URLS` let
 `create_draft`, `update_draft` and `send_message` attach a new file by
 its `source` instead of its content, so the file does not pass through
-the model. Both are off unless set. The folders are read alone, and the
-model never learns where they are. A relative path is looked for in
-each folder in turn, and the first file found counts. Give each a
+the model. Both are off unless set. The folders are read alone. A
+relative path is looked for in each folder in turn, and the first file
+found counts. A path refused, outside the folders or of a file none of
+them holds, is answered with the folders, at most five, so the model
+can look again or ask for another, and the log names none. Give each a
 folder of its own with only what may leave: never the home folder,
 which is refused at start like the root of a drive, and no project
 folder, since everything in the folders can be attached and sent, a
@@ -432,8 +434,9 @@ without one, 80 for http and 443 for https. A comma in a path is
 written `%2C`. A URL is fetched only below an address, compared part
 by part, with no token, no redirect followed, nothing compressed,
 within 30 seconds and with status 200. `http` is taken for
-`127.0.0.1`, `::1` and `localhost` alone. The files of one mail stay at
-25 MiB together.
+`127.0.0.1`, `::1` and `localhost` alone. A URL under none of them is
+refused with the addresses, their port written out, so a model can say
+which one is missing. The files of one mail stay at 25 MiB together.
 
 ## Over HTTP
 
@@ -553,8 +556,10 @@ in the service shows without a restart. Each time it also asks
 `/health` for the service's version, which no limit counts. Claude Code
 takes the new list without a restart. Claude Desktop, as tested on
 2026-12-01, shows it in the extension's settings at once, but a chat
-keeps the old list until the extension or the app is restarted. When
-the service refuses the token, every tool but
+keeps the old list until the extension or the app is restarted. A
+call of a tool no longer offered is answered with the right it needs,
+not as an unknown tool. When the service refuses the token, every tool
+but
 `server_status` goes away and the server asks no more, since each
 refusal counts against the address like a wrong token. A new token then
 needs a restart. A user that may do nothing keeps `list_accounts` alone

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import logging
 from collections.abc import Callable
 from pathlib import Path
 
@@ -152,6 +153,31 @@ async def test_without_a_folder_the_server_reads_no_path(
         await built.call_tool(
             "create_draft", {"account_id": "acc_1", "attachments": [arguments]}
         )
+    assert handler.calls == []
+
+
+async def test_a_refused_path_names_the_folder_to_the_model_alone(
+    api: Callable, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The model reads the folder, to look again or to ask for another.
+    The log names neither the folder nor the name."""
+    handler = api(SUMMARY, status=201)
+    folder = tmp_path.resolve()
+    built = server.build_server(["create_draft"], allowed=sources.Allowed((folder,)))
+    arguments = {"filename": "secret-name.pdf", "source": "missing.pdf"}
+    with (
+        caplog.at_level(logging.DEBUG, "benethos_mailbox_mcp"),
+        pytest.raises(SdkToolError, match="no file of that name") as caught,
+    ):
+        await built.call_tool(
+            "create_draft", {"account_id": "acc_1", "attachments": [arguments]}
+        )
+    assert str(folder) in str(caught.value)
+    assert caplog.records
+    for record in caplog.records:
+        line = record.getMessage()
+        assert str(folder) not in line and "secret-name" not in line
+        assert "missing" not in line
     assert handler.calls == []
 
 
