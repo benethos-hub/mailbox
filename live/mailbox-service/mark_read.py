@@ -1,32 +1,38 @@
 """Every unread message of one account marked read, through the REST API
 of a running service.
 
-    MAILBOX_SERVICE_TOKEN=... uv run python live/mailbox-service/mark_read.py
-        --account ACCOUNT_ID [--url URL] [--folder FOLDER ...]
-        [--apply --record FILE]
-    MAILBOX_SERVICE_TOKEN=... uv run python live/mailbox-service/mark_read.py
-        --account ACCOUNT_ID [--url URL] --undo FILE
+    uv run python live/mailbox-service/mark_read.py --env-file FILE
+        [--folder FOLDER ...] [--apply --record FILE]
+    uv run python live/mailbox-service/mark_read.py --env-file FILE --undo FILE
+
+The env file names the service, the token and the account, and nothing
+else is read for them, not the variables of the shell:
+
+    MAILBOX_SERVICE_URL=http://127.0.0.1:8080
+    MAILBOX_SERVICE_TOKEN=mbx_...
+    MAILBOX_ACCOUNT_ID=acc_...
+
+The token is one of a user with ``mail.write`` on the account. Plain http
+only for a service on this machine.
 
 Without ``--apply`` it only counts the unread messages and changes
 nothing. With ``--apply`` it writes their ids to the file ``--record``
 names first, then marks them read, up to 100 in one request
 (``POST /v1/accounts/{account_id}/messages/batch``). ``--undo`` with that
 file marks those messages unread again. ``--folder``, an id or a role
-such as ``inbox``, given once or more, narrows it to those folders. The
-token is ``MAILBOX_SERVICE_TOKEN``, or the file ``--token-file`` names,
-of a user with ``mail.write`` on the account.
+such as ``inbox``, given once or more, narrows it to those folders.
 
-It prints counts alone, never a subject or a sender. It works on any
-account the token reaches: on one that is no test account only on its
-owner's word (golden rule 1 of CLAUDE.md).
+It prints counts alone, never a subject, a sender or a value of the env
+file. It works on any account the token reaches: on one that is no test
+account only on its owner's word (golden rule 1 of CLAUDE.md).
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -34,25 +40,36 @@ from benethos_mailbox_client import SyncMailboxClient
 
 BATCH = 100
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+NAMES = ("MAILBOX_SERVICE_URL", "MAILBOX_SERVICE_TOKEN", "MAILBOX_ACCOUNT_ID")
 
 
-def token(args: argparse.Namespace) -> str:
-    if args.token_file:
-        return args.token_file.read_text(encoding="utf-8").strip()
-    found = os.environ.get("MAILBOX_SERVICE_TOKEN", "").strip()
-    if not found:
-        sys.exit("mark_read: set MAILBOX_SERVICE_TOKEN or pass --token-file")
-    return found
+@dataclass(frozen=True)
+class Target:
+    """The service, the token and the account of the env file."""
+
+    url: str
+    token: str
+    account: str
 
 
-def client(args: argparse.Namespace) -> SyncMailboxClient:
-    """A client of the service. Plain http only on this machine."""
-    url = urlsplit(args.url)
-    if url.scheme == "http" and url.hostname not in LOOPBACK:
+def read_target(path: Path) -> Target:
+    """The three settings of the env file at ``path``. Exits when the file
+    or one of them is missing."""
+    if not path.is_file():
+        sys.exit(f"mark_read: no env file at {path}")
+    found: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, sep, value = line.strip().partition("=")
+        if sep and not key.startswith("#"):
+            found[key.strip()] = value.strip().strip('"').strip("'")
+    missing = [name for name in NAMES if not found.get(name)]
+    if missing:
+        sys.exit(f"mark_read: {path.name} lacks {', '.join(missing)}")
+    url = found["MAILBOX_SERVICE_URL"]
+    parts = urlsplit(url)
+    if parts.scheme == "http" and parts.hostname not in LOOPBACK:
         sys.exit("mark_read: plain http only for a service on this machine")
-    return SyncMailboxClient(
-        base_url=args.url, token=token(args), allow_http=url.scheme == "http"
-    )
+    return Target(url, found["MAILBOX_SERVICE_TOKEN"], found["MAILBOX_ACCOUNT_ID"])
 
 
 def unread_ids(
@@ -95,9 +112,9 @@ def mark(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--account", required=True, help="the account's id")
-    parser.add_argument("--url", default="http://127.0.0.1:8080")
-    parser.add_argument("--token-file", type=Path)
+    parser.add_argument(
+        "--env-file", type=Path, required=True, help="service, token, account"
+    )
     parser.add_argument(
         "--folder", action="append", default=[], help="an id or a role, repeatable"
     )
@@ -109,12 +126,17 @@ def main() -> None:
         sys.exit("mark_read: --apply needs --record FILE, for --undo")
     if args.apply and args.undo:
         sys.exit("mark_read: --apply or --undo, not both")
-    with client(args) as mailbox:
+    target = read_target(args.env_file)
+    with SyncMailboxClient(
+        base_url=target.url,
+        token=target.token,
+        allow_http=urlsplit(target.url).scheme == "http",
+    ) as mailbox:
         if args.undo:
             ids = args.undo.read_text(encoding="utf-8").split()
-            mark(mailbox, args.account, ids, unread=True)
+            mark(mailbox, target.account, ids, unread=True)
             return
-        ids = unread_ids(mailbox, args.account, args.folder)
+        ids = unread_ids(mailbox, target.account, args.folder)
         print(f"mark_read: {len(ids)} unread messages")
         if not args.apply or not ids:
             return
@@ -122,7 +144,7 @@ def main() -> None:
             sys.exit(f"mark_read: {args.record} exists, choose another file")
         args.record.write_text("\n".join(ids) + "\n", encoding="utf-8")
         print(f"mark_read: their ids in {args.record}")
-        mark(mailbox, args.account, ids, unread=False)
+        mark(mailbox, target.account, ids, unread=False)
 
 
 if __name__ == "__main__":

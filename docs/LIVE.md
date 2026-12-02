@@ -86,16 +86,17 @@ no token.
 
 ## `mark_read.py`
 
-`MAILBOX_SERVICE_TOKEN=... uv run python live/mailbox-service/mark_read.py --account ID [--url URL] [--folder FOLDER ...] [--apply --record FILE]`
+`uv run python live/mailbox-service/mark_read.py --env-file FILE [--folder FOLDER ...] [--apply --record FILE]`
 
-`MAILBOX_SERVICE_TOKEN=... uv run python live/mailbox-service/mark_read.py --account ID [--url URL] --undo FILE`
+`uv run python live/mailbox-service/mark_read.py --env-file FILE --undo FILE`
 
-No check: a tool for one account of a running service, through a token
-of a user with `mail.write` on it, `MAILBOX_SERVICE_TOKEN` or the file
-`--token-file` names. Without `--apply` it counts the unread messages
-and writes nothing. With `--apply` it writes their ids to the file
-`--record` names, then marks them read, 100 in one request.
-`--undo` with that file marks them unread again. `--folder`, an id or
+No check: a tool for one account of a running service. The env file
+names `MAILBOX_SERVICE_URL`, `MAILBOX_SERVICE_TOKEN`, the token of a
+user with `mail.write` on the account, and `MAILBOX_ACCOUNT_ID`, and
+nothing of the shell is read for them. Without `--apply` it counts the
+unread messages and writes nothing. With `--apply` it writes their ids
+to the file `--record` names, then marks them read, 100 in one
+request. `--undo` with that file marks them unread again. `--folder`, an id or
 a role such as `inbox`, narrows it. It prints counts alone. On an
 account that is no test account it runs only on its owner's word.
 
