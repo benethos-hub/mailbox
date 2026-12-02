@@ -304,7 +304,9 @@ def copy_mail(password: str, days: int) -> None:
             try:
                 imap.logout()
             except (imaplib.IMAP4.error, OSError):
-                pass
+                # A connection that broke needs no logout: the copy is done
+                # or has failed already, and that is what counts.
+                continue
 
 
 def jmap(*calls: list) -> list:
