@@ -27,6 +27,7 @@ checks of the agents run against a setup of their own
 | [`smoke.py`](#smokepy) | the test accounts | nothing |
 | [`changes.py`](#changespy) | the two test accounts | mail, a folder, all deleted for good |
 | [`register.py`](#registerpy) | a running service | the test accounts in that service |
+| [`mark_read.py`](#mark_readpy) | one account of a running service | with `--apply` its unread messages marked read, with `--undo` unread again |
 | [`mcp_stdio.py`](#mcp_stdiopy) | the test accounts, a service of its own | mail, a folder, drafts, all put back or deleted |
 | [`mcp_http.py`](#mcp_httppy) | the test accounts, a service of its own | nothing |
 | [`ui.py`](#uipy) | the test accounts, a service of its own | mail, a folder, drafts, all removed |
@@ -82,6 +83,22 @@ service over its API and checks them. An account the service has
 already is only checked. Nothing in the mailboxes is written. With
 `--own-service` it starts a service and database of its own and needs
 no token.
+
+## `mark_read.py`
+
+`uv run python live/mailbox-service/mark_read.py --env-file FILE [--folder FOLDER ...] [--apply --record FILE]`
+
+`uv run python live/mailbox-service/mark_read.py --env-file FILE --undo FILE`
+
+No check: a tool for one account of a running service. The env file
+names `MAILBOX_SERVICE_URL`, `MAILBOX_SERVICE_TOKEN`, the token of a
+user with `mail.write` on the account, and `MAILBOX_ACCOUNT_ID`, and
+nothing of the shell is read for them. Without `--apply` it counts the
+unread messages and writes nothing. With `--apply` it writes their ids
+to the file `--record` names, then marks them read, 100 in one
+request. `--undo` with that file marks them unread again. `--folder`, an id or
+a role such as `inbox`, narrows it. It prints counts alone. On an
+account that is no test account it runs only on its owner's word.
 
 ## `mcp_stdio.py`
 
