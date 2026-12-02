@@ -6,12 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-02
+
 ### Changed
 
 - The images of the service, the MCP server and the agents install
   cryptography 51.0.0 from the lockfile, the service image also
   publicsuffixlist 1.1.2.20261201, the agents' image google-auth
-  2.63.2.
+  2.63.2 and google-api-core 2.45.0.
 - The images build with uv 0.13.12.
 
 ## [0.13.0] - 2026-12-01
@@ -3303,7 +3305,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/benethos-hub/mailbox/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/benethos-hub/mailbox/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/benethos-hub/mailbox/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/benethos-hub/mailbox/compare/v0.11.0...v0.11.1
