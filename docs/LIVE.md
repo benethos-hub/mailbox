@@ -318,3 +318,17 @@ machine. How they fit into the tests of the agents:
 | `live/mailbox-agents/cockpit.py` | the agents' test account | nothing there. `backfill` of `counting` into a state file of a temporary folder, with its profile, then the command `cockpit` as a process with a secret of that folder: signed in, the pages read with and without the token of the service, every row of the instance's page with its subject and sender, the page timed after the backfill and after a pause, a wrong secret refused. No model call |
 | `live/mailbox-agents/postgres_state.py` | the agents' test account, the test database of `containers/test-database/` | nothing on the account. On the test database, with `storage provision --apply`, the roles and databases of three instances of `counting`, a database a mailbox service opens and closes, and the roles `agents_read` and `agents_cockpit` where they are missing. `backfill` of two instances into their databases, the read taken back by one, a state file moved into the third, and the container of the test database stopped for 15 seconds with `docker stop` while a worker runs, then started again. Every database and role it made is dropped at the end. The command of Docker is `LIVE_DOCKER`. No model call |
 | `live/mailbox-agents/gold.py` | the agents' test account | nothing there. It writes `gold-<agent>.jsonl` beside the settings file it reads, `containers/live/mailbox-agents/secrets/` by default, or into the folder `--out` names |
+
+`live/mailbox-agents/clone.py` is no check: it copies a mailbox into an
+account of its own in that setup, so the agents can run on real mail in
+every stage ([a copy of a real mailbox](../containers/live/mailbox-agents/README.md#a-copy-of-a-real-mailbox)).
+The account it copies counts as no test account: it is only read.
+
+| Where | Reads | Writes |
+|---|---|---|
+| the mailbox named in `containers/live/mailbox-agents/secrets/clone/source.env` | over IMAP, each folder with `EXAMINE` and each message with `BODY.PEEK`: the inbox, sent mail and the folders without a role, of the last `--days` days, 30 by default | nothing, not even `\Seen` |
+| the setup's Stalwart, as its administrator | the account `clone@agents.test` | the account with a random password, and the copy in folders of the same names |
+| the setup's mailbox service, through a token of one day of its administrator, revoked again | the account `clone@agents.test` | that account, a user `clone` with `mail.read`, `mail.write` and `drafts`, and its token in `secrets/clone/clone.env` |
+
+`--remove` deletes the user, both accounts and `secrets/clone/`. The
+copy is real mail: the script prints counts alone.

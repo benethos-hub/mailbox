@@ -1,7 +1,8 @@
 # <img src="../../../assets/mailbox-agents/brand/icon.svg" alt="" height="36" align="absmiddle"> The live setup of the agents
 
 A mail server, a mailbox service and a model gateway of their own, for the
-live checks in `live/mailbox-agents/`. Nothing here reaches a real mailbox:
+live checks in `live/mailbox-agents/`. Nothing here reaches a real mailbox
+but the one a [copy](#a-copy-of-a-real-mailbox) is read from:
 [Stalwart](https://stalw.art) holds one account made for the agents,
 `agents@agents.test`, filled with invented mail, and the mailbox service is
 built from this checkout, the version of the agents beside it. The
@@ -20,6 +21,7 @@ is a manual aid, never part of `uv run pytest`.
   - [What a model costs](#what-a-model-costs)
 - [Ports](#ports)
 - [Use it](#use-it)
+- [A copy of a real mailbox](#a-copy-of-a-real-mailbox)
 - [Spans and metrics](#spans-and-metrics)
 - [Peers over A2A](#peers-over-a2a)
 - [Take it down](#take-it-down)
@@ -330,6 +332,49 @@ account, each in a state file of its own: keywords per partner and
 hand. It puts every message back. The folders made stay. Run it with
 `python -u` and without a short timeout: a check cut off puts nothing
 back.
+
+## A copy of a real mailbox
+
+The agents in every stage on real mail, without a change where it came
+from: `live/mailbox-agents/clone.py` copies the mail of the last days of
+one mailbox into an account of its own here, `clone@agents.test`.
+Its owner names the mailbox in `secrets/clone/source.env`:
+
+```
+IMAP_HOST=imap.example.org
+IMAP_PORT=993
+IMAP_USER=me@example.org
+IMAP_PASSWORD=...
+```
+
+Then:
+
+```
+uv run python live/mailbox-agents/clone.py --days 30
+uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/clone/clone.env backfill --agent categorization --days 30
+uv run python live/mailbox-agents/clone.py --remove
+```
+
+The script reads the mailbox over IMAP with TLS, each folder opened
+read-only and each message fetched without marking it read: the inbox,
+sent mail and the folders without a role. Trash, junk, drafts and the
+archive stay out. A message keeps its date and whether it was read,
+answered or flagged, no other keyword. Here it makes the account in
+Stalwart, the copy in folders of the same names, the account in the
+mailbox service and a user `clone` with `mail.read`, `mail.write` and
+`drafts` on it. `secrets/clone/clone.env` holds the settings of the
+agents for it, in `shadow` and with the gateway of `agent.env`, and
+`secrets/clone/data/` their state files. Every stage may run there, the
+actors in `full` too: the agents send nothing.
+
+The copy and the state files are real mail. The script prints counts
+alone, never a folder name, a sender or a subject, and `setup.sh` stops
+while `secrets/clone/` exists. `--remove` deletes the user, both
+accounts and `secrets/clone/` with the copy, the state files and the
+password of the source. A mail signed by the source's provider carries
+that provider's results in its header, not those of this Stalwart, so
+the sender check of a copied message may not pass: `forwarding` with
+`"sender_check": "required"` then drafts nothing.
 
 ## Spans and metrics
 
