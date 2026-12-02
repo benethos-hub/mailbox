@@ -12,6 +12,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   cryptography 51.0.0 from the lockfile, the service image also
   publicsuffixlist 1.1.2.20261201, the agents' image google-auth
   2.63.2.
+- The images build with uv 0.13.12.
 
 ## [0.13.0] - 2026-12-01
 
