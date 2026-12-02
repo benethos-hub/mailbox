@@ -371,10 +371,13 @@ The copy and the state files are real mail. The script prints counts
 alone, never a folder name, a sender or a subject, and `setup.sh` stops
 while `secrets/clone/` exists. `--remove` deletes the user, both
 accounts and `secrets/clone/` with the copy, the state files and the
-password of the source. A mail signed by the source's provider carries
-that provider's results in its header, not those of this Stalwart, so
-the sender check of a copied message may not pass: `forwarding` with
-`"sender_check": "required"` then drafts nothing.
+password of the source. A copied mail carries the results of the
+source's receiving servers in its header, not those of this Stalwart.
+The service reads them once the copy's account names those servers in
+its setting `authserv_id`, such as `.example.org` for every host below
+that domain: the account's page lists the names the newest mails
+carry. Without it the sender check of every copied mail is `unknown`,
+and `forwarding` with `"sender_check": "required"` drafts nothing.
 
 ## Spans and metrics
 
