@@ -26,6 +26,7 @@ from .agent import (
     label_of,
     state_name,
 )
+from .chains import ChainFound, chain_problems, circles
 from .classifier import Classifier
 from .context import Context, Items, Model, Reader
 from .paths import folder_path, from_top
@@ -43,6 +44,7 @@ __all__ = [
     "Action",
     "Actor",
     "ActionRequest",
+    "ChainFound",
     "Agent",
     "ForwardForm",
     "Classifier",
@@ -58,6 +60,8 @@ __all__ = [
     "ShownAction",
     "TracePart",
     "Trigger",
+    "chain_problems",
+    "circles",
     "discover",
     "folder_path",
     "from_top",

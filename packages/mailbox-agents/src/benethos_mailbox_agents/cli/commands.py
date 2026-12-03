@@ -39,6 +39,7 @@ from ..runtime.readiness import MAILBOX_SETTINGS, start
 from ..settings import Settings, folders, load_settings
 from ..sources.mailbox import Mailbox
 from ..store import STATES, Store
+from .chains import check_agents
 from .kept import KeptMailbox
 from .report import report as make_report
 from .session import (
@@ -197,7 +198,10 @@ def report(args: argparse.Namespace, settings: Settings) -> int:
 
 def check_lists(args: argparse.Namespace, settings: Settings) -> int:
     """0 when the configurations of the instances fit together, 1 with a
-    line per problem when they do not."""
+    line per problem when they do not. Without ``--agent``, several agents
+    with their settings files."""
+    if args.agent is None:
+        return check_agents(args.instances)
     agent = load_agent(args.agent)
     configured: dict[str, Path] = {}
     for item in args.instances:

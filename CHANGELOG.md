@@ -7,7 +7,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-
 - `benethos-mailbox-agents`: the agent `summarizing` sums up what a mail
   says and labels it `asks` or `informs`, whether it asks something of
   the owner. `MAILBOX_AGENTS_SUMMARIZING_FORM` chooses a card, a gist
@@ -34,6 +33,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   the model gave, how often its quote was found and the field kept, and
   how often the evidence check dropped it, also for a field no gold line
   names.
+- `benethos-mailbox-agents`: `check` without `--agent` reads several
+  agents together, each as `agent=file` or `agent/instance=file` with the
+  settings file it runs with, and names each circle of agents that set
+  each other off by keywords, with exit code 1. A keyword one of them
+  waits for that none of them sets is named as a note.
 - `benethos-mailbox-agents`: the runtime can send a forward, the action
   `send_forward`, in the stage `full` alone. It sends only the draft the
   agent made for the message in `full`, through the outbox of the
