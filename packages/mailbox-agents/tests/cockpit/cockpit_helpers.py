@@ -36,9 +36,13 @@ SUBJECT = "Your invoice\x1b[2J <script>alert(1)</script>"
 PROFILE = profile(NOW - timedelta(hours=1))
 
 
-def filled(path: Path, profile: Profile | None = PROFILE) -> Path:
-    """A state file with one message decided and one action recorded,
-    closed again, so it reads as stopped."""
+def filled(
+    path: Path,
+    profile: Profile | None = PROFILE,
+    fields: dict[str, str] | None = None,
+) -> Path:
+    """A state file with one message decided, with ``fields`` when given,
+    and one action recorded, closed again, so it reads as stopped."""
     with Store.open(path) as store:
         if profile is not None:
             store.set_profile(profile)
@@ -52,6 +56,7 @@ def filled(path: Path, profile: Profile | None = PROFILE) -> Path:
                 result={
                     "label": "invoice",
                     "source": "model",
+                    "fields": fields or {},
                     "evidence": [
                         {"field": "label", "value": "invoice", "quote": SUBJECT}
                     ],

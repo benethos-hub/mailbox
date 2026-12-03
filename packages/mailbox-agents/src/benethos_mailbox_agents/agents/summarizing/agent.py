@@ -13,6 +13,7 @@ docs/mailbox-agents/concept/agent-summarizing.md.
 
 from __future__ import annotations
 
+from collections import Counter
 from functools import cached_property
 
 from ...contract import (
@@ -22,6 +23,7 @@ from ...contract import (
     Context,
     Limits,
     Route,
+    Shown,
     Trigger,
     load_prompt,
     waits_for,
@@ -153,6 +155,26 @@ class Summarizing(Classifier):
             fields=fields,
             evidence=tuple(evidence),
         )
+
+    def summarize(self, shown: list[Shown]) -> list[str]:
+        """Per label, how many messages, and how many of them with a
+        field kept. Counts only, nothing of a mail."""
+        labels: Counter[str] = Counter()
+        filled: Counter[str] = Counter()
+        for item in shown:
+            label = item.decision.label
+            if label not in LABELS or not item.decision.actionable:
+                continue
+            labels[label] += 1
+            if item.decision.fields:
+                filled[label] += 1
+        if not labels:
+            return []
+        return ["summaries:"] + [
+            f"  {label}: {labels[label]}, {filled[label]} with fields"
+            for label in LABELS
+            if labels[label]
+        ]
 
     async def effect(
         self, decision: Decision, message: MailMessage, context: Context

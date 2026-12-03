@@ -56,6 +56,8 @@ __all__ = [
 # Opens the mailbox service for the length of one request.
 MailboxFactory = Callable[[], AbstractAsyncContextManager[Headlines]]
 
+# How much of the fields of a decision a row of an instance shows.
+FIELDS_SHOWN = 120
 # How far back the overview counts the decisions per label.
 LABELS_SINCE = timedelta(hours=24)
 # What a state that cannot be read raises: a row with its reason.
@@ -151,6 +153,7 @@ class Result:
     refused: str | None
     baseline: str | None
     actions: tuple[Act, ...]
+    fields: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +164,11 @@ class Results:
 
     items: tuple[Result, ...]
     unanswered: bool = False
+
+    @property
+    def fields(self) -> bool:
+        """Whether a row has fields, so the page shows their column."""
+        return any(item.fields for item in self.items)
 
 
 @dataclass(frozen=True, slots=True)
@@ -327,7 +335,17 @@ def _result(entry: Entry) -> Result:
         else _e(decision.refused),
         baseline=None if entry.baseline is None else _e(entry.baseline.label),
         actions=tuple(_act(action) for action in entry.actions),
+        fields="" if decision is None else _shown(decision.fields),
     )
+
+
+def _shown(fields: dict[str, str]) -> str:
+    """The fields of a decision in one line, as a row shows them: the
+    first :data:`FIELDS_SHOWN` characters, cut before they are escaped."""
+    line = " · ".join(f"{name}: {value}" for name, value in fields.items())
+    if len(line) > FIELDS_SHOWN:
+        line = line[: FIELDS_SHOWN - 1].rstrip() + "…"
+    return _e(line)
 
 
 def unreadable(found: Row, exc: MailboxAgentError) -> Row:
