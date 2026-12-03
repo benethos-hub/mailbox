@@ -22,17 +22,41 @@ from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from ..contract import Action, ActionRequest, Agent
-from ..errors import ActionRefusedError, MailboxRefusedError, MessageGoneError
+from ..errors import (
+    ActionRefusedError,
+    MailboxRefusedError,
+    MessageGoneError,
+    SendGrantError,
+)
 from ..logbook import actions, record
-from ..records import OWN_ROLES, MailMessage, MessageRef
+from ..records import (
+    DRAFTS,
+    KEYWORDS,
+    OWN_ROLES,
+    SENDER_CHECK,
+    MailMessage,
+    MessageRef,
+    SendRights,
+)
 from ..store import Store
 from . import drafts
 from .outcomes import Outcome, Plan
 from .writer import Writer
 
-__all__ = ["WINDOW", "NotSentError", "admissible", "before", "key", "plan", "send"]
+__all__ = [
+    "WINDOW",
+    "NotSentError",
+    "Rights",
+    "admissible",
+    "before",
+    "ensure_narrowed",
+    "key",
+    "plan",
+    "send",
+]
 
 # How long the service answers a key with the job it made: a send whose
 # answer did not come is repeated within it, never after.
@@ -40,6 +64,23 @@ WINDOW = timedelta(hours=24)
 
 _SEND = Action.SEND_FORWARD.value
 _DRAFT = Action.DRAFT_FORWARD.value
+
+# The single rights a user that sends forwards holds on each account: the
+# draft, its send through the outbox, its job read, the keyword on the
+# original (decided 2026-12-03).
+NEEDED = frozenset({"create_draft", "send_draft", "list_outbox", "update_message"})
+# What the account must keep for it: drafts, and keywords for the mark.
+CAPABILITIES = frozenset({DRAFTS, KEYWORDS})
+
+
+class Rights(Protocol):
+    """What the check of the grant needs of the mailbox service."""
+
+    async def accounts(self) -> tuple[str, ...]:
+        """The ids of the accounts the user is granted."""
+
+    async def sending(self, account_id: str) -> SendRights:
+        """What the user may do to send from an account."""
 
 
 class NotSentError(Exception):
@@ -150,3 +191,55 @@ async def before(
     job = await send(mailbox, agent, request.ref, str(oldest.before["draft"]))
     store.mark_taken(request.ref, _SEND, made=job)
     return Outcome.PRESENT
+
+
+async def ensure_narrowed(agent: Agent, mailbox: Rights, warned: set[str]) -> None:
+    """Before a pass and a backfill of an agent that sends, in ``full``:
+    on each account it works on, the user holds the rights a send needs,
+    every grant that allows sending names its recipients, each an address
+    the agent sends to and no pattern, every address the agent sends to is
+    allowed by one, and every such grant names a number a day. The account
+    keeps drafts and keywords. Otherwise a :class:`SendGrantError` names the
+    account and what is missing, never an address: the command ends with
+    exit code 2. An account that cannot check a sender is said once per
+    account in ``warned``: nothing is sent from it, as no mail passes."""
+    allowed = agent.sends_to()
+    if not allowed or agent.settings.stage != "full":
+        return
+    accounts = agent.settings.accounts or list(await mailbox.accounts())
+    for account in accounts:
+        rights = await mailbox.sending(account)
+        lack = lacks(rights, allowed)
+        if lack:
+            raise SendGrantError(f"{agent.label} may not send from {account}: {lack}")
+        known = rights.capabilities
+        if known is not None and SENDER_CHECK not in known and account not in warned:
+            warned.add(account)
+            record(actions.NoSenderCheck(agent=agent.label, account_id=account))
+
+
+def lacks(rights: SendRights, allowed: frozenset[str]) -> str | None:
+    """What the user lacks to send forwards from the account of ``rights``
+    to the addresses ``allowed``, in words that name no address, or None."""
+    missing = sorted(NEEDED - rights.operations)
+    if missing:
+        return f"the user lacks {', '.join(missing)}"
+    if not rights.grants:
+        return "no grant allows sending"
+    for grant in rights.grants:
+        if grant.recipients is None:
+            return "a grant allows sending to anyone"
+        named = {address.casefold() for address in grant.recipients}
+        if any("*" in address for address in named):
+            return "a grant allows a pattern of addresses"
+        if not named <= allowed:
+            return "a grant allows an address no rule sends to"
+        if grant.max_per_day is None:
+            return "a grant names no number of sends a day"
+    covered = {a.casefold() for g in rights.grants for a in g.recipients or ()}
+    if not allowed <= covered:
+        return "an address a rule sends to is in no grant"
+    absent = sorted(CAPABILITIES - (rights.capabilities or CAPABILITIES))
+    if absent:
+        return f"the account keeps no {' and no '.join(absent)}"
+    return None

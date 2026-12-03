@@ -6,7 +6,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-__all__ = ["SendGrant", "SendRights"]
+__all__ = ["DRAFTS", "KEYWORDS", "SENDER_CHECK", "SendGrant", "SendRights"]
+
+# The capabilities of an account a send needs, as the service names them:
+# drafts kept, keywords kept, and a sender check of what comes in.
+DRAFTS = "drafts"
+KEYWORDS = "keywords"
+SENDER_CHECK = "sender_check"
 
 
 @dataclass(frozen=True, slots=True)

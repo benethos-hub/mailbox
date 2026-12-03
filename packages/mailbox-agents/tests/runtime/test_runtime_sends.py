@@ -6,17 +6,19 @@ the same key within 24 hours and never after."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import ClassVar
 
 import pytest
 
 from benethos_mailbox_agents.contract import Action, ActionRequest, Limits
-from benethos_mailbox_agents.errors import MailboxUnavailableError
+from benethos_mailbox_agents.errors import MailboxUnavailableError, SendGrantError
 from benethos_mailbox_agents.runtime import sends
 from benethos_mailbox_agents.runtime.actions import Executor, Outcome
 
-from ..agents_helpers import Wired, settings
+from ..agents_fake import ACCOUNT
+from ..agents_helpers import Wired, settings, worker
 from .actions_helpers import REF, Every
 
 TO = ("books@example.org",)
@@ -254,3 +256,140 @@ async def test_no_log_line_names_an_address(
     await executor(actions_world)(requests("desk@example.org"))
 
     assert "example.org" not in caplog.text
+
+
+# -- the grant before a pass -------------------------------------------------------
+
+GOOD = {
+    "operations": ["create_draft", "send_draft", "list_outbox", "update_message"],
+    "sending": [{"recipients": ["Books@example.org"], "max_sends_per_day": 5}],
+    "capabilities": ["drafts", "keywords", "sender_check"],
+}
+
+
+def rights(**changed: object) -> dict[str, object]:
+    return {**GOOD, **changed}
+
+
+def me_asked(world: Wired) -> int:
+    return sum(1 for r in world.service.requests if r.url.path == "/v1/me")
+
+
+async def test_a_narrowed_grant_lets_it_send(actions_world: Wired) -> None:
+    actions_world.service.me_accounts[ACCOUNT] = rights()
+
+    await sends.ensure_narrowed(
+        Sender(settings(stage="full")), actions_world.mailbox, set()
+    )
+
+
+@pytest.mark.parametrize(
+    ("changed", "said"),
+    [
+        (
+            {"operations": ["create_draft", "send_draft"]},
+            "lacks list_outbox, update_message",
+        ),
+        ({"sending": []}, "no grant allows sending"),
+        ({"sending": [{"recipients": None, "max_sends_per_day": 5}]}, "to anyone"),
+        (
+            {"sending": [{"recipients": ["*@example.org"], "max_sends_per_day": 5}]},
+            "a pattern of addresses",
+        ),
+        (
+            {
+                "sending": [
+                    {
+                        "recipients": ["books@example.org", "other@example.org"],
+                        "max_sends_per_day": 5,
+                    }
+                ]
+            },
+            "an address no rule sends to",
+        ),
+        (
+            {
+                "sending": [
+                    {"recipients": ["books@example.org"], "max_sends_per_day": None}
+                ]
+            },
+            "no number of sends a day",
+        ),
+        ({"capabilities": ["keywords", "sender_check"]}, "keeps no drafts"),
+    ],
+    ids=["rights", "no-grant", "anyone", "pattern", "stranger", "no-limit", "drafts"],
+)
+async def test_each_lack_ends_with_a_send_grant_error(
+    actions_world: Wired, changed: dict[str, object], said: str
+) -> None:
+    actions_world.service.me_accounts[ACCOUNT] = rights(**changed)
+
+    with pytest.raises(SendGrantError) as found:
+        await sends.ensure_narrowed(
+            Sender(settings(stage="full")), actions_world.mailbox, set()
+        )
+
+    assert said in found.value.message
+    assert ACCOUNT in found.value.message
+    assert "example.org" not in found.value.message
+
+
+class Wider(Sender):
+    def sends_to(self) -> frozenset[str]:
+        return frozenset({"books@example.org", "desk@example.org"})
+
+
+async def test_an_address_of_a_rule_in_no_grant_ends_it(actions_world: Wired) -> None:
+    actions_world.service.me_accounts[ACCOUNT] = rights()
+
+    with pytest.raises(SendGrantError, match="in no grant"):
+        await sends.ensure_narrowed(
+            Wider(settings(stage="full")), actions_world.mailbox, set()
+        )
+
+
+@pytest.mark.parametrize("stage", ["shadow", "suggest"])
+async def test_below_full_the_grant_is_not_asked(
+    actions_world: Wired, stage: str
+) -> None:
+    await sends.ensure_narrowed(
+        Sender(settings(stage=stage)), actions_world.mailbox, set()
+    )
+
+    assert me_asked(actions_world) == 0
+
+
+async def test_an_agent_that_sends_nothing_does_not_ask(actions_world: Wired) -> None:
+    await sends.ensure_narrowed(
+        Every(settings(stage="full")), actions_world.mailbox, set()
+    )
+
+    assert me_asked(actions_world) == 0
+
+
+async def test_an_account_without_a_sender_check_is_said_once(
+    actions_world: Wired, caplog: pytest.LogCaptureFixture
+) -> None:
+    actions_world.service.me_accounts[ACCOUNT] = rights(
+        capabilities=["drafts", "keywords"]
+    )
+    warned: set[str] = set()
+    agent = Sender(settings(stage="full"))
+
+    await sends.ensure_narrowed(agent, actions_world.mailbox, warned)
+    await sends.ensure_narrowed(agent, actions_world.mailbox, warned)
+
+    assert caplog.text.count("actions.no_sender_check") == 1
+    assert "authserv_id" in caplog.text
+
+
+async def test_a_grant_too_wide_ends_the_loop_and_the_backfill(
+    actions_world: Wired,
+) -> None:
+    actions_world.service.me_accounts[ACCOUNT] = rights(sending=[])
+    run = worker(actions_world, Sender(settings(stage="full")))
+
+    with pytest.raises(SendGrantError):
+        await asyncio.wait_for(run.run(asyncio.Event()), timeout=5)
+    with pytest.raises(SendGrantError):
+        await run.backfill(30)

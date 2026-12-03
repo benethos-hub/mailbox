@@ -96,6 +96,24 @@ class SendEnded(Activity):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class NoSenderCheck(Activity):
+    """An account an agent sends from cannot check the sender of a mail:
+    its mail is never sent, only drafted or recorded. Its ``authserv_id``
+    in the mailbox service names the server it trusts."""
+
+    name: ClassVar[str] = "no_sender_check"
+    level: ClassVar[int] = logging.WARNING
+
+    account_id: str
+
+    def says(self) -> str:
+        return (
+            f"cannot send from account {self.account_id}: it checks no sender, "
+            "set its authserv_id in the mailbox service"
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Refused(Failure):
     """The executor or the mailbox service refused the action."""
 

@@ -30,6 +30,7 @@ from ..errors import (
     MailboxRefusedError,
     MailboxUnavailableError,
     MessageGoneError,
+    SendGrantError,
     ServiceVersionError,
     StateFileError,
     StateUnavailableError,
@@ -41,9 +42,11 @@ from ..records import (
     Event,
     MailMessage,
     MessageRef,
+    SendRights,
 )
 from ..store import Store
 from ..telemetry import NO_SPANS, Spans
+from . import sends
 from .actions import Executor
 from .metrics import Metrics
 from .model import Asker
@@ -91,6 +94,9 @@ class Upstream(Reader, Writer, Protocol):
     async def ensure_matching(self) -> str:
         """The version of the service, once it matches the agents'."""
 
+    async def sending(self, account_id: str) -> SendRights:
+        """What the user may do to send from an account."""
+
     def forget_folders(self) -> None:
         """Read the folders anew when next asked."""
 
@@ -113,6 +119,8 @@ class Worker:
         self.store = store
         self._mailbox = mailbox
         self._now = now
+        # The accounts said once to check no sender.
+        self._warned: set[str] = set()
         self.metrics = Metrics(
             agent.name, agent.version, agent.settings.stage, agent.instance or ""
         )
@@ -192,6 +200,7 @@ class Worker:
 
     async def _pass(self, started: float) -> float:
         await self._mailbox.ensure_matching()
+        await sends.ensure_narrowed(self.agent, self._mailbox, self._warned)
         # The folders as they are now, once per pass: the owner may have
         # renamed one since the last.
         self._mailbox.forget_folders()
@@ -395,6 +404,7 @@ class Worker:
         many are pending because of it. The service is asked for its
         version first, as a pass does."""
         await self._mailbox.ensure_matching()
+        await sends.ensure_narrowed(self.agent, self._mailbox, self._warned)
         return await self._backfill(days, again=again)
 
     async def _backfill(
@@ -452,10 +462,11 @@ class Worker:
                 wait = await self.run_pass()
             except UnavailableError as exc:
                 wait = self._wait_after(exc)
-            except (StateFileError, ServiceVersionError):
-                # Nothing goes on without the state file, nor against a
-                # service of another version: a pass after it would
-                # fail the same way, forever.
+            except (StateFileError, ServiceVersionError, SendGrantError):
+                # Nothing goes on without the state file, against a
+                # service of another version, or with a grant that lets
+                # it send too widely: a pass after it would fail the
+                # same way, forever.
                 raise
             except MailboxAgentError as exc:
                 wait = self._back_off(exc)
