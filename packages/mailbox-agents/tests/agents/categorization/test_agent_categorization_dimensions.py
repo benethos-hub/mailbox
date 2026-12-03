@@ -251,3 +251,16 @@ def test_an_entry_of_then_in_another_form_is_refused_at_the_start(
     assert "then.0" in message
     assert "Private/Health" not in message
     assert "Not A Keyword" not in message
+
+
+def test_a_refusal_names_the_problem_without_the_lengths_it_leaves(
+    tmp_path: Path,
+) -> None:
+    listed = chain()
+    listed["dimensions"][0]["categories"] = [
+        {"name": "Bank", "senders": ["*@bank.example"], "then": [{"paint": "red"}]}
+    ]
+
+    message = refused(tmp_path, listed, "names no action of")
+
+    assert "at least 1 item" not in message

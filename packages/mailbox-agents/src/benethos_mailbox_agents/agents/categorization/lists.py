@@ -207,6 +207,7 @@ def load_chain(path: Path) -> Listed:
     except ListRefusedError as exc:
         raise ConfigError(f"the categorization list {path.name}: {exc}") from None
     except ValueError as exc:
-        raise ConfigError(
-            f"the categorization list {path.name}: {describe_invalid(exc)}"
-        ) from None
+        # A dimension or a list whose entries all failed is too short as
+        # well: said only when nothing else is wrong.
+        said = describe_invalid(exc, aside={"too_short"})
+        raise ConfigError(f"the categorization list {path.name}: {said}") from None
