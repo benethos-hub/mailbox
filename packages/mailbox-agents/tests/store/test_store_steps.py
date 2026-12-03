@@ -133,11 +133,11 @@ def test_each_migration_module_is_in_the_list_at_its_number() -> None:
         assert type(step).__module__.endswith(f".{module.name}")
         numbers.append(number)
 
-    assert sorted(numbers) == list(range(1, SCHEMA_VERSION + 1))
+    assert sorted(numbers) == list(range(1, revisions.BASELINE + 1))
 
 
 def test_each_migration_step_is_one_statement() -> None:
-    for number in range(1, SCHEMA_VERSION + 1):
+    for number in range(1, revisions.BASELINE + 1):
         for statement in MIGRATIONS.step(number).statements:
             text = inspect.cleandoc(statement)
             assert not sqlite3.complete_statement(text), text

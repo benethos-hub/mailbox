@@ -17,6 +17,7 @@ import sqlalchemy as sa
 
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.store import MIGRATIONS, SCHEMA_VERSION, Store
+from benethos_mailbox_agents.store.revisions import BASELINE
 from benethos_mailbox_agents.store.schema import METADATA
 
 NOW = datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
@@ -60,8 +61,11 @@ def _old_steps(path: Path, upto: int) -> None:
 
 
 def test_the_baseline_the_old_steps_and_the_definitions_agree(tmp_path: Path) -> None:
+    """A new file, one the old steps made and the revisions after them
+    brought forward, and the definitions: one shape."""
     Store.open(tmp_path / "new.db").close()
     _old_steps(tmp_path / "old.db", MIGRATIONS.schema_version)
+    Store.open(tmp_path / "old.db").close()
     engine = sa.create_engine(f"sqlite:///{(tmp_path / 'defined.db').as_posix()}")
     METADATA.create_all(engine)
     engine.dispose()
@@ -70,7 +74,33 @@ def test_the_baseline_the_old_steps_and_the_definitions_agree(tmp_path: Path) ->
 
     assert made == _shape(tmp_path / "old.db")
     assert made == _shape(tmp_path / "defined.db")
-    assert MIGRATIONS.schema_version == SCHEMA_VERSION
+    assert MIGRATIONS.schema_version == BASELINE
+    assert SCHEMA_VERSION > BASELINE
+
+
+def test_a_file_of_schema_5_keeps_its_actions(tmp_path: Path) -> None:
+    """Schema 6 adds what an action made and how a send ended: a row of
+    before keeps its values and has neither."""
+    path = tmp_path / "forwarding.db"
+    _old_steps(path, BASELINE)
+    at = NOW.isoformat()
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute(
+            "INSERT INTO actions (account_id, message_id, action, argument, "
+            "before, stage, executed, at) VALUES ('acc', 'm1', 'draft_forward', "
+            "'inline:books@example.org', '{}', 'suggest', 1, ?)",
+            (at,),
+        )
+
+    with Store.open(path) as store:
+        assert store.version == SCHEMA_VERSION
+        [row] = store.actions(REF)
+        assert (row.action, row.executed, row.made, row.ended) == (
+            "draft_forward",
+            True,
+            None,
+            None,
+        )
 
 
 @pytest.mark.parametrize("schema", [1, 2, 3, 4])

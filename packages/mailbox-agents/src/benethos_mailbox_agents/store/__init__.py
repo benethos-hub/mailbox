@@ -4,7 +4,7 @@ docs/mailbox-agents/concept/state.md."""
 
 from __future__ import annotations
 
-from .actions import ActionRow
+from .actions import ActionRow, OpenSend
 from .catalogue import LOGIN, READER, Found, Server, states_on
 from .messages import STATES, MessageRow, State
 from .migrations import MIGRATIONS
@@ -22,6 +22,7 @@ __all__ = [
     "ActionRow",
     "Found",
     "MessageRow",
+    "OpenSend",
     "Migrated",
     "Server",
     "State",

@@ -25,6 +25,21 @@ class ActionRow:
     stage: str
     executed: bool
     at: datetime
+    # What the action made, the id of a draft or of a job of the outbox,
+    # and how a send ended. Empty for the other actions (schema 6).
+    made: str | None = None
+    ended: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class OpenSend:
+    """A forward sent whose end the outbox has not told yet: the id of its
+    row, its message, the job and when it was sent."""
+
+    action_id: int
+    ref: MessageRef
+    job: str
+    at: datetime
 
 
 class _Actions(_Rows):
@@ -59,11 +74,45 @@ class _Actions(_Rows):
         with self._conn() as conn:
             return int(conn.execute(statement).scalar_one())
 
-    def mark_action_executed(self, action_id: int) -> None:
-        """Note that the action recorded as ``action_id`` was taken."""
+    def mark_action_executed(self, action_id: int, made: str | None = None) -> None:
+        """Note that the action recorded as ``action_id`` was taken, with
+        the id of what it made when there is one."""
+        values: dict[str, Any] = {"executed": 1}
+        if made is not None:
+            values["made"] = made
+        with self._conn() as conn:
+            conn.execute(sa.update(actions).where(_a.id == action_id).values(values))
+
+    def open_sends(self, limit: int) -> list[OpenSend]:
+        """The forwards sent whose end is not known yet, the oldest first,
+        at most ``limit``."""
+        query = (
+            sa.select(_a.id, _a.account_id, _a.message_id, _a.made, _a.at)
+            .where(
+                _a.action == "send_forward",
+                _a.executed == 1,
+                _a.made.is_not(None),
+                _a.ended.is_(None),
+            )
+            .order_by(_a.id)
+            .limit(limit)
+        )
+        with self._conn() as conn:
+            return [
+                OpenSend(
+                    action_id=int(row[0]),
+                    ref=MessageRef(account_id=row[1], message_id=row[2]),
+                    job=row[3],
+                    at=_time(row[4]),
+                )
+                for row in conn.execute(query)
+            ]
+
+    def end_send(self, action_id: int, ended: str) -> None:
+        """Note how the send recorded as ``action_id`` ended."""
         with self._conn() as conn:
             conn.execute(
-                sa.update(actions).where(_a.id == action_id).values(executed=1)
+                sa.update(actions).where(_a.id == action_id).values(ended=ended)
             )
 
     def mark_taken(self, ref: MessageRef, action: str) -> None:
@@ -101,6 +150,8 @@ class _Actions(_Rows):
             _a.stage,
             _a.executed,
             _a.at,
+            _a.made,
+            _a.ended,
         ).order_by(_a.id)
         if ref:
             query = query.where(*_of(ref))
@@ -121,4 +172,6 @@ def _action(row: Any) -> ActionRow:
         stage=row[5],
         executed=bool(row[6]),
         at=_time(row[7]),
+        made=row[8],
+        ended=row[9],
     )
