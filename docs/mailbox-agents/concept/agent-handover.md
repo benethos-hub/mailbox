@@ -2,9 +2,9 @@
 
 Part of the [concept](../CONCEPT.md).
 
-> **Status: built (2026-12-03), checked offline with the gateway mocked.
-> No live check yet: what LiteLLM answers for an agent behind it that
-> refuses or is away is (to verify).**
+> **Status: built (2026-12-03), checked offline with the gateway mocked
+> and live through LiteLLM 1.110.4 with `live/mailbox-agents/handover.py`
+> (2026-12-03, [measured](#measured-through-litellm)).**
 
 An actor that hands a message to another agent over A2A, through the
 gateway, with the results of the agents its list names. It takes the
@@ -155,6 +155,29 @@ message id once: so a repeat after a lost answer does no harm.
 
 What the other agent answered is foreign text: it is never acted on,
 never stored beyond the id and never logged.
+
+### Measured through LiteLLM
+
+Measured 2026-12-03 with LiteLLM 1.110.4 of the live setup, an agent of
+the check behind it entered with an agent card of one JSON-RPC
+interface in A2A 1.0:
+
+- The message reaches the agent behind it as `SendMessage` of A2A 1.0,
+  with its parts as sent and the message id of the runtime unchanged.
+- An agent card without `supportedInterfaces` is answered with `500`:
+  LiteLLM finds no transport to reach the agent.
+- **A refusal is not told apart.** An agent that answers with a JSON-RPC
+  error reaches the caller as `500`, with a JSON-RPC error as its body.
+  So the runtime counts it as no answer: it asks again under the same id
+  up to `MAX_ATTEMPTS` times, and the action ends `unknown`, not
+  `refused`. LiteLLM writes the text of that error into its own log.
+- An agent that is away, at a port where nothing answers, gives no
+  answer within 60 seconds: no answer, as above.
+- A link to an attachment was fetched by the agent at once: `200` and
+  the file, then `404`. A link not fetched within its lifetime, 120
+  seconds, answers `404`.
+- The log of the gateway held no word of the invented mail whose text
+  went along, in 229 lines of the run.
 
 ## Its limits
 

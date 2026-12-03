@@ -75,8 +75,9 @@ A2A by its keywords, with the results of the agents its list names, read
 from their states, and the text of the mail and links to its
 attachments where a rule names them, in `full` alone and once per
 message and agent
-([handover](../mailbox-agents/concept/agent-handover.md)). Not yet
-checked live.
+([handover](../mailbox-agents/concept/agent-handover.md)). Checked
+live through LiteLLM on 2026-12-03: a refusal of the agent behind it
+comes back as `500` and is asked again as a call without an answer.
 
 Since 2026-11-27 the command `cockpit` shows what every agent did on
 read-only pages, read from the state files by a process of its own,

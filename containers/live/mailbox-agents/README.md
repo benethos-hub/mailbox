@@ -25,6 +25,7 @@ is a manual aid, never part of `uv run pytest`.
 - [A copy of a real mailbox](#a-copy-of-a-real-mailbox)
 - [Spans and metrics](#spans-and-metrics)
 - [Peers over A2A](#peers-over-a2a)
+  - [A message handed to another agent](#a-message-handed-to-another-agent)
 - [Take it down](#take-it-down)
 
 ## Set it up
@@ -308,6 +309,7 @@ uv run python live/mailbox-agents/chain.py
 uv run python live/mailbox-agents/filing.py
 uv run python live/mailbox-agents/forwarding.py
 uv run python live/mailbox-agents/forwarding_send.py
+uv run python live/mailbox-agents/handover.py --host ADDRESS
 uv run python live/mailbox-agents/summarizing.py
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env status
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env run --agent counting
@@ -493,6 +495,27 @@ none, and deletes the agents it entered at the end. Measured
 2026-11-25 with LiteLLM 1.110.3: the key of `agent.env`, which reaches
 the `mail-classifier` aliases only, reached the entered agent as well.
 The token of the entrance is what keeps a key out that should not ask.
+
+### A message handed to another agent
+
+`live/mailbox-agents/handover.py --host ADDRESS` runs the actor
+`handover` behind `bookkeeping` and `summarizing`
+([handover](../../../docs/mailbox-agents/concept/agent-handover.md)). A
+small agent of the check, `live/mailbox-agents/agents_common/receiver.py`,
+takes messages on this machine at port 38471 and is entered in LiteLLM
+as in [peers over A2A](#peers-over-a2a), its agent card with one
+interface over JSON-RPC in A2A 1.0: without `supportedInterfaces`
+LiteLLM finds no way to reach it. A second entry points at port 38472,
+where nothing answers. As the administrator of the setup the check makes
+two users of its own, one with `mail.share`, whose single right
+`share_attachment` a rule with `include` of `attachments` needs. The
+invoice of CloudHost, whose sender check passes and which carries a PDF,
+is handed on with the results, its text and a link to the PDF, which the
+small agent fetches at once and once more. It reads the gateway's log
+through `wsl` and Docker for a word of that mail and prints only a
+count. Everything it made is deleted and every keyword taken off at the
+end. The workers of a check write the profile of their state as the
+command line does: the results of other agents are found by it.
 
 ## Take it down
 
