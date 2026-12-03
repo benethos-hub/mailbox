@@ -308,6 +308,7 @@ uv run python live/mailbox-agents/chain.py
 uv run python live/mailbox-agents/filing.py
 uv run python live/mailbox-agents/forwarding.py
 uv run python live/mailbox-agents/forwarding_send.py
+uv run python live/mailbox-agents/summarizing.py
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env status
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env run --agent counting
 ```
@@ -329,6 +330,15 @@ for each message no sender rule settles, in each run, and a second by
 sender alone that sets the keyword `agent-billing` on the mail of two
 groups. `categorization` moves no mail, so the check also makes sure
 that no message leaves its folder and no folder is made.
+
+`live/mailbox-agents/summarizing.py` runs `summarizing` five times over
+the inbox, each time with a state file of its own and every mail given
+to the model, however short: the form `card` in `shadow` and in
+`suggest`, which sets `agent-summarized`, then the forms `quotes` and
+`text` and the unit `thread` in `shadow`. The page of the instance in
+the cockpit shows the fields of the run in `suggest`. The one thread of
+the invented mail is a reply in the inbox to a mail in sent mail. The
+check takes the keyword off again, also after a check that failed.
 
 `chain/` holds the example lists of two instances of `categorization`,
 `partner` and `bookkeeping`, and of the actor `filing`, which hand a
