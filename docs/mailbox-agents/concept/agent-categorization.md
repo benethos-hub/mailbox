@@ -100,6 +100,7 @@ of it is versioned as `config/benethos-mailbox-agents/categorization.example.jso
 | `senders` | who belongs to it | optional. A rule belongs to one group, or to several that each have a topic |
 | `topic` | one line on the mail that belongs to the group, which the model is given (2026-11-24) | optional. 1 to 300 characters, no space at its ends, no line break, no control character. At most 50 groups have one |
 | `hold` | section 5 | optional, `false` when left out |
+| `sender_check` | section 5: `required` sets the keyword only for a mail whose sender check passed | optional, `off` when left out |
 
 Beside `groups` the list takes `mark_done`, `false` when left out: with
 `true` the agent sets its own keyword on each message it decided
@@ -203,6 +204,7 @@ write `*@domain` or `*@*.domain`.
 | is in the inbox, rules of two groups match alike | nothing. `report` names it as ambiguous | `done`, label `none` |
 | is in the inbox, one group matches | the group's keyword | `done`, label the group |
 | the same, the group is held | the keyword is recorded, not set | `done`, label the group |
+| the same, the group asks for a passed sender check and the mail's did not pass | the keyword is recorded, not set | `done`, label the group |
 | is in the inbox, the model chooses a group and its quote is found | as for one group by its sender | `done`, label the group |
 | is in the inbox, the model chooses a group and its quote is not found in the mail | nothing | `decided`, the decision refused for its evidence |
 | is in the inbox, the model answers `none` | nothing. `report` counts the sender when no rule matched it | `done`, label `none` |
@@ -229,7 +231,7 @@ is known to use. `MAILBOX_AGENTS_KEYWORD` names another.
 |---|---|
 | `shadow` | recorded |
 | `suggest` | set |
-| `full` | set, but for a held group |
+| `full` | set, but for a held group and for a group whose sender check the mail did not pass |
 
 The stages are those of the [agent contract](agent-contract.md).
 
@@ -249,7 +251,8 @@ The stages are those of the [agent contract](agent-contract.md).
   2026-11-18, the prompt since 2026-11-24).** It is `v1-list-` and the
   first 12 hex digits of the SHA-256 of the list as read, in JSON with
   sorted keys. A group without a topic is read without `topic`. A changed
-  list, a sender, a keyword, `hold` or a topic, gives a new version, and
+  list, a sender, a keyword, `hold`, `sender_check` or a topic, gives a
+  new version, and
   a message taken up again, as by `backfill`, is decided anew under it.
   So the label, the details and `report` follow the list the message was
   acted on with. The rules of the baseline run anew under the new
@@ -278,15 +281,31 @@ agents read no header of a message: `get_message` names none, and they do
 not fetch the raw source. Since 0.8.0 the mailbox service names that result for each message as
 `sender_check`, and `unknown` for an account without the name of its
 receiving server set (measured 2026-11-19 on the test account).
-`categorization` does not read it yet. The actor `forwarding` does.
+The actor `forwarding` reads it, and since 2026-12-03 `categorization`
+does too.
 
-Until `categorization` does **a group can be held (decided 2026-11-18)**: `"hold": true`
-records its keyword as `shadow` does, whatever the stage of the agent, and
-`report` shows it. It is meant for a group whose keyword would lend trust.
-Left out, a group is not held.
+**A group can ask for a passed sender check (2026-12-03)**:
+`"sender_check": "required"` sets its keyword only for a mail whose
+`sender_check` is `pass`. For a mail whose check is `fail` or `unknown`
+the keyword is recorded as `shadow` records it, whatever the stage of the
+agent, and `report` counts it as recorded. The decision stays the same:
+only what follows from it waits for the check. A category of a chain
+takes the field as well. Left out, or `off`, nothing changes, and the
+list keeps its version. An account without the name of its receiving
+server set names every mail `unknown`: `status` says so once per account
+for an agent with such a group.
 
-What is planned on top of it: a switch for a group that marks only mail
-whose sender was verified ([roadmap](../../roadmap/agents.md#next)).
+**Measured on 2026-12-03** with `live/mailbox-agents/verified.py` in the
+live setup: of five mails of CloudHost the invoice that passed got the
+keyword, and two forged mails stayed without it, one whose entry of the
+account's server said `dmarc=fail` (`fail`) and one with `dmarc=pass`
+under another server's name (`unknown`). The same list without the field
+set the keyword on all five.
+
+**A group can be held (decided 2026-11-18)**: `"hold": true` records its
+keyword as `shadow` does, whatever the stage of the agent, and `report`
+shows it. It is meant for a group whose keyword would lend trust and for
+which no check helps. Left out, a group is not held.
 
 **What the model chooses is not proof either (2026-11-24).** The model
 names a group of the list, never a keyword, and only a group among those

@@ -37,7 +37,6 @@ import asyncio
 import email
 import imaplib
 import json
-import secrets
 import sys
 import tempfile
 import time
@@ -47,17 +46,15 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
 
-import httpx
 from agents_common import (  # beside this script
     DAYS,
-    LIVE,
     connect_mailbox,
     parse_settings,
     run_checks,
     worker,
 )
-from agents_common.stalwart import IMAPS_PORT, admin_jmap, test_ca_context
-from common.admin import ui_sign_in, ui_token
+from agents_common.administration import admin_token
+from agents_common.stalwart import IMAPS_PORT, fresh_password, test_ca_context
 from pydantic import SecretStr
 
 from benethos_mailbox_agents.agents.forwarding.agent import Forwarding
@@ -73,7 +70,6 @@ from benethos_mailbox_client import ApiError, Grant, SyncMailboxClient
 # The invoice whose sender check passes, and the one whose check is unknown.
 PASSED, UNKNOWN = "inv-cloudhost-1", "inv-telco-1"
 KEYWORD = "agent-invoice"
-SECRETS = LIVE / "secrets"
 # The second account of the setup, and Stalwart's administration, which
 # sets its password anew for each run: it is kept nowhere.
 BOOKS = "books@agents.test"
@@ -221,43 +217,18 @@ def books_attachments(password: str) -> list[str]:
         return found
 
 
-def fresh_books_password() -> str:
-    """A new password of books@agents.test, set as the administrator of
-    Stalwart over JMAP: the setup keeps none."""
-
-    def call(*calls: list[object]) -> dict[str, object]:
-        found: dict[str, object] = admin_jmap(*calls)[0][1]
-        return found
-
-    listed = call(["x:Account/get", {"ids": None}, "a"])["list"]
-    assert isinstance(listed, list)
-    account = next(a["id"] for a in listed if a.get("name") == "books")
-    fresh = secrets.token_urlsafe(24)
-    secret = {"0": {"@type": "Password", "secret": fresh}}
-    done = call(["x:Account/set", {"update": {account: {"credentials": secret}}}, "u"])
-    if not done.get("updated"):
-        raise AssertionError("Stalwart did not set the password of books")
-    return fresh
-
-
-def _admin_token(url: str) -> str:
-    """A token of the administrator for one day, made in the UI."""
-    password = (SECRETS / "service-admin").read_text("utf-8").strip().partition(":")[2]
-    with httpx.Client(base_url=url, timeout=60, follow_redirects=True) as browser:
-        ui_sign_in(browser, "admin", password)
-        return ui_token(browser, TOKEN_NAME, days=1)
-
-
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
     live.admin = live.stack.enter_context(
-        SyncMailboxClient(base_url=url, token=_admin_token(url), allow_http=True)
+        SyncMailboxClient(
+            base_url=url, token=admin_token(url, TOKEN_NAME), allow_http=True
+        )
     )
     me = live.admin.get_me()
     mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]
     live.admin_token = (me.user_id, mine[-1].id)
     live.earlier = set(live.jobs())
-    live.books_password = fresh_books_password()
+    live.books_password = fresh_password("books")
     account, books = (live.account(),), (live.books(),)
     rights = ("send_draft", "list_outbox")
     live.user("narrowed", Grant(account, rights, recipients=books, max_sends_per_day=5))

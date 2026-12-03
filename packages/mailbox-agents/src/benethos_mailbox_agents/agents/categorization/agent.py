@@ -139,6 +139,14 @@ class Categorization(Classifier):
             if recognizer.applies(dimension)
         )
 
+    def checks_senders(self) -> bool:
+        """Whether a category asks for a passed sender check."""
+        return any(
+            category.sender_check == "required"
+            for dimension in self.chain.dimensions
+            for category in dimension.categories
+        )
+
     def keywords(self) -> frozenset[str]:
         """Its own keyword and every keyword the list sets in ``then``
         (decided 2026-11-25)."""

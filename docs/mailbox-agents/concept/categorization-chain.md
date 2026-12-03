@@ -94,7 +94,7 @@ a change to the rest (decided 2026-11-25).
 | `name` of a dimension | what the decision and `report` call it | lower case letters, digits and `_`, a letter first, unique |
 | `when` | the categories of earlier dimensions it runs after, `none` among them | each name an earlier dimension, each category one of it |
 | `categories` | its categories | one at least |
-| a category | `name`, `senders`, `topic`, `hold` as a group of [categorization](agent-categorization.md#2-the-list), and `keywords`, `recognize`, `then` | it names senders, a topic, keywords or a recognizer. Its name is unique in its dimension. `priority`, `by_topic` and a folder are refused since 2026-12-03 |
+| a category | `name`, `senders`, `topic`, `hold`, `sender_check` as a group of [categorization](agent-categorization.md#2-the-list), and `keywords`, `recognize`, `then` | it names senders, a topic, keywords or a recognizer. Its name is unique in its dimension. `priority`, `by_topic` and a folder are refused since 2026-12-03 |
 | `keywords` of a category | the keywords a message carries, all of them, for the recognizer `keyword` | lower case letters, digits and dashes |
 | `recognize` | a recognizer of section 1 | one of the register |
 | `then` | what follows from it, each entry one action with its value, and a `stage` | optional |
@@ -136,8 +136,9 @@ to the executor in this order:
 2. with `mark_done` the agent's own keyword, which says the message was
    decided (section 8).
 
-A category that is held, by `hold` or by the stage of its entry, has its
-keywords recorded and not set. The keywords of the other categories are
+A category that is held, by `hold`, by `sender_check` for a mail whose
+check did not pass, or by the stage of its entry, has its keywords
+recorded and not set. The keywords of the other categories are
 set all the same.
 
 ## 4. The stage of an entry

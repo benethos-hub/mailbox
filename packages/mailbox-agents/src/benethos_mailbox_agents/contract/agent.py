@@ -314,6 +314,13 @@ class Agent(ABC):
         sends nothing, whatever the stage."""
         return frozenset()
 
+    def checks_senders(self) -> bool:
+        """Whether a part of what the agent does waits for a passed sender
+        check, other than a send: ``status`` then says of each account
+        that checks no sender that it is recorded only there. From its
+        configuration only. False by default."""
+        return False
+
     def hands_over(self) -> tuple[HandOverRule, ...]:
         """For each rule that hands a message to another agent: the
         keywords it is for, the id of that agent at the gateway, and the

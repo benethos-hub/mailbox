@@ -55,6 +55,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   link of the mailbox service to each attachment. The agent's user then
   needs the right `share_attachment`, which `status` and the start in
   `full` check.
+- `benethos-mailbox-agents`: a group or a category of `categorization`
+  takes `"sender_check": "required"`: its keyword is then set only for a
+  mail whose sender check passed, and recorded for any other. Left out,
+  nothing changes and the list keeps its version. `status` names each
+  account that checks no sender for such an agent.
 - `benethos-mailbox-agents`: the cockpit has a page of each day,
   `/days/YYYY-MM-DD` in UTC: per instance how many messages it took up,
   decided and failed that day, its actions by how they ended, and the

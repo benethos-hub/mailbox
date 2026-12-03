@@ -68,9 +68,9 @@ from agents_common import (  # beside this script
     snapshot,
     worker,
 )
+from agents_common.administration import admin_token
 from agents_common.gateway import entry, gateway_lines, keys, master, request
 from agents_common.receiver import Receiver
-from common.admin import ui_sign_in, ui_token
 from pydantic import SecretStr
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
@@ -89,7 +89,6 @@ from benethos_mailbox_agents.store import Files, Results, Store
 from benethos_mailbox_client import Grant, SyncMailboxClient
 
 PORT, AWAY_PORT = 38471, 38472
-SECRETS = LIVE / "secrets"
 # The invoice whose sender check passes, with a PDF, and one whose check
 # is unknown.
 PASSED, UNKNOWN = "inv-cloudhost-1", "inv-telco-1"
@@ -201,18 +200,12 @@ def rule_target(live: Live) -> str:
     return live.entered["accepting"]
 
 
-def _admin_token(url: str) -> str:
-    """A token of the administrator for one day, made in the UI."""
-    password = (SECRETS / "service-admin").read_text("utf-8").strip().partition(":")[2]
-    with httpx.Client(base_url=url, timeout=60, follow_redirects=True) as browser:
-        ui_sign_in(browser, "admin", password)
-        return ui_token(browser, TOKEN_NAME, days=1)
-
-
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
     live.admin = live.stack.enter_context(
-        SyncMailboxClient(base_url=url, token=_admin_token(url), allow_http=True)
+        SyncMailboxClient(
+            base_url=url, token=admin_token(url, TOKEN_NAME), allow_http=True
+        )
     )
     me = live.admin.get_me()
     mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]

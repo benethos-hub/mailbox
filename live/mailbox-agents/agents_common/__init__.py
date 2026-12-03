@@ -23,12 +23,16 @@ account and the service are printed before the check reads or writes.
   database of containers/test-database/ dropped, beside what
   ``common.test_database`` holds.
   Imported as ``agents_common.test_database`` by the check that needs it.
-- ``stalwart``: Stalwart of the live setup, its address, its port for
-  IMAP, the test CA and JMAP as its administrator. Imported as
+- ``stalwart``: Stalwart of the live setup, its address, its ports for
+  IMAP and SMTP, the test CA, JMAP as its administrator and a fresh
+  password of an account. Imported as
   ``agents_common.stalwart`` by the scripts that need it.
 - ``gateway``: LiteLLM of the live setup for the checks of A2A: its
   master key, an agent entered, a message, the lines of its log.
   Imported as ``agents_common.gateway``.
+- ``administration``: a token of one day of the administrator of the
+  service of the live setup. Imported as ``agents_common.administration``
+  by the scripts that need it, as it reads ``common.admin``.
 - ``receiver``: a small agent that takes a message over A2A behind the
   gateway and keeps what came. Imported as ``agents_common.receiver`` by
   the check of ``handover``.

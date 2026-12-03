@@ -22,6 +22,11 @@ class Linking(Every):
         return (HandOverRule((SIGN,), "reader", (), ("text", "attachments")),)
 
 
+class Checking(Every):
+    def checks_senders(self) -> bool:
+        return True
+
+
 class Telling(Every):
     def hands_over(self) -> tuple[HandOverRule, ...]:
         return (HandOverRule((SIGN,), "reader", (), ("text",)),)
@@ -73,3 +78,20 @@ async def test_status_says_per_account_whether_it_may(actions_world: Wired) -> N
         "attachments of acc1: may be handed on"
     ]
     assert await grants.lines(Telling(settings()), actions_world.mailbox) == []
+
+
+async def test_status_names_an_account_that_checks_no_sender(
+    actions_world: Wired,
+) -> None:
+    checking = Checking(settings())
+    actions_world.service.me_accounts[ACCOUNT] = {"capabilities": ["keywords"]}
+
+    assert await grants.lines(checking, actions_world.mailbox) == [
+        "sender check in acc1: none, what waits for a passed check is recorded "
+        "only: set its authserv_id in the mailbox service"
+    ]
+    actions_world.service.me_accounts[ACCOUNT] = {
+        "capabilities": ["keywords", "sender_check"]
+    }
+    assert await grants.lines(checking, actions_world.mailbox) == []
+    assert grants.asked(checking) and not grants.asked(Every(settings()))
