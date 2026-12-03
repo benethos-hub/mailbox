@@ -8,7 +8,7 @@ Three locks, in three places, none of which the model can reach:
 |---|---|
 | The mailbox service | deleting for good: no agent's user has a right to it. Drafts: only the user of an actor that declares `draft_forward` has the right. Sending: only the user of an actor that declares `send_forward`, in a grant that names the recipients and a number a day, and the agent refuses to start in `full` without that narrowing (2026-12-03) |
 | The model gateway | a model outside the agent's list, spending past its budget |
-| The runtime | every action the agent did not declare, the trash among them, a folder made or a keyword set that its configuration does not name |
+| The runtime | every action the agent did not declare, the trash among them, a folder made, a keyword set or another agent reached that its configuration does not name |
 
 The runtime does not check the target of a move against the agent's
 configuration: only the agent's code computes it, never a model
@@ -70,7 +70,19 @@ Further rules:
   sent (decided 2026-12-03, where before no agent sent). So it goes only
   in `full`, only for a rule that asks for it, only to the addresses of
   that rule and of the grant, only for a mail whose sender check passed,
-  and only the draft the agent made in `full` for that mail.
+  and only the draft the agent made in `full` for that mail. Neither has
+  `hand_over`, a message handed to another agent (2026-12-03). It goes
+  only in `full`, only to an agent and with results the list of
+  `handover` names, only for a mail whose sender check allows it, and
+  only once per mail and agent.
+- **What leaves the mailbox by a hand-over.** The ids of the mail, the
+  keywords its rule names, and the results of the agents the rule
+  names: their labels and the values of their fields, such as the gist
+  of a summary, each with whether its quote was found, never the quote.
+  Nothing more of the mail goes, and only on the word of the list of
+  `handover`. The values pass the gateway, which logs what passes
+  through it ([a2a.md](a2a.md)). The other agent's answer is never
+  acted on and never logged ([agent-handover.md](agent-handover.md)).
 - **Secrets never travel.** The service token and the gateway key are never
   logged, never stored in the state file and redacted from error text.
 - **Nothing of a mail in a log line.** A line names ids, states, counts and

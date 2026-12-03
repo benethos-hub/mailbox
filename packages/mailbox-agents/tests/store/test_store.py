@@ -309,7 +309,7 @@ def test_a_draft_keeps_its_id_and_a_send_its_job_until_it_ends(store: Store) -> 
 
     [opened] = store.open_sends(20)
     assert (opened.action_id, opened.ref, opened.job) == (send, REF, "job-1")
-    store.end_send(send, "sent")
+    store.end_action(send, "sent")
     assert store.open_sends(20) == []
     rows = store.actions(REF)
     assert [(r.action, r.made, r.ended) for r in rows] == [

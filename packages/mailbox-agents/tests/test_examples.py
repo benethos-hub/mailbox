@@ -14,6 +14,9 @@ from benethos_mailbox_agents.agents.filing.rules import load_rules
 from benethos_mailbox_agents.agents.forwarding.rules import (
     load_rules as load_forwarding,
 )
+from benethos_mailbox_agents.agents.handover.rules import (
+    load_rules as load_handover,
+)
 from benethos_mailbox_agents.agents.inquiries.patterns import load_patterns
 from benethos_mailbox_agents.contract import discover
 
@@ -31,6 +34,7 @@ LOADERS = {
     "categorization": load_chain,
     "filing": load_rules,
     "forwarding": load_forwarding,
+    "handover": load_handover,
 }
 
 

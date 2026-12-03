@@ -73,3 +73,32 @@ def test_an_agent_named_twice_is_refused(
 
     assert code == 2
     assert "summarizing is named twice" in capsys.readouterr().err
+
+
+def _handover(tmp_path: Path, keywords: list[str]) -> Path:
+    listed = tmp_path / "handover.json"
+    rules = [{"keywords": keywords, "to": "bookkeeper", "results": ["summarizing"]}]
+    listed.write_text(json.dumps({"rules": rules}), encoding="utf-8")
+    found = tmp_path / "handover.env"
+    found.write_text(f"MAILBOX_AGENTS_HANDOVER_FILE={listed}\n", encoding="utf-8")
+    return found
+
+
+@pytest.mark.parametrize(
+    ("keywords", "early"),
+    [(["agent-invoice"], True), (["agent-invoice", "agent-summarized"], False)],
+)
+def test_a_result_sent_before_its_sign_is_a_note(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    keywords: list[str],
+    early: bool,
+) -> None:
+    handover = _handover(tmp_path, keywords)
+    summarizing = _summarizing(tmp_path, "agent-invoice")
+
+    code = main(["check", f"handover={handover}", f"summarizing={summarizing}"])
+
+    assert code == 0
+    said = "note: handover sends the result of summarizing without waiting"
+    assert (said in capsys.readouterr().out) is early

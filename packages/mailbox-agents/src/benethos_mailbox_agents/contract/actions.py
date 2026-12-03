@@ -31,13 +31,14 @@ class Action(StrEnum):
     CREATE_FOLDER = "create_folder"
     DRAFT_FORWARD = "draft_forward"
     SEND_FORWARD = "send_forward"
+    HAND_OVER = "hand_over"
 
 
 # How each action is taken back. A move is taken back by a move to the
 # folder recorded before it. A folder made is taken back by the owner, as
 # deleting a folder needs a right no agent has: None. So is a forward
 # drafted, which lies in the owner's drafts folder. A forward sent has no
-# way back by anyone: None.
+# way back by anyone: None. Neither has a message handed to another agent.
 REVERSED_BY: dict[Action, Action | None] = {
     Action.ADD_KEYWORD: Action.REMOVE_KEYWORD,
     Action.REMOVE_KEYWORD: Action.ADD_KEYWORD,
@@ -45,6 +46,7 @@ REVERSED_BY: dict[Action, Action | None] = {
     Action.CREATE_FOLDER: None,
     Action.DRAFT_FORWARD: None,
     Action.SEND_FORWARD: None,
+    Action.HAND_OVER: None,
 }
 
 
@@ -67,6 +69,11 @@ class ActionRequest:
     addresses, each one :meth:`Agent.recipients` names, and the form,
     ``inline`` or ``attachment``. A forward sent names the same: the
     runtime sends the draft it made for the message to them.
+    ``target``, ``results`` and ``matched`` for a message handed to
+    another agent: the id of that agent at the gateway, one
+    :meth:`Agent.hands_over` names, the labels of the agents whose results
+    go along, each one a rule of it names for that agent, and the
+    keywords of the message that made the agent hand it on.
     """
 
     action: Action
@@ -77,11 +84,15 @@ class ActionRequest:
     held: bool = False
     recipients: tuple[str, ...] = ()
     forward_as: ForwardForm | None = None
+    target: str | None = None
+    results: tuple[str, ...] = ()
+    matched: tuple[str, ...] = ()
 
 
 # What each stage carries out. The rest is recorded only. The word a stage
 # had before, FORMER_STAGES, stands for the stage it is read as. A forward
-# sent is carried out in ``full`` alone.
+# sent and a message handed to another agent are carried out in ``full``
+# alone.
 STAGE_ALLOWS: dict[str, frozenset[Action]] = {
     "shadow": frozenset(),
     # What the owner sees and takes back in one step: a keyword, a forward

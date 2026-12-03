@@ -1,0 +1,21 @@
+{
+  "on": {
+    "keywords": [
+      "agent-summarized"
+    ]
+  },
+  "rules": [
+    {
+      "keywords": [
+        "agent-summarized",
+        "agent-invoice"
+      ],
+      "to": "bookkeeper",
+      "results": [
+        "summarizing",
+        "categorization/bookkeeping"
+      ],
+      "sender_check": "required"
+    }
+  ]
+}

@@ -32,12 +32,20 @@ __all__ = [
 # What every agent needs, and what an agent that asks the model needs too.
 MAILBOX_SETTINGS = ("service_url", "service_token")
 MODEL_SETTINGS = ("gateway_url", "gateway_key", "model")
+# What an agent that hands messages to other agents needs of the gateway,
+# without a model.
+GATEWAY_SETTINGS = ("gateway_url", "gateway_key")
 
 
-def required(agent: type[Agent], asks_model: bool) -> tuple[str, ...]:
+def required(
+    agent: type[Agent], asks_model: bool, hands_on: bool = False
+) -> tuple[str, ...]:
     """The settings ``agent`` needs before it starts, those of the gateway
-    when it asks a model."""
-    found = MAILBOX_SETTINGS + (MODEL_SETTINGS if asks_model else ())
+    when it asks a model, and its address and key when it hands messages
+    to other agents."""
+    found = MAILBOX_SETTINGS + (
+        MODEL_SETTINGS if asks_model else GATEWAY_SETTINGS if hands_on else ()
+    )
     return found + tuple(n for n in agent.requires.settings if n not in found)
 
 
@@ -64,7 +72,8 @@ def _missing(
     cls: type[Agent], settings: Settings, prepared: Agent | ConfigError | None
 ) -> list[str]:
     asks = isinstance(prepared, Agent) and prepared.asks_model()
-    return settings.missing(required(cls, asks))
+    hands = isinstance(prepared, Agent) and bool(prepared.hands_over())
+    return settings.missing(required(cls, asks, hands))
 
 
 @dataclass(frozen=True)
@@ -103,7 +112,7 @@ def readiness(agent: type[Agent], settings: Settings) -> Readiness:
     """Whether ``agent`` could start with ``settings``: the settings it
     misses, or what its preparation found wrong, or else the agent
     prepared. The settings of the gateway are missing only for an agent
-    that, prepared, asks a model."""
+    that, prepared, asks a model or hands messages to other agents."""
     prepared = _prepared(agent, settings)
     missing = tuple(_missing(agent, settings, prepared))
     if missing:

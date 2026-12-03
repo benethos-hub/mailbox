@@ -8,6 +8,8 @@ from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from benethos_mailbox_agents.errors import ConfigError
 from benethos_mailbox_agents.records import (
     LABEL,
@@ -21,11 +23,16 @@ from benethos_mailbox_agents.store import (
     NO_INSTANCE,
     NOT_DECIDED,
     SCHEMA_VERSION,
+    Files,
     Instance,
+    Results,
     Store,
     result_of,
 )
 from benethos_mailbox_agents.store import instances as sources
+from benethos_mailbox_agents.store import results as reading
+
+from ..agents_helpers import profile
 
 NOW = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
 REF = MessageRef(account_id="acc1", message_id="m1")
@@ -133,3 +140,44 @@ def test_a_state_of_another_schema_is_missing(tmp_path: Path) -> None:
     found = result_of(_found(tmp_path, "summarizing"), "summarizing", REF)
 
     assert (found.told, found.missing) == (None, ConfigError.code)
+
+
+def _named(path: Path, agent: str, instance: str | None) -> None:
+    with Store.open(path) as store:
+        store.set_profile(
+            profile(NOW).model_copy(update={"agent": agent, "instance": instance})
+        )
+
+
+def test_an_instance_is_found_by_the_agent_its_state_names(tmp_path: Path) -> None:
+    # Named as the operator likes: the profile names the agent.
+    folder = tmp_path / "books"
+    folder.mkdir()
+    _decided(
+        folder / "state.db", REF, Decision(label="Invoice", source="baseline"), NOW
+    )
+    _named(folder / "state.db", "categorization", "bookkeeping")
+    _decided(tmp_path / "anon.db", REF, Decision(label="x", source="baseline"), NOW)
+
+    found = Results([Files(tmp_path)])
+
+    booked = found.result("categorization/bookkeeping", REF)
+    assert booked.told is not None and booked.told.label == "Invoice"
+    assert found.result("categorization", REF).missing == NO_INSTANCE
+
+
+def test_an_instance_started_later_is_found_after_a_while(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = [1000.0]
+    monkeypatch.setattr(reading.time, "monotonic", lambda: clock[0])
+    found = Results([Files(tmp_path)])
+    assert found.result("summarizing", REF).missing == NO_INSTANCE
+    _decided(
+        tmp_path / "summarizing.db", REF, Decision(label="asks", source="baseline"), NOW
+    )
+    _named(tmp_path / "summarizing.db", "summarizing", None)
+
+    assert found.result("summarizing", REF).missing == NO_INSTANCE
+    clock[0] += reading.FRESH + 1
+    assert found.result("summarizing", REF).told is not None

@@ -1,8 +1,9 @@
 """Agents that hand a message on by keywords, read together: a circle
-among them, and a keyword one of them waits for that none of them sets.
-From what every agent answers, :meth:`Agent.keywords` and
-:meth:`Agent.waiting`, with no code per agent. See
-docs/mailbox-agents/concept/categorization-chain.md, section 8.
+among them, a keyword one of them waits for that none of them sets, and
+a rule that sends the result of another agent without waiting for a
+keyword of it. From what every agent answers, :meth:`Agent.keywords`,
+:meth:`Agent.waiting` and :meth:`Agent.hands_over`, with no code per
+agent. See docs/mailbox-agents/concept/chains.md.
 """
 
 from __future__ import annotations
@@ -13,14 +14,15 @@ from dataclasses import dataclass
 from .agent import Agent
 from .waiting import waits_for
 
-__all__ = ["ChainFound", "chain_problems", "circles", "unset"]
+__all__ = ["ChainFound", "chain_problems", "circles", "too_early", "unset"]
 
 
 @dataclass(frozen=True, slots=True)
 class ChainFound:
     """What ``check`` says of several agents together: a line for each
     circle, a problem, and a note for each keyword one waits for that none
-    of them sets, which a person may still set by hand."""
+    of them sets, which a person may still set by hand, and for each rule
+    that sends a result before it can be there."""
 
     circles: tuple[str, ...]
     notes: tuple[str, ...]
@@ -69,6 +71,24 @@ def unset(
     ]
 
 
+def too_early(
+    sets: Mapping[str, Collection[str]], agents: Mapping[str, Agent]
+) -> list[tuple[str, str]]:
+    """Each result a rule sends along of an agent named among ``sets``
+    without waiting for a keyword that agent sets, as the name of the one
+    that sends and the label of the result: it may go before the result
+    is there."""
+    found: list[tuple[str, str]] = []
+    for name, agent in agents.items():
+        for rule in agent.hands_over():
+            carried = {keyword.casefold() for keyword in rule.keywords}
+            for label in rule.results:
+                signs = {keyword.casefold() for keyword in sets.get(label, ())}
+                if label in sets and not carried & signs:
+                    found.append((name, label))
+    return list(dict.fromkeys(found))
+
+
 def chain_problems(agents: Mapping[str, Agent]) -> ChainFound:
     """What ``check`` says of several agents together, each prepared and
     by its label."""
@@ -82,5 +102,10 @@ def chain_problems(agents: Mapping[str, Agent]) -> ChainFound:
         notes=tuple(
             f"{name} waits for {pattern}, which none of the agents named sets"
             for name, pattern in unset(sets, waiting)
+        )
+        + tuple(
+            f"{name} sends the result of {label} without waiting for a "
+            f"keyword {label} sets"
+            for name, label in too_early(sets, agents)
         ),
     )

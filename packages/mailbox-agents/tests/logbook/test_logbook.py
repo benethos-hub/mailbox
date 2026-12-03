@@ -235,6 +235,20 @@ LINES: list[tuple[Activity, str]] = [
         "a saw the send of message m1 end failed, job job1",
     ),
     (
+        actions.HandOverUnanswered(agent="a", message_id="m1", attempt=2, attempts=5),
+        "a got no answer handing message m1 on, attempt 2 of 5",
+    ),
+    (
+        actions.HandOverEnded(agent="a", message_id="m1", ended="unknown"),
+        "a saw the hand-over of message m1 end unknown",
+    ),
+    (
+        actions.HandOverEnded(
+            agent="a", message_id="m1", ended="refused", code="rejected"
+        ),
+        "a saw the hand-over of message m1 end refused, rejected",
+    ),
+    (
         actions.Refused(agent="a", message_id="m1", action="move", error=ERROR),
         "a was refused move on message m1: "
         "GatewayUnavailableError(gateway_unavailable)",

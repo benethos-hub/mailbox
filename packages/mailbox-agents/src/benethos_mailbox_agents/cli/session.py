@@ -20,12 +20,13 @@ from ..errors import ConfigError
 from ..llm.gateway import Gateway
 from ..logbook import process, record
 from ..records import Profile
+from ..runtime.handovers import Handing
 from ..runtime.loop import Worker
 from ..runtime.model import NoModel
 from ..runtime.readiness import start
 from ..settings import PREFIX, Settings, shown_database
 from ..sources.mailbox import Mailbox, connect
-from ..store import Store, earlier_file, path_for
+from ..store import Files, Results, Servers, Source, Store, earlier_file, path_for
 from ..telemetry.otlp import open_spans
 
 __all__ = [
@@ -96,12 +97,12 @@ def mailbox_for(settings: Settings) -> AbstractAsyncContextManager[Mailbox]:
 async def upstreams(
     agent: Agent, settings: Settings
 ) -> AsyncIterator[tuple[Mailbox, Gateway | NoModel]]:
-    """The mailbox service, and the gateway for an agent that asks a model,
-    as it is configured."""
+    """The mailbox service, and the gateway for an agent that asks a model
+    or hands messages to other agents, as it is configured."""
     async with AsyncExitStack() as stack:
         mailbox = await stack.enter_async_context(mailbox_for(settings))
         gateway: Gateway | NoModel = NoModel()
-        if agent.asks_model():
+        if agent.asks_model() or agent.hands_over():
             gateway = await stack.enter_async_context(
                 Gateway(
                     settings.gateway_url or "",
@@ -114,6 +115,23 @@ async def upstreams(
                 )
             )
         yield mailbox, gateway
+
+
+def handing_for(
+    agent: Agent, settings: Settings, gateway: Gateway | NoModel
+) -> Handing | None:
+    """What an agent that hands messages to other agents needs: the
+    gateway, and the results of the other agents in the state files of
+    the data folder and its direct folders, and for storage postgres in
+    the databases its role may read on its server. None for any other."""
+    if not agent.hands_over() or not isinstance(gateway, Gateway):
+        return None
+    sources: list[Source] = [Files(settings.data_dir)]
+    if settings.storage == "postgres":
+        sources.insert(0, Servers((settings.database_server(),)))
+    return Handing(
+        caller=gateway, results=Results(sources), attempts=settings.max_attempts
+    )
 
 
 def state_file(name: str, settings: Settings) -> Path:
@@ -230,5 +248,6 @@ async def session(cls: type[Agent], settings: Settings) -> AsyncIterator[Session
             gateway=gateway,
             now=now,
             spans=spans,
+            handing=handing_for(agent, settings, gateway),
         )
         yield Session(agent, store, mailbox, gateway, worker)

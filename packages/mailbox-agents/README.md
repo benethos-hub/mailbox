@@ -42,9 +42,10 @@ action: a keyword, a move to a folder, or a forward. The first ones
 track sent mail that still waits for a reply, recognise project
 inquiries, sum up what a mail says and whether it asks something of
 its owner, set keywords on mail by its sender, the topic of a group or
-as an invoice, file mail into folders by the keywords it carries, and
-draft a forward of mail by its keywords. A keyword and a move can be
-taken back. A forward is sent, and cannot be, only where a rule asks for
+as an invoice, file mail into folders by the keywords it carries,
+draft a forward of mail by its keywords, and hand mail on to another
+agent over A2A with the results of the others. A keyword and a move can
+be taken back. A forward is sent, and cannot be, only where a rule asks for
 it and a grant of the service allows the address.
 
 Mailbox is self-hosted and has five packages. The agents do not work

@@ -312,7 +312,7 @@ async def follow(agent: Agent, store: Store, mailbox: Writer, metrics: Metrics) 
             return
         if state not in ENDS and state != "gone":
             continue
-        store.end_send(found.action_id, state)
+        store.end_action(found.action_id, state)
         metrics.send_ended(state)
         message_id = found.ref.message_id
         if state == "sent":

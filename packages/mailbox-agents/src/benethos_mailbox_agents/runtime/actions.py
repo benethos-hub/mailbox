@@ -34,12 +34,13 @@ from ..errors import (
     MessageGoneError,
 )
 from ..logbook import actions, record
-from ..records import DISCARD_ROLES, FolderRef, MailMessage, MessageRef
+from ..records import MailMessage, MessageRef
 from ..store import Store
 from ..telemetry import NO_SPANS, Spans
-from . import drafts, sends, writes
+from . import drafts, handovers, places, sends, writes
 from .metrics import Metrics
 from .outcomes import Outcome, Plan, in_another_case, well_formed
+from .places import FORBIDDEN_ROLES
 from .writer import Writer
 
 __all__ = [
@@ -49,16 +50,27 @@ __all__ = [
     "in_another_case",
 ]
 
-# Folders no agent moves a message into: a move there is a deletion.
-FORBIDDEN_ROLES = DISCARD_ROLES
 
 # The actions that need the folders of the account read anew.
 _FOLDER_ACTIONS = frozenset({Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER})
 # The actions after whose refusal the rest of a message's are not taken,
 # and after whose recording only the rest are recorded only: so a keyword
 # that says a message was moved or sent never stands without it. A
-# forward not drafted is not sent either.
-_GATES = _FOLDER_ACTIONS | {Action.DRAFT_FORWARD, Action.SEND_FORWARD}
+# forward not drafted is not sent either, and a message not handed on is
+# marked as nothing.
+_GATES = _FOLDER_ACTIONS | {
+    Action.DRAFT_FORWARD,
+    Action.SEND_FORWARD,
+    Action.HAND_OVER,
+}
+# The checks of an action beside a keyword, a move and a folder.
+_CHECKS = {
+    Action.DRAFT_FORWARD: drafts.admissible,
+    Action.SEND_FORWARD: sends.admissible,
+    Action.HAND_OVER: handovers.admissible,
+}
+# The actions the stage ``full`` alone takes, planned knowing whether it is.
+_FULL_ONLY = frozenset({Action.SEND_FORWARD, Action.HAND_OVER})
 
 
 class _DiscardedError(Exception):
@@ -83,6 +95,7 @@ class Executor:
         now: Callable[[], datetime],
         metrics: Metrics | None = None,
         spans: Spans = NO_SPANS,
+        handing: handovers.Handing | None = None,
     ) -> None:
         self.metrics = metrics or Metrics(
             agent.name, agent.version, agent.settings.stage, agent.instance or ""
@@ -93,6 +106,7 @@ class Executor:
         self._store = store
         self._mailbox = mailbox
         self._now = now
+        self._handing = handing
         # The folders of this call recorded as to be made and not made, by
         # account and path: a folder or a move below one is recorded too.
         self._recorded_folders: set[tuple[str, str]] = set()
@@ -185,6 +199,8 @@ class Executor:
             return self._refused(request, exc)
         except (_OwnersChoiceError, _DiscardedError, sends.NotSentError) as exc:
             return self._settled(request, exc)
+        except handovers.NotHandedError:
+            return Outcome.SKIPPED
         if planned is None:
             return Outcome.PRESENT
         executed = (
@@ -206,18 +222,33 @@ class Executor:
             now=self._now(),
         )
         if executed:
-            try:
-                made = await writes.take(self._mailbox, self.agent, request, target)
-            except MailboxRefusedError as exc:
-                self._store.drop_action(recorded)
-                return self._refused(request, await self._folder_gone(request, exc))
-            except MailboxUnavailableError:
-                await self._settle(request, target, recorded)
-                raise
-            self._store.mark_action_executed(recorded, made)
-        elif request.action is Action.CREATE_FOLDER:
+            return await self._take(request, target, recorded)
+        if request.action is Action.CREATE_FOLDER:
             self._recorded_folders.add((request.ref.account_id, argument))
         return self._counted(request, executed)
+
+    async def _take(
+        self, request: ActionRequest, target: str, recorded: int
+    ) -> Outcome:
+        """Take the action recorded as ``recorded``: a hand-over through
+        the gateway, any other through the mailbox service."""
+        if self._handing and request.action is Action.HAND_OVER:
+            outcome = await handovers.take(
+                self.agent, self._store, self._handing, request, recorded
+            )
+            if outcome is not Outcome.DONE:
+                return outcome
+            return self._counted(request, executed=True)
+        try:
+            made = await writes.take(self._mailbox, self.agent, request, target)
+        except MailboxRefusedError as exc:
+            self._store.drop_action(recorded)
+            return self._refused(request, await self._folder_gone(request, exc))
+        except MailboxUnavailableError:
+            await self._settle(request, target, recorded)
+            raise
+        self._store.mark_action_executed(recorded, made)
+        return self._counted(request, executed=True)
 
     def _counted(self, request: ActionRequest, executed: bool) -> Outcome:
         """Count the action and log it as taken or recorded."""
@@ -319,10 +350,10 @@ class Executor:
             if not request.folder:
                 raise ActionRefusedError("a folder to make has no path")
             well_formed(request.folder)
-        elif request.action is Action.DRAFT_FORWARD:
-            drafts.admissible(self.agent, request)
-        elif request.action is Action.SEND_FORWARD:
-            sends.admissible(self.agent, request)
+        elif request.action in _CHECKS:
+            if request.action is Action.HAND_OVER and self._handing is None:
+                raise ActionRefusedError("the agent reaches no other agent")
+            _CHECKS[request.action](self.agent, request)
         elif not request.keyword or request.keyword not in self.agent.keywords():
             raise ActionRefusedError(
                 "an agent sets and takes off its own keywords only"
@@ -332,17 +363,28 @@ class Executor:
         """What to record and the target, or None when the result is
         already there."""
         account = request.ref.account_id
-        if await self._in_forbidden(account, message):
+        if await places.in_forbidden(self._mailbox, account, message):
             raise _DiscardedError
         if request.action is Action.DRAFT_FORWARD:
             return drafts.plan(self.agent, self._store, request, message, self._now())
-        if request.action is Action.SEND_FORWARD:
+        if request.action in _FULL_ONLY:
             allowed = request.action in STAGE_ALLOWS[self.stage] and not request.held
-            return sends.plan(self._store, request, message, executable=allowed)
+            planner = (
+                sends.plan
+                if request.action is Action.SEND_FORWARD
+                else (handovers.plan)
+            )
+            return planner(self._store, request, message, executable=allowed)
         if request.action is Action.MOVE_TO_FOLDER:
             return await self._plan_move(request, message)
         if request.action is Action.CREATE_FOLDER:
-            return await self._plan_folder(account, request.folder)
+            return await places.plan_folder(
+                self._mailbox,
+                self.agent,
+                account,
+                request.folder,
+                self._recorded_folders,
+            )
         keyword = request.keyword or ""  # never empty, _admissible checked it
         if (request.action is Action.ADD_KEYWORD) == message.has_keyword(keyword):
             return None
@@ -370,7 +412,7 @@ class Executor:
             return Plan(path, {"folders": before}, "", record_only=True)
         if folder is None:
             raise ActionRefusedError("the target folder does not exist")
-        if await self._forbidden(account, folder):
+        if await places.forbidden(self._mailbox, account, folder):
             raise ActionRefusedError("no agent moves a message there")
         if before == [folder.id]:
             return None
@@ -394,6 +436,12 @@ class Executor:
         lost lies among the drafts, refused past the drafts of the day. A
         send: what became of one whose answer was lost. One sent again is
         counted and logged as taken, and stays present."""
+        if request.action is Action.HAND_OVER:
+            try:
+                handovers.before(self.agent, self._store, request, self._now())
+            except ActionRefusedError as exc:
+                return self._refused(request, exc)
+            return None
         if request.action is Action.DRAFT_FORWARD:
             earlier = drafts.before
         elif request.action is Action.SEND_FORWARD:
@@ -429,53 +477,6 @@ class Executor:
         return any(
             row.action == Action.MOVE_TO_FOLDER.value and row.executed
             for row in self._store.actions(ref)
-        )
-
-    async def _plan_folder(self, account_id: str, path: str | None) -> Plan | None:
-        """A folder to make: refused unless the agent may make it, given
-        the account's folders by path. None when it exists. Refused when
-        its name exists in another case, which the service would make as a
-        second folder (measured 2026-11-18), when the folder above it is
-        missing, and below the trash, junk or spam. Recorded only when the
-        folder above it was recorded only."""
-        path = path or ""  # never empty, _admissible checked it
-        known = await self._mailbox.folders(account_id)
-        if not self.agent.may_create(path, {f.path: f for f in known.values()}):
-            raise ActionRefusedError(f"{self.agent.name} may not make that folder")
-        if await self._mailbox.folder_at(account_id, path) is not None:
-            return None
-        # Read again, not doubled: folder_at replaces the cached list when
-        # it misses, and only the fresh list answers for another case.
-        fresh = await self._mailbox.folders(account_id)
-        if in_another_case(path, (f.path for f in fresh.values())):
-            raise ActionRefusedError("a folder of that name exists in another case")
-        above = path.rpartition("/")[0]
-        if above and (account_id, above) in self._recorded_folders:
-            return Plan(path, {}, path, record_only=True)
-        if above:
-            parent = await self._mailbox.folder_at(account_id, above)
-            if parent is None:
-                raise ActionRefusedError("the folder above it does not exist")
-            if await self._forbidden(account_id, parent):
-                raise ActionRefusedError("no agent makes a folder there")
-        return Plan(path, {}, path)
-
-    async def _in_forbidden(self, account_id: str, message: MailMessage) -> bool:
-        """Whether ``message`` lies in the trash, junk or spam, or below one."""
-        for folder in message.folders:
-            if await self._forbidden(account_id, folder):
-                return True
-        return False
-
-    async def _forbidden(self, account_id: str, folder: FolderRef) -> bool:
-        """Whether ``folder`` is the trash, junk or spam, or lies below one."""
-        if folder.role in FORBIDDEN_ROLES:
-            return True
-        known = await self._mailbox.folders(account_id)
-        return any(
-            folder.path.startswith(f"{other.path}/")
-            for other in known.values()
-            if other.role in FORBIDDEN_ROLES
         )
 
     async def _settle(self, request: ActionRequest, target: str, recorded: int) -> None:

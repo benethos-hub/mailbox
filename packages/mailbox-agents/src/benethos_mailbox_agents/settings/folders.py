@@ -60,6 +60,7 @@ class _Paths(files.FileSettings):
     categorization_file: str | None = None
     filing_file: str | None = None
     forwarding_file: str | None = None
+    handover_file: str | None = None
     inquiries_patterns_file: str | None = None
     ca_file: str | None = None
     service_token_file: str | None = None

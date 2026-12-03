@@ -60,7 +60,7 @@ that writes one of the methods the base puts together.
 | `name`, `version`, `description` | identity. `name` equals the package name |
 | `triggers` | the feed events it wants, each with its route, `decide` or `observe`, and whether it wants the tick |
 | `actions` | the actions it may take, from the list below |
-| `limits` | model calls per message and per day, the longest quote or value an answer may hold, 300 characters, and the forwards it may draft per day, none by default |
+| `limits` | model calls per message and per day, the longest quote or value an answer may hold, 300 characters, the forwards it may draft per day, none by default, and the messages it may hand to other agents per day, none by default (2026-12-03) |
 | `requires` | settings that must be present before it starts |
 | `default_keyword` | the keyword it sets when `MAILBOX_AGENTS_KEYWORD` is unset |
 | `former_names` | the names it had before: it does not start beside a state file of one, and `status` names one. None by default, `sorting` for `categorization` (2026-11-25) |
@@ -94,6 +94,7 @@ others do not:
 | `categorization` | off | its own rule is stricter: `admit` refuses every message in the inbox that carries its keyword |
 | `filing` | off | its own rule is stricter: `takes` refuses every message that carries its keyword |
 | `forwarding` | off | its own rule is stricter: `takes` refuses every message that carries its keyword, set once the outbox took a forward (2026-12-03) |
+| `handover` | off | its own rule is stricter: `takes` refuses every message that carries its keyword, set once another agent accepted the message (2026-12-03) |
 
 **An agent's keyword is `agent-<word>` (decided 2026-11-18).** A keyword
 in that form is recognisable as set by an agent, shares no name with a
@@ -113,6 +114,7 @@ that is not lower case letters, digits and dashes, the same form
 | `counting` | `agent-counted`, never set |
 | `filing` | `agent-filed` |
 | `forwarding` | `agent-forwarded`, set once the outbox took a forward of the message |
+| `handover` | `agent-handed-over`, set once another agent accepted the message |
 
 `MAILBOX_AGENTS_KEYWORD` names another keyword for one deployment.
 
@@ -135,6 +137,7 @@ that is not lower case letters, digits and dashes, the same form
 | `keywords()` | the keywords the runtime may set and take off for it: its own, and those its configuration names, such as the keywords of the list of `categorization` (decided 2026-11-25). Code only, never from an answer of the model. Its own by default |
 | `recipients()` | the addresses the runtime may draft a forward to for it, in lower case: from its configuration, never from a mail or an answer of the model. None by default (2026-11-27) |
 | `sends_to()` | the addresses the runtime may send a forward to for it, in lower case, each one `recipients()` names: from its configuration only. None by default, and an agent that names none sends nothing (2026-12-03) |
+| `hands_over()` | for each rule that hands a message to another agent: the keywords it is for, the id of that agent at the gateway, and the labels of the agents whose results go along, such as `summarizing` or `categorization/bookkeeping`. From its configuration only, never from a mail. `check` says when a rule sends a result without waiting for a keyword of its agent. None by default, and an agent that names none hands on nothing (2026-12-03) |
 | `may_create(path, folders)` | whether the runtime may make the folder at `path` for it: one its configuration names. `folders` are the account's folders by path, so an answer may rest on the folder above and its role. Code only, no folder by default |
 | `decide_again(message)` | after `observe`: whether the message is decided again, taken up anew as `backfill` does, such as one given a keyword the agent waits for. Code only. No by default (2026-11-25) |
 | `refresh(stored, message)` | a decision stored before, as it holds for the message now: what code decides may be worked out anew, never what the model answered. The runtime asks it before it reuses a stored decision. Unchanged by default (2026-11-25) |
@@ -168,11 +171,13 @@ The actions that exist:
 | `create_folder` | none by an agent: deleting a folder needs a right no agent has. The owner removes an empty one |
 | `draft_forward` | none by an agent: the draft lies in the owner's drafts folder, where the owner deletes it. It changes no message and sends nothing |
 | `send_forward` | none by anyone: the forward has left the mailbox. It sends the draft `draft_forward` made for the message, and no other |
+| `hand_over` | none by anyone: the message has gone to another agent. It names the message, never a quote of it (2026-12-03) |
 
 An agent declares which of them it uses, and the runtime carries out no
 other. A new action is added here first, with how it is taken back. A
-classifier declares neither `draft_forward` nor `send_forward`: what it
-reads may hold what a forward would carry away.
+classifier declares neither `draft_forward`, `send_forward` nor
+`hand_over`: what it reads may hold what a forward or a message to
+another agent would carry away.
 
 **A forward as a draft (decided 2026-11-27).** `draft_forward` puts a
 forward of a message into the drafts folder of its account, to the
@@ -217,6 +222,21 @@ grant, when a right a send needs is missing, or when the account keeps
 no drafts or keywords. An account that checks no sender is said once,
 with the hint to its `authserv_id`: no mail of it passes, so none is
 sent.
+
+**A message handed to another agent (2026-12-03).** `hand_over` sends
+another agent a message over A2A, through the gateway: the ids of the
+mail, the keywords that made the agent hand it on, and the results of
+the agents its configuration names, read from their state. It has no
+way back by anyone. The runtime builds the message itself, so the agent
+that asks for it sees no more of the mail than before. It takes it only
+in `full` and only on these terms: it is declared, the account is one
+the agent works on, the target is one a rule of `hands_over()` names,
+every result is one such a rule names for it, every keyword it names is one
+the message carries, the message lies in none of the trash, junk, spam,
+drafts or sent mail, and no more messages were handed on today than
+`limits` allows. It is taken once per message and target. What it
+holds, how an answer counts and how a call without one is asked again:
+[agent-handover.md](agent-handover.md).
 
 The runtime carries out an action only on these terms: it is declared, a
 keyword is one the agent names in `keywords()`, its own or one its

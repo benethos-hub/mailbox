@@ -38,6 +38,19 @@ adheres to [Semantic Versioning](https://semver.org/).
   settings file it runs with, and names each circle of agents that set
   each other off by keywords, with exit code 1. A keyword one of them
   waits for that none of them sets is named as a note.
+- `benethos-mailbox-agents`: the actor `handover` hands mail to another
+  agent over A2A, through the gateway, by a list `MAILBOX_AGENTS_HANDOVER_FILE`
+  names: the keywords a rule waits for, the id of the other agent at the
+  gateway, and the agents whose results go along, such as `summarizing`.
+  The message holds the ids of the mail, the keywords and those results,
+  their values without a quote, read from the other agents' states. It
+  goes in the stage `full` alone, once per message and agent, at most 20
+  a day, and a mail whose sender check did not pass is recorded only.
+  Once the other agent accepted, the keyword `agent-handed-over` is set.
+  A call without an answer is asked again under the same id up to
+  `MAILBOX_AGENTS_MAX_ATTEMPTS` times, then ends as `unknown`. `check`
+  names a rule that sends a result without waiting for a keyword of the
+  agent it comes from.
 - `benethos-mailbox-agents`: the runtime can send a forward, the action
   `send_forward`, in the stage `full` alone. It sends only the draft the
   agent made for the message in `full`, through the outbox of the

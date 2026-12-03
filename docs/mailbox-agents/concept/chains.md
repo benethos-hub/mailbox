@@ -16,6 +16,7 @@ did so first. The rules below hold for every agent that takes part.
 | `filing` | `on.keywords` of its list, or without `on` the keywords of its rules | `agent-filed` after a move |
 | `forwarding` | `on.keywords` of its list, or without `on` the keywords of its rules | `agent-forwarded` after a send |
 | `summarizing` | `SUMMARIZING_KEYWORDS`, every new mail of the inbox when unset | `agent-summarized` after every decision |
+| `handover` | `on.keywords` of its list, or without `on` the keywords of its rules | `agent-handed-over` once another agent accepted the message |
 
 A keyword it waits for is written in full, or as the start of one with
 `*` at its end for every keyword it starts, compared without case. The
@@ -51,6 +52,10 @@ by no keyword. A later agent may wait for theirs.
   with `mark_done`, so `check` may name a circle that never closes, never
   miss one that does. `check --agent categorization` reads the lists of
   instances of one agent alone, as before (2026-11-25).
+- **A result after its sign.** A rule of `handover` that sends the
+  result of an agent waits for a keyword that agent sets, so the result
+  is there when the message goes. `check` names a rule that does not,
+  for an agent named among the others, as a note (2026-12-03).
 
 ## The example of the live setup
 

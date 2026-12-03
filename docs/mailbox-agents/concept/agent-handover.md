@@ -1,0 +1,159 @@
+# Concept: the agent `handover`
+
+Part of the [concept](../CONCEPT.md).
+
+> **Status: built (2026-12-03), checked offline with the gateway mocked.
+> No live check yet: what LiteLLM answers for an agent behind it that
+> refuses or is away is (to verify).**
+
+An actor that hands a message to another agent over A2A, through the
+gateway, with the results of the agents its list names. It takes the
+place of an A2A skill in each agent: the results of any agent of the
+package can go along, not a summary alone (decided 2026-12-03). It asks
+no model and reads nothing of what a mail says.
+
+## Its question
+
+None of its own, as an actor: which rule of its list fits the keywords
+of the message, and may the message be handed on?
+
+## The list
+
+`HANDOVER_FILE` names a JSON file, as `forwarding` reads its own:
+
+```json
+{
+  "on": {"keywords": ["agent-summarized"]},
+  "rules": [
+    {
+      "keywords": ["agent-summarized", "agent-invoice"],
+      "to": "bookkeeper",
+      "results": ["summarizing", "categorization/bookkeeping"],
+      "sender_check": "required"
+    }
+  ]
+}
+```
+
+| Field | What it says |
+|---|---|
+| `keywords` | the keywords a message carries, all of them, for the rule to fit |
+| `to` | the id of the other agent at the gateway, letters, digits, dots, colons, dashes and underscores |
+| `results` | the labels of the agents whose results go along, such as `summarizing` or `categorization/bookkeeping`. None when left out |
+| `sender_check` | `required` by default: a message whose sender check did not pass is recorded only. `off` hands on one whose check is `unknown` too. One that failed is never handed on |
+
+The first rule that fits holds. The list waits for the keywords `on`
+names, or without `on` for every keyword of its rules. A message of a
+refused list names the place of a rule, never an id, a label or a
+keyword. A changed list is a new version of its decisions, so new work.
+
+## What goes to the other agent
+
+One A2A 1.0 message with one data part, built by the runtime when it
+takes the action, so the agent sees no more of the mail than before:
+
+```json
+{
+  "account_id": "acc1",
+  "message_id": "m1",
+  "keywords": ["agent-summarized", "agent-invoice"],
+  "results": [
+    {"agent": "summarizing", "version": "v1-card-message", "label": "asks",
+     "source": "model", "fields": {"gist": "..."},
+     "found": {"label": true, "gist": true}, "refused": null},
+    {"agent": "categorization/bookkeeping", "missing": "not_decided"}
+  ]
+}
+```
+
+A result is the newest decision the state of that agent holds for the
+message, in the shape a peer is told it over [A2A](a2a.md), with its
+fields and whether a quote backs each. Never a quote, and nothing of a
+decision's details (2026-12-03). A result the state does not hold is
+missing, with a code: `no_instance` when no state of that agent is
+found, `not_decided` when its state holds no decision of the message,
+or the code of the error that kept its state from being read, such as
+`config` for a state of another schema. It is not asked again: a rule
+that sends a result before the agent decided sends it as missing, and
+`check` says so for agents named together ([chains](chains.md)).
+
+The message is built in one place, `runtime/handovers.py`, so a further
+kind of content is added there and nowhere else.
+
+## Where the results come from
+
+From the state of the other agents, read-only through the store, as the
+cockpit reads them (2026-12-03). Each state names its agent and
+instance in its profile, so it is found wherever it lies:
+
+- the state files in the data folder of `handover` and in its direct
+  folders, so a container mounts the volumes of the agents whose
+  results it sends read-only below its own,
+- for storage `postgres`, beside them, the databases its role may read
+  on its server: its role is named in their `DATABASE_READERS`.
+
+So `handover` can read their quotes too, and is trusted as much as they
+are. The instances found are looked for again when a label is not
+among them, at most once a minute.
+
+## By stage
+
+| Stage | What happens |
+|---|---|
+| `shadow` | the hand-over and the keyword are recorded |
+| `suggest` | the same: a hand-over has no draft to show |
+| `full` | the message goes to the other agent, and once it accepted, the keyword `agent-handed-over` is set (2026-12-03) |
+
+A message whose sender check does not allow it is recorded only, in
+every stage. One that carries `agent-handed-over` is skipped.
+
+## The call and its answer
+
+The runtime calls the gateway at `/a2a/<to>` beside its API of the
+models, the URL of `GATEWAY_URL` without its `/v1`, with the key of the
+agent. The message goes under an id made of the agent, the account, the
+message and the other agent, the same each time. A receiver takes a
+message id once: so a repeat after a lost answer does no harm.
+
+- **An answer that accepts**, a message or a task the other agent did
+  not reject, ends the action as taken. The id it named for what it
+  made is kept with it, short printable text alone. Only the acceptance
+  is kept (decided 2026-11-27).
+- **An answer that does not accept**, an error, a rejected task, a
+  status of 400 to 499 or one that cannot be read, ends the action as
+  `refused` with a code of the agent's own (`actions.hand_over_ended`).
+  It is not asked again.
+- **No answer**, a gateway away, a status of 500 or more, 408 or 429,
+  or the time run out, ends the attempt as `unanswered`
+  (`actions.no_answer`). The message waits for a later pass and is
+  asked again under the same id, at most `MAX_ATTEMPTS` times in all,
+  five by default. After the last it ends as `unknown` for the owner to
+  look at (2026-12-03).
+
+What the other agent answered is foreign text: it is never acted on,
+never stored beyond the id and never logged.
+
+## Its limits
+
+- Once per message and other agent: one taken, refused or ended
+  `unknown` is not asked again.
+- At most 20 messages handed on a day. Beyond them the action is
+  refused.
+- Only to an agent its list names, only with the results its list names
+  for that agent, and only for keywords the message carries.
+- Never a message in the trash, junk, spam, drafts or sent mail.
+
+## Rights
+
+Its user in the mailbox service has `mail.read` and the single right
+`update_message`, for its keyword. At the gateway it has a key of its
+own that reaches the agents its list names. It asks no model: it needs
+`GATEWAY_URL` and `GATEWAY_KEY`, never `MODEL`.
+
+## In a chain
+
+It waits for keywords, as every actor does, and sets `agent-handed-over`
+after an accepted call, so a later agent can wait for it. A rule that
+sends the result of an agent should wait for that agent's sign, such as
+`agent-summarized` for `summarizing`: then the result is there when the
+message goes ([chains](chains.md)).

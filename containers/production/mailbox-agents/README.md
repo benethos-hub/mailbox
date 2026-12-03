@@ -24,9 +24,13 @@ This folder is all it needs, no clone of the repository.
    `agents/filing/filing.json`, its rules, made after
    `filing.example.json`, and `forwarding` needs
    `agents/forwarding/forwarding.json`, made after
-   `forwarding.example.json`. `summarizing` needs no file beside its
-   `.env`. `counting`, `filing` and `forwarding` ask
-   no model and have no `gateway_key`. `categorization` asks one only when a group of its list has a
+   `forwarding.example.json`, and `handover` needs
+   `agents/handover/handover.json`, made after `handover.example.json`.
+   `summarizing` needs no file beside its `.env`. `counting`, `filing`
+   and `forwarding` ask no model and have no `gateway_key`. `handover`
+   asks none either, but reaches the other agents through the gateway
+   with a `gateway_key` of its own, and reads the results of the agents
+   whose volumes `compose.yaml` mounts read-only into it. `categorization` asks one only when a group of its list has a
    topic or names the recognizer `invoice`: then it needs the gateway settings in its `.env`, as
    `agents/categorization/.env.example` shows, and a `gateway_key`.
 3. Put the agent's secrets into `secrets/<name>/`, one file each,
@@ -44,8 +48,9 @@ This folder is all it needs, no clone of the repository.
    else, `counting` with `mail.read` alone, `forwarding` with `mail.read`
    and `drafts`, never `mail.write`, and for a list with `send` the single
    rights `update_message`, `send_draft` and `list_outbox`, the last two in
-   a grant that names its recipients and a number a day, and each that
-   asks a model a key of its own at the gateway. See
+   a grant that names its recipients and a number a day, `handover` with
+   `mail.read` and the single right `update_message`, and each that
+   asks a model or reaches another agent a key of its own at the gateway. See
    [mailbox-service.md](../../../docs/mailbox-agents/concept/mailbox-service.md)
    and [model-gateway.md](../../../docs/mailbox-agents/concept/model-gateway.md).
    The mailbox service has to fit the agents' version: before 1.0 their

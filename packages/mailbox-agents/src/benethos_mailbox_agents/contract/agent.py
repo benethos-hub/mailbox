@@ -77,8 +77,9 @@ class Trigger:
 
 @dataclass(frozen=True, slots=True)
 class Limits:
-    """Model calls an agent may make, per message and per day, and the
-    forwards it may draft per day."""
+    """Model calls an agent may make, per message and per day, the
+    forwards it may draft per day, and the messages it may hand to other
+    agents per day."""
 
     model_calls_per_message: int = 1
     model_calls_per_day: int = 2000
@@ -90,6 +91,9 @@ class Limits:
     # The forwards the runtime drafts for the agent per day. Beyond them
     # the action is refused.
     drafts_per_day: int = 0
+    # The messages the runtime hands to other agents for the agent per
+    # day. Beyond them the action is refused.
+    hand_overs_per_day: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,6 +113,17 @@ class TracePart:
 
     name: str
     attributes: Mapping[str, str | bool | int] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class HandOverRule:
+    """One rule of an agent that hands a message to another agent: the
+    keywords a message must carry for it, the id of the other agent at the
+    gateway, and the labels of the agents whose results go along."""
+
+    keywords: tuple[str, ...]
+    to: str
+    results: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -296,6 +311,17 @@ class Agent(ABC):
         configuration only. None by default, and an agent that names none
         sends nothing, whatever the stage."""
         return frozenset()
+
+    def hands_over(self) -> tuple[HandOverRule, ...]:
+        """For each rule that hands a message to another agent: the
+        keywords it is for, the id of that agent at the gateway, and the
+        labels of the agents whose results go along. From its configuration
+        only, never from a mail. The runtime hands a message only to an
+        agent named here, with results named for it, and ``check`` says
+        when a rule sends a result without waiting for a keyword of its
+        agent. None by default, and an agent that names none hands on
+        nothing, whatever the stage."""
+        return ()
 
     def trace_parts(self, decision: Decision) -> list[TracePart]:
         """The parts of ``decision`` a span of the decision names below it,
