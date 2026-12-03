@@ -195,6 +195,28 @@ def test_the_service_card_names_a_send_of_unknown_outcome(
     assert f'<a href="{outbox}?state=failed">1 send of the last day failed</a>' in card
 
 
+def test_the_service_card_links_no_outbox_its_reader_may_not_open(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    """A user who sees the card but not the outbox reads the count as
+    text."""
+    _queue(ui, account_id)
+    jobs = services.mailbox.outgoing.outbox.jobs
+    [job] = jobs.open()
+    now = datetime.now(UTC)
+    assert jobs.update(
+        job.model_copy(update={"state": "unknown", "finished_at": now}), was="queued"
+    )
+    reader = Grant(accounts=[account_id], allow=["accounts.read", "mail.read"])
+    ui.cookies.clear()
+    sign_in(ui, *browser_user(services, reader))
+    assert ui.get(f"/ui/accounts/{account_id}/outbox").status_code == 403
+    page = ui.get("/ui").text
+    card = page[page.index("Service") :]
+    assert "1 send of the last day with an unknown outcome: look whether" in card
+    assert f"/ui/accounts/{account_id}/outbox" not in card
+
+
 def test_the_outbox_filters_with_the_shared_bar(
     ui: TestClient, account_id: str
 ) -> None:

@@ -66,6 +66,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   in outbox only on an account that can send. Before, an account with
   drafts and without sending, such as IMAP without SMTP, showed both, and
   each was answered with an error.
+- `benethos-mailbox-service`: the service card of the overview links the
+  sends of an account to its outbox only for a user who may open it. For
+  another user the count is plain text. Before, the link was answered
+  `403`.
 - `benethos-mailbox-agents`: a forward drafted or sent again after its
   answer was lost takes only the action of the stage it runs in. Before,
   an action recorded in `shadow` or `suggest` was then stored as taken,
