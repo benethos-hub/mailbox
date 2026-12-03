@@ -66,7 +66,8 @@ OWN_TEXT = ("example.org", "secret", "agent-secret")
             {"rules": [{**INVOICES, "sender_check": "secret"}]},
             "rules.0.sender_check",
         ),
-        ({"rules": [{**INVOICES, "send": True}]}, "rules.0.send"),
+        ({"rules": [{**INVOICES, "send": "yes"}]}, "rules.0.send"),
+        ({"rules": [INVOICES, {**INVOICES, "send": 1}]}, "rules.1.send"),
         ({"rules": [INVOICES] * 51}, "rules: Tuple should have at most 50 items"),
     ],
 )
@@ -88,8 +89,36 @@ def test_a_rule_as_read_with_its_defaults(tmp_path: Path) -> None:
 
     [rule] = found.rules
     assert rule.to == ("books@example.org",)
-    assert (rule.forward_as, rule.sender_check) == ("inline", "required")
+    assert (rule.forward_as, rule.sender_check, rule.send) == (
+        "inline",
+        "required",
+        False,
+    )
     assert found.recipients() == {"books@example.org"}
+    assert found.sends_to() == frozenset()
+
+
+def test_the_rules_that_send_name_the_addresses_sent_to() -> None:
+    found = Rules.model_validate(
+        {
+            "rules": [
+                {**INVOICES, "send": True},
+                {"keywords": ["agent-partner-x"], "to": ["desk@example.org"]},
+            ]
+        }
+    )
+
+    assert found.sends_to() == {"books@example.org"}
+    assert found.recipients() == {"books@example.org", "desk@example.org"}
+
+
+def test_send_changes_the_version_of_the_list() -> None:
+    from benethos_mailbox_agents.contract import list_version
+
+    without = Rules.model_validate({"rules": [INVOICES]})
+    sending = Rules.model_validate({"rules": [{**INVOICES, "send": True}]})
+
+    assert list_version(without) != list_version(sending)
 
 
 def test_an_address_named_twice_is_kept_once() -> None:
