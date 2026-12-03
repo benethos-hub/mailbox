@@ -3,6 +3,8 @@ cancelling one that waits. A send is put in from the mail form."""
 
 from __future__ import annotations
 
+from typing import get_args
+
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
@@ -17,15 +19,7 @@ from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
 
-STATES: tuple[OutboxState, ...] = (
-    "queued",
-    "sending",
-    "copying",
-    "sent",
-    "failed",
-    "unknown",
-    "cancelled",
-)
+STATES: tuple[OutboxState, ...] = get_args(OutboxState)
 # The states as the filter offers them.
 _STATES = tuple((state, state) for state in STATES)
 

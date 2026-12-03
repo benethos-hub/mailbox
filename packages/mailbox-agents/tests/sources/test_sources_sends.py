@@ -126,7 +126,7 @@ async def test_the_rights_to_send_are_read_from_me(
         "capabilities": ["drafts", "keywords"],
     }
 
-    found = await mailbox.sending(ACCOUNT)
+    found = (await mailbox.sending_all())[ACCOUNT]
 
     assert found.operations == {"send_draft", "list_outbox"}
     assert found.grants == (
@@ -136,11 +136,7 @@ async def test_the_rights_to_send_are_read_from_me(
     assert found.capabilities == {"drafts", "keywords"}
 
 
-async def test_an_account_not_granted_has_no_right_to_send(mailbox: Mailbox) -> None:
-    found = await mailbox.sending("acc-other")
-
-    assert (found.operations, found.grants, found.capabilities) == (
-        frozenset(),
-        (),
-        frozenset(),
-    )
+async def test_an_account_not_granted_is_not_among_the_rights_to_send(
+    mailbox: Mailbox,
+) -> None:
+    assert "acc-other" not in await mailbox.sending_all()

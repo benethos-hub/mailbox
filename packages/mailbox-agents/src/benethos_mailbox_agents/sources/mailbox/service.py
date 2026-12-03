@@ -340,22 +340,22 @@ class Mailbox:
         job = await call(self._client.get_outbox_job(account_id, job_id))
         return job.state
 
-    async def sending(self, account_id: str) -> SendRights:
-        """What the user may do to send from ``account_id``, as ``get_me``
-        names it: its rights there, each grant that allows sending, and
-        the capabilities of the account."""
+    async def sending_all(self) -> dict[str, SendRights]:
+        """What the user may do to send from each account it is granted,
+        from one ``get_me``: its rights there, each grant that allows
+        sending, and the capabilities of the account."""
         found = await call(self._client.get_me())
-        for account in found.accounts:
-            if account.id == account_id:
-                return SendRights(
-                    account_id=account_id,
-                    operations=account.operations,
-                    grants=tuple(
-                        SendGrant(s.recipients, s.max_per_day) for s in account.sending
-                    ),
-                    capabilities=account.capabilities,
-                )
-        return SendRights(account_id, frozenset(), (), frozenset())
+        return {
+            account.id: SendRights(
+                account_id=account.id,
+                operations=account.operations,
+                grants=tuple(
+                    SendGrant(s.recipients, s.max_per_day) for s in account.sending
+                ),
+                capabilities=account.capabilities,
+            )
+            for account in found.accounts
+        }
 
     async def forward_drafted(
         self, ref: MessageRef, recipients: Iterable[str]

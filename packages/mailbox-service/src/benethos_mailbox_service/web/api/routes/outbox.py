@@ -4,19 +4,13 @@ and `send_draft`."""
 
 from __future__ import annotations
 
-from typing import Literal
-
 from fastapi import APIRouter
 
-from ....data.models import Page
+from ....data.models import OutboxState, Page
 from ..deps import Caller, Limit, Mailbox
 from ..schemas import OutboxEntry
 
 router = APIRouter(prefix="/accounts/{account_id}/outbox", tags=["mailbox"])
-
-State = Literal[
-    "queued", "sending", "copying", "sent", "failed", "unknown", "cancelled"
-]
 
 
 @router.get("")
@@ -24,7 +18,7 @@ async def list_outbox(
     account_id: str,
     caller: Caller,
     mailbox: Mailbox,
-    state: State | None = None,
+    state: OutboxState | None = None,
     limit: Limit = 50,
     cursor: str | None = None,
 ) -> Page[OutboxEntry]:

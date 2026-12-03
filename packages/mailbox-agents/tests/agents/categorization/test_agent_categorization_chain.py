@@ -37,11 +37,8 @@ from .categorization_chain_helpers import (
     context,
     decided,
     message,
+    plain,
 )
-
-
-def plain(requests: list[ActionRequest]) -> list[tuple[str, str, bool]]:
-    return [(r.action.value, r.folder or r.keyword or "", r.held) for r in requests]
 
 
 async def effect(tmp_path: Path, chain: Any, found: MailMessage, *answers: Any) -> Any:

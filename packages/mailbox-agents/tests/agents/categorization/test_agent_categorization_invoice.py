@@ -16,14 +16,17 @@ from benethos_mailbox_agents.contract import load_prompt
 from benethos_mailbox_agents.records import (
     Address,
     Attachment,
-    FolderRef,
     MailMessage,
     MessageRef,
 )
 
-from .categorization_chain_helpers import QUOTE, Scripted, categorization, decided
-
-INBOX = FolderRef(id="inbox", name="Inbox", role="inbox", path="Inbox")
+from .categorization_chain_helpers import (
+    INBOX,
+    QUOTE,
+    Scripted,
+    categorization,
+    decided,
+)
 
 CHAIN: dict[str, Any] = {
     "dimensions": [

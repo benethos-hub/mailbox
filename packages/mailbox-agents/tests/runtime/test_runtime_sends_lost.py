@@ -129,3 +129,22 @@ async def test_a_forward_draft_of_the_owner_found_after_a_lost_answer_is_not_sen
 
     assert jobs(actions_world) == []
     assert "actions.not_sent" in caplog.text
+
+
+async def test_a_lost_send_taken_again_counts_and_is_logged_as_done(
+    actions_world: Wired,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    run = await lost(actions_world, monkeypatch)
+    actions_world.clock.advance(hours=1)
+    caplog.clear()
+
+    with caplog.at_level(logging.INFO):
+        await run(requests())
+
+    taken = run.metrics.registry.get_sample_value(
+        "mailbox_agents_actions_total", {"action": "send_forward", "executed": "yes"}
+    )
+    assert taken == 1
+    assert caplog.text.count("carried out send_forward") == 1

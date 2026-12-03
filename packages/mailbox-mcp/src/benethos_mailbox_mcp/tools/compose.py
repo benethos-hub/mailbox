@@ -199,9 +199,10 @@ async def _content(attachment: NewFile, left: int) -> bytes:
     """The bytes of one file, by its data or its source, never both."""
     name = attachment.filename
     if (attachment.data is None) == (attachment.source is None):
-        raise ToolError(
-            f"{name}: give its data or its source, exactly one of them. "
-            "Nothing was saved or sent."
+        raise sources.refused(
+            name,
+            "give its data or its source, exactly one of them.",
+            "the arguments were refused",
         )
     if attachment.source is not None:
         return await sources.read(attachment.source, name, left)

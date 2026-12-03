@@ -108,7 +108,7 @@ async def read(source: str, filename: str, left: int) -> bytes:
     """The content of the file ``source`` names, at most ``left`` bytes,
     for the attachment ``filename``."""
     if source[:5].lower() == "file:":
-        raise _refused(filename, "a file: URL is not read.", "a file: URL was given")
+        raise refused(filename, "a file: URL is not read.", "a file: URL was given")
     allowed = _allowed.get() or Allowed()
     if _SCHEME.match(source):
         return await _fetched(source, filename, allowed, left)
@@ -122,7 +122,7 @@ async def _fetched(source: str, filename: str, allowed: Allowed, left: int) -> b
     """The file at the URL ``source``, held to the addresses ``allowed``
     names before anything is asked."""
     if not allowed.addresses:
-        raise _refused(
+        raise refused(
             filename,
             f"this server fetches no URL ({variable('attach_urls')} is not set)."
             " Give its content as data instead.",
@@ -134,7 +134,7 @@ async def _fetched(source: str, filename: str, allowed: Allowed, left: int) -> b
         wanted = None
     if wanted is None or not any(a.covers(wanted) for a in allowed.addresses):
         logger.info("a file to attach was not fetched: not under an allowed address")
-        raise _refused(
+        raise refused(
             filename,
             "the URL lies under none of the addresses this server fetches from:"
             f" {_listed(allowed.addresses)}. Another one goes into"
@@ -186,7 +186,7 @@ async def _download(
             ):
                 return await _body(response, filename, wanted.host, left)
     except (TimeoutError, httpx.TransportError):
-        raise _refused(
+        raise refused(
             filename,
             f"{wanted.host} could not be reached or did not answer in time. Try"
             " again, or give its content as data.",
@@ -206,9 +206,9 @@ async def _body(response: httpx.Response, filename: str, host: str, left: int) -
             said += " Try again later."
         else:
             said += " A link that ran out answers so."
-        raise _refused(filename, said, f"the URL answered {status}")
+        raise refused(filename, said, f"the URL answered {status}")
     if response.headers.get("content-encoding", "identity").lower() != "identity":
-        raise _refused(
+        raise refused(
             filename, "the answer came compressed, which is not taken.", "compressed"
         )
     length = response.headers.get("content-length", "")
@@ -228,7 +228,7 @@ def _on_disk(source: str, filename: str, folders: tuple[Path, ...], left: int) -
     """The file at ``source`` in one of ``folders``. Checked as text first,
     then resolved once, compared, and that resolved path read."""
     if not folders:
-        raise _refused(
+        raise refused(
             filename,
             "this server reads no file from its disk"
             f" ({variable('attach_dirs')} is not set). Give its content as data"
@@ -238,7 +238,7 @@ def _on_disk(source: str, filename: str, folders: tuple[Path, ...], left: int) -
     if source.startswith(_FOREIGN) or (
         len(source) > 1 and source[0] in _SEPARATORS and source[1] in _SEPARATORS
     ):
-        raise _refused(filename, "a network path is not read.", "a network path")
+        raise refused(filename, "a network path is not read.", "a network path")
     try:
         if Path(source).is_absolute():
             resolved = Path(source).resolve()
@@ -265,7 +265,7 @@ def _first(found: list[Path]) -> Path:
 
 
 def _outside(filename: str, folders: tuple[Path, ...]) -> NoReturn:
-    raise _refused(
+    raise refused(
         filename,
         "the path lies outside the folders this server attaches from:"
         f" {_listed(folders)}. {_another_folder()}",
@@ -320,14 +320,14 @@ def _content(path: Path, filename: str, left: int, folders: tuple[Path, ...]) ->
 def _within(size: int, filename: str, left: int) -> None:
     """Refuses an empty file, and one larger than ``left``."""
     if size == 0:
-        raise _refused(filename, "the file is empty.", "an empty file")
+        raise refused(filename, "the file is empty.", "an empty file")
     if size > left:
         raise too_large(filename, size, left)
 
 
 def too_large(filename: str, size: int, left: int) -> ToolError:
     """``filename`` holds ``size`` bytes, where ``left`` are left."""
-    return _refused(
+    return refused(
         filename,
         f"{_amount(size)} is more than the {_amount(max(left, 0))} left of the"
         f" {MAX_BYTES // _MIB} MiB the files of one mail take together.",
@@ -341,7 +341,7 @@ def _amount(size: int) -> str:
 
 
 def _no_file(filename: str, folders: tuple[Path, ...]) -> ToolError:
-    return _refused(
+    return refused(
         filename,
         "there is no file of that name in the folders this server attaches"
         f" from: {_listed(folders)}. {_another_folder()}",
@@ -350,7 +350,7 @@ def _no_file(filename: str, folders: tuple[Path, ...]) -> ToolError:
 
 
 def _unreadable(filename: str) -> ToolError:
-    return _refused(
+    return refused(
         filename,
         "the system refused to read it. Try again later, or give its content as data.",
         "the file could not be read",
@@ -364,7 +364,7 @@ def _listed(allowed: tuple[object, ...]) -> str:
     return f"{shown} and {more} more" if more > 0 else shown
 
 
-def _refused(filename: str, said: str, kind: str) -> ToolError:
+def refused(filename: str, said: str, kind: str) -> ToolError:
     """The refusal of the file ``filename``, as the model reads it, and
     ``kind`` for the log."""
     return ToolError(f"{filename}: {said} {_NOTHING}", kind)
