@@ -28,7 +28,12 @@ from benethos_mailbox_agents.store import instances as sources
 
 from .cockpit_helpers import NOW, REF, SECRET, filled, signed_in
 
-PAGES = ("/", "/agents/counting", "/agents/counting/messages/acc1/m1")
+PAGES = (
+    "/",
+    "/agents/counting",
+    "/agents/counting/messages/acc1/m1",
+    "/days/2026-11-27",
+)
 
 
 def _nonce(client: TestClient) -> str:

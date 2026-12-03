@@ -23,6 +23,16 @@ card of `summarizing`, the page of the instance shows a column of them,
 characters, escaped as every text of a mail (2026-12-03). It is the
 same for every agent and knows the field names of none.
 
+A page of each day shows every instance with what it did that day
+(2026-12-03): how many messages it took up, decided and failed, and its
+actions by how they ended, a send and a hand-over as the other pages say
+it. Where an instance is `summarizing`, the cards it made that day stand
+below, the newest 50, each with its label and fields and, when the
+mailbox service answers, the subject and the sender. A day is a day in
+UTC, `/days/YYYY-MM-DD`, and `/days` leads to today. It links the day
+before and the day after, none after today. It is a page alone and
+reaches no one by itself.
+
 It only reads. It writes no state file, changes no mail, asks no model
 and holds no token of an agent. It reads a state file through the
 methods of the store alone, opened read-only for one request.
@@ -192,5 +202,5 @@ as HTML, and no template marks a text as safe.
 - One machine for the files: it reads the state files it can reach on
   its disk or its volumes, and the servers `COCKPIT_DATABASE_URLS` names.
 - No paging and no search: the newest results, 50 by default, 200 at
-  most.
+  most. A day leads one day back and one day forth.
 - Nothing to change: no stage, no list, no pause.

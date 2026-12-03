@@ -18,7 +18,7 @@ from ..errors import MailboxRefusedError
 from ..records import Decision, Headline, MessageRef, StepResult
 from ..store import ActionRow, MessageRow, Store
 
-__all__ = ["Entry", "Headlines", "collect", "entry"]
+__all__ = ["Entry", "Headlines", "collect", "entry", "headlines"]
 
 
 class Headlines(Protocol):
@@ -83,20 +83,30 @@ async def collect(
     state: str | None = None,
 ) -> list[Entry]:
     """The newest ``limit`` messages, in ``state`` if named, with their
-    subjects and senders fetched now unless ``mailbox`` is None: one call
-    per account. An account the service refuses shows its messages
-    without them, the others keep theirs. A refused token ends the
-    asking, since every further call would end the same way."""
+    subjects and senders fetched now unless ``mailbox`` is None, as
+    :func:`headlines` asks for them."""
     rows = store.messages(state, limit)
     found: dict[MessageRef, Headline] = {}
     if mailbox is not None:
-        by_account: dict[str, list[MessageRef]] = {}
-        for row in rows:
-            by_account.setdefault(row.ref.account_id, []).append(row.ref)
-        for refs in by_account.values():
-            try:
-                found.update(await mailbox.headlines(refs))
-            except MailboxRefusedError as exc:
-                if exc.token_refused:
-                    break
+        found = await headlines(mailbox, [row.ref for row in rows])
     return [_entry(store, row, found.get(row.ref)) for row in rows]
+
+
+async def headlines(
+    mailbox: Headlines, refs: list[MessageRef]
+) -> dict[MessageRef, Headline]:
+    """The subjects and senders of ``refs``, one call per account. An
+    account the service refuses has none, the others keep theirs. A
+    refused token ends the asking, since every further call would end the
+    same way."""
+    by_account: dict[str, list[MessageRef]] = {}
+    for ref in refs:
+        by_account.setdefault(ref.account_id, []).append(ref)
+    found: dict[MessageRef, Headline] = {}
+    for listed in by_account.values():
+        try:
+            found.update(await mailbox.headlines(listed))
+        except MailboxRefusedError as exc:
+            if exc.token_refused:
+                break
+    return found

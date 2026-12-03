@@ -55,6 +55,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   link of the mailbox service to each attachment. The agent's user then
   needs the right `share_attachment`, which `status` and the start in
   `full` check.
+- `benethos-mailbox-agents`: the cockpit has a page of each day,
+  `/days/YYYY-MM-DD` in UTC: per instance how many messages it took up,
+  decided and failed that day, its actions by how they ended, and the
+  cards of `summarizing` of that day. It links the day before and the
+  day after.
 - `benethos-mailbox-agents`: the runtime can send a forward, the action
   `send_forward`, in the stage `full` alone. It sends only the draft the
   agent made for the message in `full`, through the outbox of the

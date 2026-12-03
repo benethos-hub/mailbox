@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "parts.html" import facts %}
+{% block title %}{{ page.day }} · {{ APP_NAME }}{% endblock %}
+{% block heading %}{{ page.day }}{% endblock %}
+{% block subheading %}<div class="sub crumbs"><a href="/">Agents</a><span class="sep">/</span><span aria-current="page">The day {{ page.day }}, UTC</span></div>{% endblock %}
+{% block content %}
+<section class="card">
+  <header>
+    <h2>Every instance</h2>
+    <div class="right">
+      <a href="/days/{{ page.before }}">{{ page.before }}</a>
+      {% if page.after %}<a href="/days/{{ page.after }}">{{ page.after }}</a>{% endif %}
+    </div>
+  </header>
+  <div class="body tight">
+    {% if page.rows %}
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Instance</th><th class="num">Taken up</th><th class="num">Decided</th><th class="num">Failed</th><th>Actions, by how they ended</th></tr></thead>
+        <tbody>
+          {% for row in page.rows %}
+          <tr>
+            <td class="name"><a href="/agents/{{ row.link }}">{{ row.name }}</a>{% if row.agent and row.agent != row.name %}<span class="sub">{{ row.agent }}</span>{% endif %}</td>
+            {% if row.problem %}
+            <td colspan="4"><span class="tag bad">unreadable</span><span class="sub">{{ row.problem }}</span></td>
+            {% else %}
+            <td class="num">{{ row.taken_up }}</td>
+            <td class="num">{{ row.decided }}</td>
+            <td class="num">{{ row.failed }}</td>
+            <td>{% for ended in row.ended %}<span class="tag">{{ ended.action }}, {{ ended.end }} {{ ended.count }}</span> {% else %}<span class="faint">none</span>{% endfor %}</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">No state file in the data folder yet.</p>
+    {% endif %}
+  </div>
+</section>
+{% for row in page.rows if row.cards %}
+<section class="card">
+  <header><h2>Summaries of {{ row.name }}</h2><div class="right"><span class="tag">{{ row.cards | length }}</span></div></header>
+  {% if page.unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
+  <div class="body tight">
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Decided</th><th>Message</th><th>Label</th><th>Card</th></tr></thead>
+        <tbody>
+          {% for card in row.cards %}
+          <tr>
+            <td>{{ card.at | when }}</td>
+            <td class="name"><a href="/agents/{{ row.link }}/messages/{{ card.link }}">{{ card.subject if card.subject is not none else card.message_id }}</a><span class="sub">{{ card.sender if card.sender is not none else card.account_id }}</span></td>
+            <td>{{ card.label }}</td>
+            <td>{% if card.fields %}{{ facts(card.fields) }}{% else %}<span class="faint">none</span>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

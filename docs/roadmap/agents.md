@@ -82,7 +82,10 @@ comes back as `500` and is asked again as a call without an answer.
 Since 2026-11-27 the command `cockpit` shows what every agent did on
 read-only pages, read from the state files by a process of its own,
 started by hand and behind a secret, as a prototype
-([cockpit](../mailbox-agents/concept/cockpit.md)).
+([cockpit](../mailbox-agents/concept/cockpit.md)). Since 2026-12-03 it
+has a page of each day as the daily overview, with no model and not
+delivered: what every instance did that day, and the cards of
+`summarizing`.
 
 Since 2026-11-27 the state of an agent can lie on PostgreSQL, in a
 database of its own for each agent and instance, on the storage layer of
@@ -104,7 +107,6 @@ check: `live/mailbox-agents/postgres_state.py`
 | Verified senders | A switch for a group of `categorization` that marks only mail whose sender the receiving server verified. The mailbox service names that result per message since 0.8.0, and the agents read it since 2026-11-27. The switch for `categorization` is open ([categorization](../mailbox-agents/concept/agent-categorization.md)) |
 | Embeddings | Recognising a repeated inquiry by embeddings, stored in the state file |
 | External agent server | Handing a message to an external agent server over HTTP, and reply drafts |
-| Daily overview | A daily summary of what every agent did that reaches the owner, with no model involved. The pages to read it from are the cockpit, built 2026-11-27 |
 
 Ideas not scheduled: newsletters to a folder by the `List-Unsubscribe`
 header, a keyword for mail that names a deadline, a mark for mail from
@@ -112,9 +114,13 @@ authorities.
 
 ### Open questions
 
-1. **How the daily overview reaches the owner.** A mail to the owner's own
-   address, from a user that may send there and nowhere else, or a draft.
-   Not decided, the overview is a later step.
+1. **How the daily overview reaches the owner.** Since 2026-12-03 the
+   cockpit has a page of each day, with no model: per instance what it
+   took up, decided and failed, its actions by how they ended, and the
+   cards of `summarizing` ([cockpit](../mailbox-agents/concept/cockpit.md)).
+   It is a page alone and is not delivered. A mail to the owner's own
+   address, from a user that may send there and nowhere else, or a draft,
+   is not decided.
 2. **Keywords per provider.** To verify per account before an agent is
    switched to the stage `suggest` ([mailbox service](../mailbox-agents/concept/mailbox-service.md)).
    Measured for IMAP at Stalwart, on the test account: a keyword is set
