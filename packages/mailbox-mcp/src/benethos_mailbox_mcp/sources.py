@@ -279,7 +279,14 @@ def _another_folder() -> str:
 def _content(path: Path, filename: str, left: int, folders: tuple[Path, ...]) -> bytes:
     """The bytes of the regular file at ``path``, its size checked before
     its content is read."""
-    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+    # O_NONBLOCK: a pipe opens at once and is refused below as no file,
+    # where waiting for a writer would hold the call. A file ignores it.
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_BINARY", 0)
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+    )
     try:
         handle = os.open(path, flags)
     except (FileNotFoundError, NotADirectoryError, IsADirectoryError):

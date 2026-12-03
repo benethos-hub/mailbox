@@ -84,6 +84,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: `--attach-dir` with an empty value, as a
   client's setting may leave it, is not given. Before, it made the working
   directory a folder files could be attached from.
+- `benethos-mailbox-mcp`: a named pipe in an attach folder is refused as
+  no file at once. Before, a tool call that named it waited for a writer
+  without end.
 
 ## [0.13.1] - 2026-12-02
 
