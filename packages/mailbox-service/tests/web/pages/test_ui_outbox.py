@@ -229,3 +229,14 @@ def test_the_outbox_filters_with_the_shared_bar(
     assert f'href="/ui/accounts/{account_id}/outbox"' in page  # the chip
     assert ">queued<" in page
     assert 'id="f-state"' not in page
+
+
+def test_a_state_of_no_such_name_lists_all_and_says_so(
+    ui: TestClient, account_id: str
+) -> None:
+    _queue(ui, account_id)
+    page = ui.get(f"/ui/accounts/{account_id}/outbox?state=bogus").text
+    assert "Filter: no such state" in page
+    assert ">queued<" in page
+    plain = ui.get(f"/ui/accounts/{account_id}/outbox").text
+    assert "Filter: no such state" not in plain

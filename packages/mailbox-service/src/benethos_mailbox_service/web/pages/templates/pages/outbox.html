@@ -10,7 +10,7 @@
 {% if not keeps_drafts %}<div class="notice">This account keeps no drafts, so it has no outbox: each send goes out at once.</div>{% endif %}
 <section class="card">
   <div class="body">
-    {{ filter_bar(bar) }}
+    {{ filter_bar(bar, problem) }}
     <p class="hint">A send in the outbox waits as a draft in the drafts folder and goes out in the background, tried again for 48 hours while the mail server is away. Times are UTC.</p>
   </div>
   <div class="body tight">

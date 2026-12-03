@@ -70,6 +70,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   sends of an account to its outbox only for a user who may open it. For
   another user the count is plain text. Before, the link was answered
   `403`.
+- `benethos-mailbox-service`: the outbox page of the UI says
+  "Filter: no such state" for a state it does not know, beside the whole
+  list. Before, the list was shown as if it were filtered.
 - `benethos-mailbox-agents`: a forward drafted or sent again after its
   answer was lost takes only the action of the stage it runs in. Before,
   an action recorded in `shadow` or `suggest` was then stored as taken,

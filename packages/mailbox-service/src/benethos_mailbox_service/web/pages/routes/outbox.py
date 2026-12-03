@@ -36,7 +36,10 @@ async def outbox(
 ) -> HTMLResponse:
     account = account_of(request, caller, account_id)
     bar = filter_bar(request, (Field("state", "State", "select", _STATES),))
-    state = next((s for s in STATES if s == bar.value("state")), None)
+    given = bar.value("state")
+    state = next((s for s in STATES if s == given), None)
+    # A state of no such name lists everything, and says so beside the bar.
+    problem = "Filter: no such state" if given and state is None else ""
     jobs = mailbox.outgoing.jobs
     page = jobs.list_outbox(
         caller,
@@ -54,6 +57,7 @@ async def outbox(
         jobs=page.items,
         state=state,
         bar=bar,
+        problem=problem,
         pages=page_links(request, page.next_cursor),
         can_cancel_any=caller.allows("update_account", account_id),
         can_cancel_own=caller.allows("cancel_send", account_id),
