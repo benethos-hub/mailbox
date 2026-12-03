@@ -422,6 +422,7 @@ async def test_an_end_the_outbox_names_is_kept_counted_and_logged(
     run, job = await _sent(actions_world)
     actions_world.service.outbox.jobs[job]["state"] = state
     caplog.set_level(logging.INFO)
+    caplog.clear()
 
     await sends.follow(
         run.agent, actions_world.store, actions_world.mailbox, run.metrics
@@ -466,6 +467,7 @@ async def test_a_service_away_ends_the_step_without_a_word(
     run, job = await _sent(actions_world)
     actions_world.service.down = True
     caplog.set_level(logging.DEBUG)
+    caplog.clear()
 
     await sends.follow(
         run.agent, actions_world.store, actions_world.mailbox, run.metrics
