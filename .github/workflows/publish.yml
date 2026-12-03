@@ -279,8 +279,9 @@ jobs:
   # The MCP server's entry, .github/publish/mcp-registry/server.json. The
   # registry checks each package when it takes the entry: the README of
   # this version on PyPI must carry the mcp-name line, and the bundle must
-  # be on the release with its checksum. The entry lists no image. An entry
-  # cannot be taken back, so a pre-release never gets one.
+  # be on the release with its checksum, and the image of the MCP server
+  # on GHCR, which the entry lists too. An entry cannot be taken back, so
+  # a pre-release never gets one.
   mcp-registry:
     name: MCP Registry
     if: github.event_name == 'release' && !github.event.release.prerelease
