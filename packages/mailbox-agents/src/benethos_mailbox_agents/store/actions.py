@@ -115,32 +115,31 @@ class _Actions(_Rows):
                 sa.update(actions).where(_a.id == action_id).values(ended=ended)
             )
 
-    def mark_taken(self, ref: MessageRef, action: str, made: str | None = None) -> None:
-        """Note that the actions ``action`` of a message, recorded and not
-        taken, were taken after all: their answer did not come. ``made`` is
-        the id of what they made, when it was found."""
+    def mark_taken(
+        self, ref: MessageRef, action: str, made: str | None = None, *, stage: str
+    ) -> None:
+        """Note that the actions ``action`` of a message in ``stage``,
+        recorded and not taken and with no end, were taken after all: their
+        answer did not come. ``made`` is the id of what they made, when it
+        was found. A row of another stage stays as it is."""
         values: dict[str, Any] = {"executed": 1}
         if made is not None:
             values["made"] = made
         with self._conn() as conn:
             conn.execute(
-                sa.update(actions)
-                .where(*_of(ref), _a.action == action, _a.executed == 0)
-                .values(values)
+                sa.update(actions).where(*_unsettled(ref, action, stage)).values(values)
             )
 
-    def end_unsettled(self, ref: MessageRef, action: str, ended: str) -> None:
-        """Note how the actions ``action`` of a message, recorded and not
-        taken and with no end, ended: they are not taken again."""
+    def end_unsettled(
+        self, ref: MessageRef, action: str, ended: str, *, stage: str
+    ) -> None:
+        """Note how the actions ``action`` of a message in ``stage``,
+        recorded and not taken and with no end, ended: they are not taken
+        again."""
         with self._conn() as conn:
             conn.execute(
                 sa.update(actions)
-                .where(
-                    *_of(ref),
-                    _a.action == action,
-                    _a.executed == 0,
-                    _a.ended.is_(None),
-                )
+                .where(*_unsettled(ref, action, stage))
                 .values(ended=ended)
             )
 
@@ -180,6 +179,20 @@ class _Actions(_Rows):
 
 def _of(ref: MessageRef) -> tuple[sa.ColumnElement[bool], ...]:
     return (_a.account_id == ref.account_id, _a.message_id == ref.message_id)
+
+
+def _unsettled(
+    ref: MessageRef, action: str, stage: str
+) -> tuple[sa.ColumnElement[bool], ...]:
+    """The rows of ``action`` of a message in ``stage``, recorded and not
+    taken and with no end."""
+    return (
+        *_of(ref),
+        _a.action == action,
+        _a.stage == stage,
+        _a.executed == 0,
+        _a.ended.is_(None),
+    )
 
 
 def _action(row: Any) -> ActionRow:

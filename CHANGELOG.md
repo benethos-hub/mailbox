@@ -59,6 +59,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   unclear and whose time is up cannot be cancelled while the service
   takes its last look into the sent folder: the cancel is answered `409`.
   Before, such a send could be recorded both as sent and as unknown.
+- `benethos-mailbox-agents`: a forward drafted or sent again after its
+  answer was lost takes only the action of the stage it runs in. Before,
+  an action recorded in `shadow` or `suggest` was then stored as taken,
+  and a send was followed, counted and logged twice.
+- `benethos-mailbox-agents`: a forward sent whose job the service refuses
+  to show stays open and no longer holds up the follow-up of the other
+  sends.
+- `benethos-mailbox-agents`: a forward whose draft request got no answer
+  is no longer sent. The draft found among the drafts may be one the
+  owner wrote, so it stays there unsent. Before, `forwarding` could send
+  the owner's own forward of the message to the same address.
 
 ## [0.13.1] - 2026-12-02
 

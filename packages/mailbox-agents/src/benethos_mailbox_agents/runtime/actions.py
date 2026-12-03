@@ -56,8 +56,9 @@ FORBIDDEN_ROLES = DISCARD_ROLES
 _FOLDER_ACTIONS = frozenset({Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER})
 # The actions after whose refusal the rest of a message's are not taken,
 # and after whose recording only the rest are recorded only: so a keyword
-# that says a message was moved or sent never stands without it.
-_GATES = _FOLDER_ACTIONS | {Action.SEND_FORWARD}
+# that says a message was moved or sent never stands without it. A
+# forward not drafted is not sent either.
+_GATES = _FOLDER_ACTIONS | {Action.DRAFT_FORWARD, Action.SEND_FORWARD}
 
 
 class _DiscardedError(Exception):

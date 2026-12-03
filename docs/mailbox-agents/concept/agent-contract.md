@@ -193,7 +193,8 @@ and only on these terms: it is declared, the account is one the agent
 works on, every address is one that `sends_to()` of the agent names,
 the form is `inline` or `attachment`, and what is sent is the draft the
 agent made for the message in `full`, by the id kept with it. A draft
-made in `suggest`, or one the state does not know, is the owner's: its
+made in `suggest`, one the state does not know, or one found among the
+drafts after its answer did not come, is the owner's: its
 send is not taken and is no failure (`actions.not_sent`). A send is
 taken once per message. Its request carries a key made of the agent,
 the account and the draft, so a send whose answer did not come is asked

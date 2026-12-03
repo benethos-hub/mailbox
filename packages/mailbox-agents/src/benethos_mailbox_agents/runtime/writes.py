@@ -42,8 +42,10 @@ async def reached(
         found = await mailbox.folder_at(request.ref.account_id, target)
         return None, found is not None
     if request.action is Action.DRAFT_FORWARD:
+        # Found among the drafts it may be one the owner wrote: its id is
+        # not kept, so it is never sent.
         draft = await mailbox.forward_drafted(request.ref, request.recipients)
-        return draft, draft is not None
+        return None, draft is not None
     if request.action is Action.SEND_FORWARD:
         return await sends.send(mailbox, agent, request.ref, target), True
     message = await mailbox.message(request.ref)
