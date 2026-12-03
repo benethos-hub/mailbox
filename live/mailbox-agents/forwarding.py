@@ -174,14 +174,18 @@ async def setup(live: Live) -> str:
 async def keyword(live: Live) -> str:
     since = date.today() - timedelta(days=DAYS)
     found = await live.mailbox.recent(since, live.settings.accounts, roles=("inbox",))
+    checks = {}
     for ref in found:
         message = await live.mailbox.message(ref)
         local = (message.message_id_header or "").strip("<>").split("@")[0]
         if local in INVOICES:
             live.invoices.append(ref)
-            live.sender_check = message.sender_check
+            checks[ref] = message.sender_check
     if len(live.invoices) != len(INVOICES):
         raise AssertionError("the two invoices are not in the inbox")
+    # The check of the invoice the keyword goes on: the invented mail
+    # lets one invoice pass and leaves the other unknown.
+    live.sender_check = checks[live.invoices[0]]
     # On the first alone: a run with a state file of its own takes up
     # every message that carries it, as after a state file made anew.
     await live.mailbox.add_keyword(live.invoices[0], KEYWORD)
