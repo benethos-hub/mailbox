@@ -200,7 +200,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
     inquiries/    # schema.py, prompts/, baseline.py the question by
                   # rules, patterns.py the domains and phrases it knows
     summarizing/  # schema.py the forms, prompts/ one per form,
-                  # baseline.py the label by rules
+                  # baseline.py the label by rules, thread.py the
+                  # earlier mails of a thread
     awaiting_reply/  # schema.py, prompts/, text.py what its rules read
                   # in a mail
     categorization/  # groups.py the list of groups, by senders and

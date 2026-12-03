@@ -39,6 +39,7 @@ from ...records import (
 )
 from .baseline import baseline
 from .schema import CARD, FIELDS, FORMS, LABELS, parts, render
+from .thread import earlier
 
 __all__ = ["PROMPT", "Summarizing"]
 
@@ -85,8 +86,11 @@ class Summarizing(Classifier):
         form = self.settings.summarizing_form
         language = self.settings.summarizing_language
         fields = "\n".join(f"- `{name}`: {meaning}" for name, meaning in CARD.items())
+        thread = ""
+        if self.settings.summarizing_unit == "thread":
+            thread = load_prompt(__package__ or "", "thread", PROMPT)
         return (
-            load_prompt(__package__ or "", form, PROMPT)
+            (load_prompt(__package__ or "", form, PROMPT) + thread)
             .replace("{fields}", fields)
             .replace(
                 "{language}",
@@ -135,13 +139,17 @@ class Summarizing(Classifier):
 
     async def decide(self, message: MailMessage, context: Context) -> Decision:
         """The model, once, for a text of at least the length the settings
-        name. A shorter one is its own summary: the rules label it."""
+        name, with the earlier mails of its thread for the unit thread. A
+        shorter one is its own summary: the rules label it."""
         if len(message.text.strip()) < self.settings.summarizing_min_characters:
             return self.baseline(message)
+        before: list[MailMessage] = []
+        if self.settings.summarizing_unit == "thread":
+            before = await earlier(message, context.reader)
         answer = await context.model.ask(
             system=self.system,
-            content=render(message),
-            evidence=parts(message),
+            content=render(message, before),
+            evidence=parts(message, before),
             schema=FORMS[self.settings.summarizing_form],
         )
         evidence = [Evidence(field=LABEL, value=answer.label, quote=answer.quote)]

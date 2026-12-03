@@ -59,13 +59,21 @@ stays within the 16 parameters with a union type the Claude API compiles.
 
 ## The unit
 
-`MAILBOX_AGENTS_SUMMARIZING_UNIT` is `message`: the model is given the
-sender, the subject and the first 8000 characters of the text of one
-mail, the name and the subject cut at 300 characters, the address at
-320, as `inquiries` cuts them. The evidence check looks a quote up in the
-same cut text. The unit `thread`, a summary of a mail with the earlier
-mails of its thread, is planned and refused as a setting until it is
-built.
+`MAILBOX_AGENTS_SUMMARIZING_UNIT` names what the model is given:
+
+| Unit | What the model is given |
+|---|---|
+| `message` (default) | the sender, the subject and the first 8000 characters of the text of one mail, the name and the subject cut at 300 characters, the address at 320, as `inquiries` cuts them |
+| `thread` | the same of the mail, and before it the earlier mails of its thread, oldest first, each with its sender and subject. The mail takes its 8000 characters first. The earlier mails take what is left, from the newest back, each cut to the room left, at most ten mails in all. A mail without a thread, or the first of one, is given alone |
+
+The evidence check looks a quote up in every mail given, in the same cut
+text. The card belongs to the mail the agent took up, read in the light
+of the earlier ones, and the prompt says so: no extra call, each mail of
+a thread gets its card when it arrives. The service answers a thread
+without the text of its mails, so each earlier mail is read on its own,
+and only while room is left: a long thread costs up to nine reads of the
+service beside the one of the mail. A mail of the thread gone since is
+left out.
 
 ## Which mail
 
@@ -77,7 +85,8 @@ list: a keyword, or the start of one with `*` at its end, compared
 without case. An agent that waits for its own keyword does not start.
 
 A text shorter than `SUMMARIZING_MIN_CHARACTERS`, 600 by default, is its
-own summary: the baseline labels it and no model is asked.
+own summary: the baseline labels it and no model is asked. With the unit
+`thread` too the text of the mail alone counts.
 
 ## The keyword
 
@@ -93,7 +102,7 @@ the label or on a field.
 | Setting | What it does |
 |---|---|
 | `SUMMARIZING_FORM` | `card` or `quotes`, `card` when unset |
-| `SUMMARIZING_UNIT` | `message`, the one unit built |
+| `SUMMARIZING_UNIT` | `message` or `thread`, `message` when unset |
 | `SUMMARIZING_LANGUAGE` | the language a value of the card is written in, such as `German`, letters, spaces and dashes, at most 40. Empty: the language of the mail |
 | `SUMMARIZING_MIN_CHARACTERS` | the shortest text a model is asked about, 600 when unset |
 | `SUMMARIZING_KEYWORDS` | the keywords it waits for, comma separated, `*` at the end for every keyword a pattern starts. Empty: every new mail of the inbox |
