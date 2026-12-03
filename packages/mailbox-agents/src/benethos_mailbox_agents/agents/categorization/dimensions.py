@@ -31,6 +31,8 @@ from pydantic import (
 from ...contract import KEYWORD_FORM, is_pattern, waits_for
 from .actions import ACTIONS, MOVES, Keyword, Stage
 from .groups import (
+    GONE,
+    GONE_IN_A_CATEGORY,
     NONE,
     Entry,
     Match,
@@ -75,14 +77,11 @@ class Step(BaseModel):
         if not isinstance(value, dict):
             return value
         named = [key for key in value if key != "stage"]
+        for gone in sorted(MOVES & set(named)):
+            raise ValueError(GONE[gone])
         if len(named) != 1:
             raise ValueError("an entry of then names one action")
         name = named[0]
-        if name in MOVES:
-            raise ValueError(
-                f"{name} is gone: categorization moves no mail since "
-                "2026-12-03, filing moves it by the keywords of then"
-            )
         action = ACTIONS.get(name)
         if action is None:
             raise ValueError(
@@ -109,8 +108,8 @@ class Category(Entry):
 
     @model_validator(mode="before")
     @classmethod
-    def _no_priority(cls, value: Any) -> Any:
-        refuse_gone(value, "priority", "folder")
+    def _gone_fields(cls, value: Any) -> Any:
+        refuse_gone(value, "priority", "folder", said=GONE_IN_A_CATEGORY)
         return value
 
     @model_validator(mode="after")

@@ -161,7 +161,11 @@ def test_the_version_follows_the_list(tmp_path: Path) -> None:
             lambda c: c["dimensions"][0]["categories"][0]["then"].append(
                 {"keyword": "agent-x", "move": "X"}
             ),
-            "names one action",
+            "move is gone: categorization moves no mail",
+        ),
+        (
+            lambda c: c["dimensions"][0]["categories"][0].update(folder="Bank"),
+            "'Bank': a category names its keywords in then, not a folder",
         ),
         (
             lambda c: c["dimensions"][0]["categories"][0]["then"].__setitem__(
