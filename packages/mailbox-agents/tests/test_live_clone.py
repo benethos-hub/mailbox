@@ -6,19 +6,46 @@ No mail server: the server's answers are written out here."""
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from .agents_helpers import live_script
+from .agents_helpers import ROOT, live_script
+
+LIVE = ROOT / "live"
+
+
+def _stand_in(*_: object, **__: object) -> object:
+    raise AssertionError("the administration of the service is not reached here")
 
 
 @pytest.fixture(scope="module")
 def clone() -> Iterator[ModuleType]:
-    with live_script("clone") as module:
-        yield module
+    """The script, also where the agents alone are installed, as in the
+    jobs of the lowest versions: live/ on the path for its common/, and
+    common.admin, which needs the service, a stand-in the tests replace
+    where they reach it."""
+    modules = set(sys.modules)
+    admin = ModuleType("common.admin")
+    admin.made_user = admin.ui_sign_in = admin.ui_token = _stand_in  # type: ignore[attr-defined]
+    before = sys.modules.get("common.admin")
+    sys.path.insert(0, str(LIVE))
+    sys.modules["common.admin"] = admin
+    try:
+        with live_script("clone") as module:
+            yield module
+    finally:
+        sys.path.remove(str(LIVE))
+        for key in set(sys.modules) - modules:
+            if key == "common" or key.startswith("common."):
+                del sys.modules[key]
+        if before is None:
+            sys.modules.pop("common.admin", None)
+        else:
+            sys.modules["common.admin"] = before
 
 
 class Listing:
