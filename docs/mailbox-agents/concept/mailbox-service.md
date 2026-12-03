@@ -197,7 +197,7 @@ Rights. Each agent has a user of its own in the service:
 | `categorization` | `mail.read`, `mail.write` | `drafts`, send, `mail.delete` |
 | `counting` | `mail.read` | `mail.write`, `drafts`, send, `mail.delete` |
 | `filing` | `mail.read`, `mail.write` | `drafts`, send, `mail.delete` |
-| `forwarding` | `mail.read`, `drafts` | `mail.write`, send, `mail.delete` |
+| `forwarding` | `mail.read`, `drafts`. For a list with `send` also `update_message`, and in a grant with `recipients` and `max_sends_per_day` the single rights `send_draft` and `list_outbox` (2026-12-03) | the groups `mail.write` and send, a send to anyone, `mail.delete` |
 
 `counting` changes nothing, so `mail.read` is all it needs. Measured
 2026-11-20 against 0.8.0 on the test account: `status`, `backfill`, `run`

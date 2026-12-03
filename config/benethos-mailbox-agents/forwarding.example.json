@@ -13,7 +13,8 @@
         "books@example.org"
       ],
       "forward_as": "attachment",
-      "sender_check": "required"
+      "sender_check": "required",
+      "send": false
     }
   ]
 }
