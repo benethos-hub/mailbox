@@ -124,6 +124,25 @@ async def test_a_send_to_an_address_it_does_not_send_to_is_refused(
     assert not keyword_set(actions_world)
 
 
+async def test_a_draft_refused_ends_the_message_without_a_word_of_the_send(
+    actions_world: Wired,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    async def refused(*args: object, **kwargs: object) -> str:
+        raise MailboxRefusedError("not supported", status=501, reason="not_supported")
+
+    monkeypatch.setattr(actions_world.mailbox, "draft_forward", refused)
+    caplog.set_level(logging.INFO)
+
+    outcomes = await executor(actions_world)(requests())
+
+    assert outcomes == [Outcome.REFUSED]
+    assert "actions.refused" in caplog.text
+    assert "actions.not_sent" not in caplog.text
+    assert jobs(actions_world) == []
+
+
 async def test_a_send_the_service_refuses_leaves_the_keyword_out(
     actions_world: Wired,
 ) -> None:
