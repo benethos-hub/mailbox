@@ -68,7 +68,16 @@ def _scores(
             }
             for name, f in sorted(scores.fields.items(), key=lambda i: fields[i[0]])
         },
+        "evidence": {
+            fields[name]: {"kept": scores.kept[name], "dropped": scores.dropped[name]}
+            for name in sorted(_checked(scores), key=lambda n: fields[n])
+        },
     }
+
+
+def _checked(scores: Scores) -> set[str]:
+    """The fields the evidence check kept or dropped."""
+    return set(scores.kept) | set(scores.dropped)
 
 
 def build(
@@ -82,7 +91,9 @@ def build(
         agent.report_labels, set(model.labels) | set(rules.labels), "label"
     )
     fields = _placeholders(
-        agent.report_fields, set(model.fields) | set(rules.fields), "field"
+        agent.report_fields,
+        set(model.fields) | set(rules.fields) | _checked(model) | _checked(rules),
+        "field",
     )
     count = len(outcomes) or 1
     return {
@@ -158,6 +169,8 @@ def render(report: dict[str, Any]) -> list[str]:
             f"  field {name}: right {f['right']}, wrong {f['wrong']}, missing "
             f"{f['missing']}, invented {f['invented']}, empty {f['empty']}"
         )
+    for name, e in model["evidence"].items():
+        lines.append(f"  quote of {name}: kept {e['kept']}, dropped {e['dropped']}")
     cost = report["per_message"]
     lines.append(
         f"  per message: {cost['tokens_in']} tokens in, {cost['tokens_out']} out, "

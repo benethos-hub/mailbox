@@ -4,16 +4,19 @@ For the label, precision and recall per label. For each field, how often
 the value is right, wrong, missing or invented, and how often the field is
 rightly empty. Values are compared with case and whitespace made uniform.
 A decision the evidence check refused counts as no answer, since the agent
-does not act on it. The rules alone are scored the same way, beside the
+does not act on it. For every field the model gave, gold line or not, how
+often its quote was found and the field kept, and how often the evidence
+check dropped it. The rules alone are scored the same way, beside the
 model. See docs/mailbox-agents/concept/evaluation.md.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from ..records import Decision
+from ..records import LABEL, Decision
 from .gold import GoldItem
 
 __all__ = [
@@ -100,6 +103,9 @@ class Scores:
     refused: int = 0
     labels: dict[str, LabelScore] = field(default_factory=dict)
     fields: dict[str, FieldScore] = field(default_factory=dict)
+    # Per field the model gave: kept with its quote found, or dropped.
+    kept: Counter[str] = field(default_factory=Counter)
+    dropped: Counter[str] = field(default_factory=Counter)
 
     @property
     def accuracy(self) -> float | None:
@@ -131,6 +137,16 @@ class Scores:
         values = decision.fields if decision is not None and decision.actionable else {}
         for name, expected in item.fields.items():
             self._field(name).count(expected, values.get(name))
+        if decision is not None:
+            self._checked(decision)
+
+    def _checked(self, decision: Decision) -> None:
+        """What the evidence check did to each field of ``decision``."""
+        for evidence in decision.evidence:
+            if evidence.field == LABEL or evidence.found is None:
+                continue
+            counted = self.kept if evidence.found else self.dropped
+            counted[evidence.field] += 1
 
 
 def score(outcomes: Iterable[Outcome]) -> tuple[Scores, Scores]:

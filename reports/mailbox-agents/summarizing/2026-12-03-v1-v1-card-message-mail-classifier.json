@@ -1,0 +1,114 @@
+{
+  "agent": "summarizing",
+  "agent_version": "1",
+  "prompt_version": "v1-card-message",
+  "model_alias": "mail-classifier",
+  "models_reported": [
+    "mail-classifier"
+  ],
+  "date": "2026-12-03",
+  "gold_messages": 16,
+  "model": {
+    "messages": 16,
+    "agreed": 16,
+    "accuracy": 1.0,
+    "unanswered": 0,
+    "refused": 0,
+    "labels": {
+      "asks": {
+        "true_positive": 3,
+        "false_positive": 0,
+        "false_negative": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "informs": {
+        "true_positive": 13,
+        "false_positive": 0,
+        "false_negative": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "fields": {
+      "amount": {
+        "right": 1,
+        "wrong": 0,
+        "missing": 0,
+        "invented": 0,
+        "empty": 9
+      },
+      "deadline": {
+        "right": 1,
+        "wrong": 1,
+        "missing": 0,
+        "invented": 0,
+        "empty": 4
+      }
+    },
+    "evidence": {
+      "amount": {
+        "kept": 2,
+        "dropped": 0
+      },
+      "deadline": {
+        "kept": 2,
+        "dropped": 0
+      },
+      "gist": {
+        "kept": 16,
+        "dropped": 0
+      },
+      "request": {
+        "kept": 3,
+        "dropped": 0
+      }
+    }
+  },
+  "baseline": {
+    "messages": 16,
+    "agreed": 15,
+    "accuracy": 0.9375,
+    "unanswered": 0,
+    "refused": 0,
+    "labels": {
+      "asks": {
+        "true_positive": 3,
+        "false_positive": 1,
+        "false_negative": 0,
+        "precision": 0.75,
+        "recall": 1.0
+      },
+      "informs": {
+        "true_positive": 12,
+        "false_positive": 0,
+        "false_negative": 1,
+        "precision": 1.0,
+        "recall": 0.9231
+      }
+    },
+    "fields": {
+      "amount": {
+        "right": 0,
+        "wrong": 0,
+        "missing": 1,
+        "invented": 0,
+        "empty": 9
+      },
+      "deadline": {
+        "right": 0,
+        "wrong": 0,
+        "missing": 2,
+        "invented": 0,
+        "empty": 4
+      }
+    },
+    "evidence": {}
+  },
+  "per_message": {
+    "tokens_in": 1641.6,
+    "tokens_out": 313.3,
+    "seconds": 2.467
+  },
+  "unanswered_because": {}
+}

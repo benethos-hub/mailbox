@@ -20,6 +20,15 @@ agent runs over it and the scoring counts where it agrees.
   uniform. A decision the evidence check refused counts as no answer.
   Tokens and time per message. A field is not counted apart by who chose
   it, a rule or the model: no agent records that.
+- **A free value is not scored word for word.** A gist, what a mail asks
+  for, a passage: two right answers differ in their words, so no gold
+  line names such a field and the scoring leaves it out. In its place
+  the report counts, for every field the model gave, how often its quote
+  was found and the field kept, and how often the evidence check dropped
+  it (`evidence`, `kept` and `dropped`). A value that is a date or a sum
+  is scored like any field, so one written another way than the gold
+  line counts as wrong. Whether a gist tells the mail right stays a
+  person's reading ([summarizing](agent-summarizing.md)).
 - **Always against the baseline.** Every report shows the rules alone
   beside the model, so what the model adds is a number.
 - **The judgement, not the filter.** The evaluation runs the baseline and
