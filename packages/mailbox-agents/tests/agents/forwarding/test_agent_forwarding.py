@@ -208,3 +208,131 @@ def test_the_report_counts_per_rule(tmp_path: Path) -> None:
     )
 
     assert lines == ["rules:", "  rule-1: 1 drafted, 1 recorded, 1 left"]
+
+
+# -- a rule that sends ----------------------------------------------------------------
+
+ARG = f"inline:{TO}"
+
+
+def jobs(world: Wired) -> list[dict[str, Any]]:
+    return list(world.service.outbox.jobs.values())
+
+
+@pytest.mark.parametrize(
+    ("check", "setting", "stage", "taken", "why"),
+    [
+        (
+            "pass",
+            "required",
+            "full",
+            [
+                ("draft_forward", ARG, True),
+                ("send_forward", ARG, True),
+                ("add_keyword", "agent-forwarded", True),
+            ],
+            "send",
+        ),
+        (
+            "pass",
+            "required",
+            "suggest",
+            [
+                ("draft_forward", ARG, True),
+                ("send_forward", ARG, False),
+                ("add_keyword", "agent-forwarded", False),
+            ],
+            "send",
+        ),
+        (
+            "pass",
+            "required",
+            "shadow",
+            [
+                ("draft_forward", ARG, False),
+                ("send_forward", ARG, False),
+                ("add_keyword", "agent-forwarded", False),
+            ],
+            "send",
+        ),
+        ("unknown", "off", "full", [("draft_forward", ARG, True)], "forward"),
+        (
+            "unknown",
+            "required",
+            "full",
+            [("draft_forward", ARG, False), ("send_forward", ARG, False)],
+            "sender-check",
+        ),
+        (
+            "fail",
+            "off",
+            "full",
+            [("draft_forward", ARG, False), ("send_forward", ARG, False)],
+            "sender-check",
+        ),
+    ],
+    ids=["full", "suggest", "shadow", "unknown-off", "unknown", "fail"],
+)
+async def test_a_rule_that_sends_sends_only_what_passed_in_full(
+    tmp_path: Path,
+    check: str,
+    setting: str,
+    stage: str,
+    taken: list[tuple[str, str, bool]],
+    why: str,
+) -> None:
+    async with wired(tmp_path) as world:
+        world.service.add(
+            wire_message("m1", keywords=[INVOICE], sender_check=check), change=None
+        )
+
+        await run(world, "m1", agent(tmp_path, stage, sender_check=setting, send=True))
+
+        assert actions(world, "m1") == taken
+        assert decision(world, "m1")["details"] == {"why": why}
+        assert len(jobs(world)) == (1 if stage == "full" and why == "send" else 0)
+
+
+async def test_a_rule_without_send_drafts_only_in_full(tmp_path: Path) -> None:
+    async with wired(tmp_path) as world:
+        world.service.add(
+            wire_message("m1", keywords=[INVOICE], sender_check="pass"), change=None
+        )
+
+        await run(world, "m1", agent(tmp_path, "full"))
+
+        assert actions(world, "m1") == [("draft_forward", ARG, True)]
+        assert decision(world, "m1")["details"] == {"why": "forward"}
+        assert jobs(world) == []
+
+
+async def test_the_sent_mail_carries_the_keyword(tmp_path: Path) -> None:
+    async with wired(tmp_path) as world:
+        world.service.add(
+            wire_message("m1", keywords=[INVOICE], sender_check="pass"), change=None
+        )
+
+        await run(world, "m1", agent(tmp_path, "full", send=True))
+
+        kept = world.service.messages[("acc1", "m1")]["keywords"]
+        assert kept == [INVOICE, "agent-forwarded"]
+
+
+def test_it_sends_to_the_addresses_of_the_rules_that_send(tmp_path: Path) -> None:
+    assert agent(tmp_path, send=True).sends_to() == {TO}
+    assert agent(tmp_path).sends_to() == frozenset()
+
+
+async def test_a_new_state_file_sends_nothing_a_marked_mail(tmp_path: Path) -> None:
+    async with wired(tmp_path) as world:
+        world.service.add(
+            wire_message(
+                "m1", keywords=[INVOICE, "agent-forwarded"], sender_check="pass"
+            ),
+            change=None,
+        )
+
+        assert await run(world, "m1", agent(tmp_path, "full", send=True)) == "skipped"
+
+        assert writes(world) == []
+        assert jobs(world) == []
