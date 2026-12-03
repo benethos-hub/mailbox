@@ -94,13 +94,17 @@ def address(value: str, *, query: bool = False) -> Address:
 
 
 def _segments(path: str) -> tuple[str, ...]:
-    """The segments of a URL's ``path``, decoded once."""
-    decoded = unquote(path)
-    if "%" in decoded or "\\" in decoded:
-        raise ValueError("a path holds no backslash and no %, once decoded")
-    if decoded and not decoded.startswith("/"):
+    """The segments of a URL's ``path``, cut where it is written with a
+    ``/`` and then each decoded once. A ``/`` written encoded is no
+    separator to a server that routes on the path as sent, so it is
+    refused."""
+    if path and not path.startswith("/"):
         raise ValueError("not an address")
-    parts = decoded.split("/")[1:]
+    parts = [unquote(part) for part in path.split("/")[1:]]
+    if any("%" in part or "\\" in part for part in parts):
+        raise ValueError("a path holds no backslash and no %, once decoded")
+    if any("/" in part for part in parts):
+        raise ValueError("a path holds no / written encoded")
     if parts and parts[-1] == "":
         parts.pop()
     if any(part in ("", ".", "..") for part in parts):

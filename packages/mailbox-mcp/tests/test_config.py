@@ -362,6 +362,7 @@ def test_the_addresses_are_taken_apart() -> None:
         "https://files.example.org/a/%2e%2e/b",
         "https://files.example.org/a%5Cb",
         "https://files.example.org/a%2525b",
+        "https://files.example.org/a%2Fb",
         "https://files.example.org/a//b",
         "https://files.example.org:99999/",
         "https://files.example.org/a b",
@@ -397,3 +398,14 @@ def test_an_address_covers_its_paths_segment_by_segment() -> None:
         "https://files.example.org/",
     ):
         assert not prefix.covers(config.address(other)), other
+
+
+def test_a_slash_written_encoded_is_no_separator() -> None:
+    # A server that routes on the path as sent would read shared%2F..%2F
+    # as one segment below shared/ that leads out of it.
+    for url in (
+        "https://files.example.org/shared%2F..%2Fother/a.pdf",
+        "https://files.example.org/shared/a%2fb.pdf",
+    ):
+        with pytest.raises(ValueError, match="written encoded"):
+            config.address(url)

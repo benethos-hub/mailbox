@@ -87,6 +87,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: a named pipe in an attach folder is refused as
   no file at once. Before, a tool call that named it waited for a writer
   without end.
+- `benethos-mailbox-mcp`: an address of `MAILBOX_MCP_ATTACH_URLS`, and a URL
+  to attach from, with a `/` written as `%2F` is refused. Before, such a
+  URL counted as below an allowed address, while a server that routes on
+  the path as sent could read it as a path outside it.
 
 ## [0.13.1] - 2026-12-02
 
