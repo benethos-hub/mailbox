@@ -127,7 +127,7 @@ def attach_folders(value: str) -> list[str]:
     return [each.strip() for each in (rows[0] if rows else []) if each.strip()]
 
 
-def _listed(value: object) -> object:
+def _folders_listed(value: object) -> object:
     """A text from the environment or a file as ``attach_folders``, a list given
     in code or on the command line as it is, an empty text in it left out:
     ``Path("")`` would be the working directory."""
@@ -139,7 +139,7 @@ def _listed(value: object) -> object:
 
 
 # A list of folders, read by ``attach_folders``.
-Folders = Annotated[list[Path], files.NoDecode, BeforeValidator(_listed)]
+Folders = Annotated[list[Path], files.NoDecode, BeforeValidator(_folders_listed)]
 
 
 class Settings(files.FileSettings):
