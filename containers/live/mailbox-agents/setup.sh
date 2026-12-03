@@ -96,6 +96,7 @@ say "passwords and keys"
 rand() { openssl rand -hex 16; }
 stalwart_admin=$(rand)
 mailbox_password=$(rand)
+books_password=$(rand)
 service_password="$(rand)Aa1!"
 gateway_key="sk-live-$(rand)"
 gateway_db_password=$(rand)
@@ -147,6 +148,7 @@ say "provisioning"
 STALWART_URL=http://127.0.0.1:38080 \
 STALWART_BOOTSTRAP_PASSWORD="$stalwart_admin" \
 MAILBOX_PASSWORD="$mailbox_password" \
+BOOKS_PASSWORD="$books_password" \
 SERVICE_URL=http://127.0.0.1:38081 \
 SERVICE_ONE_TIME_PASSWORD="$one_time" \
 SERVICE_PASSWORD="$service_password" \

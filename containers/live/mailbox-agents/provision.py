@@ -1,8 +1,10 @@
 """Provisions the live setup, called by setup.sh. Standard library only.
 
 1. Stalwart: the bootstrap (host name, domain, no ACME, no DKIM), a
-   restart out of bootstrap mode, the test certificate, and the account
-   ``agents@agents.test``.
+   restart out of bootstrap mode, the test certificate, the account
+   ``agents@agents.test``, and ``books@agents.test``, which a forward
+   sent by the agents reaches: not connected to the service, its
+   address and password in ``secrets/books``.
 2. The invented mail, appended over IMAP with the test CA: see mail.py.
 3. The model gateway: a key for the agents, made with the master key, for
    the aliases of AGENT_MODELS only and within AGENT_BUDGET_USD.
@@ -44,6 +46,8 @@ COMPOSE = ["docker", "compose"]
 DOMAIN = "agents.test"
 HOST = "mail.agents.test"
 ADDRESS = f"agents@{DOMAIN}"
+# The account a forward the agents send goes to, inside this Stalwart.
+BOOKS = f"books@{DOMAIN}"
 # The aliases of litellm.yaml the agents' key may call, and what it may
 # spend: the master key reaches every alias, Claude Opus included, on the
 # owner's Claude API key, with no budget. The master key stays in
@@ -136,6 +140,7 @@ def stalwart() -> str:
     found = jmap(user, password, ["x:Domain/get", {"ids": None}, "d"])
     domain_id = next(d["id"] for d in found[0][1]["list"] if d["name"] == DOMAIN)
     mailbox_password = os.environ["MAILBOX_PASSWORD"]
+    books_password = os.environ["BOOKS_PASSWORD"]
     jmap(
         user,
         password,
@@ -173,12 +178,26 @@ def stalwart() -> str:
                         "permissions": {"@type": "Inherit"},
                         "quotas": {},
                         "aliases": {},
-                    }
+                    },
+                    "books": {
+                        "@type": "User",
+                        "name": "books",
+                        "domainId": domain_id,
+                        "description": "where a forward the agents send goes",
+                        "credentials": {
+                            "0": {"@type": "Password", "secret": books_password}
+                        },
+                        "roles": {"@type": "User"},
+                        "permissions": {"@type": "Inherit"},
+                        "quotas": {},
+                        "aliases": {},
+                    },
                 }
             },
             "a",
         ],
     )
+    (SECRETS / "books").write_text(f"{BOOKS}:{books_password}\n", encoding="utf-8")
     say("Stalwart restarted to take the certificate")
     subprocess.run(
         [*COMPOSE, "restart", "stalwart"],
@@ -335,6 +354,9 @@ def service(password: str, gateway_key: str) -> None:
                 "smtp_host": HOST,
                 "smtp_port": 465,
                 "smtp_security": "tls",
+                # The server whose entry of Authentication-Results counts:
+                # the invoice of mail.py that passed carries one of it.
+                "authserv_id": HOST,
             },
             "credentials": {"password": password},
         },
