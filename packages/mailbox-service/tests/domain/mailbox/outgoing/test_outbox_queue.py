@@ -130,6 +130,40 @@ def test_a_draft_is_queued_once(services: Services, account_id: str) -> None:
         asyncio.run(outgoing.queue_draft(ADMIN, account_id, draft.id))
 
 
+def test_a_draft_queued_twice_at_once_waits_once(
+    services: Services, account_id: str
+) -> None:
+    """The look for a job that waits with the draft and the job kept are
+    one step, also while the provider answers slowly."""
+    outgoing = services.mailbox.outgoing
+    draft = asyncio.run(
+        outgoing.create_draft(
+            ADMIN,
+            account_id,
+            DraftMessage(to=[Recipient(email="bob@example.com")], text="Once."),
+        )
+    )
+    provider = memory_of(services, account_id)
+    read = provider.get_draft
+
+    async def slow(native: str) -> bytes:
+        await asyncio.sleep(0)
+        return await read(native)
+
+    provider.get_draft = slow  # type: ignore[method-assign]
+
+    async def both() -> list[object]:
+        return await asyncio.gather(
+            outgoing.queue_draft(ADMIN, account_id, draft.id),
+            outgoing.queue_draft(ADMIN, account_id, draft.id),
+            return_exceptions=True,
+        )
+
+    answers = asyncio.run(both())
+    assert sorted(type(a).__name__ for a in answers) == ["ConflictError", "OutboxJob"]
+    assert [job.draft_id for job in outgoing.outbox.jobs.open()] == [draft.id]
+
+
 def test_a_draft_without_recipients_is_refused(
     services: Services, account_id: str
 ) -> None:

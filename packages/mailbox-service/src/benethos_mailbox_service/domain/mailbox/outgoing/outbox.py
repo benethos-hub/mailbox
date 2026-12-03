@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from benethos_mailbox_common.values import secret
 
 from ....common.clock import utc_now
+from ....common.locks import KeyedLocks
 from ....data.mail import compose
 from ....data.models import OutboxJob, OutgoingMessage
 from ....data.storage import OutboxRepository
@@ -52,6 +53,9 @@ class Outbox:
         self._jobs = jobs
         self._clock = clock
         self._retry = timedelta(hours=retry_hours)
+        # One queue of a draft at a time: the look for a job that waits
+        # with it and the job kept are one step.
+        self._drafts: KeyedLocks[tuple[str, str]] = KeyedLocks()
 
     @property
     def jobs(self) -> OutboxRepository:
@@ -107,28 +111,29 @@ class Outbox:
         await self._calls.require(account_id, NEEDS["send_draft"])
         now = self._clock()
         due = self._due(send_at, now)
-        if any(
-            job.account_id == account_id and job.draft_id == draft_id
-            for job in self._jobs.open()
-        ):
-            raise ConflictError("this draft waits in the outbox already")
-        account = self._calls.record(account_id)
-        stored = await self._stored(account_id, draft_id)
-        out = compose.outgoing(stored, now, compose.new_message_id(account.email))
-        recipients = checks.addressed(out.recipients)
+        async with self._drafts.get((account_id, draft_id)):
+            if any(
+                job.account_id == account_id and job.draft_id == draft_id
+                for job in self._jobs.open()
+            ):
+                raise ConflictError("this draft waits in the outbox already")
+            account = self._calls.record(account_id)
+            stored = await self._stored(account_id, draft_id)
+            out = compose.outgoing(stored, now, compose.new_message_id(account.email))
+            recipients = checks.addressed(out.recipients)
 
-        async def place() -> tuple[str, bytes]:
-            return draft_id, stored
+            async def place() -> tuple[str, bytes]:
+                return draft_id, stored
 
-        return await self._queue(
-            access,
-            "send_draft",
-            account_id,
-            recipients,
-            out.message_id,
-            (now, due, send_at),
-            place,
-        )
+            return await self._queue(
+                access,
+                "send_draft",
+                account_id,
+                recipients,
+                out.message_id,
+                (now, due, send_at),
+                place,
+            )
 
     async def stored(self, account_id: str, draft_id: str) -> bytes:
         """The draft as the provider holds it now."""
