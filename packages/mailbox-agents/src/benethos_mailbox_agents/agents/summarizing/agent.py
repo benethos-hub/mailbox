@@ -26,7 +26,6 @@ from ...contract import (
     Shown,
     Trigger,
     load_prompt,
-    waits_for,
 )
 from ...records import (
     DISCARD_ROLES,
@@ -104,33 +103,29 @@ class Summarizing(Classifier):
 
     # -- which mail -------------------------------------------------------------
 
-    @property
     def waiting(self) -> tuple[str, ...]:
         """The keywords it waits for, as patterns. None: it takes every
         new mail of the inbox."""
         return tuple(self.settings.summarizing_keywords)
 
-    def waits_for(self, keyword: str) -> bool:
-        return waits_for(self.waiting, keyword)
-
     def select(self, event: Event) -> Route | None:
         """A new message on arrival. While it waits for keywords, a new
         message and an update as ones to observe."""
         if event.type == "message.created":
-            return Route.OBSERVE if self.waiting else Route.DECIDE
-        if event.type == "message.updated" and self.waiting:
+            return Route.OBSERVE if self.waiting() else Route.DECIDE
+        if event.type == "message.updated" and self.waiting():
             return Route.OBSERVE
         return None
 
     def decide_again(self, message: MailMessage) -> bool:
         """A message given a keyword it waits for."""
-        return bool(self.waiting) and self.admit(message)
+        return bool(self.waiting()) and self.admit(message)
 
     def admit(self, message: MailMessage) -> bool:
         """A message in the inbox. While it waits for keywords, a message
         that carries one of them, wherever it lies, but none in the trash,
         junk, spam, drafts or sent mail."""
-        if not self.waiting:
+        if not self.waiting():
             return message.in_role("inbox")
         if not any(self.waits_for(k) for k in message.keywords):
             return False

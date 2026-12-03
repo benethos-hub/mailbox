@@ -23,9 +23,9 @@ Part of the [concept](../CONCEPT.md).
   `live/mailbox-agents/categorization.py` runs `categorization` on it in `shadow` and in `full`,
   sets its keywords and takes them off again, and checks that no message
   leaves its folder and no folder is made.
-  `live/mailbox-agents/chain.py` runs two instances of `categorization`
-  and the actor `filing`, which hand a message on by keywords through the
-  feed, a partner keyword set by hand among it, and puts every message
+  `live/mailbox-agents/chain.py` runs two instances of `categorization`,
+  the actor `filing` and the agent `summarizing`, which hand a message on
+  by keywords through the feed, a partner keyword set by hand among it, and puts every message
   back without their keywords.
   `live/mailbox-agents/filing.py` runs the actor `filing` in `shadow` and
   in `full` on keywords it sets as a person would, a message put back by

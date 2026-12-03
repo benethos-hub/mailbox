@@ -37,6 +37,7 @@ code.
 | [Operation](concept/operation.md) | Containers, health, metrics, cost, logs. |
 | [Testing](concept/testing.md) | The offline suite and the live checks. |
 | [The chain of categorization](concept/categorization-chain.md) | Dimensions run one after another, recognizers and actions as registers, the keywords of a category, the stage of an entry. |
+| [Chains of agents](concept/chains.md) | Agents that hand a message on by keywords: who waits for what, the sign at the end, no circle, the check across agents. |
 | [Cockpit](concept/cockpit.md) | The read-only page of what every agent did, read from the state files, started by hand, a prototype: a small tool that may change or go away in any release. |
 | [Peers over A2A](concept/a2a.md) | The entrance for another agent: it classifies a message by its ids, acts on nothing, tells nothing of the mail. |
 

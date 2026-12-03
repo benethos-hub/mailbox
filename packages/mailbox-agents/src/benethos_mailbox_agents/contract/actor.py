@@ -62,8 +62,8 @@ class Actor(Agent):
     # -- to write --------------------------------------------------------------
 
     @abstractmethod
-    def waits_for(self, keyword: str) -> bool:
-        """Whether its list waits for ``keyword``, case aside."""
+    def waiting(self) -> tuple[str, ...]:
+        """The keywords its list waits for, as patterns."""
 
     @abstractmethod
     def rule(self, placed: Placed) -> Decision:

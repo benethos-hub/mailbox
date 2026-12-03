@@ -135,12 +135,16 @@ class Rules(BaseModel):
             paths += [_under(m.move, rule.below) for m in self.rules if m.move]
         return paths
 
-    def waits_for(self, keyword: str) -> bool:
-        """Whether the list waits for ``keyword``, case aside: one ``on``
-        names, or without ``on`` one of its rules."""
+    def waiting(self) -> tuple[str, ...]:
+        """The keywords the list waits for, as patterns: those ``on``
+        names, or without ``on`` those of its rules."""
         if self.on is not None:
-            return waits_for(self.on.keywords, keyword)
-        return any(waits_for(rule.keywords, keyword) for rule in self.rules)
+            return tuple(self.on.keywords)
+        return tuple(dict.fromkeys(k for rule in self.rules for k in rule.keywords))
+
+    def waits_for(self, keyword: str) -> bool:
+        """Whether the list waits for ``keyword``, case aside."""
+        return waits_for(self.waiting(), keyword)
 
     def target(
         self, keywords: tuple[str, ...], *, in_inbox: bool, own_folder: str | None

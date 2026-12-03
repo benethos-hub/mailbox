@@ -75,8 +75,8 @@ class Forwarding(Actor):
 
     # -- the actor ------------------------------------------------------------------
 
-    def waits_for(self, keyword: str) -> bool:
-        return self.rules.waits_for(keyword)
+    def waiting(self) -> tuple[str, ...]:
+        return self.rules.waiting()
 
     def recipients(self) -> frozenset[str]:
         """Every address of the list, and no other."""

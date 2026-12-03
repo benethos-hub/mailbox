@@ -1,5 +1,6 @@
-"""The live check of two instances of the agent categorization and the actor
-filing that hand a message on by keywords, against the test account of
+"""The live check of two instances of the agent categorization, the actor
+filing and the agent summarizing that hand a message on by keywords,
+against the test account of
 containers/live/mailbox-agents/. It WRITES to that account and puts the
 mail back.
 
@@ -14,7 +15,10 @@ inbox of the last weeks, which sets a keyword per partner and its sign,
 each message is an invoice and sets ``agent-invoice`` and its sign, and the
 actor ``filing`` in ``full`` with filing.example.json, which waits for the
 sign of ``bookkeeping`` in the feed and moves the mail of a partner, an
-invoice below it into ``Invoices``.
+invoice below it into ``Invoices``. The agent ``summarizing`` in
+``suggest`` waits for the same sign and sums up each message after
+``bookkeeping``, wherever ``filing`` moved it. ``check`` would find no
+circle among the four.
 Then a partner keyword set by hand on the invoice of a sender in no group
 reaches ``bookkeeping`` without a new model call and ``filing`` moves it once,
 and a second correction moves nothing. Then it moves every message back
@@ -52,7 +56,8 @@ from agents_common import (  # beside this script
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
 from benethos_mailbox_agents.agents.filing.agent import Filing
-from benethos_mailbox_agents.contract import Agent
+from benethos_mailbox_agents.agents.summarizing.agent import Summarizing
+from benethos_mailbox_agents.contract import Agent, chain_problems
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.runtime.loop import Worker
 from benethos_mailbox_agents.settings import Settings
@@ -60,8 +65,16 @@ from benethos_mailbox_agents.sources.mailbox import Mailbox
 from benethos_mailbox_agents.store import Store
 
 LISTS = LIVE / "chain"
-# Each process and its stage: two instances of categorization, then filing.
-PROCESSES = (("partner", "suggest"), ("bookkeeping", "suggest"), ("filing", "full"))
+# Each process and its stage: two instances of categorization, then filing
+# and summarizing, both behind bookkeeping.
+PROCESSES = (
+    ("partner", "suggest"),
+    ("bookkeeping", "suggest"),
+    ("filing", "full"),
+    ("summarizing", "suggest"),
+)
+# The sign of bookkeeping, which filing and summarizing wait for.
+SIGN = "agent-categorized-bookkeeping"
 # The partners of the example list, by sender.
 PARTNERS = {
     "billing@cloudhost.example": "cloudhost",
@@ -110,7 +123,17 @@ class Live:
         """A worker for each process, the feed started at now."""
         for name, stage in PROCESSES:
             agent: Agent
-            if name == "filing":
+            if name == "summarizing":
+                agent = Summarizing(
+                    self.settings.model_copy(
+                        update={
+                            "stage": stage,
+                            "summarizing_keywords": [SIGN],
+                            "data_dir": self.folder,
+                        }
+                    )
+                )
+            elif name == "filing":
                 agent = Filing(
                     self.settings.model_copy(
                         update={
@@ -222,6 +245,37 @@ async def filing(live: Live) -> str:
     return f"{len(moved)} moved, into {targets}"
 
 
+async def together(live: Live) -> str:
+    """The four read together, as ``check`` reads them."""
+    found = chain_problems({w.agent.label: w.agent for w in live.workers.values()})
+    if found.circles or found.notes:
+        raise AssertionError(f"{[*found.circles, *found.notes]}")
+    return f"{len(live.workers)} agents, no circle, every keyword waited for is set"
+
+
+async def summarizing(live: Live) -> str:
+    """summarizing behind bookkeeping: every message with its sign summed
+    up, none without it."""
+    await live.settle("bookkeeping", "filing", "summarizing")
+    store = live.workers["summarizing"].store
+    decided = {
+        row.ref
+        for row in store.messages(None, 1000)
+        if any(s.step == "decision" for s in store.steps(row.ref))
+    }
+    now = await snapshot(live.mailbox, live.before)
+    signed = {ref for ref, (_, keywords) in now.items() if SIGN in keywords}
+    if decided != signed:
+        raise AssertionError(
+            f"{len(decided)} summed up, {len(signed)} with the sign of bookkeeping"
+        )
+    marked = sum("agent-summarized" in now[ref][1] for ref in decided)
+    if marked != len(decided):
+        raise AssertionError(f"{marked} of {len(decided)} carry agent-summarized")
+    moved = sum(now[ref][0] != live.before[ref][0] for ref in decided)
+    return f"{len(decided)} summed up after bookkeeping, {moved} of them filed before"
+
+
 async def by_hand(live: Live) -> str:
     """A partner keyword set by hand on the invoice of a stranger, then
     corrected again."""
@@ -258,6 +312,8 @@ CHECKS: list[tuple[str, Callable[[Live], Awaitable[str]]]] = [
     ("partner in suggest", partner),
     ("bookkeeping in suggest", bookkeeping),
     ("filing in full", filing),
+    ("the four read together", together),
+    ("summarizing behind bookkeeping", summarizing),
     ("a partner corrected by hand", by_hand),
     ("the mail put back", put_back_check),
 ]
@@ -284,6 +340,7 @@ async def run(settings: Settings) -> int:
 
 if __name__ == "__main__":
     found = parse_settings(
-        "chain", "The live check of two instances of categorization and filing."
+        "chain",
+        "The live check of two instances of categorization, filing and summarizing.",
     )
     sys.exit(asyncio.run(run(found)))

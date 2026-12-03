@@ -343,13 +343,17 @@ check takes the keyword off again, also after a check that failed.
 `chain/` holds the example lists of two instances of `categorization`,
 `partner` and `bookkeeping`, and of the actor `filing`, which hand a
 message on by keywords
-([the chain of categorization](../../../docs/mailbox-agents/concept/categorization-chain.md#8-instances-that-hand-a-message-on)).
-`uv run benethos-mailbox-agents check --agent categorization partner=... bookkeeping=...`
-reads the two instances together. `live/mailbox-agents/chain.py` runs the three on the
-account, each in a state file of its own: keywords per partner and
-`agent-invoice`, the signs of the instances, the moves of `filing` into
-`Providers/<partner>/Invoices`, a partner keyword set and changed by
-hand. It puts every message back. The folders made stay. Run it with
+([chains of agents](../../../docs/mailbox-agents/concept/chains.md)).
+The agent `summarizing` takes part with no list: it waits for
+`agent-categorized-bookkeeping`, the sign of `bookkeeping`, through
+`MAILBOX_AGENTS_SUMMARIZING_KEYWORDS`.
+`uv run benethos-mailbox-agents check categorization/partner=... categorization/bookkeeping=... filing=... summarizing=...`
+reads the four together, each with its settings file.
+`live/mailbox-agents/chain.py` runs the four on the account, each in a
+state file of its own: keywords per partner and `agent-invoice`, the
+signs of the instances, the moves of `filing` into
+`Providers/<partner>/Invoices`, `agent-summarized` on every message
+`bookkeeping` decided, a partner keyword set and changed by hand. It puts every message back. The folders made stay. Run it with
 `python -u` and without a short timeout: a check cut off puts nothing
 back.
 

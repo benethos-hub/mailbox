@@ -18,6 +18,7 @@ from typing import Any
 
 from benethos_mailbox_common.values import secret
 
+from ...contract import circles as across
 from ...contract import list_version
 from ...errors import ConfigError, describe_invalid
 from .dimensions import Category, Chain, Dimension
@@ -158,30 +159,7 @@ def circles(chains: Mapping[str, Chain], sign: str) -> list[list[str]]:
         if chain.mark_done:
             found.add(f"{sign}-{name}")
         sets[name] = found
-    after = {
-        name: [
-            other
-            for other, chain in chains.items()
-            if any(chain.on.waits_for(k) for k in sets[name])
-        ]
-        for name in chains
-    }
-    found_circles: list[list[str]] = []
-    seen: set[frozenset[str]] = set()
-
-    def walk(path: list[str]) -> None:
-        for other in after[path[-1]]:
-            if other == path[0]:
-                key = frozenset(path)
-                if key not in seen:
-                    seen.add(key)
-                    found_circles.append([*path, other])
-            elif other not in path:
-                walk([*path, other])
-
-    for name in chains:
-        walk([name])
-    return found_circles
+    return across(sets, {name: chain.on.waits_for for name, chain in chains.items()})
 
 
 def _read_json(text: str) -> Any:

@@ -117,14 +117,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     found = sub.add_parser(
         "check",
-        help="whether the lists of several instances of an agent fit together",
+        help="whether several agents, or the lists of several instances of "
+        "one, fit together",
     )
-    _agent(found)
+    found.add_argument(
+        "--agent",
+        help="the agent whose lists are read, such as categorization; "
+        "without it each item names an agent and its settings file",
+    )
     found.add_argument(
         "instances",
         nargs="+",
-        metavar="INSTANCE=FILE",
-        help="the list of each instance, such as partner=partner.json",
+        metavar="ITEM",
+        help="with --agent the list of each instance, such as "
+        "partner=partner.json; without it the settings file of each agent, "
+        "such as summarizing=summarizing.env or "
+        "categorization/partner=partner.env",
     )
     found.set_defaults(handler=commands.check_lists)
 

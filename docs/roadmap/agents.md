@@ -65,6 +65,11 @@ value with its quote, read in the cockpit. Its keyword after every
 decision lets a later part of a chain wait for it
 ([summarizing](../mailbox-agents/concept/agent-summarizing.md)).
 
+Since 2026-12-03 `check` reads several agents together, each with its
+settings file, and names each circle of agents that set each other off
+by keywords, from what every agent says it sets and waits for
+([chains of agents](../mailbox-agents/concept/chains.md)).
+
 Since 2026-11-27 the command `cockpit` shows what every agent did on
 read-only pages, read from the state files by a process of its own,
 started by hand and behind a secret, as a prototype
