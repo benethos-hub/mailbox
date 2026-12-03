@@ -63,6 +63,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   answer was lost takes only the action of the stage it runs in. Before,
   an action recorded in `shadow` or `suggest` was then stored as taken,
   and a send was followed, counted and logged twice.
+- `benethos-mailbox-agents`: a forward sent whose job the service refuses
+  to show stays open and no longer holds up the follow-up of the other
+  sends.
 
 ## [0.13.1] - 2026-12-02
 

@@ -11,7 +11,7 @@ import logging
 
 import pytest
 
-from benethos_mailbox_agents.errors import SendGrantError
+from benethos_mailbox_agents.errors import MailboxRefusedError, SendGrantError
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.runtime import sends
 from benethos_mailbox_agents.runtime.actions import Outcome
@@ -414,3 +414,32 @@ async def test_at_most_twenty_jobs_are_read_in_one_pass(actions_world: Wired) ->
     assert len(asked) == sends.FOLLOWED == 20
     # Unknown to the fake outbox: each of the twenty ended as gone.
     assert len(store.open_sends(30)) == 5
+
+
+async def test_a_job_whose_read_is_refused_holds_up_no_other(
+    actions_world: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = actions_world.store
+    for number, job in enumerate(("jobA", "jobB")):
+        row = store.add_action(
+            MessageRef(account_id=ACCOUNT, message_id=f"m{number}"),
+            action="send_forward",
+            argument="inline:books@example.org",
+            before={},
+            stage="full",
+            executed=False,
+            now=actions_world.clock(),
+        )
+        store.mark_action_executed(row, made=job)
+    run = executor(actions_world)
+
+    async def state(account_id: str, job_id: str) -> str:
+        if job_id == "jobA":
+            raise MailboxRefusedError("refused", status=403, reason="forbidden")
+        return "sent"
+
+    monkeypatch.setattr(actions_world.mailbox, "send_state", state)
+    await sends.follow(run.agent, store, actions_world.mailbox, run.metrics)
+
+    assert [s.job for s in store.open_sends(20)] == ["jobA"]
+    assert metric(run.metrics, "sent") == 1

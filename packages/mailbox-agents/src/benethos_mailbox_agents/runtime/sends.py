@@ -292,13 +292,16 @@ async def follow(agent: Agent, store: Store, mailbox: Writer, metrics: Metrics) 
     oldest first: an end the outbox names is kept with the send, counted
     and logged, ``sent`` at INFO, any other end as a warning. A job the
     service no longer knows ends as ``gone``. A job still waiting stays
-    open. When the service is away or refuses, the step ends without a
-    word, and the pass goes on: the next pass asks again."""
+    open. A job whose read is refused stays open, and the next is read.
+    When the service is away, the step ends without a word, and the pass
+    goes on: the next pass asks again."""
     for found in store.open_sends(FOLLOWED):
         try:
             state = await mailbox.send_state(found.ref.account_id, found.job)
         except MessageGoneError:
             state = "gone"
+        except MailboxRefusedError:
+            continue
         except MailboxAgentError:
             return
         if state not in ENDS and state != "gone":
