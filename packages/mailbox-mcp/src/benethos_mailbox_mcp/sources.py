@@ -38,8 +38,9 @@ logger = logging.getLogger(__name__)
 MAX_BYTES = 25 * 1024 * 1024
 _MIB = 1024 * 1024
 
-# A scheme of two letters or more: a URL. A drive letter is one.
-_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]+:")
+# A scheme of two letters or more and ``//``: a URL. A drive letter is
+# one letter, and a name such as ``notes:v2.txt`` has no ``//``.
+_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]+://")
 # Paths whose first look reaches another machine or the NT namespace.
 _FOREIGN = ("\\??\\", "/??/")
 _SEPARATORS = "/\\"

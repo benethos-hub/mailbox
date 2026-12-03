@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
+from pathlib import Path
 from typing import Any, NamedTuple
 
 import httpx
 import pytest
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import config, tools
+from benethos_mailbox_mcp import config, sources, tools
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -28,6 +29,15 @@ def no_configuration_from_this_machine(
     monkeypatch.setattr(config, "ENV_FILE", f"config/{config.APP}/no-such.env")
     system = tmp_path_factory.mktemp("system")
     monkeypatch.setattr(config, "config_folder", lambda: system)
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Iterator[Path]:
+    """The folder files are read from, allowed for the test."""
+    found = (tmp_path / "outgoing").resolve()
+    found.mkdir()
+    with sources.allowing(sources.Allowed(folders=(found,))):
+        yield found
 
 
 @pytest.fixture

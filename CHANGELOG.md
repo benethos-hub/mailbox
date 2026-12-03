@@ -91,6 +91,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   to attach from, with a `/` written as `%2F` is refused. Before, such a
   URL counted as below an allowed address, while a server that routes on
   the path as sent could read it as a path outside it.
+- `benethos-mailbox-mcp`: a file to attach whose name holds a colon, such
+  as `notes:v2.txt`, is read from the attach folders. Before, it was taken
+  for a URL and refused.
 
 ## [0.13.1] - 2026-12-02
 

@@ -23,15 +23,6 @@ from benethos_mailbox_mcp.errors import ToolError
 NOTHING = "Nothing was saved or sent."
 
 
-@pytest.fixture
-def folder(tmp_path: Path) -> Iterator[Path]:
-    """The folder files are read from, allowed for the test."""
-    found = (tmp_path / "outgoing").resolve()
-    found.mkdir()
-    with sources.allowing(sources.Allowed(folders=(found,))):
-        yield found
-
-
 async def refused(source: str, left: int = sources.MAX_BYTES) -> str:
     """What the model reads when ``source`` is refused."""
     with pytest.raises(ToolError) as caught:
