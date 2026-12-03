@@ -34,16 +34,13 @@ account that is not a test account.
 from __future__ import annotations
 
 import asyncio
-import base64
 import email
 import imaplib
 import json
 import secrets
-import ssl
 import sys
 import tempfile
 import time
-import urllib.request
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
@@ -59,6 +56,7 @@ from agents_common import (  # beside this script
     run_checks,
     worker,
 )
+from agents_common.stalwart import IMAPS_PORT, admin_jmap, test_ca_context
 from common.admin import ui_sign_in, ui_token
 from pydantic import SecretStr
 
@@ -79,7 +77,6 @@ SECRETS = LIVE / "secrets"
 # The second account of the setup, and Stalwart's administration, which
 # sets its password anew for each run: it is kept nowhere.
 BOOKS = "books@agents.test"
-STALWART = "http://127.0.0.1:38080"
 # The subject the service gives the forward of the invoice that passes.
 SUBJECT = "Fwd: Ihre Rechnung R-2026-1101"
 # The rights beside sending: reading, drafts, the keyword on the original.
@@ -189,9 +186,8 @@ class Live:
 @contextmanager
 def books_inbox(password: str) -> Iterator[imaplib.IMAP4_SSL]:
     """The inbox of books@agents.test over IMAP, with the test CA."""
-    context = ssl.create_default_context(cafile=str(SECRETS / "tls" / "ca.pem"))
-    context.verify_flags &= ~ssl.VERIFY_X509_STRICT
-    with imaplib.IMAP4_SSL("127.0.0.1", 38993, ssl_context=context) as imap:
+    context = test_ca_context()
+    with imaplib.IMAP4_SSL("127.0.0.1", IMAPS_PORT, ssl_context=context) as imap:
         imap.login(BOOKS, password)
         imap.select("INBOX")
         yield imap
@@ -228,18 +224,9 @@ def books_attachments(password: str) -> list[str]:
 def fresh_books_password() -> str:
     """A new password of books@agents.test, set as the administrator of
     Stalwart over JMAP: the setup keeps none."""
-    admin = (SECRETS / "stalwart-admin").read_text("utf-8").strip()
-    user, _, password = admin.partition(":")
 
     def call(*calls: list[object]) -> dict[str, object]:
-        using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
-        body = json.dumps({"using": using, "methodCalls": list(calls)}).encode()
-        request = urllib.request.Request(f"{STALWART}/jmap/", body, method="POST")
-        basic = base64.b64encode(f"{user}:{password}".encode()).decode()
-        request.add_header("Authorization", f"Basic {basic}")
-        request.add_header("Content-Type", "application/json")
-        with urllib.request.urlopen(request, timeout=30) as answer:
-            found: dict[str, object] = json.load(answer)["methodResponses"][0][1]
+        found: dict[str, object] = admin_jmap(*calls)[0][1]
         return found
 
     listed = call(["x:Account/get", {"ids": None}, "a"])["list"]

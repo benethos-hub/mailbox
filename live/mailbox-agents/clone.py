@@ -59,6 +59,12 @@ from pathlib import Path
 
 import httpx
 from agents_common import LIVE, LIVE_PORT  # beside this script
+from agents_common.stalwart import (
+    IMAPS_PORT,
+    STALWART,
+    admin_jmap,
+    test_ca_context,
+)
 from common.admin import made_user, ui_sign_in, ui_token
 from common.envfile import read_env_file
 
@@ -70,8 +76,6 @@ SOURCE = CLONE / "source.env"
 SETTINGS = CLONE / "clone.env"
 MADE = CLONE / "made.json"
 SERVICE = f"http://127.0.0.1:{LIVE_PORT}"
-STALWART = "http://127.0.0.1:38080"
-IMAPS_PORT = 38993
 DOMAIN = "agents.test"
 NAME = "clone"
 ADDRESS = f"{NAME}@{DOMAIN}"
@@ -206,7 +210,7 @@ def open_source() -> imaplib.IMAP4_SSL:
     if missing:
         sys.exit(f"clone: {SOURCE.name} lacks {', '.join(missing)}")
     if env.get("IMAP_CA"):
-        context = test_ca(Path(env["IMAP_CA"]))
+        context = test_ca_context(Path(env["IMAP_CA"]))
     else:
         context = ssl.create_default_context()
     imap = imaplib.IMAP4_SSL(
@@ -219,16 +223,8 @@ def open_source() -> imaplib.IMAP4_SSL:
     return imap
 
 
-def test_ca(path: Path) -> ssl.SSLContext:
-    """A context that trusts the local test CA at ``path`` alone. Its
-    certificates lack what the strict checks of newer Python ask for."""
-    context = ssl.create_default_context(cafile=str(path))
-    context.verify_flags &= ~ssl.VERIFY_X509_STRICT
-    return context
-
-
 def open_copy(password: str) -> imaplib.IMAP4_SSL:
-    context = test_ca(SECRETS / "tls" / "ca.pem")
+    context = test_ca_context()
     imap = imaplib.IMAP4_SSL("127.0.0.1", IMAPS_PORT, ssl_context=context, timeout=60)
     imap.login(ADDRESS, password)
     return imap
@@ -317,22 +313,9 @@ def copy_mail(password: str, days: int) -> None:
 
 
 def jmap(*calls: list) -> list:
-    """A request to Stalwart's JMAP as the administrator of the setup."""
-    user, _, password = (
-        (SECRETS / "stalwart-admin").read_text("utf-8").strip().partition(":")
-    )
-    body = json.dumps(
-        {
-            "using": ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"],
-            "methodCalls": list(calls),
-        }
-    ).encode()
-    request = urllib.request.Request(f"{STALWART}/jmap/", body, method="POST")
-    basic = base64.b64encode(f"{user}:{password}".encode()).decode()
-    request.add_header("Authorization", f"Basic {basic}")
-    request.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(request, timeout=30) as answer:
-        found = json.load(answer)["methodResponses"]
+    """A request to Stalwart's JMAP as the administrator of the setup. A
+    refusal ends the script."""
+    found = admin_jmap(*calls)
     for name, result, _ in found:
         if name == "error" or result.get("notCreated") or result.get("notDestroyed"):
             sys.exit(f"clone: Stalwart refused {name}: {json.dumps(result)[:400]}")
