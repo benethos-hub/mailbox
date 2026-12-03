@@ -17,6 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   labelled by rules alone. Every decision gets the keyword
   `agent-summarized`, and with `MAILBOX_AGENTS_SUMMARIZING_KEYWORDS` the
   agent takes up only mail given one of those keywords.
+- `benethos-mailbox-agents`: the report of `eval` counts, for every field
+  the model gave, how often its quote was found and the field kept, and
+  how often the evidence check dropped it, also for a field no gold line
+  names.
 - `benethos-mailbox-agents`: the runtime can send a forward, the action
   `send_forward`, in the stage `full` alone. It sends only the draft the
   agent made for the message in `full`, through the outbox of the

@@ -25,6 +25,10 @@ from benethos_mailbox_agents.agents.summarizing.schema import (
 )
 from benethos_mailbox_agents.contract import Route
 from benethos_mailbox_agents.errors import ConfigError
+from benethos_mailbox_agents.evaluation.gold import GoldItem
+from benethos_mailbox_agents.evaluation.report import build
+from benethos_mailbox_agents.evaluation.report import render as rendered
+from benethos_mailbox_agents.evaluation.run import evaluate
 from benethos_mailbox_agents.records import (
     Address,
     Event,
@@ -384,3 +388,56 @@ def test_the_start_stores_its_decisions_under_the_full_version() -> None:
 
     assert not isinstance(found, ConfigError)
     assert found.prompt_version == "v1-quotes-message"
+
+
+# -- the evaluation ------------------------------------------------------------------
+
+
+async def test_the_report_counts_the_quotes_kept_and_dropped(
+    summarizing_world: Wired,
+) -> None:
+    items = [
+        GoldItem(
+            account_id=ACCOUNT,
+            message_id="sum-offer",
+            label="asks",
+            fields={"deadline": "15.01.2027", "amount": "4.800 EUR im Jahr"},
+        ),
+        GoldItem(account_id=ACCOUNT, message_id="sum-newsletter", label="informs"),
+    ]
+    summarizing_world.fake_gateway.answer(
+        card(
+            "asks",
+            "Bitte bestätigen Sie das Angebot bis 15.01.2027",
+            gist=("Ein Angebot.", "unser Angebot für den Wartungsvertrag 2027"),
+            deadline=("15.01.2027", "bis 15.01.2027"),
+            amount=("4.800 EUR im Jahr", "4.800 EUR im Jahr, zahlbar monatlich"),
+        ),
+        card(
+            "informs",
+            "drei neue Gruppen gegründet",
+            gist=("Der Verein wächst.", "der Verein wächst und wächst"),
+        ),
+    )
+    the_agent = agent()
+
+    outcomes = await evaluate(
+        the_agent,
+        items,
+        reader=summarizing_world.mailbox,
+        gateway=summarizing_world.gateway,
+        store=summarizing_world.store,
+        now=summarizing_world.clock,
+    )
+    report = build(the_agent, "alias", outcomes, summarizing_world.clock())
+
+    model = report["model"]
+    assert model["agreed"] == 2
+    assert model["fields"]["deadline"]["right"] == 1
+    assert model["fields"]["amount"]["missing"] == 1
+    assert model["evidence"] == {
+        "amount": {"kept": 0, "dropped": 1},
+        "deadline": {"kept": 1, "dropped": 0},
+        "gist": {"kept": 1, "dropped": 1},
+    }
+    assert "  quote of gist: kept 1, dropped 1" in rendered(report)

@@ -12,7 +12,7 @@ from benethos_mailbox_agents.evaluation.scoring import (
     same_label,
     score,
 )
-from benethos_mailbox_agents.records import Decision
+from benethos_mailbox_agents.records import LABEL, Decision, Evidence
 
 
 def gold(label: str, **fields: str | None) -> GoldItem:
@@ -103,3 +103,32 @@ def test_an_empty_score_has_no_ratios() -> None:
     assert LabelScore("x").recall is None
     model, _ = score([])
     assert model.accuracy is None
+
+
+def test_what_the_evidence_check_did_to_each_field_is_counted() -> None:
+    """Also for a field no gold line names, such as a free text."""
+    checked = Decision(
+        label="asks",
+        source="model",
+        fields={"deadline": "15.01.2027"},
+        evidence=(
+            Evidence(field=LABEL, value="asks", quote="q", found=True),
+            Evidence(field="gist", value="g", quote="not there", found=False),
+            Evidence(field="deadline", value="15.01.2027", quote="bis", found=True),
+        ),
+    )
+    by_rules = Decision(
+        label="asks",
+        source="baseline",
+        evidence=(Evidence(field="sender", value="x", quote="x"),),
+    )
+    outcomes = [
+        Outcome(gold("asks"), by_rules, checked),
+        Outcome(gold("asks"), None, checked),
+    ]
+
+    model, rules = score(outcomes)
+
+    assert dict(model.kept) == {"deadline": 2}
+    assert dict(model.dropped) == {"gist": 2}
+    assert not rules.kept and not rules.dropped

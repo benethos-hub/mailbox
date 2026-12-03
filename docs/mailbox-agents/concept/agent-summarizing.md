@@ -110,7 +110,19 @@ mail the agent summarized, and the quotes it rests on.
 
 The label, `deadline` and `amount` against a gold set of labelled mail
 ([evaluation](evaluation.md)). `gist`, `request` and the passages are
-free text, which no gold line names.
+free text, which no gold line names: the report counts for each how often
+its quote was found and how often the evidence check dropped it. The
+invented mail of the live setup carries labels for `summarizing` where
+the answer is plain, and `live/mailbox-agents/gold.py` writes them as
+`gold-summarizing.jsonl`. Most of that mail is shorter than 600
+characters, so a run that measures the model sets
+`SUMMARIZING_MIN_CHARACTERS` to 0.
+
+Measured on 2026-12-03 on the 16 labelled mails of the live setup, with
+the model behind its gateway and `SUMMARIZING_MIN_CHARACTERS` 0: every
+label right in both forms, the rules alone 15 of 16. The evidence check
+dropped no quote. One deadline counted wrong, written another way than
+its gold line. The reports are in `reports/mailbox-agents/summarizing/`.
 
 ## Risks
 
