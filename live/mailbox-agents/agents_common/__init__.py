@@ -10,8 +10,9 @@ account and the service are printed before the check reads or writes.
 - ``settings``: where the live setup is, and the settings of a check from
   their file alone.
 - ``upstreams``: the mailbox service and the model gateway of the
-  settings, a worker over them, and the profile of its state as the
-  command line writes it.
+  settings, a worker over them, the profile of its state as the
+  command line writes it, and a token of the administrator of the
+  service.
 - ``snapshots``: how the messages of the test account lie, and their mail
   put back after a check.
 - ``checks``: the run of the checks, a check skipped, the agent
@@ -23,8 +24,9 @@ account and the service are printed before the check reads or writes.
   database of containers/test-database/ dropped, beside what
   ``common.test_database`` holds.
   Imported as ``agents_common.test_database`` by the check that needs it.
-- ``stalwart``: Stalwart of the live setup, its address, its port for
-  IMAP, the test CA and JMAP as its administrator. Imported as
+- ``stalwart``: Stalwart of the live setup, its address, its ports for
+  IMAP and SMTP, the test CA, JMAP as its administrator and a fresh
+  password of an account. Imported as
   ``agents_common.stalwart`` by the scripts that need it.
 - ``gateway``: LiteLLM of the live setup for the checks of A2A: its
   master key, an agent entered, a message, the lines of its log.
@@ -56,7 +58,7 @@ from .settings import (
     parse_settings,
 )
 from .snapshots import Snapshot, inbox_snapshot, put_back, snapshot
-from .upstreams import connect_mailbox, open_gateway, profiled, worker
+from .upstreams import admin_token, connect_mailbox, open_gateway, profiled, worker
 
 sys.path.insert(0, str(LIVE))
 
@@ -72,6 +74,7 @@ __all__ = [
     "ROOT",
     "Skip",
     "Snapshot",
+    "admin_token",
     "agents_command",
     "clean_environment",
     "connect_mailbox",

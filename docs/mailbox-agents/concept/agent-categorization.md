@@ -295,6 +295,13 @@ list keeps its version. An account without the name of its receiving
 server set names every mail `unknown`: `status` says so once per account
 for an agent with such a group.
 
+**Measured on 2026-12-03** with `live/mailbox-agents/verified.py` in the
+live setup: of five mails of CloudHost the invoice that passed got the
+keyword, and two forged mails stayed without it, one whose entry of the
+account's server said `dmarc=fail` (`fail`) and one with `dmarc=pass`
+under another server's name (`unknown`). The same list without the field
+set the keyword on all five.
+
 **A group can be held (decided 2026-11-18)**: `"hold": true` records its
 keyword as `shadow` does, whatever the stage of the agent, and `report`
 shows it. It is meant for a group whose keyword would lend trust and for

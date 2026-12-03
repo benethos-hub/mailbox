@@ -22,6 +22,7 @@ is a manual aid, never part of `uv run pytest`.
 - [Ports](#ports)
 - [Use it](#use-it)
   - [A forward sent](#a-forward-sent)
+  - [A verified sender](#a-verified-sender)
 - [A copy of a real mailbox](#a-copy-of-a-real-mailbox)
 - [Spans and metrics](#spans-and-metrics)
 - [Peers over A2A](#peers-over-a2a)
@@ -58,8 +59,8 @@ Then, not in this order:
   without ACME and DKIM, restarts it out of that mode, installs the
   certificate and creates the account and a second one, `books@agents.test`,
   which a forward the agents send reaches. Its password is kept nowhere:
-  `forwarding_send.py` sets a fresh one as the administrator of Stalwart
-  for each run,
+  `forwarding_send.py` and `verified.py` set a fresh one as the
+  administrator of Stalwart for each run,
 - appends the invented mail of `mail.py` over IMAP: invoices with and
   without a PDF, a receipt that carries its invoice, near misses (a
   reminder, a quotation, an order confirmation, a payment receipt), a
@@ -311,6 +312,7 @@ uv run python live/mailbox-agents/forwarding.py
 uv run python live/mailbox-agents/forwarding_send.py
 uv run python live/mailbox-agents/handover.py --host ADDRESS
 uv run python live/mailbox-agents/summarizing.py
+uv run python live/mailbox-agents/verified.py
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env status
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env run --agent counting
 ```
@@ -375,6 +377,22 @@ inline with its PDF, the one whose check is unknown is not drafted. A
 `filing` moves mail out of the folders it looks in. The check deletes the
 mail of books, the copy in sent mail, the drafts, the keywords, its users
 and its token again. The outbox keeps its jobs as a record.
+
+### A verified sender
+
+`live/mailbox-agents/verified.py` checks a group of `categorization`
+with `"sender_check": "required"`. It sends two forged mails of
+CloudHost into the inbox, over SMTP as `books@agents.test` inside this
+Stalwart: one with an entry of the account's server that says
+`dmarc=fail`, one with an entry of another server that says
+`dmarc=pass`. Stalwart keeps such entries for mail of a user signed in,
+so the service names the first `fail` and skips the second, `unknown`.
+Then `categorization` runs in `full` with a list of the one group,
+with the field and without it. With it only the invoice that passes
+gets `agent-partner-cloudhost`, without it every mail of CloudHost, the
+forged among them. No model is asked. The check takes the keyword off,
+deletes the two forged mails as the administrator of the live setup
+and revokes its token of one day.
 
 ## A copy of a real mailbox
 
