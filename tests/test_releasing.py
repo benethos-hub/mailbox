@@ -37,3 +37,62 @@ def test_the_freeze_of_the_schema_names_lists_that_exist() -> None:
     for name, path in pairs:
         assert (ROOT / path).is_file(), path
         assert name in _assigned(path), f"{path} assigns no {name}"
+
+
+# The revisions of each package's schema and the test file that freezes
+# them: after a release every one is in its RELEASED_REVISIONS.
+REVISIONS = {
+    "packages/mailbox-agents/src/benethos_mailbox_agents/store/revisions/versions": (
+        "packages/mailbox-agents/tests/store/test_store_steps.py"
+    ),
+    "packages/mailbox-service/src/benethos_mailbox_service/data/storage/sql/"
+    "revisions/versions": "packages/mailbox-service/tests/data/storage/"
+    "test_sql_revisions.py",
+}
+
+
+def _released(path: str) -> set[int]:
+    """The keys of ``RELEASED_REVISIONS`` in the test file at ``path``."""
+    tree = ast.parse((ROOT / path).read_text("utf-8"))
+    for node in tree.body:
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "RELEASED_REVISIONS"
+            and isinstance(node.value, ast.Dict)
+        ):
+            return {ast.literal_eval(k) for k in node.value.keys if k is not None}
+    raise AssertionError(f"{path} assigns no RELEASED_REVISIONS")
+
+
+def _unfrozen(changelog: str, released: dict[str, set[int]]) -> list[str]:
+    """The revision files no RELEASED_REVISIONS holds, when ``[Unreleased]``
+    of ``changelog`` names nothing, as right after a release. Before
+    that a new revision may wait for its release."""
+    start = changelog.index("## [Unreleased]")
+    end = changelog.index("\n## [", start + 1)
+    if re.search(r"^### ", changelog[start:end], re.M):
+        return []
+    return [
+        f"{folder}/{path.name}"
+        for folder in REVISIONS
+        for path in sorted((ROOT / folder).glob("r[0-9][0-9][0-9][0-9]_*.py"))
+        if int(path.name[1:5]) not in released[folder]
+    ]
+
+
+def test_after_a_release_every_revision_is_frozen() -> None:
+    changelog = (ROOT / "CHANGELOG.md").read_text("utf-8")
+    released = {folder: _released(test) for folder, test in REVISIONS.items()}
+    assert _unfrozen(changelog, released) == [], (
+        "a revision shipped: put its fingerprint into RELEASED_REVISIONS"
+    )
+
+
+def test_a_revision_left_out_of_the_freeze_is_found() -> None:
+    after_a_release = "## [Unreleased]\n\n## [9.9.9] - 2026-12-31\n"
+    nothing = {folder: set[int]() for folder in REVISIONS}
+    found = _unfrozen(after_a_release, nothing)
+    assert any("r0005_baseline.py" in f for f in found)
+    assert any("r0026_baseline.py" in f for f in found)
+    assert _unfrozen("## [Unreleased]\n\n### Fixed\n\n## [1.0.0]\n", nothing) == []

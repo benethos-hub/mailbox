@@ -265,7 +265,8 @@ tests/                    # what the repository holds, across the five
                           #   service: its stylesheet, its sign-in counts
   test_publish.py         # the PyPI jobs of publish.yml, their order and
                           #   the trial run
-  test_releasing.py       # docs/RELEASING.md against the files it names
+  test_releasing.py       # docs/RELEASING.md against the files it names,
+                          #   every schema revision frozen after a release
   test_containers.py      # the folders of containers/: host ports that
                           #   do not meet, the files a README downloads
   test_mcp_registry.py    # the MCP Registry entry held to the package
