@@ -257,17 +257,21 @@ class OutboxRunner:
 
     async def _last_look(self, job: OutboxJob, now: datetime) -> None:
         """A job with an unclear attempt whose time is up: found in the
-        sent folder it went out, else its outcome cannot be told."""
+        sent folder it went out, else its outcome cannot be told. Taken as
+        sending first, so no cancel ends it while the runner looks."""
+        taken = job.model_copy(update={"state": "sending"})
+        if not self._jobs.update(taken, was="queued"):
+            return
         try:
-            found = await self._find(job)
+            found = await self._find(taken)
         except StorageError:
             raise
         except MailboxServiceError:
             found = False
         if found:
-            await self._was_sent(job, job.unclear_since or now)
+            await self._was_sent(taken, taken.unclear_since or now)
         else:
-            self._end(job, "unknown", EXPIRED, note=True)
+            self._end(taken, "unknown", EXPIRED, note=True)
 
     async def _find(self, job: OutboxJob) -> bool | None:
         """Whether the sent folder holds the job's message, None where the

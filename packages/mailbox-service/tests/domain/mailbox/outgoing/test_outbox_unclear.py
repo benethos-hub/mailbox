@@ -28,6 +28,7 @@ from benethos_mailbox_service.data.protocols.smtp import (
 from benethos_mailbox_service.domain.mailbox.calls import Calls
 from benethos_mailbox_service.domain.mailbox.outgoing import queued, sending
 from benethos_mailbox_service.errors import (
+    ConflictError,
     NotSupportedError,
     OutcomeUnknownError,
     ProviderUnavailableError,
@@ -226,6 +227,35 @@ def test_an_unclear_send_whose_time_is_up_is_looked_for(
     ended = box.job(job.id)
     assert (ended.state, ended.last_error) == (state, code)
     assert len(box.sent()) == int(goes_out)
+
+
+def test_no_cancel_ends_an_unclear_send_while_its_last_look_runs(
+    messages: list[Message], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    box = build(messages, hours=1)
+    unclear_once(box, goes_out=True)
+    jobs = box.services.mailbox.outgoing.jobs
+    refused: list[str] = []
+    answers = iter([False, True])
+
+    async def find_sent(self: queued.QueuedSend, job: OutboxJob) -> bool:
+        found = next(answers)
+        if found:
+            # The person cancels while the runner takes its last look.
+            try:
+                jobs.cancel_send(box.access, box.account_id, job.id)
+            except ConflictError as exc:
+                refused.append(exc.message)
+        return found
+
+    monkeypatch.setattr(queued.QueuedSend, "find_sent", find_sent)
+    job = box.queue()
+    box.round()
+    box.clock.tick(hours=2)
+    box.round()
+    assert box.job(job.id).state == "sent"
+    assert refused == ["the send is sending, not waiting"]
+    assert [o for o, _ in box.outcomes() if o in sending.COUNTED] == ["sent"]
 
 
 @pytest.mark.parametrize("goes_out", [True, False])
