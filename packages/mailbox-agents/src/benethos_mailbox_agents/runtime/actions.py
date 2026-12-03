@@ -217,6 +217,10 @@ class Executor:
             self._store.mark_action_executed(recorded, made)
         elif request.action is Action.CREATE_FOLDER:
             self._recorded_folders.add((request.ref.account_id, argument))
+        return self._counted(request, executed)
+
+    def _counted(self, request: ActionRequest, executed: bool) -> Outcome:
+        """Count the action and log it as taken or recorded."""
         self.metrics.action(request.action.value, executed)
         done = actions.Done if executed else actions.Recorded
         record(
@@ -388,7 +392,8 @@ class Executor:
     async def _drafting(self, request: ActionRequest) -> Outcome | None:
         """A forward about to be drafted: present when one whose answer was
         lost lies among the drafts, refused past the drafts of the day. A
-        send: what became of one whose answer was lost."""
+        send: what became of one whose answer was lost. One sent again is
+        counted and logged as taken, and stays present."""
         if request.action is Action.DRAFT_FORWARD:
             earlier = drafts.before
         elif request.action is Action.SEND_FORWARD:
@@ -396,11 +401,14 @@ class Executor:
         else:
             return None
         try:
-            return await earlier(
+            outcome = await earlier(
                 self.agent, self._store, self._mailbox, request, self._now()
             )
         except (ActionRefusedError, MailboxRefusedError) as exc:
             return self._refused(request, exc)
+        if outcome is Outcome.PRESENT and request.action is Action.SEND_FORWARD:
+            self._counted(request, executed=True)
+        return outcome
 
     def _recorded_before(self, request: ActionRequest, argument: str) -> bool:
         """Whether the same action is recorded for the message already, in

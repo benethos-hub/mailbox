@@ -91,6 +91,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   is no longer sent. The draft found among the drafts may be one the
   owner wrote, so it stays there unsent. Before, `forwarding` could send
   the owner's own forward of the message to the same address.
+- `benethos-mailbox-agents`: a forward sent again after its answer was
+  lost counts in `mailbox_agents_actions_total` with `executed="yes"` and
+  is logged as carried out. Before, only its follow-up showed it.
 - `benethos-mailbox-agents`: `report` counts for a category of
   `categorization` only the keywords the category sets. Before, a held
   category showed as "keyword set" when the agent's own keyword or the
