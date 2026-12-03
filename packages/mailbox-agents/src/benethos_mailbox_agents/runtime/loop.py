@@ -220,6 +220,8 @@ class Worker:
             away = exc
         if away is None:
             away = self.runner.gateway_away
+        # The forwards sent: their end, once the outbox names it.
+        await sends.follow(self.agent, self.store, self._mailbox, self.metrics)
         now = self._now()
         self.store.set_cursor(state, now)
         self.store.set_progress(now)

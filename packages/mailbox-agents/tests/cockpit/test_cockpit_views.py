@@ -167,3 +167,50 @@ def test_two_files_never_share_a_name(tmp_path: Path) -> None:
 
     assert [file.name for file in found] == ["a", "x-a", "x-a-2"]
     assert len(sources.every((sources.Files(tmp_path),))) == 3
+
+
+@pytest.mark.parametrize(
+    ("executed", "made", "ended", "end"),
+    [
+        (True, "job1", None, "waiting"),
+        (True, "job1", "sent", "sent"),
+        (True, "job1", "failed", "failed"),
+        (True, "job1", "unknown", "unclear"),
+        (True, "job1", "cancelled", "cancelled"),
+        (True, "job1", "gone", "gone"),
+        (False, None, "unknown", "unclear"),
+        (False, None, None, None),
+    ],
+)
+async def test_a_send_shows_how_it_ended(
+    tmp_path: Path,
+    executed: bool,
+    made: str | None,
+    ended: str | None,
+    end: str | None,
+) -> None:
+    path = filled(tmp_path / "forwarding.db")
+    with Store.open(path) as store:
+        row = store.add_action(
+            REF,
+            action="send_forward",
+            argument="inline:books@example.org",
+            before={},
+            stage="full",
+            executed=False,
+            now=NOW,
+        )
+        if executed:
+            store.mark_action_executed(row, made=made)
+        if ended:
+            store.end_send(row, ended)
+    file = sources.StateFile("forwarding", path)
+
+    found = await views.message(file, REF, None)
+
+    assert found is not None
+    send = [a for a in found.result.actions if a.action == "send_forward"]
+    assert [a.end for a in send] == [end]
+    assert all(
+        a.end is None for a in found.result.actions if a.action != "send_forward"
+    )

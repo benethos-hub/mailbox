@@ -24,6 +24,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   per account whether the agent may send, the numbers a day of the grant
   and of the agent, and when the account checks no sender. `forwarding`
   is version 2.
+- `benethos-mailbox-agents`: a forward sent is followed until the outbox
+  names its end: `sent`, `failed`, `unknown`, `cancelled`, or `gone` for
+  a job the service no longer knows. The end is logged
+  (`actions.sent`, `actions.send_ended`), counted in
+  `mailbox_agents_sends_total` and shown in the cockpit and in `report`.
 
 ### Changed
 

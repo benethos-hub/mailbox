@@ -43,9 +43,13 @@ def _decision(decision: Decision, model: str) -> str:
 
 def _action(action: ActionRow) -> str:
     done = "done" if action.executed else "would have been done"
-    if action.executed and action.action == Action.SEND_FORWARD.value:
-        # Handed to the outbox, which sends it in the background.
-        done = "handed to the outbox"
+    if action.action == Action.SEND_FORWARD.value and (action.executed or action.ended):
+        # Handed to the outbox, which sends it in the background, and how
+        # it ended once the agent saw its end.
+        ended = {"unknown": "unclear"}.get(action.ended or "", action.ended)
+        done = f"handed to the outbox, {ended or 'waiting'}"
+        if not action.executed:
+            done = f"would have been done, {ended}"
     return f"  action: {action.action} {action.argument} ({action.stage}: {done})"
 
 

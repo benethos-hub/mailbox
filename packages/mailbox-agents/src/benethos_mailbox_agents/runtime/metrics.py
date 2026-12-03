@@ -90,6 +90,12 @@ class Metrics:
             ["action", "executed"],
             registry=r,
         )
+        self.sends = Counter(
+            f"{_PREFIX}_sends",
+            "Forwards sent through the outbox that ended, by outcome.",
+            ["outcome"],
+            registry=r,
+        )
 
     # -- what the runtime reports ---------------------------------------------------
 
@@ -107,6 +113,9 @@ class Metrics:
 
     def action(self, action: str, executed: bool) -> None:
         self.actions.labels(action, "yes" if executed else "no").inc()
+
+    def send_ended(self, outcome: str) -> None:
+        self.sends.labels(outcome).inc()
 
     def state(self, store: Store, now: datetime) -> None:
         """The gauges read from the state file after a pass."""

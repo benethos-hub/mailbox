@@ -14,8 +14,10 @@ import pytest
 
 from benethos_mailbox_agents.contract import Action, ActionRequest, Limits
 from benethos_mailbox_agents.errors import MailboxUnavailableError, SendGrantError
+from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.runtime import sends
 from benethos_mailbox_agents.runtime.actions import Executor, Outcome
+from benethos_mailbox_agents.runtime.metrics import Metrics
 
 from ..agents_fake import ACCOUNT
 from ..agents_helpers import Wired, settings, worker
@@ -393,3 +395,106 @@ async def test_a_grant_too_wide_ends_the_loop_and_the_backfill(
         await asyncio.wait_for(run.run(asyncio.Event()), timeout=5)
     with pytest.raises(SendGrantError):
         await run.backfill(30)
+
+
+# -- the end of a send ---------------------------------------------------------------
+
+
+async def _sent(world: Wired) -> tuple[Executor, str]:
+    """A forward sent in full: its job, still queued."""
+    run = executor(world)
+    await run(requests())
+    [job] = jobs(world)
+    return run, str(job["id"])
+
+
+def _metric(metrics: Metrics, outcome: str) -> float:
+    found = metrics.registry.get_sample_value(
+        "mailbox_agents_sends_total", {"outcome": outcome}
+    )
+    return float(found or 0)
+
+
+@pytest.mark.parametrize("state", ["sent", "failed", "unknown", "cancelled"])
+async def test_an_end_the_outbox_names_is_kept_counted_and_logged(
+    actions_world: Wired, caplog: pytest.LogCaptureFixture, state: str
+) -> None:
+    run, job = await _sent(actions_world)
+    actions_world.service.outbox.jobs[job]["state"] = state
+    caplog.set_level(logging.INFO)
+    caplog.clear()
+
+    await sends.follow(
+        run.agent, actions_world.store, actions_world.mailbox, run.metrics
+    )
+
+    [send] = [r for r in actions_world.store.actions(REF) if r.action == "send_forward"]
+    assert send.ended == state
+    assert actions_world.store.open_sends(20) == []
+    assert _metric(run.metrics, state) == 1
+    line = "actions.sent" if state == "sent" else "actions.send_ended"
+    assert line in caplog.text
+    assert "example.org" not in caplog.text
+
+
+@pytest.mark.parametrize("state", ["queued", "sending", "copying"])
+async def test_a_job_that_waits_stays_open(actions_world: Wired, state: str) -> None:
+    run, job = await _sent(actions_world)
+    actions_world.service.outbox.jobs[job]["state"] = state
+
+    await sends.follow(
+        run.agent, actions_world.store, actions_world.mailbox, run.metrics
+    )
+
+    assert [s.job for s in actions_world.store.open_sends(20)] == [job]
+
+
+async def test_a_job_the_service_no_longer_knows_is_gone(actions_world: Wired) -> None:
+    run, job = await _sent(actions_world)
+    del actions_world.service.outbox.jobs[job]
+
+    await sends.follow(
+        run.agent, actions_world.store, actions_world.mailbox, run.metrics
+    )
+
+    [send] = [r for r in actions_world.store.actions(REF) if r.action == "send_forward"]
+    assert send.ended == "gone"
+
+
+async def test_a_service_away_ends_the_step_without_a_word(
+    actions_world: Wired, caplog: pytest.LogCaptureFixture
+) -> None:
+    run, job = await _sent(actions_world)
+    actions_world.service.down = True
+    caplog.set_level(logging.DEBUG)
+    caplog.clear()
+
+    await sends.follow(
+        run.agent, actions_world.store, actions_world.mailbox, run.metrics
+    )
+
+    assert [s.job for s in actions_world.store.open_sends(20)] == [job]
+    assert "actions." not in caplog.text
+
+
+async def test_at_most_twenty_jobs_are_read_in_one_pass(actions_world: Wired) -> None:
+    store = actions_world.store
+    for number in range(25):
+        row = store.add_action(
+            MessageRef(account_id=ACCOUNT, message_id=f"m{number}"),
+            action="send_forward",
+            argument="inline:books@example.org",
+            before={},
+            stage="full",
+            executed=False,
+            now=actions_world.clock(),
+        )
+        store.mark_action_executed(row, made=f"job{number}")
+    run = executor(actions_world)
+
+    await sends.follow(run.agent, store, actions_world.mailbox, run.metrics)
+
+    asked = [r for r in actions_world.service.requests if "/outbox/" in r.url.path]
+    assert len(asked) == sends.FOLLOWED == 20
+    # Unknown to the fake outbox: each of the twenty ended as gone.
+    assert len(store.open_sends(30)) == 5

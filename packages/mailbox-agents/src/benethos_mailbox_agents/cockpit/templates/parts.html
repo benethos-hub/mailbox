@@ -15,5 +15,5 @@
 {%- endmacro %}
 
 {% macro acts(found) -%}
-{% for act in found %}<span class="tag {{ 'ok' if act.executed else '' }}">{{ act.action }} {{ act.argument }} · {{ act.stage }}{{ ", done" if act.executed else ", recorded" }}</span> {% else %}<span class="faint">none</span>{% endfor %}
+{% for act in found %}<span class="tag {{ 'ok' if act.executed else '' }}">{{ act.action }} {{ act.argument }} · {{ act.stage }}{{ ", done" if act.executed else ", recorded" }}{% if act.end %}, {{ act.end }}{% endif %}</span> {% else %}<span class="faint">none</span>{% endfor %}
 {%- endmacro %}

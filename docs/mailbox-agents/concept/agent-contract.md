@@ -199,7 +199,12 @@ taken once per message. Its request carries a key made of the agent,
 the account and the draft, so a send whose answer did not come is asked
 again with it within 24 hours and answered with the same job, and is
 never asked after them: it then ends as `unknown` for the owner to look
-at (`actions.send_ended`). Before every pass and every backfill of an
+at (`actions.send_ended`). After a send the runtime follows its job: each
+pass reads the jobs of at most 20 open sends, the oldest first, and keeps
+the end the outbox names with the send, `sent` (`actions.sent`) or
+`failed`, `unknown` or `cancelled`, and `gone` for a job the service no
+longer knows (`actions.send_ended`). A service away ends that step for
+the pass, without a word. Before every pass and every backfill of an
 agent that sends, in `full`, the runtime reads the user's grants from the
 service and ends the command with exit code 2 when one that allows
 sending names no recipients, a pattern, an address the agent does not

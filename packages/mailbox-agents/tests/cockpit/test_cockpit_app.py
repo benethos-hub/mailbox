@@ -295,3 +295,27 @@ def test_a_decision_of_a_newer_version_is_a_page_without_it(
 
     assert instance.status_code == message.status_code == 200
     assert "Hello Ann" not in instance.text + message.text + caplog.text
+
+
+def test_the_message_page_says_how_a_send_ended(
+    client: TestClient, tmp_path: Path
+) -> None:
+    with Store.open(tmp_path / "counting" / "counting.db") as store:
+        row = store.add_action(
+            REF,
+            action="send_forward",
+            argument="inline:books@example.org",
+            before={},
+            stage="full",
+            executed=False,
+            now=NOW,
+        )
+        store.mark_action_executed(row, made="job1")
+        store.end_send(row, "sent")
+    signed_in(client)
+
+    message = client.get("/agents/counting/messages/acc1/m1")
+    instance = client.get("/agents/counting")
+
+    assert "<td>yes, sent</td>" in message.text
+    assert "send_forward" in instance.text and ", done, sent</span>" in instance.text
