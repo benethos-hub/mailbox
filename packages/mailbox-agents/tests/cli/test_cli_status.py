@@ -251,3 +251,79 @@ def test_status_says_why_folders_were_not_checked(
     assert (
         "  folders not checked in acc1: the mailbox service" in capsys.readouterr().out
     )
+
+
+class Sending(Echo):
+    """An agent that sends to one address: what status says of it."""
+
+    def recipients(self) -> frozenset[str]:
+        return frozenset({"books@example.org"})
+
+    def sends_to(self) -> frozenset[str]:
+        return frozenset({"books@example.org"})
+
+
+def sending(monkeypatch: pytest.MonkeyPatch) -> None:
+    configure(monkeypatch)
+    monkeypatch.setenv(f"{PREFIX}ACCOUNTS", "acc1")
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_URL", "https://gateway.example.test/v1")
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_KEY", "gateway-key")
+    monkeypatch.setenv(f"{PREFIX}MODEL", "alias")
+    monkeypatch.setattr(status, "discover", lambda: {"echo": Sending})
+
+
+RIGHTS = {
+    "operations": ["create_draft", "send_draft", "list_outbox", "update_message"],
+    "sending": [{"recipients": ["books@example.org"], "max_sends_per_day": 5}],
+    "capabilities": ["drafts", "keywords", "sender_check"],
+}
+
+
+def test_status_says_an_agent_may_send_and_how_many(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sending(monkeypatch)
+    service.me_accounts["acc1"] = RIGHTS
+
+    assert main(["status"]) == 0
+
+    out = capsys.readouterr().out
+    assert "  sending from acc1: allowed, the grants 5 a day, the agent " in out
+    assert "sender check" not in out
+    assert "example.org" not in out
+
+
+def test_status_says_why_an_agent_may_not_send_and_the_missing_check(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sending(monkeypatch)
+    service.me_accounts["acc1"] = {
+        **RIGHTS,
+        "sending": [{"recipients": None, "max_sends_per_day": 5}],
+        "capabilities": ["drafts", "keywords"],
+    }
+
+    assert main(["status"]) == 0
+
+    out = capsys.readouterr().out
+    assert "  sending from acc1: not allowed, a grant allows sending to anyone\n" in out
+    assert "  sender check in acc1: none, nothing is sent: set its authserv_id" in out
+    assert "example.org" not in out
+
+
+def test_status_asks_nothing_of_an_agent_that_sends_to_nobody(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    watching(monkeypatch)
+    configure(monkeypatch)
+
+    assert main(["status"]) == 0
+
+    assert "sending" not in capsys.readouterr().out
+    assert not any(r.url.path == "/v1/me" for r in service.requests)

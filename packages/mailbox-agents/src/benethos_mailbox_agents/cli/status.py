@@ -19,6 +19,7 @@ from ..errors import (
     UnavailableError,
 )
 from ..runtime.readiness import MAILBOX_SETTINGS, folder_lines, readiness
+from ..runtime.sends import send_lines
 from ..settings import PREFIX, Settings, folders
 from ..sources.versions import matches, shown, taken
 from ..store import Store, earlier_file
@@ -53,6 +54,23 @@ def _folders(agent: Agent, settings: Settings) -> list[str]:
 async def _folder_lines(agent: Agent, settings: Settings) -> list[str]:
     async with mailbox_for(settings) as mailbox:
         return await folder_lines(agent, mailbox)
+
+
+def _sends(agent: Agent, settings: Settings) -> list[str]:
+    """What ``status`` says of a prepared agent that sends: per account
+    whether it may, the numbers a day, the sender check, or why it was
+    not looked up."""
+    if not agent.sends_to():
+        return []
+    try:
+        return asyncio.run(_send_lines(agent, settings))
+    except MailboxAgentError as exc:
+        return [f"sending not checked: {exc.message}"]
+
+
+async def _send_lines(agent: Agent, settings: Settings) -> list[str]:
+    async with mailbox_for(settings) as mailbox:
+        return await send_lines(agent, mailbox)
 
 
 def _service(settings: Settings) -> str | None:
@@ -111,7 +129,10 @@ def status(args: argparse.Namespace, settings: Settings) -> int:
             state = f"not ready: {found.problem}"
         say(f"{label_of(found.name, settings.instance)} {found.version}: {state}")
         if found.agent is not None:
-            for line in _folders(found.agent, settings):
+            for line in (
+                *_folders(found.agent, settings),
+                *_sends(found.agent, settings),
+            ):
                 say(f"  {line}")
         for line in (
             shown.get(cls.name, []) if on_server else _state(cls.name, settings)
