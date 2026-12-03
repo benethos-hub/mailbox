@@ -131,6 +131,7 @@ that is not lower case letters, digits and dashes, the same form
 | `describe_folders(folders)` | for `status`: a line for each folder of an account that matters to it, such as one it looks in and what it does there. `folders` are the account's folders by path. Folder names only. Asked of an agent whose `folders_needed()` names one, nothing by default |
 | `keywords()` | the keywords the runtime may set and take off for it: its own, and those its configuration names, such as the keywords of the list of `categorization` (decided 2026-11-25). Code only, never from an answer of the model. Its own by default |
 | `recipients()` | the addresses the runtime may draft a forward to for it, in lower case: from its configuration, never from a mail or an answer of the model. None by default (2026-11-27) |
+| `sends_to()` | the addresses the runtime may send a forward to for it, in lower case, each one `recipients()` names: from its configuration only. None by default, and an agent that names none sends nothing (2026-12-03) |
 | `may_create(path, folders)` | whether the runtime may make the folder at `path` for it: one its configuration names. `folders` are the account's folders by path, so an answer may rest on the folder above and its role. Code only, no folder by default |
 | `decide_again(message)` | after `observe`: whether the message is decided again, taken up anew as `backfill` does, such as one given a keyword the agent waits for. Code only. No by default (2026-11-25) |
 | `refresh(stored, message)` | a decision stored before, as it holds for the message now: what code decides may be worked out anew, never what the model answered. The runtime asks it before it reuses a stored decision. Unchanged by default (2026-11-25) |
@@ -163,9 +164,12 @@ The actions that exist:
 | `move_to_folder` | a move back, the previous folder is recorded |
 | `create_folder` | none by an agent: deleting a folder needs a right no agent has. The owner removes an empty one |
 | `draft_forward` | none by an agent: the draft lies in the owner's drafts folder, where the owner deletes it. It changes no message and sends nothing |
+| `send_forward` | none by anyone: the forward has left the mailbox. It sends the draft `draft_forward` made for the message, and no other |
 
 An agent declares which of them it uses, and the runtime carries out no
-other. A new action is added here first, with how it is taken back.
+other. A new action is added here first, with how it is taken back. A
+classifier declares neither `draft_forward` nor `send_forward`: what it
+reads may hold what a forward would carry away.
 
 **A forward as a draft (decided 2026-11-27).** `draft_forward` puts a
 forward of a message into the drafts folder of its account, to the
@@ -178,8 +182,32 @@ configuration and never from a mail or an answer of a model, the form
 is `inline` or `attachment`, the message lies in none of the trash,
 junk, spam, drafts or sent mail, there is no forward drafted for it
 yet, and no more drafts were made today than `limits` allows. The
-stages `suggest` and `full` take it. Sending is not built: no agent
-sends.
+stages `suggest` and `full` take it. The id of the draft is kept with
+the action.
+
+**A forward sent (decided 2026-12-03).** `send_forward` hands the draft
+of a forward to the outbox of the mailbox service, which sends it in the
+background, tries again while the provider is away and never sends it
+twice. It has no way back by anyone. The runtime takes it only in `full`
+and only on these terms: it is declared, the account is one the agent
+works on, every address is one that `sends_to()` of the agent names,
+the form is `inline` or `attachment`, and what is sent is the draft the
+agent made for the message in `full`, by the id kept with it. A draft
+made in `suggest`, or one the state does not know, is the owner's: its
+send is not taken and is no failure (`actions.not_sent`). A send is
+taken once per message. Its request carries a key made of the agent,
+the account and the draft, so a send whose answer did not come is asked
+again with it within 24 hours and answered with the same job, and is
+never asked after them: it then ends as `unknown` for the owner to look
+at (`actions.send_ended`). Before every pass and every backfill of an
+agent that sends, in `full`, the runtime reads the user's grants from the
+service and ends the command with exit code 2 when one that allows
+sending names no recipients, a pattern, an address the agent does not
+send to, or no number a day, when an address the agent sends to is in no
+grant, when a right a send needs is missing, or when the account keeps
+no drafts or keywords. An account that checks no sender is said once,
+with the hint to its `authserv_id`: no mail of it passes, so none is
+sent.
 
 The runtime carries out an action only on these terms: it is declared, a
 keyword is one the agent names in `keywords()`, its own or one its
@@ -226,11 +254,12 @@ however often an update asks for the move again (2026-11-19). The folders
 the move would need are not made either, so no empty folder is left behind
 it. A move only recorded in `shadow` or `suggest` does not count. A message
 moved by hand never wanders back in a later pass. The actions of one
-message are taken in order, and after a refused move or folder, or a move
-not taken, the rest are not taken.
-After a move or folder recorded only, by the stage or held, the rest are
-recorded only, as if held, whatever the stage allows (decided 2026-11-18).
-So a keyword that says a message was moved never stands without the move,
+message are taken in order, and after a refused move, folder or send, or
+a move or send not taken, the rest are not taken.
+After a move, folder or send recorded only, by the stage or held, the
+rest are recorded only, as if held, whatever the stage allows (decided
+2026-11-18, the send 2026-12-03). So a keyword that says a message was
+moved or sent never stands without the move or the send,
 and the rule lives in the runtime alone: an agent asks for its actions
 whatever the stage and compares no stage. This holds for an effect, for
 `observe` and for the tick alike: the tick's actions are taken message by

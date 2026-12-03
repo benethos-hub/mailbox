@@ -1,7 +1,8 @@
 """The tables of the state file as SQLAlchemy defines them: the shape the
 store reads and writes through, on a file of SQLite or a schema on a
 server. Written by hand to match what the steps of the file made up to
-schema 4 and what step 5 added, ``meta``, and held to both by a test.
+schema 4, what step 5 added, ``meta``, and what the revisions after it
+add, and held to them by a test.
 
 Times are ISO text in UTC, a truth 0 or 1, JSON text: the three kinds
 of the storage, text, numbers and bytes, as an export knows them.
@@ -107,6 +108,9 @@ actions = sa.Table(
     _text("stage"),
     _number("executed"),
     _text("at"),
+    # Schema 6: what the action made, and how a send ended.
+    _text("made", required=False),
+    _text("ended", required=False),
     sa.Index("actions_by_message", "account_id", "message_id"),
 )
 

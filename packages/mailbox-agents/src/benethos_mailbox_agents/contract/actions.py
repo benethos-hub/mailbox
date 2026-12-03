@@ -30,18 +30,21 @@ class Action(StrEnum):
     MOVE_TO_FOLDER = "move_to_folder"
     CREATE_FOLDER = "create_folder"
     DRAFT_FORWARD = "draft_forward"
+    SEND_FORWARD = "send_forward"
 
 
 # How each action is taken back. A move is taken back by a move to the
 # folder recorded before it. A folder made is taken back by the owner, as
 # deleting a folder needs a right no agent has: None. So is a forward
-# drafted, which lies in the owner's drafts folder.
+# drafted, which lies in the owner's drafts folder. A forward sent has no
+# way back by anyone: None.
 REVERSED_BY: dict[Action, Action | None] = {
     Action.ADD_KEYWORD: Action.REMOVE_KEYWORD,
     Action.REMOVE_KEYWORD: Action.ADD_KEYWORD,
     Action.MOVE_TO_FOLDER: Action.MOVE_TO_FOLDER,
     Action.CREATE_FOLDER: None,
     Action.DRAFT_FORWARD: None,
+    Action.SEND_FORWARD: None,
 }
 
 
@@ -62,7 +65,8 @@ class ActionRequest:
     whatever the stage: for a group or rule its configuration holds.
     ``recipients`` and ``forward_as`` for a forward drafted: the
     addresses, each one :meth:`Agent.recipients` names, and the form,
-    ``inline`` or ``attachment``.
+    ``inline`` or ``attachment``. A forward sent names the same: the
+    runtime sends the draft it made for the message to them.
     """
 
     action: Action
@@ -76,7 +80,8 @@ class ActionRequest:
 
 
 # What each stage carries out. The rest is recorded only. The word a stage
-# had before, FORMER_STAGES, stands for the stage it is read as.
+# had before, FORMER_STAGES, stands for the stage it is read as. A forward
+# sent is carried out in ``full`` alone.
 STAGE_ALLOWS: dict[str, frozenset[Action]] = {
     "shadow": frozenset(),
     # What the owner sees and takes back in one step: a keyword, a forward

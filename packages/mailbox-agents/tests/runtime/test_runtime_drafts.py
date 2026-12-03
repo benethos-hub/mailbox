@@ -89,6 +89,8 @@ async def test_suggest_and_full_draft_it(actions_world: Wired, stage: str) -> No
     [row] = actions_world.store.actions(REF)
     assert row.argument == "attachment:desk@example.org,partner@example.org"
     assert row.executed
+    # The id of the draft, for the send that may follow.
+    assert row.made == "draft1"
     assert actions_world.service.writes() == []
 
 
@@ -178,7 +180,7 @@ async def test_a_draft_whose_answer_did_not_come_counts_once(
     monkeypatch.undo()
 
     [row] = actions_world.store.actions(REF)
-    assert row.executed
+    assert (row.executed, row.made) == (True, "draft1")
     assert await run([forward()]) == [Outcome.PRESENT]
     assert len(drafted(actions_world)) == 1
 
@@ -193,7 +195,7 @@ async def test_a_draft_whose_answer_and_check_were_lost_is_not_made_again(
         await made(*args, **kwargs)  # type: ignore[arg-type]
         raise MailboxUnavailableError("the answer did not come")
 
-    async def away(*args: object, **kwargs: object) -> bool:
+    async def away(*args: object, **kwargs: object) -> str | None:
         raise MailboxUnavailableError("the service is away")
 
     monkeypatch.setattr(mailbox, "draft_forward", lost)
@@ -208,7 +210,8 @@ async def test_a_draft_whose_answer_and_check_were_lost_is_not_made_again(
     assert await run([forward()]) == [Outcome.PRESENT]
 
     [row] = actions_world.store.actions(REF)
-    assert row.executed
+    # Found among the drafts after all, with its id.
+    assert (row.executed, row.made) == (True, "draft1")
     assert len(drafted(actions_world)) == 1
 
 

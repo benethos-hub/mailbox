@@ -288,6 +288,13 @@ class Agent(ABC):
         mail or an answer of the model. None by default."""
         return frozenset()
 
+    def sends_to(self) -> frozenset[str]:
+        """The addresses the runtime may send a forward to for this agent,
+        in lower case, each one :meth:`recipients` names: from its
+        configuration only. None by default, and an agent that names none
+        sends nothing, whatever the stage."""
+        return frozenset()
+
     def trace_parts(self, decision: Decision) -> list[TracePart]:
         """The parts of ``decision`` a span of the decision names below it,
         such as the dimensions of ``categorization``. None by default."""

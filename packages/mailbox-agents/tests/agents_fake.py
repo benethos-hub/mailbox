@@ -20,6 +20,7 @@ import httpx
 from benethos_mailbox_agents import __version__
 
 from . import agents_fake_drafts as drafts
+from .agents_fake_outbox import Outbox
 
 ACCOUNT = "acc1"
 
@@ -139,6 +140,10 @@ class FakeService:
         self.keyword_failures = 0
         # Status and code every write is refused with while set.
         self.write_refusal: tuple[int, str] | None = None
+        # The outbox, and what /me names per account beyond its id: the
+        # operations, the grants that allow sending and the capabilities.
+        self.outbox = Outbox()
+        self.me_accounts: dict[str, dict[str, Any]] = {}
         self.requests: list[httpx.Request] = []
 
     # -- filling ---------------------------------------------------------------
@@ -221,6 +226,10 @@ class FakeService:
             ("GET", "me"): self._me,
             ("POST", "drafts"): lambda r, p: drafts.made(self.messages, p[1], r),
             ("GET", "drafts"): lambda r, p: drafts.listed(self.messages, p[1], r),
+            ("POST", "draft_send"): lambda r, p: self.outbox.queued(
+                self.messages, p[1], p[3], r
+            ),
+            ("GET", "outbox_job"): lambda r, p: self.outbox.job(p[1], p[3]),
         }.get((request.method, _kind(parts)))
         if route is None:
             return _error(404, "not_found", "no such path")
@@ -229,7 +238,11 @@ class FakeService:
     def _me(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
         """The caller, granted every account that has folders."""
         accounts = [
-            {"id": account, "email": f"{account}@example.test"}
+            {
+                "id": account,
+                "email": f"{account}@example.test",
+                **self.me_accounts.get(account, {}),
+            }
             for account in sorted(self.folders)
         ]
         return httpx.Response(
@@ -394,25 +407,27 @@ def _parts(request: httpx.Request) -> list[str]:
     return [unquote(p) for p in request.url.path.split("/")[2:]]
 
 
+# The routes below one account: by the number of parts of the path and
+# the part after the account.
+_ACCOUNT_ROUTES = {
+    (3, "messages"): "account_messages",
+    (3, "folders"): "folders",
+    (3, "drafts"): "drafts",
+    (4, "messages"): "message",
+    (4, "threads"): "thread",
+    (4, "outbox"): "outbox_job",
+}
+
+
 def _kind(parts: list[str]) -> str:
     """Which route ``parts``, the path below /v1, names."""
-    if parts == ["changes"]:
-        return "changes"
-    if parts == ["me"]:
-        return "me"
-    if parts == ["messages"]:
-        return "messages"
-    if len(parts) == 3 and parts[0] == "accounts" and parts[2] == "messages":
-        return "account_messages"
-    if len(parts) == 3 and parts[0] == "accounts" and parts[2] == "folders":
-        return "folders"
-    if len(parts) == 3 and parts[0] == "accounts" and parts[2] == "drafts":
-        return "drafts"
-    if len(parts) == 4 and parts[0] == "accounts" and parts[2] == "messages":
-        return "message"
-    if len(parts) == 4 and parts[0] == "accounts" and parts[2] == "threads":
-        return "thread"
-    return ""
+    if parts in (["changes"], ["me"], ["messages"]):
+        return parts[0]
+    if len(parts) < 3 or parts[0] != "accounts":
+        return ""
+    if len(parts) == 5 and parts[2] == "drafts" and parts[4] == "send":
+        return "draft_send"
+    return _ACCOUNT_ROUTES.get((len(parts), parts[2]), "")
 
 
 class FakeGateway:

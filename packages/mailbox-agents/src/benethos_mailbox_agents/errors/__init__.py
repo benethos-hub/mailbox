@@ -22,6 +22,7 @@ from .limit_reached import LimitReachedError
 from .mailbox_refused import MailboxRefusedError
 from .mailbox_unavailable import MailboxUnavailableError
 from .message_gone import MessageGoneError
+from .send_grant import SendGrantError
 from .service_version import ServiceVersionError
 from .state_file import (
     STATE_ERRORS,
@@ -45,6 +46,7 @@ __all__ = [
     "MailboxRefusedError",
     "MailboxUnavailableError",
     "MessageGoneError",
+    "SendGrantError",
     "ServiceVersionError",
     "StateConflictError",
     "StateFileError",

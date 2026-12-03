@@ -141,6 +141,21 @@ def test_a_reader_refuses_an_older_schema(tmp_path: Path) -> None:
         Store.open(path, read_only=True)
 
 
+def test_a_reader_refuses_a_file_of_the_last_old_step(tmp_path: Path) -> None:
+    """Schema 5 is older than the newest: a reader waits for the agent to
+    bring it forward, as for every older schema."""
+    path = tmp_path / "old.db"
+    with closing(sqlite3.connect(path)) as raw, raw:
+        for number in range(1, MIGRATIONS.schema_version + 1):
+            for statement in MIGRATIONS.step(number).statements:
+                raw.execute(inspect.cleandoc(statement))
+        raw.execute(f"PRAGMA user_version = {MIGRATIONS.schema_version}")
+
+    assert MIGRATIONS.schema_version < SCHEMA_VERSION
+    with pytest.raises(ConfigError, match="start the agent once"):
+        Store.open(path, read_only=True)
+
+
 def test_a_reader_sees_the_writer_and_cannot_write(path: Path, store: Store) -> None:
     store.set_cursor("s2", NOW)
 
@@ -267,6 +282,56 @@ def test_an_action_keeps_what_was_before(store: Store) -> None:
     assert (row.argument, row.before, row.executed) == ("f2", {"folders": ["f1"]}, True)
     assert store.actions() == [row]
     assert store.actions(OTHER) == []
+
+
+def test_a_draft_keeps_its_id_and_a_send_its_job_until_it_ends(store: Store) -> None:
+    draft = store.add_action(
+        REF,
+        action="draft_forward",
+        argument="inline:books@example.org",
+        before={},
+        stage="full",
+        executed=False,
+        now=NOW,
+    )
+    store.mark_action_executed(draft, made="draft-1")
+    send = store.add_action(
+        REF,
+        action="send_forward",
+        argument="inline:books@example.org",
+        before={},
+        stage="full",
+        executed=False,
+        now=NOW,
+    )
+    assert store.open_sends(20) == []
+    store.mark_action_executed(send, made="job-1")
+
+    [opened] = store.open_sends(20)
+    assert (opened.action_id, opened.ref, opened.job) == (send, REF, "job-1")
+    store.end_send(send, "sent")
+    assert store.open_sends(20) == []
+    rows = store.actions(REF)
+    assert [(r.action, r.made, r.ended) for r in rows] == [
+        ("draft_forward", "draft-1", None),
+        ("send_forward", "job-1", "sent"),
+    ]
+
+
+def test_open_sends_are_the_oldest_first_and_limited(store: Store) -> None:
+    for number in range(3):
+        row = store.add_action(
+            MessageRef(account_id="acc", message_id=f"m{number}"),
+            action="send_forward",
+            argument="inline:books@example.org",
+            before={},
+            stage="full",
+            executed=False,
+            now=NOW,
+        )
+        store.mark_action_executed(row, made=f"job-{number}")
+
+    assert [s.job for s in store.open_sends(2)] == ["job-0", "job-1"]
 
 
 def test_an_open_item_from_opening_to_closing(store: Store) -> None:

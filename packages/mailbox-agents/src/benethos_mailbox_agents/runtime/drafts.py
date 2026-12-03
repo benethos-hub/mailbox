@@ -20,13 +20,20 @@ from ..errors import ActionRefusedError
 from ..records import OWN_ROLES, MailMessage
 from ..store import Store
 from .model import start_of_day
-from .outcomes import Plan
+from .outcomes import Outcome, Plan
 from .writer import Writer
 
-__all__ = ["FORMS", "admissible", "before", "plan"]
+__all__ = ["FORMS", "admissible", "argument", "before", "plan"]
 
 # The forms of a forward, as the mailbox service takes them.
 FORMS = frozenset(get_args(ForwardForm))
+
+
+def argument(request: ActionRequest) -> str:
+    """What the state records of a forward: its form and its addresses,
+    in lower case and in order. A send records the same as its draft."""
+    addresses = ",".join(sorted(a.casefold() for a in request.recipients))
+    return f"{request.forward_as}:{addresses}"
 
 
 def admissible(agent: Agent, request: ActionRequest) -> None:
@@ -44,22 +51,25 @@ def admissible(agent: Agent, request: ActionRequest) -> None:
 
 async def before(
     agent: Agent, store: Store, mailbox: Writer, request: ActionRequest, now: datetime
-) -> bool:
-    """For a forward about to be drafted: whether one recorded and not
+) -> Outcome | None:
+    """For a forward about to be drafted: present when one recorded and not
     taken lies among the drafts after all, its answer lost. It then counts
-    as taken. Refused past the drafts of the day, which count only the
-    forwards drafted, not those only recorded."""
+    as taken, with the id of the draft found. None to draft it. Refused past
+    the drafts of the day, which count only the forwards drafted, not those
+    only recorded."""
     unsettled = any(
         row.action == Action.DRAFT_FORWARD.value and not row.executed
         for row in store.actions(request.ref)
     )
-    if unsettled and await mailbox.forward_drafted(request.ref, request.recipients):
-        store.mark_taken(request.ref, Action.DRAFT_FORWARD.value)
-        return True
+    if unsettled:
+        found = await mailbox.forward_drafted(request.ref, request.recipients)
+        if found is not None:
+            store.mark_taken(request.ref, Action.DRAFT_FORWARD.value, made=found)
+            return Outcome.PRESENT
     today = store.executed_since(Action.DRAFT_FORWARD.value, start_of_day(now))
     if today >= agent.limits.drafts_per_day:
         raise ActionRefusedError("the forwards of the day are drafted")
-    return False
+    return None
 
 
 def plan(
@@ -80,6 +90,5 @@ def plan(
     )
     if done:
         return None
-    addresses = ",".join(sorted(a.casefold() for a in request.recipients))
-    argument = f"{request.forward_as}:{addresses}"
-    return Plan(argument, {}, argument)
+    recorded = argument(request)
+    return Plan(recorded, {}, recorded)

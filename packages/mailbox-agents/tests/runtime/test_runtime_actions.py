@@ -172,7 +172,7 @@ async def test_an_account_the_agent_does_not_work_on_is_refused(
 async def test_what_was_before_is_recorded_before_the_action(
     actions_world: Wired, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def crash(action_id: int) -> None:
+    def crash(action_id: int, made: str | None = None) -> None:
         raise RuntimeError("the process ends here")
 
     monkeypatch.setattr(actions_world.store, "mark_action_executed", crash)

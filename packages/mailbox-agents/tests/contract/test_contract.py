@@ -15,6 +15,7 @@ import pytest
 
 from benethos_mailbox_agents.contract import (
     REVERSED_BY,
+    STAGE_ALLOWS,
     Action,
     ActionRequest,
     Agent,
@@ -138,12 +139,20 @@ def test_a_missing_declaration_is_named() -> None:
 
 def test_every_action_has_a_way_back() -> None:
     assert set(REVERSED_BY) == set(Action)
-    # Only a folder made and a forward drafted are taken back by the owner,
-    # not by an agent.
+    # A folder made and a forward drafted are taken back by the owner, not
+    # by an agent. A forward sent by no one.
     assert [a for a, back in REVERSED_BY.items() if back is None] == [
         Action.CREATE_FOLDER,
         Action.DRAFT_FORWARD,
+        Action.SEND_FORWARD,
     ]
+
+
+def test_only_full_sends_a_forward() -> None:
+    allowing = [
+        stage for stage, allows in STAGE_ALLOWS.items() if Action.SEND_FORWARD in allows
+    ]
+    assert allowing == ["full"]
 
 
 def test_the_actions_of_the_contract_spec_are_the_code() -> None:
@@ -387,13 +396,14 @@ def test_a_recognizer_scored_alone_is_a_classifier() -> None:
     assert issubclass(InvoiceAlone, Classifier)
 
 
-def test_a_classifier_drafts_no_forward() -> None:
+@pytest.mark.parametrize("action", [Action.DRAFT_FORWARD, Action.SEND_FORWARD])
+def test_a_classifier_drafts_and_sends_no_forward(action: Action) -> None:
     from benethos_mailbox_agents.agents.counting.agent import Counting
 
     class Forwarding(Counting):
-        actions = frozenset({Action.DRAFT_FORWARD})
+        actions = frozenset({action})
 
-    with pytest.raises(ContractError, match="a classifier drafts no forward"):
+    with pytest.raises(ContractError, match="a classifier drafts and sends no"):
         Forwarding.validate_definition()
 
 

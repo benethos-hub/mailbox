@@ -21,15 +21,19 @@ from .mail import (
     Thread,
 )
 from .profile import Profile
+from .sending import DRAFTS, KEYWORDS, SENDER_CHECK, SendGrant, SendRights
 
 __all__ = [
     "DISCARD_ROLES",
+    "DRAFTS",
     "EVENTS",
+    "KEYWORDS",
     "KEYWORD_REMOVED",
     "LABEL",
     "MESSAGE_DISCARDED",
     "MESSAGE_GONE",
     "OWN_ROLES",
+    "SENDER_CHECK",
     "Address",
     "Attachment",
     "Classified",
@@ -45,6 +49,8 @@ __all__ = [
     "NotClassifiedReason",
     "OpenItem",
     "Profile",
+    "SendGrant",
+    "SendRights",
     "Step",
     "StepResult",
     "Thread",

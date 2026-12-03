@@ -213,6 +213,20 @@ LINES: list[tuple[Activity, str]] = [
         "a left message m1 where the owner put it, as it moved it once before",
     ),
     (
+        actions.NotSent(agent="a", message_id="m1"),
+        "a left the forward of message m1 unsent, "
+        "as the agent did not draft it in stage full",
+    ),
+    (
+        actions.NoSenderCheck(agent="a", account_id="acc1"),
+        "a cannot send from account acc1: it checks no sender, "
+        "set its authserv_id in the mailbox service",
+    ),
+    (
+        actions.SendEnded(agent="a", message_id="m1", ended="unknown"),
+        "a saw the send of message m1 end unknown",
+    ),
+    (
         actions.Refused(agent="a", message_id="m1", action="move", error=ERROR),
         "a was refused move on message m1: "
         "GatewayUnavailableError(gateway_unavailable)",

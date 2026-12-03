@@ -6,6 +6,24 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `benethos-mailbox-agents`: the runtime can send a forward, the action
+  `send_forward`, in the stage `full` alone. It sends only the draft the
+  agent made for the message in `full`, through the outbox of the
+  mailbox service, once per message, to the addresses the agent names
+  for sending. Before each pass and each backfill of an agent that sends,
+  the user's grants are read: a grant that allows sending to anyone, to a
+  pattern or to another address, or without a number a day, ends the
+  command with exit code 2. No agent asks for it yet.
+
+### Changed
+
+- `benethos-mailbox-agents`: the state file moves to schema 6, which
+  keeps the id of a draft or of an outbox job with its action and how a
+  send ended. The step runs when an agent opens its file. `report` and
+  the cockpit refuse a file at schema 5 until the agent has run once.
+
 ## [0.13.1] - 2026-12-02
 
 ### Changed

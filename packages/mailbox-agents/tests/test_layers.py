@@ -69,9 +69,10 @@ MAY_IMPORT: dict[str, frozenset[str]] = {
 }
 
 _STORE = "store/{}.py".format
-# The parts of the state file that speak SQLAlchemy, and its baseline.
+# The parts of the state file that speak SQLAlchemy.
 _PARTS = ("actions", "calls", "items", "messages", "profile", "reader", "rows", "steps")
-_BASELINE = "revisions/versions/r0005_baseline"
+# The revisions of the state file, each a module of its own.
+_REVISIONS = ("revisions/versions/r0005_baseline", "revisions/versions/r0006_sends")
 
 # A dependency some modules may import and no other: the modules that are
 # its interface to the rest of the package.
@@ -85,14 +86,15 @@ CONFINED: dict[str, frozenset[str]] = {
             "logbook/catalogue/worker.py",
             "logbook/catalogue/feed.py",
             "logbook/catalogue/messages.py",
+            "logbook/catalogue/actions.py",
         }
     ),
     # The state file before its revisions and to read: an old step is
     # handed the connection to run its statements on.
     "sqlite3": frozenset(map(_STORE, ("file", "reader", "migrations/migration"))),
-    # The parts of the state file, its tables, its baseline.
-    "sqlalchemy": frozenset(map(_STORE, (*_PARTS, "schema", "store", _BASELINE))),
-    "alembic": frozenset({_STORE(_BASELINE)}),
+    # The parts of the state file, its tables, its revisions.
+    "sqlalchemy": frozenset(map(_STORE, (*_PARTS, "schema", "store", *_REVISIONS))),
+    "alembic": frozenset(map(_STORE, _REVISIONS)),
     # The mailbox service, behind one package (decided 2026-11-30).
     "benethos_mailbox_client": frozenset(
         f"sources/mailbox/{name}.py"
