@@ -15,7 +15,8 @@ read-only with ``EXAMINE`` and every
 message fetched with ``BODY.PEEK``, so not even a message's ``\\Seen``
 changes there. It copies the mail of the last ``--days`` days of the
 inbox, of sent mail and of the folders without a role. Trash, junk,
-drafts, the archive and the virtual folders of a provider stay out. A
+drafts, the archive and the virtual folders of a provider stay out,
+with the folders below them. A
 message keeps its date and the flags ``\\Seen``, ``\\Answered`` and
 ``\\Flagged``, no other keyword.
 
@@ -82,10 +83,12 @@ SHARED = (
     "MAILBOX_AGENTS_GATEWAY_TIMEOUT_SECONDS",
 )
 KEPT_FLAGS = ("\\Seen", "\\Answered", "\\Flagged")
-# The roles of RFC 6154 whose folders stay out, and the flags of a folder
-# that cannot be opened.
-LEFT_OUT = {"\\trash", "\\junk", "\\drafts", "\\archive", "\\all", "\\flagged"}
-LEFT_OUT |= {"\\important", "\\noselect", "\\nonexistent"}
+# The roles of RFC 6154 whose folders stay out with the folders below
+# them, and the flags of a folder that cannot be opened, whose folders
+# below are copied.
+ROLES_LEFT_OUT = {"\\trash", "\\junk", "\\drafts", "\\archive", "\\all"}
+ROLES_LEFT_OUT |= {"\\flagged", "\\important"}
+LEFT_OUT = ROLES_LEFT_OUT | {"\\noselect", "\\nonexistent"}
 # The same by name, for a server that names no role, lower case.
 LEFT_OUT_NAMES = {
     "trash", "deleted items", "deleted messages", "papierkorb", "gelöscht",
@@ -159,14 +162,26 @@ def personal_prefix(imap: imaplib.IMAP4) -> str:
     return found.group(1).decode() if found else ""
 
 
+def left_out_by_name(name: str, delimiter: str) -> bool:
+    """Whether the last part of ``name`` is one of :data:`LEFT_OUT_NAMES`."""
+    return decoded(name.split(delimiter)[-1]).lower() in LEFT_OUT_NAMES
+
+
 def source_folders(imap: imaplib.IMAP4, sent: str) -> list[Folder]:
     """The folders of the source to copy, each with its path in the copy:
-    the inbox, sent mail into ``sent``, and every folder without a role."""
+    the inbox, sent mail into ``sent``, and every folder without a role
+    that lies below none of the folders left out by their role or name."""
     prefix = personal_prefix(imap)
+    folders = listed(imap)
+    below = tuple(
+        name + delimiter
+        for flags, delimiter, name in folders
+        if delimiter and (flags & ROLES_LEFT_OUT or left_out_by_name(name, delimiter))
+    )
     chosen = []
-    for flags, delimiter, name in listed(imap):
+    for flags, delimiter, name in folders:
         last = decoded(name.split(delimiter)[-1] if delimiter else name).lower()
-        if flags & LEFT_OUT or last in LEFT_OUT_NAMES:
+        if flags & LEFT_OUT or last in LEFT_OUT_NAMES or name.startswith(below):
             continue
         if name.upper() == "INBOX":
             chosen.append(Folder(name, "INBOX"))
