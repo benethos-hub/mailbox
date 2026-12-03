@@ -131,8 +131,10 @@ services:
       start_period: 120s
       retries: 3
 
-  # An actor: asks no model, reads nothing of what a mail says, and only
-  # drafts a forward. Its user has mail.read and drafts, and no send.
+  # An actor: asks no model, reads nothing of what a mail says, drafts a
+  # forward, and sends it through the outbox in full where a rule asks for
+  # it. Its user has mail.read and drafts, and a narrowed grant to send for
+  # such a rule.
   forwarding:
     <<: *agent
     profiles: ["forwarding"]

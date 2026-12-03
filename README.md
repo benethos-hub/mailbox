@@ -154,7 +154,8 @@ some folders, such as the invoices, and end after a week.
 - **Agents (alpha):** small processes that count mail, mark invoices,
   inquiries and mail awaiting a reply, and categorize and file mail by
   sender, topic, recognizer or keyword, and draft a forward by keyword,
-  never sending it. Each starts in `shadow`, and a model it asks has no
+  sent through the outbox only where a rule asks for it. Each starts in
+  `shadow`, and a model it asks has no
   tools: [packages/mailbox-agents](packages/mailbox-agents/README.md).
 - **Configuration UI** in the browser under `/ui`: accounts, users,
   rights, tokens, reading and writing mail, the send audit, the outbox,

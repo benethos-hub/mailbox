@@ -85,12 +85,14 @@ against labelled mail, not an impression.
 **In scope:** reading the change feed of the mailbox service, selecting the
 messages an agent cares about, classifying a message with rules and with one
 model call, two at most for `categorization`, extracting fields from it, setting and removing a keyword, moving
-a message to a folder, keeping per-agent state in SQLite or on PostgreSQL, measuring every
+a message to a folder, drafting a forward and sending it through the
+outbox where a rule asks for it, keeping per-agent state in SQLite or on PostgreSQL, measuring every
 agent against a labelled set of mail, and exposing health and metrics.
 
 **Out of scope (non-goals):**
 
-- Sending mail, and deleting mail, to the trash or for good.
+- Sending other than a forward a rule asks for, and deleting mail, to
+  the trash or for good.
 - A model that chooses tools. No step in this project hands tools to a
   model. Work of that kind belongs to a separate agent server, which a
   later step may call over HTTP ([roadmap](../roadmap/agents.md#next)).
