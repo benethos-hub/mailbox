@@ -248,7 +248,8 @@ def lacks(rights: SendRights, allowed: frozenset[str]) -> str | None:
     covered = {a.casefold() for g in rights.grants for a in g.recipients or ()}
     if not allowed <= covered:
         return "an address a rule sends to is in no grant"
-    absent = sorted(CAPABILITIES - (rights.capabilities or CAPABILITIES))
+    known = rights.capabilities
+    absent = sorted(CAPABILITIES - known) if known is not None else []
     if absent:
         return f"the account keeps no {' and no '.join(absent)}"
     return None

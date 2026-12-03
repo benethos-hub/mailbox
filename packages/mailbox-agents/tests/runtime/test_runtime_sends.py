@@ -268,8 +268,18 @@ async def test_a_narrowed_grant_lets_it_send(actions_world: Wired) -> None:
             "no number of sends a day",
         ),
         ({"capabilities": ["keywords", "sender_check"]}, "keeps no drafts"),
+        ({"capabilities": []}, "keeps no drafts and no keywords"),
     ],
-    ids=["rights", "no-grant", "anyone", "pattern", "stranger", "no-limit", "drafts"],
+    ids=[
+        "rights",
+        "no-grant",
+        "anyone",
+        "pattern",
+        "stranger",
+        "no-limit",
+        "drafts",
+        "none",
+    ],
 )
 async def test_each_lack_ends_with_a_send_grant_error(
     actions_world: Wired, changed: dict[str, object], said: str
