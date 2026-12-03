@@ -63,14 +63,19 @@ class Listed:
 def list_digest(groups: Groups) -> str:
     """The version of a list of groups: a digest of the groups as read, in
     JSON with sorted keys, so the same list gives the same version. A group
-    without a topic is read without ``topic``."""
+    without a topic is read without ``topic``, a list without ``mark_done``
+    without it."""
     found = []
     for group in groups.groups:
         read = group.model_dump(mode="json")
         if group.topic is None:
             del read["topic"]
         found.append(read)
-    normal = json.dumps({"groups": found}, sort_keys=True)
+    listed: dict[str, object] = {"groups": found}
+    if groups.mark_done:
+        # Only when set, so a list without it keeps its version.
+        listed["mark_done"] = True
+    normal = json.dumps(listed, sort_keys=True)
     return "list-" + secret.digest(normal)[:12]
 
 
@@ -85,7 +90,10 @@ def _from_groups(groups: Groups) -> Chain:
         )
         for group in groups.groups
     )
-    return Chain(dimensions=(Dimension(name=GROUP, categories=categories),))
+    return Chain(
+        mark_done=groups.mark_done,
+        dimensions=(Dimension(name=GROUP, categories=categories),),
+    )
 
 
 def used(chain: Chain) -> list[Recognizer]:
@@ -207,6 +215,7 @@ def load_chain(path: Path) -> Listed:
     except ListRefusedError as exc:
         raise ConfigError(f"the categorization list {path.name}: {exc}") from None
     except ValueError as exc:
-        raise ConfigError(
-            f"the categorization list {path.name}: {describe_invalid(exc)}"
-        ) from None
+        # A dimension or a list whose entries all failed is too short as
+        # well: said only when nothing else is wrong.
+        said = describe_invalid(exc, aside={"too_short"})
+        raise ConfigError(f"the categorization list {path.name}: {said}") from None

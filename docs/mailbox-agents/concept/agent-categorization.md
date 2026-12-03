@@ -101,6 +101,10 @@ of it is versioned as `config/benethos-mailbox-agents/categorization.example.jso
 | `topic` | one line on the mail that belongs to the group, which the model is given (2026-11-24) | optional. 1 to 300 characters, no space at its ends, no line break, no control character. At most 50 groups have one |
 | `hold` | section 5 | optional, `false` when left out |
 
+Beside `groups` the list takes `mark_done`, `false` when left out: with
+`true` the agent sets its own keyword on each message it decided
+(section 3). A list without it keeps its version.
+
 A group names senders, a topic or both. One keyword may serve several
 groups only through a list of dimensions, where a category names its
 keywords freely.

@@ -294,8 +294,8 @@ def test_the_report_counts_the_keywords_of_groups_chosen_by_topic(
         details = {"match": "topic", "among": "all"}
         return Decision(label=name, source="model", details=details)
 
-    marked = (ShownAction(Action.ADD_KEYWORD, True),)
-    recorded = (ShownAction(Action.ADD_KEYWORD, False),)
+    marked = (ShownAction(Action.ADD_KEYWORD, True, "agent-applications"),)
+    recorded = (ShownAction(Action.ADD_KEYWORD, False, "agent-notes"),)
     left = Decision(
         label="none", source="model", details={"match": "none", "among": "senders"}
     )

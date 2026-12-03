@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from typing import Any, Generic, TypeVar
@@ -57,6 +57,7 @@ __all__ = [
     "MAX_TOPIC",
     "MAX_TOPICS",
     "GONE",
+    "GONE_IN_A_CATEGORY",
     "NONE",
     "Entry",
     "Group",
@@ -184,19 +185,30 @@ GONE = {
     "2026-12-03, filing moves it by its keywords",
     "folder": "a group names a keyword, not a folder: categorization moves no "
     "mail since 2026-12-03, filing files it by the keyword",
+    "move": "move is gone: categorization moves no mail since 2026-12-03, "
+    "filing moves it by the keywords of then",
+    "move_below": "move_below is gone: categorization moves no mail since "
+    "2026-12-03, filing moves it by the keywords of then",
+}
+# What a category of a list of dimensions is told in place of GONE.
+GONE_IN_A_CATEGORY = {
+    **GONE,
+    "folder": "a category names its keywords in then, not a folder: "
+    "categorization moves no mail since 2026-12-03, filing files it by them",
 }
 
 
-def refuse_gone(value: Any, *names: str) -> None:
+def refuse_gone(value: Any, *names: str, said: Mapping[str, str] = GONE) -> None:
     """Raise a ValueError for a field of ``names`` that ``value`` still
-    names, with what to write instead and the name of its entry."""
+    names, with what to write instead, as ``said`` words it, and the name
+    of its entry."""
     if not isinstance(value, dict):
         return
     for name in names:
         if name in value:
             entry = value.get("name")
             where = f"{entry!r}: " if isinstance(entry, str) else ""
-            raise ValueError(where + GONE[name])
+            raise ValueError(where + said[name])
 
 
 class Entry(BaseModel):
@@ -372,11 +384,13 @@ def candidates_in(entries: Sequence[E], address: str | None) -> tuple[E, ...]:
 
 
 class Groups(BaseModel):
-    """The whole list."""
+    """The whole list, and whether the agent sets its own keyword on each
+    message it decided."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     groups: tuple[Group, ...] = ()
+    mark_done: StrictBool = False
 
     @field_validator("groups")
     @classmethod

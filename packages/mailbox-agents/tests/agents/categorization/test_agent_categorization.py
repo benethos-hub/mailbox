@@ -367,15 +367,23 @@ def test_summarize_per_group_candidates_and_alike(tmp_path: Path) -> None:
         source="baseline",
         details={"match": "ambiguous", "groups": "TelcoA,TelcoB"},
     )
-    marked = (ShownAction(Action.ADD_KEYWORD, True),)
-    recorded = (ShownAction(Action.ADD_KEYWORD, False),)
+
+    def marked(keyword: str) -> tuple[ShownAction, ...]:
+        return (ShownAction(Action.ADD_KEYWORD, True, keyword),)
+
+    def recorded(keyword: str) -> tuple[ShownAction, ...]:
+        return (ShownAction(Action.ADD_KEYWORD, False, keyword),)
 
     lines = agent(tmp_path).summarize(
         [
-            Shown("a@cloudhost.example", group("CloudHost"), marked),
-            Shown("b@cloudhost.example", group("CloudHost"), recorded),
+            Shown("a@cloudhost.example", group("CloudHost"), marked("agent-cloudhost")),
+            Shown(
+                "b@cloudhost.example", group("CloudHost"), recorded("agent-cloudhost")
+            ),
             Shown("c@cloudhost.example", group("CloudHost"), ()),
-            Shown("s@bank-two.example", group("Bank", hold="yes"), recorded),
+            Shown(
+                "s@bank-two.example", group("Bank", hold="yes"), recorded("agent-bank")
+            ),
             Shown("x@elsewhere.example", none),
             Shown("X@Elsewhere.example", none),
             Shown("y@other.example", none),

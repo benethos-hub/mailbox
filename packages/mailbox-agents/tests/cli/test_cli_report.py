@@ -141,7 +141,7 @@ def test_the_summary_sees_known_actions_and_leaves_out_others() -> None:
 
     assert summary(Listening(), [entry]) == []  # type: ignore[arg-type]
     assert [item.actions for item in seen] == [
-        (ShownAction(Action.MOVE_TO_FOLDER, True),)
+        (ShownAction(Action.MOVE_TO_FOLDER, True, "Invoices"),)
     ]
 
 

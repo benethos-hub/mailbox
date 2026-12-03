@@ -29,6 +29,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   a job the service no longer knows. The end is logged
   (`actions.sent`, `actions.send_ended`), counted in
   `mailbox_agents_sends_total` and shown in the cockpit and in `report`.
+- `benethos-mailbox-agents`: a list of `groups` of `categorization` takes
+  `mark_done`, as a list of dimensions does: with `true` the agent sets
+  its own keyword on each message it decided.
 
 ### Changed
 
@@ -70,6 +73,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   is no longer sent. The draft found among the drafts may be one the
   owner wrote, so it stays there unsent. Before, `forwarding` could send
   the owner's own forward of the message to the same address.
+- `benethos-mailbox-agents`: `report` counts for a category of
+  `categorization` only the keywords the category sets. Before, a held
+  category showed as "keyword set" when the agent's own keyword or the
+  keyword of another dimension was set on the message.
+- `benethos-mailbox-agents`: an entry of `then` in a list of
+  `categorization` written as `{"action": ..., "params": ...}` is refused
+  at the start. Before, it passed unchecked, so a `move` written that way
+  was accepted. The form `{"keyword": "agent-..."}` stays.
 
 ## [0.13.1] - 2026-12-02
 
