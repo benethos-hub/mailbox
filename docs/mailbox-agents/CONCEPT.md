@@ -63,7 +63,8 @@ code.
 
 A set of small agents that work on a mailbox continuously: each one looks at
 mail as it arrives or leaves, decides one narrow question about it, and takes
-one reversible action. The first ones track sent mail that is still
+one narrow action: a keyword or a move, which can be taken back, or a
+forward, sent only where a rule asks for it. The first ones track sent mail that is still
 waiting for a reply, recognise project inquiries, and file the mail of
 listed senders into folders and recognise invoices among it. Each is a
 classifier, which reads a message and answers a question about it. An
