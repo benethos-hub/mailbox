@@ -225,3 +225,25 @@ def test_a_when_on_none_is_allowed(tmp_path: Path) -> None:
     found = load_chain(written(tmp_path, listed))
 
     assert found.chain.dimensions[1].when == {"partner": ("none",)}
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"action": "move", "params": {"target": "Private/Health"}},
+        {"action": "keyword", "params": {"target": "Not A Keyword"}},
+        {"action": "keyword", "params": {}},
+    ],
+    ids=["move", "bad-keyword", "no-target"],
+)
+def test_an_entry_of_then_in_another_form_is_refused_at_the_start(
+    tmp_path: Path, entry: dict[str, Any]
+) -> None:
+    listed = chain()
+    listed["dimensions"][0]["categories"][0]["then"] = [entry]
+
+    message = refused(tmp_path, listed, "names one action")
+
+    assert "then.0" in message
+    assert "Private/Health" not in message
+    assert "Not A Keyword" not in message

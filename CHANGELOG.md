@@ -74,6 +74,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `categorization` only the keywords the category sets. Before, a held
   category showed as "keyword set" when the agent's own keyword or the
   keyword of another dimension was set on the message.
+- `benethos-mailbox-agents`: an entry of `then` in a list of
+  `categorization` written as `{"action": ..., "params": ...}` is refused
+  at the start. Before, it passed unchecked, so a `move` written that way
+  was accepted. The form `{"keyword": "agent-..."}` stays.
 
 ## [0.13.1] - 2026-12-02
 

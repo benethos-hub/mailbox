@@ -70,8 +70,9 @@ class Step(BaseModel):
     @classmethod
     def _read(cls, value: Any) -> Any:
         """``{"keyword": "agent-bank", "stage": "suggest"}``: one action by
-        its name, its value, and a stage."""
-        if not isinstance(value, dict) or "action" in value:
+        its name, its value, and a stage. An entry of a list has this form
+        alone, so no other passes the checks of its action."""
+        if not isinstance(value, dict):
             return value
         named = [key for key in value if key != "stage"]
         if len(named) != 1:
