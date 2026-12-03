@@ -185,7 +185,7 @@ another machine:
 
 | Folder | Ports | Compose project |
 |---|---|---|
-| `production/mailbox-agents/` | metrics on 9470 to 9475, the cockpit on 9476, 127.0.0.1 | `benethos-mailbox-agents` |
+| `production/mailbox-agents/` | metrics on 9470 to 9475 and 9477, the cockpit on 9476, 127.0.0.1 | `benethos-mailbox-agents` |
 | `development/mailbox-agents/` | metrics on 9480 and 9482, the cockpit on 9490, 127.0.0.1 | `benethos-mailbox-agents-dev` |
 | `live/mailbox-agents/` | 38080, 38081, 38090, 38300, 38318, 38400, 38465, 38686, 38993, 127.0.0.1 | `mailbox-agents-live` |
 

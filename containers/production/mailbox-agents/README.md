@@ -24,7 +24,8 @@ This folder is all it needs, no clone of the repository.
    `agents/filing/filing.json`, its rules, made after
    `filing.example.json`, and `forwarding` needs
    `agents/forwarding/forwarding.json`, made after
-   `forwarding.example.json`. `counting`, `filing` and `forwarding` ask
+   `forwarding.example.json`. `summarizing` needs no file beside its
+   `.env`. `counting`, `filing` and `forwarding` ask
    no model and have no `gateway_key`. `categorization` asks one only when a group of its list has a
    topic or names the recognizer `invoice`: then it needs the gateway settings in its `.env`, as
    `agents/categorization/.env.example` shows, and a `gateway_key`.

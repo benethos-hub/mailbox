@@ -1,0 +1,34 @@
+[
+ {
+  "id": "sum-offer",
+  "subject": "Angebot Wartungsvertrag 2027",
+  "sender": "vertrieb@supplier.example",
+  "text": "Guten Tag,\n\nanbei erhalten Sie unser Angebot für den Wartungsvertrag 2027. Der Preis beträgt 4.800 EUR im Jahr, zahlbar quartalsweise. Bitte bestätigen Sie das Angebot bis 15.01.2027, damit wir die Termine für die erste Wartung einplanen können.\n\nMit freundlichen Grüßen\nVertrieb"
+ },
+ {
+  "id": "sum-newsletter",
+  "subject": "Neuigkeiten aus dem Verein",
+  "sender": "news@club.example",
+  "text": "Liebe Mitglieder,\n\nder Verein hat im Herbst drei neue Gruppen gegründet. Die Halle ist ab Dezember renoviert, und die Jahresfeier fand mit über hundert Gästen statt.\n\nEuer Vorstand"
+ },
+ {
+  "id": "sum-question",
+  "subject": "Kurze Frage",
+  "sender": "anna@friend.example",
+  "text": "Hast du morgen Zeit?"
+ },
+ {
+  "id": "sum-notice",
+  "subject": "Lieferung",
+  "sender": "shop@shop.example",
+  "text": "Ihre Lieferung ist unterwegs."
+ },
+ {
+  "id": "sum-binned",
+  "subject": "Angebot",
+  "sender": "vertrieb@supplier.example",
+  "text": "Bitte bestätigen Sie das Angebot.",
+  "folder_ids": ["trash"],
+  "keywords": ["agent-invoice"]
+ }
+]

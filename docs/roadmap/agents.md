@@ -58,6 +58,13 @@ through the outbox of the service, once per message, only to addresses a
 grant of its user names with a number a day. The end of each send is
 followed, and a live check sends inside the setup's own mail server.
 
+Since 2026-12-03 the agent `summarizing` sums up what a mail says and
+whether it asks something of the owner: a card of a gist, what is asked,
+by when and for how much, or up to three passages of the mail, each
+value with its quote, read in the cockpit. Its keyword after every
+decision lets a later part of a chain wait for it
+([summarizing](../mailbox-agents/concept/agent-summarizing.md)).
+
 Since 2026-11-27 the command `cockpit` shows what every agent did on
 read-only pages, read from the state files by a process of its own,
 started by hand and behind a secret, as a prototype
