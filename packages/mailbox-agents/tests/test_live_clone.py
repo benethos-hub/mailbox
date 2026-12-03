@@ -1,11 +1,14 @@
 """``live/mailbox-agents/clone.py``, the copy of a mailbox into the live
-setup: which folders it copies, and what it reads from a settings file.
+setup: which folders it copies, what it reads from a settings file, and
+what --remove finds of a copy made half way.
 No mail server: the server's answers are written out here."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
-from types import ModuleType
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
@@ -76,3 +79,55 @@ def test_the_folders_below_one_that_cannot_be_opened_are_copied(
         "[Gmail]/Sent Mail": "Sent",
         "Clients/Harbor": "Clients/Harbor",
     }
+
+
+class FakeAdmin:
+    """The administrator of the service: makes an account, deletes what it
+    is told, and records it."""
+
+    def __init__(self) -> None:
+        self.deleted: list[tuple[str, str]] = []
+
+    def __enter__(self) -> FakeAdmin:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        pass
+
+    def create_account(self, *_: object, **__: object) -> SimpleNamespace:
+        return SimpleNamespace(id="account-1")
+
+    def delete_user(self, made_id: str) -> None:
+        self.deleted.append(("user", made_id))
+
+    def delete_account(self, made_id: str) -> None:
+        self.deleted.append(("account", made_id))
+
+
+def test_an_account_whose_user_failed_is_removed_with_remove(
+    clone: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    admin = FakeAdmin()
+
+    def no_user(*_: object, **__: object) -> object:
+        raise RuntimeError("the user could not be made")
+
+    folder = tmp_path / "clone"
+    folder.mkdir()
+    monkeypatch.setattr(clone, "Admin", lambda: admin)
+    monkeypatch.setattr(clone, "made_user", no_user)
+    monkeypatch.setattr(clone, "LIVE", tmp_path)
+    monkeypatch.setattr(clone, "CLONE", folder)
+    monkeypatch.setattr(clone, "MADE", folder / "made.json")
+    monkeypatch.setattr(clone, "wait_for", lambda *_: None)
+    monkeypatch.setattr(clone, "stalwart_account", lambda: None)
+
+    with pytest.raises(RuntimeError):
+        clone.connect("a password")
+    assert json.loads((folder / "made.json").read_text("utf-8")) == {
+        "account": "account-1"
+    }
+
+    clone.remove()
+    assert admin.deleted == [("account", "account-1")]
+    assert not folder.exists()

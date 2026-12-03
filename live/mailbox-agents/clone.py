@@ -412,6 +412,8 @@ def connect(password: str) -> None:
             },
             credentials={"password": password},
         )
+        # Written at once, so --remove finds the account if the user fails.
+        MADE.write_text(json.dumps({"account": account.id}), "utf-8")
         user = made_user(admin, [account.id], RIGHTS, name=NAME)
     MADE.write_text(json.dumps({"account": account.id, "user": user.user_id}), "utf-8")
     shared = read_env(SECRETS / "agent.env")
@@ -457,7 +459,8 @@ def remove() -> None:
     if MADE.is_file():
         made = json.loads(MADE.read_text("utf-8"))
         with Admin() as admin:
-            gone(admin.delete_user, made["user"])
+            if "user" in made:
+                gone(admin.delete_user, made["user"])
             gone(admin.delete_account, made["account"])
         print("clone: the user and the account deleted in the service")
     found = stalwart_account()
