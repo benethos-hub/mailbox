@@ -57,10 +57,11 @@ async def _folder_lines(agent: Agent, settings: Settings) -> list[str]:
 
 
 def _sends(agent: Agent, settings: Settings) -> list[str]:
-    """What ``status`` says of a prepared agent that sends or hands
-    attachments on: per account whether it may, the numbers a day, the
-    sender check, or why it was not looked up."""
-    if not agent.sends_to() and not grants.shares(agent):
+    """What ``status`` says of a prepared agent that sends, hands
+    attachments on or waits for a passed sender check: per account whether
+    it may, the numbers a day, the sender check, or why it was not looked
+    up."""
+    if not grants.asked(agent):
         return []
     try:
         return asyncio.run(_send_lines(agent, settings))

@@ -39,15 +39,17 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Literal, TypeVar
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictBool,
     ValidationInfo,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -220,7 +222,21 @@ class Entry(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     senders: tuple[str, ...] = ()
     hold: StrictBool = False
+    # With "required" what follows is held for a mail whose sender check
+    # did not pass, the words a rule of forwarding uses.
+    sender_check: Literal["required", "off"] = "off"
     topic: str | None = None
+
+    @model_serializer(mode="wrap")
+    def _without_default_check(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, Any]:
+        """The entry as read, ``sender_check`` only when it is set: so a
+        list without it keeps its version."""
+        found: dict[str, Any] = handler(self)
+        if self.sender_check == "off":
+            found.pop("sender_check", None)
+        return found
 
     @model_validator(mode="before")
     @classmethod

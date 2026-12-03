@@ -264,10 +264,13 @@ def found_in(
     return found
 
 
-def _held(found: Found, step: Step, action: ChainAction) -> bool:
-    """Whether an entry is held: its category is held, or its stage is
-    below the one the action needs."""
+def _held(found: Found, step: Step, action: ChainAction, placed: Placed) -> bool:
+    """Whether an entry is held: its category is held, it asks for a
+    passed sender check and the mail's did not pass, or its stage is below
+    the one the action needs."""
     if found.category.hold:
+        return True
+    if found.category.sender_check == "required" and placed.sender_check != "pass":
         return True
     return any(held_by_stage(step.stage, p) for p in action.primitives)
 
@@ -279,7 +282,7 @@ def _actions(found: list[Found], placed: Placed) -> list[ActionRequest]:
         for step in item.category.then:
             action = ACTIONS[step.action]
             params = action.params.model_validate(step.params)
-            held = _held(item, step, action)
+            held = _held(item, step, action, placed)
             requests += action.requests(params, placed, held=held, why="keyword")
     return requests
 
