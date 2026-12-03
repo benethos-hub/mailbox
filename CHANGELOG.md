@@ -17,6 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   labelled by rules alone. Every decision gets the keyword
   `agent-summarized`, and with `MAILBOX_AGENTS_SUMMARIZING_KEYWORDS` the
   agent takes up only mail given one of those keywords.
+- `benethos-mailbox-agents`: `MAILBOX_AGENTS_SUMMARIZING_FORM=text`
+  writes a paragraph of up to 600 characters with the passage it mainly
+  rests on and up to two more. A paragraph whose main passage is not
+  found in the mail is dropped.
 - `benethos-mailbox-agents`: `MAILBOX_AGENTS_SUMMARIZING_UNIT=thread`
   gives the model the earlier mails of a thread beside the mail to
   summarize, oldest first, within the same 8000 characters, at most ten

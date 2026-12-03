@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from benethos_mailbox_agents.contract import Limits, discover
+from benethos_mailbox_agents.contract import discover
 from benethos_mailbox_agents.llm import evidence
 from benethos_mailbox_agents.llm.gateway import strict_schema
 from benethos_mailbox_agents.records import (
@@ -71,9 +71,15 @@ def _too_long(name: str) -> tuple[type[BaseModel], dict[str, Any]]:
     if name == "categorization":
         return schema.answer_for(("A",)), {"group": "A", "quote": LONG}
     if name == "summarizing":
-        card: dict[str, Any] = dict.fromkeys(schema.CARD)
-        card["gist"] = {"value": LONG, "quote": "Angebot"}
-        return schema.Card, {"label": "informs", "quote": "Angebot", **card}
+        # Its paragraph may hold 600 characters: one longer.
+        text = {"value": "x" * 601, "quote": "Angebot"}
+        return schema.Text, {
+            "label": "informs",
+            "quote": "Angebot",
+            "text": text,
+            "passage_2": None,
+            "passage_3": None,
+        }
     raise AssertionError(f"give {name} an answer here that copies the mail")
 
 
@@ -156,7 +162,8 @@ def test_an_answer_that_copies_the_mail_goes_past_the_runtime_limit(
 
     value = schema.model_validate(answer)
 
-    assert max(map(len, _texts(value.model_dump()))) > Limits().answer_text
+    limit = discover()[name].limits.answer_text
+    assert max(map(len, _texts(value.model_dump()))) > limit
 
 
 # The schema each agent sends to the model, as a digest of its canonical
@@ -174,6 +181,9 @@ SENT = {
     # One schema per form.
     "summarizing.card": (
         "73c007cb73b59dc2d8fbf76d2bd8a4e5c09e1cd42e1557f0f6d930173398d7cc"
+    ),
+    "summarizing.text": (
+        "9af8a55dba1c2e64275f8aa1410bc01704b06c973fb7cf1b210f955e20cf3ba4"
     ),
     "summarizing.quotes": (
         "9353d02b4ea249713e80a8adf42fd817c68ca489e5ea93ff8a4ddb3b46395b20"

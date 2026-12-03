@@ -67,7 +67,11 @@ class Summarizing(Classifier):
         routes={"message.created": Route.DECIDE, "message.updated": Route.OBSERVE}
     )
     actions = frozenset({Action.ADD_KEYWORD})
-    limits = Limits(model_calls_per_message=1, model_calls_per_day=2000)
+    # The paragraph of the form text holds up to 600 characters. The
+    # schema holds every other value and quote to 300.
+    limits = Limits(
+        model_calls_per_message=1, model_calls_per_day=2000, answer_text=600
+    )
     default_keyword = "agent-summarized"
     report_labels = frozenset(LABELS)
     report_fields = frozenset(FIELDS)

@@ -143,7 +143,7 @@ class Settings(files.FileSettings):
     forwarding_file: Path | None = None
 
     # --- summarizing, docs/mailbox-agents/concept/agent-summarizing.md -------
-    summarizing_form: Literal["card", "quotes"] = "card"
+    summarizing_form: Literal["card", "quotes", "text"] = "card"
     summarizing_unit: Literal["message", "thread"] = "message"
     summarizing_language: str | None = None
     summarizing_min_characters: int = Field(default=600, ge=0)
