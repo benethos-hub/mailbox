@@ -223,8 +223,16 @@ LINES: list[tuple[Activity, str]] = [
         "set its authserv_id in the mailbox service",
     ),
     (
+        actions.Sent(agent="a", message_id="m1", job="job1"),
+        "a saw the forward of message m1 sent, job job1",
+    ),
+    (
         actions.SendEnded(agent="a", message_id="m1", ended="unknown"),
         "a saw the send of message m1 end unknown",
+    ),
+    (
+        actions.SendEnded(agent="a", message_id="m1", ended="failed", job="job1"),
+        "a saw the send of message m1 end failed, job job1",
     ),
     (
         actions.Refused(agent="a", message_id="m1", action="move", error=ERROR),

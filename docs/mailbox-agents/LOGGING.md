@@ -193,6 +193,7 @@ operator's filters. It writes under the logger
 | `actions.recorded` | INFO | an action was recorded and not carried out: the stage did not allow it, the agent held it, or a folder or move before it was recorded only |
 | `actions.kept` | INFO | a move of a message the agent moved once before was not taken: the folder the owner chose since stands |
 | `actions.not_sent` | INFO | the send of a forward was not taken: the agent did not draft it in the stage `full`, so the draft is the owner's |
-| `actions.send_ended` | WARNING | a send ended without going out, or with an end the agent cannot tell, by its code: `unknown` for one whose answer did not come within 24 hours |
+| `actions.sent` | INFO | the outbox of the mailbox service sent a forward the agent handed to it, with its job |
+| `actions.send_ended` | WARNING | a send ended without going out, or with an end the agent cannot tell, by its code: `failed`, `unknown`, `cancelled` or `gone` as the outbox names it, with its job, or `unknown` for one whose answer did not come within 24 hours |
 | `actions.no_sender_check` | WARNING | an account an agent sends from checks no sender: nothing is sent from it, as no mail passes. Once per account and start, with the hint to its `authserv_id` |
 | `actions.refused` | WARNING | the executor or the mailbox service refused an action |

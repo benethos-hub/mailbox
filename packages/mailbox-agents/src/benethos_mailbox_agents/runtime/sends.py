@@ -27,6 +27,7 @@ from typing import Protocol
 from ..contract import Action, ActionRequest, Agent
 from ..errors import (
     ActionRefusedError,
+    MailboxAgentError,
     MailboxRefusedError,
     MessageGoneError,
     SendGrantError,
@@ -43,6 +44,7 @@ from ..records import (
 )
 from ..store import Store
 from . import drafts
+from .metrics import Metrics
 from .outcomes import Outcome, Plan
 from .writer import Writer
 
@@ -53,6 +55,7 @@ __all__ = [
     "admissible",
     "before",
     "ensure_narrowed",
+    "follow",
     "key",
     "plan",
     "send",
@@ -62,6 +65,11 @@ __all__ = [
 # How long the service answers a key with the job it made: a send whose
 # answer did not come is repeated within it, never after.
 WINDOW = timedelta(hours=24)
+# The open sends whose job is read in one pass, the oldest first.
+FOLLOWED = 20
+# The states of a job that end it. A job the service no longer knows ends
+# as ``gone``.
+ENDS = frozenset({"sent", "failed", "unknown", "cancelled"})
 
 _SEND = Action.SEND_FORWARD.value
 _DRAFT = Action.DRAFT_FORWARD.value
@@ -277,3 +285,37 @@ async def send_lines(agent: Agent, mailbox: Rights) -> list[str]:
                 "authserv_id in the mailbox service"
             )
     return lines
+
+
+async def follow(agent: Agent, store: Store, mailbox: Writer, metrics: Metrics) -> None:
+    """In each pass, the jobs of at most :data:`FOLLOWED` open sends, the
+    oldest first: an end the outbox names is kept with the send, counted
+    and logged, ``sent`` at INFO, any other end as a warning. A job the
+    service no longer knows ends as ``gone``. A job still waiting stays
+    open. When the service is away or refuses, the step ends without a
+    word, and the pass goes on: the next pass asks again."""
+    for found in store.open_sends(FOLLOWED):
+        try:
+            state = await mailbox.send_state(found.ref.account_id, found.job)
+        except MessageGoneError:
+            state = "gone"
+        except MailboxAgentError:
+            return
+        if state not in ENDS and state != "gone":
+            continue
+        store.end_send(found.action_id, state)
+        metrics.send_ended(state)
+        message_id = found.ref.message_id
+        if state == "sent":
+            record(
+                actions.Sent(agent=agent.label, message_id=message_id, job=found.job)
+            )
+        else:
+            record(
+                actions.SendEnded(
+                    agent=agent.label,
+                    message_id=message_id,
+                    ended=state,
+                    job=found.job,
+                )
+            )

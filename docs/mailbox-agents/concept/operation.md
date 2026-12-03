@@ -41,8 +41,10 @@ Part of the [concept](../CONCEPT.md).
   `mailbox_agents_answers_refused_total` by reason (schema, request,
   evidence), `mailbox_agents_model_calls_total`,
   `mailbox_agents_model_tokens_total` by direction,
-  `mailbox_agents_model_call_seconds` and `mailbox_agents_actions_total` by
-  action and whether it was carried out. A port another process holds
+  `mailbox_agents_model_call_seconds`, `mailbox_agents_actions_total` by
+  action and whether it was carried out, and `mailbox_agents_sends_total`
+  by how a forward sent through the outbox ended: `sent`, `failed`,
+  `unknown`, `cancelled` or `gone` (2026-12-03). A port another process holds
   ends `worker` with exit code 2, naming `METRICS_PORT`.
 - **Peers over A2A:** off unless `A2A_PORT` is set, then served beside
   the metrics in the process of the worker and stopped with it, only

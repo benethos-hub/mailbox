@@ -81,18 +81,35 @@ class NotSent(Activity):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Sent(Activity):
+    """The outbox of the mailbox service sent a forward the agent handed to
+    it: ``job`` is the id of its job."""
+
+    name: ClassVar[str] = "sent"
+
+    message_id: str
+    job: str
+
+    def says(self) -> str:
+        return f"saw the forward of message {self.message_id} sent, job {self.job}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class SendEnded(Activity):
     """A send ended without going out, or with an end the agent cannot
-    tell: ``ended`` is its code, such as ``unknown``."""
+    tell: ``ended`` is its code, ``failed``, ``unknown``, ``cancelled`` or
+    ``gone``, and ``job`` its job when it had one."""
 
     name: ClassVar[str] = "send_ended"
     level: ClassVar[int] = logging.WARNING
 
     message_id: str
     ended: str
+    job: str = ""
 
     def says(self) -> str:
-        return f"saw the send of message {self.message_id} end {self.ended}"
+        said = f"saw the send of message {self.message_id} end {self.ended}"
+        return f"{said}, job {self.job}" if self.job else said
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
