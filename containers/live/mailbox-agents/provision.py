@@ -3,8 +3,9 @@
 1. Stalwart: the bootstrap (host name, domain, no ACME, no DKIM), a
    restart out of bootstrap mode, the test certificate, the account
    ``agents@agents.test``, and ``books@agents.test``, which a forward
-   sent by the agents reaches: not connected to the service, its
-   address and password in ``secrets/books``.
+   sent by the agents reaches: not connected to the service. Its
+   password is kept nowhere: the check that reads its mail sets a fresh
+   one through the administration of Stalwart.
 2. The invented mail, appended over IMAP with the test CA: see mail.py.
 3. The model gateway: a key for the agents, made with the master key, for
    the aliases of AGENT_MODELS only and within AGENT_BUDGET_USD.
@@ -46,8 +47,6 @@ COMPOSE = ["docker", "compose"]
 DOMAIN = "agents.test"
 HOST = "mail.agents.test"
 ADDRESS = f"agents@{DOMAIN}"
-# The account a forward the agents send goes to, inside this Stalwart.
-BOOKS = f"books@{DOMAIN}"
 # The aliases of litellm.yaml the agents' key may call, and what it may
 # spend: the master key reaches every alias, Claude Opus included, on the
 # owner's Claude API key, with no budget. The master key stays in
@@ -197,7 +196,6 @@ def stalwart() -> str:
             "a",
         ],
     )
-    (SECRETS / "books").write_text(f"{BOOKS}:{books_password}\n", encoding="utf-8")
     say("Stalwart restarted to take the certificate")
     subprocess.run(
         [*COMPOSE, "restart", "stalwart"],

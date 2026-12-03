@@ -56,8 +56,9 @@ Then, not in this order:
 - starts Stalwart in its bootstrap mode, sets host name and domain
   without ACME and DKIM, restarts it out of that mode, installs the
   certificate and creates the account and a second one, `books@agents.test`,
-  which a forward the agents send reaches, its address and password in
-  `secrets/books`,
+  which a forward the agents send reaches. Its password is kept nowhere:
+  `forwarding_send.py` sets a fresh one as the administrator of Stalwart
+  for each run,
 - appends the invented mail of `mail.py` over IMAP: invoices with and
   without a PDF, a receipt that carries its invoice, near misses (a
   reminder, a quotation, an order confirmation, a payment receipt), a

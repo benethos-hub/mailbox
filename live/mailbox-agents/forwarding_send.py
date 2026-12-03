@@ -2,6 +2,8 @@
 test account of containers/live/mailbox-agents/. It SENDS mail, but only
 inside the Stalwart of that setup, from the test account to the second
 account ``books@agents.test`` that setup.sh makes, and deletes it again.
+Its password is set anew for the run, as the administrator of Stalwart,
+and kept nowhere.
 
     sh containers/live/mailbox-agents/setup.sh          # once, in a shell with Docker
     uv run python live/mailbox-agents/forwarding_send.py
@@ -32,13 +34,16 @@ account that is not a test account.
 from __future__ import annotations
 
 import asyncio
+import base64
 import email
 import imaplib
 import json
+import secrets
 import ssl
 import sys
 import tempfile
 import time
+import urllib.request
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
@@ -71,7 +76,10 @@ from benethos_mailbox_client import ApiError, Grant, SyncMailboxClient
 PASSED, UNKNOWN = "inv-cloudhost-1", "inv-telco-1"
 KEYWORD = "agent-invoice"
 SECRETS = LIVE / "secrets"
-BOOKS = SECRETS / "books"
+# The second account of the setup, and Stalwart's administration, which
+# sets its password anew for each run: it is kept nowhere.
+BOOKS = "books@agents.test"
+STALWART = "http://127.0.0.1:38080"
 # The subject the service gives the forward of the invoice that passes.
 SUBJECT = "Fwd: Ihre Rechnung R-2026-1101"
 # The rights beside sending: reading, drafts, the keyword on the original.
@@ -94,6 +102,7 @@ class Live:
     stores: dict[str, Store] = field(default_factory=dict)
     agents: dict[str, Forwarding] = field(default_factory=dict)
     sent_job: str = ""
+    books_password: str = ""
     # The jobs the outbox listed before: it keeps those of earlier runs.
     earlier: set[str] = field(default_factory=set)
 
@@ -101,7 +110,7 @@ class Live:
         return self.settings.accounts[0]
 
     def books(self) -> str:
-        return BOOKS.read_text(encoding="utf-8").strip().partition(":")[0]
+        return BOOKS
 
     def drafts_of(self, ref: MessageRef) -> list[str]:
         """The ids of the drafts of the account that forward ``ref``."""
@@ -178,19 +187,18 @@ class Live:
 
 
 @contextmanager
-def books_inbox() -> Iterator[imaplib.IMAP4_SSL]:
+def books_inbox(password: str) -> Iterator[imaplib.IMAP4_SSL]:
     """The inbox of books@agents.test over IMAP, with the test CA."""
-    address, _, password = BOOKS.read_text(encoding="utf-8").strip().partition(":")
     context = ssl.create_default_context(cafile=str(SECRETS / "tls" / "ca.pem"))
     context.verify_flags &= ~ssl.VERIFY_X509_STRICT
     with imaplib.IMAP4_SSL("127.0.0.1", 38993, ssl_context=context) as imap:
-        imap.login(address, password)
+        imap.login(BOOKS, password)
         imap.select("INBOX")
         yield imap
 
 
-def books_subjects() -> list[str]:
-    with books_inbox() as imap:
+def books_subjects(password: str) -> list[str]:
+    with books_inbox(password) as imap:
         _, data = imap.search(None, "ALL")
         found = []
         for number in data[0].split():
@@ -202,10 +210,10 @@ def books_subjects() -> list[str]:
         return found
 
 
-def books_attachments() -> list[str]:
+def books_attachments(password: str) -> list[str]:
     """The content types of the attachments of the mail in books, an inline
     forward among them: whether it carries those of the original."""
-    with books_inbox() as imap:
+    with books_inbox(password) as imap:
         _, data = imap.search(None, "ALL")
         found = []
         for number in data[0].split():
@@ -215,6 +223,34 @@ def books_attachments() -> list[str]:
             whole = email.message_from_bytes(raw[1])
             found += [p.get_content_type() for p in whole.walk() if p.get_filename()]
         return found
+
+
+def fresh_books_password() -> str:
+    """A new password of books@agents.test, set as the administrator of
+    Stalwart over JMAP: the setup keeps none."""
+    admin = (SECRETS / "stalwart-admin").read_text("utf-8").strip()
+    user, _, password = admin.partition(":")
+
+    def call(*calls: list[object]) -> dict[str, object]:
+        using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"]
+        body = json.dumps({"using": using, "methodCalls": list(calls)}).encode()
+        request = urllib.request.Request(f"{STALWART}/jmap/", body, method="POST")
+        basic = base64.b64encode(f"{user}:{password}".encode()).decode()
+        request.add_header("Authorization", f"Basic {basic}")
+        request.add_header("Content-Type", "application/json")
+        with urllib.request.urlopen(request, timeout=30) as answer:
+            found: dict[str, object] = json.load(answer)["methodResponses"][0][1]
+        return found
+
+    listed = call(["x:Account/get", {"ids": None}, "a"])["list"]
+    assert isinstance(listed, list)
+    account = next(a["id"] for a in listed if a.get("name") == "books")
+    fresh = secrets.token_urlsafe(24)
+    secret = {"0": {"@type": "Password", "secret": fresh}}
+    done = call(["x:Account/set", {"update": {account: {"credentials": secret}}}, "u"])
+    if not done.get("updated"):
+        raise AssertionError("Stalwart did not set the password of books")
+    return fresh
 
 
 def _admin_token(url: str) -> str:
@@ -234,6 +270,7 @@ async def setup(live: Live) -> str:
     mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]
     live.admin_token = (me.user_id, mine[-1].id)
     live.earlier = set(live.jobs())
+    live.books_password = fresh_books_password()
     account, books = (live.account(),), (live.books(),)
     rights = ("send_draft", "list_outbox")
     live.user("narrowed", Grant(account, rights, recipients=books, max_sends_per_day=5))
@@ -302,9 +339,9 @@ async def full(live: Live) -> str:
     if ended != "sent":
         raise AssertionError(f"the job ended {ended}")
     [live.sent_job] = live.jobs()
-    if books_subjects() != [SUBJECT]:
-        raise AssertionError(f"books holds {books_subjects()}")
-    if "application/pdf" not in books_attachments():
+    if books_subjects(live.books_password) != [SUBJECT]:
+        raise AssertionError(f"books holds {books_subjects(live.books_password)}")
+    if "application/pdf" not in books_attachments(live.books_password):
         raise AssertionError("the inline forward lacks the PDF of the original")
     assert live.admin is not None
     copies = live.admin.list_messages(live.account(), folder="sent", subject=SUBJECT)
@@ -330,7 +367,7 @@ async def full(live: Live) -> str:
 async def again(live: Live) -> str:
     await live.forward("narrowed", "full", "full")
     await live.forward("narrowed", "full", "fresh")
-    if len(live.jobs()) != 1 or books_subjects() != [SUBJECT]:
+    if len(live.jobs()) != 1 or books_subjects(live.books_password) != [SUBJECT]:
         raise AssertionError("a second run or a new state file sent again")
     return "a second run and a new state file send nothing"
 
@@ -364,9 +401,10 @@ async def job_right(live: Live) -> str:
 
 
 async def clean(live: Live) -> str:
-    with books_inbox() as imap:
-        imap.store("1:*", "+FLAGS", "\\Deleted")
-        imap.expunge()
+    if live.books_password:
+        with books_inbox(live.books_password) as imap:
+            imap.store("1:*", "+FLAGS", "\\Deleted")
+            imap.expunge()
     if live.admin is None:
         return "nothing made"
     admin, account = live.admin, live.account()
