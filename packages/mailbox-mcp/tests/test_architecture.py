@@ -25,6 +25,7 @@ LINES = (
     {"tools", "listeners"},
     {"client", "render", "pdf", "images", "sources"},
     {"models", "errors", "config", "answers"},
+    {"addresses"},
 )
 # The same inside tools/.
 TOOL_LINES = (

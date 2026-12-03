@@ -86,6 +86,9 @@ packages/mailbox-mcp/
                         #   mailbox-common, APP, the program's name,
                         #   and variable(): a setting's name in the
                         #   environment
+    addresses.py        # an address taken apart (Address): those of
+                        #   MAILBOX_MCP_ATTACH_URLS and a URL a tool is
+                        #   given, compared part by part, LOOPBACK
 ```
 
 The modules stand in lines, each importing only lines below:
@@ -96,6 +99,7 @@ The modules stand in lines, each importing only lines below:
  tools · listeners
  client · render · pdf · images · sources
  models · errors · config · answers
+ addresses
 ```
 
 `tests/test_architecture.py` of the MCP package keeps the modules in

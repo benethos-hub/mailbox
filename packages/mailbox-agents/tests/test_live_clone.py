@@ -177,4 +177,4 @@ def test_a_value_loses_one_pair_of_quotes_around_it(
 ) -> None:
     path = tmp_path / "agent.env"
     path.write_text(f"KEY={written}\n", encoding="utf-8")
-    assert clone.read_env(path) == {"KEY": read}
+    assert clone.read_env_file(path) == {"KEY": read}

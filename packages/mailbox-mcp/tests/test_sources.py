@@ -17,7 +17,7 @@ import anyio
 import httpx
 import pytest
 
-from benethos_mailbox_mcp import config, sources
+from benethos_mailbox_mcp import addresses, sources
 from benethos_mailbox_mcp.errors import ToolError
 
 NOTHING = "Nothing was saved or sent."
@@ -247,9 +247,9 @@ def test_the_start_names_whether_a_folder_is_set_and_the_hosts(
             sources.Allowed(
                 folders=(tmp_path,),
                 addresses=(
-                    config.address("https://files.example.org/shared/"),
-                    config.address("https://files.example.org/other/"),
-                    config.address("http://127.0.0.1:8080/v1/links/"),
+                    addresses.address("https://files.example.org/shared/"),
+                    addresses.address("https://files.example.org/other/"),
+                    addresses.address("http://127.0.0.1:8080/v1/links/"),
                 ),
             )
         )
@@ -289,7 +289,7 @@ def remote(answer: httpx.Response | Exception) -> tuple[Remote, sources.Allowed]
     """The other server, and the addresses that allow it."""
     found = Remote(answer)
     allowed = sources.Allowed(
-        addresses=(config.address(PREFIX),), transport=httpx.MockTransport(found)
+        addresses=(addresses.address(PREFIX),), transport=httpx.MockTransport(found)
     )
     return found, allowed
 
@@ -459,17 +459,17 @@ async def test_this_machine_is_asked_without_the_proxy_of_the_environment(
     transport = httpx.MockTransport(lambda _: httpx.Response(200, content=b"x"))
     for prefix in ("http://127.0.0.1:8080/v1/links/", PREFIX):
         allowed = sources.Allowed(
-            addresses=(config.address(prefix),), transport=transport
+            addresses=(addresses.address(prefix),), transport=transport
         )
         await fetched(allowed, prefix + "abc")
     assert made == [False, True]
 
 
 async def test_the_refusal_names_five_addresses_and_counts_the_rest() -> None:
-    addresses = tuple(
-        config.address(f"https://files{n}.example.org/shared/") for n in range(6)
+    prefixes = tuple(
+        addresses.address(f"https://files{n}.example.org/shared/") for n in range(6)
     )
-    said = await refused_url(sources.Allowed(addresses=addresses))
+    said = await refused_url(sources.Allowed(addresses=prefixes))
     shown = ", ".join(f"https://files{n}.example.org:443/shared/" for n in range(5))
     assert f"fetches from: {shown} and 1 more." in said
     assert "files5" not in said
@@ -487,4 +487,4 @@ async def test_the_refusal_names_five_addresses_and_counts_the_rest() -> None:
 def test_an_address_is_shown_with_its_port(written: str, shown: str) -> None:
     """As it is compared: the port written out, the host in small
     letters, a comma in the path as %2C."""
-    assert str(config.address(written)) == shown
+    assert str(addresses.address(written)) == shown

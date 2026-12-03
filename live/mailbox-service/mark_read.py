@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from common.accounts import unquoted
+from common.envfile import read_env_file
 
 from benethos_mailbox_client import SyncMailboxClient
 
@@ -60,11 +60,7 @@ def read_target(path: Path) -> Target:
     or one of them is missing."""
     if not path.is_file():
         sys.exit(f"mark_read: no env file at {path}")
-    found: dict[str, str] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        key, sep, value = line.strip().partition("=")
-        if sep and not key.startswith("#"):
-            found[key.strip()] = unquoted(value)
+    found = read_env_file(path)
     missing = [name for name in NAMES if not found.get(name)]
     if missing:
         sys.exit(f"mark_read: {path.name} lacks {', '.join(missing)}")

@@ -28,7 +28,8 @@ from typing import NoReturn
 import anyio
 import httpx
 
-from .config import LOOPBACK, Address, address, variable
+from .addresses import LOOPBACK, Address, address
+from .config import variable
 from .errors import ToolError
 
 logger = logging.getLogger(__name__)
