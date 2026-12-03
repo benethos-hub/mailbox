@@ -21,6 +21,9 @@ class Outbox:
     def __init__(self) -> None:
         self.jobs: dict[str, dict[str, Any]] = {}
         self.keys: dict[tuple[str, str], str] = {}
+        # Status and code every send is refused with while set, as a grant
+        # that does not allow it.
+        self.refusal: tuple[int, str] | None = None
 
     def queued(
         self,
@@ -30,6 +33,8 @@ class Outbox:
         request: httpx.Request,
     ) -> httpx.Response:
         """A draft handed to the outbox: its job, made once per key."""
+        if self.refusal:
+            return _error(*self.refusal, "refused")
         if json.loads(request.content or b"{}").get("outbox") is not True:
             return _error(400, "bad_request", "the fake sends through the outbox")
         key = request.headers.get("Idempotency-Key", "")

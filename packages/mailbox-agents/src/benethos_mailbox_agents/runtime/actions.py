@@ -12,9 +12,9 @@ action the agent asks to be held, once per message and stage. Every
 action records what was there before, so it can be taken back. An action
 whose result is already there is not taken again, and a message the agent
 moved once is not moved again, so one the owner moved back stays, and no
-folder is made for its move. After a refused move or folder, the rest of
-the message's actions are not taken, and after one recorded only, the rest
-are recorded only. See docs/mailbox-agents/concept/agent-contract.md,
+folder is made for its move. After a refused move, folder or send, the
+rest of the message's actions are not taken, and after one recorded only,
+the rest are recorded only. See docs/mailbox-agents/concept/agent-contract.md,
 docs/mailbox-agents/concept/runtime.md and docs/mailbox-agents/concept/safety.md.
 """
 
@@ -37,7 +37,7 @@ from ..logbook import actions, record
 from ..records import DISCARD_ROLES, FolderRef, MailMessage, MessageRef
 from ..store import Store
 from ..telemetry import NO_SPANS, Spans
-from . import drafts
+from . import drafts, sends, writes
 from .metrics import Metrics
 from .outcomes import Outcome, Plan, in_another_case, well_formed
 from .writer import Writer
@@ -52,9 +52,12 @@ __all__ = [
 # Folders no agent moves a message into: a move there is a deletion.
 FORBIDDEN_ROLES = DISCARD_ROLES
 
-# The actions after whose refusal the rest of a message's are not taken,
-# and after whose recording only the rest are recorded only.
+# The actions that need the folders of the account read anew.
 _FOLDER_ACTIONS = frozenset({Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER})
+# The actions after whose refusal the rest of a message's are not taken,
+# and after whose recording only the rest are recorded only: so a keyword
+# that says a message was moved or sent never stands without it.
+_GATES = _FOLDER_ACTIONS | {Action.SEND_FORWARD}
 
 
 class _DiscardedError(Exception):
@@ -140,7 +143,7 @@ class Executor:
                 )
                 span.set("outcome", outcome.value)
             outcomes.append(outcome)
-            if request.action in _FOLDER_ACTIONS:
+            if request.action in _GATES:
                 if outcome in (Outcome.REFUSED, Outcome.DISCARDED, Outcome.SKIPPED):
                     break
                 if outcome is Outcome.RECORDED:
@@ -179,7 +182,7 @@ class Executor:
             planned = await self._plan(request, message)
         except (ActionRefusedError, MailboxRefusedError) as exc:
             return self._refused(request, exc)
-        except (_OwnersChoiceError, _DiscardedError) as exc:
+        except (_OwnersChoiceError, _DiscardedError, sends.NotSentError) as exc:
             return self._settled(request, exc)
         if planned is None:
             return Outcome.PRESENT
@@ -203,7 +206,7 @@ class Executor:
         )
         if executed:
             try:
-                made = await self._take(request, target)
+                made = await writes.take(self._mailbox, self.agent, request, target)
             except MailboxRefusedError as exc:
                 self._store.drop_action(recorded)
                 return self._refused(request, await self._folder_gone(request, exc))
@@ -257,13 +260,22 @@ class Executor:
         return Outcome.REFUSED
 
     def _settled(
-        self, request: ActionRequest, exc: _OwnersChoiceError | _DiscardedError
+        self,
+        request: ActionRequest,
+        exc: _OwnersChoiceError | _DiscardedError | sends.NotSentError,
     ) -> Outcome:
         """An action the owner's choice settles, not refused: no failure
         counted. A move asked again of a message moved once is not taken,
         without a warning, as an update that asks for it comes with every
-        change. An action on a message in the trash, junk or spam is logged
-        as refused, and the caller notes it so it is not asked again."""
+        change, and neither is the send of a draft the agent did not make in
+        ``full``, nor one of a send that ended unknown. An action on a message
+        in the trash, junk or spam is logged as refused, and the caller notes it
+        so it is not asked again."""
+        if isinstance(exc, sends.NotSentError):
+            if exc.log:
+                message_id = request.ref.message_id
+                record(actions.NotSent(agent=self.agent.label, message_id=message_id))
+            return Outcome.SKIPPED
         if isinstance(exc, _OwnersChoiceError):
             record(
                 actions.Kept(agent=self.agent.label, message_id=request.ref.message_id)
@@ -304,6 +316,8 @@ class Executor:
             well_formed(request.folder)
         elif request.action is Action.DRAFT_FORWARD:
             drafts.admissible(self.agent, request)
+        elif request.action is Action.SEND_FORWARD:
+            sends.admissible(self.agent, request)
         elif not request.keyword or request.keyword not in self.agent.keywords():
             raise ActionRefusedError(
                 "an agent sets and takes off its own keywords only"
@@ -317,6 +331,9 @@ class Executor:
             raise _DiscardedError
         if request.action is Action.DRAFT_FORWARD:
             return drafts.plan(self.agent, self._store, request, message, self._now())
+        if request.action is Action.SEND_FORWARD:
+            allowed = request.action in STAGE_ALLOWS[self.stage] and not request.held
+            return sends.plan(self._store, request, message, executable=allowed)
         if request.action is Action.MOVE_TO_FOLDER:
             return await self._plan_move(request, message)
         if request.action is Action.CREATE_FOLDER:
@@ -369,16 +386,20 @@ class Executor:
 
     async def _drafting(self, request: ActionRequest) -> Outcome | None:
         """A forward about to be drafted: present when one whose answer was
-        lost lies among the drafts, refused past the drafts of the day."""
-        if request.action is not Action.DRAFT_FORWARD:
+        lost lies among the drafts, refused past the drafts of the day. A
+        send: what became of one whose answer was lost."""
+        if request.action is Action.DRAFT_FORWARD:
+            earlier = drafts.before
+        elif request.action is Action.SEND_FORWARD:
+            earlier = sends.before
+        else:
             return None
         try:
-            found = await drafts.before(
+            return await earlier(
                 self.agent, self._store, self._mailbox, request, self._now()
             )
-        except ActionRefusedError as exc:
+        except (ActionRefusedError, MailboxRefusedError) as exc:
             return self._refused(request, exc)
-        return Outcome.PRESENT if found else None
 
     def _recorded_before(self, request: ActionRequest, argument: str) -> bool:
         """Whether the same action is recorded for the message already, in
@@ -454,45 +475,12 @@ class Executor:
         went through counts as one. When the service cannot tell either,
         the action stays recorded and not taken, with what was before."""
         try:
-            made, reached = await self._reached(request, target)
+            made, reached = await writes.reached(
+                self._mailbox, self.agent, request, target
+            )
         except MailboxAgentError:
             return
         if reached:
             self._store.mark_action_executed(recorded, made)
         else:
             self._store.drop_action(recorded)
-
-    async def _reached(
-        self, request: ActionRequest, target: str
-    ) -> tuple[str | None, bool]:
-        """The id of what the action made, if any, and whether its result is
-        there now."""
-        if request.action is Action.CREATE_FOLDER:
-            found = await self._mailbox.folder_at(request.ref.account_id, target)
-            return None, found is not None
-        if request.action is Action.DRAFT_FORWARD:
-            draft = await self._mailbox.forward_drafted(request.ref, request.recipients)
-            return draft, draft is not None
-        message = await self._mailbox.message(request.ref)
-        if request.action is Action.MOVE_TO_FOLDER:
-            return None, [f.id for f in message.folders] == [target]
-        added = message.has_keyword(target) == (request.action is Action.ADD_KEYWORD)
-        return None, added
-
-    async def _take(self, request: ActionRequest, target: str) -> str | None:
-        """Take the action. Answers the id of what it made: the draft of a
-        forward."""
-        if request.action is Action.ADD_KEYWORD:
-            await self._mailbox.add_keyword(request.ref, target)
-        elif request.action is Action.REMOVE_KEYWORD:
-            await self._mailbox.remove_keyword(request.ref, target)
-        elif request.action is Action.CREATE_FOLDER:
-            await self._mailbox.create_folder(request.ref.account_id, target)
-        elif request.action is Action.DRAFT_FORWARD:
-            form = request.forward_as or "inline"  # _admissible checked it
-            return await self._mailbox.draft_forward(
-                request.ref, request.recipients, form
-            )
-        else:
-            await self._mailbox.move(request.ref, target)
-        return None

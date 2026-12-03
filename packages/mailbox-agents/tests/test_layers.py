@@ -86,6 +86,7 @@ CONFINED: dict[str, frozenset[str]] = {
             "logbook/catalogue/worker.py",
             "logbook/catalogue/feed.py",
             "logbook/catalogue/messages.py",
+            "logbook/catalogue/actions.py",
         }
     ),
     # The state file before its revisions and to read: an old step is

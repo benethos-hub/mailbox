@@ -129,6 +129,21 @@ class _Actions(_Rows):
                 .values(values)
             )
 
+    def end_unsettled(self, ref: MessageRef, action: str, ended: str) -> None:
+        """Note how the actions ``action`` of a message, recorded and not
+        taken and with no end, ended: they are not taken again."""
+        with self._conn() as conn:
+            conn.execute(
+                sa.update(actions)
+                .where(
+                    *_of(ref),
+                    _a.action == action,
+                    _a.executed == 0,
+                    _a.ended.is_(None),
+                )
+                .values(ended=ended)
+            )
+
     def drop_action(self, action_id: int) -> None:
         """Remove an action recorded before it was taken that the mailbox
         service then refused."""

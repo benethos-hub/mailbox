@@ -4,6 +4,7 @@ never anything of the mail."""
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -61,6 +62,37 @@ class Kept(Activity):
             f"left message {self.message_id} where the owner put it, "
             "as it moved it once before"
         )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NotSent(Activity):
+    """A send of a draft the agent did not make in the stage ``full``: the
+    draft is the owner's, and it is not sent."""
+
+    name: ClassVar[str] = "not_sent"
+
+    message_id: str
+
+    def says(self) -> str:
+        return (
+            f"left the forward of message {self.message_id} unsent, "
+            "as the agent did not draft it in stage full"
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SendEnded(Activity):
+    """A send ended without going out, or with an end the agent cannot
+    tell: ``ended`` is its code, such as ``unknown``."""
+
+    name: ClassVar[str] = "send_ended"
+    level: ClassVar[int] = logging.WARNING
+
+    message_id: str
+    ended: str
+
+    def says(self) -> str:
+        return f"saw the send of message {self.message_id} end {self.ended}"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
