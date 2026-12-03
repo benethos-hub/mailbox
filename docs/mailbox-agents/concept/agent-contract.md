@@ -167,7 +167,9 @@ The actions that exist:
 | `send_forward` | none by anyone: the forward has left the mailbox. It sends the draft `draft_forward` made for the message, and no other |
 
 An agent declares which of them it uses, and the runtime carries out no
-other. A new action is added here first, with how it is taken back.
+other. A new action is added here first, with how it is taken back. A
+classifier declares neither `draft_forward` nor `send_forward`: what it
+reads may hold what a forward would carry away.
 
 **A forward as a draft (decided 2026-11-27).** `draft_forward` puts a
 forward of a message into the drafts folder of its account, to the
@@ -180,8 +182,32 @@ configuration and never from a mail or an answer of a model, the form
 is `inline` or `attachment`, the message lies in none of the trash,
 junk, spam, drafts or sent mail, there is no forward drafted for it
 yet, and no more drafts were made today than `limits` allows. The
-stages `suggest` and `full` take it. Sending is not built: no agent
-sends.
+stages `suggest` and `full` take it. The id of the draft is kept with
+the action.
+
+**A forward sent (decided 2026-12-03).** `send_forward` hands the draft
+of a forward to the outbox of the mailbox service, which sends it in the
+background, tries again while the provider is away and never sends it
+twice. It has no way back by anyone. The runtime takes it only in `full`
+and only on these terms: it is declared, the account is one the agent
+works on, every address is one that `sends_to()` of the agent names,
+the form is `inline` or `attachment`, and what is sent is the draft the
+agent made for the message in `full`, by the id kept with it. A draft
+made in `suggest`, or one the state does not know, is the owner's: its
+send is not taken and is no failure (`actions.not_sent`). A send is
+taken once per message. Its request carries a key made of the agent,
+the account and the draft, so a send whose answer did not come is asked
+again with it within 24 hours and answered with the same job, and is
+never asked after them: it then ends as `unknown` for the owner to look
+at (`actions.send_ended`). Before every pass and every backfill of an
+agent that sends, in `full`, the runtime reads the user's grants from the
+service and ends the command with exit code 2 when one that allows
+sending names no recipients, a pattern, an address the agent does not
+send to, or no number a day, when an address the agent sends to is in no
+grant, when a right a send needs is missing, or when the account keeps
+no drafts or keywords. An account that checks no sender is said once,
+with the hint to its `authserv_id`: no mail of it passes, so none is
+sent.
 
 The runtime carries out an action only on these terms: it is declared, a
 keyword is one the agent names in `keywords()`, its own or one its
@@ -228,11 +254,12 @@ however often an update asks for the move again (2026-11-19). The folders
 the move would need are not made either, so no empty folder is left behind
 it. A move only recorded in `shadow` or `suggest` does not count. A message
 moved by hand never wanders back in a later pass. The actions of one
-message are taken in order, and after a refused move or folder, or a move
-not taken, the rest are not taken.
-After a move or folder recorded only, by the stage or held, the rest are
-recorded only, as if held, whatever the stage allows (decided 2026-11-18).
-So a keyword that says a message was moved never stands without the move,
+message are taken in order, and after a refused move, folder or send, or
+a move or send not taken, the rest are not taken.
+After a move, folder or send recorded only, by the stage or held, the
+rest are recorded only, as if held, whatever the stage allows (decided
+2026-11-18, the send 2026-12-03). So a keyword that says a message was
+moved or sent never stands without the move or the send,
 and the rule lives in the runtime alone: an agent asks for its actions
 whatever the stage and compares no stage. This holds for an effect, for
 `observe` and for the tick alike: the tick's actions are taken message by

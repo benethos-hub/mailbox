@@ -183,6 +183,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # the read-only mailbox, action executor, the mailbox
                   # it writes to (writer.py), what becomes of an action
                   # (outcomes.py), the draft of a forward (drafts.py),
+                  # its send and the grant it needs (sends.py), the
+                  # writes and the look after a lost answer (writes.py),
                   # readiness, health, metrics, a classification for a
                   # peer, what an agent decided and did for a person to
                   # review (review.py)

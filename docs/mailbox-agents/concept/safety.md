@@ -6,7 +6,7 @@ Three locks, in three places, none of which the model can reach:
 
 | Where | What it stops |
 |---|---|
-| The mailbox service | sending and deleting for good: no agent's user has a right to them. Drafts: only the user of an actor that declares `draft_forward` has the right |
+| The mailbox service | deleting for good: no agent's user has a right to it. Drafts: only the user of an actor that declares `draft_forward` has the right. Sending: only the user of an actor that declares `send_forward`, in a grant that names the recipients and a number a day, and the agent refuses to start in `full` without that narrowing (2026-12-03) |
 | The model gateway | a model outside the agent's list, spending past its budget |
 | The runtime | every action the agent did not declare, the trash among them, a folder made or a keyword set that its configuration does not name |
 
@@ -54,10 +54,14 @@ Further rules:
   field whose quote is not found is dropped, and a label whose quote is
   not found is recorded and not acted on. A confidence the model reports
   about itself is not used.
-- **Reversible only.** Every action records what was there before. Two
-  have no way back by an agent and change no message: `create_folder`
-  and `draft_forward`, whose folder or draft the owner removes. No
-  agent sends (decided 2026-11-27).
+- **Reversible, but for a send.** Every action records what was there
+  before. Two have no way back by an agent and change no message:
+  `create_folder` and `draft_forward`, whose folder or draft the owner
+  removes. One has no way back by anyone: `send_forward`, a forward
+  sent (decided 2026-12-03, where before no agent sent). So it goes only
+  in `full`, only for a rule that asks for it, only to the addresses of
+  that rule and of the grant, only for a mail whose sender check passed,
+  and only the draft the agent made in `full` for that mail.
 - **Secrets never travel.** The service token and the gateway key are never
   logged, never stored in the state file and redacted from error text.
 - **Nothing of a mail in a log line.** A line names ids, states, counts and
