@@ -1,8 +1,11 @@
 """Provisions the live setup, called by setup.sh. Standard library only.
 
 1. Stalwart: the bootstrap (host name, domain, no ACME, no DKIM), a
-   restart out of bootstrap mode, the test certificate, and the account
-   ``agents@agents.test``.
+   restart out of bootstrap mode, the test certificate, the account
+   ``agents@agents.test``, and ``books@agents.test``, which a forward
+   sent by the agents reaches: not connected to the service. Its
+   password is kept nowhere: the check that reads its mail sets a fresh
+   one through the administration of Stalwart.
 2. The invented mail, appended over IMAP with the test CA: see mail.py.
 3. The model gateway: a key for the agents, made with the master key, for
    the aliases of AGENT_MODELS only and within AGENT_BUDGET_USD.
@@ -136,6 +139,7 @@ def stalwart() -> str:
     found = jmap(user, password, ["x:Domain/get", {"ids": None}, "d"])
     domain_id = next(d["id"] for d in found[0][1]["list"] if d["name"] == DOMAIN)
     mailbox_password = os.environ["MAILBOX_PASSWORD"]
+    books_password = os.environ["BOOKS_PASSWORD"]
     jmap(
         user,
         password,
@@ -173,7 +177,20 @@ def stalwart() -> str:
                         "permissions": {"@type": "Inherit"},
                         "quotas": {},
                         "aliases": {},
-                    }
+                    },
+                    "books": {
+                        "@type": "User",
+                        "name": "books",
+                        "domainId": domain_id,
+                        "description": "where a forward the agents send goes",
+                        "credentials": {
+                            "0": {"@type": "Password", "secret": books_password}
+                        },
+                        "roles": {"@type": "User"},
+                        "permissions": {"@type": "Inherit"},
+                        "quotas": {},
+                        "aliases": {},
+                    },
                 }
             },
             "a",
@@ -335,6 +352,9 @@ def service(password: str, gateway_key: str) -> None:
                 "smtp_host": HOST,
                 "smtp_port": 465,
                 "smtp_security": "tls",
+                # The server whose entry of Authentication-Results counts:
+                # the invoice of mail.py that passed carries one of it.
+                "authserv_id": HOST,
             },
             "credentials": {"password": password},
         },

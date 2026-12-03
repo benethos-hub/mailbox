@@ -21,6 +21,19 @@ FOLDERS = ("Invoices", *SUB_FOLDERS)
 NOW = datetime.now(UTC).replace(microsecond=0)
 PDF = b"%PDF-1.4\n% invented, not a real document\n%%EOF\n"
 
+# What the server of the setup would write of a mail of CloudHost that
+# passed its checks. Stalwart writes no such entry for mail put in over
+# IMAP, nor for mail delivered inside it after a sign-in (measured
+# 2026-12-03), and the account names this server as its authserv_id: so
+# the invoice that carries it passes the sender check, and every other
+# invented mail stays unknown.
+PASSED = {
+    "Authentication-Results": "mail.agents.test; "
+    "dkim=pass header.d=cloudhost.example; "
+    "spf=pass smtp.mailfrom=cloudhost.example; "
+    "dmarc=pass header.from=cloudhost.example"
+}
+
 
 def _message(
     *,
@@ -74,6 +87,7 @@ def messages(me: str) -> Iterator[tuple[str, str, EmailMessage]]:
             days_ago=2,
             message_id="inv-cloudhost-1",
             pdf="R-2026-1101.pdf",
+            headers=PASSED,
         ),
     )
     yield (

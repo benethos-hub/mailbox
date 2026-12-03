@@ -46,8 +46,14 @@ actor, `filing`, files mail into folders by its keywords, by a list,
 with no model and nothing of what a mail says
 ([filing](../mailbox-agents/concept/agent-filing.md)). The second,
 `forwarding`, drafts a forward of mail by its keywords, to the
-addresses of its list, and sends nothing
+addresses of its list
 ([forwarding](../mailbox-agents/concept/agent-forwarding.md)).
+
+Since 2026-12-03 `forwarding` sends a forward in `full` where a rule of
+its list asks for it and the sender check passed: the draft it made,
+through the outbox of the service, once per message, only to addresses a
+grant of its user names with a number a day. The end of each send is
+followed, and a live check sends inside the setup's own mail server.
 
 Since 2026-11-27 the command `cockpit` shows what every agent did on
 read-only pages, read from the state files by a process of its own,

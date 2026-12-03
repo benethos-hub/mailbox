@@ -32,6 +32,12 @@ Part of the [concept](../CONCEPT.md).
   `drafts` through the administration of the service, runs the actor
   `forwarding` under it in `shadow` and in `suggest`, and deletes its
   drafts, the user and its token again. It sends nothing.
+  `live/mailbox-agents/forwarding_send.py` lets `forwarding` send inside
+  the Stalwart of the live setup alone, from the test account to
+  `books@agents.test`: a grant too wide ends it, `suggest` drafts, `full`
+  on the state of `suggest` sends nothing, `full` on a state of its own
+  sends once through the outbox and follows the job to `sent`, a second
+  run and a new state file send nothing. It puts everything back.
   `live/mailbox-agents/peers.py` asks the entrance for peers over A2A,
   directly and through LiteLLM, and changes no mail.
   `live/mailbox-agents/cockpit.py` backfills `counting` into a state file
