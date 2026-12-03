@@ -132,6 +132,16 @@ def test_the_keywords_a_list_of_groups_sets() -> None:
     ]
 
 
+def test_a_list_of_groups_asks_for_the_agents_own_keyword_with_mark_done() -> None:
+    plain = read_chain({"groups": ENTRIES})
+    marked = read_chain({"groups": ENTRIES, "mark_done": True})
+
+    assert (plain.chain.mark_done, marked.chain.mark_done) == (False, True)
+    # A list without mark_done keeps the version it had.
+    assert plain.version == read_chain({"groups": ENTRIES, "mark_done": False}).version
+    assert marked.version != plain.version
+
+
 def test_a_group_is_marked_unless_it_is_held(listed: Dimension) -> None:
     assert [c.hold for c in listed.categories] == [True, False, False]
 

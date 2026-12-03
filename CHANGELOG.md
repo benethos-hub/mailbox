@@ -29,6 +29,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   a job the service no longer knows. The end is logged
   (`actions.sent`, `actions.send_ended`), counted in
   `mailbox_agents_sends_total` and shown in the cockpit and in `report`.
+- `benethos-mailbox-agents`: a list of `groups` of `categorization` takes
+  `mark_done`, as a list of dimensions does: with `true` the agent sets
+  its own keyword on each message it decided.
 
 ### Changed
 

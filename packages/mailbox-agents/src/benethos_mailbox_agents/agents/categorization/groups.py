@@ -384,11 +384,13 @@ def candidates_in(entries: Sequence[E], address: str | None) -> tuple[E, ...]:
 
 
 class Groups(BaseModel):
-    """The whole list."""
+    """The whole list, and whether the agent sets its own keyword on each
+    message it decided."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     groups: tuple[Group, ...] = ()
+    mark_done: StrictBool = False
 
     @field_validator("groups")
     @classmethod
