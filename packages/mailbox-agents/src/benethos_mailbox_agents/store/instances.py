@@ -1,7 +1,8 @@
-"""Where the cockpit finds the instances it shows, behind one seam: a
+"""Where the instances of the agents are found, behind one seam: a
 source names its instances, and each opens its state for reading and
-says whether its writer stopped. The pages do not know which source an
-instance comes from.
+says whether its writer stopped. The cockpit shows them, and the
+runtime reads the results of other agents through them. Neither knows
+which source an instance comes from.
 
 The first source is the state files: in the data folder and in its
 direct folders, one folder per volume of an agent. The second is the
@@ -12,9 +13,10 @@ answers with another schema, or a server that is away, is an instance
 whose page says why. No file says whether a writer there stopped: an
 instance without fresh progress is silent.
 
-A page never takes a path or an address from its own address. It names
-an instance, and the name is looked up among those the sources found,
-so an unknown name or one with ``..`` in it finds nothing.
+A page of the cockpit never takes a path or an address from its own
+address. It names an instance, and the name is looked up among those the
+sources found, so an unknown name or one with ``..`` in it finds
+nothing.
 """
 
 from __future__ import annotations
@@ -25,7 +27,8 @@ from pathlib import Path
 from typing import Protocol
 
 from ..errors import ConfigError
-from ..store import Found, Server, Store, states_on
+from .catalogue import Found, Server, states_on
+from .store import Store
 
 __all__ = [
     "Files",
@@ -42,11 +45,11 @@ __all__ = [
 
 
 class Instance(Protocol):
-    """An instance of an agent as the cockpit shows it."""
+    """An instance of an agent, as a source found it."""
 
     @property
     def name(self) -> str:
-        """The name the cockpit shows it under and finds it by."""
+        """The name it is shown under and found by."""
         ...
 
     def open(self) -> Store:
@@ -69,7 +72,7 @@ class Source(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class StateFile:
-    """A state file and the name the cockpit shows it under: its name
+    """A state file and the name it is shown under: its name
     without the ending. A later file of a name taken gets its folder
     before it, and a number after it while that is taken too."""
 

@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_agents.cockpit import security, sources, views
+from benethos_mailbox_agents.cockpit import security, views
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.cockpit.templates import STATIC_DIR, TEMPLATE_DIR
 from benethos_mailbox_agents.errors import (
@@ -24,6 +24,7 @@ from benethos_mailbox_agents.errors import (
 from benethos_mailbox_agents.records import Headline, MessageRef, StepResult
 from benethos_mailbox_agents.runtime.review import Headlines
 from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.store import instances as sources
 
 from .cockpit_helpers import NOW, REF, SECRET, filled, signed_in
 

@@ -16,12 +16,13 @@ import httpx
 import pytest
 
 from benethos_mailbox_agents.cli import build_parser, commands, main, session
-from benethos_mailbox_agents.cockpit import security, sources
+from benethos_mailbox_agents.cockpit import security
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.cockpit.server import serve
 from benethos_mailbox_agents.errors import MailboxRefusedError
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.settings import PREFIX, load_settings
+from benethos_mailbox_agents.store import instances as sources
 
 from ..agents_fake import FakeService
 from ..clocks import Clock

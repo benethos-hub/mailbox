@@ -160,9 +160,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # the entrance over A2A, served on a port when one
                   # is set
   cockpit/        # the pages of what every agent did, read-only, started
-                  # by hand: sources.py the seam of the sources of the
-                  # instances, the state files the first of them,
-                  # views.py what a page shows of them, app.py the pages
+                  # by hand: views.py what a page shows of the
+                  # instances, app.py the pages
                   # and the sign-in, with templates.py the only modules
                   # importing FastAPI, templates.py the only one importing
                   # Jinja2, security.py the sessions, the count of failed
@@ -173,7 +172,9 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # storage of mailbox-common: store.py opens it,
                   # reader.py to read alone, shape.py what it is,
                   # catalogue.py the states a reader finds on a server,
-                  # schema.py its tables, rows.py what its parts stand
+                  # instances.py the seam of the sources of the
+                  # instances of the agents, the state files the first of
+                  # them, schema.py its tables, rows.py what its parts stand
                   # on, messages.py, steps.py, actions.py, items.py,
                   # calls.py and profile.py are a part each, file.py the
                   # old steps of the file up to schema 5 in migrations/,

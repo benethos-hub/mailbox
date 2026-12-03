@@ -21,7 +21,6 @@ from typing import Any
 from .. import peers
 from ..cockpit.app import Cockpit, make_app
 from ..cockpit.server import serve
-from ..cockpit.sources import Files, Servers, Source
 from ..contract import Agent, load_agent
 from ..errors import (
     ConfigError,
@@ -38,7 +37,7 @@ from ..runtime.health import check
 from ..runtime.readiness import MAILBOX_SETTINGS, start
 from ..settings import Settings, folders, load_settings
 from ..sources.mailbox import Mailbox
-from ..store import STATES, Store
+from ..store import STATES, Files, Servers, Source, Store
 from .chains import check_agents
 from .kept import KeptMailbox
 from .report import report as make_report

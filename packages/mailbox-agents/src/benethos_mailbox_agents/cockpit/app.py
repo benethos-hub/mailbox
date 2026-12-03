@@ -23,7 +23,8 @@ from benethos_mailbox_common.values import secret
 from ..logbook import process, record
 from ..records import MessageRef
 from ..store import STATES
-from . import security, sources, views
+from ..store import instances as sources
+from . import security, views
 from .templates import STATIC_DIR, render
 
 __all__ = ["Cockpit", "make_app"]

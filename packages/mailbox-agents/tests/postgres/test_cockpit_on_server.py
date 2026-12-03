@@ -11,9 +11,10 @@ from datetime import UTC, datetime
 
 import pytest
 
-from benethos_mailbox_agents.cockpit import sources, views
+from benethos_mailbox_agents.cockpit import views
 from benethos_mailbox_agents.errors import StateFileError
 from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.store import instances as sources
 from benethos_mailbox_common.storage.server_place import Server
 
 from ..agents_helpers import profile

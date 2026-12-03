@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from .actions import ActionRow, OpenSend
 from .catalogue import LOGIN, READER, Found, Server, states_on
+from .instances import Files, Instance, OnServer, Servers, Source, StateFile
 from .messages import STATES, MessageRow, State
 from .migrations import MIGRATIONS
 from .revisions import SCHEMA_VERSION
@@ -20,12 +21,18 @@ __all__ = [
     "SHAPE",
     "STATES",
     "ActionRow",
+    "Files",
     "Found",
+    "Instance",
     "MessageRow",
     "OpenSend",
     "Migrated",
+    "OnServer",
     "Server",
+    "Servers",
+    "Source",
     "State",
+    "StateFile",
     "Store",
     "earlier_file",
     "path_for",
