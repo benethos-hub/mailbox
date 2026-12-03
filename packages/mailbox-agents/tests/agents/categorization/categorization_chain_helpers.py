@@ -12,7 +12,7 @@ from typing import Any, TypeVar, cast
 from pydantic import BaseModel
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
-from benethos_mailbox_agents.contract import Context
+from benethos_mailbox_agents.contract import ActionRequest, Context
 from benethos_mailbox_agents.errors import LimitReachedError
 from benethos_mailbox_agents.llm.evidence import check
 from benethos_mailbox_agents.records import (
@@ -28,6 +28,13 @@ from ...agents_helpers import settings
 T = TypeVar("T", bound=BaseModel)
 
 INBOX = FolderRef(id="inbox", name="Inbox", role="inbox", path="Inbox")
+
+
+def plain(requests: Sequence[ActionRequest]) -> list[tuple[str, str, bool]]:
+    """Each request as its action, its keyword and whether it is held:
+    categorization sets keywords alone."""
+    return [(r.action.value, r.keyword or "", r.held) for r in requests]
+
 
 INVOICE = "Invoices of a provider for a service the owner pays"
 NOTICE = "Notices of a provider about a change of its terms"
