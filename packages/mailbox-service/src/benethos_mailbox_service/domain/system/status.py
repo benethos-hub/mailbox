@@ -49,12 +49,14 @@ class AccountHealth:
     @property
     def attention(self) -> bool:
         """Whether a person should look at it: also a send of the last day
-        whose outcome is unknown, which the service does not send again."""
+        whose outcome is unknown, which the service does not send again,
+        or that failed, whose draft waits."""
         return (
             self.account.status is not AccountStatus.CONNECTED
             or self.sync.last_error is not None
             or self.problem is not None
             or self.outbox.unknown > 0
+            or self.outbox.failed > 0
         )
 
 

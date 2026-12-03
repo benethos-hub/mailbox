@@ -73,6 +73,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the outbox page of the UI says
   "Filter: no such state" for a state it does not know, beside the whole
   list. Before, the list was shown as if it were filtered.
+- `benethos-mailbox-service`: an account with a send of the last 24 hours
+  that failed needs a person's look: `attention` of `GET /v1/status`, the
+  metrics `mailbox_account_attention` and `mailbox_accounts_attention`
+  with the alert `MailboxAccountNeedsALook`, and the service card of the
+  UI say so, as for a send whose outcome is unknown. The draft of a failed send
+  waits there.
 - `benethos-mailbox-agents`: a forward drafted or sent again after its
   answer was lost takes only the action of the stage it runs in. Before,
   an action recorded in `shadow` or `suggest` was then stored as taken,

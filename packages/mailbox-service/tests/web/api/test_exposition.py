@@ -90,10 +90,11 @@ def test_every_series_with_its_value() -> None:
         'mailbox_accounts{status="connected"}': 1,
         'mailbox_accounts{status="needs_reauth"}': 1,
         'mailbox_accounts{status="unreachable"}': 0,
-        "mailbox_accounts_attention": 1,
+        # A send that failed wants a look, as a sync that failed does.
+        "mailbox_accounts_attention": 2,
         f'mailbox_account_status{{{imap},status="connected"}}': 1,
         f'mailbox_account_status{{{gmail},status="needs_reauth"}}': 1,
-        f"mailbox_account_attention{{{imap}}}": 0,
+        f"mailbox_account_attention{{{imap}}}": 1,
         f"mailbox_account_attention{{{gmail}}}": 1,
         f"mailbox_account_synced{{{imap}}}": 1,
         f"mailbox_account_synced{{{gmail}}}": 1,
