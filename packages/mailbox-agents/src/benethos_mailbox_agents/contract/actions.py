@@ -18,6 +18,7 @@ __all__ = [
     "Action",
     "ActionRequest",
     "ForwardForm",
+    "Included",
 ]
 
 
@@ -54,6 +55,11 @@ REVERSED_BY: dict[Action, Action | None] = {
 # or the message as a file.
 ForwardForm = Literal["inline", "attachment"]
 
+# What of the mail goes along with a message handed to another agent,
+# beyond its ids and the results: its sender, subject and text, and a
+# one-time link to each of its attachments.
+Included = Literal["text", "attachments"]
+
 
 @dataclass(frozen=True, slots=True)
 class ActionRequest:
@@ -73,7 +79,9 @@ class ActionRequest:
     another agent: the id of that agent at the gateway, one
     :meth:`Agent.hands_over` names, the labels of the agents whose results
     go along, each one a rule of it names for that agent, and the
-    keywords of the message that made the agent hand it on.
+    keywords of the message that made the agent hand it on. ``include``
+    what of the mail goes along beyond them, only what a rule names for
+    that agent.
     """
 
     action: Action
@@ -87,6 +95,7 @@ class ActionRequest:
     target: str | None = None
     results: tuple[str, ...] = ()
     matched: tuple[str, ...] = ()
+    include: tuple[Included, ...] = ()
 
 
 # What each stage carries out. The rest is recorded only. The word a stage

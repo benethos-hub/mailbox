@@ -211,16 +211,17 @@ class Gateway:
         )
 
     async def hand_over(
-        self, target: str, message_id: str, data: dict[str, Any]
+        self, target: str, message_id: str, parts: list[dict[str, Any]]
     ) -> Handed:
-        """Send ``data`` to the agent ``target`` as one A2A 1.0 message of
-        one data part, under ``message_id``, which the other agent takes
-        once. Raises :class:`GatewayUnavailableError` when no answer comes:
-        the gateway or the agent behind it is away, or the time ran out."""
+        """Send ``parts`` to the agent ``target`` as one A2A 1.0 message,
+        under ``message_id``, which the other agent takes once. The parts
+        are never logged: a link among them fetches a file. Raises
+        :class:`GatewayUnavailableError` when no answer comes: the gateway
+        or the agent behind it is away, or the time ran out."""
         message = {
             "messageId": message_id,
             "role": "ROLE_USER",
-            "parts": [{"data": data}],
+            "parts": parts,
         }
         body = {
             "jsonrpc": "2.0",

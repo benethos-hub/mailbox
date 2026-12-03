@@ -61,6 +61,14 @@ OWN_TEXT = ("secret", "Secret", "agent-secret")
             },
             "rules.0.sender_check",
         ),
+        (
+            {
+                "rules": [
+                    {"keywords": ["agent-secret"], "to": "a", "include": ["secret"]}
+                ]
+            },
+            "rules.0.include",
+        ),
         ({"on": {"keywords": ["secret*x"]}, "rules": [BOOKS]}, "on.keywords"),
     ],
 )
@@ -120,3 +128,14 @@ def test_on_names_what_the_list_waits_for() -> None:
 
     assert rules.waiting() == ("agent-*",)
     assert rules.waits_for("Agent-Summarized")
+
+
+def test_what_of_the_mail_goes_along_is_named_once_and_nothing_by_default(
+    tmp_path: Path,
+) -> None:
+    both = {**BOOKS, "include": ["attachments", "text", "attachments"]}
+
+    found = load_rules(_write(tmp_path, {"rules": [BOOKS, both]}))
+
+    assert found.rules[0].include == ()
+    assert found.rules[1].include == ("attachments", "text")

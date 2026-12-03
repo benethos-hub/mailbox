@@ -226,12 +226,14 @@ sent.
 **A message handed to another agent (2026-12-03).** `hand_over` sends
 another agent a message over A2A, through the gateway: the ids of the
 mail, the keywords that made the agent hand it on, and the results of
-the agents its configuration names, read from their state. It has no
-way back by anyone. The runtime builds the message itself, so the agent
+the agents its configuration names, read from their state, and beyond
+them the text of the mail and links to its attachments where a rule
+names them (`include`). It has no way back by anyone. The runtime builds the message itself, so the agent
 that asks for it sees no more of the mail than before. It takes it only
 in `full` and only on these terms: it is declared, the account is one
 the agent works on, the target is one a rule of `hands_over()` names,
-every result is one such a rule names for it, every keyword it names is one
+every result and every part of the mail it includes is one such a
+rule names for it, every keyword it names is one
 the message carries, the message lies in none of the trash, junk, spam,
 drafts or sent mail, and no more messages were handed on today than
 `limits` allows. It is taken once per message and target. What it

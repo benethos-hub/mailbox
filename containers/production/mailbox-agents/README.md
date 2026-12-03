@@ -49,7 +49,8 @@ This folder is all it needs, no clone of the repository.
    and `drafts`, never `mail.write`, and for a list with `send` the single
    rights `update_message`, `send_draft` and `list_outbox`, the last two in
    a grant that names its recipients and a number a day, `handover` with
-   `mail.read` and the single right `update_message`, and each that
+   `mail.read` and the single right `update_message`, and for a rule that
+   includes `attachments` also `share_attachment`, and each that
    asks a model or reaches another agent a key of its own at the gateway. See
    [mailbox-service.md](../../../docs/mailbox-agents/concept/mailbox-service.md)
    and [model-gateway.md](../../../docs/mailbox-agents/concept/model-gateway.md).

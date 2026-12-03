@@ -18,6 +18,7 @@ from .mail import (
     Headline,
     MailMessage,
     MessageRef,
+    SharedFile,
     Thread,
 )
 from .profile import Profile
@@ -51,6 +52,7 @@ __all__ = [
     "Profile",
     "SendGrant",
     "SendRights",
+    "SharedFile",
     "Step",
     "StepResult",
     "Thread",

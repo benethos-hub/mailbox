@@ -4,10 +4,13 @@ agent, to which one, and the results of which agents go along.
 A rule names the keywords a message carries, all of them, the id of the
 other agent at the gateway (``to``), the labels of the agents whose
 results go along (``results``, none when left out), such as
-``summarizing`` or ``categorization/bookkeeping``, and whether the sender
-check of the message must pass first (``sender_check``, ``required``
-when left out). The first rule that fits holds. The list waits for the
-keywords ``on`` names, or without ``on`` for every keyword of its rules.
+``summarizing`` or ``categorization/bookkeeping``, what of the mail goes
+along beyond them (``include``: ``text`` for its sender, subject and
+text, ``attachments`` for a one-time link to each of its attachments,
+nothing when left out), and whether the sender check of the message must
+pass first (``sender_check``, ``required`` when left out). The first rule
+that fits holds. The list waits for the keywords ``on`` names, or without
+``on`` for every keyword of its rules.
 
 A message of a refused list names the place of a rule, never an id, a
 label or a keyword: all are the owner's own text. See
@@ -23,7 +26,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from ...contract import KEYWORD_FORM, is_pattern, waits_for
+from ...contract import KEYWORD_FORM, Included, is_pattern, waits_for
 from ...errors import ConfigError, describe_invalid
 
 __all__ = ["On", "Rule", "Rules", "load_rules"]
@@ -55,14 +58,15 @@ class On(BaseModel):
 
 class Rule(BaseModel):
     """The keywords a message carries, all of them, the agent it is handed
-    to, the results that go along, and whether its sender check must
-    pass."""
+    to, the results and what of the mail go along, and whether its sender
+    check must pass."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     keywords: tuple[str, ...] = Field(min_length=1, max_length=10)
     to: str
     results: tuple[str, ...] = Field(default=(), max_length=10)
+    include: tuple[Included, ...] = ()
     sender_check: Literal["required", "off"] = "required"
 
     @field_validator("keywords")
@@ -92,6 +96,12 @@ class Rule(BaseModel):
                 "a result is the name of an agent, with its instance after a "
                 "slash, such as categorization/bookkeeping"
             )
+        return tuple(dict.fromkeys(value))
+
+    @field_validator("include")
+    @classmethod
+    def _once(cls, value: tuple[Included, ...]) -> tuple[Included, ...]:
+        """Each kind once, in the order of the list."""
         return tuple(dict.fromkeys(value))
 
     def fits(self, carried: frozenset[str]) -> bool:

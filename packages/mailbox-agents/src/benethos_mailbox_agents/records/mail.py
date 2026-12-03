@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal, get_args
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 __all__ = [
     "DISCARD_ROLES",
@@ -24,6 +24,7 @@ __all__ = [
     "MailMessage",
     "OWN_ROLES",
     "MessageRef",
+    "SharedFile",
     "Thread",
 ]
 
@@ -66,10 +67,26 @@ class Address(_Record):
 
 
 class Attachment(_Record):
+    """An attachment as a message lists it, ``id`` the service's, which a
+    link to it names."""
+
     filename: str | None
     content_type: str
     size: int
     inline: bool = False
+    id: str = ""
+
+
+class SharedFile(_Record):
+    """A link to one attachment for another service, which fetches it
+    once, without a token, until ``expires_at``. Whoever holds ``url``
+    fetches the file: it is never logged, never stored and never shown."""
+
+    url: str = Field(repr=False)
+    expires_at: datetime
+    filename: str | None
+    content_type: str
+    size: int
 
 
 # The roles of the folders no agent moves a message into, makes a folder

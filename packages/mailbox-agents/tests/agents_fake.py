@@ -20,6 +20,7 @@ import httpx
 from benethos_mailbox_agents import __version__
 
 from . import agents_fake_drafts as drafts
+from . import agents_fake_links as links
 from .agents_fake_outbox import Outbox
 
 ACCOUNT = "acc1"
@@ -144,6 +145,8 @@ class FakeService:
         # operations, the grants that allow sending and the capabilities.
         self.outbox = Outbox()
         self.me_accounts: dict[str, dict[str, Any]] = {}
+        # The attachments a one-time link was made for, by id.
+        self.shared: list[str] = []
         self.requests: list[httpx.Request] = []
 
     # -- filling ---------------------------------------------------------------
@@ -230,6 +233,7 @@ class FakeService:
                 self.messages, p[1], p[3], r
             ),
             ("GET", "outbox_job"): lambda r, p: self.outbox.job(p[1], p[3]),
+            ("POST", "link"): lambda r, p: links.made(self.messages, p, self.shared),
         }.get((request.method, _kind(parts)))
         if route is None:
             return _error(404, "not_found", "no such path")
@@ -429,6 +433,8 @@ def _kind(parts: list[str]) -> str:
         return ""
     if len(parts) == 5 and parts[2] == "drafts" and parts[4] == "send":
         return "draft_send"
+    if len(parts) == 7 and parts[4] == "attachments" and parts[6] == "links":
+        return "link"
     return _ACCOUNT_ROUTES.get((len(parts), parts[2]), "")
 
 

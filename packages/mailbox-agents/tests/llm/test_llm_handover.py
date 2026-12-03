@@ -14,6 +14,10 @@ from benethos_mailbox_agents.errors import GatewayUnavailableError
 from benethos_mailbox_agents.llm.gateway import Gateway, Handed
 
 DATA = {"account_id": "acc1", "message_id": "m1", "keywords": ["agent-invoice"]}
+PARTS = [
+    {"data": DATA},
+    {"text": "From: a\nSubject: b\n\nc", "mediaType": "text/plain"},
+]
 
 
 def _gateway(handler: Callable[[httpx.Request], httpx.Response]) -> Gateway:
@@ -44,7 +48,7 @@ async def test_the_message_goes_to_the_agent_beside_the_models() -> None:
         )
 
     async with _gateway(handler) as gateway:
-        handed = await gateway.hand_over("bookkeeper", "agents-abc", DATA)
+        handed = await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 
     assert handed == Handed(accepted=True, made="their-1")
     request = seen[0]
@@ -56,7 +60,7 @@ async def test_the_message_goes_to_the_agent_beside_the_models() -> None:
     assert body["params"]["message"] == {
         "messageId": "agents-abc",
         "role": "ROLE_USER",
-        "parts": [{"data": DATA}],
+        "parts": PARTS,
     }
 
 
@@ -77,7 +81,7 @@ async def test_an_answer_that_accepts_keeps_a_short_id(
     body = {"jsonrpc": "2.0", "id": 1, "result": result}
 
     async with _gateway(_answering(body)) as gateway:
-        handed = await gateway.hand_over("bookkeeper", "agents-abc", DATA)
+        handed = await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 
     assert handed == Handed(accepted=True, made=made)
 
@@ -116,7 +120,7 @@ async def test_an_answer_that_does_not_accept_names_a_code_of_ours(
     body: Any, status: int, refused: str
 ) -> None:
     async with _gateway(_answering(body, status)) as gateway:
-        handed = await gateway.hand_over("bookkeeper", "agents-abc", DATA)
+        handed = await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 
     assert handed == Handed(accepted=False, refused=refused)
 
@@ -126,7 +130,7 @@ async def test_an_answer_that_is_no_json_does_not_accept() -> None:
         return httpx.Response(200, content=b"<html>")
 
     async with _gateway(handler) as gateway:
-        handed = await gateway.hand_over("bookkeeper", "agents-abc", DATA)
+        handed = await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 
     assert handed == Handed(accepted=False, refused="unreadable")
 
@@ -135,7 +139,7 @@ async def test_an_answer_that_is_no_json_does_not_accept() -> None:
 async def test_a_gateway_in_trouble_gives_no_answer(status: int) -> None:
     async with _gateway(_answering({}, status)) as gateway:
         with pytest.raises(GatewayUnavailableError):
-            await gateway.hand_over("bookkeeper", "agents-abc", DATA)
+            await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 
 
 @pytest.mark.parametrize(
@@ -149,7 +153,7 @@ async def test_a_call_out_of_reach_gives_no_answer(
 
     async with _gateway(handler) as gateway:
         with pytest.raises(GatewayUnavailableError):
-            await gateway.hand_over("bookkeeper", "agents-abc", DATA)
+            await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 
 
 async def test_a_target_is_one_part_of_the_path() -> None:
@@ -162,6 +166,6 @@ async def test_a_target_is_one_part_of_the_path() -> None:
         )
 
     async with _gateway(handler) as gateway:
-        await gateway.hand_over("../models", "agents-abc", DATA)
+        await gateway.hand_over("../models", "agents-abc", PARTS)
 
     assert seen[0].url.raw_path == b"/a2a/..%2Fmodels"

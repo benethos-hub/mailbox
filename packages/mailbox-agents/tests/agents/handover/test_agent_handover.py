@@ -13,6 +13,7 @@ from benethos_mailbox_agents.agents.handover.agent import Handover
 from benethos_mailbox_agents.contract import (
     Action,
     HandOverRule,
+    Placed,
     Shown,
     ShownAction,
     discover,
@@ -36,9 +37,9 @@ class Caller:
     calls: list[dict[str, Any]] = field(default_factory=list)
 
     async def hand_over(
-        self, target: str, message_id: str, data: dict[str, Any]
+        self, target: str, message_id: str, parts: list[dict[str, Any]]
     ) -> Handed:
-        self.calls.append({"target": target, **data})
+        self.calls.append({"target": target, **parts[0]["data"]})
         return Handed(accepted=True, made="their-1")
 
 
@@ -183,6 +184,22 @@ def test_it_names_its_targets_and_results(tmp_path: Path) -> None:
     assert found.waiting() == (INVOICE,)
     assert found.keywords() == {"agent-handed-over"}
     assert found.prompt_version.startswith("v1-list-")
+
+
+def test_it_names_what_of_the_mail_goes_along(tmp_path: Path) -> None:
+    found = agent(tmp_path, include=["text"])
+    found.prepare()
+
+    [rule] = found.hands_over()
+    assert rule.include == ("text",)
+    placed = Placed(
+        ref=MessageRef(account_id=ACCOUNT, message_id="m1"),
+        folders=(),
+        keywords=(INVOICE,),
+        sender_check="pass",
+    )
+    [hand, _] = found.act(found.rule(placed), placed)
+    assert hand.include == ("text",)
 
 
 def test_it_needs_the_gateway_but_no_model(tmp_path: Path) -> None:

@@ -18,8 +18,8 @@ from ..errors import (
     StateFileError,
     UnavailableError,
 )
+from ..runtime import grants
 from ..runtime.readiness import MAILBOX_SETTINGS, folder_lines, readiness
-from ..runtime.sends import send_lines
 from ..settings import PREFIX, Settings, folders
 from ..sources.versions import matches, shown, taken
 from ..store import Store, earlier_file
@@ -57,10 +57,10 @@ async def _folder_lines(agent: Agent, settings: Settings) -> list[str]:
 
 
 def _sends(agent: Agent, settings: Settings) -> list[str]:
-    """What ``status`` says of a prepared agent that sends: per account
-    whether it may, the numbers a day, the sender check, or why it was
-    not looked up."""
-    if not agent.sends_to():
+    """What ``status`` says of a prepared agent that sends or hands
+    attachments on: per account whether it may, the numbers a day, the
+    sender check, or why it was not looked up."""
+    if not agent.sends_to() and not grants.shares(agent):
         return []
     try:
         return asyncio.run(_send_lines(agent, settings))
@@ -70,7 +70,7 @@ def _sends(agent: Agent, settings: Settings) -> list[str]:
 
 async def _send_lines(agent: Agent, settings: Settings) -> list[str]:
     async with mailbox_for(settings) as mailbox:
-        return await send_lines(agent, mailbox)
+        return await grants.lines(agent, mailbox)
 
 
 def _service(settings: Settings) -> str | None:

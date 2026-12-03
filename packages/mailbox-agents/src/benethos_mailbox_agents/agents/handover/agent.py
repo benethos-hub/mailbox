@@ -5,8 +5,9 @@ names, by a list its owner wrote.
 A message is taken up once it carries a keyword the list waits for and
 not the agent's own. The first rule that fits names the other agent and
 the results that go along. The runtime builds the message from the ids
-of the mail, the keywords of the rule and those results, and calls in
-``full`` alone, once per message and agent, at most 20 a day. The
+of the mail, the keywords of the rule and those results, with the text
+of the mail and links to its attachments where the rule names them, and
+calls in ``full`` alone, once per message and agent, at most 20 a day. The
 agent's keyword follows on the message once the other agent accepted. A
 message whose sender check failed, or did not pass where the rule asks
 for it, is recorded only. No model, and nothing of what a mail says: the
@@ -83,7 +84,7 @@ class Handover(Actor):
     def hands_over(self) -> tuple[HandOverRule, ...]:
         """Each rule of the list, and no other."""
         return tuple(
-            HandOverRule(rule.keywords, rule.to, rule.results)
+            HandOverRule(rule.keywords, rule.to, rule.results, rule.include)
             for rule in self.rules.rules
         )
 
@@ -124,6 +125,7 @@ class Handover(Actor):
             target=rule.to,
             results=rule.results,
             matched=rule.keywords,
+            include=rule.include,
             why="rule",
             held=held,
         )

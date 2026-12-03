@@ -29,6 +29,7 @@ of the message, and may the message be handed on?
       "keywords": ["agent-summarized", "agent-invoice"],
       "to": "bookkeeper",
       "results": ["summarizing", "categorization/bookkeeping"],
+      "include": ["text", "attachments"],
       "sender_check": "required"
     }
   ]
@@ -40,6 +41,7 @@ of the message, and may the message be handed on?
 | `keywords` | the keywords a message carries, all of them, for the rule to fit |
 | `to` | the id of the other agent at the gateway, letters, digits, dots, colons, dashes and underscores |
 | `results` | the labels of the agents whose results go along, such as `summarizing` or `categorization/bookkeeping`. None when left out |
+| `include` | what of the mail goes along beyond them: `text` for its sender, subject and text, `attachments` for a one-time link to each of its attachments. Nothing when left out |
 | `sender_check` | `required` by default: a message whose sender check did not pass is recorded only. `off` hands on one whose check is `unknown` too. One that failed is never handed on |
 
 The first rule that fits holds. The list waits for the keywords `on`
@@ -49,8 +51,9 @@ keyword. A changed list is a new version of its decisions, so new work.
 
 ## What goes to the other agent
 
-One A2A 1.0 message with one data part, built by the runtime when it
-takes the action, so the agent sees no more of the mail than before:
+One A2A 1.0 message, built by the runtime when it takes the action, so
+the agent sees no more of the mail than before. Its first part is a
+data part:
 
 ```json
 {
@@ -76,6 +79,23 @@ or the code of the error that kept its state from being read, such as
 `config` for a state of another schema. It is not asked again: a rule
 that sends a result before the agent decided sends it as missing, and
 `check` says so for agents named together ([chains](chains.md)).
+
+More of the mail goes only where the rule names it in `include`, as
+further parts of the same message (2026-12-03):
+
+- `text`: a text part (`mediaType` `text/plain`) with a line `From:`
+  with the sender, a line `Subject:` and the text of the mail after an
+  empty line, as the mailbox service gives them: the text part of the
+  mail, else the visible text of its HTML part.
+- `attachments`: a file part for each attachment that is not inline,
+  with the `url` of a one-time link of the mailbox service, its
+  `mediaType` and its `filename` where it has one. An inline one, such
+  as an image in a signature, is left out. The links are made right
+  before the call. Whoever holds one fetches the file once, with GET and
+  without a token, within its lifetime, 120 seconds by default in the
+  service: the other agent has that long to fetch it. A link is never
+  logged and never stored. A call asked again after a lost answer makes
+  new links, and the old ones run out unused.
 
 The message is built in one place, `runtime/handovers.py`, so a further
 kind of content is added there and nowhere else.
@@ -122,7 +142,10 @@ message id once: so a repeat after a lost answer does no harm.
 - **An answer that does not accept**, an error, a rejected task, a
   status of 400 to 499 or one that cannot be read, ends the action as
   `refused` with a code of the agent's own (`actions.hand_over_ended`).
-  It is not asked again.
+  It is not asked again. So does a link the mailbox service refuses,
+  with `link_` and the service's code, and then no call is made.
+  While the service is away, no link and no call are made: the message
+  waits for a later pass, and no attempt is counted.
 - **No answer**, a gateway away, a status of 500 or more, 408 or 429,
   or the time run out, ends the attempt as `unanswered`
   (`actions.no_answer`). The message waits for a later pass and is
@@ -139,14 +162,20 @@ never stored beyond the id and never logged.
   `unknown` is not asked again.
 - At most 20 messages handed on a day. Beyond them the action is
   refused.
-- Only to an agent its list names, only with the results its list names
-  for that agent, and only for keywords the message carries.
+- Only to an agent its list names, only with the results and the parts
+  of the mail its list names for that agent, and only for keywords the
+  message carries.
 - Never a message in the trash, junk, spam, drafts or sent mail.
 
 ## Rights
 
 Its user in the mailbox service has `mail.read` and the single right
-`update_message`, for its keyword. At the gateway it has a key of its
+`update_message`, for its keyword. For a rule with `include` of
+`attachments` it also needs the single right `share_attachment`, held
+by the group `mail.share`, which no starting role holds. In `full` an
+agent without it on an account it works on does not start, with exit
+code 2, and `status` says per account whether it may hand attachments
+on. At the gateway it has a key of its
 own that reaches the agents its list names. It asks no model: it needs
 `GATEWAY_URL` and `GATEWAY_KEY`, never `MODEL`.
 
