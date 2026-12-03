@@ -7,18 +7,23 @@ docs/mailbox-agents/concept/agent-handover.md.
 
 from __future__ import annotations
 
+import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..errors import MailboxAgentError
 from ..records import LABEL, Classified, Decision, MessageRef
-from .instances import Instance
+from .instances import Instance, Source, every
 
-__all__ = ["NOT_DECIDED", "NO_INSTANCE", "Result", "result_of"]
+__all__ = ["NOT_DECIDED", "NO_INSTANCE", "Result", "Results", "result_of"]
 
 # Why a result is missing, besides the code of the error that kept a
 # state from being read.
 NO_INSTANCE = "no_instance"
 NOT_DECIDED = "not_decided"
+# How long the instances found are taken as they are before a label not
+# among them has them looked for again, in seconds.
+FRESH = 60.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,3 +67,44 @@ def result_of(instance: Instance | None, label: str, ref: MessageRef) -> Result:
             refused=decision.refused,
         ),
     )
+
+
+class Results:
+    """The results of other agents, each instance found among those of
+    ``sources`` by the agent and instance its state names in its profile,
+    wherever it lies. The instances are looked for again when a label is
+    not among them, at most once a minute."""
+
+    def __init__(self, sources: Sequence[Source]) -> None:
+        self._sources = sources
+        self._known: dict[str, Instance] = {}
+        self._looked: float | None = None
+
+    def result(self, label: str, ref: MessageRef) -> Result:
+        """What the agent or instance ``label`` decided on ``ref``."""
+        return result_of(self._instance(label), label, ref)
+
+    def _instance(self, label: str) -> Instance | None:
+        stale = self._looked is None or time.monotonic() - self._looked > FRESH
+        if label not in self._known and stale:
+            self._known = _labelled(self._sources)
+            self._looked = time.monotonic()
+        return self._known.get(label)
+
+
+def _labelled(sources: Sequence[Source]) -> dict[str, Instance]:
+    """The instances of ``sources`` by the label of the agent their state
+    names. One that cannot be read, or names none yet, is left out."""
+    found: dict[str, Instance] = {}
+    for instance in every(sources):
+        try:
+            with instance.open() as store:
+                profile = store.profile()
+        except MailboxAgentError:
+            continue
+        if profile is None:
+            continue
+        name = profile.agent
+        label = f"{name}/{profile.instance}" if profile.instance else name
+        found.setdefault(label, instance)
+    return found

@@ -48,6 +48,7 @@ from ..store import Store
 from ..telemetry import NO_SPANS, Spans
 from . import sends
 from .actions import Executor
+from .handovers import Handing
 from .metrics import Metrics
 from .model import Asker
 from .reader import ReadOnlyMailbox
@@ -113,6 +114,7 @@ class Worker:
         gateway: Asker,
         now: Callable[[], datetime],
         spans: Spans = NO_SPANS,
+        handing: Handing | None = None,
     ) -> None:
         self.agent = agent
         self.settings = agent.settings
@@ -131,6 +133,7 @@ class Worker:
             now=now,
             metrics=self.metrics,
             spans=spans,
+            handing=handing,
         )
         self.runner = StepRunner(
             agent=agent,

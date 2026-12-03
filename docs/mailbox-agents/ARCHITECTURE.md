@@ -18,14 +18,16 @@
         |   counting        + state  |
         |   filing          + state  |
         |   forwarding      + state  |
+        |   handover        + state  |
         +-------------+--------------+
-                      | OpenAI-compatible HTTP, one key per agent
+                      | OpenAI-compatible HTTP, one key per agent,
+                      | and A2A for handover
         +-------------v--------------+
         | model gateway              |   aliases, allowlist and
         | (not part of this project) |   budget per key
         +-------------+--------------+
                       |
-            model backends, local or hosted
+            model backends, local or hosted, and other agents
 ```
 
 How one message passes through one agent:
@@ -146,7 +148,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
     answers.py    # an answer made sound, a record of what the API describes
     folders.py    # the folders of an account, each with its path
   llm/
-    gateway.py    # the only module that talks to the model gateway
+    gateway.py    # the only module that talks to the model gateway,
+                  # a model call and a message handed to another agent
     evidence.py   # whether a quote is in the mail the model was given
   telemetry/
     spans.py      # the spans as the rest sees them, off by default
@@ -188,6 +191,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # (outcomes.py), the draft of a forward (drafts.py),
                   # its send and the grant it needs (sends.py), the
                   # writes and the look after a lost answer (writes.py),
+                  # a message handed to another agent (handovers.py),
+                  # the folders the executor may act in (places.py),
                   # readiness, health, metrics, a classification for a
                   # peer, what an agent decided and did for a person to
                   # review (review.py)
@@ -219,6 +224,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # the actor that files by it
     forwarding/   # rules.py the list of keywords and addresses,
                   # agent.py the actor that drafts a forward by it
+    handover/     # rules.py the list of keywords, agents and results,
+                  # agent.py the actor that hands a message on by it
 packages/mailbox-agents/tests/  # offline: REST and gateway through
                                 # httpx.MockTransport
 live/mailbox-agents/    # run by hand, outside testpaths, against the test

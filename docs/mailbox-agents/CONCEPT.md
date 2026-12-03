@@ -12,7 +12,8 @@
 > `filing` and the actor `forwarding` are built since 2026-11-27 and ran
 > only against the test account. `forwarding` sends a forward in `full`
 > where a rule asks for it since 2026-12-03. The agent `summarizing` is
-> built since 2026-12-03 and ran only against the test account.** A
+> built since 2026-12-03 and ran only against the test account. The
+> actor `handover` is built since 2026-12-03 and checked offline only.** A
 > statement about another system that nobody has checked
 > yet is marked **(to verify)**, and a choice that is still open is listed
 > in [the agents' roadmap](../roadmap/agents.md#open-questions) rather than written as fact.
@@ -52,6 +53,7 @@ code.
 | `categorization` | which category of its list does the message belong to, in each dimension of the list, and what follows from it? | built, version 4: dimensions run in order, the sender rules in code, a model only for a message they do not settle and only where a category has a topic (2026-11-24), what follows from a category named in its list, the recognizer `invoice`, and instances that hand a message on by keywords (2026-11-25). Since 2026-12-03 it sets keywords alone, moving is the actor `filing`'s. An instance with the recognizer `invoice` takes the place of the agent `invoices`, removed on 2026-11-25 | [agent-categorization.md](concept/agent-categorization.md) |
 | `filing` | none of its own, an actor: which folder does its list name for the keywords of the message? | built, version 1, no model, nothing of what a mail says (2026-11-27) | [agent-filing.md](concept/agent-filing.md) |
 | `forwarding` | none of its own, an actor: which rule of its list fits the keywords of the message, and may its forward be drafted and sent? | built, version 2, drafts, and in `full` sends where a rule asks for it and the sender check passed, no model, nothing of what a mail says (2026-11-27, the send 2026-12-03) | [agent-forwarding.md](concept/agent-forwarding.md) |
+| `handover` | none of its own, an actor: which rule of its list fits the keywords of the message, and may it be handed to the agent the rule names? | built, version 1, hands a message on over A2A in `full` with the results of the agents its list names, no model, nothing of what a mail says (2026-12-03) | [agent-handover.md](concept/agent-handover.md) |
 
 ## Beside the concept
 

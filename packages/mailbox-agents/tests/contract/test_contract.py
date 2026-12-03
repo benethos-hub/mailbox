@@ -140,18 +140,18 @@ def test_a_missing_declaration_is_named() -> None:
 def test_every_action_has_a_way_back() -> None:
     assert set(REVERSED_BY) == set(Action)
     # A folder made and a forward drafted are taken back by the owner, not
-    # by an agent. A forward sent by no one.
+    # by an agent. A forward sent and a message handed on by no one.
     assert [a for a, back in REVERSED_BY.items() if back is None] == [
         Action.CREATE_FOLDER,
         Action.DRAFT_FORWARD,
         Action.SEND_FORWARD,
+        Action.HAND_OVER,
     ]
 
 
-def test_only_full_sends_a_forward() -> None:
-    allowing = [
-        stage for stage, allows in STAGE_ALLOWS.items() if Action.SEND_FORWARD in allows
-    ]
+@pytest.mark.parametrize("action", [Action.SEND_FORWARD, Action.HAND_OVER])
+def test_only_full_sends_a_forward_or_hands_on(action: Action) -> None:
+    allowing = [stage for stage, allows in STAGE_ALLOWS.items() if action in allows]
     assert allowing == ["full"]
 
 

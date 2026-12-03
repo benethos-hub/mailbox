@@ -204,7 +204,7 @@ async def test_a_send_shows_how_it_ended(
         if executed:
             store.mark_action_executed(row, made=made)
         if ended:
-            store.end_send(row, ended)
+            store.end_action(row, ended)
     file = sources.StateFile("forwarding", path)
 
     found = await views.message(file, REF, None)

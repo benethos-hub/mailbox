@@ -113,6 +113,44 @@ class SendEnded(Activity):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class HandOverUnanswered(Activity):
+    """A message handed to another agent got no answer: the gateway or the
+    agent behind it was away, or the time ran out. It is asked again in a
+    later pass under the same id, ``attempt`` of ``attempts``."""
+
+    name: ClassVar[str] = "no_answer"
+    level: ClassVar[int] = logging.WARNING
+
+    message_id: str
+    attempt: int
+    attempts: int
+
+    def says(self) -> str:
+        return (
+            f"got no answer handing message {self.message_id} on, "
+            f"attempt {self.attempt} of {self.attempts}"
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HandOverEnded(Activity):
+    """A message handed to another agent was not taken: ``ended`` is
+    ``refused``, with a code of ours for why, or ``unknown`` after its last
+    attempt without an answer. Never a word the other agent answered."""
+
+    name: ClassVar[str] = "hand_over_ended"
+    level: ClassVar[int] = logging.WARNING
+
+    message_id: str
+    ended: str
+    code: str = ""
+
+    def says(self) -> str:
+        said = f"saw the hand-over of message {self.message_id} end {self.ended}"
+        return f"{said}, {self.code}" if self.code else said
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class NoSenderCheck(Activity):
     """An account an agent sends from cannot check the sender of a mail:
     its mail is never sent, only drafted or recorded. Its ``authserv_id``

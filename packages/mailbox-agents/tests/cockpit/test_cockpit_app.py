@@ -312,7 +312,7 @@ def test_the_message_page_says_how_a_send_ended(
             now=NOW,
         )
         store.mark_action_executed(row, made="job1")
-        store.end_send(row, "sent")
+        store.end_action(row, "sent")
     signed_in(client)
 
     message = client.get("/agents/counting/messages/acc1/m1")

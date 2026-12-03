@@ -142,6 +142,9 @@ class Settings(files.FileSettings):
     # --- forwarding, docs/mailbox-agents/concept/agent-forwarding.md ---------
     forwarding_file: Path | None = None
 
+    # --- handover, docs/mailbox-agents/concept/agent-handover.md -------------
+    handover_file: Path | None = None
+
     # --- summarizing, docs/mailbox-agents/concept/agent-summarizing.md -------
     summarizing_form: Literal["card", "quotes", "text"] = "card"
     summarizing_unit: Literal["message", "thread"] = "message"
@@ -156,6 +159,7 @@ class Settings(files.FileSettings):
         "categorization_file",
         "filing_file",
         "forwarding_file",
+        "handover_file",
         "inquiries_patterns_file",
         "summarizing_language",
         "otlp_endpoint",

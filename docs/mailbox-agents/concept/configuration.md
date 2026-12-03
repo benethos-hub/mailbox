@@ -15,7 +15,7 @@ may be given as a file with the suffix `_FILE`. An empty line, such as
 |---|---|
 | `SERVICE_URL`, `SERVICE_TOKEN` | the mailbox service and this agent's token |
 | `SERVICE_ALLOW_HTTP` | allow http to another machine, as between two containers, `false` when unset |
-| `GATEWAY_URL`, `GATEWAY_KEY` | the model gateway and this agent's key, required of an agent that asks a model, `categorization` only when a recognizer of its list asks one, a topic or `invoice` (2026-11-25). The URL carries no user or password (2026-11-23) |
+| `GATEWAY_URL`, `GATEWAY_KEY` | the model gateway and this agent's key, required of an agent that asks a model, `categorization` only when a recognizer of its list asks one, a topic or `invoice` (2026-11-25), and of `handover`, which reaches other agents through it without a model (2026-12-03). The URL carries no user or password (2026-11-23) |
 | `GATEWAY_ALLOW_HTTP` | allow http to another machine for the gateway, as between two containers, `false` when unset. https or http to this machine otherwise |
 | `GATEWAY_TIMEOUT_SECONDS` | how long one model call may take, `120` when unset |
 | `MODEL` | the alias the gateway resolves |
@@ -55,8 +55,8 @@ setting and never the value.
 
 Settings of one agent, such as
 `REPLY_DAYS`, `INQUIRIES_PATTERNS_FILE`, `CATEGORIZATION_FILE`,
-`FILING_FILE`, `FORWARDING_FILE` and those beginning with
-`SUMMARIZING_`, are named in
+`FILING_FILE`, `FORWARDING_FILE`, `HANDOVER_FILE` and those beginning
+with `SUMMARIZING_`, are named in
 the agent's file, `agent-<name>.md` beside this one.
 
 ## Where the settings and the state files are
@@ -71,7 +71,7 @@ As the service finds its own (2026-11-22), first found first:
 
 Outside the layout of the repository a relative path in the settings,
 `DATA_DIR`, `CATEGORIZATION_FILE`, `FILING_FILE`, `FORWARDING_FILE`,
-`INQUIRIES_PATTERNS_FILE`, `CA_FILE`, `OTLP_HEADERS_FILE`,
+`HANDOVER_FILE`, `INQUIRIES_PATTERNS_FILE`, `CA_FILE`, `OTLP_HEADERS_FILE`,
 `DATABASE_CA_FILE`, the `_FILE` of a secret and the password files
 `DATABASE_PASSWORD_FILE` and `COCKPIT_DATABASE_PASSWORD_FILE`, counts from the folder of the settings file. In it,
 it counts from the working directory. A container sets `DATA_DIR` to

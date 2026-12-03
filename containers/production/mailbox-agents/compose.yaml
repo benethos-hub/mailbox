@@ -175,6 +175,34 @@ services:
       start_period: 120s
       retries: 3
 
+  # Hands mail with the keywords its list names to another agent over
+  # A2A, through the gateway, with the results of the agents the list
+  # names. It reads them from their volumes, mounted read-only below its
+  # own, so it is trusted as much as they are. Asks no model, needs the
+  # gateway's address and key. docs/mailbox-agents/concept/agent-handover.md
+  handover:
+    <<: *agent
+    profiles: ["handover"]
+    command: ["worker", "--agent", "handover"]
+    env_file: ./agents/handover/.env
+    environment:
+      <<: *secrets
+      MAILBOX_AGENTS_HANDOVER_FILE: /config/handover.json
+    volumes:
+      - handover-data:/data
+      - categorization-data:/data/categorization:ro
+      - summarizing-data:/data/summarizing:ro
+      - ./agents/handover:/config:ro
+      - ./secrets/handover:/run/secrets:ro
+    ports:
+      - "127.0.0.1:${MAILBOX_AGENTS_HANDOVER_METRICS_PORT:-9478}:9464"
+    healthcheck:
+      test: ["CMD", "benethos-mailbox-agents", "health", "--agent", "handover"]
+      interval: 60s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+
   # Changes nothing and asks no model: a deployment checked end to end
   # before an agent that may change a message is started.
   counting:
@@ -215,6 +243,7 @@ services:
       - counting-data:/state/counting:ro
       - filing-data:/state/filing:ro
       - forwarding-data:/state/forwarding:ro
+      - handover-data:/state/handover:ro
       - inquiries-data:/state/inquiries:ro
       - summarizing-data:/state/summarizing:ro
       - ./secrets/cockpit:/run/secrets:ro
@@ -229,3 +258,4 @@ volumes:
   counting-data:
   filing-data:
   forwarding-data:
+  handover-data:

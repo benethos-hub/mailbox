@@ -8,6 +8,12 @@ sent either: some models refuse one, so the gateway sets it per model.
 What the gateway reports as its model is returned with the answer, with
 the tokens and the duration.
 See docs/mailbox-agents/concept/model-gateway.md.
+
+The gateway also carries a message handed to another agent over A2A, at
+``/a2a/<agent>`` beside the API of the models, with the same key. Of the
+answer only whether it accepts is kept, and the id it names: the rest is
+foreign text that is never acted on and never logged. See
+docs/mailbox-agents/concept/agent-handover.md.
 """
 
 from __future__ import annotations
@@ -20,13 +26,14 @@ from copy import deepcopy
 from dataclasses import dataclass
 from types import TracebackType
 from typing import Any, Generic, TypeVar
+from urllib.parse import quote
 
 import httpx
 from pydantic import BaseModel, ValidationError
 
 from ..errors import AnswerRefusedError, ConfigError, GatewayUnavailableError
 
-__all__ = ["Gateway", "Reply", "strict_schema"]
+__all__ = ["Gateway", "Handed", "Reply", "strict_schema"]
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -44,6 +51,33 @@ class Reply(Generic[T]):
     duration_ms: int
     request: dict[str, Any]
     answer: dict[str, Any]
+
+
+@dataclass(frozen=True, slots=True)
+class Handed:
+    """What another agent answered a message handed to it: ``accepted``,
+    with the id it named for what it made when it named one, or why not
+    as a code of ours, never its own words."""
+
+    accepted: bool
+    made: str | None = None
+    refused: str | None = None
+
+
+# The states of an A2A task that say the other agent did not take the
+# message, in A2A 1.0 and in 0.3.
+_NOT_TAKEN = frozenset(
+    {
+        "TASK_STATE_REJECTED",
+        "TASK_STATE_FAILED",
+        "TASK_STATE_CANCELED",
+        "rejected",
+        "failed",
+        "canceled",
+    }
+)
+# The longest id of what the other agent made that is kept.
+_MADE = 256
 
 
 def strict_schema(schema: type[BaseModel]) -> dict[str, Any]:
@@ -87,6 +121,8 @@ class Gateway:
         Without it, httpx verifies against its own roots."""
         _check_url(base_url, allow_http)
         self.model = model
+        # A2A beside the API of the models: the URL without its /v1.
+        self._root = base_url.rstrip("/").removesuffix("/v1")
         # verify is passed only when given: certificates are always checked.
         trust: dict[str, Any] = {}
         if verify is not None:
@@ -173,6 +209,85 @@ class Gateway:
             request=body,
             answer=answer,
         )
+
+    async def hand_over(
+        self, target: str, message_id: str, data: dict[str, Any]
+    ) -> Handed:
+        """Send ``data`` to the agent ``target`` as one A2A 1.0 message of
+        one data part, under ``message_id``, which the other agent takes
+        once. Raises :class:`GatewayUnavailableError` when no answer comes:
+        the gateway or the agent behind it is away, or the time ran out."""
+        message = {
+            "messageId": message_id,
+            "role": "ROLE_USER",
+            "parts": [{"data": data}],
+        }
+        body = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "SendMessage",
+            "params": {"message": message},
+        }
+        url = f"{self._root}/a2a/{quote(target, safe='')}"
+        try:
+            response = await self._http.post(
+                url, json=body, headers={"A2A-Version": "1.0"}
+            )
+        except httpx.TransportError as exc:
+            raise GatewayUnavailableError(
+                f"the gateway is away ({type(exc).__name__})"
+            ) from None
+        except httpx.HTTPError:
+            return Handed(accepted=False, refused="unreadable")
+        status = response.status_code
+        if status >= 500 or status in (408, 429):
+            raise GatewayUnavailableError(f"the gateway answered {status}")
+        if status >= 300:
+            return Handed(accepted=False, refused=f"status_{status}")
+        try:
+            answer = response.json()
+        except (ValueError, RecursionError):
+            return Handed(accepted=False, refused="unreadable")
+        return _handed(answer)
+
+
+def _handed(answer: Any) -> Handed:
+    """Whether an A2A answer accepts, in 1.0 or in 0.3: a result that is a
+    message, or a task the other agent did not reject. An error, or a
+    result of neither shape, does not."""
+    if not isinstance(answer, dict):
+        return Handed(accepted=False, refused="unreadable")
+    if answer.get("error") is not None:
+        return Handed(accepted=False, refused="error")
+    result = answer.get("result")
+    if not isinstance(result, dict):
+        return Handed(accepted=False, refused="unreadable")
+    kind = result.get("kind")
+    task = result.get("task")
+    if task is None and kind == "task":
+        task = result
+    if isinstance(task, dict):
+        status = task.get("status")
+        state = status.get("state") if isinstance(status, dict) else None
+        if state in _NOT_TAKEN:
+            return Handed(accepted=False, refused="rejected")
+        return Handed(accepted=True, made=_made(task.get("id")))
+    found = result.get("message")
+    if found is None and kind == "message":
+        found = result
+    if isinstance(found, dict):
+        return Handed(accepted=True, made=_made(found.get("messageId")))
+    return Handed(accepted=False, refused="unreadable")
+
+
+def _made(value: object) -> str | None:
+    """An id the other agent named, kept when it is short printable text
+    without a space."""
+    if not isinstance(value, str) or not 0 < len(value) <= _MADE:
+        return None
+    if not value.isprintable() or any(c.isspace() for c in value):
+        return None
+    return value
 
 
 #: The largest whole number SQLite stores.

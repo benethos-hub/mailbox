@@ -16,6 +16,7 @@ from .actor import PASSED_BY, Actor, list_version
 from .agent import (
     KEYWORD_FORM,
     Agent,
+    HandOverRule,
     Limits,
     Requires,
     Route,
@@ -47,6 +48,7 @@ __all__ = [
     "ChainFound",
     "Agent",
     "ForwardForm",
+    "HandOverRule",
     "Classifier",
     "Context",
     "Items",

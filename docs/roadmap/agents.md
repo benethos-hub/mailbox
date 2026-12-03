@@ -70,6 +70,12 @@ settings file, and names each circle of agents that set each other off
 by keywords, from what every agent says it sets and waits for
 ([chains of agents](../mailbox-agents/concept/chains.md)).
 
+Since 2026-12-03 the actor `handover` hands mail to another agent over
+A2A by its keywords, with the results of the agents its list names, read
+from their states, in `full` alone and once per message and agent
+([handover](../mailbox-agents/concept/agent-handover.md)). Not yet
+checked live.
+
 Since 2026-11-27 the command `cockpit` shows what every agent did on
 read-only pages, read from the state files by a process of its own,
 started by hand and behind a secret, as a prototype

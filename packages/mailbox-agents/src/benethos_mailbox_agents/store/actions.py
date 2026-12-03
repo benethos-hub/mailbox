@@ -108,8 +108,9 @@ class _Actions(_Rows):
                 for row in conn.execute(query)
             ]
 
-    def end_send(self, action_id: int, ended: str) -> None:
-        """Note how the send recorded as ``action_id`` ended."""
+    def end_action(self, action_id: int, ended: str) -> None:
+        """Note how the action recorded as ``action_id`` ended: a send by
+        its job, a message handed on by its answer."""
         with self._conn() as conn:
             conn.execute(
                 sa.update(actions).where(_a.id == action_id).values(ended=ended)
