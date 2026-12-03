@@ -59,8 +59,8 @@ from pathlib import Path
 
 import httpx
 from agents_common import LIVE, LIVE_PORT  # beside this script
-from common.accounts import unquoted
 from common.admin import made_user, ui_sign_in, ui_token
+from common.envfile import read_env_file
 
 from benethos_mailbox_client import ApiError, SyncMailboxClient
 
@@ -195,22 +195,13 @@ def source_folders(imap: imaplib.IMAP4, sent: str) -> list[Folder]:
     return chosen
 
 
-def read_env(path: Path) -> dict[str, str]:
-    found = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        key, sep, value = line.strip().partition("=")
-        if sep and not key.startswith("#"):
-            found[key.strip()] = unquoted(value)
-    return found
-
-
 def open_source() -> imaplib.IMAP4_SSL:
     if not SOURCE.is_file():
         sys.exit(
             f"clone: write {SOURCE.relative_to(LIVE)} first, with IMAP_HOST,"
             " IMAP_PORT, IMAP_USER and IMAP_PASSWORD"
         )
-    env = read_env(SOURCE)
+    env = read_env_file(SOURCE)
     missing = [k for k in ("IMAP_HOST", "IMAP_USER", "IMAP_PASSWORD") if not env.get(k)]
     if missing:
         sys.exit(f"clone: {SOURCE.name} lacks {', '.join(missing)}")
@@ -417,7 +408,7 @@ def connect(password: str) -> None:
         MADE.write_text(json.dumps({"account": account.id}), "utf-8")
         user = made_user(admin, [account.id], RIGHTS, name=NAME)
     MADE.write_text(json.dumps({"account": account.id, "user": user.user_id}), "utf-8")
-    shared = read_env(SECRETS / "agent.env")
+    shared = read_env_file(SECRETS / "agent.env")
     lines = [
         "# Made by live/mailbox-agents/clone.py: a copy of real mail.",
         f"MAILBOX_AGENTS_SERVICE_URL={SERVICE}",

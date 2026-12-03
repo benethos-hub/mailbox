@@ -8,6 +8,7 @@ from typing import Any
 
 from benethos_mailbox_client import ApiError, SyncMailboxClient
 
+from .envfile import read_env_file
 from .run import Run
 
 ENV_FILE = Path(__file__).parents[1] / ".env"
@@ -16,22 +17,7 @@ ENV_FILE = Path(__file__).parents[1] / ".env"
 def read_env(path: Path = ENV_FILE) -> dict[str, str]:
     if not path.exists():
         sys.exit(f"{path} is missing; copy live/.env.example and fill it in")
-    values = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            key, value = line.split("=", 1)
-            values[key.strip()] = value.strip()
-    return {k: v for k, v in values.items() if v}
-
-
-def unquoted(value: str) -> str:
-    """``value`` without the blanks around it and one pair of quotes that
-    encloses it, as a settings file may write it. A quote inside stays."""
-    value = value.strip()
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-        return value[1:-1]
-    return value
+    return {k: v for k, v in read_env_file(path).items() if v}
 
 
 def accounts(env: dict[str, str]) -> list[dict[str, str]]:

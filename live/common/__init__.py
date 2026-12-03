@@ -7,6 +7,8 @@ imports from here, and from the folder of shared code beside it, with
 ``uv run python live/<package>/<name>.py`` from the repository root:
 
 - ``run``: the outcome of a run, and waiting for something to happen.
+- ``envfile``: reading a settings file, ``live/.env`` and those beside
+  it, one pair of quotes around a value taken off.
 - ``accounts``: the test accounts of ``live/.env``, and adding them to a
   service.
 - ``processes``: the service as a process of the script's own.
