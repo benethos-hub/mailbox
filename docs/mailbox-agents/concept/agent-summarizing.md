@@ -41,9 +41,7 @@ a prompt of its own in `prompts/<form>.v1.md`:
 |---|---|
 | `card` (default) | `gist`, what the mail says in one sentence. `request`, what the sender wants the owner to do, null for `informs`. `deadline`, the date or time by which. `amount`, a sum of money with its currency. Each a value and its quote |
 | `quotes` | `passage_1` to `passage_3`, passages of the mail copied as they stand, each its own quote. Nothing the model wrote is kept |
-
-A third form, `text`, a paragraph with the passages it rests on, is
-planned and refused as a setting until it is built.
+| `text` | `text`, a paragraph of a few sentences, with the passage it mainly rests on as its quote, and `passage_2` and `passage_3`, up to two more passages it rests on, each its own quote |
 
 Every value comes with a quote the evidence check looks up in the mail.
 A field whose quote is not found is dropped, and its evidence stays in
@@ -53,8 +51,16 @@ not that the sentence tells it right. Whether a gist is right stays a
 person's reading, and the cockpit shows the value and its quote side by
 side.
 
+A paragraph of the form `text` whose main passage is not found is
+dropped like any field, and its other passages stay or go each by its
+own quote. The passages prove that the mail says them, not that the
+paragraph tells the mail right or leaves nothing out: a paragraph says
+more than its passages, so it is the form to read with the most care.
+
 A value or quote holds at most 300 characters, a whole answer at most
-2000, as for [inquiries](agent-inquiries.md). The schema of each form
+2000, as for [inquiries](agent-inquiries.md). The paragraph of the form
+`text` alone may hold 600: the agent's `answer_text` is 600, and the
+schema holds every other value and quote to 300. The schema of each form
 stays within the 16 parameters with a union type the Claude API compiles.
 
 ## The unit
@@ -101,9 +107,9 @@ the label or on a field.
 
 | Setting | What it does |
 |---|---|
-| `SUMMARIZING_FORM` | `card` or `quotes`, `card` when unset |
+| `SUMMARIZING_FORM` | `card`, `quotes` or `text`, `card` when unset |
 | `SUMMARIZING_UNIT` | `message` or `thread`, `message` when unset |
-| `SUMMARIZING_LANGUAGE` | the language a value of the card is written in, such as `German`, letters, spaces and dashes, at most 40. Empty: the language of the mail |
+| `SUMMARIZING_LANGUAGE` | the language a value of the card or the paragraph is written in, such as `German`, letters, spaces and dashes, at most 40. Empty: the language of the mail |
 | `SUMMARIZING_MIN_CHARACTERS` | the shortest text a model is asked about, 600 when unset |
 | `SUMMARIZING_KEYWORDS` | the keywords it waits for, comma separated, `*` at the end for every keyword a pattern starts. Empty: every new mail of the inbox |
 

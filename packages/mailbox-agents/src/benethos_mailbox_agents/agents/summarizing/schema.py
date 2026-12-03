@@ -24,6 +24,7 @@ __all__ = [
     "Card",
     "Quoted",
     "Quotes",
+    "Text",
     "parts",
     "render",
 ]
@@ -43,8 +44,16 @@ CARD: dict[str, str] = {
 # The passages of the form quotes, each its own quote.
 PASSAGES = ("passage_1", "passage_2", "passage_3")
 
+# The field of the form text: a paragraph, with the passage it mainly
+# rests on as its quote, and up to two more as passage_2 and passage_3.
+TEXT = "text"
+
 # Every field a decision of the agent may hold, in every form.
-FIELDS = (*CARD, *PASSAGES)
+FIELDS = (*CARD, *PASSAGES, TEXT)
+
+# The longest value or quote of an answer. The paragraph of the form text
+# may be longer: the runtime holds it to Limits.answer_text of the agent.
+MAX_VALUE = 300
 
 MAX_TEXT = 8000
 
@@ -79,11 +88,17 @@ class Answer(BaseModel):
     quote: str
 
     @model_validator(mode="after")
-    def _within_its_total(self) -> Answer:
+    def _within_its_limits(self) -> Answer:
         total = sum(len(text) for text in _texts(self.model_dump()))
         if total > MAX_ANSWER_TOTAL:
             raise ValueError(f"more than {MAX_ANSWER_TOTAL} characters in all")
+        if any(len(text) > MAX_VALUE for text in self._short()):
+            raise ValueError(f"a value or quote of more than {MAX_VALUE} characters")
         return self
+
+    def _short(self) -> list[str]:
+        """The values and quotes held to :data:`MAX_VALUE`: all of them."""
+        return _texts(self.model_dump())
 
     def found(self) -> list[tuple[str, str, str]]:
         """Each field the answer fills: its name, its value and its quote."""
@@ -127,9 +142,36 @@ class Quotes(Answer):
         return filled
 
 
+class Text(Answer):
+    """The form text: the label, a paragraph with the passage it mainly
+    rests on, and up to two more passages, each its own quote. A paragraph
+    whose main passage is not found is dropped."""
+
+    text: Quoted | None
+    passage_2: str | None
+    passage_3: str | None
+
+    def _short(self) -> list[str]:
+        """Every value and quote but the paragraph itself."""
+        dump = self.model_dump()
+        if dump["text"] is not None:
+            dump["text"] = {"quote": dump["text"]["quote"]}
+        return _texts(dump)
+
+    def found(self) -> list[tuple[str, str, str]]:
+        filled = []
+        if self.text is not None and self.text.value.strip() and self.text.quote:
+            filled.append((TEXT, self.text.value.strip(), self.text.quote))
+        for name in PASSAGES[1:]:
+            given: str | None = getattr(self, name)
+            if given is not None and given.strip():
+                filled.append((name, given.strip(), given))
+        return filled
+
+
 # The schema of each form by its name, as MAILBOX_AGENTS_SUMMARIZING_FORM
 # names it.
-FORMS: dict[str, type[Answer]] = {"card": Card, "quotes": Quotes}
+FORMS: dict[str, type[Answer]] = {"card": Card, "quotes": Quotes, "text": Text}
 
 
 def _texts(value: object) -> list[str]:
