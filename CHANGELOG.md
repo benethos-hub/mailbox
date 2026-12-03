@@ -50,6 +50,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   the live setup is replaced by `chain/filing.example.json` for the
   actor `filing`.
 
+### Fixed
+
+- `benethos-mailbox-service`: a draft put into the outbox by two requests
+  at the same time waits there once, and the second request is answered
+  `409`. Before, both were kept and the mail could go out twice.
+
 ## [0.13.1] - 2026-12-02
 
 ### Changed
