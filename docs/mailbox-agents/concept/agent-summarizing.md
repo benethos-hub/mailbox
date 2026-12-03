@@ -14,7 +14,10 @@ owner?
 
 A classifier ([agent contract](agent-contract.md)), built on 2026-12-03.
 It writes nothing into the mailbox but its keyword: no draft, no mail.
-What it found is read in the [cockpit](cockpit.md). Handing a summary on
+What it found is read in the [cockpit](cockpit.md): the fields of a row
+on the page of the instance, the card with its quotes on the page of a
+message. `report` counts per label how many messages, and how many with
+a field kept. Handing a summary on
 to another agent is the work of a handover agent, planned in the
 [roadmap](../../roadmap/agents.md#next) (decided 2026-12-03), so
 `summarizing` tells a peer over A2A no more than any agent does, the

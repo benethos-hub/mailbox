@@ -214,3 +214,19 @@ async def test_a_send_shows_how_it_ended(
     assert all(
         a.end is None for a in found.result.actions if a.action != "send_forward"
     )
+
+
+async def test_the_fields_of_a_row_are_cut_and_escaped(tmp_path: Path) -> None:
+    fields = {"gist": "<b>" + "x" * 200, "amount": "12 EUR"}
+    file = sources.StateFile("x", filled(tmp_path / "x.db", fields=fields))
+    plain = sources.StateFile("counting", filled(tmp_path / "counting.db"))
+
+    found = await views.results(file, None, limit=10)
+    none = await views.results(plain, None, limit=10)
+
+    shown = found.items[0].fields
+    assert found.fields and not none.fields
+    assert shown.startswith("amount: 12 EUR · gist: <b>xxx")
+    assert shown.endswith("x…")
+    assert len(shown) == views.FIELDS_SHOWN
+    assert none.items[0].fields == ""

@@ -58,7 +58,7 @@
     {% if results %}
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Taken up</th><th>Message</th><th>State</th><th>Decision</th><th>Baseline</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Taken up</th><th>Message</th><th>State</th><th>Decision</th>{% if with_fields %}<th>Fields</th>{% endif %}<th>Baseline</th><th>Actions</th></tr></thead>
         <tbody>
           {% for result in results %}
           <tr>
@@ -66,6 +66,7 @@
             <td class="name"><a href="/agents/{{ row.link }}/messages/{{ result.link }}">{{ result.subject if result.subject is not none else result.message_id }}</a><span class="sub">{{ result.sender if result.sender is not none else result.account_id }}</span></td>
             <td>{{ result.state }}</td>
             <td>{{ result.label | or_missing }}{% if result.label %}<span class="sub">{{ result.source }}{{ ", " ~ result.model if result.model else "" }}{{ ", refused: " ~ result.refused if result.refused else "" }}</span>{% endif %}</td>
+            {% if with_fields %}<td>{{ result.fields | or_missing }}</td>{% endif %}
             <td>{{ result.baseline | or_missing }}</td>
             <td>{{ acts(result.actions) }}</td>
           </tr>

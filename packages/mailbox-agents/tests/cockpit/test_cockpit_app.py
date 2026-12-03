@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_agents.cockpit import security, views
-from benethos_mailbox_agents.cockpit.app import Cockpit
+from benethos_mailbox_agents.cockpit import security, sources, views
+from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.cockpit.templates import STATIC_DIR, TEMPLATE_DIR
 from benethos_mailbox_agents.errors import (
     ConfigError,
@@ -25,7 +25,7 @@ from benethos_mailbox_agents.records import Headline, MessageRef, StepResult
 from benethos_mailbox_agents.runtime.review import Headlines
 from benethos_mailbox_agents.store import Store
 
-from .cockpit_helpers import NOW, REF, SECRET, signed_in
+from .cockpit_helpers import NOW, REF, SECRET, filled, signed_in
 
 PAGES = ("/", "/agents/counting", "/agents/counting/messages/acc1/m1")
 
@@ -319,3 +319,32 @@ def test_the_message_page_says_how_a_send_ended(
 
     assert "<td>yes, sent</td>" in message.text
     assert "send_forward" in instance.text and ", done, sent</span>" in instance.text
+
+
+def test_the_column_of_fields_shows_only_where_a_row_has_fields(
+    tmp_path: Path,
+) -> None:
+    filled(
+        tmp_path / "summarizing" / "summarizing.db",
+        fields={"gist": "<script>alert(1)</script> an offer"},
+    )
+    found = Cockpit(
+        places=(sources.Files(tmp_path),),
+        secret=SECRET,
+        mailbox=None,
+        now=lambda: NOW,
+    )
+
+    with TestClient(make_app(found), follow_redirects=False) as client:
+        signed_in(client)
+        page = client.get("/agents/summarizing").text
+
+    assert "<th>Fields</th>" in page
+    assert "gist: &lt;script&gt;alert(1)&lt;/script&gt; an offer" in page
+    assert "<script>alert" not in page
+
+
+def test_without_fields_there_is_no_column(client: TestClient) -> None:
+    signed_in(client)
+
+    assert "<th>Fields</th>" not in client.get("/agents/counting").text

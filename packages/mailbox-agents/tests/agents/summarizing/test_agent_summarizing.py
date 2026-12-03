@@ -23,7 +23,7 @@ from benethos_mailbox_agents.agents.summarizing.schema import (
     parts,
     render,
 )
-from benethos_mailbox_agents.contract import Route
+from benethos_mailbox_agents.contract import Route, Shown
 from benethos_mailbox_agents.errors import ConfigError
 from benethos_mailbox_agents.evaluation.gold import GoldItem
 from benethos_mailbox_agents.evaluation.report import build
@@ -31,6 +31,7 @@ from benethos_mailbox_agents.evaluation.report import render as rendered
 from benethos_mailbox_agents.evaluation.run import evaluate
 from benethos_mailbox_agents.records import (
     Address,
+    Decision,
     Event,
     FolderRef,
     MailMessage,
@@ -441,3 +442,25 @@ async def test_the_report_counts_the_quotes_kept_and_dropped(
         "gist": {"kept": 1, "dropped": 1},
     }
     assert "  quote of gist: kept 1, dropped 1" in rendered(report)
+
+
+def test_the_report_counts_per_label_and_with_fields() -> None:
+    def shown(label: str, refused: str | None = None, **fields: str) -> Shown:
+        decision = Decision(label=label, source="model", fields=fields, refused=refused)
+        return Shown(sender="a@x.example", decision=decision)
+
+    lines = agent().summarize(
+        [
+            shown("asks", gist="An offer."),
+            shown("asks"),
+            shown("informs", gist="News."),
+            shown("asks", refused="evidence", gist="Hidden."),
+        ]
+    )
+
+    assert lines == [
+        "summaries:",
+        "  asks: 2, 1 with fields",
+        "  informs: 1, 1 with fields",
+    ]
+    assert agent().summarize([]) == []

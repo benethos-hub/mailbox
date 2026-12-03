@@ -150,6 +150,7 @@ def _instance_page(
         "pages/instance.html",
         row=row,
         results=found.items,
+        with_fields=found.fields,
         state=state,
         states=STATES,
         named=_cockpit(request).mailbox is not None and not found.unanswered,

@@ -17,7 +17,11 @@ counts, its decisions, its open items, the newest results, and one
 message with its decision, its evidence, its steps and its actions. A
 forward sent shows how it stands beside whether it was carried out:
 waiting, sent, failed, unclear, cancelled or gone (2026-12-03), and so
-does `report`.
+does `report`. Where a row of the newest results has fields, such as the
+card of `summarizing`, the page of the instance shows a column of them,
+`name: value` in the order the state keeps them, the first 120
+characters, escaped as every text of a mail (2026-12-03). It is the
+same for every agent and knows the field names of none.
 
 It only reads. It writes no state file, changes no mail, asks no model
 and holds no token of an agent. It reads a state file through the
