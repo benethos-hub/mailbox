@@ -34,8 +34,8 @@ class Marker(Actor):
     actions = frozenset({Action.ADD_KEYWORD})
     default_keyword = "agent-marked"
 
-    def waits_for(self, keyword: str) -> bool:
-        return keyword.casefold() == "agent-go"
+    def waiting(self) -> tuple[str, ...]:
+        return ("agent-go",)
 
     def rule(self, placed: Placed) -> Decision:
         found = any(self.waits_for(k) for k in placed.keywords)

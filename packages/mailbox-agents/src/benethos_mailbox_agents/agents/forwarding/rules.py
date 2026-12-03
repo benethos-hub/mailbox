@@ -102,12 +102,16 @@ class Rules(BaseModel):
     on: On | None = None
     rules: tuple[Rule, ...] = Field(min_length=1, max_length=50)
 
-    def waits_for(self, keyword: str) -> bool:
-        """Whether the list waits for ``keyword``, case aside: one ``on``
-        names, or without ``on`` one of its rules."""
+    def waiting(self) -> tuple[str, ...]:
+        """The keywords the list waits for, as patterns: those ``on``
+        names, or without ``on`` those of its rules."""
         if self.on is not None:
-            return waits_for(self.on.keywords, keyword)
-        return any(waits_for(rule.keywords, keyword) for rule in self.rules)
+            return tuple(self.on.keywords)
+        return tuple(dict.fromkeys(k for rule in self.rules for k in rule.keywords))
+
+    def waits_for(self, keyword: str) -> bool:
+        """Whether the list waits for ``keyword``, case aside."""
+        return waits_for(self.waiting(), keyword)
 
     def first(self, keywords: tuple[str, ...]) -> tuple[int, Rule] | None:
         """The first rule that fits a message with ``keywords``, with its

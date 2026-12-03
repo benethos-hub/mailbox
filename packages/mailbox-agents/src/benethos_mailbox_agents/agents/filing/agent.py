@@ -70,8 +70,8 @@ class Filing(Actor):
 
     # -- the actor ------------------------------------------------------------------
 
-    def waits_for(self, keyword: str) -> bool:
-        return self.rules.waits_for(keyword)
+    def waiting(self) -> tuple[str, ...]:
+        return self.rules.waiting()
 
     def takes(self, placed: Placed) -> bool:
         """A message in the inbox or in one folder of the owner, which does

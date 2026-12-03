@@ -95,8 +95,8 @@ class Categorization(Classifier):
         the version the decision is stored under."""
         _ = self.listed
 
-    def waits_for(self, keyword: str) -> bool:
-        return self.chain.on.waits_for(keyword)
+    def waiting(self) -> tuple[str, ...]:
+        return tuple(self.chain.on.keywords)
 
     @cached_property
     def listed(self) -> Listed:

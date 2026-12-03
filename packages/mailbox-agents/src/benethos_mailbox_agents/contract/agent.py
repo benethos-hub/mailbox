@@ -30,6 +30,7 @@ from ..records import (
 from ..settings import KEYWORD_FORM, Settings
 from .actions import Action, ActionRequest
 from .context import Context
+from .waiting import waits_for
 
 __all__ = [
     "KEYWORD_FORM",
@@ -307,11 +308,18 @@ class Agent(ABC):
         before the agent starts, and by ``status``."""
         return None
 
+    def waiting(self) -> tuple[str, ...]:
+        """The keywords the agent waits for, as patterns of
+        :mod:`.waiting`, as a list that hands over by keywords names them:
+        from its configuration only. None by default. ``check`` reads them
+        to say which keyword none of the agents named sets."""
+        return ()
+
     def waits_for(self, keyword: str) -> bool:
-        """Whether the agent waits for ``keyword``, case aside, as a list
-        that hands over by keywords does. None by default. An agent that
-        waits for its own keyword would set itself off: it does not start."""
-        return False
+        """Whether the agent waits for ``keyword``, case aside: one of
+        :meth:`waiting`. An agent that waits for its own keyword would set
+        itself off: it does not start."""
+        return waits_for(self.waiting(), keyword)
 
     def asks_model(self) -> bool:
         """Whether this agent, as configured, asks a model, so it needs the
