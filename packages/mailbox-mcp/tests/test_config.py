@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from benethos_mailbox_mcp import cli, config
+from benethos_mailbox_mcp import addresses, cli, config
 
 # The real one: conftest.py puts the config folder into a test's own.
 
@@ -357,8 +357,8 @@ def test_the_addresses_are_taken_apart() -> None:
         attach_urls="https://Files.example.org/shared/, http://127.0.0.1:8080/v1/links",
     )
     assert found.attach_addresses == (
-        config.Address("https", "files.example.org", 443, ("shared",)),
-        config.Address("http", "127.0.0.1", 8080, ("v1", "links")),
+        addresses.Address("https", "files.example.org", 443, ("shared",)),
+        addresses.Address("http", "127.0.0.1", 8080, ("v1", "links")),
     )
 
 
@@ -397,28 +397,3 @@ def test_an_address_is_refused_by_its_rule(
 def test_http_only_for_this_machine(host: str) -> None:
     found = config.load_settings(None, attach_urls=f"http://{host}:8080/v1/links/")
     assert found.attach_addresses[0].scheme == "http"
-
-
-def test_an_address_covers_its_paths_segment_by_segment() -> None:
-    prefix = config.address("https://files.example.org/shared/")
-    assert prefix.covers(config.address("https://files.example.org/shared/a.pdf"))
-    assert prefix.covers(config.address("https://FILES.example.org:443/shared/x"))
-    for other in (
-        "https://files.example.org/shared-not/a.pdf",
-        "https://files.example.org.elsewhere.example/shared/a.pdf",
-        "https://files.example.org:8443/shared/a.pdf",
-        "http://files.example.org/shared/a.pdf",
-        "https://files.example.org/",
-    ):
-        assert not prefix.covers(config.address(other)), other
-
-
-def test_a_slash_written_encoded_is_no_separator() -> None:
-    # A server that routes on the path as sent would read shared%2F..%2F
-    # as one segment below shared/ that leads out of it.
-    for url in (
-        "https://files.example.org/shared%2F..%2Fother/a.pdf",
-        "https://files.example.org/shared/a%2fb.pdf",
-    ):
-        with pytest.raises(ValueError, match="written encoded"):
-            config.address(url)
