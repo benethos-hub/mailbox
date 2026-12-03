@@ -147,10 +147,12 @@ on one runtime, and each process runs one of them.
   ([safety](concept/safety.md)).
 - **The sender is not proof.** A domain rule and a model's choice set a
   keyword only. Since 2026-12-03 moving is the actor `filing`'s, by the
-  keywords its rules name, so a keyword the model chose leads to a move
-  where a rule of `filing` names it. The model names a group of the
-  list, never a keyword, and a held group records its keyword and sets
-  none ([categorization](concept/agent-categorization.md),
+  keywords its rules name, so a keyword set by a domain rule or on the
+  model's choice leads to a move where a rule of `filing` names it. The
+  owner names there only keywords whose move is welcome on such a
+  ground, and leaves out one meant as a mark alone. The model names a
+  group of the list, never a keyword, and a held group records its
+  keyword and sets none ([categorization](concept/agent-categorization.md),
   [filing](concept/agent-filing.md)).
 - **Reversible only.** Every action records what was there before.
 - **Nothing of a mail in a log line, secrets never travel**
