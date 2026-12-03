@@ -4,10 +4,12 @@ bar, an account among its filters."""
 
 from __future__ import annotations
 
+from typing import get_args
+
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ....data.models import SendFilter
+from ....data.models import SendFilter, SendOutcome
 from ...services import Accounts, Mailbox
 from ..deps import Viewer, emails_of
 from ..filters import Field, filter_bar, records_filter, user_names
@@ -15,14 +17,7 @@ from ..templates import PAGE_SIZE, page_links, render
 
 router = APIRouter()
 
-OUTCOMES = [
-    ("sent", "sent"),
-    ("denied", "denied"),
-    ("failed", "failed"),
-    ("queued", "queued"),
-    ("cancelled", "cancelled"),
-    ("unknown", "unknown"),
-]
+OUTCOMES = [(outcome, outcome) for outcome in get_args(SendOutcome)]
 
 
 @router.get("/sends")
