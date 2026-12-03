@@ -115,14 +115,18 @@ class _Actions(_Rows):
                 sa.update(actions).where(_a.id == action_id).values(ended=ended)
             )
 
-    def mark_taken(self, ref: MessageRef, action: str) -> None:
+    def mark_taken(self, ref: MessageRef, action: str, made: str | None = None) -> None:
         """Note that the actions ``action`` of a message, recorded and not
-        taken, were taken after all: their answer did not come."""
+        taken, were taken after all: their answer did not come. ``made`` is
+        the id of what they made, when it was found."""
+        values: dict[str, Any] = {"executed": 1}
+        if made is not None:
+            values["made"] = made
         with self._conn() as conn:
             conn.execute(
                 sa.update(actions)
                 .where(*_of(ref), _a.action == action, _a.executed == 0)
-                .values(executed=1)
+                .values(values)
             )
 
     def drop_action(self, action_id: int) -> None:

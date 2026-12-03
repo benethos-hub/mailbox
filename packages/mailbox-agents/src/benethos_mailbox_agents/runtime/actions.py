@@ -203,14 +203,14 @@ class Executor:
         )
         if executed:
             try:
-                await self._take(request, target)
+                made = await self._take(request, target)
             except MailboxRefusedError as exc:
                 self._store.drop_action(recorded)
                 return self._refused(request, await self._folder_gone(request, exc))
             except MailboxUnavailableError:
                 await self._settle(request, target, recorded)
                 raise
-            self._store.mark_action_executed(recorded)
+            self._store.mark_action_executed(recorded, made)
         elif request.action is Action.CREATE_FOLDER:
             self._recorded_folders.add((request.ref.account_id, argument))
         self.metrics.action(request.action.value, executed)
@@ -454,27 +454,34 @@ class Executor:
         went through counts as one. When the service cannot tell either,
         the action stays recorded and not taken, with what was before."""
         try:
-            reached = await self._reached(request, target)
+            made, reached = await self._reached(request, target)
         except MailboxAgentError:
             return
         if reached:
-            self._store.mark_action_executed(recorded)
+            self._store.mark_action_executed(recorded, made)
         else:
             self._store.drop_action(recorded)
 
-    async def _reached(self, request: ActionRequest, target: str) -> bool:
-        """Whether the result of the action is there now."""
+    async def _reached(
+        self, request: ActionRequest, target: str
+    ) -> tuple[str | None, bool]:
+        """The id of what the action made, if any, and whether its result is
+        there now."""
         if request.action is Action.CREATE_FOLDER:
             found = await self._mailbox.folder_at(request.ref.account_id, target)
-            return found is not None
+            return None, found is not None
         if request.action is Action.DRAFT_FORWARD:
-            return await self._mailbox.forward_drafted(request.ref, request.recipients)
+            draft = await self._mailbox.forward_drafted(request.ref, request.recipients)
+            return draft, draft is not None
         message = await self._mailbox.message(request.ref)
         if request.action is Action.MOVE_TO_FOLDER:
-            return [f.id for f in message.folders] == [target]
-        return message.has_keyword(target) == (request.action is Action.ADD_KEYWORD)
+            return None, [f.id for f in message.folders] == [target]
+        added = message.has_keyword(target) == (request.action is Action.ADD_KEYWORD)
+        return None, added
 
-    async def _take(self, request: ActionRequest, target: str) -> None:
+    async def _take(self, request: ActionRequest, target: str) -> str | None:
+        """Take the action. Answers the id of what it made: the draft of a
+        forward."""
         if request.action is Action.ADD_KEYWORD:
             await self._mailbox.add_keyword(request.ref, target)
         elif request.action is Action.REMOVE_KEYWORD:
@@ -483,6 +490,9 @@ class Executor:
             await self._mailbox.create_folder(request.ref.account_id, target)
         elif request.action is Action.DRAFT_FORWARD:
             form = request.forward_as or "inline"  # _admissible checked it
-            await self._mailbox.draft_forward(request.ref, request.recipients, form)
+            return await self._mailbox.draft_forward(
+                request.ref, request.recipients, form
+            )
         else:
             await self._mailbox.move(request.ref, target)
+        return None

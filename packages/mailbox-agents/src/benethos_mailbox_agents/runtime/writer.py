@@ -43,5 +43,8 @@ class Writer(Protocol):
         """Put a forward of the message into the drafts folder. Answers the
         id of the draft."""
 
-    async def forward_drafted(self, ref: MessageRef, recipients: Iterable[str]) -> bool:
-        """Whether a forward of the message to ``recipients`` is a draft."""
+    async def forward_drafted(
+        self, ref: MessageRef, recipients: Iterable[str]
+    ) -> str | None:
+        """The id of a draft that forwards the message to ``recipients``,
+        or None."""

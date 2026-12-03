@@ -47,15 +47,18 @@ async def before(
 ) -> bool:
     """For a forward about to be drafted: whether one recorded and not
     taken lies among the drafts after all, its answer lost. It then counts
-    as taken. Refused past the drafts of the day, which count only the
-    forwards drafted, not those only recorded."""
+    as taken, with the id of the draft found. Refused past the drafts of
+    the day, which count only the forwards drafted, not those only
+    recorded."""
     unsettled = any(
         row.action == Action.DRAFT_FORWARD.value and not row.executed
         for row in store.actions(request.ref)
     )
-    if unsettled and await mailbox.forward_drafted(request.ref, request.recipients):
-        store.mark_taken(request.ref, Action.DRAFT_FORWARD.value)
-        return True
+    if unsettled:
+        found = await mailbox.forward_drafted(request.ref, request.recipients)
+        if found is not None:
+            store.mark_taken(request.ref, Action.DRAFT_FORWARD.value, made=found)
+            return True
     today = store.executed_since(Action.DRAFT_FORWARD.value, start_of_day(now))
     if today >= agent.limits.drafts_per_day:
         raise ActionRefusedError("the forwards of the day are drafted")

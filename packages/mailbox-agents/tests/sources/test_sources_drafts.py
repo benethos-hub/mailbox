@@ -64,16 +64,16 @@ async def test_a_forward_drafted_is_found_by_its_recipients_and_reference(
 ) -> None:
     fake_service.add(wire_message("m1"))
     fake_service.add(wire_message("m2"))
-    assert not await mailbox.forward_drafted(REF, TO)
+    assert await mailbox.forward_drafted(REF, TO) is None
 
     await mailbox.draft_forward(
         MessageRef(account_id=ACCOUNT, message_id="m2"), TO, "inline"
     )
-    assert not await mailbox.forward_drafted(REF, TO)
+    assert await mailbox.forward_drafted(REF, TO) is None
 
-    await mailbox.draft_forward(REF, TO, "inline")
-    assert await mailbox.forward_drafted(REF, [a.upper() for a in reversed(TO)])
-    assert not await mailbox.forward_drafted(REF, TO[:1])
+    made = await mailbox.draft_forward(REF, TO, "inline")
+    assert await mailbox.forward_drafted(REF, [a.upper() for a in reversed(TO)]) == made
+    assert await mailbox.forward_drafted(REF, TO[:1]) is None
 
 
 async def test_a_forward_drafted_is_found_past_the_first_page(
@@ -82,9 +82,11 @@ async def test_a_forward_drafted_is_found_past_the_first_page(
     for number in range(1, 52):
         fake_service.add(wire_message(f"m{number}"))
         ref = MessageRef(account_id=ACCOUNT, message_id=f"m{number}")
-        await mailbox.draft_forward(ref, TO, "inline")
+        made = await mailbox.draft_forward(ref, TO, "inline")
+        if number == 1:
+            first = made
 
-    assert await mailbox.forward_drafted(REF, TO)
+    assert await mailbox.forward_drafted(REF, TO) == first
 
 
 async def test_an_account_without_drafts_refuses_it(

@@ -320,9 +320,11 @@ class Mailbox:
         made = await call(self._client.create_draft(ref.account_id, body))
         return made.id
 
-    async def forward_drafted(self, ref: MessageRef, recipients: Iterable[str]) -> bool:
-        """Whether a forward of the message to exactly ``recipients`` lies
-        among the drafts of its account, page by page."""
+    async def forward_drafted(
+        self, ref: MessageRef, recipients: Iterable[str]
+    ) -> str | None:
+        """The id of a forward of the message to exactly ``recipients``
+        among the drafts of its account, page by page, or None."""
         wanted = sorted(address.casefold() for address in recipients)
         forwards = (ref.message_id, "forward")
         cursor: str | None = None
@@ -334,6 +336,6 @@ class Mailbox:
                 whole = await call(self._client.get_message(ref.account_id, draft.id))
                 named = whole.reference
                 if named and (named.message_id, named.action) == forwards:
-                    return True
+                    return draft.id
             if not (cursor := found.next_cursor):
-                return False
+                return None
