@@ -107,8 +107,8 @@ authorities.
    keeps, measured on the Gmail test account.
 3. **Folder-narrowed grants and moves.** Measured 2026-11-29 with IMAP and
    JMAP ([mailbox service](../mailbox-agents/concept/mailbox-service.md)): the grant
-   of an instance of `categorization` can be narrowed to the inbox and the
-   folders its list moves to. Keywords, folders made below those folders
+   of the actor `filing` can be narrowed to the inbox and the folders its
+   rules move to. Keywords, folders made below those folders
    and moves between them work, a move outside answers `403`. A folder at
    the top is refused under such a grant, so the owner makes the folders
    at the top of the list first.

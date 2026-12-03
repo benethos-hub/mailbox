@@ -92,12 +92,14 @@ of `suggest` is the owner's and is not sent later.
 ## Its limits
 
 - **Once per message.** The state file holds that a forward was drafted
-  or sent, and neither is done again, whatever update comes. After a send
-  the keyword `agent-forwarded` lies on the message, so a state file made
-  anew does not send it again either: a `backfill` skips it. Mail without
-  a send carries no keyword, so a state file made anew drafts a second
-  forward for it. The owner takes the keyword off to have a mail sent
-  again.
+  or sent, and neither is done again, whatever update comes. Once the
+  outbox took a send, the keyword `agent-forwarded` lies on the message,
+  also when the job ends `failed`, `cancelled` or `gone` later, so a
+  state file made anew does not send it again either: a `backfill` skips
+  it. Mail without a send carries no keyword, so a state file made anew
+  drafts a second forward for it. With the same state file, a keyword
+  taken off sends nothing, and the agent sets it again. A mail is sent
+  again only with the keyword taken off and a state file made anew.
 - **At most 20 a day.** Every forward is a draft first, so the drafts of
   the day count, sent or not. Beyond them the action is refused and
   logged, and the message ends. A forward only recorded, in a stage below

@@ -143,7 +143,10 @@ set: `MAILBOX_MCP_ATTACH_DIRS` names the folders a path is read from,
 that is the root of a drive, the home folder or a folder above it is
 refused at start.
 Everything inside the folders may be attached, a file whose name starts
-with a dot as well: the folders are the bound. A relative path is
+with a dot as well: the folders are the bound. A path that leads out by
+`..` or a symbolic link is refused, but a hard link in a folder reaches
+the file it names, so whoever may write into a folder decides what can
+leave from it. A relative path is
 looked for in each folder. An address names its host in full, without
 wildcards, and http only for this machine. A file's type is the caller's, else the one the
 ending of `filename` names, else `application/octet-stream`, never what
@@ -171,7 +174,8 @@ before. What that hid is the layout of the machine, a user's name in a
 path, not a file: a model with file tools of its own can read a file
 anyway, and one without them can do nothing with the folder but attach
 from it, which it may. The path or URL given is never repeated, and the
-log names neither folders nor addresses.
+log names the hosts files are fetched from, never a folder, a path or a
+URL.
 
 ### 8.1 Operation
 

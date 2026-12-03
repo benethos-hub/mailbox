@@ -102,3 +102,16 @@ def test_the_postgresql_block_of_every_agent_is_the_same() -> None:
     assert len(agents) >= 6
     blocks = {agent: _postgres_block(agent) for agent in agents}
     assert len(set(blocks.values())) == 1, blocks
+
+
+def test_the_example_lists_hand_on_to_each_other() -> None:
+    """Every keyword a rule of the example of filing needs is one the
+    example of categorization sets. agent-invoice aside: the recognizer
+    invoice sets it, in a list of dimensions."""
+    sets = load_chain(CONFIG / "categorization.example.json").chain.keywords()
+    needed = {
+        keyword
+        for rule in load_rules(CONFIG / "filing.example.json").rules
+        for keyword in rule.keywords
+    }
+    assert needed - {"agent-invoice"} <= sets, needed - sets

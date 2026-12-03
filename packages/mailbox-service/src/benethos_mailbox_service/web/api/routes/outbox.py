@@ -29,8 +29,8 @@ async def list_outbox(
     cursor: str | None = None,
 ) -> Page[OutboxEntry]:
     """The sends of the outbox, newest first: the caller's own, or every
-    one with `list_sends`. `state` narrows the list. Ended sends are kept
-    as long as the audit of sends keeps its records."""
+    one with `list_sends` or `update_account`. `state` narrows the list.
+    Ended sends are kept as long as the audit of sends keeps its records."""
     page = mailbox.outgoing.jobs.list_outbox(
         caller, account_id, limit=limit, cursor=cursor, state=state
     )

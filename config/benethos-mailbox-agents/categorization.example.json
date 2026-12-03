@@ -2,7 +2,7 @@
   "groups": [
     {
       "name": "Bank",
-      "keyword": "agent-bank",
+      "keyword": "agent-partner-bank",
       "senders": [
         "service@bank-two.example",
         "*@bank-one.example"
@@ -11,14 +11,21 @@
     },
     {
       "name": "CloudHost",
-      "keyword": "agent-cloudhost",
+      "keyword": "agent-partner-cloudhost",
       "senders": [
         "*@cloudhost.example"
       ]
     },
     {
+      "name": "Telco",
+      "keyword": "agent-partner-telco",
+      "senders": [
+        "*@telco.example"
+      ]
+    },
+    {
       "name": "Shop",
-      "keyword": "agent-shop",
+      "keyword": "agent-partner-shop",
       "senders": [
         "*@shop.example",
         "*@*.shop.example"

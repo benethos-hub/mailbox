@@ -33,12 +33,18 @@ Further rules:
   `"by_topic": "act"` for that group. Since version 4 `categorization`
   sets keywords only, and the actor `filing` moves by keywords with no
   model ([categorization](agent-categorization.md),
-  [filing](agent-filing.md)). A keyword set on the model's choice, with
-  a quote found in the mail, leads to a move where a rule of `filing`
-  names it. A held group records its keyword and sets none, so `filing`
-  does not move its mail. So a message that only names a project can
-  land in the project's folder when a rule of `filing` names the
-  project's keyword.
+  [filing](agent-filing.md)). A keyword set by a domain rule, or on the
+  model's choice with a quote found in the mail, leads to a move where a
+  rule of `filing` names it, as one set by a rule naming the address
+  does: in a list of groups one keyword covers both. So the rule of
+  2026-11-17 is kept in the list of `filing` now: the owner names there
+  only keywords whose move is welcome on a domain rule or on the model's
+  choice, and leaves out a keyword meant as a mark alone. A held
+  group records its keyword and sets none, so `filing` does not move its
+  mail. A message that only names a project can land in the project's
+  folder when a rule of `filing` names the project's keyword. A move can
+  be taken back, and a forward is sent only where the sender check
+  passed.
 - **A value needs evidence.** A label and every extracted field carry a
   quote. The code looks for the quote in the parts of the mail the model
   was given, each on its own: sender, subject, attachment names, text.

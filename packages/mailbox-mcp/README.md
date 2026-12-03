@@ -416,7 +416,8 @@ folder of its own with only what may leave: never the home folder,
 which is refused at start like a folder above it and the root of a
 drive, and no project
 folder, since everything in the folders can be attached and sent, a
-`.env` too. A mail can ask the model to attach a file. Over HTTP and in
+`.env` too. Whoever may write into a folder decides what can leave from
+it: a hard link put there reaches a file outside. A mail can ask the model to attach a file. Over HTTP and in
 the container the folders are the server's, mounted read-only.
 
 The folders are separated by commas. A folder with a comma in its name

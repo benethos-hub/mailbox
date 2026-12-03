@@ -52,8 +52,8 @@ class Forwarding(Actor):
     actions = frozenset({Action.DRAFT_FORWARD, Action.SEND_FORWARD, Action.ADD_KEYWORD})
     limits = Limits(model_calls_per_message=0, model_calls_per_day=0, drafts_per_day=20)
     requires = Requires(settings=("forwarding_file",))
-    # Set on a message once its forward was sent, so a state file made
-    # anew does not send it again (decided 2026-12-03).
+    # Set on a message once the outbox took its forward, so a state file
+    # made anew does not send it again (decided 2026-12-03).
     default_keyword = "agent-forwarded"
 
     # -- what it reads besides its settings -----------------------------------
@@ -88,9 +88,10 @@ class Forwarding(Actor):
 
     def takes(self, placed: Placed) -> bool:
         """A message that does not carry the agent's keyword: one carries
-        it once its forward was sent, and is not forwarded again, also by a
-        state file made anew. The owner takes it off to have it forwarded
-        again."""
+        it once the outbox took its forward, and is not forwarded again,
+        also by a state file made anew. With the keyword taken off, it is
+        forwarded again only by a state file made anew: the state file
+        holds the forward too."""
         own = self.keyword.casefold()
         return not any(keyword.casefold() == own for keyword in placed.keywords)
 

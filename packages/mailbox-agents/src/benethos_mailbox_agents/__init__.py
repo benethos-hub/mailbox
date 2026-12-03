@@ -1,9 +1,9 @@
 """Agents that read and sort a mailbox.
 
 Each agent decides one narrow question about a message and takes one
-reversible action. Mail is reached through the REST API of a mailbox
-service, a language model through an OpenAI-compatible gateway. See
-docs/mailbox-agents/CONCEPT.md.
+narrow action: a keyword, a move or a forward. Mail is reached through
+the REST API of a mailbox service, a language model through an
+OpenAI-compatible gateway. See docs/mailbox-agents/CONCEPT.md.
 """
 
 from importlib.metadata import PackageNotFoundError, version

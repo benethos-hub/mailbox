@@ -63,7 +63,8 @@ code.
 
 A set of small agents that work on a mailbox continuously: each one looks at
 mail as it arrives or leaves, decides one narrow question about it, and takes
-one reversible action. The first ones track sent mail that is still
+one narrow action: a keyword or a move, which can be taken back, or a
+forward, sent only where a rule asks for it. The first ones track sent mail that is still
 waiting for a reply, recognise project inquiries, and file the mail of
 listed senders into folders and recognise invoices among it. Each is a
 classifier, which reads a message and answers a question about it. An
@@ -85,12 +86,14 @@ against labelled mail, not an impression.
 **In scope:** reading the change feed of the mailbox service, selecting the
 messages an agent cares about, classifying a message with rules and with one
 model call, two at most for `categorization`, extracting fields from it, setting and removing a keyword, moving
-a message to a folder, keeping per-agent state in SQLite or on PostgreSQL, measuring every
+a message to a folder, drafting a forward and sending it through the
+outbox where a rule asks for it, keeping per-agent state in SQLite or on PostgreSQL, measuring every
 agent against a labelled set of mail, and exposing health and metrics.
 
 **Out of scope (non-goals):**
 
-- Sending mail, and deleting mail, to the trash or for good.
+- Sending other than a forward a rule asks for, and deleting mail, to
+  the trash or for good.
 - A model that chooses tools. No step in this project hands tools to a
   model. Work of that kind belongs to a separate agent server, which a
   later step may call over HTTP ([roadmap](../roadmap/agents.md#next)).
@@ -144,10 +147,12 @@ on one runtime, and each process runs one of them.
   ([safety](concept/safety.md)).
 - **The sender is not proof.** A domain rule and a model's choice set a
   keyword only. Since 2026-12-03 moving is the actor `filing`'s, by the
-  keywords its rules name, so a keyword the model chose leads to a move
-  where a rule of `filing` names it. The model names a group of the
-  list, never a keyword, and a held group records its keyword and sets
-  none ([categorization](concept/agent-categorization.md),
+  keywords its rules name, so a keyword set by a domain rule or on the
+  model's choice leads to a move where a rule of `filing` names it. The
+  owner names there only keywords whose move is welcome on such a
+  ground, and leaves out one meant as a mark alone. The model names a
+  group of the list, never a keyword, and a held group records its
+  keyword and sets none ([categorization](concept/agent-categorization.md),
   [filing](concept/agent-filing.md)).
 - **Reversible only.** Every action records what was there before.
 - **Nothing of a mail in a log line, secrets never travel**

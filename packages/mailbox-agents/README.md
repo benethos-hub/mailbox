@@ -37,12 +37,13 @@
 
 The AI agents of Mailbox, on PyPI as `benethos-mailbox-agents`. They
 work on a mailbox continuously. Each one looks at mail as it arrives or
-leaves, decides one narrow question about it and takes one
-reversible action: a keyword, or a move to a folder. The first ones
+leaves, decides one narrow question about it and takes one narrow
+action: a keyword, a move to a folder, or a forward. The first ones
 track sent mail that still waits for a reply, recognise project
-inquiries, and file mail into folders by its sender, by the topic of a
-group or as an invoice, or by the keywords it carries, and draft a
-forward of mail by its keywords, and send it only where a rule asks for
+inquiries, set keywords on mail by its sender, the topic of a group or
+as an invoice, file mail into folders by the keywords it carries, and
+draft a forward of mail by its keywords. A keyword and a move can be
+taken back. A forward is sent, and cannot be, only where a rule asks for
 it and a grant of the service allows the address.
 
 Mailbox is self-hosted and has five packages. The agents do not work

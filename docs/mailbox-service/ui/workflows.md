@@ -237,7 +237,8 @@ files.
 the account's outbox: it is kept as a draft and goes out in the
 background, also while the mail server is away. **Send at** names when,
 in UTC, at most 30 days ahead. The person lands on **Outbox**, reached
-from Drafts too: each send with its recipients, when it is due, its
+from the mail page and from Drafts too, and from a count of the
+overview's service card for whoever may open it: each send with its recipients, when it is due, its
 state and its tries, filtered by state. A send that waits has **Cancel
 send**, for whoever queued it and whoever manages the account. A send
 whose outcome is unknown says so: it is not sent again, and its draft

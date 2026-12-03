@@ -71,7 +71,10 @@ These rules bind every page.
    only hides what `caller.allows(...)` denies, with the same names the
    API uses in `x-permission`. The mail pages offer what the account's
    `operations` name, the caller's rights and what the account can do
-   together (`web/pages/rights.py`, UNIFORM U1). Which parts of a change
+   together (`web/pages/rights.py`, UNIFORM U1). The button Outbox
+   follows `list_outbox` alone: a caller who opens the outbox by
+   `list_sends` or `update_account` without the group `send` reaches it
+   from the audit of sends or the overview instead. Which parts of a change
    they offer and what a message shows follow its `capabilities`. A
    template asks `can` alone, never a capability or a kind of account
    (U2, held by `test_code_rules.py`). The forms that connect an account

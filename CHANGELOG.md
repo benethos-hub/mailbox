@@ -43,15 +43,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   folder any more. It sets the keywords of its list, and the actor
   `filing` moves mail by them. A group of a list of `groups` names a
   required `keyword` in place of `folder`. `categorization` is version 4.
+- `benethos-mailbox-agents`: a category of `categorization` that the
+  model chose by its topic sets its keywords in `full` like any other.
+  Before, `by_topic` could hold its move back.
 
 ### Removed
 
 - `benethos-mailbox-agents`: in a list of `categorization` the actions
   `move` and `move_below`, `priority`, `by_topic` and the `folder` of a
   group. A list that names one of them is refused at the start, and the
-  message names its place. The example list of an instance `filing` of
-  the live setup is replaced by `chain/filing.example.json` for the
-  actor `filing`.
+  message names its place.
 
 ### Fixed
 

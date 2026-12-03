@@ -79,10 +79,10 @@ of it is versioned as `config/benethos-mailbox-agents/categorization.example.jso
 ```json
 {
   "groups": [
-    {"name": "Bank", "keyword": "agent-bank",
+    {"name": "Bank", "keyword": "agent-partner-bank",
      "senders": ["*@bank-one.example", "service@bank-two.example"],
      "hold": true},
-    {"name": "CloudHost", "keyword": "agent-cloudhost",
+    {"name": "CloudHost", "keyword": "agent-partner-cloudhost",
      "senders": ["*@cloudhost.example"]},
     {"name": "Project Alpha", "keyword": "agent-project-alpha",
      "senders": ["*@client.example"],

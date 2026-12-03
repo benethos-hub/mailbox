@@ -9742,7 +9742,7 @@
           "mailbox"
         ],
         "summary": "List Outbox",
-        "description": "The sends of the outbox, newest first: the caller's own, or every\none with `list_sends`. `state` narrows the list. Ended sends are kept\nas long as the audit of sends keeps its records.",
+        "description": "The sends of the outbox, newest first: the caller's own, or every\none with `list_sends` or `update_account`. `state` narrows the list.\nEnded sends are kept as long as the audit of sends keeps its records.",
         "operationId": "list_outbox",
         "security": [
           {
