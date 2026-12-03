@@ -1,6 +1,6 @@
-"""Three instances of categorization hand one message on through the feed by
-keywords: partner sets a keyword, bookkeeping waits for it and decides the kind,
-filing waits for bookkeeping to be done and moves:
+"""Two instances of categorization and the actor filing hand one message on
+through the feed by keywords: partner sets a keyword, bookkeeping waits for it
+and decides the kind, filing waits for bookkeeping to be done and moves:
 docs/mailbox-agents/concept/categorization-chain.md."""
 
 from __future__ import annotations
@@ -16,12 +16,14 @@ from typing import Any
 import pytest
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
+from benethos_mailbox_agents.agents.filing.agent import Filing
+from benethos_mailbox_agents.contract import Agent
 from benethos_mailbox_agents.records import Decision, Event, MessageRef
 from benethos_mailbox_agents.runtime.loop import Worker
 from benethos_mailbox_agents.store import Store
 
-from ...agents_fake import ACCOUNT, wire_message
-from ...agents_helpers import Wired, mail, settings, wired
+from ..agents_fake import ACCOUNT, wire_message
+from ..agents_helpers import Wired, mail, settings, wired
 
 QUOTE = "please find attached the invoice for November"
 
@@ -67,34 +69,14 @@ BOOKKEEPING: dict[str, Any] = {
     ],
 }
 
+DONE = "agent-categorized-bookkeeping"
+
 FILING: dict[str, Any] = {
-    "on": {"keywords": ["agent-categorized-bookkeeping"]},
-    "dimensions": [
-        {
-            "name": "partner",
-            "categories": [
-                {
-                    "name": "Hosting",
-                    "keywords": ["agent-partner-hosting"],
-                    "then": [{"move": "Invoices/Hosting"}],
-                },
-                {
-                    "name": "Telco",
-                    "keywords": ["agent-partner-telco"],
-                    "then": [{"move": "Invoices/Telco"}],
-                },
-            ],
-        },
-        {
-            "name": "kind",
-            "categories": [
-                {
-                    "name": "Invoice",
-                    "keywords": ["agent-invoice"],
-                    "then": [{"move_below": "Billed"}],
-                }
-            ],
-        },
+    "on": {"keywords": [DONE]},
+    "rules": [
+        {"keywords": ["agent-partner-hosting", DONE], "move": "Invoices/Hosting"},
+        {"keywords": ["agent-partner-telco", DONE], "move": "Invoices/Telco"},
+        {"keywords": ["agent-invoice"], "below": "Billed"},
     ],
 }
 
@@ -128,9 +110,13 @@ async def chain(tmp_path: Path) -> AsyncIterator[Chain]:
             ):
                 path = tmp_path / f"{name}.json"
                 path.write_text(json.dumps(listed), encoding="utf-8")
-                agent = Categorization(
-                    settings(stage=stage, categorization_file=path, instance=name)
-                )
+                agent: Agent
+                if name == "filing":
+                    agent = Filing(settings(stage=stage, filing_file=path))
+                else:
+                    agent = Categorization(
+                        settings(stage=stage, categorization_file=path, instance=name)
+                    )
                 agent.prepare()
                 store = stack.enter_context(Store.open(tmp_path / f"{name}.db"))
                 workers[name] = Worker(
@@ -170,7 +156,7 @@ async def test_the_instances_hand_a_message_on_by_their_keywords(
 
     await chain.run("filing")
     assert mail(chain.world, "m1")["folder_ids"] == ["inv-hosting/Billed"]
-    assert "agent-categorized-filing" in chain.keywords()
+    assert "agent-filed" in chain.keywords()
     assert len(chain.world.fake_gateway.requests) == 1
 
 

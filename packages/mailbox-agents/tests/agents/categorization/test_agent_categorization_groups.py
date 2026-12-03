@@ -23,24 +23,24 @@ from benethos_mailbox_agents.agents.categorization.lists import (
 )
 from benethos_mailbox_agents.errors import ConfigError
 
-from .categorization_helpers import dimension, groups, refused
+from .categorization_helpers import dimension, refused
 
 # The groups of the fixture listed.
 ENTRIES = [
     {
         "name": "Bank",
-        "folder": "Providers/Bank",
+        "keyword": "agent-providers-bank",
         "senders": ["service@bank-two.example", "*@bank-one.example"],
         "hold": True,
     },
     {
         "name": "CloudHost",
-        "folder": "Providers/CloudHost",
+        "keyword": "agent-providers-cloudhost",
         "senders": ["*@cloudhost.example", "mailbox*@telco.example"],
     },
     {
         "name": "Shop",
-        "folder": "Shop",
+        "keyword": "agent-shop",
         "senders": ["*@*.shop.example", "Orders@Shop.Example"],
     },
 ]
@@ -89,8 +89,8 @@ def test_a_sender_in_no_group(listed: Dimension, address: str | None) -> None:
 
 def test_an_address_wins_over_a_pattern() -> None:
     found = dimension(
-        {"name": "A", "folder": "A", "senders": ["*@telco.example"]},
-        {"name": "B", "folder": "B", "senders": ["billing@telco.example"]},
+        {"name": "A", "keyword": "agent-a", "senders": ["*@telco.example"]},
+        {"name": "B", "keyword": "agent-b", "senders": ["billing@telco.example"]},
     ).match("billing@telco.example")
 
     assert found is not None and found.group is not None
@@ -99,8 +99,8 @@ def test_an_address_wins_over_a_pattern() -> None:
 
 def test_a_pattern_wins_over_one_for_subdomains() -> None:
     found = dimension(
-        {"name": "A", "folder": "A", "senders": ["*@*.shop.example"]},
-        {"name": "B", "folder": "B", "senders": ["*@eu.shop.example"]},
+        {"name": "A", "keyword": "agent-a", "senders": ["*@*.shop.example"]},
+        {"name": "B", "keyword": "agent-b", "senders": ["*@eu.shop.example"]},
     ).match("news@eu.shop.example")
 
     assert found is not None and found.group is not None
@@ -109,8 +109,8 @@ def test_a_pattern_wins_over_one_for_subdomains() -> None:
 
 def test_two_groups_alike_leave_the_sender_to_none() -> None:
     found = dimension(
-        {"name": "A", "folder": "A", "senders": ["*@telco.example"]},
-        {"name": "B", "folder": "B", "senders": ["bill*@telco.example"]},
+        {"name": "A", "keyword": "agent-a", "senders": ["*@telco.example"]},
+        {"name": "B", "keyword": "agent-b", "senders": ["bill*@telco.example"]},
     ).match("billing@telco.example")
 
     assert found is not None
@@ -118,100 +118,144 @@ def test_two_groups_alike_leave_the_sender_to_none() -> None:
     assert [g.name for g in found.groups] == ["A", "B"]
 
 
-def test_the_folders_a_group_may_have_made() -> None:
-    folders = read_chain({"groups": ENTRIES}).chain.folders()
+def test_the_keywords_a_list_of_groups_sets() -> None:
+    chain = read_chain({"groups": ENTRIES}).chain
 
-    assert {"Providers", "Providers/Bank", "Shop"} <= folders
-    assert not {"Providers/Other", "providers", "Elsewhere"} & folders
+    assert chain.keywords() == {
+        "agent-providers-bank",
+        "agent-providers-cloudhost",
+        "agent-shop",
+    }
+    [category] = [c for c in chain.dimensions[0].categories if c.name == "Shop"]
+    assert [(s.action, s.params) for s in category.then] == [
+        ("keyword", {"target": "agent-shop"})
+    ]
 
 
-def test_a_group_is_moved_unless_it_is_held(listed: Dimension) -> None:
+def test_a_group_is_marked_unless_it_is_held(listed: Dimension) -> None:
     assert [c.hold for c in listed.categories] == [True, False, False]
 
 
 @pytest.mark.parametrize(
     ("entries", "says"),
     [
-        ([{"name": "", "folder": "A", "senders": ["a@b.example"]}], "name"),
-        ([{"name": " A", "folder": "A", "senders": ["a@b.example"]}], "space"),
+        ([{"name": "", "keyword": "agent-a", "senders": ["a@b.example"]}], "name"),
+        ([{"name": " A", "keyword": "agent-a", "senders": ["a@b.example"]}], "space"),
         (
             [
-                {"name": "A", "folder": "A", "senders": ["a@b.example"]},
-                {"name": "a", "folder": "B", "senders": ["c@b.example"]},
+                {"name": "A", "keyword": "agent-a", "senders": ["a@b.example"]},
+                {"name": "a", "keyword": "agent-b", "senders": ["c@b.example"]},
             ],
             "share the name",
         ),
         (
             [
-                {"name": "A", "folder": "Same", "senders": ["a@b.example"]},
-                {"name": "B", "folder": "same", "senders": ["c@b.example"]},
+                {"name": "A", "keyword": "agent-same", "senders": ["a@b.example"]},
+                {"name": "B", "keyword": "agent-same", "senders": ["c@b.example"]},
             ],
-            "share the folder",
+            "share the keyword",
         ),
-        ([{"name": "A", "folder": "A//B", "senders": ["a@b.example"]}], "none empty"),
-        ([{"name": "A", "folder": "A/..", "senders": ["a@b.example"]}], "none empty"),
-        ([{"name": "A", "folder": "A/ B", "senders": ["a@b.example"]}], "none empty"),
-        ([{"name": "A", "folder": "A", "senders": []}], "senders"),
+        (
+            [{"name": "A", "keyword": "Agent-A", "senders": ["a@b.example"]}],
+            "a keyword is agent- and lower case",
+        ),
+        (
+            [{"name": "A", "keyword": "partner-a", "senders": ["a@b.example"]}],
+            "a keyword is agent- and lower case",
+        ),
+        (
+            [{"name": "A", "keyword": "agent-a b", "senders": ["a@b.example"]}],
+            "a keyword is agent- and lower case",
+        ),
+        (
+            [{"name": "A", "folder": "Providers/A", "senders": ["a@b.example"]}],
+            "'A': a group names a keyword, not a folder: categorization moves no mail",
+        ),
         (
             [
-                {"name": "A", "folder": "A", "senders": ["a@b.example"]},
-                {"name": "B", "folder": "B", "senders": ["A@b.example"]},
+                {
+                    "name": "A",
+                    "keyword": "agent-a",
+                    "senders": ["a@b.example"],
+                    "topic": "mail of A",
+                    "by_topic": "act",
+                }
+            ],
+            "'A': by_topic is gone: categorization moves no mail",
+        ),
+        ([{"name": "A", "keyword": "agent-a", "senders": []}], "senders"),
+        (
+            [
+                {"name": "A", "keyword": "agent-a", "senders": ["a@b.example"]},
+                {"name": "B", "keyword": "agent-b", "senders": ["A@b.example"]},
             ],
             "named by",
         ),
-        ([{"name": "A", "folder": "A", "senders": ["b.example"]}], "is a domain"),
-        ([{"name": "A", "folder": "A", "senders": ["@b.example"]}], "is a domain"),
         (
-            [
-                {"name": "A", "folder": "Bank", "senders": ["a@b.example"]},
-                {"name": "B", "folder": "bank/Sub", "senders": ["c@b.example"]},
-            ],
-            "group 'B': a folder differs from one of group 'A' in case only",
+            [{"name": "A", "keyword": "agent-a", "senders": ["b.example"]}],
+            "is a domain",
         ),
         (
-            [
-                {"name": "A", "folder": "Top/Bank", "senders": ["a@b.example"]},
-                {"name": "B", "folder": "TOP/Shop", "senders": ["c@b.example"]},
-            ],
-            "group 'B': a folder differs from one of group 'A' in case only",
+            [{"name": "A", "keyword": "agent-a", "senders": ["@b.example"]}],
+            "is a domain",
         ),
         (
-            [{"name": "None", "folder": "A", "senders": ["a@b.example"]}],
+            [{"name": "None", "keyword": "agent-a", "senders": ["a@b.example"]}],
             "the label of a message in no group",
         ),
         (
-            [{"name": "none", "folder": "A", "senders": ["a@b.example"]}],
+            [{"name": "none", "keyword": "agent-a", "senders": ["a@b.example"]}],
             "the label of a message in no group",
         ),
         (
-            [{"name": "A", "folder": "A", "senders": ["*@.shop.example"]}],
+            [{"name": "A", "keyword": "agent-a", "senders": ["*@.shop.example"]}],
             "group 'A', sender 1 is no address",
         ),
         (
-            [{"name": "A", "folder": "A", "senders": ["*@shop..example"]}],
+            [{"name": "A", "keyword": "agent-a", "senders": ["*@shop..example"]}],
             "group 'A', sender 1 is no address",
         ),
         (
-            [{"name": "A", "folder": "A", "senders": ["a@b.c."]}],
+            [{"name": "A", "keyword": "agent-a", "senders": ["a@b.c."]}],
             "group 'A', sender 1 is no address",
         ),
         (
-            [{"name": "A", "folder": "A", "senders": ["*@b.c."]}],
+            [{"name": "A", "keyword": "agent-a", "senders": ["*@b.c."]}],
             "group 'A', sender 1 is no address",
         ),
         (
-            [{"name": "A", "folder": "A", "senders": ["*@*.shop..example"]}],
+            [{"name": "A", "keyword": "agent-a", "senders": ["*@*.shop..example"]}],
             "group 'A', sender 1 is no address",
         ),
-        ([{"name": "A", "folder": "A", "senders": ["*@*.example"]}], "too broad"),
-        ([{"name": "A", "folder": "A", "senders": ["*@b*.example"]}], "no address"),
-        ([{"name": "A", "folder": "A", "senders": ["nobody"]}], "no address"),
         (
-            [{"name": "A", "folder": "A", "senders": ["a@b.example"], "hold": "yes"}],
+            [{"name": "A", "keyword": "agent-a", "senders": ["*@*.example"]}],
+            "too broad",
+        ),
+        (
+            [{"name": "A", "keyword": "agent-a", "senders": ["*@b*.example"]}],
+            "no address",
+        ),
+        ([{"name": "A", "keyword": "agent-a", "senders": ["nobody"]}], "no address"),
+        (
+            [
+                {
+                    "name": "A",
+                    "keyword": "agent-a",
+                    "senders": ["a@b.example"],
+                    "hold": "yes",
+                }
+            ],
             "hold",
         ),
         (
-            [{"name": "A", "folder": "A", "senders": ["a@b.example"], "color": 1}],
+            [
+                {
+                    "name": "A",
+                    "keyword": "agent-a",
+                    "senders": ["a@b.example"],
+                    "color": 1,
+                }
+            ],
             "color",
         ),
     ],
@@ -222,21 +266,11 @@ def test_a_wrong_list_says_what_is_wrong(
     refused(tmp_path, entries, says)
 
 
-def test_groups_may_share_a_folder_above_theirs_spelt_alike() -> None:
-    found = groups(
-        {"name": "A", "folder": "Providers", "senders": ["a@b.example"]},
-        {"name": "B", "folder": "Providers/Bank", "senders": ["c@b.example"]},
-        {"name": "C", "folder": "Providers/Shop", "senders": ["*@*.shop.example"]},
-    )
-
-    assert [g.name for g in found.groups] == ["A", "B", "C"]
-
-
 def test_a_wrong_sender_is_named_by_its_group_and_place(tmp_path: Path) -> None:
     path = tmp_path / "categorization.json"
     entries = [
-        {"name": "A", "folder": "A", "senders": ["a@b.example"]},
-        {"name": "B", "folder": "B", "senders": ["c@b.example", "b.example"]},
+        {"name": "A", "keyword": "agent-a", "senders": ["a@b.example"]},
+        {"name": "B", "keyword": "agent-b", "senders": ["c@b.example", "b.example"]},
     ]
     path.write_text(json.dumps({"groups": entries}), encoding="utf-8")
 
@@ -251,10 +285,10 @@ def test_a_doubled_sender_is_named_by_its_place_not_its_address(
 ) -> None:
     path = tmp_path / "categorization.json"
     entries = [
-        {"name": "A", "folder": "A", "senders": ["erika@tax-office.example"]},
+        {"name": "A", "keyword": "agent-a", "senders": ["erika@tax-office.example"]},
         {
             "name": "B",
-            "folder": "B",
+            "keyword": "agent-b",
             "senders": ["c@b.example", "Erika@tax-office.example"],
         },
     ]
@@ -269,7 +303,7 @@ def test_a_doubled_sender_is_named_by_its_place_not_its_address(
 
 def test_a_list_is_read_from_its_file(tmp_path: Path) -> None:
     path = tmp_path / "categorization.json"
-    entry = {"name": "Bank", "folder": "Bank", "senders": ["*@bank-one.example"]}
+    entry = {"name": "Bank", "keyword": "agent-bank", "senders": ["*@bank-one.example"]}
     path.write_text(json.dumps({"groups": [entry]}), encoding="utf-8")
 
     assert [c.name for c in load_chain(path).chain.dimensions[0].categories] == ["Bank"]
@@ -298,7 +332,7 @@ def test_a_list_that_cannot_be_read_is_refused(tmp_path: Path) -> None:
 
 def test_a_list_with_the_mark_of_utf8_is_read(tmp_path: Path) -> None:
     path = tmp_path / "categorization.json"
-    entry = {"name": "Bank", "folder": "Bank", "senders": ["*@bank-one.example"]}
+    entry = {"name": "Bank", "keyword": "agent-bank", "senders": ["*@bank-one.example"]}
     path.write_text(json.dumps({"groups": [entry]}), encoding="utf-8-sig")
 
     assert [c.name for c in load_chain(path).chain.dimensions[0].categories] == ["Bank"]
@@ -306,7 +340,11 @@ def test_a_list_with_the_mark_of_utf8_is_read(tmp_path: Path) -> None:
 
 def test_a_list_in_another_encoding_than_utf8_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "categorization.json"
-    entry = {"name": "Bäckerei", "folder": "Bäckerei", "senders": ["*@b.example"]}
+    entry = {
+        "name": "Bäckerei",
+        "keyword": "agent-baeckerei",
+        "senders": ["*@b.example"],
+    }
     path.write_text(json.dumps({"groups": [entry]}, ensure_ascii=False), "cp1252")
 
     with pytest.raises(ConfigError) as raised:
@@ -320,7 +358,7 @@ def test_a_list_in_another_encoding_than_utf8_is_refused(tmp_path: Path) -> None
 
 def test_an_address_longer_than_any_mail_allows_matches_nothing() -> None:
     listed = dimension(
-        {"name": "A", "folder": "A", "senders": ["*a*a*a*b@shop.example"]},
+        {"name": "A", "keyword": "agent-a", "senders": ["*a*a*a*b@shop.example"]},
     )
     address = "a" * 100_000 + "@shop.example"
 
@@ -332,7 +370,7 @@ def test_an_address_longer_than_any_mail_allows_matches_nothing() -> None:
 
 def test_a_pattern_of_many_stars_is_matched_in_linear_time() -> None:
     listed = dimension(
-        {"name": "A", "folder": "A", "senders": ["x*x*x*x*x*x*y@shop.example"]},
+        {"name": "A", "keyword": "agent-a", "senders": ["x*x*x*x*x*x*y@shop.example"]},
     )
     address = "x" * (MAX_ADDRESS - len("@shop.example")) + "@shop.example"
 
@@ -381,7 +419,7 @@ def test_a_pattern_matches_as_its_regular_expression_did(
     local: str, found: str
 ) -> None:
     listed = dimension(
-        {"name": "A", "folder": "A", "senders": [f"{local}@shop.example"]}
+        {"name": "A", "keyword": "agent-a", "senders": [f"{local}@shop.example"]}
     )
 
     matched = listed.match(f"{found}@shop.example") is not None
@@ -396,10 +434,10 @@ def test_the_version_of_a_list_stays_the_same_value() -> None:
             "groups": [
                 {
                     "name": "Hosting",
-                    "folder": "Hosting",
+                    "keyword": "agent-hosting",
                     "senders": ["*@hosting.example"],
                 }
             ]
         }
     )
-    assert list_digest(listed) == "list-9c732a913e57"
+    assert list_digest(listed) == "list-3a4be929d50e"

@@ -2,7 +2,7 @@
   "groups": [
     {
       "name": "Bank",
-      "folder": "Providers/Bank",
+      "keyword": "agent-bank",
       "senders": [
         "service@bank-two.example",
         "*@bank-one.example"
@@ -11,14 +11,14 @@
     },
     {
       "name": "CloudHost",
-      "folder": "Providers/CloudHost",
+      "keyword": "agent-cloudhost",
       "senders": [
         "*@cloudhost.example"
       ]
     },
     {
       "name": "Shop",
-      "folder": "Providers/Shop",
+      "keyword": "agent-shop",
       "senders": [
         "*@shop.example",
         "*@*.shop.example"
@@ -26,16 +26,15 @@
     },
     {
       "name": "Project Alpha",
-      "folder": "Projects/Alpha",
+      "keyword": "agent-project-alpha",
       "senders": [
         "*@client.example"
       ],
-      "topic": "Mail about the project Alpha: the offer, the weekly status, the acceptance",
-      "by_topic": "act"
+      "topic": "Mail about the project Alpha: the offer, the weekly status, the acceptance"
     },
     {
       "name": "Applications",
-      "folder": "Applications",
+      "keyword": "agent-applications",
       "topic": "Applications and CVs of people who want to work with the owner"
     }
   ]

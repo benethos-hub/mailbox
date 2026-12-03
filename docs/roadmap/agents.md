@@ -29,6 +29,9 @@ run one after another, each category found by its sender, its topic or
 a recognizer of a register, and what follows from it named beside it, a
 keyword, a move, a folder below, by priority and with a stage per entry
 ([the chain of categorization](../mailbox-agents/concept/categorization-chain.md)).
+Since 2026-12-03 `categorization` version 4 sets keywords alone, and the
+actor `filing` moves by them
+([filing](../mailbox-agents/concept/agent-filing.md)).
 
 Since 2026-11-25 several instances of `categorization` hand a message
 on by keywords, each with a list and a state file of its own, and the
@@ -77,7 +80,7 @@ check: `live/mailbox-agents/postgres_state.py`
 | Step | Content |
 |---|---|
 | On a real mailbox | Each agent in `shadow` on its owner's account, measured against a gold set of labelled mail ([evaluation](../mailbox-agents/concept/evaluation.md)), then `suggest`, then `full`. Each change of stage is the owner's decision |
-| Verified senders | A switch for a group of `categorization` that moves only mail whose sender the receiving server verified. The mailbox service names that result per message since 0.8.0, and the agents read it since 2026-11-27. The switch for `categorization` is open ([categorization](../mailbox-agents/concept/agent-categorization.md)) |
+| Verified senders | A switch for a group of `categorization` that marks only mail whose sender the receiving server verified. The mailbox service names that result per message since 0.8.0, and the agents read it since 2026-11-27. The switch for `categorization` is open ([categorization](../mailbox-agents/concept/agent-categorization.md)) |
 | Embeddings | Recognising a repeated inquiry by embeddings, stored in the state file |
 | External agent server | Handing a message to an external agent server over HTTP, and reply drafts |
 | Daily overview | A daily summary of what every agent did that reaches the owner, with no model involved. The pages to read it from are the cockpit, built 2026-11-27 |

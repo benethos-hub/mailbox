@@ -140,7 +140,7 @@ def test_status_reads_the_categorization_list_once(
 ) -> None:
     listed = tmp_path / "categorization.json"
     listed.write_text(
-        '{"groups": [{"name": "A", "folder": "A", "senders": ["*@a.example"]}]}',
+        '{"groups": [{"name": "A", "keyword": "agent-a", "senders": ["*@a.example"]}]}',
         encoding="utf-8",
     )
     configure(monkeypatch)
@@ -157,7 +157,7 @@ def test_status_reads_the_categorization_list_once(
 
     assert main(["status"]) == 0
 
-    assert "categorization 3: ready" in capsys.readouterr().out
+    assert "categorization 4: ready" in capsys.readouterr().out
     assert reads == [listed]
 
 

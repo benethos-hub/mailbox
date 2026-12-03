@@ -2,9 +2,8 @@
 
 A list of ``dimensions`` is read as a :class:`~.dimensions.Chain`. A list
 of ``groups`` alone, the form before the chain, is read as one dimension
-called ``group``: each group a category whose ``then`` moves to its
-folder. Such a list keeps the version it had, so nothing it decided is
-taken up again (decided 2026-11-25). The version of a list is a digest of
+called ``group``: each group a category whose ``then`` sets its keyword
+(2026-12-03, where it moved to a folder before). The version of a list is a digest of
 it as read, beside the versions of the recognizers it uses besides
 ``sender`` and ``topic``. See docs/mailbox-agents/concept/agent-categorization.md.
 """
@@ -64,13 +63,12 @@ class Listed:
 def list_digest(groups: Groups) -> str:
     """The version of a list of groups: a digest of the groups as read, in
     JSON with sorted keys, so the same list gives the same version. A group
-    without a topic is read without ``topic`` and ``by_topic``, so a list
-    written before either existed keeps its version."""
+    without a topic is read without ``topic``."""
     found = []
     for group in groups.groups:
         read = group.model_dump(mode="json")
         if group.topic is None:
-            del read["topic"], read["by_topic"]
+            del read["topic"]
         found.append(read)
     normal = json.dumps({"groups": found}, sort_keys=True)
     return "list-" + secret.digest(normal)[:12]
@@ -81,8 +79,8 @@ def _from_groups(groups: Groups) -> Chain:
     categories = tuple(
         Category.model_validate(
             {
-                **group.model_dump(exclude={"folder"}, exclude_unset=True),
-                "then": [{"move": group.folder}],
+                **group.model_dump(exclude={"keyword"}, exclude_unset=True),
+                "then": [{"keyword": group.keyword}],
             }
         )
         for group in groups.groups
@@ -144,13 +142,12 @@ def circles(chains: Mapping[str, Chain], sign: str) -> list[list[str]]:
     """The circles among the lists of several instances, each list by the
     name of its instance: one sets a keyword another waits for, and so on
     back to the first. ``sign`` is the agent's keyword, which an instance
-    sets with ``-<instance>`` after it with a move, a move below or
-    ``mark_done``.
+    sets with ``-<instance>`` after it with ``mark_done``.
     Each circle once, from the instance first in ``chains``."""
     sets: dict[str, set[str]] = {}
     for name, chain in chains.items():
         found = set(chain.keywords())
-        if chain.mark_done or chain.folders() or chain.belows():
+        if chain.mark_done:
             found.add(f"{sign}-{name}")
         sets[name] = found
     after = {

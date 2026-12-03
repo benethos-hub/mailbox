@@ -35,23 +35,28 @@ def refused(tmp_path: Path, listed: dict[str, Any], says: str) -> str:
     return message
 
 
-def test_a_list_of_groups_is_one_dimension_and_keeps_its_version(
+def test_a_list_of_groups_is_one_dimension_with_its_keyword(
     tmp_path: Path,
 ) -> None:
-    """The same value as before the chain: a new one would take every
-    message of the list up again."""
+    """Its version is the digest of the groups as read, as before the chain."""
     listed = {
         "groups": [
-            {"name": "Hosting", "folder": "Hosting", "senders": ["*@hosting.example"]}
+            {
+                "name": "Hosting",
+                "keyword": "agent-hosting",
+                "senders": ["*@hosting.example"],
+            }
         ]
     }
 
     found = load_chain(written(tmp_path, listed))
 
-    assert found.version == "list-9c732a913e57"
+    assert found.version == "list-3a4be929d50e"
     assert [d.name for d in found.chain.dimensions] == [GROUP]
     category = found.chain.first.categories[0]
-    assert category.target == "Hosting"
+    assert [(s.action, s.params) for s in category.then] == [
+        ("keyword", {"target": "agent-hosting"})
+    ]
     assert found.chain.on.arrival == "inbox"
 
 
@@ -62,14 +67,20 @@ def test_a_list_of_dimensions_is_read(tmp_path: Path) -> None:
     assert found.chain.dimensions[1].when == {"partner": ("Bank", "Hosting")}
     bank = found.chain.first.named("Bank")
     assert bank is not None
-    assert (bank.target, bank.priority) == ("Providers/Bank", 0)
+    assert [s.params["target"] for s in bank.then] == ["agent-bank"]
+    assert found.chain.keywords() == {
+        "agent-bank",
+        "agent-hosting",
+        "agent-invoice",
+        "agent-notice",
+    }
     assert found.version.startswith("list-")
 
 
 def test_the_version_follows_the_list(tmp_path: Path) -> None:
     first = load_chain(written(tmp_path)).version
     changed = chain()
-    changed["dimensions"][0]["categories"][0]["priority"] = 1
+    changed["dimensions"][0]["categories"][0]["then"] = [{"keyword": "agent-bank-two"}]
 
     assert load_chain(written(tmp_path, changed)).version != first
     assert load_chain(written(tmp_path)).version == first
@@ -118,13 +129,27 @@ def test_the_version_follows_the_list(tmp_path: Path) -> None:
             lambda c: c["dimensions"][0]["categories"][0]["then"].append(
                 {"forward": "x"}
             ),
-            "names no action of keyword, move, move_below",
+            "names no action of keyword",
         ),
         (
             lambda c: c["dimensions"][0]["categories"][0]["then"].append(
                 {"move": "Elsewhere"}
             ),
-            "one move and one move_below at most",
+            "move is gone: categorization moves no mail",
+        ),
+        (
+            lambda c: c["dimensions"][1]["categories"][0]["then"].append(
+                {"move_below": "Invoices"}
+            ),
+            "move_below is gone: categorization moves no mail",
+        ),
+        (
+            lambda c: c["dimensions"][0]["categories"][0].update(priority=1),
+            "'Bank': priority is gone",
+        ),
+        (
+            lambda c: c["dimensions"][1]["categories"][0].update(by_topic="act"),
+            "'Invoice': by_topic is gone",
         ),
         (
             lambda c: c["dimensions"][0]["categories"][0]["then"].append(
@@ -139,20 +164,8 @@ def test_the_version_follows_the_list(tmp_path: Path) -> None:
             "names one action",
         ),
         (
-            lambda c: c["dimensions"][0]["categories"][1]["then"].__setitem__(
-                0, {"move": "providers/Hosting"}
-            ),
-            "category 'Hosting': a folder differs from one of category 'Bank'",
-        ),
-        (
             lambda c: c["dimensions"][0]["categories"][0]["then"].__setitem__(
-                0, {"move": "Providers/../Bank"}
-            ),
-            "a folder is names between /",
-        ),
-        (
-            lambda c: c["dimensions"][0]["categories"][0]["then"].__setitem__(
-                0, {"move": "Providers/Bank", "stage": "most"}
+                0, {"keyword": "agent-bank", "stage": "most"}
             ),
             "'shadow', 'suggest', 'keyword' or 'full'",
         ),

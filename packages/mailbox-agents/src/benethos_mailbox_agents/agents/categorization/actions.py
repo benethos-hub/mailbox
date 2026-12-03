@@ -1,11 +1,13 @@
 """What follows from a category of the chain: the actions of ``then``.
 
 A category names what is done with its mail, each entry one action of
-:data:`ACTIONS` with its value, such as ``{"move": "Providers/Bank"}``. An
+:data:`ACTIONS` with its value, such as ``{"keyword": "agent-bank"}``. An
 action reads no mail and asks no model. It sees the decision and
 :class:`Placed`, where the message lies and which keywords it carries, and
 answers the requests for the executor of the runtime, which stays the lock
-on what is done (decided 2026-11-25). Another action is a subclass of
+on what is done (decided 2026-11-25). ``categorization`` moves no mail
+since 2026-12-03: the actor ``filing`` moves it by the keywords set here,
+so the one action is a keyword. Another action is a subclass of
 :class:`ChainAction` and an entry in :data:`ACTIONS`, without a change to
 the rest of the agent. See docs/mailbox-agents/concept/agent-categorization.md.
 """
@@ -24,16 +26,13 @@ from ...contract import (
     Action,
     ActionRequest,
     Placed,
-    folder_path,
-    from_top,
 )
 
 __all__ = [
     "ACTIONS",
+    "MOVES",
     "ChainAction",
     "Keyword",
-    "Move",
-    "MoveBelow",
     "Stage",
     "held_by_stage",
 ]
@@ -42,6 +41,10 @@ __all__ = [
 # before 2026-11-27: it is kept as written, so the digest of a list, its
 # version, stays the same, and it ranks as suggest.
 Stage = Literal["shadow", "suggest", "keyword", "full"]
+
+# The actions of then before 2026-12-03 that moved mail: a list that names
+# one is refused with a message that says where moving went.
+MOVES = frozenset({"move", "move_below"})
 
 
 def held_by_stage(stage: Stage | None, action: Action) -> bool:
@@ -60,15 +63,6 @@ class Params(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
-class FolderParams(Params):
-    target: str = Field(min_length=1, max_length=200)
-
-    @field_validator("target")
-    @classmethod
-    def _target(cls, value: str) -> str:
-        return folder_path(value)
-
-
 class KeywordParams(Params):
     target: str = Field(min_length=1, max_length=100)
 
@@ -83,21 +77,17 @@ class KeywordParams(Params):
 
 
 def _target_of(params: Params) -> str:
-    """The target of a folder or a keyword entry."""
+    """The target of an entry."""
     return str(params.model_dump()["target"])
 
 
 class ChainAction(ABC):
-    """One action of ``then``: its name, the form of its value, the
-    actions of the contract it asks for, and whether a category the model
-    chose may set it off by itself."""
+    """One action of ``then``: its name, the form of its value, and the
+    actions of the contract it asks for."""
 
     name: ClassVar[str]
     params: ClassVar[type[Params]]
     primitives: ClassVar[frozenset[Action]]
-    # A move only on a group the owner set to act by its topic: else it is
-    # recorded. A keyword may follow a choice of the model.
-    by_model: ClassVar[bool]
 
     def parse(self, value: Any) -> dict[str, Any]:
         """The value of an entry, checked: a text is its target."""
@@ -111,56 +101,12 @@ class ChainAction(ABC):
         """The requests for the executor, held when ``held``."""
 
 
-class Move(ChainAction):
-    """Move the message into a folder, made first with each folder above
-    it when missing."""
-
-    name = "move"
-    params = FolderParams
-    primitives = frozenset({Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER})
-    by_model = False
-
-    def requests(
-        self, params: Params, placed: Placed, *, held: bool, why: str
-    ) -> list[ActionRequest]:
-        target = _target_of(params)
-        found = [
-            ActionRequest(
-                Action.CREATE_FOLDER, placed.ref, folder=path, why=why, held=held
-            )
-            for path in from_top(target)
-        ]
-        found.append(
-            ActionRequest(
-                Action.MOVE_TO_FOLDER, placed.ref, folder=target, why=why, held=held
-            )
-        )
-        return found
-
-
-class MoveBelow(ChainAction):
-    """A folder below the one the message is moved into, or below the
-    folder of the owner it lies in: the move goes there."""
-
-    name = "move_below"
-    params = FolderParams
-    primitives = frozenset({Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER})
-    by_model = False
-
-    def requests(
-        self, params: Params, placed: Placed, *, held: bool, why: str
-    ) -> list[ActionRequest]:
-        # Joined with the move by the agent, never asked alone.
-        return []
-
-
 class Keyword(ChainAction):
     """Set a keyword the list names."""
 
     name = "keyword"
     params = KeywordParams
     primitives = frozenset({Action.ADD_KEYWORD})
-    by_model = True
 
     def requests(
         self, params: Params, placed: Placed, *, held: bool, why: str
@@ -174,6 +120,4 @@ class Keyword(ChainAction):
 
 
 # The actions a list may name, by name.
-ACTIONS: dict[str, ChainAction] = {
-    action.name: action for action in (Move(), MoveBelow(), Keyword())
-}
+ACTIONS: dict[str, ChainAction] = {action.name: action for action in (Keyword(),)}

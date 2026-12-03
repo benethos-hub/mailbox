@@ -42,7 +42,7 @@ def kinds(**extra: Any) -> dict[str, Any]:
                     {
                         "name": "Bank invoice",
                         "keywords": ["agent-partner-bank", "agent-invoice"],
-                        "then": [{"move": "Providers/Bank/Invoices"}],
+                        "then": [{"keyword": "agent-bank-invoice"}],
                     },
                     {"name": "Telco", "keywords": ["agent-partner-telco"]},
                 ],
@@ -95,37 +95,30 @@ async def test_with_mark_done_the_sign_is_set_also_for_none(tmp_path: Path) -> N
     assert plain(requests) == [("add_keyword", "agent-categorized", False)]
 
 
-async def test_with_mark_done_the_sign_comes_before_the_move(tmp_path: Path) -> None:
+async def test_with_mark_done_the_sign_comes_after_the_keywords(
+    tmp_path: Path,
+) -> None:
     agent = categorization(tmp_path, kinds(mark_done=True))
     found = message("a@x.example", keywords=["agent-partner-bank", "agent-invoice"])
     decision = await decided(agent, found, Scripted())
 
     requests = await agent.effect(decision, found, context(Scripted()))
 
-    assert plain(requests)[0] == ("add_keyword", "agent-categorized", False)
-    assert plain(requests)[-1] == (
-        "move_to_folder",
-        "Providers/Bank/Invoices",
-        False,
-    )
+    assert plain(requests) == [
+        ("add_keyword", "agent-bank-invoice", False),
+        ("add_keyword", "agent-categorized", False),
+    ]
 
 
-async def test_without_mark_done_the_sign_comes_with_a_move_alone(
-    tmp_path: Path,
-) -> None:
+async def test_without_mark_done_there_is_no_sign(tmp_path: Path) -> None:
     agent = categorization(tmp_path, kinds())
-    for keywords, signed in (
-        (["agent-partner-bank"], False),
-        (["agent-partner-bank", "agent-invoice"], True),
-    ):
+    for keywords in (["agent-partner-bank"], ["agent-partner-bank", "agent-invoice"]):
         found = message("a@x.example", keywords=keywords)
         decision = await decided(agent, found, Scripted())
 
         requests = await agent.effect(decision, found, context(Scripted()))
 
-        assert (
-            ("add_keyword", "agent-categorized", False) in plain(requests)
-        ) is signed
+        assert ("add_keyword", "agent-categorized", False) not in plain(requests)
 
 
 # -- finding 16: no circles --------------------------------------------------------
@@ -193,11 +186,14 @@ def test_the_sign_of_an_instance_closes_a_circle_too(tmp_path: Path) -> None:
     assert Categorization.check_together(paths) == ["a circle: a -> b -> a"]
 
 
-def test_the_sign_of_a_list_that_moves_below_alone_closes_a_circle(
+def test_without_mark_done_an_instance_sets_no_sign_to_close_a_circle(
     tmp_path: Path,
 ) -> None:
-    below = [{"move_below": "Invoices"}]
-    category = {"name": "Any", "keywords": ["agent-q"], "then": below}
+    category = {
+        "name": "Any",
+        "keywords": ["agent-q"],
+        "then": [{"keyword": "agent-r"}],
+    }
     waits_for_b = {
         "on": {"keywords": ["agent-categorized-b"]},
         "dimensions": [{"name": "kind", "categories": [category]}],
@@ -208,7 +204,7 @@ def test_the_sign_of_a_list_that_moves_below_alone_closes_a_circle(
         paths[name] = tmp_path / f"{name}.json"
         paths[name].write_text(json.dumps(listed), encoding="utf-8")
 
-    assert Categorization.check_together(paths) == ["a circle: a -> b -> a"]
+    assert Categorization.check_together(paths) == []
 
 
 def test_a_list_waiting_for_its_own_keyword_does_not_start(tmp_path: Path) -> None:

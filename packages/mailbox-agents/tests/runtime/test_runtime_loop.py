@@ -218,7 +218,7 @@ WAITS_FOR_KEYWORDS = {
                 {
                     "name": "Invoice",
                     "keywords": ["agent-invoice"],
-                    "then": [{"move": "Invoices"}],
+                    "then": [{"keyword": "agent-billed"}],
                 }
             ],
         }
@@ -241,7 +241,7 @@ async def test_backfill_takes_up_mail_a_list_of_keywords_waits_for(
     assert await run.backfill(7, again=True) == 1
     await run.drain()
 
-    assert world.service.messages[(ACCOUNT, "m1")]["folder_ids"] == ["inv"]
+    assert "agent-billed" in world.service.messages[(ACCOUNT, "m1")]["keywords"]
     assert world.store.message(ref("m2")) is None
 
 

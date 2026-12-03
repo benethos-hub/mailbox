@@ -112,7 +112,7 @@ class Topic(Recognizer):
         if category is None:
             # none needs no quote: nothing is done on it (2026-11-24).
             return Choice(NONE, {"match": "none", "among": among}, by_model=True)
-        details = {"match": "topic", "among": among, "by_topic": category.by_topic}
+        details = {"match": "topic", "among": among}
         if category.hold:
             details["hold"] = "yes"
         return Choice(category.name, details, quote=said["quote"], by_model=True)

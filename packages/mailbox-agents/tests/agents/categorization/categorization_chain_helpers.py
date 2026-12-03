@@ -41,12 +41,12 @@ CHAIN: dict[str, Any] = {
                 {
                     "name": "Bank",
                     "senders": ["*@bank.example"],
-                    "then": [{"move": "Providers/Bank"}, {"keyword": "agent-bank"}],
+                    "then": [{"keyword": "agent-bank"}],
                 },
                 {
                     "name": "Hosting",
                     "senders": ["*@hosting.example"],
-                    "then": [{"move": "Providers/Hosting"}],
+                    "then": [{"keyword": "agent-hosting"}],
                 },
             ],
         },
@@ -57,11 +57,7 @@ CHAIN: dict[str, Any] = {
                 {
                     "name": "Invoice",
                     "topic": INVOICE,
-                    "by_topic": "act",
-                    "then": [
-                        {"move_below": "Invoices"},
-                        {"keyword": "agent-invoice"},
-                    ],
+                    "then": [{"keyword": "agent-invoice"}],
                 },
                 {
                     "name": "Notice",

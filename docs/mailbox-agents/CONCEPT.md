@@ -35,7 +35,7 @@ code.
 | [Configuration](concept/configuration.md) | Every setting. |
 | [Operation](concept/operation.md) | Containers, health, metrics, cost, logs. |
 | [Testing](concept/testing.md) | The offline suite and the live checks. |
-| [The chain of categorization](concept/categorization-chain.md) | Dimensions run one after another, recognizers and actions as registers, the priority of a move, the stage of an entry. |
+| [The chain of categorization](concept/categorization-chain.md) | Dimensions run one after another, recognizers and actions as registers, the keywords of a category, the stage of an entry. |
 | [Cockpit](concept/cockpit.md) | The read-only page of what every agent did, read from the state files, started by hand, a prototype: a small tool that may change or go away in any release. |
 | [Peers over A2A](concept/a2a.md) | The entrance for another agent: it classifies a message by its ids, acts on nothing, tells nothing of the mail. |
 
@@ -46,7 +46,7 @@ code.
 | `counting` | none: counts what arrives and is sent, changes nothing | built | [agent-counting.md](concept/agent-counting.md) |
 | `awaiting_reply` | does this sent message wait for an answer? | built, version 2, prompt `v2` | [agent-awaiting-reply.md](concept/agent-awaiting-reply.md) |
 | `inquiries` | is this a project inquiry, and what does it say? | built, version 2, prompt `v4` | [agent-inquiries.md](concept/agent-inquiries.md) |
-| `categorization` | which category of its list does the message belong to, in each dimension of the list, and what follows from it? | built, version 3: dimensions run in order, the sender rules in code, a model only for a message they do not settle and only where a category has a topic (2026-11-24), what follows from a category named in its list, the recognizer `invoice`, and instances that hand a message on by keywords (2026-11-25). An instance with the recognizer `invoice` takes the place of the agent `invoices`, removed on 2026-11-25 | [agent-categorization.md](concept/agent-categorization.md) |
+| `categorization` | which category of its list does the message belong to, in each dimension of the list, and what follows from it? | built, version 4: dimensions run in order, the sender rules in code, a model only for a message they do not settle and only where a category has a topic (2026-11-24), what follows from a category named in its list, the recognizer `invoice`, and instances that hand a message on by keywords (2026-11-25). Since 2026-12-03 it sets keywords alone, moving is the actor `filing`'s. An instance with the recognizer `invoice` takes the place of the agent `invoices`, removed on 2026-11-25 | [agent-categorization.md](concept/agent-categorization.md) |
 | `filing` | none of its own, an actor: which folder does its list name for the keywords of the message? | built, version 1, no model, nothing of what a mail says (2026-11-27) | [agent-filing.md](concept/agent-filing.md) |
 | `forwarding` | none of its own, an actor: which rule of its list fits the keywords of the message, and may its forward be drafted and sent? | built, version 2, drafts, and in `full` sends where a rule asks for it and the sender check passed, no model, nothing of what a mail says (2026-11-27, the send 2026-12-03) | [agent-forwarding.md](concept/agent-forwarding.md) |
 
@@ -142,14 +142,13 @@ on one runtime, and each process runs one of them.
 - **A value needs evidence.** Every label and field carries a quote that
   code finds in the mail, word for word, before anything is done with it
   ([safety](concept/safety.md)).
-- **The sender is not proof.** Only a rule naming an address or a pattern
-  moves a message. A domain rule and a model's choice mark only, with one
-  exception since 2026-11-24: `categorization` acts on the group its model chose by the group's
-  topic, or since 2026-11-25 by a recognizer such as `invoice`, where
-  the owner set `"by_topic": "act"` for it, with a quote
-  found in the mail. The model names a group of the list, never a
-  folder, and a held group stays held
-  ([categorization](concept/agent-categorization.md)).
+- **The sender is not proof.** A domain rule and a model's choice set a
+  keyword only. Since 2026-12-03 moving is the actor `filing`'s, by the
+  keywords its rules name, so a keyword the model chose leads to a move
+  where a rule of `filing` names it. The model names a group of the
+  list, never a keyword, and a held group records its keyword and sets
+  none ([categorization](concept/agent-categorization.md),
+  [filing](concept/agent-filing.md)).
 - **Reversible only.** Every action records what was there before.
 - **Nothing of a mail in a log line, secrets never travel**
   ([safety](concept/safety.md), [LOGGING.md](LOGGING.md)).

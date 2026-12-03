@@ -39,10 +39,7 @@ CHAIN: dict[str, Any] = {
                 {
                     "name": "Hosting",
                     "senders": ["*@hosting.example"],
-                    "then": [
-                        {"move": "Invoices/Hosting"},
-                        {"keyword": "agent-hosting"},
-                    ],
+                    "then": [{"keyword": "agent-hosting"}],
                 }
             ],
         },
@@ -53,8 +50,7 @@ CHAIN: dict[str, Any] = {
                 {
                     "name": "Invoice",
                     "topic": "Invoices of a provider for a service the owner pays",
-                    "by_topic": "act",
-                    "then": [{"move_below": "Billed"}, {"keyword": "agent-invoice"}],
+                    "then": [{"keyword": "agent-invoice"}],
                 }
             ],
         },
@@ -62,8 +58,7 @@ CHAIN: dict[str, Any] = {
 }
 
 # What no attribute of a span may hold: the subject, the sender, the text
-# and its quote, the names of the categories, the keywords and the folders
-# of the list.
+# and its quote, the names of the categories and the keywords of the list.
 SECRET = [
     SUBJECT,
     SENDER,
@@ -72,7 +67,6 @@ SECRET = [
     "Invoice",
     "agent-hosting",
     "agent-invoice",
-    "Billed",
 ]
 
 
@@ -111,7 +105,7 @@ async def test_a_message_through_two_dimensions_and_its_actions_in_spans(
     assert names.count("message") == 1
     assert names.count("decision") == 1
     assert names.count("dimension") == 2
-    assert names.count("action") >= 3
+    assert names.count("action") == 2
     message = next(s for s in found if s.name == "message")
     assert dict(message.attributes or {})["state"] == "done"
     assert dict(message.attributes or {})["message_id"] == "m1"

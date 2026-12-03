@@ -15,7 +15,11 @@ from benethos_mailbox_agents.settings import PREFIX
 from ..agents_fake import FakeService
 from ..agents_helpers import configure
 
-LIST = {"groups": [{"name": "Hosting", "folder": "H", "senders": ["*@h.example"]}]}
+LIST = {
+    "groups": [
+        {"name": "Hosting", "keyword": "agent-hosting", "senders": ["*@h.example"]}
+    ]
+}
 
 
 @pytest.mark.parametrize("instance", [None, "partner"])

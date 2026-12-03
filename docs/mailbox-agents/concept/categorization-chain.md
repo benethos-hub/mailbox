@@ -4,15 +4,16 @@ Part of the [concept](../CONCEPT.md).
 
 > **Status: built in `categorization` version 3 (2026-11-25), with instances that
 > hand a message on by keywords, checked on the test account of the live
-> setup. Not run on a real mailbox.** A list of
-> `groups` alone, the form before, works as it did and keeps its version.
+> setup. Keywords alone since version 4 (2026-12-03). Not run on a real
+> mailbox.** A list of `groups` alone is read as one dimension.
 
 The agent [categorization](agent-categorization.md) sorts a message in steps. Each step,
 a dimension, puts it into one of its categories, such as the partner of a
 mail and then its kind. What follows from a category is named beside it:
-a keyword, a move into a folder, a folder below the one it goes to. So the
-list says which mail is what, and apart from that what is done with it
-(decided 2026-11-25).
+the keywords the message gets. So the list says which mail is what, and
+apart from that how it is marked (decided 2026-11-25). Since 2026-12-03
+the chain moves no mail. The actor [`filing`](agent-filing.md) moves it
+by these keywords.
 
 ## 1. Recognizers and actions
 
@@ -32,11 +33,12 @@ mail says. The executor of the runtime stays the lock on what is done
 | `topic` | the topics of the categories the sender rules leave open | once per dimension |
 | `invoice` | whether the message is an invoice, with the prompt `v5` the agent `invoices` asked with | once, for a dimension with a category that names it |
 
-| Action | Value | Primitives | On a choice of the model |
-|---|---|---|---|
-| `move` | a folder, `/` between the names | `create_folder`, `move_to_folder` | only with `"by_topic": "act"`, else recorded |
-| `move_below` | a folder below the one the message goes to | `create_folder`, `move_to_folder` | as `move` |
-| `keyword` | a keyword `agent-` and lower case letters, digits and dashes | `add_keyword` | yes |
+| Action | Value | Primitives |
+|---|---|---|
+| `keyword` | a keyword `agent-` and lower case letters, digits and dashes | `add_keyword` |
+
+The actions `move` and `move_below` are gone since 2026-12-03. A list
+that names one is refused, and the message says that `filing` moves.
 
 ### Adding one in code
 
@@ -51,7 +53,7 @@ record, the quote when the model chose. It goes into `RECOGNIZERS` of
 category names it in `recognize`. Its version becomes part of the version
 of the decision, so a new one is new work. Another action is a subclass of
 `ChainAction` in `agents/categorization/actions.py` with a `name`, a pydantic
-model `params` of its value, the `primitives` it asks for, `by_model`, and
+model `params` of its value, the `primitives` it asks for, and
 `requests(params, placed, held=..., why=...)`. It goes into `ACTIONS`, and
 an entry of `then` names it. A primitive the contract does not have yet
 goes into the [agent contract](agent-contract.md) first, with how it is
@@ -69,14 +71,13 @@ a change to the rest (decided 2026-11-25).
   "dimensions": [
     {"name": "partner", "categories": [
       {"name": "Bank", "senders": ["*@bank.example"],
-       "then": [{"move": "Providers/Bank"}, {"keyword": "agent-partner-bank"}]},
+       "then": [{"keyword": "agent-partner-bank"}]},
       {"name": "Hosting", "senders": ["*@hosting.example"],
-       "then": [{"move": "Providers/Hosting"}]}
+       "then": [{"keyword": "agent-partner-hosting"}]}
     ]},
     {"name": "kind", "when": {"partner": ["Bank", "Hosting"]}, "categories": [
       {"name": "Invoice", "topic": "Invoices of a provider for a service the owner pays",
-       "by_topic": "act",
-       "then": [{"move_below": "Invoices"}, {"keyword": "agent-invoice"}]},
+       "then": [{"keyword": "agent-invoice"}]},
       {"name": "Notice", "topic": "Notices of a provider about a change of its terms",
        "then": [{"keyword": "agent-notice", "stage": "suggest"}]}
     ]}
@@ -93,22 +94,18 @@ a change to the rest (decided 2026-11-25).
 | `name` of a dimension | what the decision and `report` call it | lower case letters, digits and `_`, a letter first, unique |
 | `when` | the categories of earlier dimensions it runs after, `none` among them | each name an earlier dimension, each category one of it |
 | `categories` | its categories | one at least |
-| a category | `name`, `senders`, `topic`, `by_topic`, `hold` as a group of [categorization](agent-categorization.md#2-the-list), and `keywords`, `recognize`, `priority`, `then` | it names senders, a topic, keywords or a recognizer. Its name is unique in its dimension |
+| a category | `name`, `senders`, `topic`, `hold` as a group of [categorization](agent-categorization.md#2-the-list), and `keywords`, `recognize`, `then` | it names senders, a topic, keywords or a recognizer. Its name is unique in its dimension. `priority`, `by_topic` and a folder are refused since 2026-12-03 |
 | `keywords` of a category | the keywords a message carries, all of them, for the recognizer `keyword` | lower case letters, digits and dashes |
 | `recognize` | a recognizer of section 1 | one of the register |
-| `priority` | how its move ranks against the moves of other dimensions (section 3) | a whole number, 0 when left out |
-| `then` | what follows from it, each entry one action with its value, and a `stage` | one `move` and one `move_below` at most |
+| `then` | what follows from it, each entry one action with its value, and a `stage` | optional |
 | `stage` of an entry | the stage it runs in at most: `shadow`, `suggest`, `full` (section 4). `keyword`, the former word of `suggest`, is still taken | the stage of the agent when left out |
 
 A list of `groups` alone is read as one dimension called `group`, each
-group a category whose `then` moves to its folder. It keeps the digest and
-the version it had, so nothing it decided is taken up again (decided
-2026-11-25). A list names `groups` or `dimensions`, never both.
+group a category whose `then` sets its keyword. A list names `groups` or
+`dimensions`, never both.
 
 A wrong list stops the start, and the message names the dimension and the
-category, never a rule, a topic or a keyword. Two categories that write
-the folder of a move, or one above it, in two cases are refused, as for
-groups.
+category, never a rule, a topic or a keyword.
 
 ## 3. One message through the chain
 
@@ -134,24 +131,14 @@ chose, by its name for one the model chose. A dimension whose field the
 check dropped, or whose `when` no longer holds, has none. The requests go
 to the executor in this order:
 
-1. the keywords and other actions of `then`, of every category found,
-2. the folders and the move,
-3. the agent's own keyword, which says the message was moved.
+1. the keywords of `then`, of every category found, in the order of the
+   dimensions,
+2. with `mark_done` the agent's own keyword, which says the message was
+   decided (section 8).
 
-The keywords come first because the executor records only what follows a
-move recorded only, and takes nothing after a refused one: so a keyword of
-the list stands without a move, and the agent's own never does.
-
-**One move at most (decided 2026-11-25).** Of several categories with a
-`move`, the one of the highest `priority` wins, at a tie the one of the
-earlier dimension. When the winner is held, by `hold`, by `by_topic` or by
-the stage of its entry, the move is recorded and no other takes its
-place. The dimensions that lost are named in the detail
-`moves.displaced` and in `report`. A `move_below` goes below the
-winner's folder, `Providers/Bank` and `Invoices` give
-`Providers/Bank/Invoices`, made from the top when missing. Of several the
-one of the highest priority counts. When either the move or the
-`move_below` is held, the move is held.
+A category that is held, by `hold` or by the stage of its entry, has its
+keywords recorded and not set. The keywords of the other categories are
+set all the same.
 
 ## 4. The stage of an entry
 
@@ -162,44 +149,38 @@ action is recorded only (decided 2026-11-25). An entry that says
 `suggest` and keeps its word in the list, so the version of the list
 stays.
 
-| Agent | Entry | A keyword | A move |
-|---|---|---|---|
-| `full` | none | set | made |
-| `full` | `"stage": "suggest"` | set | recorded |
-| `full` | `"stage": "shadow"` | recorded | recorded |
-| `suggest` | any | set, unless `shadow` | recorded |
-| `shadow` | any | recorded | recorded |
+| Agent | Entry | A keyword |
+|---|---|---|
+| `full` | none or `suggest` | set |
+| `full` | `"stage": "shadow"` | recorded |
+| `suggest` | any | set, unless `shadow` |
+| `shadow` | any | recorded |
 
 ## 5. Mail that arrives in a folder
 
 `"on": {"arrival": "folders"}` takes up a new message in a folder without
 a role as well, such as one a rule of the mail server files into, and
-`backfill` reads those folders (decided 2026-11-25). Such a message is not
-moved out of its folder. A `move_below` goes below it, and only the
-folders of the `move_below` are made. A move by hand still sets nothing
-off: the agent decides on `message.created` alone, a list with
-`on.keywords` looks at a change only for a keyword it waits for
-(section 8), and a move keeps the
+`backfill` reads those folders (decided 2026-11-25). Such a message gets
+its keywords where it lies. A move by hand sets nothing off: the agent
+decides on `message.created` alone, a list with `on.keywords` looks at a
+change only for a keyword it waits for (section 8), and a move keeps the
 message's id ([mailbox service](mailbox-service.md)). The trash, junk and
 spam and the folders below them are never touched.
 
 ## 6. The owner's choice
 
-What kept a message moved by hand where the owner put it before the chain
-keeps it there now: the runtime moves a message at most once for an
-agent, `admit` refuses a message that carries the agent's keyword, and a
-move by hand comes as `message.updated`, which the agent does not decide
-on
-([categorization](agent-categorization.md#3-what-happens-to-a-message)). A changed
-list, a new `move_below` among it, does not move such a message again,
-and no folder is made for a move that is not taken.
+`categorization` moves nothing, so a message the owner moved stays where
+the owner put it. A move by hand comes as `message.updated`, which the
+agent does not decide on
+([categorization](agent-categorization.md#3-what-happens-to-a-message)).
+Whether `filing` moves it again, its own concept says
+([`filing`](agent-filing.md)).
 
 ## 7. Report
 
 `report` names each dimension and, per category, what became of its
-mail: moved, recorded, recorded by topic, held, not moved, displaced by
-priority, keyword set, keyword recorded, or only sorted for a category
-with nothing in `then`. A list of groups keeps its heading `groups:`. The
+mail: keyword set, held, keyword recorded, or only sorted for a category
+with no keyword in `then`. A list of groups keeps its heading `groups:`. The
 senders in no category of the first dimension are the candidates for the
 list, as before.
 
@@ -209,14 +190,15 @@ Several processes of `categorization` may run on one account, each an instance
 with a list, a state file, a stage and metrics of its own,
 `MAILBOX_AGENTS_INSTANCE` ([configuration](configuration.md)). One hands a
 message on to the next by keywords, which a person sees in a mail client
-and may correct (decided 2026-11-25). The example of the live setup,
+and may correct (decided 2026-11-25). The actor `filing` takes up the
+keywords at the end. The example of the live setup,
 `containers/live/mailbox-agents/chain/`:
 
-| Instance | Waits for | Decides | Sets |
+| Process | Waits for | Decides | Sets |
 |---|---|---|---|
-| `partner` | the arrival in the inbox | the partner by the sender | `agent-partner-<partner>`, and its sign |
-| `bookkeeping` | the arrival, and `agent-partner-*` | the partner by its keyword, the kind by the recognizer `invoice` | `agent-invoice`, and its sign |
-| `filing` | `agent-categorized-bookkeeping`, the sign of `bookkeeping` | the partner and the kind by their keywords, no model | the move to `Providers/<partner>/Invoices`, and its own keyword |
+| `partner`, an instance | the arrival in the inbox | the partner by the sender | `agent-partner-<partner>`, and its sign |
+| `bookkeeping`, an instance | the arrival, and `agent-partner-*` | the partner by its keyword, the kind by the recognizer `invoice` | `agent-invoice`, and its sign |
+| the actor `filing`, with `filing.example.json` | `agent-categorized-bookkeeping`, the sign of `bookkeeping` | its rules, by the keywords, no model | the move to `Providers/<partner>/Invoices`, and `agent-filed` |
 
 - **Waiting for a keyword.** A list with `on.keywords` is asked about
   `message.updated` too. A message that carries a keyword it waits for is
@@ -225,22 +207,19 @@ and may correct (decided 2026-11-25). The example of the live setup,
   worked out anew, so a keyword a person corrected counts. What the
   model answered is taken as stored, with no new call: a dimension the
   model did not answer before stays without a category. The executor
-  takes only what is not there yet, and a message moved once is not
-  moved again: the owner's choice stands. Without `on.keywords`, an
-  update is left as before.
+  takes only what is not there yet. Without `on.keywords`, an update is
+  left as before.
 - **The sign.** `"mark_done": true` sets the agent's keyword after every
-  decision, `none` included, before a move, so it stands also where the
-  move is recorded only. An instance's keyword is the agent's with
-  `-<instance>` after it, `agent-categorized-bookkeeping`. A later instance waits for
-  it, so `filing` moves once, after `bookkeeping` decided, below the folder of
-  the partner. Without `mark_done` the keyword comes with a move alone.
+  decision, `none` included. An instance's keyword is the agent's with
+  `-<instance>` after it, `agent-categorized-bookkeeping`. A later
+  process waits for it, so `filing` moves once, after `bookkeeping`
+  decided. Without `mark_done` the agent sets no keyword of its own.
 - **`shadow` sets no keyword.** An instance others wait for runs in
-  `suggest` at least, or the next never starts. In `suggest` its moves
-  are recorded, its keywords set.
+  `suggest` at least, or the next never starts.
 - **No circle.** A list never waits for a keyword it sets itself, and an
   instance does not start when its list waits for its own keyword. Across
   instances the command `check --agent categorization partner=partner.json
-  bookkeeping=bookkeeping.json filing=filing.json` names each circle of lists that
+  bookkeeping=bookkeeping.json` names each circle of lists that
   set each other off, with exit code 1.
 - **The feed.** A keyword set or taken off comes as one
   `message.updated` of the same id, measured through the mailbox service
@@ -250,15 +229,17 @@ and may correct (decided 2026-11-25). The example of the live setup,
   none, gets no keyword: the service refuses it with `501
   not_supported`, the runtime logs the refusal and records nothing, the
   message ends and the pass goes on (`tests/runtime/test_runtime_actions.py`
-  in the agents' suite). There one instance with `when` is the way.
-  Gmail keeps keywords through the service since 2026-11-29.
+  in the agents' suite). There the chain marks nothing and `filing` has
+  nothing to move by. Gmail keeps keywords through the service since
+  2026-11-29.
 
-The agent [filing](agent-filing.md) does what the instance `filing`
-does, as an actor of its own: it waits for keywords and moves by a
-list of rules, with no model. Both stay side by side until the agent
-has proven itself in `shadow` (decided 2026-11-27). The second
-condition of that decision, Gmail reached through labels, counts as met
-since the service keeps keywords on Gmail as labels (2026-11-29).
+Until 2026-12-03 an instance of `categorization` could move as well, and
+the example of the live setup had an instance `filing`. On 2026-11-27 it
+was decided to keep both side by side until the actor [filing](agent-filing.md)
+had proven itself in `shadow` and Gmail was reached through labels.
+The actor ran in `full` on a copy of a real mailbox on 2026-12-02, and
+Gmail keeps keywords as labels since 2026-11-29. Since 2026-12-03 the
+actor moves alone.
 
 ### The recognizer `invoice` in place of `invoices`
 
@@ -275,21 +256,22 @@ fitted as well (decided 2026-11-25). Both ran in `shadow` on the owner's
 mailbox on 2026-11-25, read-only, the recognizer decided as `invoices`
 did, and `invoices` was removed the same day. How a list takes its place:
 [From invoices](#from-invoices). `live/mailbox-agents/chain.py` runs the
-three example instances on the test account ([testing](testing.md)).
+two example instances and the actor `filing` on the test account
+([testing](testing.md)).
 
 ### From invoices
 
-A mailbox that ran `invoices` takes two instances of `categorization` in
-its place, after the example lists `bookkeeping` and `filing` in
-`containers/live/mailbox-agents/chain/`:
+A mailbox that ran `invoices` takes an instance of `categorization` and
+the actor `filing` in its place, after the example lists of
+`bookkeeping` and `filing` in `containers/live/mailbox-agents/chain/`:
 
 | `invoices` | in the lists |
 |---|---|
 | looked at new mail in the inbox | `bookkeeping` with `"on": {"arrival": "inbox"}` |
 | looked in the folders of `INVOICES_FOLDERS` | `bookkeeping` with `"on": {"arrival": "folders"}`, or `"keywords"` on the keywords an earlier instance sets per partner |
 | asked whether a message is an invoice | a category of `bookkeeping` with `"recognize": "invoice"` and the keyword `agent-invoice` in `then`, and `"mark_done": true` |
-| moved an invoice into `INVOICES_SUBFOLDER` below its folder | `filing` with `"on": {"keywords": ["agent-categorized-bookkeeping"]}` and `move_below` |
-| moved an invoice of the inbox into `INVOICES_INBOX_FOLDER` | `filing` with a `move` to that folder |
+| moved an invoice into `INVOICES_SUBFOLDER` below its folder | `filing` with `"on": {"keywords": ["agent-categorized-bookkeeping"]}` and a rule with `below` |
+| moved an invoice of the inbox into `INVOICES_INBOX_FOLDER` | `filing` with a rule with `move` to that folder |
 
 The settings `INVOICES_FOLDERS`, `INVOICES_SUBFOLDER` and
 `INVOICES_INBOX_FOLDER` are no longer read, and an unknown setting is
@@ -299,8 +281,7 @@ state file `invoices.db` stays where it is and nothing reads it. Its open
 items are not carried over: an invoice that a person moved by hand into a
 folder is no longer followed there. A keyword set by hand starts an
 instance that waits for it instead. On an IMAP account whose server
-keeps no keywords, one instance with `when` does the same in one pass.
-On POP3 nothing of it applies, as POP3 has no folders.
+keeps no keywords, and on POP3, nothing of it applies.
 
 ## 9. Not part of it
 

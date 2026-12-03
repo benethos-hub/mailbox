@@ -10,7 +10,7 @@
           ],
           "then": [
             {
-              "move": "Providers/CloudHost"
+              "keyword": "agent-partner-cloudhost"
             }
           ]
         },
@@ -21,7 +21,7 @@
           ],
           "then": [
             {
-              "move": "Providers/Telco"
+              "keyword": "agent-partner-telco"
             }
           ]
         },
@@ -33,7 +33,7 @@
           "hold": true,
           "then": [
             {
-              "move": "Paperworks"
+              "keyword": "agent-partner-paperworks"
             }
           ]
         },
@@ -44,7 +44,7 @@
           ],
           "then": [
             {
-              "move": "Providers/Shop"
+              "keyword": "agent-partner-shop"
             }
           ]
         },
@@ -54,10 +54,9 @@
             "*@northwind.example"
           ],
           "topic": "Mail about the project Harbor: the warehouse app for Northwind, its offer, its weekly status and its acceptance",
-          "by_topic": "act",
           "then": [
             {
-              "move": "Projects/Harbor"
+              "keyword": "agent-project-harbor"
             }
           ]
         },
@@ -69,7 +68,7 @@
           "topic": "Mail about the project Lighthouse: the move of the Northwind customer portal to a new host",
           "then": [
             {
-              "move": "Projects/Lighthouse"
+              "keyword": "agent-project-lighthouse"
             }
           ]
         },
@@ -78,7 +77,7 @@
           "topic": "Applications and CVs of people who want to work for the owner",
           "then": [
             {
-              "move": "Applications"
+              "keyword": "agent-applications"
             }
           ]
         }

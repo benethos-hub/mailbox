@@ -23,13 +23,13 @@ from ...agents_fake import wire_message
 from ...agents_helpers import Wired, actions, mail, run, settings, wired
 
 
-def listed(keyword_stage: str | None = None, move_stage: str | None = None) -> Any:
-    keyword: dict[str, Any] = {"keyword": "agent-hosting"}
-    move: dict[str, Any] = {"move": "Invoices/Hosting"}
-    if keyword_stage:
-        keyword["stage"] = keyword_stage
-    if move_stage:
-        move["stage"] = move_stage
+def listed(first_stage: str | None = None, second_stage: str | None = None) -> Any:
+    first: dict[str, Any] = {"keyword": "agent-hosting"}
+    second: dict[str, Any] = {"keyword": "agent-hosting-paid"}
+    if first_stage:
+        first["stage"] = first_stage
+    if second_stage:
+        second["stage"] = second_stage
     return {
         "dimensions": [
             {
@@ -38,12 +38,16 @@ def listed(keyword_stage: str | None = None, move_stage: str | None = None) -> A
                     {
                         "name": "Hosting",
                         "senders": ["*@hosting.example"],
-                        "then": [move, keyword],
+                        "then": [first, second],
                     }
                 ],
             }
         ]
     }
+
+
+# The version of the list with the former word of the middle stage, pinned.
+VERSION = "list-a0072e03dde6"
 
 
 def agent(tmp_path: Path, chain: Any, stage: str = "full") -> Categorization:
@@ -61,39 +65,35 @@ async def stage_world(tmp_path: Path) -> AsyncIterator[Wired]:
         yield found
 
 
-async def test_a_keyword_of_the_list_is_set_with_the_move(
+async def test_the_keywords_of_the_list_are_set_and_nothing_moved(
     stage_world: Wired, tmp_path: Path
 ) -> None:
     assert await run(stage_world, "hosting", agent(tmp_path, listed())) == "done"
 
     found = mail(stage_world, "hosting")
-    assert found["folder_ids"] == ["inv-hosting"]
-    assert sorted(found["keywords"]) == ["agent-categorized", "agent-hosting"]
+    assert found["folder_ids"] == ["inbox"]
+    assert found["keywords"] == ["agent-hosting", "agent-hosting-paid"]
     assert actions(stage_world, "hosting") == [
         ("add_keyword", "agent-hosting", True),
-        ("move_to_folder", "Invoices/Hosting", True),
-        ("add_keyword", "agent-categorized", True),
+        ("add_keyword", "agent-hosting-paid", True),
     ]
 
 
 async def test_an_entry_in_shadow_is_recorded_while_the_agent_acts_in_full(
     stage_world: Wired, tmp_path: Path
 ) -> None:
-    chain = listed(keyword_stage="shadow")
+    chain = listed(first_stage="shadow")
 
     assert await run(stage_world, "hosting", agent(tmp_path, chain)) == "done"
 
-    found = mail(stage_world, "hosting")
-    assert found["folder_ids"] == ["inv-hosting"]
-    assert found["keywords"] == ["agent-categorized"]
+    assert mail(stage_world, "hosting")["keywords"] == ["agent-hosting-paid"]
     assert actions(stage_world, "hosting") == [
         ("add_keyword", "agent-hosting", False),
-        ("move_to_folder", "Invoices/Hosting", True),
-        ("add_keyword", "agent-categorized", True),
+        ("add_keyword", "agent-hosting-paid", True),
     ]
 
 
-async def test_in_suggest_the_keywords_are_set_and_the_move_recorded(
+async def test_in_suggest_the_keywords_are_set(
     stage_world: Wired, tmp_path: Path
 ) -> None:
     sorter = agent(tmp_path, listed(), stage="suggest")
@@ -102,45 +102,41 @@ async def test_in_suggest_the_keywords_are_set_and_the_move_recorded(
 
     found = mail(stage_world, "hosting")
     assert found["folder_ids"] == ["inbox"]
-    assert found["keywords"] == ["agent-hosting"]
-    assert actions(stage_world, "hosting") == [
-        ("add_keyword", "agent-hosting", True),
-        ("move_to_folder", "Invoices/Hosting", False),
-        ("add_keyword", "agent-categorized", False),
-    ]
+    assert found["keywords"] == ["agent-hosting", "agent-hosting-paid"]
 
 
 @pytest.mark.parametrize("word", ["suggest", "keyword"])
-async def test_a_move_whose_entry_says_suggest_is_recorded_in_full(
+async def test_a_keyword_whose_entry_says_suggest_is_set_in_full(
     stage_world: Wired, tmp_path: Path, word: str
 ) -> None:
-    """keyword, the word of the middle stage before 2026-11-27, holds the
-    move as suggest does."""
-    chain = listed(move_stage=word)
+    """keyword, the word of the middle stage before 2026-11-27, ranks as
+    suggest, which sets a keyword."""
+    chain = listed(second_stage=word)
 
     assert await run(stage_world, "hosting", agent(tmp_path, chain)) == "done"
 
-    found = mail(stage_world, "hosting")
-    assert found["folder_ids"] == ["inbox"]
-    assert found["keywords"] == ["agent-hosting"]
+    assert mail(stage_world, "hosting")["keywords"] == [
+        "agent-hosting",
+        "agent-hosting-paid",
+    ]
 
 
 def test_an_entry_keeps_its_stage_as_written_so_the_version_stays() -> None:
     """A list written with the former word keeps the version it had, so no
     message is decided anew for the change of word."""
-    chain = listed(move_stage="keyword")
+    chain = listed(second_stage="keyword")
 
-    assert read_chain(chain).version == "list-a3a10179de13"
-    assert read_chain(listed(move_stage="suggest")).version != "list-a3a10179de13"
+    assert read_chain(chain).version == VERSION
+    assert read_chain(listed(second_stage="suggest")).version != VERSION
 
 
 # What an entry of each stage holds of the actions of the chain, as the
-# table of the chain says: a keyword from suggest on, a folder and a move in
-# full. keyword is the former word of suggest.
+# table of the chain says: a keyword from suggest on. keyword is the former
+# word of suggest.
 HOLDS = {
-    "shadow": {Action.ADD_KEYWORD, Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER},
-    "suggest": {Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER},
-    "keyword": {Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER},
+    "shadow": {Action.ADD_KEYWORD},
+    "suggest": set(),
+    "keyword": set(),
     "full": set(),
 }
 
