@@ -163,6 +163,7 @@ The actions that exist:
 | `move_to_folder` | a move back, the previous folder is recorded |
 | `create_folder` | none by an agent: deleting a folder needs a right no agent has. The owner removes an empty one |
 | `draft_forward` | none by an agent: the draft lies in the owner's drafts folder, where the owner deletes it. It changes no message and sends nothing |
+| `send_forward` | none by anyone: the forward has left the mailbox. It sends the draft `draft_forward` made for the message, and no other |
 
 An agent declares which of them it uses, and the runtime carries out no
 other. A new action is added here first, with how it is taken back.
