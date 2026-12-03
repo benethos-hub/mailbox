@@ -7,9 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from benethos_mailbox_agents.cockpit import sources, views
+from benethos_mailbox_agents.cockpit import views
 from benethos_mailbox_agents.errors import ServiceVersionError
 from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.store import instances as sources
 
 from .cockpit_helpers import NOW, PROFILE, REF, filled, mailbox, newer, older
 

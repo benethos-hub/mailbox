@@ -31,8 +31,7 @@ from ..errors import (
 from ..records import Decision, Headline, MessageRef, OpenItem, Profile
 from ..runtime.health import window_of
 from ..runtime.review import Entry, Headlines, collect, entry
-from ..store import ActionRow, Store
-from .sources import Instance
+from ..store import ActionRow, Instance, Store
 
 __all__ = [
     "Act",

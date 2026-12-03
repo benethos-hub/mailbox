@@ -4,44 +4,22 @@ write, and shows a server that is away as an instance with its reason."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
 
-from benethos_mailbox_agents.cockpit import sources, views
+from benethos_mailbox_agents.cockpit import views
 from benethos_mailbox_agents.errors import StateFileError
 from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.store import instances as sources
 from benethos_mailbox_common.storage.server_place import Server
 
 from ..agents_helpers import profile
-from ..postgres_helpers import connect, fresh_name, instance, role
+from ..postgres_helpers import connect, instance, reading_role
 
 NOW = datetime.now(UTC)
-
-
-@contextmanager
-def _cockpit() -> Iterator[tuple[str, Server]]:
-    """A read role without sign-in and the role of the cockpit as its
-    member, signing in to the database of the administrator, both gone
-    after the block."""
-    from psycopg import sql
-
-    name = fresh_name()
-    reader = sql.Identifier(name)
-    with role() as login:
-        with connect() as conn:
-            conn.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(reader))
-            conn.execute(
-                sql.SQL("GRANT {} TO {}").format(reader, sql.Identifier(login.role))
-            )
-        try:
-            yield name, login
-        finally:
-            with connect() as conn:
-                conn.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(reader))
 
 
 def _started(server: Server, readers: tuple[str, ...]) -> None:
@@ -52,7 +30,7 @@ def _started(server: Server, readers: tuple[str, ...]) -> None:
 
 def test_the_cockpit_finds_what_it_was_given_and_writes_nothing() -> None:
     with ExitStack() as held:
-        reader, cockpit = held.enter_context(_cockpit())
+        reader, cockpit = held.enter_context(reading_role())
         given = [held.enter_context(instance()) for _ in range(2)]
         kept = held.enter_context(instance())
         for server in given:
@@ -80,7 +58,7 @@ def test_a_table_open_to_everyone_is_no_instance() -> None:
     # A table of the name that PUBLIC alone may read, as another
     # application might leave it, was given to no reader.
     with ExitStack() as held:
-        reader, cockpit = held.enter_context(_cockpit())
+        reader, cockpit = held.enter_context(reading_role())
         server = held.enter_context(instance())
         _started(server, (reader,))
         with connect(server.database) as conn:
@@ -96,7 +74,7 @@ def test_a_table_open_to_everyone_is_no_instance() -> None:
 
 
 def test_a_server_that_is_away_is_an_instance_with_its_reason() -> None:
-    with _cockpit() as (_, cockpit):
+    with reading_role() as (_, cockpit):
         away = replace(cockpit, port=1)
 
         found = sources.Servers((away,)).found()

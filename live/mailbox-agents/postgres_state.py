@@ -62,9 +62,9 @@ from common.test_database import (
     stopped,
 )
 
-from benethos_mailbox_agents.cockpit import sources
 from benethos_mailbox_agents.settings import Settings
 from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.store import instances as sources
 from benethos_mailbox_agents.store.catalogue import LOGIN, READER
 from benethos_mailbox_common.storage.server_place import Server
 from benethos_mailbox_service.data.storage import open_repositories
