@@ -338,6 +338,19 @@ def test_a_folder_that_holds_too_much_or_none_is_refused(
     assert str(tmp_path) not in err
 
 
+def test_a_folder_that_holds_the_home_folder_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "users" / "someone"
+    (home / "outgoing").mkdir(parents=True)
+    monkeypatch.setattr(Path, "home", lambda: home)
+    found = config.load_settings(None, attach_dirs=[str(home / "outgoing")])
+    assert found.attach_dirs == [(home / "outgoing").resolve()]
+    with pytest.raises(ValueError, match="folder 1: a folder of its own") as caught:
+        config.load_settings(None, attach_dirs=[str(tmp_path / "users")])
+    assert str(tmp_path) not in str(caught.value)
+
+
 def test_the_addresses_are_taken_apart() -> None:
     found = config.load_settings(
         None,

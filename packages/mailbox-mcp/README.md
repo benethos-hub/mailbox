@@ -413,7 +413,8 @@ found counts. A path refused, outside the folders or of a file none of
 them holds, is answered with the folders, at most five, so the model
 can look again or ask for another, and the log names none. Give each a
 folder of its own with only what may leave: never the home folder,
-which is refused at start like the root of a drive, and no project
+which is refused at start like a folder above it and the root of a
+drive, and no project
 folder, since everything in the folders can be attached and sent, a
 `.env` too. A mail can ask the model to attach a file. Over HTTP and in
 the container the folders are the server's, mounted read-only.

@@ -94,6 +94,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: a file to attach whose name holds a colon, such
   as `notes:v2.txt`, is read from the attach folders. Before, it was taken
   for a URL and refused.
+- `benethos-mailbox-mcp`: a folder of `MAILBOX_MCP_ATTACH_DIRS` above the
+  home folder, such as the folder of all users, is refused at start like
+  the home folder itself.
 
 ## [0.13.1] - 2026-12-02
 

@@ -252,7 +252,7 @@ class Settings(files.FileSettings):
 
 def _folder_of_its_own(value: Path, number: int) -> Path:
     """``value`` resolved, a folder that exists and is not the root of a
-    file system or the home folder."""
+    file system, the home folder or a folder that holds it."""
     try:
         folder = value.expanduser().resolve()
         home = Path.home().resolve()
@@ -260,7 +260,7 @@ def _folder_of_its_own(value: Path, number: int) -> Path:
         raise ValueError(f"folder {number} cannot be found") from None
     if not folder.is_dir():
         raise ValueError(f"folder {number} is not a folder that exists")
-    if folder.parent == folder or folder == home:
+    if folder.parent == folder or home.is_relative_to(folder):
         raise ValueError(
             f"folder {number}: a folder of its own, not the root of a drive"
             " or the home folder"
