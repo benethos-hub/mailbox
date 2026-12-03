@@ -352,7 +352,9 @@ class FakeService:
                 for (a, _), m in self.messages.items()
                 if a == account and m.get("thread_id") == thread
             ),
-            key=lambda m: m["date"],
+            # As the service orders a thread: by the received time, else
+            # the Date header, those of the same time as they came.
+            key=lambda m: m["received"] or m["date"],
         )
         if not members:
             return _error(404, "not_found", "no such thread")

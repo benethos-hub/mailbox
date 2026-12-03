@@ -148,6 +148,25 @@ async def test_at_most_ten_mails_are_given(tmp_path: Path) -> None:
         assert "Nachricht Nummer 5." not in content
 
 
+async def test_the_date_decides_among_mails_received_at_once(tmp_path: Path) -> None:
+    """Mail put in at once, as a copy or an import, shares its received
+    time, and the service leaves those in the order they came."""
+    async with wired(tmp_path) as world:
+        for message in (
+            mail("new", 3, "Bitte geben Sie uns bis Freitag Bescheid."),
+            mail("old", 1, "Wir bieten Ihnen die Wartung für 4.800 EUR im Jahr an."),
+        ):
+            message["received"] = "2026-12-01T09:00:00+00:00"
+            world.service.add(message, change=None)
+        world.fake_gateway.answer(card("asks", "Bitte geben Sie uns bis Freitag"))
+
+        await run(world, "new", agent())
+
+        content = given(world)
+        assert "Earlier e-mail 1 of 1" in content
+        assert content.index("4.800 EUR") < content.index("The e-mail to summarize")
+
+
 def test_the_prompt_and_its_version_name_the_thread() -> None:
     thread, alone = agent(), agent("message")
 
