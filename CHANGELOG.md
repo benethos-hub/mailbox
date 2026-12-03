@@ -46,6 +46,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a category of `categorization` that the
   model chose by its topic sets its keywords in `full` like any other.
   Before, `by_topic` could hold its move back.
+- The images of the service, the MCP server and the agents install
+  pydantic-settings 2.16.4 from the lockfile, the images of the service
+  and the agents also fastapi 0.165.1, the service image
+  publicsuffixlist 1.1.2.20261203, the MCP server's image httpx2 and
+  httpcore2 2.17.1.
 
 ### Removed
 
