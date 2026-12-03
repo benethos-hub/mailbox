@@ -87,6 +87,25 @@ services:
       start_period: 120s
       retries: 3
 
+  summarizing:
+    <<: *agent
+    profiles: ["summarizing"]
+    command: ["worker", "--agent", "summarizing"]
+    env_file: ./agents/summarizing/.env
+    environment:
+      <<: *secrets
+    volumes:
+      - summarizing-data:/data
+      - ./secrets/summarizing:/run/secrets:ro
+    ports:
+      - "127.0.0.1:${MAILBOX_AGENTS_SUMMARIZING_METRICS_PORT:-9477}:9464"
+    healthcheck:
+      test: ["CMD", "benethos-mailbox-agents", "health", "--agent", "summarizing"]
+      interval: 60s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+
   # Asks a model only for a group with a topic or the recognizer invoice.
   categorization:
     <<: *agent
@@ -197,6 +216,7 @@ services:
       - filing-data:/state/filing:ro
       - forwarding-data:/state/forwarding:ro
       - inquiries-data:/state/inquiries:ro
+      - summarizing-data:/state/summarizing:ro
       - ./secrets/cockpit:/run/secrets:ro
     ports:
       - "127.0.0.1:${MAILBOX_AGENTS_COCKPIT_PORT:-9476}:9480"
@@ -204,6 +224,7 @@ services:
 volumes:
   awaiting-reply-data:
   inquiries-data:
+  summarizing-data:
   categorization-data:
   counting-data:
   filing-data:

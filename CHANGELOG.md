@@ -8,6 +8,15 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- `benethos-mailbox-agents`: the agent `summarizing` sums up what a mail
+  says and labels it `asks` or `informs`, whether it asks something of
+  the owner. `MAILBOX_AGENTS_SUMMARIZING_FORM` chooses a card, a gist
+  with what is asked, by when and for how much, or `quotes`, up to three
+  passages of the mail. Every value comes with a quote found in the mail.
+  A mail shorter than `MAILBOX_AGENTS_SUMMARIZING_MIN_CHARACTERS` is
+  labelled by rules alone. Every decision gets the keyword
+  `agent-summarized`, and with `MAILBOX_AGENTS_SUMMARIZING_KEYWORDS` the
+  agent takes up only mail given one of those keywords.
 - `benethos-mailbox-agents`: the runtime can send a forward, the action
   `send_forward`, in the stage `full` alone. It sends only the draft the
   agent made for the message in `full`, through the outbox of the

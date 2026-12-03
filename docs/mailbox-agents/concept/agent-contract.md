@@ -16,8 +16,8 @@ neither.
 | `Actor` | the message as `Placed` alone | never | `waits_for`, `rule`, `act`, and `takes` if it wants |
 
 A classifier reads a message and answers a question about it, with
-rules or with the model. `awaiting_reply`, `inquiries`, `categorization`
-and `counting` are classifiers. An actor acts on mail by its keywords,
+rules or with the model. `awaiting_reply`, `inquiries`, `summarizing`,
+`categorization` and `counting` are classifiers. An actor acts on mail by its keywords,
 by a list its owner wrote, with no model and without reading what a
 mail says. Actors are agents of their own, not instances of
 `categorization` (decided 2026-11-25). `categorization` keeps its
@@ -88,6 +88,7 @@ others do not:
 | Agent | `skip_marked` | Why |
 |---|---|---|
 | `inquiries` | off | its state file holds the fields of an inquiry, which a skipped message would lack |
+| `summarizing` | off | its state file holds the card, which a skipped message would lack |
 | `awaiting_reply` | off | it watches its marked mail to take the keyword off |
 | `counting` | off | it sets no keyword |
 | `categorization` | off | its own rule is stricter: `admit` refuses every message in the inbox that carries its keyword |
@@ -107,6 +108,7 @@ that is not lower case letters, digits and dashes, the same form
 |---|---|
 | `awaiting_reply` | `agent-awaiting-reply` |
 | `inquiries` | `agent-inquiry` |
+| `summarizing` | `agent-summarized`, set after every decision |
 | `categorization` | `agent-categorized` |
 | `counting` | `agent-counted`, never set |
 | `filing` | `agent-filed` |

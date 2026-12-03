@@ -55,7 +55,8 @@ setting and never the value.
 
 Settings of one agent, such as
 `REPLY_DAYS`, `INQUIRIES_PATTERNS_FILE`, `CATEGORIZATION_FILE`,
-`FILING_FILE` and `FORWARDING_FILE`, are named in
+`FILING_FILE`, `FORWARDING_FILE` and those beginning with
+`SUMMARIZING_`, are named in
 the agent's file, `agent-<name>.md` beside this one.
 
 ## Where the settings and the state files are

@@ -70,6 +70,10 @@ def _too_long(name: str) -> tuple[type[BaseModel], dict[str, Any]]:
         return schema.Inquiry, {"label": "inquiry", "quote": "Projektanfrage", **fields}
     if name == "categorization":
         return schema.answer_for(("A",)), {"group": "A", "quote": LONG}
+    if name == "summarizing":
+        card: dict[str, Any] = dict.fromkeys(schema.CARD)
+        card["gist"] = {"value": LONG, "quote": "Angebot"}
+        return schema.Card, {"label": "informs", "quote": "Angebot", **card}
     raise AssertionError(f"give {name} an answer here that copies the mail")
 
 
@@ -167,13 +171,23 @@ SENT = {
     "categorization": (
         "0e46e2bdc657fde262bc22e39881071e97c15c3980516656266b65839744b44d"
     ),
+    # One schema per form.
+    "summarizing.card": (
+        "73c007cb73b59dc2d8fbf76d2bd8a4e5c09e1cd42e1557f0f6d930173398d7cc"
+    ),
+    "summarizing.quotes": (
+        "9353d02b4ea249713e80a8adf42fd817c68ca489e5ea93ff8a4ddb3b46395b20"
+    ),
 }
 
 
 def _sent(name: str) -> type[BaseModel]:
     """The answer model of agent ``name``, for categorization the one for two
-    groups."""
-    schema = _schema_modules()[name]
+    groups, for summarizing the one of the form after the dot."""
+    agent, _, form = name.partition(".")
+    schema = _schema_modules()[agent]
+    if form:
+        return schema.FORMS[form]
     if name == "categorization":
         return schema.answer_for(("Project Alpha", "Project Beta"))
     return schema.Inquiry if name == "inquiries" else schema.Answer

@@ -11,7 +11,8 @@
 > its question is the recognizer `invoice` of `categorization`. The actor
 > `filing` and the actor `forwarding` are built since 2026-11-27 and ran
 > only against the test account. `forwarding` sends a forward in `full`
-> where a rule asks for it since 2026-12-03.** A
+> where a rule asks for it since 2026-12-03. The agent `summarizing` is
+> built since 2026-12-03 and ran only against the test account.** A
 > statement about another system that nobody has checked
 > yet is marked **(to verify)**, and a choice that is still open is listed
 > in [the agents' roadmap](../roadmap/agents.md#open-questions) rather than written as fact.
@@ -46,6 +47,7 @@ code.
 | `counting` | none: counts what arrives and is sent, changes nothing | built | [agent-counting.md](concept/agent-counting.md) |
 | `awaiting_reply` | does this sent message wait for an answer? | built, version 2, prompt `v2` | [agent-awaiting-reply.md](concept/agent-awaiting-reply.md) |
 | `inquiries` | is this a project inquiry, and what does it say? | built, version 2, prompt `v4` | [agent-inquiries.md](concept/agent-inquiries.md) |
+| `summarizing` | what does this mail say, and does it ask something of the owner? | built, version 1, prompt `v1`: the forms `card` and `quotes` on one mail, its keyword after every decision (2026-12-03) | [agent-summarizing.md](concept/agent-summarizing.md) |
 | `categorization` | which category of its list does the message belong to, in each dimension of the list, and what follows from it? | built, version 4: dimensions run in order, the sender rules in code, a model only for a message they do not settle and only where a category has a topic (2026-11-24), what follows from a category named in its list, the recognizer `invoice`, and instances that hand a message on by keywords (2026-11-25). Since 2026-12-03 it sets keywords alone, moving is the actor `filing`'s. An instance with the recognizer `invoice` takes the place of the agent `invoices`, removed on 2026-11-25 | [agent-categorization.md](concept/agent-categorization.md) |
 | `filing` | none of its own, an actor: which folder does its list name for the keywords of the message? | built, version 1, no model, nothing of what a mail says (2026-11-27) | [agent-filing.md](concept/agent-filing.md) |
 | `forwarding` | none of its own, an actor: which rule of its list fits the keywords of the message, and may its forward be drafted and sent? | built, version 2, drafts, and in `full` sends where a rule asks for it and the sender check passed, no model, nothing of what a mail says (2026-11-27, the send 2026-12-03) | [agent-forwarding.md](concept/agent-forwarding.md) |
@@ -65,8 +67,9 @@ A set of small agents that work on a mailbox continuously: each one looks at
 mail as it arrives or leaves, decides one narrow question about it, and takes
 one narrow action: a keyword or a move, which can be taken back, or a
 forward, sent only where a rule asks for it. The first ones track sent mail that is still
-waiting for a reply, recognise project inquiries, and file the mail of
-listed senders into folders and recognise invoices among it. Each is a
+waiting for a reply, recognise project inquiries, sum up what a mail
+says, and file the mail of listed senders into folders and recognise
+invoices among it. Each is a
 classifier, which reads a message and answers a question about it. An
 actor acts on mail by its keywords instead, without a model and without
 reading what a mail says ([agent contract](concept/agent-contract.md)).

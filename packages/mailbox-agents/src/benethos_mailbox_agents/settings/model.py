@@ -30,6 +30,11 @@ PREFIX = "MAILBOX_AGENTS_"
 # dashes, a letter first, at most 40.
 INSTANCE_FORM = re.compile(r"[a-z][a-z0-9-]{0,39}")
 
+# The form of MAILBOX_AGENTS_SUMMARIZING_LANGUAGE: the name of a language
+# in letters, spaces and dashes, at most 40. It stands in a prompt and in
+# the version a decision is stored under.
+LANGUAGE_FORM = re.compile(r"[^\W\d_](?:[^\W\d_]| |-){0,39}")
+
 Stage = Literal["shadow", "suggest", "full"]
 # The settings that hold a secret, each with a _FILE beside it.
 SecretName = Literal["service_token", "gateway_key", "a2a_token", "cockpit_secret"]
@@ -137,6 +142,13 @@ class Settings(files.FileSettings):
     # --- forwarding, docs/mailbox-agents/concept/agent-forwarding.md ---------
     forwarding_file: Path | None = None
 
+    # --- summarizing, docs/mailbox-agents/concept/agent-summarizing.md -------
+    summarizing_form: Literal["card", "quotes"] = "card"
+    summarizing_unit: Literal["message"] = "message"
+    summarizing_language: str | None = None
+    summarizing_min_characters: int = Field(default=600, ge=0)
+    summarizing_keywords: files.Names = Field(default_factory=list)
+
     @field_validator(
         "ca_file",
         "keyword",
@@ -145,6 +157,7 @@ class Settings(files.FileSettings):
         "filing_file",
         "forwarding_file",
         "inquiries_patterns_file",
+        "summarizing_language",
         "otlp_endpoint",
         "otlp_headers_file",
         "service_token_file",
@@ -207,6 +220,30 @@ class Settings(files.FileSettings):
                 "an instance is lower case letters, digits and dashes, a letter "
                 "first, such as partner"
             )
+        return value
+
+    @field_validator("summarizing_language")
+    @classmethod
+    def _language(cls, value: str | None) -> str | None:
+        """The name of a language, as German or English."""
+        if value is not None and not LANGUAGE_FORM.fullmatch(value):
+            raise ValueError(
+                "a language is named in letters, spaces and dashes, at most "
+                "40, such as German"
+            )
+        return value
+
+    @field_validator("summarizing_keywords")
+    @classmethod
+    def _patterns(cls, value: list[str]) -> list[str]:
+        """Keywords as a list's ``on`` names them, a ``*`` at the end for
+        every keyword a pattern starts."""
+        for pattern in value:
+            if not KEYWORD_FORM.fullmatch(pattern.removesuffix("*")):
+                raise ValueError(
+                    "a keyword is lower case letters, digits and dashes, "
+                    "a * at its end for every keyword it starts"
+                )
         return value
 
     @model_validator(mode="after")
