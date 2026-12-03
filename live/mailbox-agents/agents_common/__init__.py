@@ -10,7 +10,8 @@ account and the service are printed before the check reads or writes.
 - ``settings``: where the live setup is, and the settings of a check from
   their file alone.
 - ``upstreams``: the mailbox service and the model gateway of the
-  settings, and a worker over them.
+  settings, a worker over them, and the profile of its state as the
+  command line writes it.
 - ``snapshots``: how the messages of the test account lie, and their mail
   put back after a check.
 - ``checks``: the run of the checks, a check skipped, the agent
@@ -25,6 +26,12 @@ account and the service are printed before the check reads or writes.
 - ``stalwart``: Stalwart of the live setup, its address, its port for
   IMAP, the test CA and JMAP as its administrator. Imported as
   ``agents_common.stalwart`` by the scripts that need it.
+- ``gateway``: LiteLLM of the live setup for the checks of A2A: its
+  master key, an agent entered, a message, the lines of its log.
+  Imported as ``agents_common.gateway``.
+- ``receiver``: a small agent that takes a message over A2A behind the
+  gateway and keeps what came. Imported as ``agents_common.receiver`` by
+  the check of ``handover``.
 
 The live scripts import this package beside them, as ``agents_common``,
 and the invented mail of containers/live/mailbox-agents/mail.py through
@@ -49,7 +56,7 @@ from .settings import (
     parse_settings,
 )
 from .snapshots import Snapshot, inbox_snapshot, put_back, snapshot
-from .upstreams import connect_mailbox, open_gateway, worker
+from .upstreams import connect_mailbox, open_gateway, profiled, worker
 
 sys.path.insert(0, str(LIVE))
 
@@ -74,6 +81,7 @@ __all__ = [
     "mail",
     "open_gateway",
     "parse_settings",
+    "profiled",
     "put_back",
     "run_checks",
     "snapshot",
