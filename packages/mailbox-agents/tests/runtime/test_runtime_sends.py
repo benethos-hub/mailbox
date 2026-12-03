@@ -310,6 +310,22 @@ async def test_an_address_of_a_rule_in_no_grant_ends_it(actions_world: Wired) ->
         )
 
 
+async def test_the_grants_of_every_account_are_asked_once(
+    actions_world: Wired,
+) -> None:
+    actions_world.service.me_accounts[ACCOUNT] = rights()
+    actions_world.service.me_accounts["acc-two"] = rights()
+    actions_world.service.folders["acc-two"] = []
+
+    await sends.ensure_narrowed(
+        Sender(settings(stage="full", accounts=[ACCOUNT, "acc-two"])),
+        actions_world.mailbox,
+        set(),
+    )
+
+    assert me_asked(actions_world) == 1
+
+
 @pytest.mark.parametrize("stage", ["shadow", "suggest"])
 async def test_below_full_the_grant_is_not_asked(
     actions_world: Wired, stage: str

@@ -85,11 +85,14 @@ CAPABILITIES = frozenset({DRAFTS, KEYWORDS})
 class Rights(Protocol):
     """What the check of the grant needs of the mailbox service."""
 
-    async def accounts(self) -> tuple[str, ...]:
-        """The ids of the accounts the user is granted."""
+    async def sending_all(self) -> dict[str, SendRights]:
+        """What the user may do to send from each account it is granted,
+        asked once."""
 
-    async def sending(self, account_id: str) -> SendRights:
-        """What the user may do to send from an account."""
+
+def _granted(everything: dict[str, SendRights], account: str) -> SendRights:
+    """The rights to send from ``account``: none where it is not granted."""
+    return everything.get(account) or SendRights(account, frozenset(), (), frozenset())
 
 
 class NotSentError(Exception):
@@ -215,9 +218,10 @@ async def ensure_narrowed(agent: Agent, mailbox: Rights, warned: set[str]) -> No
     allowed = agent.sends_to()
     if not allowed or agent.settings.stage != "full":
         return
-    accounts = agent.settings.accounts or list(await mailbox.accounts())
+    everything = await mailbox.sending_all()
+    accounts = agent.settings.accounts or list(everything)
     for account in accounts:
-        rights = await mailbox.sending(account)
+        rights = _granted(everything, account)
         lack = lacks(rights, allowed)
         if lack:
             raise SendGrantError(f"{agent.label} may not send from {account}: {lack}")
@@ -263,13 +267,14 @@ async def send_lines(agent: Agent, mailbox: Rights) -> list[str]:
     allowed = agent.sends_to()
     if not allowed:
         return []
-    accounts = agent.settings.accounts or list(await mailbox.accounts())
+    everything = await mailbox.sending_all()
+    accounts = agent.settings.accounts or list(everything)
     if not accounts:
         return ["sending not checked: no account is granted"]
     own = agent.limits.drafts_per_day
     lines = []
     for account in accounts:
-        rights = await mailbox.sending(account)
+        rights = _granted(everything, account)
         lack = lacks(rights, allowed)
         if lack:
             lines.append(f"sending from {account}: not allowed, {lack}")

@@ -94,8 +94,8 @@ class Upstream(Reader, Writer, Protocol):
     async def ensure_matching(self) -> str:
         """The version of the service, once it matches the agents'."""
 
-    async def sending(self, account_id: str) -> SendRights:
-        """What the user may do to send from an account."""
+    async def sending_all(self) -> dict[str, SendRights]:
+        """What the user may do to send from each account it is granted."""
 
     def forget_folders(self) -> None:
         """Read the folders anew when next asked."""
