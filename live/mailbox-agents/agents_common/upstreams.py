@@ -1,14 +1,10 @@
 """The mailbox service and the model gateway of the settings, as the
-command line connects them, a worker over them, and a token of the
-administrator of the service."""
+command line connects them, and a worker over them."""
 
 from __future__ import annotations
 
 from contextlib import AbstractAsyncContextManager
 from datetime import UTC, datetime
-
-import httpx
-from common.admin import ui_sign_in, ui_token
 
 from benethos_mailbox_agents import __version__
 from benethos_mailbox_agents.contract import Agent
@@ -19,8 +15,6 @@ from benethos_mailbox_agents.runtime.model import Asker, NoModel
 from benethos_mailbox_agents.settings import Settings
 from benethos_mailbox_agents.sources.mailbox import Mailbox, connect
 from benethos_mailbox_agents.store import Store
-
-from .settings import LIVE
 
 
 def connect_mailbox(settings: Settings) -> AbstractAsyncContextManager[Mailbox]:
@@ -79,13 +73,3 @@ def profiled(state: Store, agent: Agent, model: str) -> None:
             started=datetime.now(UTC),
         )
     )
-
-
-def admin_token(url: str, name: str) -> str:
-    """A token ``name`` of the administrator of the service at ``url``,
-    for one day, made in its UI with the password the setup keeps."""
-    kept = (LIVE / "secrets" / "service-admin").read_text("utf-8").strip()
-    password = kept.partition(":")[2]
-    with httpx.Client(base_url=url, timeout=60, follow_redirects=True) as browser:
-        ui_sign_in(browser, "admin", password)
-        return ui_token(browser, name, days=1)

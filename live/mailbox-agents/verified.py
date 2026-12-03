@@ -42,7 +42,6 @@ from pathlib import Path
 from agents_common import (  # beside this script
     DAYS,
     Snapshot,
-    admin_token,
     connect_mailbox,
     inbox_snapshot,
     mail,
@@ -52,6 +51,7 @@ from agents_common import (  # beside this script
     snapshot,
     worker,
 )
+from agents_common.administration import admin_token
 from agents_common.stalwart import SMTPS_PORT, fresh_password, test_ca_context
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization

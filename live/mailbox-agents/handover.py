@@ -58,7 +58,6 @@ from agents_common import (  # beside this script
     LIVE,
     Skip,
     Snapshot,
-    admin_token,
     connect_mailbox,
     inbox_snapshot,
     live_settings,
@@ -69,6 +68,7 @@ from agents_common import (  # beside this script
     snapshot,
     worker,
 )
+from agents_common.administration import admin_token
 from agents_common.gateway import entry, gateway_lines, keys, master, request
 from agents_common.receiver import Receiver
 from pydantic import SecretStr

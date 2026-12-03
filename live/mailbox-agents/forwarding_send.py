@@ -48,12 +48,12 @@ from pathlib import Path
 
 from agents_common import (  # beside this script
     DAYS,
-    admin_token,
     connect_mailbox,
     parse_settings,
     run_checks,
     worker,
 )
+from agents_common.administration import admin_token
 from agents_common.stalwart import IMAPS_PORT, fresh_password, test_ca_context
 from pydantic import SecretStr
 
