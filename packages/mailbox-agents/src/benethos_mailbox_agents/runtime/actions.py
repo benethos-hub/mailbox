@@ -222,19 +222,20 @@ class Executor:
             now=self._now(),
         )
         if executed:
-            return await self._take(request, target, recorded)
+            return await self._take(request, target, recorded, message)
         if request.action is Action.CREATE_FOLDER:
             self._recorded_folders.add((request.ref.account_id, argument))
         return self._counted(request, executed)
 
     async def _take(
-        self, request: ActionRequest, target: str, recorded: int
+        self, request: ActionRequest, target: str, recorded: int, message: MailMessage
     ) -> Outcome:
         """Take the action recorded as ``recorded``: a hand-over through
         the gateway, any other through the mailbox service."""
         if self._handing and request.action is Action.HAND_OVER:
+            handing, store = self._handing, self._store
             outcome = await handovers.take(
-                self.agent, self._store, self._handing, request, recorded
+                self.agent, store, handing, request, recorded, message, self._mailbox
             )
             if outcome is not Outcome.DONE:
                 return outcome

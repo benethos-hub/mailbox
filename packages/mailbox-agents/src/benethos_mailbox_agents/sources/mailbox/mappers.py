@@ -69,6 +69,7 @@ def as_message(
                     content_type=a.content_type,
                     size=a.size,
                     inline=a.inline,
+                    id=a.id,
                 )
                 for a in found.attachments
             ),

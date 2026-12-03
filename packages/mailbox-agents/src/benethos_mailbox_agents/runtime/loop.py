@@ -46,7 +46,7 @@ from ..records import (
 )
 from ..store import Store
 from ..telemetry import NO_SPANS, Spans
-from . import sends
+from . import grants, sends
 from .actions import Executor
 from .handovers import Handing
 from .metrics import Metrics
@@ -203,7 +203,7 @@ class Worker:
 
     async def _pass(self, started: float) -> float:
         await self._mailbox.ensure_matching()
-        await sends.ensure_narrowed(self.agent, self._mailbox, self._warned)
+        await grants.ensure(self.agent, self._mailbox, self._warned)
         # The folders as they are now, once per pass: the owner may have
         # renamed one since the last.
         self._mailbox.forget_folders()
@@ -409,7 +409,7 @@ class Worker:
         many are pending because of it. The service is asked for its
         version first, as a pass does."""
         await self._mailbox.ensure_matching()
-        await sends.ensure_narrowed(self.agent, self._mailbox, self._warned)
+        await grants.ensure(self.agent, self._mailbox, self._warned)
         return await self._backfill(days, again=again)
 
     async def _backfill(

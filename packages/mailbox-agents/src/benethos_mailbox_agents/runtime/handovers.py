@@ -10,8 +10,11 @@ carries, and in the stage ``full``.
 Once per message and target: one taken, refused or ended ``unknown`` is
 not asked again. The message is built here alone, from the ids of the
 mail, the keywords and the results read from the state of the agents
-named, never from what the mail says, so the agent that asks sees no
-more of it than before.
+named, so the agent that asks sees no more of the mail than before.
+What the mail says goes along only where a rule names it in
+``include``: its sender, subject and text as a text part, and a one-time
+link of the mailbox service to each of its attachments as a file part,
+made right before the call. A link is never logged and never stored.
 
 The message goes under an id made of the agent, the account, the message
 and the target, so the other agent can take it once. A call that gets no
@@ -31,13 +34,19 @@ from datetime import datetime
 from typing import Any, Protocol
 
 from ..contract import Action, ActionRequest, Agent
-from ..errors import ActionRefusedError, GatewayUnavailableError
+from ..errors import (
+    ActionRefusedError,
+    GatewayUnavailableError,
+    MailboxRefusedError,
+    MailboxUnavailableError,
+)
 from ..llm.gateway import Handed
 from ..logbook import actions, record
 from ..records import OWN_ROLES, MailMessage, MessageRef
 from ..store import Result, Store
 from .model import start_of_day
 from .outcomes import Outcome, Plan
+from .writer import Writer
 
 __all__ = [
     "Caller",
@@ -47,6 +56,7 @@ __all__ = [
     "admissible",
     "before",
     "message_id",
+    "parts",
     "plan",
     "take",
     "told",
@@ -62,9 +72,9 @@ class Caller(Protocol):
     """What a hand-over needs of the gateway: one call over A2A."""
 
     async def hand_over(
-        self, target: str, message_id: str, data: dict[str, Any]
+        self, target: str, message_id: str, parts: list[dict[str, Any]]
     ) -> Handed:
-        """Send ``data`` to ``target`` under ``message_id``."""
+        """Send ``parts`` to ``target`` under ``message_id``."""
 
 
 class ResultsReader(Protocol):
@@ -98,8 +108,9 @@ def message_id(agent: Agent, ref: MessageRef, target: str) -> str:
 
 
 def admissible(agent: Agent, request: ActionRequest) -> None:
-    """Refuse a target the agent does not hand to, a result it does not
-    send along to it, and a hand-over that names no keyword. Declared and
+    """Refuse a target the agent does not hand to, a result or a part of
+    the mail it does not send along to it, and a hand-over that names no
+    keyword. Declared and
     on its account the executor checked before."""
     rules = [rule for rule in agent.hands_over() if rule.to == request.target]
     if not request.target or not rules:
@@ -107,6 +118,9 @@ def admissible(agent: Agent, request: ActionRequest) -> None:
     allowed = {label for rule in rules for label in rule.results}
     if any(label not in allowed for label in request.results):
         raise ActionRefusedError("a result goes along only where the list names it")
+    named = {kind for rule in rules for kind in rule.include}
+    if any(kind not in named for kind in request.include):
+        raise ActionRefusedError("the mail goes along only where the list names it")
     if not request.matched:
         raise ActionRefusedError("a hand-over names the keywords it is for")
 
@@ -171,23 +185,70 @@ def told(request: ActionRequest, results: ResultsReader) -> dict[str, Any]:
     }
 
 
+async def parts(
+    request: ActionRequest,
+    results: ResultsReader,
+    message: MailMessage,
+    mailbox: Writer,
+) -> list[dict[str, Any]]:
+    """The parts of the message handed to the other agent: the data part
+    :func:`told` builds, then what ``include`` names. ``text`` adds a text
+    part with the sender, the subject and the text of the mail, as the
+    service gives them. ``attachments`` adds a file part with a one-time
+    link for each attachment that is not inline, made now, as the service
+    lets it be fetched once and only for a short while."""
+    found: list[dict[str, Any]] = [{"data": told(request, results)}]
+    if "text" in request.include:
+        found.append({"text": _text(message), "mediaType": "text/plain"})
+    if "attachments" in request.include:
+        for attachment in message.attachments:
+            if attachment.inline or not attachment.id:
+                continue
+            link = await mailbox.share(request.ref, attachment.id)
+            part: dict[str, Any] = {"url": link.url, "mediaType": link.content_type}
+            if link.filename:
+                part["filename"] = link.filename
+            found.append(part)
+    return found
+
+
+def _text(message: MailMessage) -> str:
+    """The sender, the subject and the text of the mail, as one text."""
+    sender = message.sender
+    named = ""
+    if sender is not None:
+        named = f"{sender.name} <{sender.email}>" if sender.name else sender.email
+    return f"From: {named}\nSubject: {message.subject or ''}\n\n{message.text}"
+
+
 async def take(
     agent: Agent,
     store: Store,
     handing: Handing,
     request: ActionRequest,
     recorded: int,
+    message: MailMessage,
+    mailbox: Writer,
 ) -> Outcome:
     """Call the other agent for the hand-over recorded as ``recorded``.
     Answers ``DONE`` when it accepts, ``REFUSED`` when it does not, and
     ``SKIPPED`` when the last attempt got no answer. Raises
     :class:`GatewayUnavailableError` for any attempt before it, so the
-    message is asked again in a later pass."""
+    message is asked again in a later pass. A link the service refuses
+    ends it ``refused`` as well. While the service is away no call is
+    made: the row is dropped and the error raised, so the message waits
+    for a later pass and no attempt is counted."""
     target = request.target or ""  # never empty, admissible checked it
-    data = told(request, handing.results)
+    try:
+        sent = await parts(request, handing.results, message, mailbox)
+    except MailboxUnavailableError:
+        store.drop_action(recorded)
+        raise
+    except MailboxRefusedError as exc:
+        return _refused(agent, store, request, recorded, f"link_{exc.reason}")
     key = message_id(agent, request.ref, target)
     try:
-        handed = await handing.caller.hand_over(target, key, data)
+        handed = await handing.caller.hand_over(target, key, sent)
     except GatewayUnavailableError:
         tried = 1 + sum(
             1
@@ -196,12 +257,12 @@ async def take(
             and row.argument == target
             and row.ended == UNANSWERED
         )
-        message = request.ref.message_id
+        named = request.ref.message_id
         if tried >= handing.attempts:
             store.end_action(recorded, "unknown")
             record(
                 actions.HandOverEnded(
-                    agent=agent.label, message_id=message, ended="unknown"
+                    agent=agent.label, message_id=named, ended="unknown"
                 )
             )
             return Outcome.SKIPPED
@@ -209,7 +270,7 @@ async def take(
         record(
             actions.HandOverUnanswered(
                 agent=agent.label,
-                message_id=message,
+                message_id=named,
                 attempt=tried,
                 attempts=handing.attempts,
             )
@@ -218,13 +279,21 @@ async def take(
     if handed.accepted:
         store.mark_action_executed(recorded, handed.made)
         return Outcome.DONE
+    return _refused(agent, store, request, recorded, handed.refused or "")
+
+
+def _refused(
+    agent: Agent, store: Store, request: ActionRequest, recorded: int, code: str
+) -> Outcome:
+    """End the hand-over recorded as ``recorded`` as ``refused``, for good,
+    and log it with ``code``."""
     store.end_action(recorded, "refused")
     record(
         actions.HandOverEnded(
             agent=agent.label,
             message_id=request.ref.message_id,
             ended="refused",
-            code=handed.refused or "",
+            code=code,
         )
     )
     return Outcome.REFUSED

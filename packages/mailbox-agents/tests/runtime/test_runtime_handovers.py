@@ -1,8 +1,9 @@
 """The executor and a message handed to another agent: only in ``full``,
 only to a target and with results the agent names, for keywords the
 message carries, once per message and target, at most the hand-overs of
-the day, the message built by the runtime, and a call without an answer
-asked again under the same id until it ends ``unknown``."""
+the day, the message built by the runtime with what of the mail a rule
+names, and a call without an answer asked again under the same id until
+it ends ``unknown``."""
 
 from __future__ import annotations
 
@@ -19,7 +20,10 @@ from benethos_mailbox_agents.contract import (
     HandOverRule,
     Limits,
 )
-from benethos_mailbox_agents.errors import GatewayUnavailableError
+from benethos_mailbox_agents.errors import (
+    GatewayUnavailableError,
+    MailboxUnavailableError,
+)
 from benethos_mailbox_agents.llm.gateway import Handed
 from benethos_mailbox_agents.records import Classified, MessageRef
 from benethos_mailbox_agents.runtime import handovers
@@ -49,6 +53,7 @@ class Hander(Every):
             HandOverRule((SIGN,), "bookkeeper", ("summarizing",)),
             HandOverRule((SIGN,), "bookkeeper", ("categorization/books",)),
             HandOverRule((SIGN,), "archive"),
+            HandOverRule((SIGN,), "reader", (), ("text", "attachments")),
         )
 
 
@@ -61,12 +66,12 @@ class Caller:
         default_factory=lambda: Handed(accepted=True, made="their-1")
     )
     away: int = 0
-    calls: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
+    calls: list[tuple[str, str, list[dict[str, Any]]]] = field(default_factory=list)
 
     async def hand_over(
-        self, target: str, message_id: str, data: dict[str, Any]
+        self, target: str, message_id: str, parts: list[dict[str, Any]]
     ) -> Handed:
-        self.calls.append((target, message_id, data))
+        self.calls.append((target, message_id, parts))
         if self.away:
             self.away -= 1
             raise GatewayUnavailableError("no answer")
@@ -135,10 +140,11 @@ async def test_full_hands_on_and_marks(handing_world: Wired) -> None:
         Outcome.DONE,
     ]
 
-    [(target, key, data)] = caller.calls
+    [(target, key, parts)] = caller.calls
     assert target == "bookkeeper"
     assert key == handovers.message_id(run.agent, REF, "bookkeeper")
-    assert data == {
+    [part] = parts
+    assert part["data"] == {
         "account_id": REF.account_id,
         "message_id": "m1",
         "keywords": [SIGN],
@@ -189,6 +195,7 @@ async def test_held_records_only_in_full(handing_world: Wired) -> None:
         hand(target=None),
         hand(results=("inquiries",)),
         hand(target="archive", results=("summarizing",)),
+        hand(include=("text",)),
         ActionRequest(Action.HAND_OVER, REF, target="bookkeeper", why="rule"),
         ActionRequest(
             Action.HAND_OVER, REF, target="bookkeeper", matched=("agent-other",)
@@ -309,3 +316,89 @@ async def test_a_call_cut_off_counts_as_one_without_an_answer(
         r.ended for r in handing_world.store.actions(REF) if r.action == "hand_over"
     ]
     assert ends == ["unanswered", None]
+
+
+def with_files(handing_world: Wired) -> None:
+    """The message with a file and an inline image."""
+    files = [
+        {"filename": "offer.pdf", "content_type": "application/pdf"},
+        {"filename": "logo.png", "content_type": "image/png", "inline": True},
+    ]
+    handing_world.service.add(
+        wire_message(
+            "m1", keywords=["$seen", SIGN], sender_name="Some One", attachments=files
+        )
+    )
+
+
+async def test_the_text_and_the_files_go_along_where_a_rule_names_them(
+    handing_world: Wired,
+) -> None:
+    with_files(handing_world)
+    caller = Caller()
+    run = executor(handing_world, caller)
+
+    reading = hand(target="reader", results=(), include=("text", "attachments"))
+    assert await run([reading, MARK]) == [Outcome.DONE, Outcome.DONE]
+
+    [(_, _, parts)] = caller.calls
+    data, text, file = parts
+    assert data["data"]["message_id"] == "m1"
+    assert text == {
+        "text": "From: Some One <someone@example.test>\nSubject: Hello\n\nHello.",
+        "mediaType": "text/plain",
+    }
+    assert file == {
+        "url": "https://mail.example.test/v1/shared/m1-att0",
+        "mediaType": "application/pdf",
+        "filename": "offer.pdf",
+    }
+    assert handing_world.service.shared == ["att0"]
+    [row] = [r for r in handing_world.store.actions(REF) if r.action == "hand_over"]
+    assert "shared" not in str(row.before) and row.made == "their-1"
+
+
+async def test_no_link_is_made_where_no_rule_names_the_files(
+    handing_world: Wired,
+) -> None:
+    with_files(handing_world)
+    caller = Caller()
+
+    reading = hand(target="reader", results=(), include=("text",))
+    assert await executor(handing_world, caller)([reading]) == [Outcome.DONE]
+
+    assert len(caller.calls[0][2]) == 2 and handing_world.service.shared == []
+
+
+async def test_a_link_refused_ends_the_hand_over_refused(handing_world: Wired) -> None:
+    with_files(handing_world)
+    handing_world.service.write_refusal = (403, "forbidden")
+    caller = Caller()
+
+    files = hand(target="reader", results=(), include=("attachments",))
+    assert await executor(handing_world, caller)([files, MARK]) == [Outcome.REFUSED]
+
+    assert caller.calls == []
+    [row] = [r for r in handing_world.store.actions(REF) if r.action == "hand_over"]
+    assert (row.executed, row.ended) == (False, "refused")
+
+
+async def test_a_service_away_while_linking_leaves_no_row(
+    handing_world: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with_files(handing_world)
+
+    async def away(ref: MessageRef, attachment_id: str) -> None:
+        raise MailboxUnavailableError("away")
+
+    monkeypatch.setattr(handing_world.mailbox, "share", away)
+    caller = Caller()
+
+    files = hand(target="reader", results=(), include=("attachments",))
+    with pytest.raises(MailboxUnavailableError):
+        await executor(handing_world, caller)([files, MARK])
+
+    assert caller.calls == []
+    assert [
+        r for r in handing_world.store.actions(REF) if r.action == "hand_over"
+    ] == []

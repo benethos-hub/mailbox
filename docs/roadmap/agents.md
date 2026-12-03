@@ -72,7 +72,9 @@ by keywords, from what every agent says it sets and waits for
 
 Since 2026-12-03 the actor `handover` hands mail to another agent over
 A2A by its keywords, with the results of the agents its list names, read
-from their states, in `full` alone and once per message and agent
+from their states, and the text of the mail and links to its
+attachments where a rule names them, in `full` alone and once per
+message and agent
 ([handover](../mailbox-agents/concept/agent-handover.md)). Not yet
 checked live.
 

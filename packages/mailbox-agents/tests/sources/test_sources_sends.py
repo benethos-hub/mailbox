@@ -1,6 +1,6 @@
 """A draft handed to the outbox through the mailbox service, its job read,
-and what the user may do to send: what is sent, and how each refusal is
-read."""
+what the user may do to send, and a one-time link to an attachment: what
+is sent, and how each refusal is read."""
 
 from __future__ import annotations
 
@@ -140,3 +140,34 @@ async def test_an_account_not_granted_is_not_among_the_rights_to_send(
     mailbox: Mailbox,
 ) -> None:
     assert "acc-other" not in await mailbox.sending_all()
+
+
+async def test_a_link_to_an_attachment_is_made_by_its_id(
+    fake_service: FakeService, mailbox: Mailbox
+) -> None:
+    file = {"filename": "offer.pdf", "content_type": "application/pdf"}
+    fake_service.add(wire_message("m1", attachments=[file]))
+
+    [listed] = (await mailbox.message(REF)).attachments
+    link = await mailbox.share(REF, listed.id)
+
+    assert listed.id == "att0" and fake_service.shared == ["att0"]
+    assert link.url == "https://mail.example.test/v1/shared/m1-att0"
+    assert (link.filename, link.content_type, link.size) == (
+        "offer.pdf",
+        "application/pdf",
+        1000,
+    )
+    assert link.url not in repr(link)
+
+
+async def test_a_link_the_service_refuses_is_a_refusal(
+    fake_service: FakeService, mailbox: Mailbox
+) -> None:
+    fake_service.add(wire_message("m1", attachments=[{"content_type": "text/plain"}]))
+    fake_service.write_refusal = (403, "forbidden")
+
+    with pytest.raises(MailboxRefusedError) as raised:
+        await mailbox.share(REF, "att0")
+
+    assert raised.value.reason == "forbidden"

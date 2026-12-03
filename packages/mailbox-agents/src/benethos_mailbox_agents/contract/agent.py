@@ -28,7 +28,7 @@ from ..records import (
     MailMessage,
 )
 from ..settings import KEYWORD_FORM, Settings
-from .actions import Action, ActionRequest
+from .actions import Action, ActionRequest, Included
 from .context import Context
 from .waiting import waits_for
 
@@ -119,11 +119,13 @@ class TracePart:
 class HandOverRule:
     """One rule of an agent that hands a message to another agent: the
     keywords a message must carry for it, the id of the other agent at the
-    gateway, and the labels of the agents whose results go along."""
+    gateway, the labels of the agents whose results go along, and what of
+    the mail goes along beyond them."""
 
     keywords: tuple[str, ...]
     to: str
     results: tuple[str, ...] = ()
+    include: tuple[Included, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

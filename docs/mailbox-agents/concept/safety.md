@@ -79,9 +79,16 @@ Further rules:
   keywords its rule names, and the results of the agents the rule
   names: their labels and the values of their fields, such as the gist
   of a summary, each with whether its quote was found, never the quote.
-  Nothing more of the mail goes, and only on the word of the list of
-  `handover`. The values pass the gateway, which logs what passes
-  through it ([a2a.md](a2a.md)). The other agent's answer is never
+  More of the mail goes only where a rule of the list of `handover`
+  names it in `include`, nothing by default: `text` sends the sender,
+  the subject and the text of the mail, `attachments` a one-time link
+  of the mailbox service to each attachment that is not inline. A link
+  is made right before the call, and whoever holds it fetches the file
+  once, without a token, within its lifetime, 120 seconds by default
+  in the service: the other agent has that long. A link is never
+  logged and never stored. Making one needs the single right
+  `share_attachment`. The values, the text and the links pass the
+  gateway, which logs what passes through it ([a2a.md](a2a.md)). The other agent's answer is never
   acted on and never logged ([agent-handover.md](agent-handover.md)).
 - **Secrets never travel.** The service token and the gateway key are never
   logged, never stored in the state file and redacted from error text.

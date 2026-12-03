@@ -193,6 +193,7 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # writes and the look after a lost answer (writes.py),
                   # a message handed to another agent (handovers.py),
                   # the folders the executor may act in (places.py),
+                  # the rights checked before a pass (grants.py),
                   # readiness, health, metrics, a classification for a
                   # peer, what an agent decided and did for a person to
                   # review (review.py)

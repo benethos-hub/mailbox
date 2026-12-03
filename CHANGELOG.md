@@ -50,7 +50,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   A call without an answer is asked again under the same id up to
   `MAILBOX_AGENTS_MAX_ATTEMPTS` times, then ends as `unknown`. `check`
   names a rule that sends a result without waiting for a keyword of the
-  agent it comes from.
+  agent it comes from. A rule can send more of the mail with `include`:
+  `text` for its sender, subject and text, `attachments` for a one-time
+  link of the mailbox service to each attachment. The agent's user then
+  needs the right `share_attachment`, which `status` and the start in
+  `full` check.
 - `benethos-mailbox-agents`: the runtime can send a forward, the action
   `send_forward`, in the stage `full` alone. It sends only the draft the
   agent made for the message in `full`, through the outbox of the

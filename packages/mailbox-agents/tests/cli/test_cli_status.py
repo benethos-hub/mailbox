@@ -12,6 +12,7 @@ import pytest
 from benethos_mailbox_agents.agents.categorization import agent as categorization_agent
 from benethos_mailbox_agents.agents.categorization.lists import Listed
 from benethos_mailbox_agents.cli import main, status
+from benethos_mailbox_agents.contract import HandOverRule
 from benethos_mailbox_agents.records import FolderRef
 from benethos_mailbox_agents.settings import PREFIX
 
@@ -327,3 +328,27 @@ def test_status_asks_nothing_of_an_agent_that_sends_to_nobody(
 
     assert "sending" not in capsys.readouterr().out
     assert not any(r.url.path == "/v1/me" for r in service.requests)
+
+
+class Linking(Echo):
+    """An agent whose rule hands the attachments of a mail on."""
+
+    def hands_over(self) -> tuple[HandOverRule, ...]:
+        return (HandOverRule(("agent-invoice",), "reader", (), ("attachments",)),)
+
+
+def test_status_says_whether_an_agent_may_hand_attachments_on(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sending(monkeypatch)
+    monkeypatch.setattr(status, "discover", lambda: {"echo": Linking})
+
+    assert main(["status"]) == 0
+
+    out = capsys.readouterr().out
+    assert (
+        "  attachments of acc1: not handed on, the user lacks share_attachment" in out
+    )
+    assert "sending from" not in out

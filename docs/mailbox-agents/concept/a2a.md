@@ -135,7 +135,9 @@ them.
 The entrance above answers. The agent `handover` calls: it sends a
 message of its own to another agent at `/a2a/<agent_id>` of the
 gateway, with its key of the gateway, and keeps only whether the other
-agent accepted (2026-12-03). What it sends, what counts of the answer
+agent accepted (2026-12-03). The text of the mail and links to its
+attachments go along only where its list names them. What it sends,
+what counts of the answer
 and how a call without one is asked again:
 [agent-handover.md](agent-handover.md). The call lives in
 `llm/gateway.py`, the one module that talks to the gateway.

@@ -21,9 +21,10 @@ from ...records import (
     MessageRef,
     SendGrant,
     SendRights,
+    SharedFile,
     Thread,
 )
-from ..answers import as_described, sound
+from ..answers import as_described, sound, sound_or_none
 from ..folders import with_paths
 from ..versions import matches, shown, taken
 from .calls import call
@@ -339,6 +340,22 @@ class Mailbox:
         ``cancelled``. A job the service does not know is a message gone."""
         job = await call(self._client.get_outbox_job(account_id, job_id))
         return job.state
+
+    async def share(self, ref: MessageRef, attachment_id: str) -> SharedFile:
+        """A link to the attachment ``attachment_id`` of the message for
+        another service, which fetches it once, without a token, in the
+        lifetime the service gives. Needs the right ``share_attachment``.
+        The link is never logged."""
+        made = await call(
+            self._client.share_attachment(ref.account_id, ref.message_id, attachment_id)
+        )
+        return SharedFile(
+            url=made.url.get_secret_value(),
+            expires_at=made.expires_at,
+            filename=sound_or_none(made.filename),
+            content_type=made.content_type,
+            size=made.size,
+        )
 
     async def sending_all(self) -> dict[str, SendRights]:
         """What the user may do to send from each account it is granted,

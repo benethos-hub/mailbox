@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Protocol
 
-from ..records import FolderRef, MailMessage, MessageRef
+from ..records import FolderRef, MailMessage, MessageRef, SharedFile
 
 __all__ = ["Writer"]
 
@@ -49,6 +49,9 @@ class Writer(Protocol):
 
     async def send_state(self, account_id: str, job_id: str) -> str:
         """Where the job of the outbox stands."""
+
+    async def share(self, ref: MessageRef, attachment_id: str) -> SharedFile:
+        """A link to an attachment of the message, fetched once."""
 
     async def forward_drafted(
         self, ref: MessageRef, recipients: Iterable[str]
