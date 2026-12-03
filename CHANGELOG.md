@@ -62,6 +62,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   unclear and whose time is up cannot be cancelled while the service
   takes its last look into the sent folder: the cancel is answered `409`.
   Before, such a send could be recorded both as sent and as unknown.
+- `benethos-mailbox-service`: the mail form of the UI offers Send and Put
+  in outbox only on an account that can send. Before, an account with
+  drafts and without sending, such as IMAP without SMTP, showed both, and
+  each was answered with an error.
 - `benethos-mailbox-agents`: a forward drafted or sent again after its
   answer was lost takes only the action of the stage it runs in. Before,
   an action recorded in `shadow` or `suggest` was then stored as taken,
