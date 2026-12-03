@@ -180,7 +180,8 @@ async def test_a_draft_whose_answer_did_not_come_counts_once(
     monkeypatch.undo()
 
     [row] = actions_world.store.actions(REF)
-    assert (row.executed, row.made) == (True, "draft1")
+    # Found among the drafts, without its id: it may be the owner's.
+    assert (row.executed, row.made) == (True, None)
     assert await run([forward()]) == [Outcome.PRESENT]
     assert len(drafted(actions_world)) == 1
 
@@ -210,8 +211,8 @@ async def test_a_draft_whose_answer_and_check_were_lost_is_not_made_again(
     assert await run([forward()]) == [Outcome.PRESENT]
 
     [row] = actions_world.store.actions(REF)
-    # Found among the drafts after all, with its id.
-    assert (row.executed, row.made) == (True, "draft1")
+    # Found among the drafts after all, without its id: it may be the owner's.
+    assert (row.executed, row.made) == (True, None)
     assert len(drafted(actions_world)) == 1
 
 

@@ -12,6 +12,8 @@ from benethos_mailbox_agents.errors import MailboxUnavailableError
 from benethos_mailbox_agents.runtime import sends
 from benethos_mailbox_agents.runtime.actions import Outcome
 
+from .. import agents_fake_drafts as drafts
+from ..agents_fake import ACCOUNT
 from ..agents_helpers import Wired
 from .actions_helpers import REF
 from .sends_helpers import executor, jobs, lost, metric, requests
@@ -92,3 +94,35 @@ async def test_a_repeated_draft_takes_only_the_row_of_its_stage(
         ("shadow", False),
         ("full", True),
     ]
+
+
+async def test_a_forward_draft_of_the_owner_found_after_a_lost_answer_is_not_sent(
+    actions_world: Wired,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The owner wrote a forward of the message to the same address. The
+    agent's draft request got no answer, so the agent cannot tell that
+    draft from its own: it stays for the owner, unsent."""
+    body = {
+        "to": [{"email": "books@example.org"}],
+        "text": "My own note.",
+        "reference": {"message_id": REF.message_id, "action": "forward"},
+    }
+    owners = {**drafts.draft_of(ACCOUNT, 0, body), "id": "owner1"}
+    actions_world.service.messages[(ACCOUNT, "owner1")] = owners
+
+    async def no_answer(*args: object, **kwargs: object) -> str:
+        raise MailboxUnavailableError("the answer did not come")
+
+    monkeypatch.setattr(actions_world.mailbox, "draft_forward", no_answer)
+    run = executor(actions_world)
+    with pytest.raises(MailboxUnavailableError):
+        await run(requests())
+    monkeypatch.undo()
+    caplog.clear()
+
+    await run(requests())
+
+    assert jobs(actions_world) == []
+    assert "actions.not_sent" in caplog.text

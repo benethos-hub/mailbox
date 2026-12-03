@@ -66,6 +66,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a forward sent whose job the service refuses
   to show stays open and no longer holds up the follow-up of the other
   sends.
+- `benethos-mailbox-agents`: a forward whose draft request got no answer
+  is no longer sent. The draft found among the drafts may be one the
+  owner wrote, so it stays there unsent. Before, `forwarding` could send
+  the owner's own forward of the message to the same address.
 
 ## [0.13.1] - 2026-12-02
 

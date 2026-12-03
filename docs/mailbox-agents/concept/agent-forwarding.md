@@ -105,7 +105,9 @@ of `suggest` is the owner's and is not sent later.
   The grant in the service has a number a day of its own: a send past it
   waits in the outbox, for up to 48 hours, and then stays as a draft.
 - **A forward drafted whose answer did not come** is looked up among the
-  drafts: when it is there, it counts as drafted. **A send whose answer
+  drafts: when it is there, it counts as drafted. The draft found may be
+  one the owner wrote, so its id is not kept and it is not sent: it stays
+  in the drafts for the owner. **A send whose answer
   did not come** is asked again with the same key within 24 hours, which
   answers the same job, and after them ends as `unknown` without the
   keyword.
