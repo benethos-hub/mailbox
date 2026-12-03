@@ -21,6 +21,7 @@ from .mail import (
     Thread,
 )
 from .profile import Profile
+from .sending import SendGrant, SendRights
 
 __all__ = [
     "DISCARD_ROLES",
@@ -45,6 +46,8 @@ __all__ = [
     "NotClassifiedReason",
     "OpenItem",
     "Profile",
+    "SendGrant",
+    "SendRights",
     "Step",
     "StepResult",
     "Thread",

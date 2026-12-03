@@ -15,13 +15,18 @@ Operation names below are the service's `operationId`s.
 | The folders of an account, read anew in every pass: a renamed folder keeps its id with Microsoft, JMAP and Gmail, at IMAP its id follows its path (measured 2026-11-29) | `list_folders` |
 | Make a folder, below a parent or at the top | `create_folder` |
 | A forward of a message as a draft, and whether one is there already | `create_draft` with a `reference` to forward, `list_drafts` and `get_message` |
+| A forward drafted, sent: the draft handed to the outbox, which sends it in the background, tries again while the provider is away and never sends it twice | `queue_draft` with `outbox` and an `Idempotency-Key` |
+| Where a send stands, until it ended | `get_outbox_job` |
+| What the user may do to send from an account: its rights, each grant that allows sending with its recipients and its number a day, and the capabilities of the account | `get_me` |
 | The messages received since a day, for `backfill` | `list_all_messages`, once for the inbox and once for sent mail |
 | The messages of one folder since a day, for `backfill` | `list_messages` of one account, the folder by its id |
 | The accounts to look in for those folders, and for the folders `status` checks, without `ACCOUNTS` | `get_me` |
 | The version of the service, before every pass and every backfill | `health` |
 
-`sources/mailbox/` offers these and nothing else: no send, no delete, no
-trash. Which folder an agent may make is the runtime's to decide
+`sources/mailbox/` offers these and nothing else: no delete, no trash, and
+no message sent at once. A message leaves only as a forward the agent
+drafted, handed to the outbox (2026-12-03). Which folder an agent may
+make, and which draft is sent, is the runtime's to decide
 ([agent contract](agent-contract.md)). A move sets the message's folders to
 the one target. A message is read with its text part. When that holds
 white space only, or is missing, the visible text of its HTML part takes

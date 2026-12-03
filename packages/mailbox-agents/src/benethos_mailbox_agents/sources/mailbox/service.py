@@ -19,6 +19,8 @@ from ...records import (
     Headline,
     MailMessage,
     MessageRef,
+    SendGrant,
+    SendRights,
     Thread,
 )
 from ..answers import as_described, sound
@@ -319,6 +321,41 @@ class Mailbox:
         )
         made = await call(self._client.create_draft(ref.account_id, body))
         return made.id
+
+    async def send_draft(self, account_id: str, draft_id: str, key: str) -> str:
+        """Hand the draft ``draft_id`` to the outbox of its account, which
+        sends it in the background, tries again while the provider is away,
+        and never sends it twice. ``key`` is the ``Idempotency-Key``: the
+        same key answers the same job for 24 hours. Answers the id of the
+        job. A draft that is gone is refused as a message gone, one that
+        waits with a job already or a send the grant does not allow as a
+        refusal."""
+        job = await call(self._client.queue_draft(account_id, draft_id, key))
+        return job.id
+
+    async def send_state(self, account_id: str, job_id: str) -> str:
+        """Where the job ``job_id`` of the outbox stands: ``queued``,
+        ``sending``, ``copying``, ``sent``, ``failed``, ``unknown`` or
+        ``cancelled``. A job the service does not know is a message gone."""
+        job = await call(self._client.get_outbox_job(account_id, job_id))
+        return job.state
+
+    async def sending(self, account_id: str) -> SendRights:
+        """What the user may do to send from ``account_id``, as ``get_me``
+        names it: its rights there, each grant that allows sending, and
+        the capabilities of the account."""
+        found = await call(self._client.get_me())
+        for account in found.accounts:
+            if account.id == account_id:
+                return SendRights(
+                    account_id=account_id,
+                    operations=account.operations,
+                    grants=tuple(
+                        SendGrant(s.recipients, s.max_per_day) for s in account.sending
+                    ),
+                    capabilities=account.capabilities,
+                )
+        return SendRights(account_id, frozenset(), (), frozenset())
 
     async def forward_drafted(
         self, ref: MessageRef, recipients: Iterable[str]

@@ -43,6 +43,13 @@ class Writer(Protocol):
         """Put a forward of the message into the drafts folder. Answers the
         id of the draft."""
 
+    async def send_draft(self, account_id: str, draft_id: str, key: str) -> str:
+        """Hand the draft to the outbox, with ``key`` as its
+        ``Idempotency-Key``. Answers the id of the job."""
+
+    async def send_state(self, account_id: str, job_id: str) -> str:
+        """Where the job of the outbox stands."""
+
     async def forward_drafted(
         self, ref: MessageRef, recipients: Iterable[str]
     ) -> str | None:
