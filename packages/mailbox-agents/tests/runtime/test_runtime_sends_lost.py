@@ -5,6 +5,8 @@ again."""
 
 from __future__ import annotations
 
+import logging
+
 import pytest
 
 from benethos_mailbox_agents.contract import Action
@@ -120,6 +122,7 @@ async def test_a_forward_draft_of_the_owner_found_after_a_lost_answer_is_not_sen
     with pytest.raises(MailboxUnavailableError):
         await run(requests())
     monkeypatch.undo()
+    caplog.set_level(logging.INFO)
     caplog.clear()
 
     await run(requests())
