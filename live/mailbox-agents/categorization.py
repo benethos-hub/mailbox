@@ -8,22 +8,20 @@ containers/live/mailbox-agents/. It WRITES to that account and puts the mail bac
 It runs ``categorization`` over the mail of the last weeks with the list
 containers/live/mailbox-agents/categorization.json, each time with a
 state file in a folder of its own: first in ``shadow``, which must
-change nothing in the mailbox, then in ``full``, which makes the missing
-folders and moves the mail of each group not held, with the agent's
-keyword, and sets the keyword of the second dimension of the list on the
-mail of two groups. Then it moves every message back to where it was and
-takes the keywords off. The folders it made stay: no agent may delete a
-folder, and a second run finds them there. Each check says ok or FAILED,
-and the exit code is 1 if one failed. Never point it at an account that
-is not a test account.
+change nothing in the mailbox, then in ``full``, which sets the keyword
+of each group not held and the keyword of the second dimension of the
+list on the mail of two groups. ``categorization`` moves no mail, so no
+message may leave its folder and no folder may be made. Then it takes
+the keywords off again. Each check says ok or FAILED, and the exit code
+is 1 if one failed. Never point it at an account that is not a test
+account.
 
 The list has groups with a topic, so each run asks the model of the
-settings once for every message no sender rule settles. The moves by a
-sender rule are code and checked exactly. What the model chooses is
-not: in ``full`` a message may move by its topic only into the folder
-of the group that acts on it, never into that of a group that records
-it, and the check says how many it moved against the gold labels of
-mail.py. How well the model chooses is measured by ``eval``.
+settings once for every message no sender rule settles. The keywords by
+a sender rule are code and checked exactly. What the model chooses is
+not: the check says how many messages got the keyword of a group chosen
+by its topic, against the gold labels of mail.py. How well the model
+chooses is measured by ``eval``.
 """
 
 from __future__ import annotations
@@ -49,30 +47,32 @@ from agents_common import (  # beside this script
     sort_test_account,
 )
 
-from benethos_mailbox_agents.agents.categorization.agent import Categorization
 from benethos_mailbox_agents.contract import Action
 from benethos_mailbox_agents.settings import Settings
 from benethos_mailbox_agents.sources.mailbox import Mailbox
 from benethos_mailbox_agents.store import ActionRow
 
 # What the sender rules of the list make of the invented mail of
-# containers/live/mailbox-agents/mail.py.
-MOVED = {"CloudHost": 3, "Telco": 1}
-HELD = {"Paperworks": 2}
+# containers/live/mailbox-agents/mail.py: the groups and their keywords.
+BY_SENDER = {
+    "CloudHost": ("agent-partner-cloudhost", 3),
+    "Telco": ("agent-partner-telco", 1),
+}
+HELD = {"Paperworks": ("agent-partner-paperworks", 2)}
 # The keyword of the second dimension of the list, by sender alone after
-# the first, and how many of the moved messages carry it: those of
-# CloudHost and Telco.
+# the first, and how many messages carry it: those of CloudHost and Telco.
 BILLING = ("agent-billing", 4)
-FOLDERS = ("Providers", "Providers/CloudHost", "Providers/Telco")
-# The groups chosen by their topic: the one that acts and its folder, and
-# the folders of those that record it, never made.
-ACTS = ("Project Harbor", "Projects/Harbor")
-RECORDS = ("Projects/Lighthouse", "Applications")
-# How many messages of mail.py belong to the group that acts.
-TO_ACT = sum(
+# The groups chosen by their topic and their keywords.
+BY_TOPIC = {
+    "Project Harbor": "agent-project-harbor",
+    "Project Lighthouse": "agent-project-lighthouse",
+    "Applications": "agent-applications",
+}
+# How many messages of mail.py belong to the groups chosen by their topic.
+TO_CHOOSE = sum(
     1
     for labels in mail.GOLD.values()
-    if labels.get("categorization", ("",))[0] == ACTS[0]
+    if labels.get("categorization", ("",))[0] in BY_TOPIC
 )
 
 
@@ -82,7 +82,6 @@ class Live:
     mailbox: Mailbox
     before: Snapshot = field(default_factory=dict)
     folders_before: set[str] = field(default_factory=set)
-    moved: list[ActionRow] = field(default_factory=list)
     # Set once the mail is back, not before: a put back cut off half way
     # is done again on the way out.
     put_back_done: bool = False
@@ -90,11 +89,6 @@ class Live:
     @property
     def account(self) -> str:
         return self.settings.accounts[0]
-
-    @property
-    def keyword(self) -> str:
-        """The keyword categorization sets with these settings."""
-        return Categorization(self.settings).keyword
 
     @property
     def keywords(self) -> tuple[str, ...]:
@@ -111,6 +105,12 @@ class Live:
         return {f.path for f in found.values()}
 
 
+def _only_keywords(actions: list[ActionRow]) -> None:
+    others = {a.action for a in actions} - {Action.ADD_KEYWORD.value}
+    if others:
+        raise AssertionError(f"actions other than a keyword: {sorted(others)}")
+
+
 async def before(live: Live) -> str:
     live.before = await inbox_snapshot(live.mailbox, live.settings)
     live.folders_before = await live.folders()
@@ -120,81 +120,66 @@ async def before(live: Live) -> str:
 async def shadow(live: Live) -> str:
     with tempfile.TemporaryDirectory() as folder:
         actions, labels = await live.sort("shadow", Path(folder))
-    for name, count in {**MOVED, **HELD}.items():
+    for name, (_, count) in {**BY_SENDER, **HELD}.items():
         if labels[name] != count:
             raise AssertionError(f"{labels[name]} messages of {name}, {count} expected")
-    by_topic = {
-        name: count
-        for name, count in labels.items()
-        if name not in MOVED and name not in HELD and name != "none"
-    }
+    by_topic = {name: labels[name] for name in BY_TOPIC if labels[name]}
+    _only_keywords(actions)
     if any(a.executed for a in actions):
         raise AssertionError("an action was carried out in shadow")
     after = await inbox_snapshot(live.mailbox, live.settings)
     if after != live.before or await live.folders() != live.folders_before:
         raise AssertionError("the mailbox changed in shadow")
-    moves = sum(a.action == Action.MOVE_TO_FOLDER.value for a in actions)
-    made = sorted(
-        {a.argument for a in actions if a.action == Action.CREATE_FOLDER.value}
-    )
     return (
         f"{sum(labels.values())} decided, by topic {by_topic or 'none'}, "
-        f"{moves} moves and the folders {made or 'none'} recorded, nothing changed"
+        f"{len(actions)} keywords recorded, nothing changed"
     )
 
 
 async def full(live: Live) -> str:
     with tempfile.TemporaryDirectory() as folder:
         actions, _ = await live.sort("full", Path(folder))
-    live.moved = [
-        a for a in actions if a.action == Action.MOVE_TO_FOLDER.value and a.executed
-    ]
-    folders = await live.folders()
-    missing = [path for path in FOLDERS if path not in folders]
-    if missing:
-        raise AssertionError(f"the folders {missing} were not made")
-    if "Paperworks" in folders - live.folders_before:
-        raise AssertionError("the folder of a held group was made")
-    recorded = sorted(set(RECORDS) & (folders - live.folders_before))
-    if recorded:
+    _only_keywords(actions)
+    if await live.folders() != live.folders_before:
+        raise AssertionError("a folder was made")
+    after = await snapshot(live.mailbox, live.before)
+    moved = sum(after[ref][0] != was[0] for ref, was in live.before.items())
+    if moved:
+        raise AssertionError(f"{moved} messages left their folder")
+    carried: Counter[str] = Counter()
+    for _, found in after.values():
+        carried.update({k.casefold() for k in found})
+    for name, (keyword, count) in BY_SENDER.items():
+        if carried[keyword] != count:
+            raise AssertionError(
+                f"{carried[keyword]} messages of {name} with its keyword, "
+                f"{count} expected"
+            )
+    for name, (keyword, _) in HELD.items():
+        if carried[keyword]:
+            raise AssertionError(f"the keyword of the held group {name} was set")
+    if carried[BILLING[0]] != BILLING[1]:
         raise AssertionError(
-            f"the folders {recorded} of a group that records were made"
+            f"{carried[BILLING[0]]} messages with {BILLING[0]}, {BILLING[1]} expected"
         )
-    by_folder = Counter(a.argument for a in live.moved)
-    by_topic = by_folder.pop(ACTS[1], 0)
-    expected = {f"Providers/{name}": count for name, count in MOVED.items()}
-    if dict(by_folder) != expected:
-        raise AssertionError(f"moved {dict(by_folder)}, {expected} expected")
-    billed = 0
-    for action in live.moved:
-        message = await live.mailbox.message(action.ref)
-        if [f.path for f in message.folders] != [action.argument]:
-            raise AssertionError("a message is not in the folder it was moved to")
-        if live.keyword.casefold() not in {k.casefold() for k in message.keywords}:
-            raise AssertionError("a moved message lacks the keyword")
-        if BILLING[0] in {k.casefold() for k in message.keywords}:
-            billed += 1
-    if billed != BILLING[1]:
-        raise AssertionError(
-            f"{billed} messages with {BILLING[0]}, {BILLING[1]} expected"
-        )
-    made = sorted((folders - live.folders_before) & {*FOLDERS, "Projects", ACTS[1]})
+    by_topic = sum(carried[keyword] for keyword in BY_TOPIC.values())
+    set_count = sum(a.executed for a in actions)
     return (
-        f"{sum(by_folder.values())} moved by sender, {by_topic} by topic into "
-        f"{ACTS[1]} ({TO_ACT} by the gold labels), {sum(HELD.values())} held, "
-        f"{billed} with {BILLING[0]}, "
-        f"folders made {made or 'none, there from an earlier run'}"
+        f"{set_count} keywords set, {by_topic} by topic ({TO_CHOOSE} by the "
+        f"gold labels), {sum(c for _, c in HELD.values())} held, nothing moved"
     )
 
 
 async def put_back_check(live: Live) -> str:
     moved = await put_back(live.mailbox, live.before, *live.keywords)
     live.put_back_done = True
+    if moved:
+        raise AssertionError(f"{moved} messages had to be moved back")
     after = await snapshot(live.mailbox, live.before)
     if after != live.before:
         changed = sum(after.get(ref) != was for ref, was in live.before.items())
         raise AssertionError(f"{changed} messages are not as they were")
-    return f"{moved} messages back in the inbox, keyword off"
+    return "the keywords off"
 
 
 CHECKS: list[tuple[str, Callable[[Live], Awaitable[str]]]] = [
@@ -211,7 +196,7 @@ async def run(settings: Settings) -> int:
         try:
             failed = await run_checks(live, CHECKS, stop=True)
         finally:
-            # A check that failed or a run cut short leaves no mail moved.
+            # A check that failed or a run cut short leaves no keyword set.
             if not live.put_back_done:
                 moved = await put_back(live.mailbox, live.before, *live.keywords)
                 if moved:

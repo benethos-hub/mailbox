@@ -1,5 +1,5 @@
-"""The live check of three instances of the agent categorization that hand a
-message on by keywords, against the test account of
+"""The live check of two instances of the agent categorization and the actor
+filing that hand a message on by keywords, against the test account of
 containers/live/mailbox-agents/. It WRITES to that account and puts the
 mail back.
 
@@ -8,12 +8,13 @@ mail back.
         [--env-file containers/live/mailbox-agents/secrets/agent.env]
 
 It runs the example lists of containers/live/mailbox-agents/chain/, each
-instance with a state file of its own: ``partner`` in ``suggest`` over the
+process with a state file of its own: ``partner`` in ``suggest`` over the
 inbox of the last weeks, which sets a keyword per partner and its sign,
 ``bookkeeping`` in ``suggest``, which asks the model of the settings whether
-each message is an invoice and sets ``agent-invoice`` and its sign, and
-``filing`` in ``full``, which waits for the sign of ``bookkeeping`` in the feed
-and moves the mail of a partner, an invoice below it into ``Invoices``.
+each message is an invoice and sets ``agent-invoice`` and its sign, and the
+actor ``filing`` in ``full`` with filing.example.json, which waits for the
+sign of ``bookkeeping`` in the feed and moves the mail of a partner, an
+invoice below it into ``Invoices``.
 Then a partner keyword set by hand on the invoice of a sender in no group
 reaches ``bookkeeping`` without a new model call and ``filing`` moves it once,
 and a second correction moves nothing. Then it moves every message back
@@ -50,6 +51,8 @@ from agents_common import (  # beside this script
 )
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
+from benethos_mailbox_agents.agents.filing.agent import Filing
+from benethos_mailbox_agents.contract import Agent
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.runtime.loop import Worker
 from benethos_mailbox_agents.settings import Settings
@@ -57,8 +60,8 @@ from benethos_mailbox_agents.sources.mailbox import Mailbox
 from benethos_mailbox_agents.store import Store
 
 LISTS = LIVE / "chain"
-# Each instance, its stage, and whether it asks the model.
-INSTANCES = (("partner", "suggest"), ("bookkeeping", "suggest"), ("filing", "full"))
+# Each process and its stage: two instances of categorization, then filing.
+PROCESSES = (("partner", "suggest"), ("bookkeeping", "suggest"), ("filing", "full"))
 # The partners of the example list, by sender.
 PARTNERS = {
     "billing@cloudhost.example": "cloudhost",
@@ -104,23 +107,36 @@ class Live:
         return tuple(sorted(found))
 
     async def start(self) -> None:
-        """A worker for each instance, the feed started at now."""
-        for name, stage in INSTANCES:
-            found = self.settings.model_copy(
-                update={
-                    "stage": stage,
-                    "instance": name,
-                    "categorization_file": LISTS
-                    / f"categorization.{name}.example.json",
-                    "data_dir": self.folder,
-                }
-            )
-            agent = Categorization(found)
+        """A worker for each process, the feed started at now."""
+        for name, stage in PROCESSES:
+            agent: Agent
+            if name == "filing":
+                agent = Filing(
+                    self.settings.model_copy(
+                        update={
+                            "stage": stage,
+                            "filing_file": LISTS / "filing.example.json",
+                            "data_dir": self.folder,
+                        }
+                    )
+                )
+            else:
+                agent = Categorization(
+                    self.settings.model_copy(
+                        update={
+                            "stage": stage,
+                            "instance": name,
+                            "categorization_file": LISTS
+                            / f"categorization.{name}.example.json",
+                            "data_dir": self.folder,
+                        }
+                    )
+                )
             agent.prepare()
             gateway = None
             if agent.asks_model():
                 gateway = await self.gateway_stack.enter_async_context(
-                    open_gateway(found)
+                    open_gateway(agent.settings)
                 )
             store = self.stack.enter_context(Store.open(self.folder / f"{name}.db"))
             self.workers[name] = worker(agent, store, self.mailbox, gateway)
@@ -156,7 +172,7 @@ async def before(live: Live) -> str:
         message = await live.mailbox.message(ref)
         live.senders[ref] = message.sender.email.lower() if message.sender else ""
     await live.start()
-    return f"{len(live.before)} messages in the inbox, three instances started"
+    return f"{len(live.before)} messages in the inbox, two instances and filing started"
 
 
 async def partner(live: Live) -> str:
@@ -239,8 +255,8 @@ async def put_back_check(live: Live) -> str:
 
 CHECKS: list[tuple[str, Callable[[Live], Awaitable[str]]]] = [
     ("the inbox before", before),
-    ("partner in keyword", partner),
-    ("bookkeeping in keyword", bookkeeping),
+    ("partner in suggest", partner),
+    ("bookkeeping in suggest", bookkeeping),
     ("filing in full", filing),
     ("a partner corrected by hand", by_hand),
     ("the mail put back", put_back_check),
@@ -268,6 +284,6 @@ async def run(settings: Settings) -> int:
 
 if __name__ == "__main__":
     found = parse_settings(
-        "chain", "The live check of three instances of categorization."
+        "chain", "The live check of two instances of categorization and filing."
     )
     sys.exit(asyncio.run(run(found)))
