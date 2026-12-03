@@ -123,6 +123,28 @@ def instance() -> Iterator[Server]:
                 )
 
 
+@contextmanager
+def reading_role() -> Iterator[tuple[str, Server]]:
+    """A read role without sign-in and a role that signs in as its member,
+    to the database of the administrator, as the cockpit and the actor
+    handover read states, both gone after the block."""
+    from psycopg import sql
+
+    name = fresh_name()
+    reader = sql.Identifier(name)
+    with role() as login:
+        with connect() as conn:
+            conn.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(reader))
+            conn.execute(
+                sql.SQL("GRANT {} TO {}").format(reader, sql.Identifier(login.role))
+            )
+        try:
+            yield name, login
+        finally:
+            with connect() as conn:
+                conn.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(reader))
+
+
 def url_of(server: Server) -> str:
     """The address of the database and the role of ``server``, without
     the password."""

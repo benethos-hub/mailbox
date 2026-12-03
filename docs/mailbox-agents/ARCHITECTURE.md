@@ -174,7 +174,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # catalogue.py the states a reader finds on a server,
                   # instances.py the seam of the sources of the
                   # instances of the agents, the state files the first of
-                  # them, schema.py its tables, rows.py what its parts stand
+                  # them, results.py the newest decision of another agent
+                  # on a message, read through it, schema.py its tables, rows.py what its parts stand
                   # on, messages.py, steps.py, actions.py, items.py,
                   # calls.py and profile.py are a part each, file.py the
                   # old steps of the file up to schema 5 in migrations/,
