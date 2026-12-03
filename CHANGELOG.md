@@ -81,6 +81,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   `categorization` written as `{"action": ..., "params": ...}` is refused
   at the start. Before, it passed unchecked, so a `move` written that way
   was accepted. The form `{"keyword": "agent-..."}` stays.
+- `benethos-mailbox-mcp`: `--attach-dir` with an empty value, as a
+  client's setting may leave it, is not given. Before, it made the working
+  directory a folder files could be attached from.
+- `benethos-mailbox-mcp`: a named pipe in an attach folder is refused as
+  no file at once. Before, a tool call that named it waited for a writer
+  without end.
+- `benethos-mailbox-mcp`: an address of `MAILBOX_MCP_ATTACH_URLS`, and a URL
+  to attach from, with a `/` written as `%2F` is refused. Before, such a
+  URL counted as below an allowed address, while a server that routes on
+  the path as sent could read it as a path outside it.
+- `benethos-mailbox-mcp`: a file to attach whose name holds a colon, such
+  as `notes:v2.txt`, is read from the attach folders. Before, it was taken
+  for a URL and refused.
+- `benethos-mailbox-mcp`: a folder of `MAILBOX_MCP_ATTACH_DIRS` above the
+  home folder, such as the folder of all users, is refused at start like
+  the home folder itself.
 
 ## [0.13.1] - 2026-12-02
 

@@ -314,3 +314,14 @@ def test_attach_dir_without_a_folder_is_not_given(
     assert _folders_given(monkeypatch, ["--attach-dir"]) == [tmp_path.resolve()]
     monkeypatch.delenv("MAILBOX_MCP_ATTACH_DIRS")
     assert _folders_given(monkeypatch, ["--attach-dir"]) == []
+
+
+def test_attach_dir_with_an_empty_folder_is_not_the_working_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A client's setting that leaves the option's value empty."""
+    monkeypatch.chdir(tmp_path)
+    assert _folders_given(monkeypatch, ["--attach-dir", ""]) == []
+    assert _folders_given(monkeypatch, ["--attach-dir", " ", ""]) == []
+    monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", str(tmp_path))
+    assert _folders_given(monkeypatch, ["--attach-dir", ""]) == [tmp_path.resolve()]

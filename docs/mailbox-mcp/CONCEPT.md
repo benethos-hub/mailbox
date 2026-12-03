@@ -140,7 +140,8 @@ content does not pass through the model, and the API, the client
 package and the service stay as they are. Both ways are off unless
 set: `MAILBOX_MCP_ATTACH_DIRS` names the folders a path is read from,
 `MAILBOX_MCP_ATTACH_URLS` the addresses a URL must lie under. A folder
-that is the root of a drive or the home folder is refused at start.
+that is the root of a drive, the home folder or a folder above it is
+refused at start.
 Everything inside the folders may be attached, a file whose name starts
 with a dot as well: the folders are the bound. A relative path is
 looked for in each folder. An address names its host in full, without

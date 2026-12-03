@@ -94,13 +94,17 @@ def address(value: str, *, query: bool = False) -> Address:
 
 
 def _segments(path: str) -> tuple[str, ...]:
-    """The segments of a URL's ``path``, decoded once."""
-    decoded = unquote(path)
-    if "%" in decoded or "\\" in decoded:
-        raise ValueError("a path holds no backslash and no %, once decoded")
-    if decoded and not decoded.startswith("/"):
+    """The segments of a URL's ``path``, cut where it is written with a
+    ``/`` and then each decoded once. A ``/`` written encoded is no
+    separator to a server that routes on the path as sent, so it is
+    refused."""
+    if path and not path.startswith("/"):
         raise ValueError("not an address")
-    parts = decoded.split("/")[1:]
+    parts = [unquote(part) for part in path.split("/")[1:]]
+    if any("%" in part or "\\" in part for part in parts):
+        raise ValueError("a path holds no backslash and no %, once decoded")
+    if any("/" in part for part in parts):
+        raise ValueError("a path holds no / written encoded")
     if parts and parts[-1] == "":
         parts.pop()
     if any(part in ("", ".", "..") for part in parts):
@@ -125,8 +129,13 @@ def attach_folders(value: str) -> list[str]:
 
 def _listed(value: object) -> object:
     """A text from the environment or a file as ``attach_folders``, a list given
-    in code or on the command line as it is."""
-    return attach_folders(value) if isinstance(value, str) else value
+    in code or on the command line as it is, an empty text in it left out:
+    ``Path("")`` would be the working directory."""
+    if isinstance(value, str):
+        return attach_folders(value)
+    if isinstance(value, list):
+        return [each for each in value if not isinstance(each, str) or each.strip()]
+    return value
 
 
 # A list of folders, read by ``attach_folders``.
@@ -243,7 +252,7 @@ class Settings(files.FileSettings):
 
 def _folder_of_its_own(value: Path, number: int) -> Path:
     """``value`` resolved, a folder that exists and is not the root of a
-    file system or the home folder."""
+    file system, the home folder or a folder that holds it."""
     try:
         folder = value.expanduser().resolve()
         home = Path.home().resolve()
@@ -251,7 +260,7 @@ def _folder_of_its_own(value: Path, number: int) -> Path:
         raise ValueError(f"folder {number} cannot be found") from None
     if not folder.is_dir():
         raise ValueError(f"folder {number} is not a folder that exists")
-    if folder.parent == folder or folder == home:
+    if folder.parent == folder or home.is_relative_to(folder):
         raise ValueError(
             f"folder {number}: a folder of its own, not the root of a drive"
             " or the home folder"

@@ -8,6 +8,8 @@ from __future__ import annotations
 import logging
 import os
 import sys
+import threading
+import time
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
 
@@ -19,15 +21,6 @@ from benethos_mailbox_mcp import config, sources
 from benethos_mailbox_mcp.errors import ToolError
 
 NOTHING = "Nothing was saved or sent."
-
-
-@pytest.fixture
-def folder(tmp_path: Path) -> Iterator[Path]:
-    """The folder files are read from, allowed for the test."""
-    found = (tmp_path / "outgoing").resolve()
-    found.mkdir()
-    with sources.allowing(sources.Allowed(folders=(found,))):
-        yield found
 
 
 async def refused(source: str, left: int = sources.MAX_BYTES) -> str:
@@ -183,6 +176,21 @@ async def test_no_file_of_that_name(folder: Path) -> None:
     (folder / "sub").mkdir()
     for source in ("missing.pdf", "sub", "."):
         assert "no file of that name" in await refused(source)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no pipe in the file system")
+async def test_a_pipe_is_no_file_and_holds_nothing_up(folder: Path) -> None:
+    pipe = folder / "report.pdf"
+    os.mkfifo(pipe)
+    # Should the read wait for a writer, one comes after five seconds.
+    writer = threading.Timer(5, lambda: os.close(os.open(pipe, os.O_WRONLY)))
+    writer.start()
+    began = time.monotonic()
+    try:
+        assert "no file of that name" in await refused("report.pdf")
+    finally:
+        writer.cancel()
+    assert time.monotonic() - began < 4
 
 
 async def test_an_empty_file(folder: Path) -> None:

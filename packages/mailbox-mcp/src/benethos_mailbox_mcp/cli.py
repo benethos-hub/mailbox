@@ -96,8 +96,8 @@ def _settings(
             allowed_origins=args.allowed_origins,
             log_level=args.log_level,
             # Given without a folder, as an empty field of the extension
-            # leaves it: not given.
-            attach_dirs=args.attach_dir or None,
+            # leaves it, or with empty ones alone: not given.
+            attach_dirs=[d for d in args.attach_dir or () if d.strip()] or None,
         )
     except ValidationError as exc:
         # Each setting and its rule, never what was given.
