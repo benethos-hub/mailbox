@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -140,8 +141,22 @@ def _texts(value: object) -> list[str]:
     return []
 
 
-def render(message: MailMessage) -> str:
-    """The content of one call: sender, subject and text."""
+def render(message: MailMessage, earlier: Sequence[MailMessage] = ()) -> str:
+    """The content of one call: sender, subject and text. With the earlier
+    mails of its thread, each of them first, oldest first, and the mail to
+    summarize last."""
+    if not earlier:
+        return _one(message)
+    count = len(earlier)
+    blocks = [
+        f"Earlier e-mail {n} of {count}\n{_one(found)}"
+        for n, found in enumerate(earlier, start=1)
+    ]
+    blocks.append(f"The e-mail to summarize\n{_one(message)}")
+    return "\n\n".join(blocks)
+
+
+def _one(message: MailMessage) -> str:
     lines = []
     if message.sender is not None:
         lines.append(f"From: {_named(message)}")
@@ -149,10 +164,14 @@ def render(message: MailMessage) -> str:
     return "\n".join(lines) + "\n\n" + message.text[:MAX_TEXT]
 
 
-def parts(message: MailMessage) -> list[str]:
-    """The parts of the mail :func:`render` gives the model, without its
+def parts(message: MailMessage, earlier: Sequence[MailMessage] = ()) -> list[str]:
+    """The parts of the mails :func:`render` gives the model, without their
     frame: what a quote is looked up in."""
-    return [_named(message), _subject(message), message.text[:MAX_TEXT]]
+    return [
+        part
+        for found in (*earlier, message)
+        for part in (_named(found), _subject(found), found.text[:MAX_TEXT])
+    ]
 
 
 def _named(message: MailMessage) -> str:

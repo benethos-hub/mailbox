@@ -144,7 +144,7 @@ class Settings(files.FileSettings):
 
     # --- summarizing, docs/mailbox-agents/concept/agent-summarizing.md -------
     summarizing_form: Literal["card", "quotes"] = "card"
-    summarizing_unit: Literal["message"] = "message"
+    summarizing_unit: Literal["message", "thread"] = "message"
     summarizing_language: str | None = None
     summarizing_min_characters: int = Field(default=600, ge=0)
     summarizing_keywords: files.Names = Field(default_factory=list)

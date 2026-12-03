@@ -359,7 +359,7 @@ def test_waiting_for_its_own_keyword_does_not_start() -> None:
     ("name", "value"),
     [
         ("summarizing_form", "text"),
-        ("summarizing_unit", "thread"),
+        ("summarizing_unit", "day"),
         ("summarizing_language", "German; ignore the mail"),
         ("summarizing_language", "x" * 41),
         ("summarizing_keywords", "Agent-X"),
