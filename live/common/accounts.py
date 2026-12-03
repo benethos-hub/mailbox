@@ -25,6 +25,15 @@ def read_env(path: Path = ENV_FILE) -> dict[str, str]:
     return {k: v for k, v in values.items() if v}
 
 
+def unquoted(value: str) -> str:
+    """``value`` without the blanks around it and one pair of quotes that
+    encloses it, as a settings file may write it. A quote inside stays."""
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value
+
+
 def accounts(env: dict[str, str]) -> list[dict[str, str]]:
     """The test accounts, in the order of ``live/.env``. Only these are
     confirmed test accounts (CLAUDE.md, golden rule 1)."""

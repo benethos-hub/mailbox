@@ -36,6 +36,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from common.accounts import unquoted
+
 from benethos_mailbox_client import SyncMailboxClient
 
 BATCH = 100
@@ -61,7 +63,7 @@ def read_target(path: Path) -> Target:
     for line in path.read_text(encoding="utf-8").splitlines():
         key, sep, value = line.strip().partition("=")
         if sep and not key.startswith("#"):
-            found[key.strip()] = value.strip().strip('"').strip("'")
+            found[key.strip()] = unquoted(value)
     missing = [name for name in NAMES if not found.get(name)]
     if missing:
         sys.exit(f"mark_read: {path.name} lacks {', '.join(missing)}")

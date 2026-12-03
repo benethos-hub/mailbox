@@ -59,6 +59,7 @@ from pathlib import Path
 
 import httpx
 from agents_common import LIVE, LIVE_PORT  # beside this script
+from common.accounts import unquoted
 from common.admin import made_user, ui_sign_in, ui_token
 
 from benethos_mailbox_client import ApiError, SyncMailboxClient
@@ -199,7 +200,7 @@ def read_env(path: Path) -> dict[str, str]:
     for line in path.read_text(encoding="utf-8").splitlines():
         key, sep, value = line.strip().partition("=")
         if sep and not key.startswith("#"):
-            found[key.strip()] = value.strip().strip('"').strip("'")
+            found[key.strip()] = unquoted(value)
     return found
 
 

@@ -131,3 +131,23 @@ def test_an_account_whose_user_failed_is_removed_with_remove(
     clone.remove()
     assert admin.deleted == [("account", "account-1")]
     assert not folder.exists()
+
+
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        ('"pass"', "pass"),
+        ("'pass'", "pass"),
+        ('pa"ss"', 'pa"ss"'),
+        ('"pass', '"pass'),
+        ("\"pass'", "\"pass'"),
+        ('  "a b"  ', "a b"),
+        ('""', ""),
+    ],
+)
+def test_a_value_loses_one_pair_of_quotes_around_it(
+    clone: ModuleType, tmp_path: Path, written: str, read: str
+) -> None:
+    path = tmp_path / "agent.env"
+    path.write_text(f"KEY={written}\n", encoding="utf-8")
+    assert clone.read_env(path) == {"KEY": read}
