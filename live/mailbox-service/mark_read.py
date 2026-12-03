@@ -20,7 +20,8 @@ nothing. With ``--apply`` it writes their ids to the file ``--record``
 names first, then marks them read, up to 100 in one request
 (``POST /v1/accounts/{account_id}/messages/batch``). ``--undo`` with that
 file marks those messages unread again. ``--folder``, an id or a role
-such as ``inbox``, given once or more, narrows it to those folders.
+such as ``inbox``, given once or more, narrows it to those folders, not
+with ``--undo``. The exit code is 1 when a message could not be marked.
 
 It prints counts alone, never a subject, a sender or a value of the env
 file. It works on any account the token reaches: on one that is no test
@@ -94,9 +95,8 @@ def unread_ids(
     return list(found)
 
 
-def mark(
-    mailbox: SyncMailboxClient, account: str, ids: list[str], unread: bool
-) -> None:
+def mark(mailbox: SyncMailboxClient, account: str, ids: list[str], unread: bool) -> int:
+    """``ids`` marked unread or read, and the number that failed."""
     done = 0
     failed: Counter[str] = Counter()
     for start in range(0, len(ids), BATCH):
@@ -110,6 +110,7 @@ def mark(
     print(f"mark_read: {done} marked {state}, {sum(failed.values())} failed")
     for code, count in sorted(failed.items()):
         print(f"mark_read:   {count} failed with {code}")
+    return sum(failed.values())
 
 
 def main() -> None:
@@ -128,6 +129,8 @@ def main() -> None:
         sys.exit("mark_read: --apply needs --record FILE, for --undo")
     if args.apply and args.undo:
         sys.exit("mark_read: --apply or --undo, not both")
+    if args.folder and args.undo:
+        sys.exit("mark_read: --undo takes the ids of its file, no --folder")
     target = read_target(args.env_file)
     with SyncMailboxClient(
         base_url=target.url,
@@ -136,17 +139,19 @@ def main() -> None:
     ) as mailbox:
         if args.undo:
             ids = args.undo.read_text(encoding="utf-8").split()
-            mark(mailbox, target.account, ids, unread=True)
-            return
-        ids = unread_ids(mailbox, target.account, args.folder)
-        print(f"mark_read: {len(ids)} unread messages")
-        if not args.apply or not ids:
-            return
-        if args.record.exists():
-            sys.exit(f"mark_read: {args.record} exists, choose another file")
-        args.record.write_text("\n".join(ids) + "\n", encoding="utf-8")
-        print(f"mark_read: their ids in {args.record}")
-        mark(mailbox, target.account, ids, unread=False)
+            failed = mark(mailbox, target.account, ids, unread=True)
+        else:
+            ids = unread_ids(mailbox, target.account, args.folder)
+            print(f"mark_read: {len(ids)} unread messages")
+            if not args.apply or not ids:
+                return
+            if args.record.exists():
+                sys.exit(f"mark_read: {args.record} exists, choose another file")
+            args.record.write_text("\n".join(ids) + "\n", encoding="utf-8")
+            print(f"mark_read: their ids in {args.record}")
+            failed = mark(mailbox, target.account, ids, unread=False)
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
