@@ -8,76 +8,27 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import ClassVar
 
 import pytest
 
-from benethos_mailbox_agents.contract import Action, ActionRequest, Limits
-from benethos_mailbox_agents.errors import MailboxUnavailableError, SendGrantError
+from benethos_mailbox_agents.errors import SendGrantError
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.runtime import sends
-from benethos_mailbox_agents.runtime.actions import Executor, Outcome
-from benethos_mailbox_agents.runtime.metrics import Metrics
+from benethos_mailbox_agents.runtime.actions import Outcome
 
 from ..agents_fake import ACCOUNT
 from ..agents_helpers import Wired, settings, worker
 from .actions_helpers import REF, Every
-
-TO = ("books@example.org",)
-
-
-class Sender(Every):
-    limits: ClassVar[Limits] = Limits(drafts_per_day=20)
-
-    def recipients(self) -> frozenset[str]:
-        return frozenset({"books@example.org", "desk@example.org"})
-
-    def sends_to(self) -> frozenset[str]:
-        return frozenset({"books@example.org"})
-
-
-def requests(*to: str, held: bool = False) -> list[ActionRequest]:
-    """What forwarding asks for a rule that sends: the draft, its send and
-    the keyword that says it went out."""
-    addresses = to or TO
-    return [
-        ActionRequest(
-            Action.DRAFT_FORWARD,
-            REF,
-            recipients=addresses,
-            forward_as="inline",
-            why="send",
-            held=held,
-        ),
-        ActionRequest(
-            Action.SEND_FORWARD,
-            REF,
-            recipients=addresses,
-            forward_as="inline",
-            why="send",
-            held=held,
-        ),
-        ActionRequest(Action.ADD_KEYWORD, REF, keyword="echo", why="send", held=held),
-    ]
-
-
-def executor(world: Wired, stage: str = "full") -> Executor:
-    return Executor(
-        agent=Sender(settings(stage=stage)),
-        store=world.store,
-        mailbox=world.mailbox,
-        now=world.clock,
-    )
-
-
-def jobs(world: Wired) -> list[dict[str, object]]:
-    return list(world.service.outbox.jobs.values())
-
-
-def keyword_set(world: Wired) -> bool:
-    return any(
-        "echo" in body.get("add_keywords", []) for _, body in world.service.writes()
-    )
+from .sends_helpers import (
+    Sender,
+    executor,
+    jobs,
+    keyword_set,
+    lost,
+    metric,
+    requests,
+    sent,
+)
 
 
 async def test_full_drafts_sends_and_marks(actions_world: Wired) -> None:
@@ -185,30 +136,10 @@ async def test_a_send_the_service_refuses_leaves_the_keyword_out(
     assert [r.action for r in actions_world.store.actions(REF)] == ["draft_forward"]
 
 
-async def _lost(world: Wired, monkeypatch: pytest.MonkeyPatch) -> Executor:
-    """A send whose answer and its check did not come: queued in the
-    outbox, recorded and not taken."""
-    mailbox = world.mailbox
-    real = mailbox.send_draft
-
-    async def lost(*args: object, **kwargs: object) -> str:
-        await real(*args, **kwargs)  # type: ignore[arg-type]
-        raise MailboxUnavailableError("the answer did not come")
-
-    monkeypatch.setattr(mailbox, "send_draft", lost)
-    run = executor(world)
-    with pytest.raises(MailboxUnavailableError):
-        await run(requests())
-    monkeypatch.undo()
-    send = [r for r in world.store.actions(REF) if r.action == "send_forward"]
-    assert [r.executed for r in send] == [False]
-    return run
-
-
 async def test_a_lost_answer_is_repeated_with_the_same_key(
     actions_world: Wired, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    run = await _lost(actions_world, monkeypatch)
+    run = await lost(actions_world, monkeypatch)
     actions_world.clock.advance(hours=23)
 
     outcomes = await run(requests())
@@ -230,7 +161,7 @@ async def test_a_lost_answer_older_than_a_day_is_never_repeated(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    run = await _lost(actions_world, monkeypatch)
+    run = await lost(actions_world, monkeypatch)
     sent_before = len(
         [r for r in actions_world.service.requests if r.url.path.endswith("/send")]
     )
@@ -400,26 +331,11 @@ async def test_a_grant_too_wide_ends_the_loop_and_the_backfill(
 # -- the end of a send ---------------------------------------------------------------
 
 
-async def _sent(world: Wired) -> tuple[Executor, str]:
-    """A forward sent in full: its job, still queued."""
-    run = executor(world)
-    await run(requests())
-    [job] = jobs(world)
-    return run, str(job["id"])
-
-
-def _metric(metrics: Metrics, outcome: str) -> float:
-    found = metrics.registry.get_sample_value(
-        "mailbox_agents_sends_total", {"outcome": outcome}
-    )
-    return float(found or 0)
-
-
 @pytest.mark.parametrize("state", ["sent", "failed", "unknown", "cancelled"])
 async def test_an_end_the_outbox_names_is_kept_counted_and_logged(
     actions_world: Wired, caplog: pytest.LogCaptureFixture, state: str
 ) -> None:
-    run, job = await _sent(actions_world)
+    run, job = await sent(actions_world)
     actions_world.service.outbox.jobs[job]["state"] = state
     caplog.set_level(logging.INFO)
     caplog.clear()
@@ -431,7 +347,7 @@ async def test_an_end_the_outbox_names_is_kept_counted_and_logged(
     [send] = [r for r in actions_world.store.actions(REF) if r.action == "send_forward"]
     assert send.ended == state
     assert actions_world.store.open_sends(20) == []
-    assert _metric(run.metrics, state) == 1
+    assert metric(run.metrics, state) == 1
     line = "actions.sent" if state == "sent" else "actions.send_ended"
     assert line in caplog.text
     assert "example.org" not in caplog.text
@@ -439,7 +355,7 @@ async def test_an_end_the_outbox_names_is_kept_counted_and_logged(
 
 @pytest.mark.parametrize("state", ["queued", "sending", "copying"])
 async def test_a_job_that_waits_stays_open(actions_world: Wired, state: str) -> None:
-    run, job = await _sent(actions_world)
+    run, job = await sent(actions_world)
     actions_world.service.outbox.jobs[job]["state"] = state
 
     await sends.follow(
@@ -450,7 +366,7 @@ async def test_a_job_that_waits_stays_open(actions_world: Wired, state: str) -> 
 
 
 async def test_a_job_the_service_no_longer_knows_is_gone(actions_world: Wired) -> None:
-    run, job = await _sent(actions_world)
+    run, job = await sent(actions_world)
     del actions_world.service.outbox.jobs[job]
 
     await sends.follow(
@@ -464,7 +380,7 @@ async def test_a_job_the_service_no_longer_knows_is_gone(actions_world: Wired) -
 async def test_a_service_away_ends_the_step_without_a_word(
     actions_world: Wired, caplog: pytest.LogCaptureFixture
 ) -> None:
-    run, job = await _sent(actions_world)
+    run, job = await sent(actions_world)
     actions_world.service.down = True
     caplog.set_level(logging.DEBUG)
     caplog.clear()
