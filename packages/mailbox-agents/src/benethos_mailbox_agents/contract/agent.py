@@ -112,11 +112,12 @@ class TracePart:
 
 @dataclass(frozen=True, slots=True)
 class ShownAction:
-    """An action of a message of a report: what it was, and whether it
-    was carried out."""
+    """An action of a message of a report: what it was, whether it was
+    carried out, and its argument, such as the keyword it sets."""
 
     action: Action
     done: bool
+    argument: str = ""
 
 
 @dataclass(frozen=True, slots=True)

@@ -299,27 +299,29 @@ async def test_a_message_outside_the_inbox_gets_its_keywords_where_it_lies(
 
 
 def shown(
-    label: str, kind: str | None, *done: tuple[Action, bool], **details: str
+    label: str, kind: str | None, *done: tuple[str, bool], **details: str
 ) -> Shown:
+    """A message of ``label`` and ``kind`` with the keywords ``done`` names,
+    each set or only recorded."""
     fields = {} if kind is None else {"kind": kind}
     decision = Decision(label=label, source="baseline", fields=fields, details=details)
     return Shown(
         sender=None,
         decision=decision,
-        actions=tuple(ShownAction(action, flag) for action, flag in done),
+        actions=tuple(
+            ShownAction(Action.ADD_KEYWORD, flag, keyword) for keyword, flag in done
+        ),
     )
 
 
 def test_the_report_names_each_dimension_and_what_became_of_its_categories(
     tmp_path: Path,
 ) -> None:
-    keyword = (Action.ADD_KEYWORD, True)
-    recorded = (Action.ADD_KEYWORD, False)
     items = [
-        shown("Bank", "Invoice", keyword),
-        shown("Bank", "Notice", keyword),
-        shown("Hosting", "Notice", recorded),
-        shown("Hosting", None, recorded, hold="yes"),
+        shown("Bank", "Invoice", ("agent-bank", True), ("agent-invoice", True)),
+        shown("Bank", "Notice", ("agent-bank", True), ("agent-notice", True)),
+        shown("Hosting", "Notice", ("agent-hosting", False), ("agent-notice", False)),
+        shown("Hosting", None, ("agent-hosting", False), hold="yes"),
         shown("none", None),
     ]
 
@@ -332,6 +334,33 @@ def test_the_report_names_each_dimension_and_what_became_of_its_categories(
         "kind:",
         "  Invoice: 1 keyword set",
         "  Notice: 1 keyword set, 1 keyword recorded",
+    ]
+
+
+def test_a_category_counts_its_own_keywords_alone(tmp_path: Path) -> None:
+    """Not the agent's own keyword, not the keyword of another dimension."""
+    items = [
+        shown(
+            "Hosting",
+            "Notice",
+            ("agent-hosting", True),
+            ("agent-notice", False),
+            ("agent-categorized", True),
+            **{"kind.hold": "yes"},
+        ),
+        shown(
+            "Bank", None, ("agent-bank", False), ("agent-categorized", True), hold="yes"
+        ),
+    ]
+
+    lines = categorization(tmp_path).summarize(items)
+
+    assert lines[:5] == [
+        "partner:",
+        "  Bank: 1 held",
+        "  Hosting: 1 keyword set",
+        "kind:",
+        "  Notice: 1 held",
     ]
 
 

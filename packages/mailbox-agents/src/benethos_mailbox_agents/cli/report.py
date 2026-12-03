@@ -87,7 +87,9 @@ def _actions(rows: list[ActionRow]) -> tuple[ShownAction, ...]:
     action this version does not know is left out."""
     known = {action.value for action in Action}
     return tuple(
-        ShownAction(Action(a.action), a.executed) for a in rows if a.action in known
+        ShownAction(Action(a.action), a.executed, a.argument)
+        for a in rows
+        if a.action in known
     )
 
 

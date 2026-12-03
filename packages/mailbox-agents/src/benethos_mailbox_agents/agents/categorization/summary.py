@@ -45,7 +45,14 @@ def _fate(
     one the list no longer names."""
     if category is None or not category.steps(Keyword.name):
         return "only sorted"
-    added = [a.done for a in item.actions if a.action is Action.ADD_KEYWORD]
+    # Only the category's own keywords: not the agent's, not another
+    # dimension's.
+    wanted = {str(step.params["target"]) for step in category.steps(Keyword.name)}
+    added = [
+        a.done
+        for a in item.actions
+        if a.action is Action.ADD_KEYWORD and a.argument in wanted
+    ]
     if not added:
         return "only sorted"
     if any(added):
