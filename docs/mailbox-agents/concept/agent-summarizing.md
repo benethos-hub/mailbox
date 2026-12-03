@@ -81,6 +81,13 @@ and only while room is left: a long thread costs up to nine reads of the
 service beside the one of the mail. A mail of the thread gone since is
 left out.
 
+Which mail is earlier follows the order of the service: by the time a
+mail was received, else its date. Among mails received at once the date
+decides, which the service leaves in the order they came. Mail put into
+a mailbox together, as a copy or an import, shares its received time:
+the live check found the reply of the invented mail before the mail it
+answers, both received in the same second (measured 2026-12-03).
+
 ## Which mail
 
 Without `SUMMARIZING_KEYWORDS` every new mail of the inbox. With it only
