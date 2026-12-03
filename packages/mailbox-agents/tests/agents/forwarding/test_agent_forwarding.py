@@ -210,6 +210,23 @@ def test_the_report_counts_per_rule(tmp_path: Path) -> None:
     assert lines == ["rules:", "  rule-1: 1 drafted, 1 recorded, 1 left"]
 
 
+def test_the_report_counts_a_forward_sent_apart_from_one_drafted(
+    tmp_path: Path,
+) -> None:
+    def shown(*asked: tuple[Action, bool]) -> Shown:
+        found = tuple(ShownAction(action, done) for action, done in asked)
+        return Shown(None, Decision(label="rule-1", source="baseline"), found)
+
+    lines = agent(tmp_path, send=True).summarize(
+        [
+            shown((Action.DRAFT_FORWARD, True), (Action.SEND_FORWARD, True)),
+            shown((Action.DRAFT_FORWARD, True), (Action.SEND_FORWARD, False)),
+        ]
+    )
+
+    assert lines == ["rules:", "  rule-1: 1 sent, 1 drafted"]
+
+
 # -- a rule that sends ----------------------------------------------------------------
 
 ARG = f"inline:{TO}"
