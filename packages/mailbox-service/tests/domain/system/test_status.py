@@ -19,6 +19,7 @@ from benethos_mailbox_service.domain.sync.worker import WorkerState
 from benethos_mailbox_service.domain.system import (
     AccountHealth,
     Attention,
+    OutboxCounts,
     ServiceStatus,
 )
 from benethos_mailbox_service.web.api.schemas import ServiceStatus as Answer
@@ -99,3 +100,19 @@ def test_healths_only_of_accounts_whose_status_the_caller_may_see(
         "usr_n", "narrow", [Grant(accounts=[account_id], allow=["accounts.read"])]
     )
     assert set(services.status.healths(narrow, both)) == {account_id}
+
+
+def test_a_send_that_failed_or_whose_outcome_is_unknown_wants_a_look() -> None:
+    """A failed send leaves its draft for a person, as an unknown one does;
+    one that waits wants nothing."""
+    account = Account(id="acc_a", provider=ProviderType.IMAP, email="a@example.com")
+
+    def health(outbox: OutboxCounts) -> AccountHealth:
+        return AccountHealth(
+            account, SyncState(), synced=True, watching=False, outbox=outbox
+        )
+
+    assert not health(OutboxCounts()).attention
+    assert not health(OutboxCounts(queued=3)).attention
+    assert health(OutboxCounts(unknown=1)).attention
+    assert health(OutboxCounts(failed=1)).attention

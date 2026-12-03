@@ -250,8 +250,8 @@ The first page after signing in. Its cards, in order:
    and what you may do there. Its Mail button opens the account's mail,
    the address opens the account.
 3. **Service**: only for those with `accounts.read`: accounts that need
-   attention (needs_reauth, unreachable, sync failing, a send of
-   unknown outcome), webhooks failing.
+   attention (needs_reauth, unreachable, sync failing, a send of the
+   last day failed or of unknown outcome), webhooks failing.
    Each line links to the page that fixes it. When all is well, it says
    so in one line. Under it the sync worker: running and its interval,
    or switched off and why, push with how many accounts it watches of

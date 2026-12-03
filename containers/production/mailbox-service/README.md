@@ -505,7 +505,7 @@ Print it again after an update of the service.
 
 - `MailboxAccountNeedsALook`: an account needs a look when it is not
   connected, the service cannot use it, its last pass failed, or a send
-  of its outbox in the last 24 hours has an unknown outcome. The 15
+  of its outbox in the last 24 hours failed or has an unknown outcome. The 15
   minutes let a short outage of a mail server pass.
 - `MailboxSyncStalls`: a round goes over the accounts one after
   another and takes longer with an account that does not answer. Raise

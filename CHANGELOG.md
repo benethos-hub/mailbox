@@ -62,6 +62,23 @@ adheres to [Semantic Versioning](https://semver.org/).
   unclear and whose time is up cannot be cancelled while the service
   takes its last look into the sent folder: the cancel is answered `409`.
   Before, such a send could be recorded both as sent and as unknown.
+- `benethos-mailbox-service`: the mail form of the UI offers Send and Put
+  in outbox only on an account that can send. Before, an account with
+  drafts and without sending, such as IMAP without SMTP, showed both, and
+  each was answered with an error.
+- `benethos-mailbox-service`: the service card of the overview links the
+  sends of an account to its outbox only for a user who may open it. For
+  another user the count is plain text. Before, the link was answered
+  `403`.
+- `benethos-mailbox-service`: the outbox page of the UI says
+  "Filter: no such state" for a state it does not know, beside the whole
+  list. Before, the list was shown as if it were filtered.
+- `benethos-mailbox-service`: an account with a send of the last 24 hours
+  that failed needs a person's look: `attention` of `GET /v1/status`, the
+  metrics `mailbox_account_attention` and `mailbox_accounts_attention`
+  with the alert `MailboxAccountNeedsALook`, and the service card of the
+  UI say so, as for a send whose outcome is unknown. The draft of a failed send
+  waits there.
 - `benethos-mailbox-agents`: a forward drafted or sent again after its
   answer was lost takes only the action of the stage it runs in. Before,
   an action recorded in `shadow` or `suggest` was then stored as taken,

@@ -11,6 +11,7 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Abilities, Capability, Mark
 
 from ...conftest import memory_of, relearn
+from ...ui_helpers import post
 
 EVERY = frozenset(Capability)
 
@@ -18,10 +19,9 @@ EVERY = frozenset(Capability)
 def page_with(
     ui: TestClient, services: Services, account_id: str, abilities: Abilities
 ) -> str:
-    memory = memory_of(services, account_id)
-    memory.given = abilities
-    relearn(services, account_id)
-    return ui.get(f"/ui/accounts/{account_id}/mail/m3").text
+    return page_of(
+        ui, services, account_id, abilities, f"/ui/accounts/{account_id}/mail/m3"
+    )
 
 
 @pytest.mark.parametrize(
@@ -87,3 +87,37 @@ def test_the_account_page_says_what_the_account_can(
     page = ui.get(f"/ui/accounts/{account_id}").text
     assert '<span class="tag">conversations</span>' not in page
     assert "Sets marks" not in page
+
+
+def test_an_account_that_cannot_send_offers_no_send_and_no_outbox(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    """Drafts without SEND, as IMAP without SMTP: a draft is written and
+    kept, never sent from the form or put into the outbox."""
+    saved = post(
+        ui,
+        f"/ui/accounts/{account_id}/compose",
+        {"to": "bob@example.org", "subject": "Plan", "text": "first", "do": "save"},
+    )
+    draft = saved.url.path
+    every = Abilities.of(EVERY)
+    for path in (f"/ui/accounts/{account_id}/compose", draft):
+        assert 'value="send"' in page_of(ui, services, account_id, every, path)
+    drafts_only = Abilities.of(EVERY - {Capability.SEND})
+    for path in (f"/ui/accounts/{account_id}/compose", draft):
+        page = page_of(ui, services, account_id, drafts_only, path)
+        assert 'value="save"' in page
+        assert 'value="send"' not in page and 'value="queue"' not in page
+
+
+def page_of(
+    ui: TestClient,
+    services: Services,
+    account_id: str,
+    abilities: Abilities,
+    path: str,
+) -> str:
+    memory = memory_of(services, account_id)
+    memory.given = abilities
+    relearn(services, account_id)
+    return ui.get(path).text

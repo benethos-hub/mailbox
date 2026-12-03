@@ -49,7 +49,7 @@ class AccountSync(BaseModel):
         description=(
             "Whether a person should look: the account is not connected, "
             "the service cannot use it, its last pass failed, or a send of "
-            "its outbox in the last 24 hours has an unknown outcome"
+            "its outbox in the last 24 hours failed or has an unknown outcome"
         )
     )
     outbox_queued: int = Field(description="Sends waiting in its outbox")

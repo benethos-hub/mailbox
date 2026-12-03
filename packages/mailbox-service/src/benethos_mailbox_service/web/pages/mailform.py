@@ -169,6 +169,9 @@ def show(
         else values.get("action", "")
     )
     action_name = ACTION_NAMES.get(verb, "")
+    # The caller's rights and what the account can do together: an account
+    # without SEND offers no send, whatever the caller may.
+    can_send = ("send_draft" if draft_id else "send_message") in account.operations
     return render(
         request,
         "pages/compose.html",
@@ -191,17 +194,14 @@ def show(
         # A new key each time the form is shown: a retry of this form, and
         # only that, is the same send.
         idempotency_key=secret.token(secret.SHORT),
-        can_send=caller.allows(
-            "send_draft" if draft_id else "send_message", account_id
-        ),
+        can_send=can_send,
         can_save=caller.allows(
             "update_draft" if draft_id else "create_draft", account_id
         ),
         can_delete=draft_id is not None and caller.allows("delete_draft", account_id),
         # The outbox keeps the mail as a draft: whoever may send may queue,
         # on an account that keeps drafts.
-        can_queue=Capability.DRAFTS in account.capabilities
-        and caller.allows("send_draft" if draft_id else "send_message", account_id),
+        can_queue=can_send and Capability.DRAFTS in account.capabilities,
     )
 
 

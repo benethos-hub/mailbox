@@ -18,6 +18,9 @@ from ..templates import render
 
 router = APIRouter()
 
+# Any of these opens the outbox page of an account (OutboxJobs._whose).
+_OUTBOX = ("list_outbox", "list_sends", "update_account")
+
 
 @dataclass(frozen=True)
 class Row:
@@ -54,6 +57,7 @@ async def home(
         )
         for account, row in zip(rights.accounts, view.accounts, strict=True)
     ]
+    service = status.status(caller) if caller.sees_status() else None
     return render(
         request,
         "pages/home.html",
@@ -63,5 +67,12 @@ async def home(
         rows=rows,
         anywhere=any(row.view.warnings for row in rows),
         previous_sign_in=session_of(request).previous_sign_in,
-        service=status.status(caller) if caller.sees_status() else None,
+        service=service,
+        # The accounts of the card whose outbox the caller may open: a
+        # count links there, else it is text alone.
+        outboxes={
+            health.account.id
+            for health in (service.attention if service else ())
+            if any(caller.allows(op, health.account.id) for op in _OUTBOX)
+        },
     )
