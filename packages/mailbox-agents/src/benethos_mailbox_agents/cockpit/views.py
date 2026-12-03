@@ -123,6 +123,13 @@ class Act:
     stage: str
     executed: bool
     at: datetime
+    # How a forward sent stands: waiting, sent, failed, unclear, cancelled
+    # or gone. None for every other action.
+    end: str | None = None
+
+
+# The words of the ends of a send, as the state keeps them.
+_ENDS = {"unknown": "unclear"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -294,7 +301,12 @@ def _sender(message: Headline | None) -> str | None:
 
 
 def _act(row: ActionRow) -> Act:
-    return Act(_e(row.action), _e(row.argument), _e(row.stage), row.executed, row.at)
+    end = None
+    if row.action == "send_forward" and (row.executed or row.ended):
+        end = _ENDS.get(row.ended or "", row.ended or "waiting")
+    return Act(
+        _e(row.action), _e(row.argument), _e(row.stage), row.executed, row.at, end
+    )
 
 
 def _result(entry: Entry) -> Result:

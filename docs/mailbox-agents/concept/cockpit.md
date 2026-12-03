@@ -14,7 +14,10 @@ its own folder alone.
 The cockpit is a page of what every agent did, for its owner. It reads
 the state files and shows each instance: its profile, its state, its
 counts, its decisions, its open items, the newest results, and one
-message with its decision, its evidence, its steps and its actions.
+message with its decision, its evidence, its steps and its actions. A
+forward sent shows how it stands beside whether it was carried out:
+waiting, sent, failed, unclear, cancelled or gone (2026-12-03), and so
+does `report`.
 
 It only reads. It writes no state file, changes no mail, asks no model
 and holds no token of an agent. It reads a state file through the

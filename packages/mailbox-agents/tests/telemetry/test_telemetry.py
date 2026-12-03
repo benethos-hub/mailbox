@@ -17,6 +17,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 )
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
+from benethos_mailbox_agents.agents.forwarding.agent import Forwarding
 from benethos_mailbox_agents.errors import ConfigError
 from benethos_mailbox_agents.records import Decision, MessageRef
 from benethos_mailbox_agents.runtime.loop import Worker
@@ -251,3 +252,48 @@ def test_the_runtime_loads_no_sdk_of_opentelemetry() -> None:
     )
 
     assert loaded.stdout.strip() == "[]"
+
+
+async def test_the_spans_of_a_forward_sent_carry_no_address(tmp_path: Path) -> None:
+    rules = tmp_path / "forwarding.json"
+    rules.write_text(
+        json.dumps(
+            {
+                "rules": [
+                    {
+                        "keywords": ["agent-invoice"],
+                        "to": ["books@example.org"],
+                        "send": True,
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    exporter = InMemorySpanExporter()
+    async with wired(tmp_path) as world:
+        world.service.add(
+            wire_message("m1", keywords=["agent-invoice"], sender_check="pass")
+        )
+        agent = Forwarding(settings(stage="full", forwarding_file=rules))
+        with open_spans(agent.settings, agent.name, exporter=exporter) as spans:
+            running = Worker(
+                agent=agent,
+                store=world.store,
+                mailbox=world.mailbox,
+                gateway=world.gateway,
+                now=world.clock,
+                spans=spans,
+            )
+            world.store.enqueue(
+                MessageRef(account_id=ACCOUNT, message_id="m1"), world.clock()
+            )
+            await running.process_due()
+        assert world.service.outbox.jobs
+
+    found = exporter.get_finished_spans()
+    actions = [s for s in found if s.name == "action"]
+    sent = [s for s in actions if (s.attributes or {}).get("action") == "send_forward"]
+    assert [(s.attributes or {}).get("outcome") for s in sent] == ["done"]
+    every = json.dumps([dict(s.attributes or {}) for s in found], default=str)
+    assert "example.org" not in every

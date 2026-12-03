@@ -89,8 +89,34 @@ def test_render_a_forward_sent_apart_from_one_drafted() -> None:
 
     assert "  action: draft_forward inline:b@x.test (full: done)" in lines
     assert (
-        "  action: send_forward inline:b@x.test (full: handed to the outbox)" in lines
+        "  action: send_forward inline:b@x.test (full: handed to the outbox, waiting)"
+        in lines
     )
+
+
+@pytest.mark.parametrize(
+    ("executed", "ended", "said"),
+    [
+        (True, "sent", "handed to the outbox, sent"),
+        (True, "failed", "handed to the outbox, failed"),
+        (True, "unknown", "handed to the outbox, unclear"),
+        (False, "unknown", "would have been done, unclear"),
+    ],
+)
+def test_render_the_end_of_a_send(executed: bool, ended: str, said: str) -> None:
+    row = ActionRow(
+        REF, "send_forward", "inline:b@x.test", {}, "full", executed, NOW, "job1", ended
+    )
+    entry = Entry(
+        row=MessageRow(REF, "done", 0, NOW, NOW, NOW),
+        message=None,
+        decision=Decision(label="rule-1", source="baseline"),
+        model=None,
+        baseline=None,
+        actions=[row],
+    )
+
+    assert f"  action: send_forward inline:b@x.test (full: {said})" in render([entry])
 
 
 def test_the_summary_sees_known_actions_and_leaves_out_others() -> None:
