@@ -51,8 +51,17 @@ keeps its folders and keywords, and a forward as an `attachment`
 carries the original as `message/rfc822`. A draft keeps the action and
 the original of its `reference`, not its form: read back it names
 `inline` either way, so whether a forward is there is looked up by the
-action and the original alone. That an `inline` forward carries the
-attachments of the original is not measured **(to verify)**.
+action and the original alone. An `inline` forward carries the
+attachments of the original: measured on 2026-12-03 in the live setup,
+the forward of an invoice with a PDF reached the second account with
+the PDF. Through the outbox (`queue_draft`) the draft is sent once,
+its copy lies in sent mail, the draft is gone, and the service marks the
+original `$forwarded` for a user that holds `update_message`. Reading a
+job takes `list_outbox`: a user with `get_outbox_job` alone is refused
+with `403` (measured 2026-12-03). Stalwart writes no entry of
+`Authentication-Results` for mail put in over IMAP nor for mail
+delivered inside it after a sign-in (measured 2026-12-03), so the live
+setup brings one in its invented mail for the sender check to pass.
 An answer from `500` on and a `429` count as the service away: the pass
 ends and the runtime waits. A `501` with the code `not_supported` is
 not: it says what an account cannot do, a keyword on POP3, a draft on

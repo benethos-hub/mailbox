@@ -21,6 +21,7 @@ is a manual aid, never part of `uv run pytest`.
   - [What a model costs](#what-a-model-costs)
 - [Ports](#ports)
 - [Use it](#use-it)
+  - [A forward sent](#a-forward-sent)
 - [A copy of a real mailbox](#a-copy-of-a-real-mailbox)
 - [Spans and metrics](#spans-and-metrics)
 - [Peers over A2A](#peers-over-a2a)
@@ -54,7 +55,9 @@ Then, not in this order:
 - makes a test CA and a certificate for `mail.agents.test`,
 - starts Stalwart in its bootstrap mode, sets host name and domain
   without ACME and DKIM, restarts it out of that mode, installs the
-  certificate and creates the account,
+  certificate and creates the account and a second one, `books@agents.test`,
+  which a forward the agents send reaches, its address and password in
+  `secrets/books`,
 - appends the invented mail of `mail.py` over IMAP: invoices with and
   without a PDF, a receipt that carries its invoice, near misses (a
   reminder, a quotation, an order confirmation, a payment receipt), a
@@ -62,9 +65,15 @@ Then, not in this order:
   that does not, a reply and an automatic answer, and for the topics of
   `categorization` mail of two projects of one customer, applications, mail of
   that customer about neither project, strangers who name a project in
-  passing and a message that tells the model which group to choose,
+  passing and a message that tells the model which group to choose. One
+  invoice of CloudHost carries the entry of `Authentication-Results` this
+  server would write for a mail that passed its checks: Stalwart writes
+  none for mail put in over IMAP, nor for mail delivered inside it after a
+  sign-in (measured 2026-12-03), so it is the one invented mail whose
+  sender check passes,
 - makes the mailbox service's keys and administrator, signs in to its UI
-  once for the first token, connects the account, and creates the user
+  once for the first token, connects the account with `mail.agents.test`
+  as its `authserv_id`, and creates the user
   `agents` with `mail.read` and `mail.write` on it and that user's token,
 - starts the gateway with a master key of its own, and a local model when
   the agents are to use one (below),
@@ -297,6 +306,7 @@ uv run python live/mailbox-agents/categorization.py
 uv run python live/mailbox-agents/chain.py
 uv run python live/mailbox-agents/filing.py
 uv run python live/mailbox-agents/forwarding.py
+uv run python live/mailbox-agents/forwarding_send.py
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env status
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env run --agent counting
 ```
@@ -332,6 +342,23 @@ account, each in a state file of its own: keywords per partner and
 hand. It puts every message back. The folders made stay. Run it with
 `python -u` and without a short timeout: a check cut off puts nothing
 back.
+
+### A forward sent
+
+`live/mailbox-agents/forwarding_send.py` lets `forwarding` send, inside
+this Stalwart alone: from the test account to `books@agents.test`. Its
+users show what an agent that sends needs in the mailbox service: beside
+`mail.read`, `drafts` and the single right `update_message`, a grant of
+`send_draft` and `list_outbox` that names the recipients, here
+`books@agents.test`, and a number a day. Reading a job takes
+`list_outbox`: one with `get_outbox_job` alone is refused (measured
+2026-12-03). Under a grant to anyone, or to another address, the agent
+ends before it drafts. The forward of the invoice that passes goes out
+inline with its PDF, the one whose check is unknown is not drafted. A
+`backfill` of `forwarding` beside one of `filing` runs first, as
+`filing` moves mail out of the folders it looks in. The check deletes the
+mail of books, the copy in sent mail, the drafts, the keywords, its users
+and its token again. The outbox keeps its jobs as a record.
 
 ## A copy of a real mailbox
 
