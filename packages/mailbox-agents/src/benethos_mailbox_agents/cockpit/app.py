@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
@@ -24,7 +24,7 @@ from ..logbook import process, record
 from ..records import MessageRef
 from ..store import STATES
 from ..store import instances as sources
-from . import security, views
+from . import days, security, views
 from .templates import STATIC_DIR, render
 
 __all__ = ["Cockpit", "make_app"]
@@ -115,6 +115,30 @@ async def overview(request: Request, session: Viewer) -> HTMLResponse:
     now = cockpit.now()
     rows = [views.row(file, now) for file in sources.every(cockpit.places)]
     return render(request, "pages/overview.html", rows=rows, session=session)
+
+
+async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
+    """The page of one day in UTC, ``YYYY-MM-DD``. A day after today has
+    nothing to show and is not valid."""
+    cockpit = _cockpit(request)
+    now = cockpit.now()
+    found = days.day_of(name)
+    if found is None or found > now.astimezone(UTC).date():
+        raise HTTPException(400)
+    files = sources.every(cockpit.places)
+    shown = await days.page(files, cockpit.mailbox, found, now)
+    return render(
+        request,
+        "pages/day.html",
+        page=shown,
+        named=cockpit.mailbox is not None and not shown.unanswered,
+        session=session,
+    )
+
+
+async def today(request: Request, session: Viewer) -> Response:
+    """The page of today."""
+    return _to(f"/days/{_cockpit(request).now().astimezone(UTC).date()}")
 
 
 async def instance(
@@ -269,6 +293,8 @@ def make_app(cockpit: Cockpit) -> FastAPI:
     app.mount(STATIC, StaticFiles(directory=STATIC_DIR), name="static")
     page: dict[str, Any] = {"response_class": HTMLResponse}
     app.get("/", **page)(overview)
+    app.get("/days", **page)(today)
+    app.get("/days/{name}", **page)(day)
     app.get("/agents/{name}", **page)(instance)
     app.get("/agents/{name}/messages/{account_id}/{message_id:path}", **page)(message)
     app.get("/login")(login_page)

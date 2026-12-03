@@ -34,6 +34,7 @@ from benethos_mailbox_common.storage import (
 from ..errors import ConfigError, StateFileError
 from .actions import _Actions
 from .calls import _Calls
+from .days import _Days
 from .items import _Items
 from .messages import _Messages
 from .profile import _Profile
@@ -107,7 +108,7 @@ def _unlock(held: ExitStack) -> None:
     held.close()
 
 
-class Store(_Messages, _Steps, _Actions, _Items, _Calls, _Profile):
+class Store(_Messages, _Steps, _Actions, _Items, _Calls, _Profile, _Days):
     """The state file of one agent."""
 
     def __init__(

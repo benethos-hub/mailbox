@@ -164,7 +164,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # is set
   cockpit/        # the pages of what every agent did, read-only, started
                   # by hand: views.py what a page shows of the
-                  # instances, app.py the pages
+                  # instances, days.py what the page of a day shows,
+                  # app.py the pages
                   # and the sign-in, with templates.py the only modules
                   # importing FastAPI, templates.py the only one importing
                   # Jinja2, security.py the sessions, the count of failed
@@ -180,7 +181,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # them, results.py the newest decision of another agent
                   # on a message, read through it, schema.py its tables, rows.py what its parts stand
                   # on, messages.py, steps.py, actions.py, items.py,
-                  # calls.py and profile.py are a part each, file.py the
+                  # calls.py, profile.py and days.py are a part each,
+                  # days.py one day of the state for the cockpit, file.py the
                   # old steps of the file up to schema 5 in migrations/,
                   # versions/ a module per step, revisions/ the steps
                   # from schema 5 on

@@ -4,13 +4,14 @@ write, and shows a server that is away as an instance with its reason."""
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import ExitStack
 from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
 
-from benethos_mailbox_agents.cockpit import views
+from benethos_mailbox_agents.cockpit import days, views
 from benethos_mailbox_agents.errors import StateFileError
 from benethos_mailbox_agents.store import Store
 from benethos_mailbox_agents.store import instances as sources
@@ -45,6 +46,8 @@ def test_the_cockpit_finds_what_it_was_given_and_writes_nothing() -> None:
         first = next(item for item in found if item.name == given[0].database)
         row = views.row(first, NOW)
         assert (row.agent, row.state, row.problem) == ("counting", "healthy", None)
+        day = asyncio.run(days.page([first], None, NOW.date(), NOW))
+        assert (day.rows[0].agent, day.rows[0].problem) == ("counting", None)
         with first.open() as store, pytest.raises(StateFileError):
             store.set_progress(NOW)
         # A reader only reads, even with the role that owns the state.
