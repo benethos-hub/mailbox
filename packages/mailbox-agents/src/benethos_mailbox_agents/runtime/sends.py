@@ -188,7 +188,7 @@ async def before(
         return None
     oldest = unsettled[0]
     if now - oldest.at > WINDOW:
-        store.end_unsettled(request.ref, _SEND, "unknown")
+        store.end_unsettled(request.ref, _SEND, "unknown", stage="full")
         record(
             actions.SendEnded(
                 agent=agent.label,
@@ -198,7 +198,7 @@ async def before(
         )
         return Outcome.SKIPPED
     job = await send(mailbox, agent, request.ref, str(oldest.before["draft"]))
-    store.mark_taken(request.ref, _SEND, made=job)
+    store.mark_taken(request.ref, _SEND, made=job, stage="full")
     return Outcome.PRESENT
 
 

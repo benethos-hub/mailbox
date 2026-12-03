@@ -88,7 +88,11 @@ async def lost(world: Wired, monkeypatch: pytest.MonkeyPatch) -> Executor:
     with pytest.raises(MailboxUnavailableError):
         await run(requests())
     monkeypatch.undo()
-    send = [r for r in world.store.actions(REF) if r.action == "send_forward"]
+    send = [
+        r
+        for r in world.store.actions(REF)
+        if r.action == "send_forward" and r.stage == "full"
+    ]
     assert [r.executed for r in send] == [False]
     return run
 

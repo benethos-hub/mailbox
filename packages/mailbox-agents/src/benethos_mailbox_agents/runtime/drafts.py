@@ -57,14 +57,20 @@ async def before(
     as taken, with the id of the draft found. None to draft it. Refused past
     the drafts of the day, which count only the forwards drafted, not those
     only recorded."""
+    stage = agent.settings.stage
     unsettled = any(
-        row.action == Action.DRAFT_FORWARD.value and not row.executed
+        row.action == Action.DRAFT_FORWARD.value
+        and not row.executed
+        and row.ended is None
+        and row.stage == stage
         for row in store.actions(request.ref)
     )
     if unsettled:
         found = await mailbox.forward_drafted(request.ref, request.recipients)
         if found is not None:
-            store.mark_taken(request.ref, Action.DRAFT_FORWARD.value, made=found)
+            store.mark_taken(
+                request.ref, Action.DRAFT_FORWARD.value, made=found, stage=stage
+            )
             return Outcome.PRESENT
     today = store.executed_since(Action.DRAFT_FORWARD.value, start_of_day(now))
     if today >= agent.limits.drafts_per_day:
