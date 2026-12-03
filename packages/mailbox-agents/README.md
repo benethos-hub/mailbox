@@ -42,7 +42,8 @@ reversible action: a keyword, or a move to a folder. The first ones
 track sent mail that still waits for a reply, recognise project
 inquiries, and file mail into folders by its sender, by the topic of a
 group or as an invoice, or by the keywords it carries, and draft a
-forward of mail by its keywords, which they never send.
+forward of mail by its keywords, and send it only where a rule asks for
+it and a grant of the service allows the address.
 
 Mailbox is self-hosted and has five packages. The agents do not work
 alone. They need the service, which runs on your own machine or server

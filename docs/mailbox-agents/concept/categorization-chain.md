@@ -305,8 +305,9 @@ On POP3 nothing of it applies, as POP3 has no folders.
 ## 9. Not part of it
 
 - Forwarding a message. A forward as a draft is the action
-  `draft_forward` of the [agent contract](agent-contract.md), which the
-  actor `forwarding` takes, not `categorization` (2026-11-27).
+  `draft_forward` of the [agent contract](agent-contract.md), and its
+  send the action `send_forward`, which the actor `forwarding` takes, not
+  `categorization` (2026-11-27, the send 2026-12-03).
 - A threshold on how sure a recognizer is. The field `confidence` of a
   `Choice` is there and stays empty, until a gold set is large enough to
   measure it.

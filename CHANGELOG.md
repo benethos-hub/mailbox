@@ -15,7 +15,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   for sending. Before each pass and each backfill of an agent that sends,
   the user's grants are read: a grant that allows sending to anyone, to a
   pattern or to another address, or without a number a day, ends the
-  command with exit code 2. No agent asks for it yet.
+  command with exit code 2.
+- `benethos-mailbox-agents`: a rule of `forwarding` takes `send`,
+  `false` when left out. For a rule with `send` and a mail whose sender
+  check passed, `forwarding` drafts the forward, sends it in `full` and
+  sets `agent-forwarded` on the mail, which it then no longer takes up.
+  A check that is `unknown` drafts at most, never sends. `status` says
+  per account whether the agent may send, the numbers a day of the grant
+  and of the agent, and when the account checks no sender. `forwarding`
+  is version 2.
 
 ### Changed
 

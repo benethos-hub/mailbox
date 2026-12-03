@@ -43,6 +43,9 @@ def _decision(decision: Decision, model: str) -> str:
 
 def _action(action: ActionRow) -> str:
     done = "done" if action.executed else "would have been done"
+    if action.executed and action.action == Action.SEND_FORWARD.value:
+        # Handed to the outbox, which sends it in the background.
+        done = "handed to the outbox"
     return f"  action: {action.action} {action.argument} ({action.stage}: {done})"
 
 

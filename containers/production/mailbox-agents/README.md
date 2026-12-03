@@ -41,8 +41,10 @@ This folder is all it needs, no clone of the repository.
    Each agent has a user of its own in the mailbox service, with
    `mail.read` and `mail.write` on the accounts it works on and nothing
    else, `counting` with `mail.read` alone, `forwarding` with `mail.read`
-   and `drafts`, never `mail.write` and never send, and each that asks a model a
-   key of its own at the gateway. See
+   and `drafts`, never `mail.write`, and for a list with `send` the single
+   rights `update_message`, `send_draft` and `list_outbox`, the last two in
+   a grant that names its recipients and a number a day, and each that
+   asks a model a key of its own at the gateway. See
    [mailbox-service.md](../../../docs/mailbox-agents/concept/mailbox-service.md)
    and [model-gateway.md](../../../docs/mailbox-agents/concept/model-gateway.md).
    The mailbox service has to fit the agents' version: before 1.0 their

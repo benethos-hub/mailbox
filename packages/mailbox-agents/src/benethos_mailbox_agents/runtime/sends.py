@@ -56,6 +56,7 @@ __all__ = [
     "key",
     "plan",
     "send",
+    "send_lines",
 ]
 
 # How long the service answers a key with the job it made: a send whose
@@ -243,3 +244,36 @@ def lacks(rights: SendRights, allowed: frozenset[str]) -> str | None:
     if absent:
         return f"the account keeps no {' and no '.join(absent)}"
     return None
+
+
+async def send_lines(agent: Agent, mailbox: Rights) -> list[str]:
+    """What ``status`` says of an agent that sends, for each account it
+    works on: whether it may send from it, the numbers a day its grants
+    allow beside the agent's own, and whether the account checks a sender.
+    Never an address. None for an agent that sends to nobody."""
+    allowed = agent.sends_to()
+    if not allowed:
+        return []
+    accounts = agent.settings.accounts or list(await mailbox.accounts())
+    if not accounts:
+        return ["sending not checked: no account is granted"]
+    own = agent.limits.drafts_per_day
+    lines = []
+    for account in accounts:
+        rights = await mailbox.sending(account)
+        lack = lacks(rights, allowed)
+        if lack:
+            lines.append(f"sending from {account}: not allowed, {lack}")
+        else:
+            days = " and ".join(str(g.max_per_day) for g in rights.grants)
+            lines.append(
+                f"sending from {account}: allowed, the grants {days} a day, "
+                f"the agent {own} a day"
+            )
+        known = rights.capabilities
+        if known is not None and SENDER_CHECK not in known:
+            lines.append(
+                f"sender check in {account}: none, nothing is sent: set its "
+                "authserv_id in the mailbox service"
+            )
+    return lines

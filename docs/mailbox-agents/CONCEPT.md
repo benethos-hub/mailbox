@@ -9,8 +9,9 @@
 > `categorization` beside `invoices` on 2026-11-25. None changed anything, and none acts
 > on a real mailbox yet. The agent `invoices` was removed on 2026-11-25:
 > its question is the recognizer `invoice` of `categorization`. The actor
-> `filing` and the actor `forwarding`, which drafts and never sends, are
-> built since 2026-11-27 and ran only against the test account.** A
+> `filing` and the actor `forwarding` are built since 2026-11-27 and ran
+> only against the test account. `forwarding` sends a forward in `full`
+> where a rule asks for it since 2026-12-03.** A
 > statement about another system that nobody has checked
 > yet is marked **(to verify)**, and a choice that is still open is listed
 > in [the agents' roadmap](../roadmap/agents.md#open-questions) rather than written as fact.
@@ -47,7 +48,7 @@ code.
 | `inquiries` | is this a project inquiry, and what does it say? | built, version 2, prompt `v4` | [agent-inquiries.md](concept/agent-inquiries.md) |
 | `categorization` | which category of its list does the message belong to, in each dimension of the list, and what follows from it? | built, version 3: dimensions run in order, the sender rules in code, a model only for a message they do not settle and only where a category has a topic (2026-11-24), what follows from a category named in its list, the recognizer `invoice`, and instances that hand a message on by keywords (2026-11-25). An instance with the recognizer `invoice` takes the place of the agent `invoices`, removed on 2026-11-25 | [agent-categorization.md](concept/agent-categorization.md) |
 | `filing` | none of its own, an actor: which folder does its list name for the keywords of the message? | built, version 1, no model, nothing of what a mail says (2026-11-27) | [agent-filing.md](concept/agent-filing.md) |
-| `forwarding` | none of its own, an actor: which rule of its list fits the keywords of the message, and may its forward be drafted? | built, version 1, drafts and never sends, no model, nothing of what a mail says (2026-11-27) | [agent-forwarding.md](concept/agent-forwarding.md) |
+| `forwarding` | none of its own, an actor: which rule of its list fits the keywords of the message, and may its forward be drafted and sent? | built, version 2, drafts, and in `full` sends where a rule asks for it and the sender check passed, no model, nothing of what a mail says (2026-11-27, the send 2026-12-03) | [agent-forwarding.md](concept/agent-forwarding.md) |
 
 ## Beside the concept
 
@@ -109,8 +110,10 @@ agent against a labelled set of mail, and exposing health and metrics.
 **Deliberately gated rather than excluded:** writing a reply as a draft. It
 needs a right the first agents do not get, and it comes after the agents
 that only read and sort have been measured. A forward as a draft is
-built: the actor `forwarding` puts one into the drafts folder and sends
-nothing (2026-11-27).
+built: the actor `forwarding` puts one into the drafts folder
+(2026-11-27), and in `full` sends it where a rule asks for it, through
+the outbox of the service and only to addresses a grant allows
+(2026-12-03).
 
 ## Naming
 

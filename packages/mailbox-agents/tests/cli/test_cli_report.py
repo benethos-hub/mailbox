@@ -72,6 +72,27 @@ def test_render_one_entry() -> None:
     ]
 
 
+def test_render_a_forward_sent_apart_from_one_drafted() -> None:
+    entry = Entry(
+        row=MessageRow(REF, "done", 0, NOW, NOW, NOW),
+        message=None,
+        decision=Decision(label="rule-1", source="baseline"),
+        model=None,
+        baseline=None,
+        actions=[
+            ActionRow(REF, "draft_forward", "inline:b@x.test", {}, "full", True, NOW),
+            ActionRow(REF, "send_forward", "inline:b@x.test", {}, "full", True, NOW),
+        ],
+    )
+
+    lines = render([entry])
+
+    assert "  action: draft_forward inline:b@x.test (full: done)" in lines
+    assert (
+        "  action: send_forward inline:b@x.test (full: handed to the outbox)" in lines
+    )
+
+
 def test_the_summary_sees_known_actions_and_leaves_out_others() -> None:
     seen: list[Shown] = []
 
