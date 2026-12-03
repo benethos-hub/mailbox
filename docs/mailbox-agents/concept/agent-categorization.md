@@ -2,20 +2,22 @@
 
 Part of the [concept](../CONCEPT.md).
 
-> **Status: version 3 built (2026-11-25): a list may name dimensions run
-> one after another, and what follows from each category, see
-> [the chain of categorization](categorization-chain.md). Run in `shadow` and in `full`
+> **Status: version 4 built (2026-12-03): the agent sets keywords alone
+> and moves no mail. The actor [`filing`](agent-filing.md) moves mail by
+> its keywords. Version 3 (2026-11-25) brought the dimensions run one after
+> another and what follows from each category, see
+> [the chain of categorization](categorization-chain.md). It ran in `shadow` and in `full`
 > on the test account. Version 2, its choice by a topic, was measured
 > there on 2026-11-24 against the invented mail of the live setup
 > (`reports/mailbox-agents/categorization/`). Version 1, by the sender alone, ran in `shadow` and in
 > `full` on the test account, and on a real mailbox on 2026-11-22,
-> read-only and in `shadow`, and changed nothing. Versions 2 and 3 have
+> read-only and in `shadow`, and changed nothing. Versions 2 to 4 have
 > not run on a real mailbox. A run on the owner's account is the owner's decision,
 > in `shadow` first.** Its purpose: the mail of providers such as a shop,
-> a hoster or a bank goes into a folder of its own, and one folder may
-> take several, such as all banks. With a topic, mail of a project, a
-> customer or a kind, such as applications, finds its folder by what it
-> says.
+> a hoster or a bank gets a keyword of its own, and one keyword may
+> mark several, such as all banks. With a topic, mail of a project, a
+> customer or a kind, such as applications, finds its keyword by what it
+> says. Where a keyword sends the mail, the list of `filing` says.
 
 **Its name.** Until 2026-11-25 the agent was named `sorting`, and on
 that day it was decided to name it `categorization`. Its state file,
@@ -26,35 +28,39 @@ owner renames it. Mail it marked with `agent-sorted` keeps that keyword.
 An owner who keeps marking with it sets `MAILBOX_AGENTS_KEYWORD`.
 
 **Question:** does this message in the inbox belong to a listed group, by
-its sender or by what it says, and which folder is the group's? With a
+its sender or by what it says, and which keyword is the group's? With a
 list of dimensions: which category of each dimension does it belong to,
-and what follows from it ([the chain](categorization-chain.md))?
+and which keywords follow from it ([the chain](categorization-chain.md))?
 
 This file describes a list of `groups`, which the chain reads as one
-dimension called `group`, each group a category that moves to its
-folder. What a list of dimensions adds, a keyword per category, a move
-below another, a priority, a stage per entry, mail that arrives in a
-folder, stands in [the chain of categorization](categorization-chain.md).
+dimension called `group`, each group a category that sets its keyword.
+What a list of dimensions adds, several keywords per category, a stage
+per entry, mail that arrives in a folder, stands in
+[the chain of categorization](categorization-chain.md).
 
 | | |
 |---|---|
 | Triggers | `message.created` in the inbox, and `backfill` for older mail |
 | Baseline | the sender rules of the list |
 | Model | one call for a message no sender rule settles, when a group has a topic: the group or `none`, one quote |
-| Actions | `move_to_folder`, `create_folder`, and `add_keyword` with the move and for a keyword of the list |
-| Keyword | `agent-categorized`, set with each move, see section 3 |
+| Actions | `add_keyword`, for the keyword of the group and, with `mark_done`, for its own |
+| Keyword | `agent-categorized` with `mark_done`, see section 3 |
 
-## 1. Invoices in the chain (2026-11-25)
+## 1. Moving is the actor `filing`'s (2026-12-03)
 
-From 2026-11-18 two agents shared the work: `categorization` moved by the
-sender, or by the topic of a group, from the inbox into the group's
-folder, and the agent `invoices` asked afterwards whether a message is an
-invoice and moved it on within the folder it lay in. Since version 3 a
-list asks that question itself, with the recognizer `invoice`
-([the chain](categorization-chain.md)). It ran beside `invoices` in
-`shadow` on the owner's mailbox on 2026-11-25, and `invoices` was removed
-the same day (decided 2026-11-25). An instance such as `bookkeeping` recognises
-the invoice and sets a keyword, a later one such as `filing` files it:
+Until 2026-12-03 a group named a folder, and `categorization` moved its
+mail there. Since then a group names a keyword, and the actor `filing`
+moves the mail by its keywords ([`filing`](agent-filing.md)). A list
+that still names a folder, `by_topic`, `priority`, `move` or
+`move_below` is refused, and the message names the place and says where
+moving went. It never names the value.
+
+From 2026-11-18 two agents shared the work of invoices: `categorization`
+moved by the sender, and the agent `invoices` asked afterwards whether a
+message is an invoice. Since version 3 a list asks that question itself,
+with the recognizer `invoice` ([the chain](categorization-chain.md)).
+`invoices` was removed on 2026-11-25. An instance such as `bookkeeping`
+recognises the invoice and sets a keyword, and `filing` files it:
 
 ```
 Inbox
@@ -73,16 +79,15 @@ of it is versioned as `config/benethos-mailbox-agents/categorization.example.jso
 ```json
 {
   "groups": [
-    {"name": "Bank", "folder": "Bank",
+    {"name": "Bank", "keyword": "agent-bank",
      "senders": ["*@bank-one.example", "service@bank-two.example"],
      "hold": true},
-    {"name": "CloudHost", "folder": "CloudHost",
+    {"name": "CloudHost", "keyword": "agent-cloudhost",
      "senders": ["*@cloudhost.example"]},
-    {"name": "Project Alpha", "folder": "Projects/Alpha",
+    {"name": "Project Alpha", "keyword": "agent-project-alpha",
      "senders": ["*@client.example"],
-     "topic": "Mail about the project Alpha: the offer, the weekly status, the acceptance",
-     "by_topic": "act"},
-    {"name": "Applications", "folder": "Applications",
+     "topic": "Mail about the project Alpha: the offer, the weekly status, the acceptance"},
+    {"name": "Applications", "keyword": "agent-applications",
      "topic": "Applications and CVs of people who want to work with the owner"}
   ]
 }
@@ -91,28 +96,23 @@ of it is versioned as `config/benethos-mailbox-agents/categorization.example.jso
 | Field | Meaning | Rule |
 |---|---|---|
 | `name` | what `report` and the decision call the group | unique, case aside, no space at its ends, not `none` in any case. For a group with a topic one line, without control characters |
-| `folder` | where its mail goes, `/` between the names | unique, case aside. No name empty, `.` or `..`, nor with a space at its ends. A folder above it that another group's path shares is written alike in both |
+| `keyword` | the keyword its mail gets | required. `agent-` in front, then lower case letters, digits and dashes. Unique |
 | `senders` | who belongs to it | optional. A rule belongs to one group, or to several that each have a topic |
 | `topic` | one line on the mail that belongs to the group, which the model is given (2026-11-24) | optional. 1 to 300 characters, no space at its ends, no line break, no control character. At most 50 groups have one |
-| `by_topic` | how far a choice by the topic goes: `record` or `act` (2026-11-24) | only with a topic. `record` when left out |
 | `hold` | section 5 | optional, `false` when left out |
 
-A group names senders, a topic or both.
+A group names senders, a topic or both. One keyword may serve several
+groups only through a list of dimensions, where a category names its
+keywords freely.
 
-The folder is chosen freely (decided 2026-11-18): one folder for several
-senders, such as all banks in `Bank`, one per sender, or a folder below
-another.
-
-**A list that could never work is refused (decided 2026-11-18).** Two
-groups that write one folder in two cases, `Bank` beside `bank/Sub`, would
-never get the second, as the runtime makes no folder whose name exists in
-another case. A group named `none` would share the label of a message in
-no group, and `report` would leave it out. A domain with an empty name,
-such as `*@.shop.example`, `*@shop..example` or `a@b.example.`, matches no
-sender. A group with neither senders nor a topic, `by_topic` without a
-topic, one rule in two groups when one of them has no topic, and more than
-50 groups with a topic are refused as well (2026-11-24). Each is named by
-its group, and a rule by its place too. A message never quotes a topic.
+**A list that could never work is refused (decided 2026-11-18).** A group
+named `none` would share the label of a message in no group, and
+`report` would leave it out. A domain with an empty name, such as
+`*@.shop.example`, `*@shop..example` or `a@b.example.`, matches no
+sender. A group with neither senders nor a topic, one rule in two groups
+when one of them has no topic, and more than 50 groups with a topic are
+refused as well (2026-11-24). Each is named by its group, and a rule by
+its place too. A message never quotes a topic.
 
 ### Sender rules
 
@@ -161,9 +161,7 @@ it is written. The repository measures the fixed text on invented mail
   with every call. With a hosted model they leave the machine: write
   nothing into them that should not.
 - A changed topic changes the list, and with it the version of every
-  decision (section 3): the messages are decided anew. For the group it
-  means `record` again, as a changed sentence is a changed prompt, and
-  setting `by_topic` back to `act` is the owner's step.
+  decision (section 3): the messages are decided anew.
 
 ### Senders and topic together (decided 2026-11-24)
 
@@ -177,8 +175,7 @@ do not settle it.
 | rules of several groups alike, one without a topic | nobody: no group, as with version 1, no call |
 | no rule | the model, among every group with a topic. No group has one: no group, no call |
 
-**A domain rule is refused (decided 2026-11-18).** `categorization` sets no keyword a domain could mark with, so such a rule would
-do nothing. The message says to
+**A domain rule is refused (decided 2026-11-18).** The message says to
 write `*@domain` or `*@*.domain`.
 
 ### When the list is read
@@ -197,56 +194,40 @@ write `*@domain` or `*@*.domain`.
 | The message | What happens | State |
 |---|---|---|
 | is not in the inbox | nothing | `skipped` |
-| is in the inbox and carries the agent's keyword: a person put it back | nothing | `skipped` |
+| is in the inbox and carries the agent's own keyword | nothing | `skipped` |
 | is in the inbox, no rule matches its sender | nothing. `report` counts the sender | `done`, label `none` |
 | is in the inbox, rules of two groups match alike | nothing. `report` names it as ambiguous | `done`, label `none` |
-| is in the inbox, one group matches, the folder exists | a move to the folder | `done`, label the group |
-| the same, the folder is missing | `create_folder`, then the move | `done`, label the group |
-| the same, the group is held | the move is recorded, not made | `done`, label the group |
-| is in the inbox, the model chooses a group with `"by_topic": "act"` and its quote is found | as for one group by its sender: folder, move, keyword | `done`, label the group |
-| the same, the group records its topic, `record` or no `by_topic` | the folder, the move and the keyword are recorded, not made | `done`, label the group |
-| the same, the group is held | recorded, not made | `done`, label the group |
+| is in the inbox, one group matches | the group's keyword | `done`, label the group |
+| the same, the group is held | the keyword is recorded, not set | `done`, label the group |
+| is in the inbox, the model chooses a group and its quote is found | as for one group by its sender | `done`, label the group |
 | is in the inbox, the model chooses a group and its quote is not found in the mail | nothing | `decided`, the decision refused for its evidence |
 | is in the inbox, the model answers `none` | nothing. `report` counts the sender when no rule matched it | `done`, label `none` |
 | is in the inbox, a call is due and the gateway is away | nothing yet. A message a sender rule settles goes on | `pending` |
-| is in the trash, junk or spam | nothing, as it is not in the inbox. The runtime would refuse a move of it anyway | `skipped` |
+| is in the trash, junk or spam | nothing, as it is not in the inbox | `skipped` |
 
-A message already in another folder is the owner's choice and stays.
+A message the owner moved out of the inbox is the owner's choice and
+stays as it is.
 
-**The keyword (decided 2026-11-18).** With each move the agent sets its
-keyword, `agent-categorized` by default, so a message it sorted is known as such
-to a person in a mail client and to a state file made anew. A message in
-the inbox that carries it was put back by a person and is left alone.
-Besides, the runtime moves a message at most once for an agent ([agent
-contract](agent-contract.md)). The keyword is its own and no other agent
-sets it. A list of dimensions may name keywords of its own, which the
-runtime sets as well and refuses any other (decided 2026-11-25,
-[the chain](categorization-chain.md)). The agent's keyword is its own, so a move by `categorization` stays told apart from a move by anyone else.
-The keyword is asked for after the move in every stage. The runtime takes
-nothing after a refused move and records only what follows a move recorded
-only, by the stage or for a held group, so it never stands without the move
-(decided 2026-11-18). Below `full` and for a held group the state file
-holds it as recorded and not set. The name has no `$` in front, as IMAP
-registers such keywords with meanings (`$Junk`, `$label1`), and it carries
-the prefix `agent-` of the [agent contract](agent-contract.md), which no
-mail client or other tool is known to use. `MAILBOX_AGENTS_KEYWORD` names
-another.
+**The keywords.** A group names one keyword, and the runtime sets only
+the keywords of the list, each with `agent-` in front, and refuses any
+other ([the chain](categorization-chain.md)). With `"mark_done": true`
+the agent sets its own keyword too, `agent-categorized` by default,
+after every decision, so the next instance of a chain knows the message
+was decided. A message in the inbox that carries it is left alone. The
+name has no `$` in front, as IMAP registers such keywords with meanings
+(`$Junk`, `$label1`), and it carries the prefix `agent-` of the
+[agent contract](agent-contract.md), which no mail client or other tool
+is known to use. `MAILBOX_AGENTS_KEYWORD` names another.
 
 ### By stage
 
-| Stage | Folder creation | Move | Keyword |
-|---|---|---|---|
-| `shadow` | recorded | recorded | recorded |
-| `suggest` | recorded | recorded | recorded. It goes with the move, so the stage acts like `shadow` |
-| `full` | made | made, but for a held group and for a group chosen by its topic that does not act on it | set, but for a held group and for a group chosen by its topic that does not act on it |
+| Stage | Keyword |
+|---|---|
+| `shadow` | recorded |
+| `suggest` | set |
+| `full` | set, but for a held group |
 
-`by_topic` adds to the stage, it does not replace it: below `full`
-nothing is made, whatever a group says. In `full` a group chosen by its
-topic is acted on only with `"by_topic": "act"`, and only when it is not
-held.
-
-Below `full` a folder recorded as to be made counts as there for the
-folder and the move below it in the same effect, so both are recorded.
+The stages are those of the [agent contract](agent-contract.md).
 
 ### What is stored
 
@@ -258,56 +239,34 @@ folder and the move below it in the same effect, so both are recorded.
 - The decision by the model: its source is `model`, the label the name
   of the group or `none`, the quote its evidence, as the
   [state](state.md) keeps quotes. Its details say `match` `topic` or
-  `none`, `among` `senders` or `all`, for a group its `by_topic`, and
-  whether it is held. `none` carries no quote.
+  `none`, `among` `senders` or `all`, and whether the group is held.
+  `none` carries no quote.
 - **The version of the decision is the prompt and the list (decided
   2026-11-18, the prompt since 2026-11-24).** It is `v1-list-` and the
   first 12 hex digits of the SHA-256 of the list as read, in JSON with
-  sorted keys. A group without a topic is read without `topic` and
-  `by_topic`, so a list of version 1 keeps its digest. A changed list, a
-  sender, a folder, `hold`, a topic or `by_topic`, gives a new version,
-  and a message taken up again, as by `backfill`, is decided anew under
-  it. So the label, the details and `report` follow the
-  list the message was acted on with, and a message decided `none` before
-  a sender was added counts as moved once it is. The rules of the
-  baseline run anew under the new version too, so `report` shows the
-  baseline of the same list as the decision.
+  sorted keys. A group without a topic is read without `topic`. A changed
+  list, a sender, a keyword, `hold` or a topic, gives a new version, and
+  a message taken up again, as by `backfill`, is decided anew under it.
+  So the label, the details and `report` follow the list the message was
+  acted on with. The rules of the baseline run anew under the new
+  version too, so `report` shows the baseline of the same list as the
+  decision.
 - The group is looked up again when the agent acts, against the list as it
   is then: by the sender, so a sender added to the list reaches older
   mail through `backfill`, or by its name, for a group the model chose.
 
-## 4. The action `create_folder` (decided 2026-11-18)
+## 4. Folders
 
-Given a list, the agent may make the folders of the list itself.
-
-| | |
-|---|---|
-| What | makes one folder that is missing. A folder below a missing one is made after it, each as an action of its own |
-| Which | only a folder the agent was configured with: a folder of the list or one above it, and with `move_below` the folder its name gives below the folder a message lies in, and each folder between the two |
-| Never | the trash, junk or spam, nor below them. Nor a folder that exists, under any case |
-| When | in the stage `full`, right before the first move that needs it |
-| Recorded | like every action: the path, the stage, whether it was made |
-| Taken back | not by an agent: deleting a folder needs a right no agent has. An empty folder is removed by the owner |
-
-It is the one action without a reverse of its own. It is accepted because
-it changes no message.
-
-How the runtime knows which folders an agent may make: the agent answers
-for each path, with `may_create`, whether its configuration names it, and
-the executor refuses any other. A method rather than a set of paths,
-because a folder of `move_below` follows only from the folder a message
-lies in.
-
-The [agent contract](agent-contract.md), [safety](safety.md) and
-[mailbox service](mailbox-service.md) describe the action, the folders
-an agent declares, and folder creation in `sources/mailbox/`.
+`categorization` makes no folder and moves no message since 2026-12-03.
+`status` names no folder for it. The folders a keyword leads to are
+those of the list of [`filing`](agent-filing.md), which makes them.
 
 ## 5. The sender is not proof
 
 From is not authenticated. An exact address is forged as easily as a
 pattern: the kinds of rule differ in how much they cover, not in how far
-they can be trusted. A folder named after a bank makes a forged mail look
-genuine.
+they can be trusted. A keyword named after a bank makes a forged mail
+look genuine, and `filing` moves it into the bank's folder.
 
 What would settle it is the result of the receiving server's check of the
 sender (SPF, DKIM, DMARC), which the server writes into the message. The
@@ -318,22 +277,19 @@ receiving server set (measured 2026-11-19 on the test account).
 `categorization` does not read it yet. The actor `forwarding` does.
 
 Until `categorization` does **a group can be held (decided 2026-11-18)**: `"hold": true`
-records its moves as `shadow` does, whatever the stage of the agent, and
-`report` shows them. It is meant for a group whose folder would lend trust.
+records its keyword as `shadow` does, whatever the stage of the agent, and
+`report` shows it. It is meant for a group whose keyword would lend trust.
 Left out, a group is not held.
 
-What is planned on top of it: a switch for a group that moves only mail
+What is planned on top of it: a switch for a group that marks only mail
 whose sender was verified ([roadmap](../../roadmap/agents.md#next)).
 
-**What the model chooses is not proof either (2026-11-24).** As a rule an
-agent only marks on the choice of a model ([safety](safety.md)). `categorization`
-is the exception: it acts on the model's choice
-where the owner set `"by_topic": "act"` for the group. The model names
-a group of the list, never a folder, and only a group among those to
-choose from. Its quote must be found in the mail, not in the topics. A
-held group stays held. The risk that remains: a message that only names
-a project, such as a stranger's offer that mentions it, lands in the
-project's folder when its group acts.
+**What the model chooses is not proof either (2026-11-24).** The model
+names a group of the list, never a keyword, and only a group among those
+to choose from. Its quote must be found in the mail, not in the topics.
+A held group stays held. The risk that remains: a message that only
+names a project, such as a stranger's offer that mentions it, gets the
+project's keyword.
 
 ## 6. Settings
 
@@ -352,9 +308,9 @@ New mail as it arrives, and older mail only through `backfill --days N`, in
 
 ## 8. Report
 
-- Per group: how many messages were moved, recorded, recorded by topic,
-  when the model chose a group that does not act on it, held, or not
-  moved, when the move was refused.
+- Per group: how many messages got their keyword, how many had it
+  recorded, held, or were only sorted, for a group whose keyword was
+  not asked for.
 - The senders in no group that wrote most often, as candidates for the
   list. A sender the list names in several groups with a topic, whose
   message the model left in `none`, is no candidate.
@@ -380,33 +336,23 @@ mailbox, in `shadow`.
 2. Each row of the stage table.
 3. Address before pattern, two groups alike, case ignored.
 4. A wrong list: each rule of section 2 broken once, a domain rule among
-   them.
-5. `create_folder`: a folder of the list is made, a folder outside it is
-   refused, one below the trash is refused, a folder that exists is not
-   made again, a nested folder is made from the top.
-6. A sender added to the list reaches a message decided before.
-7. No model call is made and no call is counted for a list without a
+   them, and each field that is gone since 2026-12-03.
+5. A sender added to the list reaches a message decided before.
+6. No model call is made and no call is counted for a list without a
    topic, nor for a sender one rule settles.
-8. A held group in `full` moves nothing.
-9. A topic: each rule of section 2 broken once, and the groups to choose
+7. A held group in `full` sets no keyword.
+8. A topic: each rule of section 2 broken once, and the groups to choose
    from in each row of the table "Senders and topic together".
-10. A group chosen by its topic: moved with `act` in `full`, recorded in
-    `shadow`, recorded with `record` or without `by_topic`, recorded when
-    held.
-11. A quote not in the mail, or only in a topic, is not acted on. `none`
-    needs no quote and does nothing.
-12. The schema sent names only the groups to choose from and `none`, the
+9. A quote not in the mail, or only in a topic, is not acted on. `none`
+   needs no quote and does nothing.
+10. The schema sent names only the groups to choose from and `none`, the
     prompt a line for each of them and no other.
-13. A gateway that is away leaves the message that needs it `pending`,
+11. A gateway that is away leaves the message that needs it `pending`,
     and a message a sender rule settles goes on in the same pass.
-14. No log line names a group or a topic.
+12. No log line names a group or a topic.
 
 On the live setup, `live/mailbox-agents/categorization.py` runs the agent in `shadow` and in
-`full` on the test account: folders made, mail moved and put back
-([testing](testing.md)). What the agent relies on of the mailbox service,
-a move that keeps the message's id and a folder made at the top or below
-another, was measured there first
-([mailbox service](mailbox-service.md)).
+`full` on the test account ([testing](testing.md)).
 
 ## 11. What was decided against
 
@@ -416,37 +362,13 @@ another, was measured there first
   beside them ([the chain](categorization-chain.md)). The agent `invoices`
   stayed until the recognizer `invoice` in the chain reached its numbers on
   the gold set and a run in `shadow` on the owner's mailbox fitted, and
-  was removed on 2026-11-25. The reasons of
-  2026-11-18 and 2026-11-24 follow. Two agents it stayed then, for three
-  reasons: an agent has one stage, a gateway that is away would hold back
-  mail that needs no model, and a category is a prompt, rules and a gold
-  set, not configuration. On 2026-11-24 it was decided that `categorization`
-  assigns by what a message says too, through a topic per group, and
-  `invoices` stays an agent of its own. The three reasons are answered
-  so: how far a choice by the topic goes stands at the group, `record`
-  by default, beside the one stage of the agent. A message a sender rule
-  settles needs no call and goes on while the gateway is away. And with
-  the fixed text of the prompt versioned in the agent, the sentence is
-  configuration, measured per list.
+  was removed on 2026-11-25.
 - **Rules by words in the subject or the text, without a model.** A list
   of words is a weaker topic, and a stranger writes them as easily.
 - **A group that forwards a message.** Not built (2026-11-24). A
-  hand-over to another agent without a folder is built since 2026-11-25,
-  by keywords between instances
+  hand-over to another agent is built since 2026-11-25, by keywords
+  between instances
   ([the chain](categorization-chain.md#8-instances-that-hand-a-message-on)).
-  A forward is an action that cannot be taken back: it would
-  come into the [agent contract](agent-contract.md) first, with a fixed
-  recipient from the list and never from the model.
-- **`invoices` and `categorization` side by side with a waiting time.** A message
-  whose model call waits for a gateway that is away would be moved by
-  `categorization` in the meantime, and `invoices` would then skip it.
-  Moot since `invoices` was removed on 2026-11-25.
-- **A keyword per group.** The runtime let an agent set one keyword, its
-  own, and it stayed so on 2026-11-24. Replaced on 2026-11-25: a category
-  of a list of dimensions names its keywords, only those of the list,
-  each `agent-` in front ([the chain](categorization-chain.md)).
-- **A gold item that names a folder.** The folder follows from the group
-  and the list, and the gold format has no place for it.
-- **One list for both agents.** `invoices` had to work without `categorization`
-  (decided 2026-11-18), so it took folders, not groups. Moot since it was
-  removed on 2026-11-25.
+  Forwarding is the actor [`forwarding`](agent-forwarding.md)'s.
+- **A gold item that names a keyword.** The keyword follows from the
+  group and the list, and the gold format has no place for it.

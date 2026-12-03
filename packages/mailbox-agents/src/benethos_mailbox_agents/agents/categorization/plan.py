@@ -10,12 +10,9 @@ dimension stand under their own keys, those of the others under
 ``<dimension>.<key>``.
 
 What follows is put together from the categories that stand after the
-check: the keywords and other actions of ``then`` first, then at most one
-move, and with the move the agent's own keyword. Of several moves the one
-of the highest ``priority`` wins, at a tie the earlier dimension's. When
-it is held, no other takes its place. A ``move_below`` goes below the
-winner's folder, or below the folder of the owner the message lies in
-when no move wins (decided 2026-11-25). See
+check: the keywords of ``then``, and with ``mark_done`` the agent's own
+keyword after them. ``categorization`` moves no mail since 2026-12-03: the
+actor ``filing`` moves it by these keywords. See
 docs/mailbox-agents/concept/agent-categorization.md.
 """
 
@@ -25,14 +22,13 @@ from dataclasses import dataclass
 
 from ...contract import Action, ActionRequest, Context, Placed
 from ...records import LABEL, Decision, Evidence, MailMessage
-from .actions import ACTIONS, ChainAction, Move, MoveBelow, held_by_stage
+from .actions import ACTIONS, ChainAction, held_by_stage
 from .dimensions import Category, Chain, Dimension, Step
 from .groups import NONE
 from .recognizers import RECOGNIZERS, Choice
 
 __all__ = [
     "BY_CODE",
-    "DISPLACED",
     "Found",
     "classify",
     "classify_rules",
@@ -43,10 +39,6 @@ __all__ = [
     "requests_for",
     "to_decision",
 ]
-
-# The detail that names the dimensions whose move lost to another's
-# priority.
-DISPLACED = "moves.displaced"
 
 # The matches that are code: a category so found was not the model's
 # choice.
@@ -223,18 +215,13 @@ def to_decision(chain: Chain, choices: list[Choice | None]) -> Decision:
                     found=None if checked else True,
                 )
             )
-    found = Decision(
+    return Decision(
         label=label,
         source="model" if source else "baseline",
         fields=fields,
         evidence=tuple(evidence),
         details=details,
     )
-    displaced = _displaced(chain, found)
-    if displaced:
-        details[DISPLACED] = ",".join(displaced)
-        found = found.model_copy(update={"details": details})
-    return found
 
 
 @dataclass(frozen=True)
@@ -277,136 +264,35 @@ def found_in(
     return found
 
 
-def _displaced(chain: Chain, decision: Decision) -> list[str]:
-    """The dimensions whose move lost to the priority of another."""
-    moves = [f for f in found_in(chain, decision) if f.category.target is not None]
-    if len(moves) < 2:
-        return []
-    winner = _winner(moves)
-    return [f.dimension.name for f in moves if f is not winner]
-
-
-def _winner(moves: list[Found]) -> Found:
-    """The move of the highest priority, at a tie the earlier dimension's."""
-    return max(moves, key=lambda f: (f.category.priority, -f.index))
-
-
 def _held(found: Found, step: Step, action: ChainAction) -> bool:
-    """Whether an entry is held: its category is held, the model chose a
-    category whose action needs the owner's word, or its stage is below the
-    one the action needs."""
+    """Whether an entry is held: its category is held, or its stage is
+    below the one the action needs."""
     if found.category.hold:
-        return True
-    if found.by_model and not action.by_model and found.category.by_topic != "act":
         return True
     return any(held_by_stage(step.stage, p) for p in action.primitives)
 
 
-def _why(found: Found, held: bool) -> str:
-    """A code, never a category's name: a name is the owner's free text
-    and often names a person, which no log line may (decided 2026-11-18)."""
-    if held:
-        return "held"
-    return "topic" if found.by_model else "group"
-
-
-def _path(
-    winner: Found | None, below: Found | None, placed: Placed
-) -> tuple[str, Found | None] | None:
-    """The folder the message goes to and the move that leads there, None
-    when only a move_below does, or None when it goes nowhere. Mail in the inbox goes to
-    the winner's folder, with the move_below below it. Mail elsewhere lies
-    where the owner or a rule of the mail server put it: it is not moved
-    out, only below the folder of the owner it lies in, and only by a
-    move_below. Mail in the folder already stays there, as when a move
-    went through and what follows it did not."""
-    lies = [folder.path for folder in placed.folders]
-    under = below.category.below if below is not None else None
-    if winner is not None:
-        target = winner.category.target or ""
-        path = f"{target}/{under}" if under else target
-        if placed.in_inbox or lies == [path]:
-            return path, winner
-    own = placed.own_folder
-    if own is None or under is None:
-        return None
-    if own == under or own.endswith(f"/{under}"):
-        return own, None
-    return f"{own}/{under}", None
-
-
-def _others(found: list[Found], placed: Placed) -> list[ActionRequest]:
-    """The keywords and other actions of ``then`` but the moves."""
+def _actions(found: list[Found], placed: Placed) -> list[ActionRequest]:
+    """The actions of ``then`` of each category found, in order."""
     requests: list[ActionRequest] = []
     for item in found:
         for step in item.category.then:
             action = ACTIONS[step.action]
-            if isinstance(action, (Move, MoveBelow)):
-                continue
             params = action.params.model_validate(step.params)
             held = _held(item, step, action)
             requests += action.requests(params, placed, held=held, why="keyword")
     return requests
 
 
-def _moving(found: list[Found], placed: Placed) -> list[ActionRequest]:
-    """The folders and the move of the winner, with its move_below, or
-    none."""
-    moves = [f for f in found if f.category.target is not None]
-    belows = [f for f in found if f.category.below is not None]
-    winner = _winner(moves) if moves else None
-    below = _winner(belows) if belows else None
-    found_path = _path(winner, below, placed)
-    if found_path is None:
-        return []
-    path, winner = found_path
-    held = False
-    for part, entry in ((winner, Move.name), (below, MoveBelow.name)):
-        if part is not None:
-            step = part.category.steps(entry)[0]
-            held = held or _held(part, step, ACTIONS[entry])
-    lead = winner if winner is not None else below
-    if lead is None:  # never: one of them gave the path
-        return []
-    move = ACTIONS[Move.name]
-    params = move.params.model_validate({"target": path})
-    moving = move.requests(params, placed, held=held, why=_why(lead, held))
-    if winner is None:
-        # Below the folder it lies in: that one and those above it are
-        # there, only the folders of the move_below are made.
-        own = placed.own_folder or ""
-        moving = [
-            r
-            for r in moving
-            if r.action is not Action.CREATE_FOLDER
-            or (r.folder or "").startswith(f"{own}/")
-        ]
-    return moving
-
-
 def requests_for(
     found: list[Found], placed: Placed, own_keyword: str, *, mark_done: bool = False
 ) -> list[ActionRequest]:
     """What the categories ``found`` ask for, in the order the executor
-    takes it: the other actions first, as a move held or refused holds or
-    stops what follows it, then the folders and the move, then the own
-    keyword, which says the message was moved. With ``mark_done`` the own
-    keyword comes before the move instead, and also when nothing moves: it
-    says this instance decided (decided 2026-11-25)."""
-    own = ActionRequest(
-        Action.ADD_KEYWORD,
-        placed.ref,
-        keyword=own_keyword,
-        why="done" if mark_done else "sorted",
-    )
-    requests = _others(found, placed)
-    if mark_done:
-        return [*requests, own, *_moving(found, placed)]
-    moving = _moving(found, placed)
-    if not moving:
+    takes it: the keywords of ``then``, then with ``mark_done`` the own
+    keyword, also when no category asks for anything: it says this
+    instance decided (decided 2026-11-25)."""
+    requests = _actions(found, placed)
+    if not mark_done:
         return requests
-    # The keyword says the message was moved, so it is asked for after the
-    # move. The executor takes nothing after a refused move, and records
-    # only what follows a move recorded only: the keyword never stands
-    # without the move.
-    return [*requests, *moving, own]
+    own = ActionRequest(Action.ADD_KEYWORD, placed.ref, keyword=own_keyword, why="done")
+    return [*requests, own]

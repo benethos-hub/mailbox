@@ -21,25 +21,28 @@ TOPIC = "Mail about the project Alpha: the offer and the weekly status"
 
 
 def _topical(**extra: Any) -> dict[str, Any]:
-    return {"name": "Alpha", "folder": "Projects/Alpha", "topic": TOPIC, **extra}
+    return {"name": "Alpha", "keyword": "agent-projects-alpha", "topic": TOPIC, **extra}
 
 
 @pytest.mark.parametrize(
     ("entries", "says"),
     [
-        ([{"name": "A", "folder": "A"}], "group 'A': a group names senders, a topic"),
+        (
+            [{"name": "A", "keyword": "agent-a"}],
+            "group 'A': a group names senders, a topic",
+        ),
         (
             [
                 {
                     "name": "A",
-                    "folder": "A",
+                    "keyword": "agent-a",
                     "senders": ["a@b.example"],
                     "by_topic": "act",
                 }
             ],
-            "group 'A': by_topic needs a topic",
+            "'A': by_topic is gone",
         ),
-        ([_topical(by_topic="move")], "by_topic"),
+        ([_topical(by_topic="record")], "'Alpha': by_topic is gone"),
         ([_topical(topic="")], "group 'Alpha': a topic is not empty"),
         ([_topical(topic=f" {TOPIC}")], "no space at its ends"),
         ([_topical(topic="x" * 301)], "group 'Alpha': a topic has at most 300"),
@@ -54,20 +57,20 @@ def _topical(**extra: Any) -> dict[str, Any]:
         (
             [
                 _topical(senders=["*@client.example"]),
-                {"name": "B", "folder": "B", "senders": ["*@client.example"]},
+                {"name": "B", "keyword": "agent-b", "senders": ["*@client.example"]},
             ],
             "group 'B', sender 1 is named by group 'Alpha' as well",
         ),
         (
             [
-                {"name": "B", "folder": "B", "senders": ["*@client.example"]},
+                {"name": "B", "keyword": "agent-b", "senders": ["*@client.example"]},
                 _topical(senders=["*@client.example"]),
             ],
             "group 'Alpha', sender 1 is named by group 'B' as well",
         ),
         (
             [
-                {"name": f"G{n}", "folder": f"G{n}", "topic": f"Topic {n}"}
+                {"name": f"G{n}", "keyword": f"agent-g{n}", "topic": f"Topic {n}"}
                 for n in range(51)
             ],
             "more than 50 groups have a topic",
@@ -83,19 +86,15 @@ def test_a_wrong_topic_says_what_is_wrong(
 def test_a_group_may_name_a_topic_alone() -> None:
     found = groups(_topical()).groups[0]
 
-    assert (found.senders, found.topic, found.by_topic) == ((), TOPIC, "record")
-
-
-def test_a_group_may_act_on_its_topic() -> None:
-    assert groups(_topical(by_topic="act")).groups[0].by_topic == "act"
+    assert (found.senders, found.topic) == ((), TOPIC)
 
 
 def test_groups_with_a_topic_may_share_a_sender() -> None:
     found = groups(
-        _topical(senders=["*@client.example"], by_topic="act"),
+        _topical(senders=["*@client.example"]),
         {
             "name": "Beta",
-            "folder": "Projects/Beta",
+            "keyword": "agent-projects-beta",
             "senders": ["*@client.example"],
             "topic": "Mail about the project Beta: the migration of the shop",
         },
@@ -107,7 +106,7 @@ def test_groups_with_a_topic_may_share_a_sender() -> None:
 def test_fifty_groups_may_have_a_topic() -> None:
     found = groups(
         *(
-            {"name": f"G{n}", "folder": f"G{n}", "topic": f"Topic {n}"}
+            {"name": f"G{n}", "keyword": f"agent-g{n}", "topic": f"Topic {n}"}
             for n in range(50)
         )
     )
@@ -116,21 +115,20 @@ def test_fifty_groups_may_have_a_topic() -> None:
 
 
 def test_a_name_without_a_topic_is_not_held_to_one_line() -> None:
-    entry = {"name": "Al\npha", "folder": "A", "senders": ["a@b.example"]}
+    entry = {"name": "Al\npha", "keyword": "agent-a", "senders": ["a@b.example"]}
 
     assert groups(entry).groups[0].name == "Al\npha"
 
 
-def test_a_topic_and_how_far_it_goes_change_the_version() -> None:
-    plain = {"name": "Alpha", "folder": "Alpha", "senders": ["*@client.example"]}
+def test_a_topic_changes_the_version() -> None:
+    plain = {"name": "Alpha", "keyword": "agent-alpha", "senders": ["*@client.example"]}
     versions = {
         list_digest(groups(plain)),
         list_digest(groups({**plain, "topic": TOPIC})),
         list_digest(groups({**plain, "topic": TOPIC + " too"})),
-        list_digest(groups({**plain, "topic": TOPIC, "by_topic": "act"})),
     }
 
-    assert len(versions) == 4
+    assert len(versions) == 3
 
 
 BETA = "Mail about the project Beta: the migration of the shop"
@@ -139,22 +137,26 @@ BETA = "Mail about the project Beta: the migration of the shop"
 @pytest.fixture
 def mixed() -> Dimension:
     return dimension(
-        {"name": "Bank", "folder": "Bank", "senders": ["*@bank-one.example"]},
-        _topical(senders=["*@client.example"], by_topic="act"),
+        {"name": "Bank", "keyword": "agent-bank", "senders": ["*@bank-one.example"]},
+        _topical(senders=["*@client.example"]),
         {
             "name": "Beta",
-            "folder": "Projects/Beta",
+            "keyword": "agent-projects-beta",
             "senders": ["*@client.example"],
             "topic": BETA,
         },
-        {"name": "Hosting", "folder": "Hosting", "senders": ["*@host.example"]},
+        {"name": "Hosting", "keyword": "agent-hosting", "senders": ["*@host.example"]},
         {
             "name": "Hosting Two",
-            "folder": "Hosting Two",
+            "keyword": "agent-hosting-two",
             "senders": ["bill*@host.example"],
             "topic": "Mail about the second hosting contract",
         },
-        {"name": "Applications", "folder": "Applications", "topic": "Applications"},
+        {
+            "name": "Applications",
+            "keyword": "agent-applications",
+            "topic": "Applications",
+        },
     )
 
 
@@ -194,8 +196,8 @@ def test_no_group_by_the_sender_leaves_every_group_with_a_topic(
 
 def test_a_list_without_a_topic_never_asks_a_model() -> None:
     listed = dimension(
-        {"name": "A", "folder": "A", "senders": ["*@a.example"]},
-        {"name": "B", "folder": "B", "senders": ["x*@a.example", "x@b.example"]},
+        {"name": "A", "keyword": "agent-a", "senders": ["*@a.example"]},
+        {"name": "B", "keyword": "agent-b", "senders": ["x*@a.example", "x@b.example"]},
     )
 
     assert not listed.topical

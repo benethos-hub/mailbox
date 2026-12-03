@@ -7,8 +7,9 @@ sender rules, by a topic the model reads, or by a recognizer of
 :data:`~.recognizers.RECOGNIZERS` the category names. ``when`` lets a
 dimension run only after given categories of an earlier one. A category
 names in ``then`` what is done with its mail, each entry an action of
-:data:`~.actions.ACTIONS`. ``on`` says which mail the list takes up
-(decided 2026-11-25). A list of the older form, ``groups`` alone, is read
+:data:`~.actions.ACTIONS`: a keyword, as ``categorization`` moves no mail
+since 2026-12-03. ``on`` says which mail the list takes up (decided
+2026-11-25). A list of the older form, ``groups`` alone, is read
 as one dimension called ``group``, see :mod:`.lists`. See
 docs/mailbox-agents/concept/agent-categorization.md.
 """
@@ -23,13 +24,12 @@ from pydantic import (
     ConfigDict,
     Field,
     StrictBool,
-    StrictInt,
     field_validator,
     model_validator,
 )
 
-from ...contract import KEYWORD_FORM, from_top, is_pattern, waits_for
-from .actions import ACTIONS, Keyword, Move, MoveBelow, Stage
+from ...contract import KEYWORD_FORM, is_pattern, waits_for
+from .actions import ACTIONS, MOVES, Keyword, Stage
 from .groups import (
     NONE,
     Entry,
@@ -37,6 +37,7 @@ from .groups import (
     candidates_in,
     check_rules,
     match_in,
+    refuse_gone,
 )
 
 __all__ = [
@@ -68,7 +69,7 @@ class Step(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _read(cls, value: Any) -> Any:
-        """``{"move": "Providers/Bank", "stage": "suggest"}``: one action by
+        """``{"keyword": "agent-bank", "stage": "suggest"}``: one action by
         its name, its value, and a stage."""
         if not isinstance(value, dict) or "action" in value:
             return value
@@ -76,6 +77,11 @@ class Step(BaseModel):
         if len(named) != 1:
             raise ValueError("an entry of then names one action")
         name = named[0]
+        if name in MOVES:
+            raise ValueError(
+                f"{name} is gone: categorization moves no mail since "
+                "2026-12-03, filing moves it by the keywords of then"
+            )
         action = ACTIONS.get(name)
         if action is None:
             raise ValueError(
@@ -92,15 +98,19 @@ class Step(BaseModel):
 
 class Category(Entry):
     """One category of a dimension: the sender rules, the topic and the
-    recognizer that find it, how it ranks among the moves of the chain, and
-    what follows from it."""
+    recognizer that find it, and what follows from it."""
 
     recognize: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]*$")
     # The keywords a message carries, all of them, for the recognizer
     # keyword: set by an earlier instance or by a person.
     keywords: tuple[str, ...] = ()
-    priority: StrictInt = 0
     then: tuple[Step, ...] = ()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_priority(cls, value: Any) -> Any:
+        refuse_gone(value, "priority", "folder")
+        return value
 
     @model_validator(mode="after")
     def _what_it_names(self) -> Category:
@@ -122,30 +132,11 @@ class Category(Entry):
                 )
         if self.recognize is None:
             self._check_topic()
-        moves = [step for step in self.then if step.action == Move.name]
-        belows = [step for step in self.then if step.action == MoveBelow.name]
-        if len(moves) > 1 or len(belows) > 1:
-            raise ValueError(
-                f"category {self.name!r}: then names one move and one move_below "
-                "at most"
-            )
         return self
 
     def steps(self, action: str) -> tuple[Step, ...]:
         """The entries of ``then`` of the action called ``action``."""
         return tuple(step for step in self.then if step.action == action)
-
-    @property
-    def target(self) -> str | None:
-        """The folder of its move, or None."""
-        found = self.steps(Move.name)
-        return str(found[0].params["target"]) if found else None
-
-    @property
-    def below(self) -> str | None:
-        """The folder of its move_below, or None."""
-        found = self.steps(MoveBelow.name)
-        return str(found[0].params["target"]) if found else None
 
 
 class Dimension(BaseModel):
@@ -245,8 +236,8 @@ class Chain(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     on: On = Field(default_factory=On)
-    # The agent's keyword after every decision, none included, not only
-    # with a move: a sign for a later instance that this one is done.
+    # The agent's keyword after every decision, none included: a sign for
+    # a later instance that this one is done.
     mark_done: StrictBool = False
     dimensions: tuple[Dimension, ...] = Field(min_length=1)
 
@@ -284,24 +275,11 @@ class Chain(BaseModel):
                             f"category {name!r} does not have"
                         )
             earlier[dimension.name] = dimension
-        _spelt_alike(value)
         return value
 
     @property
     def first(self) -> Dimension:
         return self.dimensions[0]
-
-    def folders(self) -> frozenset[str]:
-        """Every folder a move of the list may go to, with the folders above
-        it: each move target, and each with a move_below of the list below."""
-        targets = {c.target for d in self.dimensions for c in d.categories}
-        belows = {c.below for d in self.dimensions for c in d.categories}
-        found: set[str] = set()
-        for target in targets - {None}:
-            found.update(from_top(target or ""))
-            for below in belows - {None}:
-                found.update(from_top(f"{target}/{below}"))
-        return frozenset(found)
 
     def keywords(self) -> frozenset[str]:
         """Every keyword an entry of ``then`` sets."""
@@ -311,30 +289,3 @@ class Chain(BaseModel):
             for category in dimension.categories
             for step in category.steps(Keyword.name)
         )
-
-    def belows(self) -> frozenset[str]:
-        """Every folder below another that a move_below of the list names,
-        with those above it, relative to the folder it is made in."""
-        found: set[str] = set()
-        for dimension in self.dimensions:
-            for category in dimension.categories:
-                if category.below is not None:
-                    found.update(from_top(category.below))
-        return frozenset(found)
-
-
-def _spelt_alike(dimensions: tuple[Dimension, ...]) -> None:
-    """Raise a ValueError when two categories write a folder of a move,
-    theirs or one above it, in another case: the executor refuses a folder
-    whose name exists in another case. The message names the categories,
-    not the folder."""
-    spelt: dict[str, tuple[str, str]] = {}
-    for dimension in dimensions:
-        for category in dimension.categories:
-            for path in from_top(category.target or "") if category.target else ():
-                first = spelt.setdefault(path.casefold(), (path, category.name))
-                if first[0] != path:
-                    raise ValueError(
-                        f"category {category.name!r}: a folder differs from one "
-                        f"of category {first[1]!r} in case only"
-                    )

@@ -32,18 +32,18 @@ from ...agents_helpers import (
 GROUPS: list[dict[str, Any]] = [
     {
         "name": "Bank",
-        "folder": "Providers/Bank",
+        "keyword": "agent-bank",
         "senders": ["service@bank-two.example", "*@bank-one.example"],
         "hold": True,
     },
     {
         "name": "CloudHost",
-        "folder": "Providers/CloudHost",
+        "keyword": "agent-cloudhost",
         "senders": ["*@cloudhost.example"],
     },
-    {"name": "Hosting", "folder": "Invoices/Hosting", "senders": ["*@hosting.example"]},
-    {"name": "TelcoA", "folder": "TelcoA", "senders": ["bill*@telco.example"]},
-    {"name": "TelcoB", "folder": "TelcoB", "senders": ["*ing@telco.example"]},
+    {"name": "Hosting", "keyword": "agent-hosting", "senders": ["*@hosting.example"]},
+    {"name": "TelcoA", "keyword": "agent-telco-a", "senders": ["bill*@telco.example"]},
+    {"name": "TelcoB", "keyword": "agent-telco-b", "senders": ["*ing@telco.example"]},
 ]
 
 MESSAGES = {
@@ -129,52 +129,29 @@ async def test_a_sender_of_two_groups_alike_is_left_alone(
     assert listed_world.service.writes() == []
 
 
-async def test_a_message_of_a_group_is_moved_and_marked(
+async def test_a_message_of_a_group_is_marked_and_not_moved(
     listed_world: Wired, tmp_path: Path
 ) -> None:
     assert await run(listed_world, "hosting", agent(tmp_path)) == "done"
 
-    assert mail(listed_world, "hosting")["folder_ids"] == ["inv-hosting"]
-    assert mail(listed_world, "hosting")["keywords"] == ["agent-categorized"]
+    assert mail(listed_world, "hosting")["folder_ids"] == ["inbox"]
+    assert mail(listed_world, "hosting")["keywords"] == ["agent-hosting"]
     assert listed_world.service.made() == []
+    assert actions(listed_world, "hosting") == [("add_keyword", "agent-hosting", True)]
     found = decision(listed_world, "hosting")
     assert (found["label"], found["source"]) == ("Hosting", "baseline")
     assert found["details"] == {"match": "group", "rule": "pattern"}
     assert "@" not in json.dumps(found)
 
 
-async def test_a_missing_folder_is_made_from_the_top_first(
-    listed_world: Wired, tmp_path: Path
-) -> None:
-    assert await run(listed_world, "cloudhost", agent(tmp_path)) == "done"
-
-    assert listed_world.service.made() == [
-        {"name": "Providers"},
-        {"name": "CloudHost", "parent_id": "Providers"},
-    ]
-    assert mail(listed_world, "cloudhost")["folder_ids"] == ["Providers/CloudHost"]
-    assert actions(listed_world, "cloudhost") == [
-        ("create_folder", "Providers", True),
-        ("create_folder", "Providers/CloudHost", True),
-        ("move_to_folder", "Providers/CloudHost", True),
-        ("add_keyword", "agent-categorized", True),
-    ]
-
-
-async def test_a_held_group_moves_nothing_in_full(
+async def test_a_held_group_marks_nothing_in_full(
     listed_world: Wired, tmp_path: Path
 ) -> None:
     assert await run(listed_world, "bank", agent(tmp_path)) == "done"
 
     assert listed_world.service.writes() == []
-    assert listed_world.service.made() == []
     assert decision(listed_world, "bank")["details"]["hold"] == "yes"
-    assert actions(listed_world, "bank") == [
-        ("create_folder", "Providers", False),
-        ("create_folder", "Providers/Bank", False),
-        ("move_to_folder", "Providers/Bank", False),
-        ("add_keyword", "agent-categorized", False),
-    ]
+    assert actions(listed_world, "bank") == [("add_keyword", "agent-bank", False)]
 
 
 async def test_a_log_line_names_no_group(
@@ -187,41 +164,32 @@ async def test_a_log_line_names_no_group(
 
     lines = [r.getMessage() for r in caplog.records]
     assert not any("CloudHost" in line or "Bank" in line for line in lines)
-    moves = [line for line in lines if "move_to_folder" in line]
-    assert moves[0].endswith("without carrying it out: group")
-    assert moves[1].endswith("without carrying it out: held")
+    marks = [line for line in lines if "add_keyword" in line]
+    assert len(marks) == 2
+    assert all(line.endswith("without carrying it out: keyword") for line in marks)
 
 
 # -- the stages -----------------------------------------------------------------
 
 
-@pytest.mark.parametrize("stage", ["shadow", "suggest"])
-async def test_below_full_the_folders_and_the_move_are_recorded(
-    listed_world: Wired, tmp_path: Path, stage: str
+async def test_in_shadow_the_keyword_is_recorded(
+    listed_world: Wired, tmp_path: Path
 ) -> None:
-    assert await run(listed_world, "cloudhost", agent(tmp_path, stage)) == "done"
+    assert await run(listed_world, "cloudhost", agent(tmp_path, "shadow")) == "done"
 
     assert listed_world.service.writes() == []
-    assert listed_world.service.made() == []
     assert actions(listed_world, "cloudhost") == [
-        ("create_folder", "Providers", False),
-        ("create_folder", "Providers/CloudHost", False),
-        ("move_to_folder", "Providers/CloudHost", False),
-        ("add_keyword", "agent-categorized", False),
+        ("add_keyword", "agent-cloudhost", False)
     ]
 
 
-async def test_in_suggest_the_keyword_is_recorded_and_not_set(
+async def test_in_suggest_the_keyword_is_set(
     listed_world: Wired, tmp_path: Path
 ) -> None:
     assert await run(listed_world, "hosting", agent(tmp_path, "suggest")) == "done"
 
-    assert listed_world.service.writes() == []
-    assert mail(listed_world, "hosting")["keywords"] == []
-    assert actions(listed_world, "hosting") == [
-        ("move_to_folder", "Invoices/Hosting", False),
-        ("add_keyword", "agent-categorized", False),
-    ]
+    assert mail(listed_world, "hosting")["keywords"] == ["agent-hosting"]
+    assert mail(listed_world, "hosting")["folder_ids"] == ["inbox"]
 
 
 async def test_a_backfill_run_again_records_nothing_twice(
@@ -233,21 +201,7 @@ async def test_a_backfill_run_again_records_nothing_twice(
         )
 
     assert actions(listed_world, "cloudhost") == [
-        ("create_folder", "Providers", False),
-        ("create_folder", "Providers/CloudHost", False),
-        ("move_to_folder", "Providers/CloudHost", False),
-        ("add_keyword", "agent-categorized", False),
-    ]
-
-
-async def test_below_full_a_folder_that_exists_is_not_recorded(
-    listed_world: Wired, tmp_path: Path
-) -> None:
-    assert await run(listed_world, "hosting", agent(tmp_path, "shadow")) == "done"
-
-    assert actions(listed_world, "hosting") == [
-        ("move_to_folder", "Invoices/Hosting", False),
-        ("add_keyword", "agent-categorized", False),
+        ("add_keyword", "agent-cloudhost", False)
     ]
 
 
@@ -266,7 +220,7 @@ async def test_a_sender_added_to_the_list_reaches_a_message_decided_before(
 
     assert await run(listed_world, "hosting", agent(tmp_path), again=True) == "done"
 
-    assert mail(listed_world, "hosting")["folder_ids"] == ["inv-hosting"]
+    assert mail(listed_world, "hosting")["keywords"] == ["agent-hosting"]
 
 
 async def test_a_changed_list_is_decided_anew(
@@ -294,7 +248,7 @@ async def test_a_changed_list_is_decided_anew(
         {"match": "group", "rule": "pattern"},
     )
     entries = await collect(listed_world.store, listed_world.mailbox, limit=10)
-    assert summary(second, entries) == ["groups:", "  Hosting: 1 moved"]
+    assert summary(second, entries) == ["groups:", "  Hosting: 1 keyword set"]
 
 
 async def test_the_report_shows_the_baseline_of_the_changed_list(
@@ -381,7 +335,9 @@ def test_the_list_is_a_required_setting() -> None:
 
 
 def test_a_wrong_list_stops_the_start(tmp_path: Path) -> None:
-    path = listed(tmp_path, [{"name": "A", "folder": "A", "senders": ["a.example"]}])
+    path = listed(
+        tmp_path, [{"name": "A", "keyword": "agent-a", "senders": ["a.example"]}]
+    )
     values = settings(
         service_url="https://x.test", service_token="t", categorization_file=path
     )
@@ -411,15 +367,12 @@ def test_summarize_per_group_candidates_and_alike(tmp_path: Path) -> None:
         source="baseline",
         details={"match": "ambiguous", "groups": "TelcoA,TelcoB"},
     )
-    moved = (
-        ShownAction(Action.CREATE_FOLDER, True),
-        ShownAction(Action.MOVE_TO_FOLDER, True),
-    )
-    recorded = (ShownAction(Action.MOVE_TO_FOLDER, False),)
+    marked = (ShownAction(Action.ADD_KEYWORD, True),)
+    recorded = (ShownAction(Action.ADD_KEYWORD, False),)
 
     lines = agent(tmp_path).summarize(
         [
-            Shown("a@cloudhost.example", group("CloudHost"), moved),
+            Shown("a@cloudhost.example", group("CloudHost"), marked),
             Shown("b@cloudhost.example", group("CloudHost"), recorded),
             Shown("c@cloudhost.example", group("CloudHost"), ()),
             Shown("s@bank-two.example", group("Bank", hold="yes"), recorded),
@@ -434,7 +387,7 @@ def test_summarize_per_group_candidates_and_alike(tmp_path: Path) -> None:
     assert lines == [
         "groups:",
         "  Bank: 1 held",
-        "  CloudHost: 1 moved, 1 recorded, 1 not moved",
+        "  CloudHost: 1 keyword set, 1 keyword recorded, 1 only sorted",
         "senders in no group, candidates for the list:",
         "  x@elsewhere.example (2 messages)",
         "  y@other.example (1 message)",
@@ -458,13 +411,13 @@ async def test_the_report_ends_with_the_groups(
 
     assert lines[-4:] == [
         "groups:",
-        "  Hosting: 1 moved",
+        "  Hosting: 1 keyword set",
         "senders in no group, candidates for the list:",
         "  someone@elsewhere.example (1 message)",
     ]
 
 
-async def test_a_keyword_the_service_failed_after_the_move_is_set_again(
+async def test_a_keyword_the_service_failed_is_set_again(
     listed_world: Wired, tmp_path: Path
 ) -> None:
     listed_world.service.keyword_failures = 1
@@ -474,7 +427,7 @@ async def test_a_keyword_the_service_failed_after_the_move_is_set_again(
 
     with pytest.raises(MailboxUnavailableError):
         await sorter.process_due()
-    assert mail(listed_world, "hosting")["folder_ids"] == ["inv-hosting"]
+    assert mail(listed_world, "hosting")["keywords"] == []
 
     await sorter.process_due()
 
@@ -482,5 +435,5 @@ async def test_a_keyword_the_service_failed_after_the_move_is_set_again(
     assert row is not None
     assert row.state == "done"
 
-    assert mail(listed_world, "hosting")["keywords"] == ["agent-categorized"]
-    assert mail(listed_world, "hosting")["folder_ids"] == ["inv-hosting"]
+    assert mail(listed_world, "hosting")["keywords"] == ["agent-hosting"]
+    assert mail(listed_world, "hosting")["folder_ids"] == ["inbox"]

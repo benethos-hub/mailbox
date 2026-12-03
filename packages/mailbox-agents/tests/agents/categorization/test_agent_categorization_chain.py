@@ -19,7 +19,6 @@ from benethos_mailbox_agents.agents.categorization.actions import (
     Params,
 )
 from benethos_mailbox_agents.agents.categorization.dimensions import Dimension
-from benethos_mailbox_agents.agents.categorization.plan import DISPLACED
 from benethos_mailbox_agents.agents.categorization.recognizers import Choice, Recognizer
 from benethos_mailbox_agents.contract import (
     Action,
@@ -166,9 +165,7 @@ async def test_a_recognizer_added_in_code_works_without_a_change_to_the_core(
 # -- finding 4: what follows ---------------------------------------------------------
 
 
-async def test_partner_and_kind_give_one_move_below_and_their_keywords(
-    tmp_path: Path,
-) -> None:
+async def test_partner_and_kind_give_their_keywords(tmp_path: Path) -> None:
     _, requests = await effect(
         tmp_path,
         None,
@@ -179,35 +176,30 @@ async def test_partner_and_kind_give_one_move_below_and_their_keywords(
     assert plain(requests) == [
         ("add_keyword", "agent-bank", False),
         ("add_keyword", "agent-invoice", False),
-        ("create_folder", "Providers", False),
-        ("create_folder", "Providers/Bank", False),
-        ("create_folder", "Providers/Bank/Invoices", False),
-        ("move_to_folder", "Providers/Bank/Invoices", False),
-        ("add_keyword", "agent-categorized", False),
     ]
 
 
-async def test_a_kind_chosen_without_act_sets_its_keyword_only(
+async def test_with_mark_done_the_own_keyword_follows_the_keywords_of_then(
     tmp_path: Path,
 ) -> None:
+    chain = {**copy.deepcopy(CHAIN), "mark_done": True}
+
     _, requests = await effect(
         tmp_path,
-        None,
+        chain,
         message("a@hosting.example"),
         {"group": "Notice", "quote": QUOTE},
     )
 
     assert plain(requests) == [
+        ("add_keyword", "agent-hosting", False),
         ("add_keyword", "agent-notice", False),
-        ("create_folder", "Providers", False),
-        ("create_folder", "Providers/Hosting", False),
-        ("move_to_folder", "Providers/Hosting", False),
         ("add_keyword", "agent-categorized", False),
     ]
 
 
-def two_moves(first: int = 0, second: int = 0, hold: bool = False) -> dict[str, Any]:
-    """A partner and a project, each with a move, by sender alone."""
+def two_keywords(hold: bool = False) -> dict[str, Any]:
+    """A partner and a project, each with a keyword, by sender alone."""
     return {
         "dimensions": [
             {
@@ -216,9 +208,8 @@ def two_moves(first: int = 0, second: int = 0, hold: bool = False) -> dict[str, 
                     {
                         "name": "Bank",
                         "senders": ["*@bank.example"],
-                        "priority": first,
                         "hold": hold,
-                        "then": [{"move": "Providers/Bank"}],
+                        "then": [{"keyword": "agent-bank"}],
                     }
                 ],
             },
@@ -228,8 +219,7 @@ def two_moves(first: int = 0, second: int = 0, hold: bool = False) -> dict[str, 
                     {
                         "name": "Alpha",
                         "senders": ["a@bank.example"],
-                        "priority": second,
-                        "then": [{"move": "Projects/Alpha"}],
+                        "then": [{"keyword": "agent-alpha"}],
                     }
                 ],
             },
@@ -237,30 +227,17 @@ def two_moves(first: int = 0, second: int = 0, hold: bool = False) -> dict[str, 
     }
 
 
-@pytest.mark.parametrize(
-    ("first", "second", "hold", "moved", "held", "displaced"),
-    [
-        (0, 0, False, "Providers/Bank", False, "project"),
-        (0, 1, False, "Projects/Alpha", False, "partner"),
-        (1, 0, True, "Providers/Bank", True, "project"),
-    ],
-)
-async def test_of_two_moves_the_priority_decides_and_a_held_winner_holds(
+async def test_each_category_sets_its_keyword_and_a_hold_holds_its_own_alone(
     tmp_path: Path,
-    first: int,
-    second: int,
-    hold: bool,
-    moved: str,
-    held: bool,
-    displaced: str,
 ) -> None:
-    decision, requests = await effect(
-        tmp_path, two_moves(first, second, hold), message("a@bank.example")
+    _, requests = await effect(
+        tmp_path, two_keywords(hold=True), message("a@bank.example")
     )
 
-    moves = [r for r in requests if r.action is Action.MOVE_TO_FOLDER]
-    assert [(r.folder, r.held) for r in moves] == [(moved, held)]
-    assert decision.details[DISPLACED] == displaced
+    assert plain(requests) == [
+        ("add_keyword", "agent-bank", True),
+        ("add_keyword", "agent-alpha", False),
+    ]
 
 
 def test_an_action_sees_no_subject_no_sender_and_no_text() -> None:
@@ -278,7 +255,6 @@ class Flag(ChainAction):
     name = "flag"
     params: ClassVar[type[Params]] = KeywordParams
     primitives = frozenset({Action.ADD_KEYWORD})
-    by_model = True
 
     def requests(
         self, params: Params, placed: Placed, *, held: bool, why: str
@@ -292,7 +268,7 @@ async def test_an_action_added_in_code_works_without_a_change_to_the_core(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setitem(chain_actions.ACTIONS, "flag", Flag())
-    chain = two_moves()
+    chain = two_keywords()
     chain["dimensions"][0]["categories"][0]["then"] = [{"flag": "agent-x"}]
 
     _, requests = await effect(tmp_path, chain, message("a@bank.example"))
@@ -300,7 +276,7 @@ async def test_an_action_added_in_code_works_without_a_change_to_the_core(
     assert ("add_keyword", "agent-flag", False) in plain(requests)
 
 
-async def test_a_message_outside_the_inbox_is_not_moved_out(
+async def test_a_message_outside_the_inbox_gets_its_keywords_where_it_lies(
     tmp_path: Path,
 ) -> None:
     elsewhere = FolderRef(id="x", name="Mine", role=None, path="Mine")
@@ -315,37 +291,35 @@ async def test_a_message_outside_the_inbox_is_not_moved_out(
     assert plain(requests) == [
         ("add_keyword", "agent-bank", False),
         ("add_keyword", "agent-invoice", False),
-        ("create_folder", "Mine/Invoices", False),
-        ("move_to_folder", "Mine/Invoices", False),
-        ("add_keyword", "agent-categorized", False),
     ]
+    assert not any(r.action is Action.MOVE_TO_FOLDER for r in requests)
 
 
 # -- finding 8: the report -----------------------------------------------------------
 
 
+def shown(
+    label: str, kind: str | None, *done: tuple[Action, bool], **details: str
+) -> Shown:
+    fields = {} if kind is None else {"kind": kind}
+    decision = Decision(label=label, source="baseline", fields=fields, details=details)
+    return Shown(
+        sender=None,
+        decision=decision,
+        actions=tuple(ShownAction(action, flag) for action, flag in done),
+    )
+
+
 def test_the_report_names_each_dimension_and_what_became_of_its_categories(
     tmp_path: Path,
 ) -> None:
-    def shown(
-        label: str, kind: str | None, *done: tuple[Action, bool], **details: str
-    ) -> Shown:
-        fields = {} if kind is None else {"kind": kind}
-        decision = Decision(
-            label=label, source="baseline", fields=fields, details=details
-        )
-        return Shown(
-            sender=None,
-            decision=decision,
-            actions=tuple(ShownAction(action, flag) for action, flag in done),
-        )
-
-    move = (Action.MOVE_TO_FOLDER, True)
     keyword = (Action.ADD_KEYWORD, True)
+    recorded = (Action.ADD_KEYWORD, False)
     items = [
-        shown("Bank", "Invoice", keyword, move),
-        shown("Bank", "Notice", keyword, move),
-        shown("Hosting", "Notice", (Action.ADD_KEYWORD, False)),
+        shown("Bank", "Invoice", keyword),
+        shown("Bank", "Notice", keyword),
+        shown("Hosting", "Notice", recorded),
+        shown("Hosting", None, recorded, hold="yes"),
         shown("none", None),
     ]
 
@@ -353,34 +327,27 @@ def test_the_report_names_each_dimension_and_what_became_of_its_categories(
 
     assert lines[:6] == [
         "partner:",
-        "  Bank: 2 moved",
-        "  Hosting: 1 not moved",
+        "  Bank: 2 keyword set",
+        "  Hosting: 1 held, 1 keyword recorded",
         "kind:",
-        "  Invoice: 1 moved",
+        "  Invoice: 1 keyword set",
         "  Notice: 1 keyword set, 1 keyword recorded",
     ]
 
 
-def test_the_report_counts_a_move_lost_to_the_priority_of_another(
+def test_the_report_counts_a_category_without_a_keyword_as_only_sorted(
     tmp_path: Path,
 ) -> None:
-    decision = Decision(
-        label="Bank",
-        source="baseline",
-        fields={"project": "Alpha"},
-        details={DISPLACED: "partner"},
+    chain = two_keywords()
+    chain["dimensions"][1]["categories"][0]["then"] = []
+    item = Decision(label="Bank", source="baseline", fields={"project": "Alpha"})
+    lines = categorization(tmp_path, chain).summarize(
+        [Shown(sender=None, decision=item, actions=())]
     )
-    item = Shown(
-        sender=None,
-        decision=decision,
-        actions=(ShownAction(Action.MOVE_TO_FOLDER, True),),
-    )
-
-    lines = categorization(tmp_path, two_moves()).summarize([item])
 
     assert lines == [
         "partner:",
-        "  Bank: 1 displaced by priority",
+        "  Bank: 1 only sorted",
         "project:",
-        "  Alpha: 1 moved",
+        "  Alpha: 1 only sorted",
     ]

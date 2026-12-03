@@ -44,7 +44,7 @@ upstream away, logged as `worker.pass_failed` with its wait (decided
 2026-11-20).
 
 An upstream away in the middle of a message's actions may leave some of
-them taken: `categorization` has moved the message out of the inbox, and setting
+them taken: `filing` has moved the message out of the inbox, and setting
 its keyword failed. When the worker runs that message again, it goes on to
 its effect without asking `admit`, which would refuse it outside the
 inbox, and the executor finds what is done there already (2026-11-20). The

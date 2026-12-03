@@ -241,7 +241,7 @@ as the agent's one move, and one whose result is not there is dropped. When
 the service cannot tell either, it stays recorded and not taken. What the
 stage does not allow is recorded as what would have been done, and so is an
 action the agent asks to be `held`, whatever the stage: for a group of
-[categorization](agent-categorization.md) whose folder would lend a forged mail trust.
+[categorization](agent-categorization.md) whose keyword would lend a forged mail trust.
 An action recorded and not taken is recorded once per message and stage:
 asked for again with the same argument, as by a second `backfill`, it adds
 no row and no log line, and counts as recorded (decided 2026-11-18). A

@@ -9,6 +9,7 @@ import pytest
 
 from benethos_mailbox_agents.agents.categorization import actions, groups
 from benethos_mailbox_agents.contract import (
+    KEYWORD_FORM,
     Placed,
     folder_path,
     from_top,
@@ -45,8 +46,8 @@ def test_placed_holds_where_a_message_lies_and_nothing_it_says() -> None:
 
 def test_categorization_takes_them_from_the_contract() -> None:
     assert actions.Placed is Placed
-    assert groups.folder_path is folder_path
-    assert groups.from_top is from_top
+    assert actions.KEYWORD_FORM is KEYWORD_FORM
+    assert groups.KEYWORD_FORM is KEYWORD_FORM
 
 
 @pytest.mark.parametrize(

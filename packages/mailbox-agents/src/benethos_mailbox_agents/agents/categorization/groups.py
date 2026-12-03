@@ -1,12 +1,14 @@
-"""The list of ``categorization``: groups of mail, each with its folder.
+"""The list of ``categorization``: groups of mail, each with its keyword.
 
-An entry names a group, the folder its mail goes to, the senders that
+An entry names a group, the keyword its mail is given, the senders that
 belong to it and a topic, one line on the mail that belongs to it, which
 the model is given (decided 2026-11-24). A group names senders, a topic or
-both. ``by_topic`` says how far a group chosen by its topic goes:
-``record`` by default, ``act`` to move as a sender rule does. The same
-sender rule may stand in several groups when each of them has a topic: the
-model then chooses among them. A sender is written in one of three ways:
+both. Since 2026-12-03 a group names a keyword where it named a folder:
+``categorization`` moves no mail, the actor ``filing`` files it by the
+keyword. A list that still names ``folder`` or ``by_topic`` is refused
+with a message that says so. The same sender rule may stand in several
+groups when each of them has a topic: the model then chooses among them.
+A sender is written in one of three ways:
 
 - an address, ``service@bank-two.example``: that address alone,
 - a pattern with ``*`` before the ``@``, ``*@cloudhost.example`` or
@@ -37,7 +39,7 @@ import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntEnum
-from typing import Generic, Literal, TypeVar
+from typing import Any, Generic, TypeVar
 
 from pydantic import (
     BaseModel,
@@ -49,11 +51,12 @@ from pydantic import (
     model_validator,
 )
 
-from ...contract import folder_path, from_top
+from ...contract import KEYWORD_FORM
 
 __all__ = [
     "MAX_TOPIC",
     "MAX_TOPICS",
+    "GONE",
     "NONE",
     "Entry",
     "Group",
@@ -63,6 +66,7 @@ __all__ = [
     "candidates_in",
     "check_rules",
     "match_in",
+    "refuse_gone",
 ]
 
 # The label of a message whose sender is in no group, or in two alike. No
@@ -171,10 +175,33 @@ def _glob(pattern: str, text: str) -> bool:
     return True
 
 
+# The fields an entry named before 2026-12-03, when categorization still
+# moved mail, and what to write instead: a list that names one is refused.
+GONE = {
+    "by_topic": "by_topic is gone: categorization moves no mail since "
+    "2026-12-03, a category chosen by its topic sets its keywords",
+    "priority": "priority is gone: categorization moves no mail since "
+    "2026-12-03, filing moves it by its keywords",
+    "folder": "a group names a keyword, not a folder: categorization moves no "
+    "mail since 2026-12-03, filing files it by the keyword",
+}
+
+
+def refuse_gone(value: Any, *names: str) -> None:
+    """Raise a ValueError for a field of ``names`` that ``value`` still
+    names, with what to write instead and the name of its entry."""
+    if not isinstance(value, dict):
+        return
+    for name in names:
+        if name in value:
+            entry = value.get("name")
+            where = f"{entry!r}: " if isinstance(entry, str) else ""
+            raise ValueError(where + GONE[name])
+
+
 class Entry(BaseModel):
     """What a group and a category of a chain share: a name, the senders
-    that belong to it, a topic, how far a choice by its topic goes, and
-    whether what follows from it is held."""
+    that belong to it, a topic, and whether what follows from it is held."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -182,7 +209,12 @@ class Entry(BaseModel):
     senders: tuple[str, ...] = ()
     hold: StrictBool = False
     topic: str | None = None
-    by_topic: Literal["record", "act"] = "record"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _gone(cls, value: Any) -> Any:
+        refuse_gone(value, "by_topic")
+        return value
 
     @field_validator("name")
     @classmethod
@@ -227,8 +259,6 @@ class Entry(BaseModel):
         return value
 
     def _check_topic(self) -> None:
-        if self.topic is None and "by_topic" in self.model_fields_set:
-            raise ValueError(f"group {self.name!r}: by_topic needs a topic")
         if self.topic is not None and not _one_line(self.name):
             # The name stands in one line of the prompt beside its topic.
             raise ValueError(
@@ -238,15 +268,25 @@ class Entry(BaseModel):
 
 
 class Group(Entry):
-    """One group: its name, its folder, its senders, its topic, how far a
-    choice by its topic goes, and whether its moves are held."""
+    """One group: its name, its keyword, its senders, its topic, and
+    whether its keyword is held."""
 
-    folder: str = Field(min_length=1, max_length=200)
+    keyword: str = Field(min_length=1, max_length=100)
 
-    @field_validator("folder")
+    @model_validator(mode="before")
     @classmethod
-    def _folder(cls, value: str) -> str:
-        return folder_path(value)
+    def _no_folder(cls, value: Any) -> Any:
+        refuse_gone(value, "folder")
+        return value
+
+    @field_validator("keyword")
+    @classmethod
+    def _keyword(cls, value: str) -> str:
+        if not KEYWORD_FORM.fullmatch(value) or not value.startswith("agent-"):
+            raise ValueError(
+                "a keyword is agent- and lower case letters, digits and dashes"
+            )
+        return value
 
     @model_validator(mode="after")
     def _what_it_names(self) -> Group:
@@ -256,28 +296,6 @@ class Group(Entry):
             )
         self._check_topic()
         return self
-
-    @property
-    def folders(self) -> tuple[str, ...]:
-        """Its folder and every folder above it, the top first: the folders
-        the agent may make for it."""
-        return from_top(self.folder)
-
-
-def _spelt_alike(groups: tuple[Group, ...]) -> None:
-    """Raise a ValueError when two groups write a folder, theirs or one
-    above it, in another case: the executor refuses a folder whose name
-    exists in another case, so the second would never be made. The
-    message names the groups, not the folder."""
-    spelt: dict[str, tuple[str, str]] = {}
-    for group in groups:
-        for path in group.folders:
-            first = spelt.setdefault(path.casefold(), (path, group.name))
-            if first[0] != path:
-                raise ValueError(
-                    f"group {group.name!r}: a folder differs from one of group "
-                    f"{first[1]!r} in case only"
-                )
 
 
 E = TypeVar("E", bound=Entry)
@@ -363,13 +381,12 @@ class Groups(BaseModel):
     @field_validator("groups")
     @classmethod
     def _unique(cls, value: tuple[Group, ...]) -> tuple[Group, ...]:
-        for attribute in ("name", "folder"):
+        for attribute in ("name", "keyword"):
             seen: set[str] = set()
             for group in value:
                 key = getattr(group, attribute).casefold()
                 if key in seen:
                     raise ValueError(f"two groups share the {attribute} {key!r}")
                 seen.add(key)
-        _spelt_alike(value)
         check_rules(value)
         return value

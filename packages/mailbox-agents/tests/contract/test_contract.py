@@ -364,7 +364,7 @@ OF_ONE_AGENT = _of_one_agent()
 )
 def test_the_tests_of_one_agent_import_no_other_agent(path: Path, own: str) -> None:
     """A rule for all agents goes to a test of its own, such as
-    test_agent_schemas.py. Only test_agents_together.py brings several
+    test_agent_schemas.py. Only test_agents_chain.py brings several
     agents together."""
     found = set(
         re.findall(r"benethos_mailbox_agents\.agents\.(\w+)", path.read_text("utf-8"))

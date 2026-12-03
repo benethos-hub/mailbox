@@ -36,6 +36,19 @@ adheres to [Semantic Versioning](https://semver.org/).
   keeps the id of a draft or of an outbox job with its action and how a
   send ended. The step runs when an agent opens its file. `report` and
   the cockpit refuse a file at schema 5 until the agent has run once.
+- `benethos-mailbox-agents`: `categorization` moves no mail and makes no
+  folder any more. It sets the keywords of its list, and the actor
+  `filing` moves mail by them. A group of a list of `groups` names a
+  required `keyword` in place of `folder`. `categorization` is version 4.
+
+### Removed
+
+- `benethos-mailbox-agents`: in a list of `categorization` the actions
+  `move` and `move_below`, `priority`, `by_topic` and the `folder` of a
+  group. A list that names one of them is refused at the start, and the
+  message names its place. The example list of an instance `filing` of
+  the live setup is replaced by `chain/filing.example.json` for the
+  actor `filing`.
 
 ## [0.13.1] - 2026-12-02
 

@@ -27,15 +27,18 @@ Further rules:
   rests on the sender needs a rule naming the address or its pattern. A
   domain rule and the model's choice mark only (decided 2026-11-17).
   The agent `invoices` was the first exception, from 2026-11-18 until it
-  was removed on 2026-11-25. `categorization` from version 2 is
-  the exception (2026-11-24): it moves a message into the folder
-  of the group its model chose by the group's topic, or since 2026-11-25
-  by a recognizer such as `invoice`, but only where the
-  owner set `"by_topic": "act"` for that group, and only with a quote
-  found in the mail, not in the topics. The model chooses among the
-  groups of the list it is given and names no folder. A held group stays
-  held. So a message that only names a project can land in the project's
-  folder ([categorization](agent-categorization.md)).
+  was removed on 2026-11-25. `categorization` versions 2 and 3 were the
+  exception from 2026-11-24 to 2026-12-03: they moved a message into the
+  folder of the group the model chose, where the owner set
+  `"by_topic": "act"` for that group. Since version 4 `categorization`
+  sets keywords only, and the actor `filing` moves by keywords with no
+  model ([categorization](agent-categorization.md),
+  [filing](agent-filing.md)). A keyword set on the model's choice, with
+  a quote found in the mail, leads to a move where a rule of `filing`
+  names it. A held group records its keyword and sets none, so `filing`
+  does not move its mail. So a message that only names a project can
+  land in the project's folder when a rule of `filing` names the
+  project's keyword.
 - **A value needs evidence.** A label and every extracted field carry a
   quote. The code looks for the quote in the parts of the mail the model
   was given, each on its own: sender, subject, attachment names, text.

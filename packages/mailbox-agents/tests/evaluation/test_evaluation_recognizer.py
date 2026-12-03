@@ -21,7 +21,11 @@ from ..agents_helpers import configure, settings, wired
 
 WHEN = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
 QUOTE = "please find attached the invoice for November"
-LIST = {"groups": [{"name": "Hosting", "folder": "H", "senders": ["*@h.example"]}]}
+LIST = {
+    "groups": [
+        {"name": "Hosting", "keyword": "agent-hosting", "senders": ["*@h.example"]}
+    ]
+}
 
 
 def listed(tmp_path: Path) -> Path:

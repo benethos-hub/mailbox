@@ -1,0 +1,30 @@
+{
+  "on": {
+    "keywords": [
+      "agent-categorized-bookkeeping"
+    ]
+  },
+  "rules": [
+    {
+      "keywords": [
+        "agent-partner-cloudhost",
+        "agent-categorized-bookkeeping"
+      ],
+      "move": "Providers/CloudHost"
+    },
+    {
+      "keywords": [
+        "agent-partner-telco",
+        "agent-categorized-bookkeeping"
+      ],
+      "move": "Providers/Telco"
+    },
+    {
+      "keywords": [
+        "agent-invoice",
+        "agent-categorized-bookkeeping"
+      ],
+      "below": "Invoices"
+    }
+  ]
+}

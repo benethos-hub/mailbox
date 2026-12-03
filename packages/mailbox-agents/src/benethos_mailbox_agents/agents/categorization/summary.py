@@ -2,11 +2,9 @@
 category what became of its messages, the senders a report names as
 candidates for the list, and the dimensions of a decision.
 
-A category with a move counts its messages as moved, recorded, recorded
-by topic, held or not moved, as before the chain. A move that lost to the
-priority of another dimension's counts as displaced by priority. A
-category without a move counts its keywords as set or recorded, one with
-nothing in ``then`` as only sorted. A list of groups keeps its heading
+A category counts its messages by its keywords: set, held, or recorded,
+and one with nothing in ``then`` as only sorted. ``categorization`` moves
+no mail since 2026-12-03. A list of groups keeps its heading
 ``groups:``, a list of dimensions names each dimension. See
 docs/mailbox-agents/concept/agent-categorization.md.
 """
@@ -23,7 +21,7 @@ from .actions import Keyword
 from .dimensions import Category, Chain, Dimension
 from .groups import NONE
 from .lists import GROUP
-from .plan import BY_CODE, DISPLACED, key
+from .plan import BY_CODE, key
 
 __all__ = ["CANDIDATES", "FATES", "candidates", "fates", "parts_of"]
 
@@ -32,13 +30,8 @@ CANDIDATES = 10
 
 # The fates in the order a line names them.
 FATES = (
-    "moved",
-    "recorded",
-    "recorded by topic",
-    "held",
-    "not moved",
-    "displaced by priority",
     "keyword set",
+    "held",
     "keyword recorded",
     "only sorted",
 )
@@ -47,29 +40,19 @@ FATES = (
 def _fate(
     item: Shown, index: int, dimension: Dimension, category: Category | None
 ) -> str:
-    """What became of a message of ``category``, None for one the list no
-    longer names, counted as one with a move."""
-    details = item.decision.details
-    if dimension.name in details.get(DISPLACED, "").split(","):
-        return "displaced by priority"
-    if category is None or category.target is not None or category.below is not None:
-        moves = [a.done for a in item.actions if a.action is Action.MOVE_TO_FOLDER]
-        if not moves:
-            return "not moved"
-        if any(moves):
-            return "moved"
-        if details.get(key(index, dimension, "hold")) == "yes":
-            return "held"
-        if (
-            details.get(key(index, dimension, "match")) == "topic"
-            and details.get(key(index, dimension, "by_topic")) == "record"
-        ):
-            return "recorded by topic"
-        return "recorded"
-    if category.steps(Keyword.name):
-        added = [a.done for a in item.actions if a.action is Action.ADD_KEYWORD]
-        return "keyword set" if any(added) else "keyword recorded"
-    return "only sorted"
+    """What became of a message of ``category``: its keywords set, held or
+    recorded, or only sorted for one without a keyword in ``then`` and for
+    one the list no longer names."""
+    if category is None or not category.steps(Keyword.name):
+        return "only sorted"
+    added = [a.done for a in item.actions if a.action is Action.ADD_KEYWORD]
+    if not added:
+        return "only sorted"
+    if any(added):
+        return "keyword set"
+    if item.decision.details.get(key(index, dimension, "hold")) == "yes":
+        return "held"
+    return "keyword recorded"
 
 
 def _category(decision: Decision, index: int, dimension: Dimension) -> str | None:

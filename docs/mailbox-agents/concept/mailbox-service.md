@@ -228,7 +228,7 @@ A move into the drafts folder is refused by the service since 0.9.0,
 2026-11-21 against 0.9.0 with IMAP at Stalwart, one message of the inbox
 of the test account. The runtime refuses only the trash, junk and spam as
 a target by itself, so an agent moves a message into drafts only where
-its settings name that folder: a target of the categorization list. In the stage `full` such a move
+its settings name that folder: a target of the list of `filing`. In the stage `full` such a move
 meets the `400` and is logged as refused and not recorded, as any refused
 action. In `shadow` and `suggest` it is recorded and the service is not
 asked.

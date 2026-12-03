@@ -33,37 +33,25 @@ VAULT = "Statements and letters of a bank about an account of the owner"
 GROUPS: list[dict[str, Any]] = [
     {
         "name": "Hosting",
-        "folder": "Invoices/Hosting",
+        "keyword": "agent-hosting",
         "senders": ["*@hosting.example"],
         "topic": "Mail about the hosting contract",
     },
     {
         "name": "Alpha",
-        "folder": "Projects/Alpha",
+        "keyword": "agent-alpha",
         "senders": ["*@client.example"],
         "topic": "Mail about the project Alpha: the offer, the weekly status",
-        "by_topic": "act",
     },
     {
         "name": "Beta",
-        "folder": "Projects/Beta",
+        "keyword": "agent-beta",
         "senders": ["*@client.example"],
         "topic": "Mail about the project Beta: the migration of the shop",
     },
-    {
-        "name": "Applications",
-        "folder": "Applications",
-        "topic": APPLICATIONS,
-        "by_topic": "act",
-    },
-    {"name": "Notes", "folder": "Notes", "topic": NOTES},
-    {
-        "name": "Vault",
-        "folder": "Vault",
-        "topic": VAULT,
-        "by_topic": "act",
-        "hold": True,
-    },
+    {"name": "Applications", "keyword": "agent-applications", "topic": APPLICATIONS},
+    {"name": "Notes", "keyword": "agent-notes", "topic": NOTES},
+    {"name": "Vault", "keyword": "agent-vault", "topic": VAULT, "hold": True},
 ]
 
 QUOTE = "please find my application for the position attached"
@@ -119,7 +107,7 @@ async def test_a_sender_of_one_group_asks_no_model_whatever_its_topic(
     assert (
         topic_world.store.model_calls_since(topic_world.clock().replace(year=2000)) == 0
     )
-    assert mail(topic_world, "hosting")["folder_ids"] == ["inv-hosting"]
+    assert mail(topic_world, "hosting")["keywords"] == ["agent-hosting"]
     found = decision(topic_world, "hosting")
     assert (found["label"], found["source"]) == ("Hosting", "baseline")
 
@@ -127,26 +115,24 @@ async def test_a_sender_of_one_group_asks_no_model_whatever_its_topic(
 # -- a group by its topic -----------------------------------------------------------
 
 
-async def test_a_group_that_acts_on_its_topic_is_moved_in_full(
+async def test_a_group_chosen_by_its_topic_is_marked_in_full(
     topic_world: Wired, tmp_path: Path
 ) -> None:
     topic_world.fake_gateway.answer(said("Applications"))
 
     assert await run(topic_world, "stranger", agent(tmp_path)) == "done"
 
-    assert mail(topic_world, "stranger")["folder_ids"] == ["Applications"]
-    assert mail(topic_world, "stranger")["keywords"] == ["agent-categorized"]
+    assert mail(topic_world, "stranger")["folder_ids"] == ["inbox"]
+    assert mail(topic_world, "stranger")["keywords"] == ["agent-applications"]
     assert actions(topic_world, "stranger") == [
-        ("create_folder", "Applications", True),
-        ("move_to_folder", "Applications", True),
-        ("add_keyword", "agent-categorized", True),
+        ("add_keyword", "agent-applications", True)
     ]
     found = decision(topic_world, "stranger")
     assert (found["label"], found["source"]) == ("Applications", "model")
-    assert found["details"] == {"match": "topic", "among": "all", "by_topic": "act"}
+    assert found["details"] == {"match": "topic", "among": "all"}
 
 
-async def test_in_shadow_a_group_that_acts_on_its_topic_is_recorded(
+async def test_in_shadow_a_group_chosen_by_its_topic_is_recorded(
     topic_world: Wired, tmp_path: Path
 ) -> None:
     topic_world.fake_gateway.answer(said("Applications"))
@@ -154,33 +140,10 @@ async def test_in_shadow_a_group_that_acts_on_its_topic_is_recorded(
     assert await run(topic_world, "stranger", agent(tmp_path, "shadow")) == "done"
 
     assert topic_world.service.writes() == []
-    assert topic_world.service.made() == []
-    assert [a[2] for a in actions(topic_world, "stranger")] == [False, False, False]
+    assert [a[2] for a in actions(topic_world, "stranger")] == [False]
 
 
-@pytest.mark.parametrize("by_topic", ["record", None])
-async def test_a_group_that_records_its_topic_moves_nothing_in_full(
-    topic_world: Wired, tmp_path: Path, by_topic: str | None
-) -> None:
-    notes = {"name": "Notes", "folder": "Notes", "topic": NOTES}
-    if by_topic is not None:
-        notes["by_topic"] = by_topic
-    topic_world.fake_gateway.answer(said("Notes"))
-
-    found = agent(tmp_path, groups=[notes])
-    assert await run(topic_world, "stranger", found) == "done"
-
-    assert topic_world.service.writes() == []
-    assert topic_world.service.made() == []
-    assert actions(topic_world, "stranger") == [
-        ("create_folder", "Notes", False),
-        ("move_to_folder", "Notes", False),
-        ("add_keyword", "agent-categorized", False),
-    ]
-    assert decision(topic_world, "stranger")["details"]["by_topic"] == "record"
-
-
-async def test_a_held_group_that_acts_on_its_topic_moves_nothing(
+async def test_a_held_group_chosen_by_its_topic_marks_nothing(
     topic_world: Wired, tmp_path: Path
 ) -> None:
     topic_world.fake_gateway.answer(said("Vault"))
@@ -188,8 +151,8 @@ async def test_a_held_group_that_acts_on_its_topic_moves_nothing(
     assert await run(topic_world, "stranger", agent(tmp_path)) == "done"
 
     assert topic_world.service.writes() == []
-    assert topic_world.service.made() == []
     assert decision(topic_world, "stranger")["details"]["hold"] == "yes"
+    assert actions(topic_world, "stranger") == [("add_keyword", "agent-vault", False)]
 
 
 # -- the evidence -------------------------------------------------------------------
@@ -253,12 +216,12 @@ async def test_groups_alike_by_their_sender_are_the_only_choice(
     assert "- Beta: Mail about the project Beta" in system
     for other in ("Hosting", "Applications", "Notes", "Vault"):
         assert f"- {other}:" not in system
-    assert mail(topic_world, "client")["folder_ids"] == ["Projects/Alpha"]
+    assert mail(topic_world, "client")["keywords"] == ["agent-alpha"]
     assert decision(topic_world, "client")["details"]["among"] == "senders"
 
 
 def test_a_list_without_a_topic_asks_no_model(tmp_path: Path) -> None:
-    plain = [{"name": "A", "folder": "A", "senders": ["*@a.example"]}]
+    plain = [{"name": "A", "keyword": "agent-a", "senders": ["*@a.example"]}]
     found = agent(tmp_path, groups=plain)
     found.prepare()
 
@@ -292,8 +255,8 @@ async def test_a_gateway_away_holds_only_the_mail_that_needs_it(
         "stranger": "pending",
         "hosting": "done",
     }
-    assert mail(topic_world, "hosting")["folder_ids"] == ["inv-hosting"]
-    assert mail(topic_world, "stranger")["folder_ids"] == ["inbox"]
+    assert mail(topic_world, "hosting")["keywords"] == ["agent-hosting"]
+    assert mail(topic_world, "stranger")["keywords"] == []
 
 
 # -- the log ------------------------------------------------------------------------
@@ -313,24 +276,26 @@ async def test_no_log_line_names_a_group_or_a_topic(
     lines = [r.getMessage() for r in caplog.records]
     for secret in ("Applications", "Alpha", "Beta", APPLICATIONS, QUOTE):
         assert not any(secret in line for line in lines), secret
-    moves = [line for line in lines if "move_to_folder" in line]
-    assert moves[0].endswith("without carrying it out: topic")
-    assert moves[1].endswith("without carrying it out: held")
+    marks = [line for line in lines if "add_keyword" in line]
+    assert marks[0].endswith("without carrying it out: keyword")
+    assert marks[1].endswith("in stage full: keyword")
 
 
 # -- the report ---------------------------------------------------------------------
 
 
-def test_the_report_names_a_group_recorded_by_its_topic(tmp_path: Path) -> None:
+def test_the_report_counts_the_keywords_of_groups_chosen_by_topic(
+    tmp_path: Path,
+) -> None:
     from benethos_mailbox_agents.contract import Action, Shown, ShownAction
     from benethos_mailbox_agents.records import Decision
 
-    def chosen(name: str, by_topic: str) -> Decision:
-        details = {"match": "topic", "among": "all", "by_topic": by_topic}
+    def chosen(name: str) -> Decision:
+        details = {"match": "topic", "among": "all"}
         return Decision(label=name, source="model", details=details)
 
-    moved = (ShownAction(Action.MOVE_TO_FOLDER, True),)
-    recorded = (ShownAction(Action.MOVE_TO_FOLDER, False),)
+    marked = (ShownAction(Action.ADD_KEYWORD, True),)
+    recorded = (ShownAction(Action.ADD_KEYWORD, False),)
     left = Decision(
         label="none", source="model", details={"match": "none", "among": "senders"}
     )
@@ -340,9 +305,9 @@ def test_the_report_names_a_group_recorded_by_its_topic(tmp_path: Path) -> None:
 
     lines = agent(tmp_path).summarize(
         [
-            Shown("a@elsewhere.example", chosen("Applications", "act"), moved),
-            Shown("b@elsewhere.example", chosen("Notes", "record"), recorded),
-            Shown("c@elsewhere.example", chosen("Notes", "record"), recorded),
+            Shown("a@elsewhere.example", chosen("Applications"), marked),
+            Shown("b@elsewhere.example", chosen("Notes"), recorded),
+            Shown("c@elsewhere.example", chosen("Notes"), recorded),
             Shown("office@client.example", left),
             Shown("d@elsewhere.example", nowhere),
         ]
@@ -350,8 +315,8 @@ def test_the_report_names_a_group_recorded_by_its_topic(tmp_path: Path) -> None:
 
     assert lines == [
         "groups:",
-        "  Applications: 1 moved",
-        "  Notes: 2 recorded by topic",
+        "  Applications: 1 keyword set",
+        "  Notes: 2 keyword recorded",
         "senders in no group, candidates for the list:",
         "  d@elsewhere.example (1 message)",
     ]
