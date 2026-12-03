@@ -97,7 +97,8 @@ nothing of the shell is read for them. Without `--apply` it counts the
 unread messages and writes nothing. With `--apply` it writes their ids
 to the file `--record` names, then marks them read, 100 in one
 request. `--undo` with that file marks them unread again. `--folder`, an id or
-a role such as `inbox`, narrows it. It prints counts alone. On an
+a role such as `inbox`, narrows it, not with `--undo`. It prints counts
+alone, and ends with exit code 1 when a message could not be marked. On an
 account that is no test account it runs only on its owner's word.
 
 ## `mcp_stdio.py`

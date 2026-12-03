@@ -385,7 +385,7 @@ uv run python live/mailbox-agents/clone.py --remove
 The script reads the mailbox over IMAP with TLS, each folder opened
 read-only and each message fetched without marking it read: the inbox,
 sent mail and the folders without a role. Trash, junk, drafts and the
-archive stay out. A message keeps its date and whether it was read,
+archive stay out, with the folders below them. A message keeps its date and whether it was read,
 answered or flagged, no other keyword. Here it makes the account in
 Stalwart, the copy in folders of the same names, the account in the
 mailbox service and a user `clone` with `mail.read`, `mail.write` and

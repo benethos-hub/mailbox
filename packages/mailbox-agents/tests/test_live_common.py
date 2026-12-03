@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import sys
 from collections.abc import Iterator
-from contextlib import contextmanager
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
@@ -15,7 +14,7 @@ from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.sources.mailbox import connect
 
 from .agents_fake import ACCOUNT, FakeService, wire_message
-from .agents_helpers import ROOT, load_script
+from .agents_helpers import ROOT, live_script, load_script
 
 # live/ is no package and lies outside testpaths: the module is loaded by
 # its path, as a script would find it beside itself.
@@ -150,25 +149,6 @@ class _CutOffError(Exception):
     """A put back that failed half way, as an upstream away would end it."""
 
 
-@contextmanager
-def _live_script(name: str) -> Iterator[ModuleType]:
-    """The script ``live/mailbox-agents/<name>.py``, with its folder on the
-    path while it is loaded, as it imports agents_common from beside it.
-    Afterwards the path and the modules are as they were."""
-    folder = ROOT / "live" / "mailbox-agents"
-    modules = set(sys.modules)
-    sys.path.insert(0, str(folder))
-    try:
-        with load_script(folder / f"{name}.py", f"live_{name}") as module:
-            yield module
-    finally:
-        sys.path.remove(str(folder))
-        for key in set(sys.modules) - modules:
-            file = getattr(sys.modules[key], "__file__", None)
-            if file and Path(file).is_relative_to(folder):
-                del sys.modules[key]
-
-
 async def test_a_put_back_cut_off_is_done_again_on_the_way_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -181,7 +161,7 @@ async def test_a_put_back_cut_off_is_done_again_on_the_way_out(
     async def same(mailbox: object, before: object) -> object:
         return before
 
-    with _live_script("categorization") as module:
+    with live_script("categorization") as module:
         live = SimpleNamespace(
             mailbox=None,
             before={},
@@ -205,7 +185,7 @@ async def test_a_put_back_cut_off_is_done_again_on_the_way_out(
 
 @pytest.fixture(scope="module")
 def gold() -> Iterator[ModuleType]:
-    with _live_script("gold") as module:
+    with live_script("gold") as module:
         yield module
 
 

@@ -1,5 +1,6 @@
 """What the tests share: the root of the repository and ``load_script``
-for a script outside the package, an agent for the tests, the
+for a script outside the package, ``live_script`` for one of the
+live checks, an agent for the tests, the
 pieces wired over the fakes of ``agents_fake.py``, ``configure`` for the
 command line, and a look at what became of a message."""
 
@@ -83,6 +84,25 @@ def load_script(path: Path, name: str) -> Iterator[ModuleType]:
                 or key.startswith(f"{name}.")
                 or (file and any(Path(file).is_relative_to(d) for d in added))
             ):
+                del sys.modules[key]
+
+
+@contextmanager
+def live_script(name: str) -> Iterator[ModuleType]:
+    """The script ``live/mailbox-agents/<name>.py``, with its folder on the
+    path while it is loaded, as it imports agents_common from beside it.
+    Afterwards the path and the modules are as they were."""
+    folder = ROOT / "live" / "mailbox-agents"
+    modules = set(sys.modules)
+    sys.path.insert(0, str(folder))
+    try:
+        with load_script(folder / f"{name}.py", f"live_{name}") as module:
+            yield module
+    finally:
+        sys.path.remove(str(folder))
+        for key in set(sys.modules) - modules:
+            file = getattr(sys.modules[key], "__file__", None)
+            if file and Path(file).is_relative_to(folder):
                 del sys.modules[key]
 
 
