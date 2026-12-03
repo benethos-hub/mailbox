@@ -81,6 +81,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `categorization` written as `{"action": ..., "params": ...}` is refused
   at the start. Before, it passed unchecked, so a `move` written that way
   was accepted. The form `{"keyword": "agent-..."}` stays.
+- `benethos-mailbox-mcp`: `--attach-dir` with an empty value, as a
+  client's setting may leave it, is not given. Before, it made the working
+  directory a folder files could be attached from.
 
 ## [0.13.1] - 2026-12-02
 

@@ -125,8 +125,13 @@ def attach_folders(value: str) -> list[str]:
 
 def _listed(value: object) -> object:
     """A text from the environment or a file as ``attach_folders``, a list given
-    in code or on the command line as it is."""
-    return attach_folders(value) if isinstance(value, str) else value
+    in code or on the command line as it is, an empty text in it left out:
+    ``Path("")`` would be the working directory."""
+    if isinstance(value, str):
+        return attach_folders(value)
+    if isinstance(value, list):
+        return [each for each in value if not isinstance(each, str) or each.strip()]
+    return value
 
 
 # A list of folders, read by ``attach_folders``.
