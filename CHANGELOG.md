@@ -178,7 +178,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on IMAP, a folder created or renamed to
   `Inbox` at the top, in any case, answers `409` like any name that is
   taken: IMAP reads the name of the inbox in any case. Below another
-  folder the name stays free.
+  folder the name stays free. A create or rename the mail server refuses
+  with `[ALREADYEXISTS]` answers `409` as well, not `502`.
 - `benethos-mailbox-service`: an address of a recipient, in a draft, a
   send, the outbox and every list of recipients, holds no control
   character. One with such a character on either side of its `@` is
