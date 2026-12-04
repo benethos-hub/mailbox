@@ -38,7 +38,7 @@ from ...contract import (
     Trigger,
 )
 from ...errors import ConfigError
-from ...records import DISCARD_ROLES, Decision, Event, FolderRef, MailMessage
+from ...records import DISCARD_ROLES, Decision, FolderRef, MailMessage
 from ...settings import PREFIX
 from .alone import alone
 from .dimensions import Chain
@@ -65,10 +65,9 @@ class Categorization(Classifier):
         "another, by its sender or by what it says, and marks it with the "
         "keywords each category says."
     )
-    # message.updated only for a list that waits for a keyword: select.
-    triggers = Trigger(
-        routes={"message.created": Route.DECIDE, "message.updated": Route.OBSERVE}
-    )
+    # A new message on arrival. A list that waits for a keyword is shown
+    # updates and new mail as ones to observe besides: Agent.select.
+    triggers = Trigger(routes={"message.created": Route.DECIDE})
     actions = frozenset({Action.ADD_KEYWORD})
     # Two recognizers of a list may ask the model, each once.
     limits = Limits(model_calls_per_message=2, model_calls_per_day=2000)
@@ -154,23 +153,12 @@ class Categorization(Classifier):
 
     # -- the contract -------------------------------------------------------------
 
-    def select(self, event: Event) -> Route | None:
-        """A new message on arrival, and an update for a list that waits
-        for a keyword, as one to observe. A list that waits for a keyword
-        alone observes a new message too."""
-        on = self.chain.on
-        if event.type == "message.created":
-            return Route.DECIDE if on.arrival else Route.OBSERVE
-        if event.type == "message.updated" and on.keywords:
-            return Route.OBSERVE
-        return None
-
-    def decide_again(self, message: MailMessage) -> bool:
-        """A message that carries a keyword the list waits for: decided
-        again, as a keyword set or corrected since may change what follows.
-        The executor takes only what is not there yet (decided
-        2026-11-25)."""
-        return self._waited_for(message) and self.admit(message)
+    def takes_arrivals(self) -> bool:
+        """With ``on.arrival`` a new message as it arrives, beside the
+        keywords the list waits for. A message given one of them since is
+        decided again, and the executor takes only what is not there yet
+        (decided 2026-11-25)."""
+        return self.chain.on.arrival is not None
 
     def refresh(self, stored: Decision, message: MailMessage) -> Decision:
         """What code decides worked out anew, what the model answered as

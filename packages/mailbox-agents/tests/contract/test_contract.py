@@ -84,6 +84,10 @@ async def test_the_defaults_of_the_optional_methods() -> None:
     assert agent.report_labels == frozenset()
     assert agent.report_fields == frozenset()
     assert agent.requires == ()
+    assert not agent.takes_arrivals()
+    assert not agent.decide_again(message)
+    assert agent.listens("message.created")
+    assert not agent.listens("message.updated")
     assert agent.limits.model_calls_per_message == 0
     assert agent.limits.model_calls_per_day == 0
     assert not agent.asks_model()
@@ -404,3 +408,25 @@ def test_an_agent_names_no_recipient_by_default() -> None:
     from benethos_mailbox_agents.agents.counting.agent import Counting
 
     assert Counting(Settings()).recipients() == frozenset()
+
+
+def test_an_agent_that_waits_for_keywords_observes_new_mail_and_updates() -> None:
+    class Waiting(Sample):
+        def select(self, event: Event) -> Route | None:
+            return Agent.select(self, event)
+
+        def waiting(self) -> tuple[str, ...]:
+            return ("agent-go",)
+
+    agent = Waiting(Settings())
+    ref = {"account_id": "a", "message_id": "m"}
+    at = datetime(2026, 12, 4, tzinfo=UTC)
+    created = Event.model_validate({"type": "message.created", "ref": ref, "at": at})
+    updated = Event.model_validate({"type": "message.updated", "ref": ref, "at": at})
+
+    assert agent.listens("message.updated")
+    assert agent.select(created) is Route.OBSERVE
+    assert agent.select(updated) is Route.OBSERVE
+    carrying = MailMessage.model_validate({"ref": ref, "keywords": ["Agent-Go"]})
+    assert agent.decide_again(carrying)
+    assert not agent.decide_again(MailMessage.model_validate({"ref": ref}))

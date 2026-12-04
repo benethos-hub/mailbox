@@ -69,8 +69,10 @@ mailbox service sets its subject.
 - **Never back to its sender.** A message that came from an address of
   the rule gets no draft: it would go round in a loop.
 - **Never the owner's own mail,** nor mail in the trash, junk or spam: a
-  message in the drafts or sent mail, or one the owner discarded, is
-  `skipped`, and so is one that carries `agent-forwarded`.
+  message in the drafts or sent mail, or one the owner discarded, is left
+  alone, and so is one that carries `agent-forwarded`. A message is taken
+  up once it carries a keyword the list waits for, and one without leaves
+  no row in the state file (2026-12-04).
 
 A decision is labelled `rule-<n>` by the place of the rule, or `none`.
 Its details say why with a code, `send`, `forward`, `sender-check` or

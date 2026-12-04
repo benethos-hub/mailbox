@@ -45,11 +45,11 @@ The base `Actor` puts the methods of `Agent` together from `rule` and
 `act`. `admit` takes a message that carries a keyword `waiting`
 names, lies in none of the trash, junk, spam, drafts or sent mail, and
 that `takes` takes. `baseline` and `decide` answer `rule`, `effect`
-answers `act`, `decide_again` answers `admit`, and `refresh` works the
-rule out anew. `message.created` is decided and `message.updated`
-observed, so a new message without a waited keyword ends `skipped`,
-an update that shows one takes it up again, and `backfill` reaches
-mail that carries one. A decision is labelled `rule-<n>` by the place
+answers `act`, and `refresh` works the rule out anew. As for every
+agent that waits for keywords, a new message and an update are
+observed, and `decide_again` takes up one that carries a waited keyword
+and that `admit` takes, so an actor keeps no row of a message it does
+not take (2026-12-04). `backfill` reaches mail that carries one. A decision is labelled `rule-<n>` by the place
 of its rule, from 1, or `none`, and the version of its list is a
 digest of it (`list_version`), so a changed list is new work. The
 contract refuses an actor whose limits allow a model call, and one
@@ -117,7 +117,9 @@ that is not lower case letters, digits and dashes, the same form
 
 | Method | Meaning |
 |---|---|
-| `select(event)` | whether this event concerns the agent, and its route: `decide` or `observe`. Code only. By default the route its `triggers` name for the type of the event (2026-11-23) |
+| `select(event)` | whether this event concerns the agent, and its route: `decide` or `observe`. Code only. By default, for an agent that waits for keywords, `observe` for `message.updated`, and for `message.created` too unless `takes_arrivals()` says yes, then `decide`. Otherwise the route its `triggers` name for the type of the event (2026-12-04) |
+| `listens(event_type)` | whether the agent is shown events of this type at all: those its `triggers` name, and while it waits for keywords `message.created` and `message.updated`. The loop asks it before `select` (2026-12-04) |
+| `takes_arrivals()` | for an agent that waits for keywords: whether it also decides a new message as it arrives, without one, as `categorization` with `on.arrival` does. No by default (2026-12-04) |
 | `admit(message)` | after the fetch, whether the message is one for the agent, such as one in the inbox. Code only |
 | `baseline(message)` | the question answered by rules |
 | `decide(message, context)` | the question answered with the model, within the limits |
@@ -135,7 +137,7 @@ that is not lower case letters, digits and dashes, the same form
 | `checks_senders()` | whether a part of what it does, other than a send, waits for a passed sender check, such as a group of `categorization` with `"sender_check": "required"` or a rule of an actor that asks for a passed check: `status` then names each account that checks no sender. From its configuration only. False by default (2026-12-03) |
 | `hands_over()` | for each rule that hands a message to another agent: the keywords it is for, the id of that agent at the gateway, and the labels of the agents whose results go along, such as `summarizing` or `categorization/bookkeeping`. From its configuration only, never from a mail. `check` says when a rule sends a result without waiting for a keyword of its agent. None by default, and an agent that names none hands on nothing (2026-12-03) |
 | `may_create(path, folders)` | whether the runtime may make the folder at `path` for it: one its configuration names. `folders` are the account's folders by path, so an answer may rest on the folder above and its role. Code only, no folder by default |
-| `decide_again(message)` | after `observe`: whether the message is decided again, taken up anew as `backfill` does, such as one given a keyword the agent waits for. Code only. No by default (2026-11-25) |
+| `decide_again(message)` | after `observe`: whether the message is decided again, taken up anew as `backfill` does. Code only. By default one that carries a keyword the agent waits for and that `admit` takes now (2026-12-04) |
 | `refresh(stored, message)` | a decision stored before, as it holds for the message now: what code decides may be worked out anew, never what the model answered. The runtime asks it before it reuses a stored decision. Unchanged by default (2026-11-25) |
 | `alone(part)` | for `eval --recognizer`: one part of the agent as an agent of its own, scored alone in its own space, such as the recognizer `invoice` of `categorization`. None by default (2026-11-25) |
 | `trace_parts(decision)` | the parts of a decision a span names below the span of the decision, such as the dimensions of `categorization`: a kind and attributes that are ids, states, counts or codes, never anything of the mail or the owner's text. None by default (2026-11-25) |

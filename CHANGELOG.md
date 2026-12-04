@@ -92,6 +92,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `benethos-mailbox-agents`: `filing`, `forwarding` and `handover` keep no
+  row for a message they do not take. A new message is looked at and
+  taken up only when it carries a keyword the list waits for, as an
+  update is. So the count of skipped messages that `status` and the
+  cockpit show falls. A new message whose fetch the mailbox service
+  refuses is logged and left, as an update is, not tried again.
 - `benethos-mailbox-agents`: the state file moves to schema 6, which
   keeps the id of a draft or of an outbox job with its action and how a
   send ended. The step runs when an agent opens its file. `report` and

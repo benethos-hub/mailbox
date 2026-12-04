@@ -13,8 +13,13 @@ version: one of another version than the agents' ends the worker
    open item is then observed as if it were updated: a change in the gap,
    such as a marked invoice moved into a folder, is not lost.
 2. For each event the agent routes to `decide`, record the message as
-   `pending`. Hand each one routed to `observe` to the agent at once. One
-   deleted since closes its open item as `message_gone`.
+   `pending`. Hand each one routed to `observe` to the agent at once, and
+   record it as `pending` when `decide_again` says so: an agent that
+   waits for keywords is shown new mail and updates that way, so it keeps
+   no row of a message it does not take (2026-12-04). One deleted since
+   closes its open item as `message_gone`. A message whose fetch the
+   service refuses is retried as a `pending` row, an observed one is
+   logged and left.
 3. For each `pending` message whose next attempt has come, at most 50 a
    pass, run the steps: fetch, `admit`, baseline, decision with its evidence
    check, effect. Each step

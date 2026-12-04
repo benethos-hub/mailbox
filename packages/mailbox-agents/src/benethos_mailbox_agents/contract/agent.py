@@ -44,6 +44,9 @@ __all__ = [
 ]
 
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
+# The events by which an agent that waits for keywords is shown a message:
+# a new one, and one given a keyword since.
+_BY_KEYWORD = frozenset({"message.created", "message.updated"})
 
 
 class Route(StrEnum):
@@ -202,9 +205,29 @@ class Agent(ABC):
     # -- to implement ---------------------------------------------------------
 
     def select(self, event: Event) -> Route | None:
-        """Whether this event concerns the agent, and how: the route its
+        """Whether this event concerns the agent, and how. An agent that
+        waits for keywords observes an update, and a new message too
+        unless it takes mail on arrival: :meth:`decide_again` then takes
+        up one that carries a keyword it waits for. Otherwise the route its
         triggers name for the type of the event. Code only."""
+        if self.waiting() and event.type in _BY_KEYWORD:
+            if event.type == "message.created" and self.takes_arrivals():
+                return Route.DECIDE
+            return Route.OBSERVE
         return self.triggers.routes.get(event.type)
+
+    def listens(self, event_type: str) -> bool:
+        """Whether the agent is shown events of this type at all: those its
+        triggers name, and while it waits for keywords a new message and an
+        update."""
+        if event_type in self.triggers.events:
+            return True
+        return event_type in _BY_KEYWORD and bool(self.waiting())
+
+    def takes_arrivals(self) -> bool:
+        """For an agent that waits for keywords: whether it also decides a
+        new message as it arrives, without one. No by default."""
+        return False
 
     def admit(self, message: MailMessage) -> bool:
         """After the fetch: whether the message is one for this agent, such
@@ -236,9 +259,12 @@ class Agent(ABC):
 
     def decide_again(self, message: MailMessage) -> bool:
         """After ``observe``: whether the message is to be decided again,
-        taken up anew as ``backfill`` does, such as one given a keyword the
-        agent waits for. Code only. No by default."""
-        return False
+        taken up anew as ``backfill`` does. By default one that carries a
+        keyword the agent waits for and that it admits now, as a keyword
+        set since may change what follows. Code only."""
+        if not any(self.waits_for(keyword) for keyword in message.keywords):
+            return False
+        return self.admit(message)
 
     def refresh(self, stored: Decision, message: MailMessage) -> Decision:
         """A decision stored before, as it holds for ``message`` now: an
