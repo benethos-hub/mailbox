@@ -148,9 +148,10 @@ class Categorization(Classifier):
         )
 
     def keywords(self) -> frozenset[str]:
-        """Its own keyword and every keyword the list sets in ``then``
-        (decided 2026-11-25)."""
-        return frozenset({self.keyword}) | self.chain.keywords()
+        """Every keyword the list sets in ``then`` (decided 2026-11-25), and
+        its own keyword with ``mark_done``, the one case it sets it."""
+        own = frozenset({self.keyword}) if self.chain.mark_done else frozenset()
+        return own | self.chain.keywords()
 
     def trace_parts(self, decision: Decision) -> list[TracePart]:
         """A part for each dimension that ran: its name, how its category
