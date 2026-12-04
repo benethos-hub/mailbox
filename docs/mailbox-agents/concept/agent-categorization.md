@@ -21,11 +21,10 @@ Part of the [concept](../CONCEPT.md).
 
 **Its name.** Until 2026-11-25 the agent was named `sorting`, and on
 that day it was decided to name it `categorization`. Its state file,
-setting, default keyword, metrics and reports took the new name. It
-does not start beside a state file of the former name, `sorting.db`, and
-`status` names one: the cursor and every decision are in it, so the
-owner renames it. Mail it marked with `agent-sorted` keeps that keyword.
-An owner who keeps marking with it sets `MAILBOX_AGENTS_KEYWORD`.
+setting, default keyword, metrics and reports took the new name. Mail
+it marked with `agent-sorted` keeps that keyword. Since 2026-12-04 a
+state file of the former name, `sorting.db`, is no longer noticed: the
+agent starts its own beside it, and `status` does not name it.
 
 **Question:** does this message in the inbox belong to a listed group, by
 its sender or by what it says, and which keyword is the group's? With a

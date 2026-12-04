@@ -136,6 +136,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   b=b.json`. The lists of several instances are read with the settings
   file each runs with, as for several agents:
   `check categorization/a=a.env categorization/b=b.env`.
+- `benethos-mailbox-agents`: `categorization` no longer refuses to start
+  beside a state file of its former name `sorting`, and `status` no
+  longer names one.
 
 ### Fixed
 
