@@ -5,20 +5,22 @@ nobody expected answers 500 in the shape of its front end, once."""
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Iterator
 
 import httpx
 import pytest
 from fastapi import FastAPI
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from fastapi.testclient import TestClient
+from starlette.types import Message, Receive, Scope, Send
 
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.web import UNEXPECTED
 from benethos_mailbox_service.web.limits import RequestLimits
-from benethos_mailbox_service.web.responses import download
+from benethos_mailbox_service.web.responses import Unexpected, download
 
 from ..clocks import Seconds
 from ..conftest import bearer_for
@@ -138,16 +140,33 @@ def test_an_unexpected_failure_of_the_ui_answers_the_error_page(
     assert len(_failures(caplog)) == 1
 
 
-def test_a_failure_after_the_answer_began_sends_nothing_more(
+def test_a_failure_after_the_answer_began_sends_nothing_more() -> None:
+    sent: list[Message] = []
+
+    async def began(scope: Scope, receive: Receive, send: Send) -> None:
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"first", "more_body": True})
+        raise RuntimeError("late boom")
+
+    async def receive() -> Message:
+        return {"type": "http.request", "body": b""}
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    layer = Unexpected(began, answer=lambda request, exc: Response("second"))
+
+    with pytest.raises(RuntimeError, match="late boom"):
+        asyncio.run(layer({"type": "http", "path": "/v1/late"}, receive, send))
+    assert [m.get("body") for m in sent] == [None, b"first"]
+
+
+def test_the_service_raises_a_late_failure_on_to_the_web_server(
     settings: Settings, services: Services, caplog: pytest.LogCaptureFixture
 ) -> None:
-    app = _failing(settings, services)
+    client = TestClient(_failing(settings, services))
 
-    answer = TestClient(app, raise_server_exceptions=False).get("/v1/late")
-
-    assert answer.status_code == 200
-    assert answer.content == b"first"
-    # Raised on to the web server, which ends the connection and logs it.
+    # The web server ends the connection and logs it.
     with pytest.raises(RuntimeError, match="late boom"):
-        TestClient(app).get("/v1/late")
+        client.get("/v1/late")
     assert _failures(caplog) == []
