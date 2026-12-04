@@ -25,6 +25,7 @@ from benethos_mailbox_service.errors import (
     BadRequestError,
     ConflictError,
     NotFoundError,
+    ProviderError,
 )
 
 from ...imap_fake import FakeFolder, FakeMailBox, make_message
@@ -335,6 +336,62 @@ async def test_folders_that_cannot_be_made(
 ) -> None:
     with pytest.raises(error):
         await provider(below_inbox).create_folder(name, parent)
+
+
+async def test_the_inbox_in_any_case_is_taken_at_the_top(server: FakeMailBox) -> None:
+    imap = provider(server)
+    projekte = await imap.create_folder("Projekte", None)
+    server.calls.clear()
+
+    with pytest.raises(ConflictError):
+        await imap.create_folder("inbox", None)
+    with pytest.raises(ConflictError):
+        await imap.update_folder(projekte.id, "Inbox", None)
+
+    assert not [c for c in server.calls if c[0] in ("create", "rename")]
+    # Below another folder the name is free.
+    below = await imap.create_folder("Inbox", projekte.id)
+    assert mappers.folder_name(below.id) == "Projekte/Inbox"
+
+
+async def test_a_name_the_server_refuses_as_taken_is_a_conflict(
+    server: FakeMailBox,
+) -> None:
+    """A server that compares more names without case: its refusal with
+    the response code of RFC 5530 is the conflict of a listed name."""
+    imap = provider(server)
+    projekte = await imap.create_folder("Projekte", None)
+
+    def taken(*names: str) -> bytes:
+        raise imaplib.IMAP4.error(
+            "create failed: [ALREADYEXISTS] Mailbox 'projekte' already exists."
+        )
+
+    server.create_folder = taken  # type: ignore[method-assign]
+    server.rename_folder = taken  # type: ignore[method-assign]
+    with pytest.raises(ConflictError, match="projekte"):
+        await imap.create_folder("projekte", None)
+    with pytest.raises(ConflictError, match="Kunden"):
+        await imap.update_folder(projekte.id, "Kunden", None)
+
+
+async def test_another_refusal_of_the_server_stays_its_error(
+    server: FakeMailBox,
+) -> None:
+    def refused(name: str) -> bytes:
+        raise imaplib.IMAP4.error("create failed: [LIMIT] too many folders")
+
+    server.create_folder = refused  # type: ignore[method-assign]
+    with pytest.raises(ProviderError) as raised:
+        await provider(server).create_folder("Kunden", None)
+    assert not isinstance(raised.value, ConflictError)
+
+
+async def test_inbox_below_the_namespace_is_a_folder_of_its_own(
+    below_inbox: FakeMailBox,
+) -> None:
+    made = await provider(below_inbox).create_folder("Inbox", None)
+    assert mappers.folder_name(made.id) == "INBOX.Inbox"
 
 
 async def test_rename_moves_the_subscription(below_inbox: FakeMailBox) -> None:

@@ -5,9 +5,11 @@ done then counts as done."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
-from ....errors import BadRequestError, NotSupportedError, missing
+from ....errors import BadRequestError, NotSupportedError, ProviderError, missing
 from ...models import Folder
 from .. import rules
 from . import mappers
@@ -23,7 +25,10 @@ def create_folder(
         if retried:
             return box.folder(full)  # the first try made it
         raise rules.folder_exists(name)
-    box.session.folders.create_folder(full)
+    if is_inbox(full):
+        raise rules.folder_exists(name)
+    with exists_as(name):
+        box.session.folders.create_folder(full)
     return box.folder(full)
 
 
@@ -49,11 +54,12 @@ def update_folder(
         new = full_name(box, raws, name, parent_id)
     if new == old:
         return box.folder(old)
-    if new in names(raws):
+    if new in names(raws) or is_inbox(new):
         raise rules.folder_exists(name)
     if new.startswith(old + (delimiter(box, raws) or "\0")):
         raise rules.into_itself()
-    box.session.folders.rename_folder(old, new)
+    with exists_as(name):
+        box.session.folders.rename_folder(old, new)
     return box.folder(new)
 
 
@@ -64,6 +70,29 @@ def delete_folder(box: Mailbox, folder_id: str, retried: bool = False) -> None:
             return  # the first try deleted it
         raise missing("folder", folder_id)
     box.session.folders.delete_folder(name)
+
+
+# The response code of a server that refuses a name as taken (RFC 5530).
+ALREADY_EXISTS = "[ALREADYEXISTS]"
+
+
+@contextmanager
+def exists_as(name: str) -> Iterator[None]:
+    """A refusal of the server that names the folder taken, answered as a
+    name the adapter lists itself: for servers that compare more names
+    without case than the inbox's."""
+    try:
+        yield
+    except ProviderError as exc:
+        if ALREADY_EXISTS in exc.message.upper():
+            raise rules.folder_exists(name) from exc
+        raise
+
+
+def is_inbox(full: str) -> bool:
+    """Whether the server's name ``full`` is the inbox's, which IMAP reads
+    in any case (RFC 3501): "Inbox" at the top is taken on every server."""
+    return full.casefold() == mappers.INBOX.casefold()
 
 
 def full_name(box: Mailbox, raws: list[Any], name: str, parent_id: str | None) -> str:
