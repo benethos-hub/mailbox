@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..errors import MailboxAgentError
-from ..records import LABEL, Classified, Decision, MessageRef
+from ..records import Classified, Decision, MessageRef
 from .instances import Instance, Source, every
 
 __all__ = ["NOT_DECIDED", "NO_INSTANCE", "Result", "Results", "result_of"]
@@ -53,20 +53,8 @@ def result_of(instance: Instance | None, label: str, ref: MessageRef) -> Result:
         return Result(label, missing=NOT_DECIDED)
     newest = steps[-1]
     decision = Decision.model_validate(newest.result)
-    found = {item.field: item.found is True for item in decision.evidence}
-    return Result(
-        label,
-        told=Classified(
-            agent=label,
-            version=newest.prompt_version,
-            label=decision.label,
-            source=decision.source,
-            fields=dict(decision.fields),
-            found={LABEL: found.get(LABEL, True)}
-            | {name: found.get(name, True) for name in decision.fields},
-            refused=decision.refused,
-        ),
-    )
+    told = Classified.of(label, newest.prompt_version, decision, fields=True)
+    return Result(label, told=told)
 
 
 class Results:

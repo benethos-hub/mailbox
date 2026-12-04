@@ -9,7 +9,8 @@ it enters two agents and deletes them at the end.
 
 The agent ``categorization`` with the example list ``bookkeeping``, which asks the
 recognizer ``invoice``, serves the entrance at ``--host`` on port 38470,
-with a token made for this run. ``--host`` is an address of this machine
+with a token made for this run and ``A2A_FIELDS`` set, so a peer is told
+the categories. ``--host`` is an address of this machine
 that the gateway's container reaches: under WSL, the address of the
 Windows side, the default route of the distro (``ip route show default``).
 Then:
@@ -297,7 +298,11 @@ def _master() -> dict[str, str]:
 async def run(settings: Settings, host: str) -> int:
     agent = Categorization(
         settings.model_copy(
-            update={"instance": "bookkeeping", "categorization_file": LIST}
+            update={
+                "instance": "bookkeeping",
+                "categorization_file": LIST,
+                "a2a_fields": True,
+            }
         )
     )
     agent.prepare()

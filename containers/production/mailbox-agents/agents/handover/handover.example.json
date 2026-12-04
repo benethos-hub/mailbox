@@ -12,8 +12,7 @@
       ],
       "to": "bookkeeper",
       "results": [
-        "summarizing",
-        "categorization/bookkeeping"
+        "summarizing"
       ],
       "sender_check": "required"
     }

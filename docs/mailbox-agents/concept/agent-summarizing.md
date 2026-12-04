@@ -20,9 +20,9 @@ message. `report` counts per label how many messages, and how many with
 a field kept. Handing a summary on
 to another agent is the work of a handover agent, planned in the
 [roadmap](../../roadmap/agents.md#next) (decided 2026-12-03), so
-`summarizing` tells a peer over A2A no more than any agent does, the
-label and whether its quote was found ([peers over A2A](a2a.md)).
-`peer_fields` stays off.
+`summarizing` tells a peer over A2A no more than any agent does: the
+label and whether its quote was found, its fields only where the owner
+set `A2A_FIELDS` ([peers over A2A](a2a.md)).
 
 ## The label
 

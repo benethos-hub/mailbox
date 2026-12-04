@@ -114,6 +114,9 @@ class Settings(files.FileSettings):
     a2a_url: str | None = None
     a2a_token: SecretStr | None = None
     a2a_token_file: Path | None = None
+    # Whether a peer is told the fields of a decision. Off by default: a
+    # field may hold a value taken from the mail.
+    a2a_fields: bool = False
     # The cockpit, docs/mailbox-agents/concept/cockpit.md: started by hand,
     # and only with its secret.
     cockpit_host: str = "127.0.0.1"

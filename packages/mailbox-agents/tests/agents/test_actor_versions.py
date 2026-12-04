@@ -16,11 +16,12 @@ from ..agents_helpers import ROOT, settings
 
 CONFIG = ROOT / "config" / "benethos-mailbox-agents"
 
-# The versions of 2026-12-04, written out.
+# The versions of 2026-12-04, written out. That of handover is of its
+# example as changed that day to leave a result out.
 VERSIONS = {
     "filing": (Filing, "v1-list-0915fc9154f7"),
     "forwarding": (Forwarding, "v1-list-36ab061d3737"),
-    "handover": (Handover, "v1-list-60712aa03c75"),
+    "handover": (Handover, "v1-list-e39ab7c8810e"),
 }
 
 

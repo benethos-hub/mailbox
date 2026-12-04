@@ -21,10 +21,12 @@ nothing answers. Then, each process with a state file of its own:
 2. ``handover`` in ``full`` does not start under a user without the right
    ``share_attachment``,
 3. under one with it, it hands each invoice summed up to the small agent,
-   with the results of both, the text and the attachments: only the one
+   with the result of ``summarizing``, the text and the attachments, by
+   a rule that leaves the result of ``bookkeeping`` out: only the one
    whose sender check passed goes, the others are recorded only. What
-   arrived is held against the state: the results, the text of the mail,
-   a link fetched once and not twice, the keyword ``agent-handed-over``,
+   arrived is held against the state: the summary and not the categories,
+   the text of the mail, a link fetched once and not twice, the keyword
+   ``agent-handed-over``,
 4. a pass again hands nothing on twice,
 5. a link made beside it holds its lifetime and not beyond,
 6. measured and said: what the gateway answers for an agent that refuses
@@ -163,7 +165,9 @@ class Live:
         rule = {
             "keywords": list(SIGNS),
             "to": self.entered["accepting"],
-            "results": ["summarizing", "categorization/bookkeeping"],
+            # The summary goes, the categories of bookkeeping do not,
+            # though its keyword is among those of the rule.
+            "results": ["summarizing"],
             "include": ["text", "attachments"],
         }
         listed.write_text(json.dumps({"rules": [rule]}), encoding="utf-8")
@@ -284,11 +288,10 @@ async def handed(live: Live) -> str:
     if data.get("message_id") != live.refs[PASSED].message_id:
         raise AssertionError("another message arrived than the one that passed")
     told = {r["agent"]: r for r in data.get("results", [])}
-    if not all(
-        "label" in told.get(a, {})
-        for a in ("summarizing", "categorization/bookkeeping")
-    ):
-        raise AssertionError(f"a result is missing: {sorted(told)}")
+    if "label" not in told.get("summarizing", {}):
+        raise AssertionError(f"the summary is missing: {sorted(told)}")
+    if "categorization/bookkeeping" in told:
+        raise AssertionError("the result of bookkeeping arrived, not named")
     if not any(MARKER in text for text in came.texts()):
         raise AssertionError("the text of the mail did not arrive")
     [file] = came.fetched
@@ -307,7 +310,8 @@ async def handed(live: Live) -> str:
     return (
         f"no circle, {len(found.notes)} notes, "
         f"one message under {came.method} with {len(came.parts)} parts and "
-        f"{same} message id, both results, the text, a link fetched "
+        f"{same} message id, the summary and not the categories, the text, "
+        "a link fetched "
         f"{file.status} then {file.again} ({file.size} bytes from {file.host})"
     )
 

@@ -11,7 +11,7 @@ import pytest
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
 from benethos_mailbox_agents.agents.inquiries.agent import Inquiries
-from benethos_mailbox_agents.contract import Limits
+from benethos_mailbox_agents.contract import Agent, Limits
 from benethos_mailbox_agents.errors import ContractError
 from benethos_mailbox_agents.records import (
     Classified,
@@ -182,17 +182,24 @@ async def test_a_value_taken_from_the_mail_is_not_told(tmp_path: Path) -> None:
     assert RATE not in json.dumps(found.model_dump(mode="json"))
 
 
-def test_the_categories_of_a_list_are_told() -> None:
-    class Listed(Echo):
-        peer_fields = True
-
+@pytest.mark.parametrize("agent", [Echo, Categorization, Inquiries])
+def test_the_fields_are_told_only_with_the_setting(
+    tmp_path: Path, agent: type[Agent]
+) -> None:
+    """Off tells the label alone, for every agent. On tells every field
+    with whether its quote was found, a category of a list as a value
+    taken from the mail."""
+    listed = tmp_path / "categorization.json"
+    group = {"name": "Telco", "keyword": "agent-telco", "senders": ["*@t.example"]}
+    listed.write_text(json.dumps({"groups": [group]}), encoding="utf-8")
     decision = Decision(label="Telco", source="model", fields={"kind": "Invoice"})
 
-    found = told(Listed(settings()), decision)
+    off = told(agent(settings(categorization_file=listed)), decision)
+    on = told(agent(settings(categorization_file=listed, a2a_fields=True)), decision)
 
-    assert Categorization.peer_fields
-    assert found.fields == {"kind": "Invoice"}
-    assert found.found == {"label": True, "kind": True}
+    assert off.fields == {} and off.found == {"label": True}
+    assert on.fields == {"kind": "Invoice"}
+    assert on.found == {"label": True, "kind": True}
 
 
 async def test_a_message_asked_again_counts_against_its_limit(tmp_path: Path) -> None:
