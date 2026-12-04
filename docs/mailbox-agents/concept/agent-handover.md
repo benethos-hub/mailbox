@@ -28,13 +28,21 @@ of the message, and may the message be handed on?
     {
       "keywords": ["agent-summarized", "agent-invoice"],
       "to": "bookkeeper",
-      "results": ["summarizing", "categorization/bookkeeping"],
+      "results": ["summarizing"],
       "include": ["text", "attachments"],
       "sender_check": "required"
     }
   ]
 }
 ```
+
+A rule sends the results it names and no other. In the chain of the
+example, `categorization/bookkeeping` sets `agent-invoice`, `summarizing`
+sums the invoice up and sets `agent-summarized`, and `handover` hands it
+on. Its rule waits for both keywords and names `summarizing` alone in
+`results`, so the summary goes and the categories of `bookkeeping` do
+not. A rule that names both sends both. Of each agent it names, every
+field goes (2026-12-04).
 
 | Field | What it says |
 |---|---|
@@ -63,8 +71,7 @@ data part:
   "results": [
     {"agent": "summarizing", "version": "v1-card-message", "label": "asks",
      "source": "model", "fields": {"gist": "..."},
-     "found": {"label": true, "gist": true}, "refused": null},
-    {"agent": "categorization/bookkeeping", "missing": "not_decided"}
+     "found": {"label": true, "gist": true}, "refused": null}
   ]
 }
 ```
