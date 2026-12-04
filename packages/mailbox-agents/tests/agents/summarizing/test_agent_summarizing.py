@@ -254,7 +254,6 @@ async def test_an_instance_sets_its_own_keyword(summarizing_world: Wired) -> Non
 
 def test_the_version_names_form_unit_and_language() -> None:
     assert agent().prompt_version == "v1-card-message"
-    assert Summarizing.prompt_version == "v1"
     assert (
         prompt_of("quotes", "message", "Brazilian Portuguese")
         == "v1-quotes-message-brazilian-portuguese"

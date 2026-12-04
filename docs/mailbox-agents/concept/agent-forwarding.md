@@ -138,7 +138,9 @@ more than it needs. It needs no gateway and no key.
   domain. Without it every check is `unknown`, and nothing is ever sent.
   Measured on 2026-12-02 on a copy of real mail: without it 365 of 365
   messages were `unknown`, with it 68 of 69 in the inbox passed. The
-  start and `status` say when an account checks no sender.
+  start and `status` say when an account checks no sender. `status` says
+  it for a list whose rules only draft as well, where a rule waits for a
+  passed check, as such a rule then only records (2026-12-04).
 - **The order of a backfill.** `filing` moves mail out of the inbox and
   sent mail, the folders a `backfill` of `forwarding` looks in. When both
   take up the mail of past days, `forwarding` runs first. Agents that run

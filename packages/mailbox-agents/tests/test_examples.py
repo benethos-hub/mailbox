@@ -5,20 +5,17 @@ and the production setup has a service for every agent."""
 from __future__ import annotations
 
 import re
+from functools import partial
 from pathlib import Path
 
 import pytest
 
 from benethos_mailbox_agents.agents.categorization.lists import load_chain
-from benethos_mailbox_agents.agents.filing.rules import load_rules
-from benethos_mailbox_agents.agents.forwarding.rules import (
-    load_rules as load_forwarding,
-)
-from benethos_mailbox_agents.agents.handover.rules import (
-    load_rules as load_handover,
-)
+from benethos_mailbox_agents.agents.filing.rules import Rules as FilingRules
+from benethos_mailbox_agents.agents.forwarding.rules import Rules as ForwardingRules
+from benethos_mailbox_agents.agents.handover.rules import Rules as HandoverRules
 from benethos_mailbox_agents.agents.inquiries.patterns import load_patterns
-from benethos_mailbox_agents.contract import discover
+from benethos_mailbox_agents.contract import discover, load_list
 
 from .agents_helpers import ROOT
 
@@ -32,9 +29,9 @@ EXAMPLES = sorted(
 LOADERS = {
     "inquiries": load_patterns,
     "categorization": load_chain,
-    "filing": load_rules,
-    "forwarding": load_forwarding,
-    "handover": load_handover,
+    "filing": partial(load_list, model=FilingRules, name="filing"),
+    "forwarding": partial(load_list, model=ForwardingRules, name="forwarding"),
+    "handover": partial(load_list, model=HandoverRules, name="handover"),
 }
 
 
@@ -113,9 +110,6 @@ def test_the_example_lists_hand_on_to_each_other() -> None:
     example of categorization sets. agent-invoice aside: the recognizer
     invoice sets it, in a list of dimensions."""
     sets = load_chain(CONFIG / "categorization.example.json").chain.keywords()
-    needed = {
-        keyword
-        for rule in load_rules(CONFIG / "filing.example.json").rules
-        for keyword in rule.keywords
-    }
+    filing = load_list(CONFIG / "filing.example.json", FilingRules, "filing")
+    needed = {keyword for rule in filing.rules for keyword in rule.keywords}
     assert needed - {"agent-invoice"} <= sets, needed - sets

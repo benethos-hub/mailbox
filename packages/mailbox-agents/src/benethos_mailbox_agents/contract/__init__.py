@@ -30,6 +30,7 @@ from .agent import (
 from .chains import ChainFound, chain_problems, circles
 from .classifier import Classifier
 from .context import Context, Items, Model, Reader
+from .lists import CheckedRule, ListRule, On, RuleList, load_list
 from .paths import folder_path, from_top
 from .placed import Placed
 from .prompts import load_prompt
@@ -46,6 +47,7 @@ __all__ = [
     "Actor",
     "ActionRequest",
     "ChainFound",
+    "CheckedRule",
     "Agent",
     "ForwardForm",
     "Included",
@@ -53,11 +55,14 @@ __all__ = [
     "Classifier",
     "Context",
     "Items",
+    "ListRule",
     "Limits",
     "Model",
+    "On",
     "Placed",
     "Reader",
     "Route",
+    "RuleList",
     "Shown",
     "ShownAction",
     "TracePart",
@@ -69,6 +74,7 @@ __all__ = [
     "from_top",
     "is_pattern",
     "list_version",
+    "load_list",
     "load_agent",
     "load_prompt",
     "label_of",

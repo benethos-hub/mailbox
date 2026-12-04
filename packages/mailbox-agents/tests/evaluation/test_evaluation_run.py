@@ -127,7 +127,16 @@ def test_a_report_names_no_label_or_field_the_agent_does_not_declare(
         outcome("none", {}, "Dr Jane Invented"),
     ]
 
-    report = build(Categorization(settings()), "", outcomes, WHEN)
+    listed = tmp_path / "categorization.json"
+    group = {
+        "name": "Acme Invented",
+        "keyword": "agent-acme",
+        "senders": ["*@a.example"],
+    }
+    listed.write_text(json.dumps({"groups": [group]}), encoding="utf-8")
+    report = build(
+        Categorization(settings(categorization_file=listed)), "", outcomes, WHEN
+    )
 
     text = (write(report, tmp_path)).read_text(encoding="utf-8")
     assert "Jane" not in text

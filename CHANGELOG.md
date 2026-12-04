@@ -164,6 +164,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `categorization` written as `{"action": ..., "params": ...}` is refused
   at the start. Before, it passed unchecked, so a `move` written that way
   was accepted. The form `{"keyword": "agent-..."}` stays.
+- `benethos-mailbox-agents`: `status` names each account that checks no
+  sender for `handover`, and for `forwarding` with rules that only draft,
+  where a rule waits for a passed sender check. There every message of
+  such a rule is recorded only. Before, `status` said nothing of it.
 - `benethos-mailbox-mcp`: `--attach-dir` with an empty value, as a
   client's setting may leave it, is not given. Before, it made the working
   directory a folder files could be attached from.

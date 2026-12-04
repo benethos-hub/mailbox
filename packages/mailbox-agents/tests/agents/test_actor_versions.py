@@ -1,6 +1,7 @@
 """The version a decision of an actor is stored under, for each example
 list: the same list keeps the same version, whatever the code reading it
-looks like, so no message is taken up again by a change of the code."""
+looks like, so no message is taken up again by a change of the code. It
+is the same before the list was prepared and after."""
 
 from __future__ import annotations
 
@@ -29,6 +30,6 @@ def test_the_version_of_an_example_list_stays(name: str) -> None:
     path = CONFIG / f"{name}.example.json"
     agent: Agent = cls(settings(**{f"{name}_file": path}))
 
+    assert agent.prompt_version == version
     agent.prepare()
-
     assert agent.prompt_version == version

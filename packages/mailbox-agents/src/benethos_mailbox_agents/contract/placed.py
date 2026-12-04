@@ -45,6 +45,14 @@ class Placed:
         found = self.from_address.casefold()
         return any(found == address.casefold() for address in addresses)
 
+    def held(self, asked: Literal["required", "off"]) -> bool:
+        """Whether the sender check holds back what a rule of an actor asks
+        for: a failed check always, one that did not pass where the rule
+        asks for a passed one, ``asked`` being ``required``."""
+        if self.sender_check == "fail":
+            return True
+        return asked == "required" and self.sender_check != "pass"
+
     @property
     def in_inbox(self) -> bool:
         return any(folder.role == "inbox" for folder in self.folders)

@@ -14,9 +14,10 @@ from benethos_mailbox_agents.agents.forwarding.agent import Forwarding
 from benethos_mailbox_agents.contract import Action, Shown, ShownAction, discover
 from benethos_mailbox_agents.errors import ConfigError
 from benethos_mailbox_agents.records import Decision
+from benethos_mailbox_agents.runtime import grants
 from benethos_mailbox_agents.runtime.readiness import start
 
-from ...agents_fake import wire_message
+from ...agents_fake import ACCOUNT, wire_message
 from ...agents_helpers import Wired, actions, decision, run, settings, wired, worker
 
 INVOICE = "agent-invoice"
@@ -353,3 +354,14 @@ async def test_a_new_state_file_sends_nothing_a_marked_mail(tmp_path: Path) -> N
 
         assert writes(world) == []
         assert jobs(world) == []
+
+
+async def test_status_names_an_account_that_checks_no_sender(tmp_path: Path) -> None:
+    async with wired(tmp_path) as world:
+        world.service.me_accounts[ACCOUNT] = {"capabilities": ["keywords"]}
+
+        assert await grants.lines(agent(tmp_path), world.mailbox) == [
+            "sender check in acc1: none, what waits for a passed check is recorded "
+            "only: set its authserv_id in the mailbox service"
+        ]
+        assert not agent(tmp_path, sender_check="off").checks_senders()

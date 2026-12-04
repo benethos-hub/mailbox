@@ -20,6 +20,7 @@ from benethos_mailbox_agents.contract import (
 )
 from benethos_mailbox_agents.llm.gateway import Handed
 from benethos_mailbox_agents.records import Decision, MessageRef
+from benethos_mailbox_agents.runtime import grants
 from benethos_mailbox_agents.runtime.handovers import Handing
 from benethos_mailbox_agents.runtime.loop import Worker
 from benethos_mailbox_agents.runtime.readiness import readiness
@@ -231,3 +232,14 @@ def test_the_report_counts_per_rule(tmp_path: Path) -> None:
     lines = found.summarize([shown(True), shown(False), shown()])
 
     assert lines == ["rules:", "  rule-1: 1 handed, 1 recorded, 1 left"]
+
+
+async def test_status_names_an_account_that_checks_no_sender(tmp_path: Path) -> None:
+    async with wired(tmp_path) as world:
+        world.service.me_accounts[ACCOUNT] = {"capabilities": ["keywords"]}
+
+        assert await grants.lines(agent(tmp_path), world.mailbox) == [
+            "sender check in acc1: none, what waits for a passed check is recorded "
+            "only: set its authserv_id in the mailbox service"
+        ]
+        assert not agent(tmp_path, sender_check="off").checks_senders()

@@ -16,53 +16,21 @@ docs/mailbox-agents/concept/agent-filing.md.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
-from pathlib import Path
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
-from ...contract import KEYWORD_FORM, folder_path, from_top, is_pattern, waits_for
-from ...errors import ConfigError, describe_invalid
+from ...contract import ListRule, RuleList, folder_path, from_top
 
-__all__ = ["On", "Rule", "Rules", "Target", "load_rules"]
+__all__ = ["Rule", "Rules", "Target"]
 
 
-class On(BaseModel):
-    """The keywords the list waits for, a ``*`` at the end of one for
-    every keyword it starts."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    keywords: tuple[str, ...] = Field(min_length=1, max_length=50)
-
-    @field_validator("keywords")
-    @classmethod
-    def _patterns(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        if not all(is_pattern(pattern) for pattern in value):
-            raise ValueError(
-                "a keyword of on is lower case letters, digits and dashes, "
-                "a * at its end for every keyword it starts"
-            )
-        return value
-
-
-class Rule(BaseModel):
+class Rule(ListRule):
     """The keywords a message carries, all of them, and where it goes:
     ``move``, a folder from the top, or ``below``, a folder below."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    keywords: tuple[str, ...] = Field(min_length=1, max_length=10)
     move: str | None = Field(default=None, min_length=1, max_length=200)
     below: str | None = Field(default=None, min_length=1, max_length=200)
-
-    @field_validator("keywords")
-    @classmethod
-    def _keywords(cls, value: tuple[str, ...]) -> tuple[str, ...]:
-        if not all(KEYWORD_FORM.fullmatch(keyword) for keyword in value):
-            raise ValueError("a keyword is lower case letters, digits and dashes")
-        return value
 
     @field_validator("move", "below")
     @classmethod
@@ -74,11 +42,6 @@ class Rule(BaseModel):
         if (self.move is None) == (self.below is None):
             raise ValueError("a rule names move or below, one of them")
         return self
-
-    def fits(self, carried: frozenset[str]) -> bool:
-        """Whether a message that carries ``carried``, in lower case,
-        carries every keyword of the rule."""
-        return all(keyword in carried for keyword in self.keywords)
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,12 +67,9 @@ def _under(folder: str, below: str) -> str:
     return f"{folder}/{below}"
 
 
-class Rules(BaseModel):
+class Rules(RuleList[Rule]):
     """The whole list: what it waits for, and its rules in order."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    on: On | None = None
     rules: tuple[Rule, ...] = Field(min_length=1, max_length=200)
 
     @model_validator(mode="after")
@@ -134,17 +94,6 @@ class Rules(BaseModel):
             paths += from_top(rule.below)
             paths += [_under(m.move, rule.below) for m in self.rules if m.move]
         return paths
-
-    def waiting(self) -> tuple[str, ...]:
-        """The keywords the list waits for, as patterns: those ``on``
-        names, or without ``on`` those of its rules."""
-        if self.on is not None:
-            return tuple(self.on.keywords)
-        return tuple(dict.fromkeys(k for rule in self.rules for k in rule.keywords))
-
-    def waits_for(self, keyword: str) -> bool:
-        """Whether the list waits for ``keyword``, case aside."""
-        return waits_for(self.waiting(), keyword)
 
     def target(
         self, keywords: tuple[str, ...], *, in_inbox: bool, own_folder: str | None
@@ -192,26 +141,3 @@ class Rules(BaseModel):
             if rule.below:
                 found.update(from_top(rule.below))
         return frozenset(found)
-
-
-def load_rules(path: Path) -> Rules:
-    """The list at ``path``, a JSON file, or a :class:`ConfigError` that
-    says what is wrong with it: the place of a rule, never its text."""
-    try:
-        # utf-8-sig: an editor may start the file with the mark of UTF-8.
-        text = path.read_text(encoding="utf-8-sig")
-    except (OSError, ValueError) as exc:
-        # A ValueError: a file in another encoding than UTF-8.
-        raise ConfigError(
-            f"the filing list {path.name} cannot be read ({type(exc).__name__})"
-        ) from None
-    try:
-        data = json.loads(text)
-    except ValueError:
-        raise ConfigError(f"the filing list {path.name} is no JSON") from None
-    try:
-        return Rules.model_validate(data)
-    except ValueError as exc:
-        raise ConfigError(
-            f"the filing list {path.name}: {describe_invalid(exc)}"
-        ) from None

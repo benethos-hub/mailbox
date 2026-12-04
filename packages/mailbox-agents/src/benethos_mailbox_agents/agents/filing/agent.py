@@ -13,31 +13,16 @@ docs/mailbox-agents/concept/agent-filing.md.
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Mapping
-from functools import cached_property
 
-from ...contract import (
-    Action,
-    ActionRequest,
-    Actor,
-    Placed,
-    Shown,
-    from_top,
-    list_version,
-)
-from ...errors import ConfigError
+from ...contract import Action, ActionRequest, Actor, Placed, Shown, from_top
 from ...records import Decision, FolderRef
-from ...settings import PREFIX
-from .rules import Rules, Target, load_rules
+from .rules import Rules, Target
 
 __all__ = ["Filing"]
 
-# What became of the messages of a rule, in the order a report names it.
-FATES = ("moved", "recorded", "left")
 
-
-class Filing(Actor):
+class Filing(Actor[Rules]):
     name = "filing"
     version = "1"
     description = (
@@ -48,34 +33,15 @@ class Filing(Actor):
         {Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER, Action.ADD_KEYWORD}
     )
     requires = ("filing_file",)
+    list_setting = "filing_file"
+    list_model = Rules
+    fates = ("moved", "recorded", "left")
     default_keyword = "agent-filed"
-
-    # -- what it reads besides its settings -----------------------------------
-
-    def prepare(self) -> None:
-        """Read the list now, so a wrong one stops the start."""
-        _ = self.rules
-
-    @cached_property
-    def rules(self) -> Rules:
-        """The list, read once. Its digest is the version of a decision, so
-        a changed list is new work."""
-        path = self.settings.filing_file
-        if path is None:
-            raise ConfigError(f"{PREFIX}FILING_FILE is not set")
-        found = load_rules(path)
-        self.prompt_version = "v1-" + list_version(found)
-        return found
-
-    # -- the actor ------------------------------------------------------------------
-
-    def waiting(self) -> tuple[str, ...]:
-        return self.rules.waiting()
 
     def takes(self, placed: Placed) -> bool:
         """A message in the inbox or in one folder of the owner, which does
         not carry the agent's keyword yet."""
-        if any(k.casefold() == self.keyword.casefold() for k in placed.keywords):
+        if self.carries_own(placed):
             return False
         return placed.in_inbox or placed.own_folder is not None
 
@@ -147,31 +113,9 @@ class Filing(Actor):
         """A folder of the owner, when a rule of the list files below one."""
         return folder.role is None and bool(self.rules.belows())
 
-    def summarize(self, shown: list[Shown]) -> list[str]:
-        """Per rule, as ``rule-<n>``, how many messages were moved, only
-        recorded, and left where they were."""
-        counted: dict[str, Counter[str]] = {}
-        for item in shown:
-            label = item.decision.label
-            if label == "none":
-                continue
-            moves = [a for a in item.actions if a.action is Action.MOVE_TO_FOLDER]
-            fate = (
-                "left"
-                if not moves
-                else "moved"
-                if any(a.done for a in moves)
-                else "recorded"
-            )
-            counted.setdefault(label, Counter())[fate] += 1
-        if not counted:
-            return []
-        lines = ["rules:"]
-        for label in sorted(counted, key=lambda name: int(name.split("-")[1])):
-            said = ", ".join(
-                f"{counted[label][fate]} {fate}"
-                for fate in FATES
-                if counted[label][fate]
-            )
-            lines.append(f"  {label}: {said}")
-        return lines
+    def fate(self, item: Shown) -> str:
+        """Moved, only recorded, or left where it was."""
+        moves = [a for a in item.actions if a.action is Action.MOVE_TO_FOLDER]
+        if not moves:
+            return "left"
+        return "moved" if any(a.done for a in moves) else "recorded"
