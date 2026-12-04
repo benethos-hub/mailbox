@@ -75,7 +75,11 @@ _PARTS = (
     *("profile", "reader", "rows", "steps"),
 )
 # The revisions of the state file, each a module of its own.
-_REVISIONS = ("revisions/versions/r0005_baseline", "revisions/versions/r0006_sends")
+_REVISIONS = (
+    "revisions/versions/r0005_baseline",
+    "revisions/versions/r0006_sends",
+    "revisions/versions/r0007_waiting",
+)
 
 # A dependency some modules may import and no other: the modules that are
 # its interface to the rest of the package.

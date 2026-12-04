@@ -178,7 +178,7 @@ operator's filters. It writes under the logger
 | `process.cockpit_failed` | WARNING | a page of the cockpit met an error no page expects, named by its class alone, and the page says so |
 | `worker.pass_done` | DEBUG | a pass ended, with its duration and the messages pending |
 | `worker.pass_failed` | ERROR | a pass failed with an error of the agent's own, and the loop waits as after an upstream away |
-| `worker.upstream_away` | WARNING | the mailbox service or the gateway is away, and the loop waits |
+| `worker.upstream_away` | WARNING | the mailbox service or the gateway is away, and the loop waits. The line names the error by its class and code, such as `BudgetSpentError(budget_spent)` for a gateway key whose budget is spent |
 | `worker.tick_done` | INFO | a tick ended, with the actions it asked for |
 | `feed.read` | INFO | the changes read from the feed, and how many the agent selected |
 | `feed.expired` | WARNING | the place in the feed expired, the feed starts anew |

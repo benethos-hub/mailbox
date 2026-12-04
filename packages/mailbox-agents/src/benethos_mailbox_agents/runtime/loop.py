@@ -239,6 +239,9 @@ class Worker:
         if away is not None:
             return self._wait_after(away)
         self._away = 0
+        # Whatever the gateway was asked, it answered: the loop waits for
+        # nothing any more.
+        self.store.set_waiting(None, now)
         return self.settings.poll_seconds
 
     async def _read_feed(self) -> tuple[str, list[Event]]:
@@ -371,9 +374,16 @@ class Worker:
         self.store.purge_calls(now - timedelta(days=days))
 
     def _wait_after(self, error: UnavailableError) -> float:
-        """The wait after an upstream that is away, logged as such."""
+        """The wait after an upstream that is away, logged as such. A wait
+        for the gateway is noted in the state by the code of its error, for
+        ``status``, until a pass finds the gateway answering."""
         wait = self._back_off(error)
         record(worker.UpstreamAway(agent=self.agent.label, error=error, wait=wait))
+        if isinstance(error, GatewayUnavailableError):
+            # A database of the state that is away keeps no note: the
+            # wait goes on without it.
+            with contextlib.suppress(StateUnavailableError):
+                self.store.set_waiting(error.code, self._now())
         return wait
 
     def _back_off(self, error: MailboxAgentError) -> float:

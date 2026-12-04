@@ -13,7 +13,7 @@ from .migrations import MIGRATIONS
 from .results import NO_INSTANCE, NOT_DECIDED, Result, Results, result_of
 from .revisions import SCHEMA_VERSION
 from .shape import SHAPE
-from .store import Migrated, Store, earlier_file, path_for
+from .store import Migrated, Store, Waiting, earlier_file, path_for
 
 __all__ = [
     "LOGIN",
@@ -43,6 +43,7 @@ __all__ = [
     "State",
     "StateFile",
     "Store",
+    "Waiting",
     "earlier_file",
     "path_for",
     "result_of",

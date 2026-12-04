@@ -160,24 +160,41 @@ async def test_a_config_error_does_not_end_the_loop(world: Wired) -> None:
     await asyncio.wait_for(asyncio.gather(run.run(stop), stopper()), timeout=5)
 
 
+SPENT = {"error": {"type": "budget_exceeded", "code": "422"}}
+
+
 @pytest.mark.parametrize(
-    ("status", "line", "says"),
+    ("answer", "line", "says"),
     [
-        (401, "pass_failed", "failed a pass and waits 0s: ConfigError(config)"),
-        (503, "upstream_away", "found an upstream away and waits 0s"),
+        (
+            httpx.Response(401),
+            "pass_failed",
+            "failed a pass and waits 0s: ConfigError(config)",
+        ),
+        (
+            httpx.Response(503),
+            "upstream_away",
+            "found an upstream away and waits 0s: "
+            "GatewayUnavailableError(gateway_unavailable)",
+        ),
+        (
+            httpx.Response(422, json=SPENT),
+            "upstream_away",
+            "found an upstream away and waits 0s: BudgetSpentError(budget_spent)",
+        ),
     ],
 )
 async def test_a_failed_pass_logs_one_line_with_its_wait(
     world: Wired,
     caplog: pytest.LogCaptureFixture,
-    status: int,
+    answer: httpx.Response,
     line: str,
     says: str,
 ) -> None:
     run = worker(world, poll_seconds=0.01, backoff_ceiling_seconds=0.02)
     await run.run_pass()
     world.service.add(wire_message("m1", subject="Your invoice"))
-    world.fake_gateway.answer(httpx.Response(status))
+    world.fake_gateway.answer(answer)
     caplog.set_level("WARNING")
     stop = asyncio.Event()
 

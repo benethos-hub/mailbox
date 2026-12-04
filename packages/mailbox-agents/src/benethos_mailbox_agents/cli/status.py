@@ -12,6 +12,7 @@ from benethos_mailbox_common.values import text as text_values
 
 from ..contract import Agent, discover, label_of, state_name
 from ..errors import (
+    BudgetSpentError,
     ConfigError,
     MailboxAgentError,
     ServiceVersionError,
@@ -143,7 +144,20 @@ def _lines(store: Store) -> list[str]:
     return [
         counts_line(store),
         f"last progress: {last.isoformat() if last else 'none'}",
+        *_waiting(store),
     ]
+
+
+def _waiting(store: Store) -> list[str]:
+    """The line of a loop that waits for its gateway: since when, and for
+    a spent budget that it is spent. None while it waits for nothing."""
+    found = store.waiting()
+    if found is None:
+        return []
+    since = f"waits for the gateway since {found.since.isoformat()}"
+    if found.code == BudgetSpentError.code:
+        return [f"{since}: the budget of its key is spent"]
+    return [f"{since} ({found.code})"]
 
 
 def _server_state(settings: Settings) -> dict[str, list[str]]:

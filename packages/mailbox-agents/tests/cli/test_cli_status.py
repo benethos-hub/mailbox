@@ -1,8 +1,10 @@
 """The command status: the list of an agent read once, and what it says
-of an agent that sends or hands attachments on."""
+of an agent that sends or hands attachments on, and of a loop that
+waits for its gateway."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -11,7 +13,8 @@ from benethos_mailbox_agents.agents.categorization import agent as categorizatio
 from benethos_mailbox_agents.agents.categorization.lists import Listed
 from benethos_mailbox_agents.cli import main, status
 from benethos_mailbox_agents.contract import HandOverRule
-from benethos_mailbox_agents.settings import PREFIX
+from benethos_mailbox_agents.settings import DATA_DIR, PREFIX
+from benethos_mailbox_agents.store import Store
 
 from ..agents_fake import FakeService
 from ..agents_helpers import Echo, configure
@@ -144,3 +147,35 @@ def test_status_says_whether_an_agent_may_hand_attachments_on(
         "  attachments of acc1: not handed on, the user lacks share_attachment" in out
     )
     assert "sending from" not in out
+
+
+def test_status_says_the_loop_waits_for_the_gateway_and_why(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure(monkeypatch)
+    assert main(["run", "--agent", "counting"]) == 0
+    since = datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
+    with Store.open(DATA_DIR / "counting.db") as store:
+        store.set_waiting("budget_spent", since)
+    capsys.readouterr()
+
+    assert main(["status"]) == 0
+    out = capsys.readouterr().out
+    assert (
+        "  waits for the gateway since 2026-12-04T09:00:00+00:00: "
+        "the budget of its key is spent"
+    ) in out
+
+    with Store.open(DATA_DIR / "counting.db") as store:
+        store.set_waiting("gateway_unavailable", since)
+    assert main(["status"]) == 0
+    assert "since 2026-12-04T09:00:00+00:00 (gateway_unavailable)" in (
+        capsys.readouterr().out
+    )
+
+    with Store.open(DATA_DIR / "counting.db") as store:
+        store.set_waiting(None, since)
+    assert main(["status"]) == 0
+    assert "waits for the gateway" not in capsys.readouterr().out

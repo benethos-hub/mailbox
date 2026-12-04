@@ -164,15 +164,22 @@ async def test_a_spent_budget_leaves_the_message_pending_with_no_attempt(
     world.service.add(wire_message("m1", subject="Your invoice"))
     world.fake_gateway.answer(*[httpx.Response(422, json=spent)] * 5)
 
-    for _ in range(5):
+    await run.run_pass()
+    first = world.store.waiting()
+    for _ in range(4):
         await run.run_pass()
 
     row = world.store.message(ref("m1"))
     assert row is not None
     assert (row.state, row.attempts) == ("pending", 0)
+    # What the loop waits for stays noted, from the first refusal on.
+    assert first is not None
+    assert first.code == "budget_spent"
+    assert world.store.waiting() == first
     world.fake_gateway.answer(MATCH)
     await run.run_pass()
     assert state_of(world, "m1") == "done"
+    assert world.store.waiting() is None
 
 
 async def test_an_expired_cursor_starts_anew_and_backfills(world: Wired) -> None:
