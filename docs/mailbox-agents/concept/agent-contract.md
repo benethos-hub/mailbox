@@ -60,8 +60,8 @@ that writes one of the methods the base puts together.
 | `name`, `version`, `description` | identity. `name` equals the package name |
 | `triggers` | the feed events it wants, each with its route, `decide` or `observe`, and whether it wants the tick |
 | `actions` | the actions it may take, from the list below |
-| `limits` | model calls per message and per day, the longest quote or value an answer may hold, 300 characters, the forwards it may draft per day, none by default, and the messages it may hand to other agents per day, none by default (2026-12-03) |
-| `requires` | settings that must be present before it starts |
+| `limits` | model calls per message and per day, none by default, so an agent that asks a model names both (2026-12-04), the longest quote or value an answer may hold, 300 characters, the forwards it may draft per day, none by default, and the messages it may hand to other agents per day, none by default (2026-12-03) |
+| `requires` | the settings that must be present before it starts, as a tuple of their field names. None by default |
 | `default_keyword` | the keyword it sets when `MAILBOX_AGENTS_KEYWORD` is unset |
 | `former_names` | the names it had before: it does not start beside a state file of one, and `status` names one. None by default, `sorting` for `categorization` (2026-11-25) |
 | `prompt_version` | the version of the prompt its model step runs under. Read from the instance: `categorization` sets it from its list |

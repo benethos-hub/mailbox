@@ -129,6 +129,15 @@ def test_an_actor_asks_no_model() -> None:
     assert not Marker(settings()).asks_model()
 
 
+def test_an_actor_names_only_the_limits_of_its_actions() -> None:
+    class Drafting(Marker):
+        limits: ClassVar[Limits] = Limits(drafts_per_day=1)
+
+    Drafting.validate_definition()
+
+    assert not Drafting(settings()).asks_model()
+
+
 def test_an_actor_writes_rule_and_act_only() -> None:
     class Reading(Marker):
         async def decide(self, message: MailMessage, context: Context) -> Decision:

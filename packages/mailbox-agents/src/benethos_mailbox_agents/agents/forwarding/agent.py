@@ -27,7 +27,6 @@ from ...contract import (
     Actor,
     Limits,
     Placed,
-    Requires,
     Shown,
     list_version,
 )
@@ -50,8 +49,8 @@ class Forwarding(Actor):
         "where a rule asks for it. No model, nothing of what a mail says."
     )
     actions = frozenset({Action.DRAFT_FORWARD, Action.SEND_FORWARD, Action.ADD_KEYWORD})
-    limits = Limits(model_calls_per_message=0, model_calls_per_day=0, drafts_per_day=20)
-    requires = Requires(settings=("forwarding_file",))
+    limits = Limits(drafts_per_day=20)
+    requires = ("forwarding_file",)
     # Set on a message once the outbox took its forward, so a state file
     # made anew does not send it again (decided 2026-12-03).
     default_keyword = "agent-forwarded"

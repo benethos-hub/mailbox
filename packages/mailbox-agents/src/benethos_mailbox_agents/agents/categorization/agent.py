@@ -34,7 +34,6 @@ from ...contract import (
     Context,
     Limits,
     Placed,
-    Requires,
     Route,
     Shown,
     TracePart,
@@ -75,7 +74,7 @@ class Categorization(Classifier):
     actions = frozenset({Action.ADD_KEYWORD})
     # Two recognizers of a list may ask the model, each once.
     limits = Limits(model_calls_per_message=2, model_calls_per_day=2000)
-    requires = Requires(settings=("categorization_file",))
+    requires = ("categorization_file",)
     # No $ in front: IMAP registers such keywords with meanings, as $Junk.
     default_keyword = "agent-categorized"
     # Its name before 2026-11-25. Its keyword then was agent-sorted: an

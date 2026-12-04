@@ -27,7 +27,6 @@ from ...contract import (
     HandOverRule,
     Limits,
     Placed,
-    Requires,
     Shown,
     list_version,
 )
@@ -51,10 +50,8 @@ class Handover(Actor):
         "a mail says."
     )
     actions = frozenset({Action.HAND_OVER, Action.ADD_KEYWORD})
-    limits = Limits(
-        model_calls_per_message=0, model_calls_per_day=0, hand_overs_per_day=20
-    )
-    requires = Requires(settings=("handover_file",))
+    limits = Limits(hand_overs_per_day=20)
+    requires = ("handover_file",)
     # Set on a message once the other agent accepted it, so a later agent
     # can wait for it.
     default_keyword = "agent-handed-over"

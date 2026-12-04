@@ -22,7 +22,6 @@ from benethos_mailbox_agents.contract import (
     Classifier,
     Context,
     Limits,
-    Requires,
     Route,
     Trigger,
     discover,
@@ -73,7 +72,6 @@ async def test_the_defaults_of_the_optional_methods() -> None:
         {"ref": {"account_id": "a", "message_id": "m"}}
     )
     context: Any = None
-
     folder = FolderRef(id="f", name="Folder", role=None, path="Folder")
 
     assert agent.admit(message)
@@ -85,6 +83,10 @@ async def test_the_defaults_of_the_optional_methods() -> None:
     assert agent.may_create("Folder/Sub", {"Folder": folder}) is False
     assert agent.report_labels == frozenset()
     assert agent.report_fields == frozenset()
+    assert agent.requires == ()
+    assert agent.limits.model_calls_per_message == 0
+    assert agent.limits.model_calls_per_day == 0
+    assert not agent.asks_model()
 
 
 @pytest.mark.parametrize(
@@ -100,7 +102,7 @@ async def test_the_defaults_of_the_optional_methods() -> None:
         ({"actions": {Action.ADD_KEYWORD}}, "actions"),
         ({"actions": frozenset({"delete"})}, "actions"),
         ({"limits": Limits(model_calls_per_message=-1)}, "negative"),
-        ({"requires": Requires(settings=("no_such",))}, "unknown settings"),
+        ({"requires": ("no_such",)}, "unknown settings"),
         ({"default_keyword": "two words"}, "one word"),
         ({"default_keyword": "$Junk"}, "one word"),
         ({"default_keyword": "Agent-X"}, "one word"),

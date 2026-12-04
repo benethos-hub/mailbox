@@ -13,7 +13,6 @@ from ...contract import (
     ActionRequest,
     Classifier,
     Context,
-    Limits,
     Route,
     Trigger,
 )
@@ -30,7 +29,6 @@ class Counting(Classifier):
         routes={"message.created": Route.DECIDE, "message.sent": Route.DECIDE}
     )
     actions = frozenset[Action]()
-    limits = Limits(model_calls_per_message=0, model_calls_per_day=0)
     default_keyword = "agent-counted"
     report_labels = frozenset({"counted"})
 

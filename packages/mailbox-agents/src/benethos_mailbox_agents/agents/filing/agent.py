@@ -22,7 +22,6 @@ from ...contract import (
     ActionRequest,
     Actor,
     Placed,
-    Requires,
     Shown,
     from_top,
     list_version,
@@ -48,7 +47,7 @@ class Filing(Actor):
     actions = frozenset(
         {Action.CREATE_FOLDER, Action.MOVE_TO_FOLDER, Action.ADD_KEYWORD}
     )
-    requires = Requires(settings=("filing_file",))
+    requires = ("filing_file",)
     default_keyword = "agent-filed"
 
     # -- what it reads besides its settings -----------------------------------

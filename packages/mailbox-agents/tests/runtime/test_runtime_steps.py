@@ -244,7 +244,7 @@ async def test_a_message_not_admitted_is_skipped_without_the_model(
 
 async def test_the_daily_limit_waits_for_tomorrow(steps_world: Wired) -> None:
     class Thrifty(Echo):
-        limits = Limits(model_calls_per_day=0)
+        limits = Limits(model_calls_per_message=1, model_calls_per_day=0)
 
     assert await runner(steps_world, Thrifty(settings())).process(REF) == "pending"
 

@@ -37,7 +37,6 @@ __all__ = [
     "NAME_PATTERN",
     "Agent",
     "Limits",
-    "Requires",
     "Route",
     "Shown",
     "TracePart",
@@ -79,10 +78,11 @@ class Trigger:
 class Limits:
     """Model calls an agent may make, per message and per day, the
     forwards it may draft per day, and the messages it may hand to other
-    agents per day."""
+    agents per day. None of each by default: an agent that asks a model
+    names its calls."""
 
-    model_calls_per_message: int = 1
-    model_calls_per_day: int = 2000
+    model_calls_per_message: int = 0
+    model_calls_per_day: int = 0
     # The longest quote or value an answer may hold. A longer one is
     # refused as not fitting the schema, so an answer cannot copy the mail
     # into the state file. Checked after parsing: the schema sent to the
@@ -94,14 +94,6 @@ class Limits:
     # The messages the runtime hands to other agents for the agent per
     # day. Beyond them the action is refused.
     hand_overs_per_day: int = 0
-
-
-@dataclass(frozen=True, slots=True)
-class Requires:
-    """Settings that must be present before the agent starts, by their
-    field names in :class:`~benethos_mailbox_agents.settings.Settings`."""
-
-    settings: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -158,7 +150,9 @@ class Agent(ABC):
     triggers: ClassVar[Trigger]
     actions: ClassVar[frozenset[Action]]
     limits: ClassVar[Limits] = Limits()
-    requires: ClassVar[Requires] = Requires()
+    # Settings that must be present before the agent starts, by their
+    # field names in Settings.
+    requires: ClassVar[tuple[str, ...]] = ()
     # The keyword the agent sets when MAILBOX_AGENTS_KEYWORD is unset.
     default_keyword: ClassVar[str]
     # The names the agent had before, whose state file it does not take
@@ -418,7 +412,7 @@ def _check_declarations(cls: type[Agent]) -> None:
     if cls.limits.model_calls_per_message < 0 or cls.limits.model_calls_per_day < 0:
         raise ContractError(f"{cls.name}: limits must not be negative")
     fields = set(Settings.model_fields)
-    wrong = [name for name in cls.requires.settings if name not in fields]
+    wrong = [name for name in cls.requires if name not in fields]
     if wrong:
         raise ContractError(f"{cls.name}: requires unknown settings {wrong}")
     keyword = cls.default_keyword
