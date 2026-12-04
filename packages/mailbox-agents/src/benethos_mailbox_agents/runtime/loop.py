@@ -283,7 +283,7 @@ class Worker:
     def _route(self, event: Event) -> Route | None:
         """Where the agent wants ``event``: None for a type it does not
         listen to, else what its ``select`` answers."""
-        if event.type not in self.agent.triggers.events:
+        if not self.agent.listens(event.type):
             return None
         return self.agent.select(event)
 

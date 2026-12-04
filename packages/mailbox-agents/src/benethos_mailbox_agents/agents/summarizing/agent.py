@@ -32,7 +32,6 @@ from ...records import (
     LABEL,
     OWN_ROLES,
     Decision,
-    Event,
     Evidence,
     MailMessage,
 )
@@ -61,10 +60,9 @@ class Summarizing(Classifier):
     name = "summarizing"
     version = "1"
     description = "Sums up what a mail says and whether it asks something of the owner."
-    # message.updated only while it waits for a keyword: select.
-    triggers = Trigger(
-        routes={"message.created": Route.DECIDE, "message.updated": Route.OBSERVE}
-    )
+    # A new message on arrival. While it waits for keywords, updates and
+    # new mail as ones to observe instead: Agent.select.
+    triggers = Trigger(routes={"message.created": Route.DECIDE})
     actions = frozenset({Action.ADD_KEYWORD})
     # The paragraph of the form text holds up to 600 characters. The
     # schema holds every other value and quote to 300.
@@ -107,19 +105,6 @@ class Summarizing(Classifier):
         """The keywords it waits for, as patterns. None: it takes every
         new mail of the inbox."""
         return tuple(self.settings.summarizing_keywords)
-
-    def select(self, event: Event) -> Route | None:
-        """A new message on arrival. While it waits for keywords, a new
-        message and an update as ones to observe."""
-        if event.type == "message.created":
-            return Route.OBSERVE if self.waiting() else Route.DECIDE
-        if event.type == "message.updated" and self.waiting():
-            return Route.OBSERVE
-        return None
-
-    def decide_again(self, message: MailMessage) -> bool:
-        """A message given a keyword it waits for."""
-        return bool(self.waiting()) and self.admit(message)
 
     def admit(self, message: MailMessage) -> bool:
         """A message in the inbox. While it waits for keywords, a message

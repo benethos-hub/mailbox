@@ -81,11 +81,12 @@ the move and the below, never a folder.
   message it moved once is not moved again by it, also when a person put
   it back and changed its keywords ([agent contract](agent-contract.md)).
 - **Never in the trash, junk, spam, drafts or sent mail.** A message
-  there is `skipped`.
-- **Waiting for a keyword.** A new message without a keyword the list
-  waits for ends `skipped`. An update that shows it with one takes it up
-  again, and `backfill` takes up the mail that carries one, in the inbox,
-  in sent mail and, when a rule has a below, in the folders of the owner.
+  there is left alone.
+- **Waiting for a keyword.** A new message and an update are observed: a
+  message is taken up once it carries a keyword the list waits for, and
+  one without leaves no row in the state file (2026-12-04). `backfill`
+  takes up the mail that carries one, in the inbox, in sent mail and,
+  when a rule has a below, in the folders of the owner.
 
 ## Rights
 

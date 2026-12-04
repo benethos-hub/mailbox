@@ -56,14 +56,13 @@ def list_version(listed: BaseModel) -> str:
 
 class Actor(Agent, Generic[LT]):
     """An agent that acts on mail by its keywords, by a list: no model,
-    nothing of what a mail says. A new message is taken up when it
-    carries a keyword the actor waits for, else it ends ``skipped``, and
-    an update that shows it with one takes it up again. ``backfill``
-    takes up the mail that carries one already."""
+    nothing of what a mail says. A new message and an update are observed
+    and taken up when the message carries a keyword the actor waits for,
+    so it keeps no row of a message it does not take. ``backfill`` takes
+    up the mail that carries one already."""
 
-    triggers: ClassVar[Trigger] = Trigger(
-        routes={"message.created": Route.DECIDE, "message.updated": Route.OBSERVE}
-    )
+    # Shown as one to observe while it waits for keywords: Agent.select.
+    triggers: ClassVar[Trigger] = Trigger(routes={"message.created": Route.DECIDE})
     # The setting that names the file of its list, by its field name in
     # Settings, and the model of the list. An actor that reads no list,
     # as one of a test, writes waiting itself.
@@ -170,11 +169,6 @@ class Actor(Agent, Generic[LT]):
         self, decision: Decision, message: MailMessage, context: Context
     ) -> list[ActionRequest]:
         return self.act(decision, Placed.of(message))
-
-    def decide_again(self, message: MailMessage) -> bool:
-        """An update that shows a message the actor admits now: decided
-        again, as a keyword set since may change which rule holds."""
-        return self.admit(message)
 
     def refresh(self, stored: Decision, message: MailMessage) -> Decision:
         """The rule worked out anew: a decision of an actor is code only,

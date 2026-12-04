@@ -67,13 +67,14 @@ def _keywords(world: Wired, message_id: str) -> list[str]:
 
 
 async def test_a_new_message_waits_for_its_keyword(tmp_path: Path) -> None:
+    """Without the keyword it leaves no row, an update with it is decided."""
     async with wired(tmp_path) as world:
         worker = _worker(world)
         await worker.run_pass()
         world.service.add(wire_message("m1"))
 
         await worker.run_pass()
-        assert _state(world, "m1") == "skipped"
+        assert _state(world, "m1") is None
         assert _keywords(world, "m1") == []
 
         world.service.messages[(ACCOUNT, "m1")]["keywords"] = ["Agent-Go"]
@@ -90,15 +91,52 @@ async def test_backfill_takes_up_mail_that_carries_the_keyword(tmp_path: Path) -
         world.service.add(wire_message("m1", keywords=["agent-go"]), change=None)
         worker = _worker(world)
 
+        world.service.add(wire_message("m2"), change=None)
+
         assert await worker.backfill(30) == 1
         await worker.process_due()
+
+        assert _state(world, "m1") == "done"
+        assert "agent-marked" in _keywords(world, "m1")
+        assert _state(world, "m2") is None
+
+
+async def test_a_message_that_arrives_with_the_keyword_is_decided(
+    tmp_path: Path,
+) -> None:
+    async with wired(tmp_path) as world:
+        worker = _worker(world)
+        await worker.run_pass()
+        world.service.add(wire_message("m1", keywords=["agent-go"]))
+
+        await worker.run_pass()
+
+        assert _state(world, "m1") == "done"
+        assert "agent-marked" in _keywords(world, "m1")
+
+
+async def test_after_an_expired_feed_a_keyword_set_in_the_gap_is_decided(
+    tmp_path: Path,
+) -> None:
+    async with wired(tmp_path) as world:
+        worker = _worker(world)
+        await worker.run_pass()
+        world.service.add(wire_message("m1"))
+        await worker.run_pass()
+        assert _state(world, "m1") is None
+        # Given the keyword while the feed expires: no event reaches it.
+        world.service.messages[(ACCOUNT, "m1")]["keywords"] = ["agent-go"]
+        world.store.set_cursor("stale", world.clock())
+        world.service.expired.add("stale")
+
+        await worker.run_pass()
 
         assert _state(world, "m1") == "done"
         assert "agent-marked" in _keywords(world, "m1")
 
 
 @pytest.mark.parametrize("folder", ["trash", "junk", "drafts", "sent"])
-async def test_mail_in_a_folder_it_passes_by_is_skipped(
+async def test_mail_in_a_folder_it_passes_by_is_left(
     tmp_path: Path, folder: str
 ) -> None:
     async with wired(tmp_path) as world:
@@ -110,7 +148,7 @@ async def test_mail_in_a_folder_it_passes_by_is_skipped(
 
         await worker.run_pass()
 
-        assert _state(world, "m1") == "skipped"
+        assert _state(world, "m1") is None
         assert world.service.writes() == []
 
 
