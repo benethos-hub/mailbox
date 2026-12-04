@@ -38,6 +38,9 @@ config/**
 # containers/*/secrets/: the master key of a deployment, the passwords
 # and the CA of the test mail server
 containers/**/secrets/
+# containers/pentest/*/reports/: what the scanners of a security test
+# wrote, request headers and tokens among it
+containers/**/reports/
 # containers/production/mailbox-service/service.env: settings, among them perhaps a secret
 containers/**/service.env
 # containers/production/mailbox-service/: the MCP server instances and their routes in Caddy
