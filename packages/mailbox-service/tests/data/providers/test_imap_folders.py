@@ -337,6 +337,29 @@ async def test_folders_that_cannot_be_made(
         await provider(below_inbox).create_folder(name, parent)
 
 
+async def test_the_inbox_in_any_case_is_taken_at_the_top(server: FakeMailBox) -> None:
+    imap = provider(server)
+    projekte = await imap.create_folder("Projekte", None)
+    server.calls.clear()
+
+    with pytest.raises(ConflictError):
+        await imap.create_folder("inbox", None)
+    with pytest.raises(ConflictError):
+        await imap.update_folder(projekte.id, "Inbox", None)
+
+    assert not [c for c in server.calls if c[0] in ("create", "rename")]
+    # Below another folder the name is free.
+    below = await imap.create_folder("Inbox", projekte.id)
+    assert mappers.folder_name(below.id) == "Projekte/Inbox"
+
+
+async def test_inbox_below_the_namespace_is_a_folder_of_its_own(
+    below_inbox: FakeMailBox,
+) -> None:
+    made = await provider(below_inbox).create_folder("Inbox", None)
+    assert mappers.folder_name(made.id) == "INBOX.Inbox"
+
+
 async def test_rename_moves_the_subscription(below_inbox: FakeMailBox) -> None:
     imap = provider(below_inbox)
     folder = await imap.create_folder("Alt", None)

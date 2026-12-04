@@ -23,6 +23,8 @@ def create_folder(
         if retried:
             return box.folder(full)  # the first try made it
         raise rules.folder_exists(name)
+    if is_inbox(full):
+        raise rules.folder_exists(name)
     box.session.folders.create_folder(full)
     return box.folder(full)
 
@@ -49,7 +51,7 @@ def update_folder(
         new = full_name(box, raws, name, parent_id)
     if new == old:
         return box.folder(old)
-    if new in names(raws):
+    if new in names(raws) or is_inbox(new):
         raise rules.folder_exists(name)
     if new.startswith(old + (delimiter(box, raws) or "\0")):
         raise rules.into_itself()
@@ -64,6 +66,12 @@ def delete_folder(box: Mailbox, folder_id: str, retried: bool = False) -> None:
             return  # the first try deleted it
         raise missing("folder", folder_id)
     box.session.folders.delete_folder(name)
+
+
+def is_inbox(full: str) -> bool:
+    """Whether the server's name ``full`` is the inbox's, which IMAP reads
+    in any case (RFC 3501): "Inbox" at the top is taken on every server."""
+    return full.casefold() == mappers.INBOX.casefold()
 
 
 def full_name(box: Mailbox, raws: list[Any], name: str, parent_id: str | None) -> str:
