@@ -35,12 +35,20 @@ request stays visible, storable and mockable.
   429) leaves the message `pending`, and the loop waits twice as long
   before it tries again, up to `BACKOFF_CEILING_SECONDS`. Nothing counts
   against the message.
+- **A key whose budget is spent** is waited for in the same way, as the
+  error `BudgetSpentError` with the code `budget_spent`, until the budget
+  is raised or renewed (2026-12-04). `status` says since when the loop
+  waits and that the budget is spent. LiteLLM 1.110.4 of the live setup
+  answers such a key with `422` and no `Retry-After`, before it asks the
+  model, on `/v1/chat/completions` and `/chat/completions` with the type
+  `budget_exceeded` in `error`, and on `/a2a/<agent>` with a JSON-RPC
+  error whose `data` holds that type (measured 2026-11-29 and 2026-12-04
+  with a key of budget 0). Only that type tells it: another `422` stays a
+  refused request. The message of the refusal names the key, so nothing
+  of it is passed on.
 - **An answer outside the schema, or a request the gateway refuses** with
   another 4xx, counts as an attempt of that message. Its next attempt waits
-  twice as long, and after `MAX_ATTEMPTS` it is `failed`. A key whose
-  budget is spent is such a refusal: LiteLLM 1.110.4 of the live setup
-  answers `422` with the type `budget_exceeded` and no `Retry-After`,
-  before it asks the model (measured 2026-11-29 with a key of budget 0).
+  twice as long, and after `MAX_ATTEMPTS` it is `failed`.
 - **A key or an alias the gateway refuses** (401, 403, 404) is a
   configuration error. The pass stops and nothing is decided.
 - **A redirect** (3xx), such as for http where the gateway answers

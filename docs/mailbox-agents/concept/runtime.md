@@ -32,7 +32,9 @@ before the cursor moves. A mailbox service that is away while
 pending messages run leaves them `pending`. A gateway that is away holds
 up only the messages that ask a model: each stays `pending` with no
 attempt counted, the gateway is not asked again in that pass, and the
-messages that need no model run on. Either way the cursor moves, and the
+messages that need no model run on. A key whose budget is spent is
+waited for the same way, and the state notes what the loop waits for
+until a pass finds the gateway answering. Either way the cursor moves, and the
 next pass waits twice as long as the last, up to
 `BACKOFF_CEILING_SECONDS`. A mailbox service that answers its version but
 fails for one message alone would end every pass at that message. So the

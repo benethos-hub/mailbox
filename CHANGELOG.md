@@ -92,6 +92,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `benethos-mailbox-agents`: a gateway key whose budget is spent no
+  longer fails the waiting mail. The agent keeps it pending with no
+  attempt counted and waits as for a gateway that is away, also for a
+  hand-over to another agent. `status` says since when it waits and that
+  the budget of the key is spent, and the log line `worker.upstream_away`
+  names `BudgetSpentError(budget_spent)`. The state moves to schema 7 when
+  the agent starts.
 - `benethos-mailbox-agents`: a peer that asks over A2A is told the fields
   of a decision only with `MAILBOX_AGENTS_A2A_FIELDS=true`, and then of
   every agent, with whether each quote was found. Unset, it is told the
