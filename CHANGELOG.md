@@ -99,6 +99,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `benethos-mailbox-service`: the name of a user, a role or a token holds
+  no line break and no control character. Creating or renaming with
+  such a name answers `400`. A name stored before stays, and can still
+  be listed, renamed and deleted.
 - `benethos-mailbox-service`: the page `/docs` is the service's own and
   shows Swagger UI 5.36.0 from a copy the service serves itself. It asks
   no other host, so nothing of a visitor reaches a third party and
@@ -171,6 +175,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `benethos-mailbox-service`: an address of a recipient, in a draft, a
+  send, the outbox and every list of recipients, holds no control
+  character. One with such a character on either side of its `@` is
+  refused with `422`. Addresses beyond ASCII are taken as before.
+- `benethos-mailbox-service`: the name of a folder to create or rename
+  holds no control character of either block and no line or paragraph
+  separator (U+2028, U+2029). Such a name is refused with `422` before
+  the mail server is asked.
 - `benethos-mailbox-service`: a failure the service did not expect
   answers `500` in the error envelope with the code `internal_error`
   and a fixed message, under `/ui` with the error page and its headers.

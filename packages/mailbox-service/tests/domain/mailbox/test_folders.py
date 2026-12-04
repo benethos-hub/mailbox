@@ -32,6 +32,23 @@ def test_create_rename_delete(client: TestClient, account_id: str) -> None:
     assert folder_id not in {f["id"] for f in client.get(url).json()}
 
 
+def test_a_name_with_a_control_character_or_a_separator_is_refused(
+    client: TestClient, account_id: str
+) -> None:
+    url = f"/v1/accounts/{account_id}/folders"
+    folder_id = client.post(url, json={"name": "Belege"}).json()["id"]
+    before = client.get(url).json()
+
+    for code in (0x85, 0x94, 0x2028):
+        name = f"Be{chr(code)}lege"
+        assert client.post(url, json={"name": name}).status_code == 422
+        renamed = client.patch(f"{url}/{folder_id}", json={"name": name})
+        assert renamed.status_code == 422
+
+    # Nothing reached the mailbox.
+    assert client.get(url).json() == before
+
+
 def test_a_role_names_a_folder(messages: list[Message]) -> None:
     """In place of an id: the parent of a new folder, the target of a move."""
     adapter = MemoryProvider(

@@ -152,6 +152,17 @@ def test_a_draft_through_its_life(client: TestClient, account_id: str) -> None:
     assert client.get(drafts_url(account_id)).json()["items"] == []
 
 
+def test_a_draft_to_an_address_with_a_control_character_is_refused(
+    client: TestClient, account_id: str
+) -> None:
+    bcc = [{"email": "c" + chr(0x1C) + "d@example.com"}]
+
+    answer = client.post(drafts_url(account_id), json={"text": "x", "bcc": bcc})
+
+    assert answer.status_code == 422
+    assert client.get(drafts_url(account_id)).json()["items"] == []
+
+
 def test_replacing_a_draft_keeps_the_attachments_named(
     client: TestClient, account_id: str
 ) -> None:

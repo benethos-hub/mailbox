@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 
+from benethos_mailbox_common.values import text
+
 from ...data.models import Grant, Role, User
 from ...data.storage import RoleRepository, UserRepository
 from ...errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
@@ -112,12 +114,17 @@ def require_covers(
 
 
 def named(what: str, name: str) -> str:
-    """The name as it is kept: without the spaces around it."""
+    """The name as it is kept: without the spaces around it, on one line.
+    A name stored before keeps its characters until it is changed."""
     name = name.strip()
     if not name:
         raise BadRequestError(f"{what} needs a name")
     if len(name) > MAX_NAME:
         raise BadRequestError(f"the name of {what} has {MAX_NAME} characters at most")
+    if text.has_break(name):
+        raise BadRequestError(
+            f"the name of {what} must not hold a line break or a control character"
+        )
     return name
 
 

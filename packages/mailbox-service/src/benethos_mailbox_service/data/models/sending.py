@@ -12,9 +12,16 @@ from .messages import MessageReference, MessageSummary
 # library refuses a header value with any of them.
 _ONE_LINE = r"^[^\r\n\x0b\x0c\x1c-\x1e\x85\u2028\u2029]*$"
 
+# One side of an address: no white space, none of the characters that
+# end or split an address, and no control character. ``\s`` alone does
+# not keep the control characters out: the regex engine of pydantic
+# counts U+001C to U+001F and most others as no space, and the standard
+# library refuses a header value with some of them.
+_ADDRESS_PART = r"[^\s@<>,;\"\x00-\x1f\x7f-\x9f]+"
+
 
 class Recipient(BaseModel):
-    email: str = Field(pattern=r"^[^\s@<>,;\"]+@[^\s@<>,;\"]+$", max_length=254)
+    email: str = Field(pattern=f"^{_ADDRESS_PART}@{_ADDRESS_PART}$", max_length=254)
     name: str | None = Field(default=None, pattern=_ONE_LINE, max_length=200)
 
 

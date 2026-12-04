@@ -40,8 +40,9 @@ class Folder(BaseModel):
     )
 
 
-# A folder name as shown: no control characters, no IMAP wildcards.
-FOLDER_NAME_PATTERN = r"^[^\x00-\x1f\x7f*%]{1,200}$"
+# A folder name as shown: no control characters of either block, no
+# line or paragraph separator, no IMAP wildcards.
+FOLDER_NAME_PATTERN = r"^[^\x00-\x1f\x7f-\x9f\u2028\u2029*%]{1,200}$"
 
 
 class FolderCreate(BaseModel):
