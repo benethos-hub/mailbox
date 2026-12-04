@@ -5,7 +5,8 @@
 #
 #   sh containers/live/mailbox-agents/fetch-models.sh                 # the default model
 #   sh containers/live/mailbox-agents/fetch-models.sh qwen3.5-9b ...  # the models named
-#   sh containers/live/mailbox-agents/fetch-models.sh all             # every model below
+#   sh containers/live/mailbox-agents/fetch-models.sh all             # every chat model below
+#   sh containers/live/mailbox-agents/fetch-models.sh embeddings      # the two embedding models
 #   sh containers/live/mailbox-agents/fetch-models.sh list            # names and sizes
 #
 # Each file comes from a fixed revision of its repository and is checked
@@ -13,7 +14,8 @@
 # skipped, a partial one resumed, a wrong one fetched again. A file once
 # checked gets <name>.gguf.sha256 beside it, so the next run need not read
 # it again. The names are the presets of llama/presets-gpu.ini and
-# llama/presets-cpu.ini, and a model's file is named after its preset, so
+# llama/presets-cpu.ini, the embedding models those of
+# llama/presets-embed.ini, and a model's file is named after its preset, so
 # the routers list it under that name.
 
 set -eu
@@ -31,6 +33,12 @@ ministral-3-8b|mistralai/Ministral-3-8B-Instruct-2512-GGUF|0102285ad796bd99af90f
 qwen3.5-9b|unsloth/Qwen3.5-9B-GGUF|3885219b6810b007914f3a7950a8d1b469d598a5|Qwen3.5-9B-Q4_K_M.gguf|03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8|5680522464
 gemma-4-12b|google/gemma-4-12b-it-qat-q4_0-gguf|29d097773436b69ff9feafd636ab4cf873786537|gemma-4-12b-it-qat-q4_0.gguf|93567e57a8fe10b23569b9d9ec38cd005deedf71e29477c421a4b83f418a538b|6975879296
 qwen3.6-35b-a3b|unsloth/Qwen3.6-35B-A3B-GGUF|a483e9e6cbd595906af30beda3187c2663a1118c|Qwen3.6-35B-A3B-UD-Q4_K_M.gguf|ac0e2c1189e055faa36eff361580e79c5bd6f8e76bffb4ce547f167d53e31a61|22134528992
+'
+# The embedding models, from Qwen's own repositories under Apache 2.0, looked
+# up 2026-12-04. Fetched only when named: they are not part of a setup.
+EMBEDDING_MODELS='
+qwen3-embedding-4b|Qwen/Qwen3-Embedding-4B-GGUF|f4602530db1d980e16da9d7d3a70294cf5c190be|Qwen3-Embedding-4B-Q8_0.gguf|b60ae5ce2dd6a0b77f82cadf21def1f310a3e10cde380ad0081b07a9d416949d|4279660224
+qwen3-embedding-8b|Qwen/Qwen3-Embedding-8B-GGUF|69d0e58a13e463cd99a9b83e3f5fee7c10265fab|Qwen3-Embedding-8B-Q6_K.gguf|25e215d4283e3a48ca65a622b70a357599fd480282f48a3ecd6e3e8828d92a66|6214476096
 '
 # The model of mail-classifier-cpu in litellm.yaml.
 DEFAULT=qwen3.5-4b
@@ -53,7 +61,7 @@ checked() {
 }
 
 fetch() {
-    line=$(printf '%s\n' "$MODELS" | grep "^$1|") || { say "no model named $1"; exit 2; }
+    line=$(printf '%s\n%s\n' "$MODELS" "$EMBEDDING_MODELS" | grep "^$1|") || { say "no model named $1"; exit 2; }
     repo=$(field 2)
     url="$hub/$repo/resolve/$(field 3)/$(field 4)"
     sha=$(field 5)
@@ -85,10 +93,15 @@ fi
 for name in "$@"; do
     case "$name" in
         list)
-            printf '%s\n' "$MODELS" | awk -F'|' 'NF { printf "%-18s %5.1f GB  %s\n", $1, $6 / 1e9, $2 }'
+            printf '%s\n%s\n' "$MODELS" "$EMBEDDING_MODELS" | awk -F'|' 'NF { printf "%-18s %5.1f GB  %s\n", $1, $6 / 1e9, $2 }'
             ;;
         all)
             for each in $(printf '%s\n' "$MODELS" | awk -F'|' 'NF { print $1 }'); do
+                fetch "$each"
+            done
+            ;;
+        embeddings)
+            for each in $(printf '%s\n' "$EMBEDDING_MODELS" | awk -F'|' 'NF { print $1 }'); do
                 fetch "$each"
             done
             ;;
