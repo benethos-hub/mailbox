@@ -88,8 +88,11 @@ Further rules:
   in the service: the other agent has that long. A link is never
   logged and never stored. Making one needs the single right
   `share_attachment`. The values, the text and the links pass the
-  gateway, which logs what passes through it ([a2a.md](a2a.md)). The other agent's answer is never
-  acted on and never logged ([agent-handover.md](agent-handover.md)).
+  gateway, which logs what passes through it ([a2a.md](a2a.md)). The
+  other agent's answer is never acted on and never logged
+  ([agent-handover.md](agent-handover.md)). A peer that asks over A2A
+  is told the same of a decision, its fields only where the owner set
+  `A2A_FIELDS` (2026-12-04).
 - **Secrets never travel.** The service token and the gateway key are never
   logged, never stored in the state file and redacted from error text.
 - **Nothing of a mail in a log line.** A line names ids, states, counts and

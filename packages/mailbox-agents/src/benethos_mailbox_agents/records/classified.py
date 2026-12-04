@@ -1,12 +1,16 @@
-"""What a peer is told of one message it asked an agent to classify:
-the categories and whether each was backed by a quote, never the quote
-or anything else of the mail. See docs/mailbox-agents/concept/a2a.md."""
+"""What is told of the decision of an agent on one message, to a peer
+that asked over A2A and to an agent a message is handed to: the label,
+the fields where they go along, and whether each was backed by a quote,
+never the quote or anything else of the mail. See
+docs/mailbox-agents/concept/a2a.md."""
 
 from __future__ import annotations
 
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from .decisions import LABEL, Decision
 
 __all__ = ["Classified", "NotClassified", "NotClassifiedReason"]
 
@@ -37,6 +41,26 @@ class Classified(BaseModel):
     fields: dict[str, str] = Field(default_factory=dict)
     found: dict[str, bool] = Field(default_factory=dict)
     refused: str | None = None
+
+    @classmethod
+    def of(
+        cls, agent: str, version: str, decision: Decision, *, fields: bool
+    ) -> Classified:
+        """What is told of ``decision`` of the agent ``agent`` under
+        ``version``: never a quote and never a detail, its fields with
+        whether each quote was found only with ``fields``."""
+        found = {item.field: item.found is True for item in decision.evidence}
+        told = dict(decision.fields) if fields else {}
+        return cls(
+            agent=agent,
+            version=version,
+            label=decision.label,
+            source=decision.source,
+            fields=told,
+            found={LABEL: found.get(LABEL, True)}
+            | {name: found.get(name, True) for name in told},
+            refused=decision.refused,
+        )
 
 
 class NotClassified(BaseModel):

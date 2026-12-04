@@ -68,14 +68,16 @@ skill and the token it wants. It names no category of a list.
   read. So is a message in the trash, junk, spam, drafts or sent mail
   that the agent itself would not take. Both are told
   `message_refused`.
-- **It tells nothing of the mail.** No subject, sender, text or quote,
-  only the categories and whether a quote backs each. The fields of a
-  decision are told only by an agent whose fields are categories of the
-  list, `categorization` alone today. `inquiries` and `summarizing`,
-  whose fields hold values taken from the mail, tell the label and no
-  field. The categories
-  are the owner's words: a peer that asks is told them, and a gateway in
-  between may log them, LiteLLM among them.
+- **It tells nothing of the mail.** No subject, sender, text or quote.
+  The label alone by default, and whether a quote backs it. The fields
+  of a decision, each with whether a quote backs it, only where the
+  owner set `A2A_FIELDS`, and then of every agent: the categories of
+  `categorization` as the values `inquiries` and `summarizing` take from
+  the mail (2026-12-04). Until then only `categorization` told its
+  fields, and always. Either are the owner's words or the mail's: a peer
+  that asks is told them, and a gateway in between may log them, LiteLLM
+  among them. What is told is built as for a result `handover` sends
+  along ([agent-handover.md](agent-handover.md)), by one function.
 - **It costs no more than the limits allow.** A decision the worker
   stored for the message, under the same prompt version and model, is
   taken as it is, without a call. Otherwise the agent decides. Its model
@@ -100,6 +102,7 @@ of the message and the outcome, never a category ([LOGGING.md](../LOGGING.md)).
 | `A2A_HOST` | the address it listens on, `127.0.0.1` when unset. A container serves its network with `0.0.0.0` |
 | `A2A_URL` | where a peer reaches it, as the agent card names it. Unset: `http://<host>:<port>/` |
 | `A2A_TOKEN`, `A2A_TOKEN_FILE` | the token, or a file that holds it. Required with a port. Never logged |
+| `A2A_FIELDS` | `true` tells a peer the fields of a decision, with whether each quote was found. `false` when unset: the label alone (2026-12-04) |
 
 The entrance speaks plain http. Keep it on a network of its own, such as
 the network of the containers that the gateway shares, or bind it to

@@ -92,6 +92,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `benethos-mailbox-agents`: a peer that asks over A2A is told the fields
+  of a decision only with `MAILBOX_AGENTS_A2A_FIELDS=true`, and then of
+  every agent, with whether each quote was found. Unset, it is told the
+  label alone. Before, `categorization` told its categories always and no
+  other agent told any field: set the switch to keep them told.
 - `benethos-mailbox-agents`: `filing`, `forwarding` and `handover` keep no
   row for a message they do not take. A new message is looked at and
   taken up only when it carries a keyword the list waits for, as an

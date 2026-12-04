@@ -30,7 +30,6 @@ from ..errors import (
 )
 from ..logbook import messages, record
 from ..records import (
-    LABEL,
     Classified,
     Decision,
     MessageRef,
@@ -76,20 +75,13 @@ class _ReadItems:
 
 
 def told(agent: Agent, decision: Decision) -> Classified:
-    """What a peer is told of ``decision``: no quote, no detail. Its
-    fields only when they are categories of the owner's list, never a
-    value taken from the mail."""
-    found = {item.field: item.found is True for item in decision.evidence}
-    fields = dict(decision.fields) if agent.peer_fields else {}
-    return Classified(
-        agent=agent.label,
-        version=agent.prompt_version or agent.version,
-        label=decision.label,
-        source=decision.source,
-        fields=fields,
-        found={LABEL: found.get(LABEL, True)}
-        | {name: found.get(name, True) for name in fields},
-        refused=decision.refused,
+    """What a peer is told of ``decision``: no quote, no detail. The
+    fields of the agent, with whether each quote was found, only where
+    the owner set ``A2A_FIELDS``: a field may hold a value taken from the
+    mail."""
+    version = agent.prompt_version or agent.version
+    return Classified.of(
+        agent.label, version, decision, fields=agent.settings.a2a_fields
     )
 
 
