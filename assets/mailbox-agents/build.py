@@ -1,15 +1,18 @@
-"""Make the PNG files of ``brand/`` from ``brand/icon.svg``, and those of
-``architecture/`` from ``architecture/architecture.html``.
+"""Make the PNG files of ``brand/`` from ``brand/icon.svg``, those of
+``architecture/`` from ``architecture/architecture.html``, and those of
+the live setup's diagram from its page in
+``assets/live/mailbox-agents/architecture/``.
 
     uv run python assets/mailbox-agents/build.py
         all of them
     uv run python assets/mailbox-agents/build.py --icon
         brand/icon.png, 512 by 512
     uv run python assets/mailbox-agents/build.py --diagram
-        architecture/architecture.png and architecture-dark.png
+        architecture/architecture.png and architecture-dark.png, and
+        the same two beside the page of the live setup
 
 All are rendered with a headless Chromium browser (Chrome, Edge or
-Chromium). Export them again whenever ``icon.svg`` changes, and the
+Chromium). Export them again whenever ``icon.svg`` changes, and a
 diagram whenever its page changes as well, and commit them with it.
 """
 
@@ -38,6 +41,17 @@ DIAGRAM_SCALE = 2
 DIAGRAMS = {
     ASSETS / "architecture/architecture.png": "",
     ASSETS / "architecture/architecture-dark.png": "#dark",
+}
+# The diagram of the live setup, containers/live/mailbox-agents/, for its
+# README: a page in a folder of its own, in the look of the agents' diagram
+# and with their icon.
+LIVE_DIAGRAM_SOURCE = (
+    ASSETS.parent / "live/mailbox-agents/architecture/architecture.html"
+)
+LIVE_DIAGRAM_SIZE = (1430, 820)
+LIVE_DIAGRAMS = {
+    LIVE_DIAGRAM_SOURCE.with_name("architecture.png"): "",
+    LIVE_DIAGRAM_SOURCE.with_name("architecture-dark.png"): "#dark",
 }
 
 _ROOT_SIZE = re.compile(r'^(<svg [^>]*?)width="([\d.]+)" height="([\d.]+)"')
@@ -185,19 +199,24 @@ def render_icon() -> None:
 
 
 def render_diagram() -> None:
-    """The architecture diagram, light and dark. The page stays where it
-    is, as it takes the icon from beside it, and both are its sources."""
+    """The architecture diagram and the diagram of the live setup, light
+    and dark. A page stays where it is, as it takes the icon from its
+    place, and both are its sources."""
+    render_page(DIAGRAM_SOURCE, DIAGRAMS, DIAGRAM_SIZE)
+    render_page(LIVE_DIAGRAM_SOURCE, LIVE_DIAGRAMS, LIVE_DIAGRAM_SIZE)
+
+
+def render_page(
+    source: Path, targets: Mapping[Path, str], size: tuple[int, int]
+) -> None:
+    """The images of one diagram page, each stamped with the page and the
+    icon."""
     sources = {
-        DIAGRAM_SOURCE.name: DIAGRAM_SOURCE.read_text("utf-8"),
+        source.name: source.read_text("utf-8"),
         ICON_SOURCE.name: ICON_SOURCE.read_text("utf-8"),
     }
-    for target, fragment in DIAGRAMS.items():
-        _capture(
-            DIAGRAM_SOURCE.as_uri() + fragment,
-            target,
-            DIAGRAM_SIZE,
-            scale=DIAGRAM_SCALE,
-        )
+    for target, fragment in targets.items():
+        _capture(source.as_uri() + fragment, target, size, scale=DIAGRAM_SCALE)
         target.write_bytes(stamped(target.read_bytes(), sources))
 
 
