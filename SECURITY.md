@@ -41,7 +41,11 @@ the limits work together, is in [docs/mailbox-service/LIMITS.md](docs/mailbox-se
 CodeQL reads the code and the workflows on every change and once a week,
 with GitHub's security and quality queries, and hadolint reads the
 Dockerfiles on every change, both through workflows of the benethos-hub
-organisation. Their findings are under **Security → Code scanning**. Every
+organisation. Their findings are under **Security → Code scanning**. A
+security test of our own runs by hand: ZAP, nuclei and schemathesis
+against instances of the service on networks with no way out, and Ruff,
+Bandit and Semgrep over the code
+([containers/pentest/mailbox-service/](containers/pentest/mailbox-service/README.md)). Every
 version in the lockfile and every lowest version the
 project allows is checked for known vulnerabilities in CI, and the daily
 freshness check reports what is newer.

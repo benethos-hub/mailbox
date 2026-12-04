@@ -94,6 +94,11 @@ alone. Before a change in a package, read its file as well as this one:
 - A test database of our own: `sh containers/test-database/setup.sh`
   makes PostgreSQL 19 in a container anew on `127.0.0.1:35432`, for the
   suite against PostgreSQL (`containers/test-database/README.md`).
+- A security test of our own: `sh containers/pentest/mailbox-service/setup.sh`
+  makes four instances of the service with a Stalwart each, on networks
+  with no way out, `run.sh` scans them side by side with ZAP, nuclei and
+  schemathesis, `sast.sh` reads the code with Ruff, Bandit and Semgrep,
+  `down.sh` removes it (`containers/pentest/mailbox-service/README.md`).
 - Live checks: manual scripts in a folder per package under `live/`,
   against the test accounts of
   `live/.env` (not versioned, template `live/.env.example`). What each
@@ -187,7 +192,8 @@ containers/               # images/ (one folder per image), and one folder
                           #   live/ (the agents' mail server, service
                           #   and model gateway of their own),
                           #   test-mail-server/ (Stalwart for tests),
-                          #   test-database/ (PostgreSQL for tests).
+                          #   test-database/ (PostgreSQL for tests),
+                          #   pentest/ (a security test, closed off).
                           #   Each keeps its secrets/ local
 .githooks/                # pre-commit: refuses staged settings, keys,
                           #   state files, lines that look like a
@@ -429,8 +435,9 @@ their own: [docs/mailbox-agents/ARCHITECTURE.md](docs/mailbox-agents/ARCHITECTUR
 Never write a test that reaches a real mail server, and never one that skips
 itself without credentials. Live checks are manual scripts in `live/`, outside
 `testpaths` ([docs/LIVE.md](docs/LIVE.md)). Only the accounts listed in
-`live/.env`, and the account `containers/live/mailbox-agents/` makes for
-the agents, count as confirmed test accounts for golden rule 1.
+`live/.env`, the account `containers/live/mailbox-agents/` makes for
+the agents, and the accounts `containers/pentest/mailbox-service/` makes
+for the security test count as confirmed test accounts for golden rule 1.
 
 ## Conventions
 

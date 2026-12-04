@@ -89,6 +89,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a list of `groups` of `categorization` takes
   `mark_done`, as a list of dimensions does: with `true` the agent sets
   its own keyword on each message it decided.
+- A security test of the service, in `containers/pentest/mailbox-service/`.
+  Four instances of the service, built from the checkout, each with a
+  Stalwart of its own and invented mail, run on networks with no way
+  out. ZAP, nuclei and schemathesis scan them side by side, and Ruff,
+  Bandit and Semgrep read the tracked code. `setup.sh`, `run.sh`,
+  `sast.sh` and `down.sh` make, run and remove it. The reports stay
+  local.
 
 ### Changed
 

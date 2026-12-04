@@ -20,7 +20,8 @@ accounts are in `live/.env` (not versioned, template
 `live/.env.example`). Only the accounts listed there count as confirmed
 test accounts for golden rule 1 of [CLAUDE.md](../CLAUDE.md). The
 checks of the agents run against a setup of their own
-([below](#the-agents)).
+([below](#the-agents)), and so does the security test
+([below](#the-security-test)).
 
 | Check | Against | Writes |
 |---|---|---|
@@ -354,3 +355,20 @@ The account it copies counts as no test account: it is only read.
 
 `--remove` deletes the user, both accounts and `secrets/clone/`. The
 copy is real mail: the script prints counts alone.
+
+## The security test
+
+The security test of the service runs against a setup of its own,
+[containers/pentest/mailbox-service/](../containers/pentest/mailbox-service/README.md):
+four instances, each with a Stalwart of its own holding the accounts
+`scan1` and `scan2` on `pentest.test`, filled with the invented mail of
+the agents' live setup. It reaches no test account of `live/.env` and
+nothing outside its networks, and the host reaches it only through
+`docker exec`.
+
+| Script | Against | Writes |
+|---|---|---|
+| `setup.sh` | the Internet, for the images, the nuclei templates and the pull of the service's base image, before any instance starts | per instance: the two accounts, their mail, a user `small`, three tokens, a draft and a webhook, in volumes of its own. Its secrets go to `secrets/<instance>/` |
+| `run.sh` | the instances alone | whatever the scanners manage to change: as the administrator they create, change and delete users, roles, tokens, accounts, folders, mail, drafts and webhooks. Mail it sends goes no farther than the instance's Stalwart, and the webhook's name resolves nowhere. Afterwards the instances are spent. The reports go to `reports/` |
+| `sast.sh` | the Internet, for Semgrep's rules, then a `git archive` of `HEAD` in a temporary folder | the reports, in `reports/` |
+| `down.sh` | Docker on this machine | removes the instances, their volumes and networks, the service's image built for them and the images a setup pulled |
