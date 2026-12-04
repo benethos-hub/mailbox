@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from benethos_mailbox_agents.errors import (
     AnswerRefusedError,
+    BudgetSpentError,
     ConfigError,
     GatewayUnavailableError,
 )
@@ -142,6 +143,51 @@ async def test_a_refused_key_or_alias_is_a_config_error(
 
     with pytest.raises(ConfigError):
         await gateway.ask(system="s", content="c", schema=Answer)
+
+
+# The refusal of a key whose budget is spent, as LiteLLM 1.110.4 answered
+# it on 2026-12-04, the message shortened.
+SPENT = {
+    "error": {
+        "message": "Budget has been exceeded! Key=k Current cost: 0.0",
+        "type": "budget_exceeded",
+        "param": None,
+        "code": "422",
+    }
+}
+
+
+async def test_a_spent_budget_waits_as_a_gateway_away(
+    fake: FakeGateway, gateway: Gateway
+) -> None:
+    fake.answer(httpx.Response(422, json=SPENT))
+
+    with pytest.raises(BudgetSpentError) as raised:
+        await gateway.ask(system="s", content="c", schema=Answer)
+
+    assert isinstance(raised.value, GatewayUnavailableError)
+    assert raised.value.code == "budget_spent"
+    assert "Key=" not in str(raised.value)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx.Response(422, json={"error": {"type": "invalid_request_error"}}),
+        httpx.Response(422, json={"error": "budget_exceeded"}),
+        httpx.Response(422, text="budget_exceeded"),
+        httpx.Response(400, json=SPENT),
+    ],
+)
+async def test_another_refusal_stays_a_refused_request(
+    fake: FakeGateway, gateway: Gateway, answer: httpx.Response
+) -> None:
+    fake.answer(answer)
+
+    with pytest.raises(AnswerRefusedError) as raised:
+        await gateway.ask(system="s", content="c", schema=Answer)
+
+    assert raised.value.reason == "request"
 
 
 async def test_a_refused_request_is_named(fake: FakeGateway, gateway: Gateway) -> None:

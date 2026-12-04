@@ -31,7 +31,12 @@ from urllib.parse import quote
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from ..errors import AnswerRefusedError, ConfigError, GatewayUnavailableError
+from ..errors import (
+    AnswerRefusedError,
+    BudgetSpentError,
+    ConfigError,
+    GatewayUnavailableError,
+)
 
 __all__ = ["Gateway", "Handed", "Reply", "strict_schema"]
 
@@ -243,6 +248,8 @@ class Gateway:
         status = response.status_code
         if status >= 500 or status in (408, 429):
             raise GatewayUnavailableError(f"the gateway answered {status}")
+        if _budget_spent(response):
+            raise BudgetSpentError("the budget of the gateway key is spent")
         if status >= 300:
             return Handed(accepted=False, refused=f"status_{status}")
         try:
@@ -323,9 +330,31 @@ def _check(response: httpx.Response) -> None:
         raise GatewayUnavailableError(f"the gateway answered {status}")
     if status in (401, 403, 404):
         raise ConfigError(f"the gateway refused the key or the model alias ({status})")
+    if _budget_spent(response):
+        raise BudgetSpentError("the budget of the gateway key is spent")
     raise AnswerRefusedError(
         f"the gateway refused the request ({status})", reason="request"
     )
+
+
+def _budget_spent(response: httpx.Response) -> bool:
+    """Whether the gateway refused the key as its budget is spent. LiteLLM
+    answers 422 with the type ``budget_exceeded``, before it asks a model,
+    under ``error`` for the API of the models and under ``error.data`` of
+    a JSON-RPC answer for an agent (measured 2026-12-04 on 1.110.4). Only
+    the type is read: the message names the key."""
+    if response.status_code != 422:
+        return False
+    try:
+        body = response.json()
+    except (ValueError, RecursionError):
+        return False
+    error = body.get("error") if isinstance(body, dict) else None
+    if not isinstance(error, dict):
+        return False
+    data = error.get("data")
+    found = data.get("type") if isinstance(data, dict) else error.get("type")
+    return found == "budget_exceeded"
 
 
 def _check_url(url: str, allow_http: bool) -> None:
