@@ -43,14 +43,14 @@ def required(
     found = MAILBOX_SETTINGS + (
         MODEL_SETTINGS if asks_model else GATEWAY_SETTINGS if hands_on else ()
     )
-    return found + tuple(n for n in agent.requires.settings if n not in found)
+    return found + tuple(n for n in agent.requires if n not in found)
 
 
 def _prepared(cls: type[Agent], settings: Settings) -> Agent | ConfigError | None:
     """The agent built and prepared, or what its preparation found wrong.
     None while a setting it requires of its own is missing, as it cannot be
     prepared then. Whether it asks a model is known only once it is."""
-    if settings.missing(cls.requires.settings):
+    if settings.missing(cls.requires):
         return None
     try:
         _own_keyword(cls, settings)

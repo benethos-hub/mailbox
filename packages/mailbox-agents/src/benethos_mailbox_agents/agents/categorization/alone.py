@@ -64,7 +64,7 @@ class InvoiceAlone(Classifier):
     description = "The recognizer invoice of categorization alone, for eval."
     triggers = Trigger(routes={"message.created": Route.DECIDE})
     actions = frozenset()
-    limits = Limits(model_calls_per_message=1)
+    limits = Limits(model_calls_per_message=1, model_calls_per_day=2000)
     default_keyword = "agent-categorized"
     prompt_version = f"{Invoice.name}-{Invoice.version}"
     report_labels = frozenset({INVOICE, "other"})

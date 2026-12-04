@@ -24,7 +24,7 @@ from benethos_mailbox_common.values import secret
 
 from ..errors import ContractError
 from ..records import DISCARD_ROLES, OWN_ROLES, Decision, MailMessage
-from .agent import ActionRequest, Agent, Limits, Route, Trigger
+from .agent import ActionRequest, Agent, Route, Trigger
 from .context import Context
 from .placed import Placed
 
@@ -54,7 +54,6 @@ class Actor(Agent):
     shows it with one takes it up again. ``backfill`` takes up the mail
     that carries one already."""
 
-    limits: ClassVar[Limits] = Limits(model_calls_per_message=0, model_calls_per_day=0)
     triggers: ClassVar[Trigger] = Trigger(
         routes={"message.created": Route.DECIDE, "message.updated": Route.OBSERVE}
     )
@@ -112,9 +111,6 @@ class Actor(Agent):
         """The rule worked out anew: a decision of an actor is code only,
         so the one stored does not count."""
         return self.rule(Placed.of(message))
-
-    def asks_model(self) -> bool:
-        return False
 
     @classmethod
     def validate_definition(cls) -> None:

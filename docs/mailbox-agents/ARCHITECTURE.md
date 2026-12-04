@@ -127,8 +127,7 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
   contract/       # Agent (ABC) and its two kinds Classifier and Actor,
                   # actions.py the actions, how each is taken back and
                   # what each stage carries out, Trigger, Limits,
-                  # Requires, the
-                  # Context an agent is handed with its protocols Model,
+                  # the Context an agent is handed with its protocols Model,
                   # Reader and Items, the registry of agents, prompt loading,
                   # and what two kinds of agent share: Placed, the path of
                   # a folder, the keywords a list waits for

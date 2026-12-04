@@ -24,6 +24,7 @@ from benethos_mailbox_agents.contract import (
     ActionRequest,
     Agent,
     Context,
+    Limits,
     Route,
     Trigger,
 )
@@ -124,6 +125,7 @@ class Echo(Agent):
     description = "an agent for the runtime tests"
     triggers = Trigger(routes={"message.created": Route.DECIDE})
     actions = frozenset({Action.ADD_KEYWORD, Action.MOVE_TO_FOLDER})
+    limits = Limits(model_calls_per_message=1, model_calls_per_day=2000)
     default_keyword = "echo"
     prompt_version = "p1"
     report_labels = frozenset({"match", "other"})
