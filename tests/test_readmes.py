@@ -230,11 +230,16 @@ def test_the_check_sees_what_is_broken(tmp_path: Path) -> None:
             "packages/mailbox-agents/README.md",
             f"{RAW}assets/mailbox-agents/architecture",
         ),
+        (
+            "containers/live/mailbox-agents/README.md",
+            "../../../assets/live/mailbox-agents/architecture",
+        ),
     ],
 )
 def test_the_readme_shows_its_diagram_light_and_dark(readme: str, folder: str) -> None:
     """The repository README the diagram of the whole, each package README
-    but the common package's a diagram of its own. The MCP server's is
+    but the common package's a diagram of its own, the README of the
+    agents' live setup the diagram of that setup. The MCP server's is
     where a directory of MCP servers sends its visitors."""
     text = (ROOT / readme).read_text("utf-8")
     assert (

@@ -173,7 +173,10 @@ assets/                   # brand/: the organisation's brand assets,
                           #   report, nothing installs from it
                           #   (test_vendored.py). mailbox-agents/: the
                           #   agents' own icon and diagram, and their
-                          #   build.py that renders them
+                          #   build.py that renders them.
+                          #   live/mailbox-agents/: architecture/, the
+                          #   diagram of the README of the agents' live
+                          #   setup, rendered by the agents' build.py
 reports/                  # mailbox-agents/: evaluation reports of the
                           #   agents, numbers only
 live/                     # manual checks against the test accounts, a

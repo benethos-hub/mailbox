@@ -2,7 +2,8 @@
 from the sources in ``assets/brand/`` and renders the architecture
 diagram of the READMEs, ``icons.py`` makes the UI's icon sprite from a
 pinned Bootstrap Icons package, ``mailbox-agents/build.py`` renders the
-agents' icon and diagram and stamps each PNG with its sources."""
+agents' icon and diagram and the diagram of their live setup and stamps
+each PNG with its sources."""
 
 from __future__ import annotations
 
@@ -346,9 +347,11 @@ def test_each_versioned_png_carries_the_stamp_of_its_sources(
     agents_build: ModuleType,
 ) -> None:
     icon, page = agents_build.ICON_SOURCE, agents_build.DIAGRAM_SOURCE
+    live = agents_build.LIVE_DIAGRAM_SOURCE
     expected = {
         agents_build.ICON: _expected(icon),
         **{target: _expected(page, icon) for target in agents_build.DIAGRAMS},
+        **{target: _expected(live, icon) for target in agents_build.LIVE_DIAGRAMS},
     }
 
     for png, stamps in expected.items():
@@ -377,6 +380,10 @@ def test_each_png_has_the_size_its_page_is_drawn_at(agents_build: ModuleType) ->
             png: (agents_build.DIAGRAM_SIZE, agents_build.DIAGRAM_SCALE)
             for png in agents_build.DIAGRAMS
         },
+        **{
+            png: (agents_build.LIVE_DIAGRAM_SIZE, agents_build.DIAGRAM_SCALE)
+            for png in agents_build.LIVE_DIAGRAMS
+        },
     }
 
     for png, ((width, height), scale) in sizes.items():
@@ -385,4 +392,8 @@ def test_each_png_has_the_size_its_page_is_drawn_at(agents_build: ModuleType) ->
     assert (
         _css_size(agents_build.DIAGRAM_SOURCE.read_text("utf-8"))
         == agents_build.DIAGRAM_SIZE
+    )
+    assert (
+        _css_size(agents_build.LIVE_DIAGRAM_SOURCE.read_text("utf-8"))
+        == agents_build.LIVE_DIAGRAM_SIZE
     )
