@@ -115,6 +115,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `move` and `move_below`, `priority`, `by_topic` and the `folder` of a
   group. A list that names one of them is refused at the start, and the
   message names its place.
+- `benethos-mailbox-agents`: `check --agent categorization a=a.json
+  b=b.json`. The lists of several instances are read with the settings
+  file each runs with, as for several agents:
+  `check categorization/a=a.env categorization/b=b.env`.
 
 ### Fixed
 

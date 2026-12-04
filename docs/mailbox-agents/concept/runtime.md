@@ -135,7 +135,6 @@ changed until the evaluation was run again.
 | `report --agent <name> [--limit N] [--state S] [--offline]` | [report](#report) |
 | `eval --agent <name> --gold <file> [--recognizer R] [--reports DIR]` | [evaluation](evaluation.md), with `--recognizer` one part of the agent scored alone |
 | `check AGENT[/INSTANCE]=FILE...` | reads several agents together, each with the settings file it runs with, and names each circle of agents that set each other off, exit code 1 when there is one, else 0. A keyword one waits for that none of them sets is a note ([chains of agents](chains.md)) |
-| `check --agent <name> INSTANCE=FILE...` | reads the configuration of several instances together and names each circle of lists that set each other off, exit code 1 when there is one, else 0 |
 | `health --agent <name>` | exit 0 while the loop makes progress, [operation](operation.md) |
 | `status` | the version of the mailbox service and whether it matches the agents', then for each agent whether it is ready, which setting it misses, whether it may send and hand attachments on and whether a sender check is missing, in each account `ACCOUNTS` names or else in each account the user is granted, where its state lies, its counts and its last progress. With `STORAGE=postgres` it reads the database once, says where it lies first, and shows the counts under the agent whose profile it holds |
 | `cockpit` | the read-only pages of what every agent did, until SIGINT or SIGTERM, only with its secret ([cockpit](cockpit.md)) |

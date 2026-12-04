@@ -22,9 +22,7 @@ dimension. See docs/mailbox-agents/concept/agent-categorization.md.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from functools import cached_property
-from pathlib import Path
 
 from ...contract import (
     Action,
@@ -45,7 +43,7 @@ from ...settings import PREFIX
 from .alone import alone
 from .dimensions import Chain
 from .groups import NONE
-from .lists import Listed, circles, load_chain, used
+from .lists import Listed, load_chain, used
 from .plan import (
     decide,
     decide_by_rules,
@@ -115,16 +113,6 @@ class Categorization(Classifier):
         """A recognizer scored alone, such as ``invoice``, in its own space
         (decided 2026-11-25)."""
         return alone(part, self)
-
-    @classmethod
-    def check_together(cls, configured: Mapping[str, Path]) -> list[str]:
-        """A line for each circle of lists that set each other off, by
-        the names of their instances (decided 2026-11-25)."""
-        chains = {name: load_chain(path).chain for name, path in configured.items()}
-        return [
-            "a circle: " + " -> ".join(found)
-            for found in circles(chains, cls.default_keyword)
-        ]
 
     @property
     def chain(self) -> Chain:

@@ -15,7 +15,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from pathlib import Path
 from typing import ClassVar
 
 from ..errors import ConfigError, ContractError
@@ -345,15 +344,6 @@ class Agent(ABC):
         ``categorization``. Raises a ConfigError for a part the agent does not
         have. None by default."""
         raise ConfigError(f"{self.name} has no part to score alone")
-
-    @classmethod
-    def check_together(cls, configured: Mapping[str, Path]) -> list[str]:
-        """For ``check``: what is wrong with the configuration of several
-        instances of the agent together, each file by the name of its
-        instance, such as a circle of lists that set each other off. A
-        line per problem, none when all is well. Raises a ConfigError for a
-        file that is wrong by itself. None by default."""
-        return []
 
     # -- provided -------------------------------------------------------------
 

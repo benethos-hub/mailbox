@@ -49,7 +49,7 @@ from .session import (
     state_reader,
     upstreams,
 )
-from .status import counts_line, say
+from .status import counts_line
 
 __all__ = [
     "backfill",
@@ -196,24 +196,9 @@ def report(args: argparse.Namespace, settings: Settings) -> int:
 
 
 def check_lists(args: argparse.Namespace, settings: Settings) -> int:
-    """0 when the configurations of the instances fit together, 1 with a
-    line per problem when they do not. Without ``--agent``, several agents
-    with their settings files."""
-    if args.agent is None:
-        return check_agents(args.instances)
-    agent = load_agent(args.agent)
-    configured: dict[str, Path] = {}
-    for item in args.instances:
-        name, sep, path = item.partition("=")
-        if not sep or not name or not path:
-            raise ConfigError(f"{item!r} is not instance=file")
-        configured[name] = Path(path)
-    problems = agent.check_together(configured)
-    for line in problems:
-        say(f"{agent.name}: {line}")
-    if not problems:
-        say(f"{agent.name}: {len(configured)} lists, no problem found")
-    return 1 if problems else 0
+    """0 when several agents, each with its settings file, set off no
+    circle, 1 with a line per circle when they do."""
+    return check_agents(args.instances)
 
 
 # -- health ---------------------------------------------------------------------------
