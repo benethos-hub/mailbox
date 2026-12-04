@@ -250,6 +250,10 @@ secrets, each bound to a label of its own.
   names the proxy, so the service takes the scheme from
   `X-Forwarded-Proto` and marks the session cookie `Secure`, and
   `MAILBOX_SERVICE_PUBLIC_URL` names the address the outside sees.
+- **Content types:** every answer carries `X-Content-Type-Options:
+  nosniff`, so a browser takes the type the answer names and guesses
+  none from its bytes. The pages of the UI carry further headers of
+  their own (section 1.1).
 - **Logging:** never content, subjects or the addresses of people, at any
   level (LOGGING.md 4).
 - **Sending is the dangerous verb:** separate right, idempotency key, and

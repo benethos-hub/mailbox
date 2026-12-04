@@ -81,7 +81,8 @@ packages/mailbox-service/
       limits.py         # the size of a request body, the requests a
                         #   minute, for both
       errors.py         # error class -> status code, for both
-      responses.py      # download: bytes to save as a file, for both
+      responses.py      # download: bytes to save as a file, for both,
+                        #   and nosniff on every answer
       search.py         # the search of a message list by its query names
       api/              # the JSON API: /health open, the rest under /v1
         deps.py         # bearer authentication, services per request

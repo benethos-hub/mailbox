@@ -1,4 +1,5 @@
-"""Responses both front ends build the same way."""
+"""Responses both front ends build the same way, and the header every
+answer of the service carries."""
 
 from __future__ import annotations
 
@@ -6,6 +7,9 @@ import re
 from urllib.parse import quote
 
 from fastapi.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+_NOSNIFF = (b"x-content-type-options", b"nosniff")
 
 # A charset's name as a header may carry it.
 _CHARSET_NAME = re.compile(r"[A-Za-z0-9._:+-]{1,40}")
@@ -40,3 +44,26 @@ def _text_charset(name: str) -> bool:
     except (LookupError, UnicodeError):
         return False
     return True
+
+
+class NoSniff:
+    """ASGI middleware: every answer tells a browser to take its content
+    type as given and not to guess one from the bytes. An answer that
+    names it already, as the pages of the UI do, keeps its one copy."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_header(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                if not any(name.lower() == _NOSNIFF[0] for name, _ in headers):
+                    message["headers"] = [*headers, _NOSNIFF]
+            await send(message)
+
+        await self.app(scope, receive, send_with_header)
