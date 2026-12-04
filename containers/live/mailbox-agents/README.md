@@ -17,6 +17,7 @@ is a manual aid, never part of `uv run pytest`.
 - [Set it up](#set-it-up)
   - [Which model the agents use](#which-model-the-agents-use)
 - [Local models](#local-models)
+  - [Embeddings](#embeddings)
   - [Comparing models](#comparing-models)
   - [What a model costs](#what-a-model-costs)
 - [Ports](#ports)
@@ -162,6 +163,56 @@ Start a service by hand with its profile:
 ```
 docker compose -f containers/live/mailbox-agents/compose.yaml --profile gpu up -d llama-gpu
 ```
+
+### Embeddings
+
+Two more llama.cpp services serve embedding models, a router of their
+own beside the chat routers, so the chat model and the embeddings keep
+their own options:
+
+| Service | Profile | Image | Models in |
+|---|---|---|---|
+| `llama-embed-gpu` | `embed-gpu` | `server-cuda` | `llama/presets-embed.ini` |
+| `llama-embed-cpu` | `embed-cpu` | `server` | `llama/presets-embed.ini` |
+
+They serve Qwen3-Embedding-4B and Qwen3-Embedding-8B, from Qwen's own
+repositories under Apache 2.0, as `gpu/qwen3-embedding-4b`,
+`gpu/qwen3-embedding-8b`, `cpu/qwen3-embedding-4b` and
+`cpu/qwen3-embedding-8b` at the gateway's `/v1/embeddings`. A setup
+neither fetches the models nor starts the services:
+
+```
+sh containers/live/mailbox-agents/fetch-models.sh embeddings   # about 10.5 GB
+docker compose -f containers/live/mailbox-agents/compose.yaml --profile embed-gpu up -d llama-embed-gpu
+```
+
+The key of the agents does not reach them. A key for them is made with
+the master key and names the embedding models alone.
+
+An embedding model reads its whole input in one physical batch, so the
+presets set the batch and the physical batch as large as the context,
+8192 tokens. A longer input is refused, never cut: llama.cpp answers
+`400` with the type `exceed_context_size_error`, the gateway `400` with
+`invalid_request_error`. The pooling comes from the file, `last` for
+both.
+
+Measured on 2026-12-04 with llama.cpp build 12973 behind LiteLLM
+1.110.4, an RTX 4070 with 12 GB and a 12th generation Core i9 with 24
+threads, on invented text, each run with a text of its own:
+
+| Model | File | Dimension | Card memory | Tokens a second, card | Tokens a second, CPU |
+|---|---|---|---|---|---|
+| `qwen3-embedding-4b` | Q8_0, 4.3 GB | 2560 | 6.6 GB | 6,700 at 3,500 tokens, 5,600 at 7,000 | 83 and 66 |
+| `qwen3-embedding-8b` | Q6_K, 6.2 GB | 4096 | 8.9 GB | 3,900 and 3,400 | 81 and 69 |
+
+The card memory is what llama.cpp planned, the model, the cache of the
+context and the batch, every layer on the card. The 8B in Q8_0 would
+leave less than the 1 GB `--fit` keeps free, so it is pinned as Q6_K.
+The same text gives the same vector, on the card and on the CPU.
+About 11 GB of the card are free, so neither model leaves room for the
+file of the chat model of the agents, `qwen3.5-9b` of 5.7 GB: stop
+`llama-gpu` while the embeddings run on the card. No input stood in the log of the gateway or of
+llama.cpp.
 
 ### Comparing models
 
@@ -538,5 +589,5 @@ command line does: the results of other agents are found by it.
 ## Take it down
 
 ```
-docker compose -f containers/live/mailbox-agents/compose.yaml --profile gpu --profile cpu down --volumes
+docker compose -f containers/live/mailbox-agents/compose.yaml --profile gpu --profile cpu --profile embed-gpu --profile embed-cpu down --volumes
 ```
