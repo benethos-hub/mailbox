@@ -54,7 +54,19 @@ its keyword failed. When the worker runs that message again, it goes on to
 its effect without asking `admit`, which would refuse it outside the
 inbox, and the executor finds what is done there already (2026-11-20). The
 worker keeps this in memory: after a restart in between, the message is
-asked as any other. A state file that
+asked as any other.
+
+The executor takes the actions of a message in order, records each with
+what was there before and only then takes it, and counts what became of
+it. What differs between the actions stands in a table, one record per
+action (`runtime/kinds.py`): how it is checked and planned, what an
+earlier pass left of it, whether it is taken through the mailbox service
+or by the record itself, as a hand-over is, whether the rest of the
+message waits on it, and whether the folders of the account are read
+anew before it. A new action is a module of its own and one record there
+(2026-12-04).
+
+A state file that
 cannot be read or written, one that is no SQLite file or a full disk,
 or whose folder or lock cannot be made, ends the worker with a `StateFileError` and exit code 1: no pass goes on
 without it (2026-11-19). A mailbox service of another version ends
