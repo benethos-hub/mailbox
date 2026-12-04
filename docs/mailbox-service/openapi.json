@@ -13060,7 +13060,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "pattern": "^[^\\x00-\\x1f\\x7f*%]{1,200}$",
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029*%]{1,200}$",
             "title": "Name"
           },
           "parent_id": {
@@ -13102,7 +13102,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^[^\\x00-\\x1f\\x7f*%]{1,200}$"
+                "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029*%]{1,200}$"
               },
               {
                 "type": "null"

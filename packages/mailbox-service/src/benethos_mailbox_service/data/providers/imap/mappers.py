@@ -32,8 +32,9 @@ from .. import rules
 
 INBOX = "INBOX"
 
-# What no folder name on a server holds, the control characters of
-# ``FOLDER_NAME_PATTERN``. Only a forged id carries one.
+# What no folder name on a server holds, the control characters below
+# U+0080, which ``FOLDER_NAME_PATTERN`` refuses as well. Only a forged
+# id carries one.
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 # RFC 6154 special-use flags.
