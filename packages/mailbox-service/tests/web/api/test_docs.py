@@ -4,14 +4,13 @@ Swagger UI, open without a sign-in, and naming no other host."""
 from __future__ import annotations
 
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.web.api import docs
 
-# A script element and what stands between its tags.
-SCRIPT = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.S)
 ADDRESS = re.compile(r"https?://", re.I)
 
 
@@ -22,12 +21,35 @@ def test_the_page_is_open_and_names_no_other_host(app_client: TestClient) -> Non
     assert not ADDRESS.search(page.text), page.text
 
 
+class _Scripts(HTMLParser):
+    """The script elements of a page: the source each names, and the text
+    between its tags."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.found: list[tuple[str | None, str]] = []
+        self._inside = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "script":
+            self.found.append((dict(attrs).get("src"), ""))
+            self._inside = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            self._inside = False
+
+    def handle_data(self, data: str) -> None:
+        if self._inside:
+            source, text = self.found[-1]
+            self.found[-1] = (source, text + data)
+
+
 def test_the_page_runs_no_inline_script(app_client: TestClient) -> None:
-    scripts = SCRIPT.findall(app_client.get("/docs").text)
-    assert len(scripts) == 2
-    assert all(
-        "src=" in attributes and not body.strip() for attributes, body in scripts
-    )
+    scripts = _Scripts()
+    scripts.feed(app_client.get("/docs").text)
+    assert len(scripts.found) == 2
+    assert all(source and not text.strip() for source, text in scripts.found)
 
 
 def test_the_page_allows_script_from_the_service_alone(app_client: TestClient) -> None:
