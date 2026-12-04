@@ -71,10 +71,13 @@ updates:
     open-pull-requests-limit: 5
 
   # The images of the agents' live setup: Stalwart, LiteLLM with Postgres
-  # and llama.cpp, each pinned by digest beside its tag. The mailbox
-  # service there is built from the checkout.
+  # and llama.cpp, and of the security test: Stalwart, the scanners and
+  # the static checks, each pinned by digest beside its tag. The mailbox
+  # service in both is built from the checkout.
   - package-ecosystem: "docker-compose"
-    directory: "/containers/live/mailbox-agents"
+    directories:
+      - "/containers/live/mailbox-agents"
+      - "/containers/pentest/mailbox-service"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
