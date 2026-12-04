@@ -99,6 +99,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `benethos-mailbox-service`: the name of a user, a role or a token holds
+  no line break and no control character. Creating or renaming with
+  such a name answers `400`. A name stored before stays, and can still
+  be listed, renamed and deleted.
 - `benethos-mailbox-service`: the page `/docs` is the service's own and
   shows Swagger UI 5.36.0 from a copy the service serves itself. It asks
   no other host, so nothing of a visitor reaches a third party and
