@@ -219,11 +219,14 @@ keywords at the end. The example of the live setup,
   `suggest` at least, or the next never starts.
 - **No circle.** A list never waits for a keyword it sets itself, and an
   instance does not start when its list waits for its own keyword. Across
-  instances the command `check --agent categorization partner=partner.json
-  bookkeeping=bookkeeping.json` names each circle of lists that
-  set each other off, with exit code 1. The rules hold for every agent
-  that waits for a keyword, and `check` reads several agents together:
-  [chains of agents](chains.md).
+  instances the command `check categorization/partner=partner.env
+  categorization/bookkeeping=bookkeeping.env`, each with the settings
+  file it runs with, names each circle of lists that set each other off,
+  with exit code 1. The rules hold for every agent that waits for a
+  keyword, and `check` reads several agents together the same way:
+  [chains of agents](chains.md). Until 2026-12-04 `check --agent
+  categorization` read the lists of instances alone, a second way that
+  is gone.
 - **The feed.** A keyword set or taken off comes as one
   `message.updated` of the same id, measured through the mailbox service
   at Stalwart ([mailbox service](mailbox-service.md)). One set or taken

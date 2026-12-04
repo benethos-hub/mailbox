@@ -118,18 +118,39 @@ async def test_without_mark_done_there_is_no_sign(tmp_path: Path) -> None:
         assert ("add_keyword", "agent-categorized", False) not in plain(requests)
 
 
+def test_its_own_keyword_is_one_it_may_set_with_mark_done_alone(
+    tmp_path: Path,
+) -> None:
+    assert "agent-categorized" not in categorization(tmp_path, kinds()).keywords()
+    marking = categorization(tmp_path, kinds(mark_done=True))
+    assert "agent-categorized" in marking.keywords()
+
+
 # -- finding 16: no circles --------------------------------------------------------
+
+
+def _instances(tmp_path: Path, lists: dict[str, dict[str, Any]]) -> list[str]:
+    """For ``check``: each list with a settings file of its own, as
+    ``categorization/<name>=<file>``."""
+    found = []
+    for name, listed in lists.items():
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps(listed), encoding="utf-8")
+        env = tmp_path / f"{name}.env"
+        env.write_text(f"MAILBOX_AGENTS_CATEGORIZATION_FILE={path}\n", encoding="utf-8")
+        found.append(f"categorization/{name}={env}")
+    return found
 
 
 def circle_lists(tmp_path: Path, closed: bool) -> list[str]:
     """A sets agent-x and waits for agent-y, B sets agent-y and waits for
     agent-x when ``closed``, for agent-z when not."""
-    found = []
+    lists = {}
     for name, sets, waits in (
         ("a", "agent-x", "agent-y"),
         ("b", "agent-y", "agent-x" if closed else "agent-z"),
     ):
-        listed = {
+        lists[name] = {
             "on": {"keywords": [waits]},
             "dimensions": [
                 {
@@ -144,10 +165,10 @@ def circle_lists(tmp_path: Path, closed: bool) -> list[str]:
                 }
             ],
         }
-        path = tmp_path / f"{name}.json"
-        path.write_text(json.dumps(listed), encoding="utf-8")
-        found.append(f"{name}={path}")
-    return found
+    return _instances(tmp_path, lists)
+
+
+CIRCLE = "a circle: categorization/a -> categorization/b -> categorization/a"
 
 
 @pytest.mark.parametrize(("closed", "code"), [(True, 1), (False, 0)])
@@ -156,36 +177,18 @@ def test_the_command_check_finds_a_circle_of_lists(
 ) -> None:
     lists = circle_lists(tmp_path, closed)
 
-    assert main(["check", "--agent", "categorization", *lists]) == code
+    assert main(["check", *lists]) == code
 
     out = capsys.readouterr().out
     if closed:
-        assert "categorization: a circle: a -> b -> a" in out
+        assert CIRCLE in out
         assert out.count("a circle") == 1
     else:
-        assert "categorization: 2 lists, no problem found" in out
+        assert "2 agents, no circle found" in out
 
 
-def test_the_sign_of_an_instance_closes_a_circle_too(tmp_path: Path) -> None:
-    waits_for_b = {
-        "on": {"keywords": ["agent-categorized-b"]},
-        "mark_done": True,
-        "dimensions": [
-            {"name": "kind", "categories": [{"name": "Any", "keywords": ["agent-q"]}]}
-        ],
-    }
-    waits_for_a = {**waits_for_b, "on": {"keywords": ["agent-categorized-a"]}}
-    paths = {}
-    for name, listed in (("a", waits_for_b), ("b", waits_for_a)):
-        paths[name] = tmp_path / f"{name}.json"
-        paths[name].write_text(json.dumps(listed), encoding="utf-8")
-
-    assert Categorization.check_together(paths) == ["a circle: a -> b -> a"]
-
-
-def test_without_mark_done_an_instance_sets_no_sign_to_close_a_circle(
-    tmp_path: Path,
-) -> None:
+def _signs(mark_done: bool) -> dict[str, dict[str, Any]]:
+    """Two lists, each waiting for the sign of the other."""
     category = {
         "name": "Any",
         "keywords": ["agent-q"],
@@ -193,15 +196,33 @@ def test_without_mark_done_an_instance_sets_no_sign_to_close_a_circle(
     }
     waits_for_b = {
         "on": {"keywords": ["agent-categorized-b"]},
+        "mark_done": mark_done,
         "dimensions": [{"name": "kind", "categories": [category]}],
     }
     waits_for_a = {**waits_for_b, "on": {"keywords": ["agent-categorized-a"]}}
-    paths = {}
-    for name, listed in (("a", waits_for_b), ("b", waits_for_a)):
-        paths[name] = tmp_path / f"{name}.json"
-        paths[name].write_text(json.dumps(listed), encoding="utf-8")
+    return {"a": waits_for_b, "b": waits_for_a}
 
-    assert Categorization.check_together(paths) == []
+
+def test_the_sign_of_an_instance_closes_a_circle_too(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["check", *_instances(tmp_path, _signs(mark_done=True))]) == 1
+
+    assert CIRCLE in capsys.readouterr().out
+
+
+def test_without_mark_done_an_instance_sets_no_sign_to_close_a_circle(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Its sign is a note: no instance sets it, a person may."""
+    assert main(["check", *_instances(tmp_path, _signs(mark_done=False))]) == 0
+
+    out = capsys.readouterr().out
+    assert "a circle" not in out
+    assert (
+        "note: categorization/a waits for agent-categorized-b, which none of "
+        "the agents named sets"
+    ) in out
 
 
 def test_a_list_waiting_for_its_own_keyword_does_not_start(tmp_path: Path) -> None:

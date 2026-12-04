@@ -48,10 +48,9 @@ by no keyword. A later agent may wait for theirs.
   says of itself: the keywords it may set and those it waits for. It
   needs no code per agent. A keyword one of them waits for and none of
   them sets is a note, not a problem: a person may set it by hand. The
-  keywords an agent may set include its own, also where it sets it only
-  with `mark_done`, so `check` may name a circle that never closes, never
-  miss one that does. `check --agent categorization` reads the lists of
-  instances of one agent alone, as before (2026-11-25).
+  keywords an agent may set include its own where it sets it:
+  `categorization` only with `mark_done` (2026-12-04). Several instances
+  of one agent are read the same way, each as `agent/instance=file`.
 - **A result after its sign.** A rule of `handover` that sends the
   result of an agent waits for a keyword that agent sets, so the result
   is there when the message goes. `check` names a rule that does not,
