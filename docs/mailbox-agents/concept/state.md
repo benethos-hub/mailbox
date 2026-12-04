@@ -36,7 +36,7 @@ of a model call is never kept on a server (decided 2026-11-25).
 | Table | Holds |
 |---|---|
 | `cursor` | the feed state token |
-| `passes` | when the loop last showed progress, after a message, a pass or a slice of a wait, for the health check |
+| `passes` | when the loop last showed progress, after a message, a pass or a slice of a wait, for the health check, and while it waits for the gateway the code of the error it waits after, such as `budget_spent`, and since when, for `status` |
 | `messages` | message id, account id, state, attempts, next attempt |
 | `steps` | message, step, prompt version, model alias and the model reported, result, tokens, duration. A baseline's prompt version is the agent version, with `/` and the prompt version after it when the agent has one, such as `5/v4` |
 | `actions` | message, action, its argument (the keyword, the path of the folder, or the form and the addresses of a forward drafted or sent), what was there before, when, stage, whether it was carried out, what it made (the id of the draft of a forward drafted, the job of the outbox of a forward sent) and how a send ended: `sent`, `failed`, `unknown`, `cancelled` or `gone`. A stage `keyword`, the former word of `suggest`, is written as `suggest` by migration 3 (2026-11-27) |
@@ -73,7 +73,9 @@ server: a class `RNNNN<Subject>` of the base `Revision` in
 `store/revisions/versions/rNNNN_<subject>.py`. The first, `r0005_baseline`,
 makes a new database whole. A file the old steps brought to 5 is marked
 as at it. `r0006_sends` (2026-12-03) adds to `actions` what an action
-made and how a send ended, both empty for the rows before. The tables as
+made and how a send ended, both empty for the rows before.
+`r0007_waiting` (2026-12-04) adds to `passes` what the loop waits for
+and since when, empty while it waits for nothing. The tables as
 SQLAlchemy defines them are `store/schema.py`, held by a test to the
 revisions and to the old steps with the revisions after them.
 

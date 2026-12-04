@@ -14,6 +14,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from contextlib import ExitStack
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from types import TracebackType
@@ -46,7 +47,7 @@ from .steps import _Steps
 
 T = TypeVar("T")
 
-__all__ = ["Migrated", "Store", "earlier_file", "path_for"]
+__all__ = ["Migrated", "Store", "Waiting", "earlier_file", "path_for"]
 
 
 def path_for(data_dir: Path, agent: str) -> Path:
@@ -75,6 +76,15 @@ def earlier_file(data_dir: Path, agent: str) -> Path | None:
 # from ``before`` to ``after``, 0 for a new file, with the notes of the
 # steps that had any.
 Migrated = migrated.Migrated
+
+
+@dataclass(frozen=True, slots=True)
+class Waiting:
+    """What the loop waits for: the code of the error it waits after, such
+    as ``budget_spent``, and since when it waits for it."""
+
+    code: str
+    since: datetime
 
 
 def _lock(path: Path) -> ExitStack:
@@ -257,10 +267,43 @@ class Store(_Messages, _Steps, _Actions, _Items, _Calls, _Profile, _Days):
 
     def set_progress(self, now: datetime) -> None:
         """Note progress of the loop at ``now``. The table and its column
-        keep the names of migration 1."""
+        keep the names of migration 1. What the loop waits for stays."""
         with self._conn() as conn:
             conn.execute(
+                dialect.insert_or_update(
+                    passes, ["id"], ["finished"], conn.dialect
+                ).values(id=1, finished=_text(now))
+            )
+
+    def waiting(self) -> Waiting | None:
+        """What the loop waits for, None while it waits for nothing.
+        ``status`` reads it."""
+        with self._conn() as conn:
+            row = conn.execute(
+                sa.select(passes.c.waiting, passes.c.waiting_since).where(
+                    passes.c.id == 1
+                )
+            ).first()
+        if row is None or row.waiting is None or row.waiting_since is None:
+            return None
+        return Waiting(row.waiting, _time(row.waiting_since))
+
+    def set_waiting(self, code: str | None, now: datetime) -> None:
+        """Note at ``now`` that the loop waits after the error of ``code``,
+        or with None that it waits for nothing. While the code stays the
+        same, the time it began to wait stays. It is progress too."""
+        with self._conn() as conn:
+            before = conn.execute(
+                sa.select(passes.c.waiting, passes.c.waiting_since).where(
+                    passes.c.id == 1
+                )
+            ).first()
+            since: str | None = None
+            if code is not None:
+                same = before is not None and before.waiting == code
+                since = before.waiting_since if same and before else _text(now)
+            conn.execute(
                 dialect.insert_or_update(passes, ["id"], None, conn.dialect).values(
-                    id=1, finished=_text(now)
+                    id=1, finished=_text(now), waiting=code, waiting_since=since
                 )
             )

@@ -36,6 +36,7 @@ from typing import Any, Protocol
 from ..contract import Action, ActionRequest, Agent
 from ..errors import (
     ActionRefusedError,
+    BudgetSpentError,
     GatewayUnavailableError,
     MailboxRefusedError,
     MailboxUnavailableError,
@@ -236,8 +237,9 @@ async def take(
     :class:`GatewayUnavailableError` for any attempt before it, so the
     message is asked again in a later pass. A link the service refuses
     ends it ``refused`` as well. While the service is away no call is
-    made: the row is dropped and the error raised, so the message waits
-    for a later pass and no attempt is counted."""
+    made, and while the budget of the key at the gateway is spent no call
+    goes through: the row is dropped and the error raised, so the message
+    waits for a later pass and no attempt is counted."""
     target = request.target or ""  # never empty, admissible checked it
     try:
         sent = await parts(request, handing.results, message, mailbox)
@@ -249,6 +251,9 @@ async def take(
     key = message_id(agent, request.ref, target)
     try:
         handed = await handing.caller.hand_over(target, key, sent)
+    except BudgetSpentError:
+        store.drop_action(recorded)
+        raise
     except GatewayUnavailableError:
         tried = 1 + sum(
             1

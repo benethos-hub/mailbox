@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
-from benethos_mailbox_agents.errors import GatewayUnavailableError
+from benethos_mailbox_agents.errors import BudgetSpentError, GatewayUnavailableError
 from benethos_mailbox_agents.llm.gateway import Gateway, Handed
 
 DATA = {"account_id": "acc1", "message_id": "m1", "keywords": ["agent-invoice"]}
@@ -169,3 +169,31 @@ async def test_a_target_is_one_part_of_the_path() -> None:
         await gateway.hand_over("../models", "agents-abc", PARTS)
 
     assert seen[0].url.raw_path == b"/a2a/..%2Fmodels"
+
+
+# The refusal of a key whose budget is spent at /a2a, as LiteLLM 1.110.4
+# answered it on 2026-12-04: a JSON-RPC error with the type in its data.
+SPENT = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "error": {
+        "code": -32000,
+        "message": "Budget has been exceeded! Key=k Current cost: 0.0",
+        "data": {"type": "budget_exceeded", "param": None, "code": "422"},
+    },
+}
+
+
+async def test_a_spent_budget_is_no_answer_and_no_refusal() -> None:
+    async with _gateway(_answering(SPENT, status=422)) as gateway:
+        with pytest.raises(BudgetSpentError):
+            await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
+
+
+async def test_another_422_of_an_agent_stays_a_refusal() -> None:
+    other = {**SPENT, "error": {**SPENT["error"], "data": {"type": "other"}}}
+
+    async with _gateway(_answering(other, status=422)) as gateway:
+        handed = await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
+
+    assert handed == Handed(accepted=False, refused="status_422")

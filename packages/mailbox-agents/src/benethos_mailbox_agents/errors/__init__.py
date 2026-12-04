@@ -13,6 +13,7 @@ from __future__ import annotations
 from .action_refused import ActionRefusedError
 from .answer_refused import AnswerRefusedError
 from .base import MailboxAgentError
+from .budget_spent import BudgetSpentError
 from .changes_expired import ChangesExpiredError
 from .config import ConfigError
 from .contract import ContractError
@@ -37,6 +38,7 @@ __all__ = [
     "STATE_ERRORS",
     "ActionRefusedError",
     "AnswerRefusedError",
+    "BudgetSpentError",
     "ChangesExpiredError",
     "ConfigError",
     "ContractError",

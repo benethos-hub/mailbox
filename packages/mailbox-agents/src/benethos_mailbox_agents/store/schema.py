@@ -55,7 +55,14 @@ def _one() -> sa.Column[Any]:
 
 cursor = sa.Table("cursor", METADATA, _one(), _text("state"), _text("updated"))
 
-passes = sa.Table("passes", METADATA, _one(), _text("finished"))
+passes = sa.Table(
+    "passes",
+    METADATA,
+    _one(),
+    _text("finished"),
+    _text("waiting", required=False),
+    _text("waiting_since", required=False),
+)
 
 messages = sa.Table(
     "messages",

@@ -25,6 +25,7 @@ from benethos_mailbox_agents.store import (
     MIGRATIONS,
     SCHEMA_VERSION,
     Store,
+    Waiting,
     path_for,
 )
 from benethos_mailbox_agents.store import store as store_module
@@ -424,6 +425,27 @@ def test_progress(store: Store) -> None:
     store.set_progress(NOW + timedelta(seconds=5))
 
     assert store.progress() == NOW + timedelta(seconds=5)
+
+
+def test_what_the_loop_waits_for_keeps_its_start_and_outlives_progress(
+    store: Store,
+) -> None:
+    assert store.waiting() is None
+    store.set_waiting("budget_spent", NOW)
+    store.set_progress(NOW + timedelta(seconds=5))
+    store.set_waiting("budget_spent", NOW + timedelta(seconds=10))
+
+    assert store.waiting() == Waiting("budget_spent", NOW)
+    assert store.progress() == NOW + timedelta(seconds=10)
+
+    store.set_waiting("gateway_unavailable", NOW + timedelta(seconds=20))
+    assert store.waiting() == Waiting(
+        "gateway_unavailable", NOW + timedelta(seconds=20)
+    )
+
+    store.set_waiting(None, NOW + timedelta(seconds=30))
+    assert store.waiting() is None
+    assert store.progress() == NOW + timedelta(seconds=30)
 
 
 def test_a_text_that_is_not_utf_8_is_a_state_file_error(store: Store) -> None:

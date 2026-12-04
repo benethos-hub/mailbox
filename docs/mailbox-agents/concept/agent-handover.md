@@ -164,6 +164,11 @@ message id once: so a repeat after a lost answer does no harm.
   asked again under the same id, at most `MAX_ATTEMPTS` times in all,
   five by default. After the last it ends as `unknown` for the owner to
   look at (2026-12-03).
+- **A key whose budget is spent**, the `422` with the type
+  `budget_exceeded` the gateway answers before it reaches the other
+  agent, is neither: the recorded call is dropped, the message waits for
+  a later pass and no attempt is counted, as while the service is away
+  (2026-12-04, [model gateway](model-gateway.md)).
 
 What the other agent answered is foreign text: it is never acted on,
 never stored beyond the id and never logged.
