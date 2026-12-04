@@ -14681,7 +14681,7 @@
           "email": {
             "type": "string",
             "maxLength": 254,
-            "pattern": "^[^\\s@<>,;\\\"]+@[^\\s@<>,;\\\"]+$",
+            "pattern": "^[^\\s@<>,;\\\"\\x00-\\x1f\\x7f-\\x9f]+@[^\\s@<>,;\\\"\\x00-\\x1f\\x7f-\\x9f]+$",
             "title": "Email"
           },
           "name": {

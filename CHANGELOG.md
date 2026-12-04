@@ -171,6 +171,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `benethos-mailbox-service`: an address of a recipient, in a draft, a
+  send, the outbox and every list of recipients, holds no control
+  character. One with such a character on either side of its `@` is
+  refused with `422`. Addresses beyond ASCII are taken as before.
 - `benethos-mailbox-service`: a failure the service did not expect
   answers `500` in the error envelope with the code `internal_error`
   and a fixed message, under `/ui` with the error page and its headers.
