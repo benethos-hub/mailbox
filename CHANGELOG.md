@@ -121,6 +121,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   httpcore2 2.17.1.
 - `benethos-mailbox-agents` requires a2a-sdk 1.4.0 or newer, the
   version its lockfile and image already hold.
+- The images of the service, the MCP server and the agents install
+  cryptography 51.0.1 and idna 3.21 from the lockfile, the service image
+  publicsuffixlist 1.1.2.20261204, the MCP server's image httpx2 and
+  httpcore2 2.17.2, the agents' image google-auth 2.63.3.
 
 ### Removed
 
