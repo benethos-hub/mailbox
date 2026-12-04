@@ -103,8 +103,10 @@ These rules bind every page.
    the content security policy or a missing file. A page linked from
    nowhere needs a link or a test of its own there.
 8. **Checklist for a new page**: route module or a route in one. The
-   template of its type. The sidebar entry with its right and its icon.
-   Icons only from the sprite, a new one added in `assets/mailbox-service/icons.py`.
+   template of its type. A handler that changes something takes
+   `Actor`, so the session's token is checked, and
+   `tests/web/pages/test_deps.py` fails on one that does not. The
+   sidebar entry with its right and its icon. Icons only from the sprite, a new one added in `assets/mailbox-service/icons.py`.
    Nothing loaded from elsewhere, no CDN. The tests of rule 7. A line
    in the table of section 3 and, if it changes a workflow, in
    section 6. The roadmap item. A CHANGELOG entry only when a person
