@@ -177,7 +177,7 @@ def test_a_host_that_is_no_name_is_refused_before_a_lookup(
 
 
 @pytest.mark.parametrize(
-    "email", ["nope", "", "me\r\n@example.org", "me @example.org", "me@x:8443"]
+    "email", ["nope", "", "me\r\n@example.org", "me\u2028@example.org", "me@x:8443"]
 )
 def test_an_address_that_is_none_is_refused(world: World, email: str) -> None:
     response = world.client.post(

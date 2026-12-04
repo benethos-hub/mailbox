@@ -213,7 +213,7 @@ def test_an_account_without_an_adapter_names_none(
 
 
 @pytest.mark.parametrize(
-    "name", ["Me\r\nBcc: x@example.org", "Me\nYou", "Me You", "Me\x00", "M" * 201]
+    "name", ["Me\r\nBcc: x@example.org", "Me\nYou", "Me\u2028You", "Me\x00", "M" * 201]
 )
 def test_a_display_name_is_one_line(client: TestClient, name: str) -> None:
     """It goes into the From of every send."""

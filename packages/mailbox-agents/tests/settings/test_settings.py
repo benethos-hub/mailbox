@@ -144,7 +144,7 @@ def test_a_secret_file_with_the_mark_of_utf8_is_read_without_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     secret = tmp_path / "token"
-    secret.write_text("﻿service-token-value\r\n", encoding="utf-8")
+    secret.write_text("\ufeffservice-token-value\r\n", encoding="utf-8")
     monkeypatch.setenv("MAILBOX_AGENTS_SERVICE_TOKEN_FILE", str(secret))
 
     assert load_settings().secret("service_token") == "service-token-value"

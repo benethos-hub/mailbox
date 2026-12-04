@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 
 ALLOW = "pragma: allowlist secret"
+# What a line ends with that must hold a character nobody sees.
+ALLOW_UNSEEN = "pragma: allowlist unseen"
 
 # A user's folder on Windows, macOS and Linux, a drive as WSL and Git Bash
 # mount it, and any drive path but the programs' folders, which a script
@@ -131,6 +133,23 @@ def credentials(line: str) -> list[str]:
     found += [m.group(0).rstrip() for m in NAMED.finditer(line)]
     starts = [text[:12] for text in found if not REFERENCE.search(text)]
     return list(dict.fromkeys(starts))
+
+
+# What a reader cannot see and an editor may drop or reorder without a
+# visible change: the soft hyphen, the marks of direction, the
+# zero-width characters, the separators of lines and paragraphs, the word
+# joiner and its kin, and the byte order mark, also at the start of a
+# file. A source names them as escapes.
+UNSEEN = re.compile(
+    "[\u00ad\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2069\ufeff]"
+)
+
+
+def unseen(line: str) -> list[str]:
+    """The characters in ``line`` nobody sees, each as its code point."""
+    if ALLOW_UNSEEN in line:
+        return []
+    return [f"U+{ord(found.group(0)):04X}" for found in UNSEEN.finditer(line)]
 
 
 def problems(line: str) -> list[str]:

@@ -132,8 +132,8 @@ def test_a_body_cannot_close_the_marker() -> None:
     "tag",
     [
         "< /mail-content>",
-        "</mail​-content>",
-        "</mail­-content>",
+        "</mail\u200b-content>",
+        "</mail\u00ad-content>",
         "＜/mail-content＞",
     ],
 )
@@ -196,8 +196,8 @@ def test_a_sender_check_in_words() -> None:
 
 # What may stand unseen inside the tag: the soft hyphen, the zero-width
 # characters and marks of direction, the word joiner, the byte order mark.
-UNSEEN = ["­", "​", "‌", "‍", "‎", "‏"]
-UNSEEN += ["⁠", "﻿"]
+UNSEEN = ["\u00ad", "\u200b", "\u200c", "\u200d", "\u200e", "\u200f"]
+UNSEEN += ["\u2060", "\ufeff"]
 
 
 @pytest.mark.parametrize("char", UNSEEN, ids=lambda c: f"U+{ord(c):04X}")
