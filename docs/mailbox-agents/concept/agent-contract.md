@@ -170,7 +170,9 @@ The actions that exist:
 | `hand_over` | none by anyone: the message has gone to another agent. It names the message, never a quote of it (2026-12-03) |
 
 An agent declares which of them it uses, and the runtime carries out no
-other. A new action is added here first, with how it is taken back. A
+other. A new action is added here first, with how it is taken back,
+and in the runtime as a module of its own with one record in the table
+of the executor ([runtime](runtime.md)). A
 classifier declares neither `draft_forward`, `send_forward` nor
 `hand_over`: what it reads may hold what a forward or a message to
 another agent would carry away.

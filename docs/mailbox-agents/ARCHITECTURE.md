@@ -188,9 +188,11 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # from schema 5 on
   runtime/        # worker loop, feed reader, tick, step runner, the model
                   # calls of one message, open items over the state file,
-                  # the read-only mailbox, action executor, the mailbox
+                  # the read-only mailbox, action executor, the record
+                  # of each action it takes (kinds.py), the mailbox
                   # it writes to (writer.py), what becomes of an action
-                  # (outcomes.py), the draft of a forward (drafts.py),
+                  # (outcomes.py), a keyword (keywords.py), a move
+                  # (moves.py), the draft of a forward (drafts.py),
                   # its send and the grant it needs (sends.py), the
                   # writes and the look after a lost answer (writes.py),
                   # a message handed to another agent (handovers.py),

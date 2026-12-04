@@ -7,13 +7,27 @@ from __future__ import annotations
 from ..contract import Agent
 from ..errors import ActionRefusedError
 from ..records import DISCARD_ROLES, FolderRef, MailMessage
-from .outcomes import Plan, in_another_case
+from .outcomes import Plan, in_another_case, well_formed
 from .writer import Writer
 
-__all__ = ["FORBIDDEN_ROLES", "forbidden", "in_forbidden", "plan_folder"]
+__all__ = [
+    "FORBIDDEN_ROLES",
+    "admissible_folder",
+    "forbidden",
+    "in_forbidden",
+    "plan_folder",
+]
 
 # Folders no agent moves a message into: a move there is a deletion.
 FORBIDDEN_ROLES = DISCARD_ROLES
+
+
+def admissible_folder(path: str | None) -> None:
+    """Refuse a folder to make that has no path, or a path that is not
+    names between slashes."""
+    if not path:
+        raise ActionRefusedError("a folder to make has no path")
+    well_formed(path)
 
 
 async def plan_folder(
