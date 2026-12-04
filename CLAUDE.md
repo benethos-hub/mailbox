@@ -260,9 +260,11 @@ tests/                    # what the repository holds, across the five
                           #   section 8 against the code
   test_layout.py          # this file's project layout against the disk
   test_repo_content.py    # no tracked file holds a credential, a path
-                          #   of a machine, an id of a real record or an
+                          #   of a machine, an id of a real record, an
                           #   address on a domain not reserved for
-                          #   examples
+                          #   examples or a character nobody sees
+  test_no_other_host.py   # no page the service or the cockpit serves
+                          #   loads anything from another host
   test_pre_commit.py      # the hook of .githooks/, held to the same
                           #   lines of credentials and addresses
   test_packaging.py       # the LICENSE copies, the Python versions, one
@@ -448,6 +450,13 @@ for the security test count as confirmed test accounts for golden rule 1.
 - A decision from a conversation stands in a versioned file in words of
   its own, in English, with its date. Never the user's wording, in no
   language, and never who proposed what.
+- Nothing from another host, in every package (2026-12-04): whatever a
+  package serves to a browser loads no script, stylesheet, font, icon or
+  image from elsewhere, no CDN. A library for the browser is a pinned
+  copy in the package, its version recorded in
+  `assets/mailbox-service/vendor/`. A page a framework adds by itself
+  counts as well, and is switched off or replaced by a page of our own.
+  `tests/test_no_other_host.py` holds the service and the cockpit to it.
 
 ## Git and commits
 
