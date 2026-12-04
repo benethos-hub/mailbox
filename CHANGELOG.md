@@ -171,6 +171,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `benethos-mailbox-service`: a failure the service did not expect
+  answers `500` in the error envelope with the code `internal_error`
+  and a fixed message, under `/ui` with the error page and its headers.
+  The log holds it once, as `http.request_failed` at `ERROR` with its
+  traceback. A failure after an answer began sends nothing more.
 - `benethos-mailbox-service` and `benethos-mailbox-agents` require
   `opentelemetry-api` below 1.46. With 1.46.0 every request to the
   service and to the cockpit of the agents failed with `500` in a fresh

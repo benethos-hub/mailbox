@@ -1,5 +1,6 @@
 """What the web layer refuses before the domain sees a request, or
-before a route does its work (docs/mailbox-service/LOGGING.md 5.9, rule 6.2)."""
+before a route does its work (docs/mailbox-service/LOGGING.md 5.9, rule 6.2),
+and a request that failed in a way nobody expected (5.8)."""
 
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ from typing import ClassVar
 from benethos_mailbox_common.values import sizes
 
 from ....data.models import ActivityOutcome
-from ..base import Activity
+from ..base import Activity, Failure
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -54,3 +55,16 @@ class RequestsLimited(Activity):
         return (
             f"limited to {self.per_minute} a minute, refused for {self.seconds} {unit}"
         )
+
+
+@dataclass(frozen=True, kw_only=True)
+class RequestFailed(Failure):
+    """A request failed in a way no layer answers: a bug. Written as an
+    error with its traceback, and answered with ``500``."""
+
+    name: ClassVar[str] = "request_failed"
+
+    path: str
+
+    def says(self) -> str:
+        return f"sent a request to {self.path} that failed unexpectedly"

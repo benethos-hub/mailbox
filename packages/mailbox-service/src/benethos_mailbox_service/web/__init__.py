@@ -8,7 +8,7 @@ FastAPI is imported here and nowhere below. May import ``domain`` and
 
 This module only puts the two together, and sends an error to the front
 end whose request failed: a page for the UI, the error envelope for the
-API.
+API. A failure nobody expected as well, with ``500``.
 """
 
 from __future__ import annotations
@@ -20,20 +20,29 @@ from starlette.exceptions import HTTPException
 
 from benethos_mailbox_common.log import redact
 
+from ..domain.activity import http as said
+from ..domain.activity import someone
 from ..domain.mailbox import LINK_GONE
 from ..errors import MailboxServiceError, NotFoundError, RateLimitedError
 from . import api, pages
-from .api.errors import api_error, http_error, validation_error
+from .api.errors import api_error, error_response, http_error, validation_error
 from .errors import retry_after, status_of
 from .limits import BodyLimit, Credential, RequestLimit, RequestLimits
 from .pages.errors import error_page
 from .pages.session import carries_session
-from .responses import NoSniff
-from .state import app_settings
-from .urls import LINKS
+from .responses import NoSniff, Unexpected
+from .state import app_services, app_settings
+from .urls import LINKS, client_address, logged_path
+
+# What a failure nobody expected answers: no word of the failure, which
+# the log holds with its traceback.
+UNEXPECTED = "The service failed unexpectedly. Its log holds the details."
 
 
 def install(app: FastAPI) -> None:
+    # Added first, so it runs inside every other: its answer carries the
+    # headers of the UI and of every answer.
+    app.add_middleware(Unexpected, answer=_unexpected)
     api.install(app)
     pages.install(app)
     app.state.request_limits = RequestLimits.of(app_settings(app))
@@ -79,6 +88,21 @@ def _answer(request: Request, exc: MailboxServiceError) -> Response:
     if wait is not None:
         page.headers["Retry-After"] = str(wait)
     return page
+
+
+def _unexpected(request: Request, exc: Exception) -> Response:
+    """A failure no handler answered: a bug. Logged once as an error with
+    its traceback, and answered by the front end of the request."""
+    app_services(request.app).activity.record(
+        said.RequestFailed(
+            by=someone(client_address(request)),
+            path=logged_path(request.url.path),
+            error=exc,
+        )
+    )
+    if pages.owns(request):
+        return error_page(request, 500, UNEXPECTED)
+    return error_response(500, "internal_error", UNEXPECTED)
 
 
 def _credential(request: Request) -> Credential:

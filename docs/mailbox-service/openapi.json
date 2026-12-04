@@ -111,7 +111,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -208,7 +208,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -411,7 +411,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -546,7 +546,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -684,7 +684,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -830,7 +830,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -959,7 +959,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1108,7 +1108,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1247,7 +1247,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1377,7 +1377,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1518,7 +1518,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1659,7 +1659,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1801,7 +1801,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1947,7 +1947,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2088,7 +2088,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2214,7 +2214,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2339,7 +2339,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2482,7 +2482,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2628,7 +2628,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2757,7 +2757,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -2965,7 +2965,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3120,7 +3120,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3278,7 +3278,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3445,7 +3445,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3594,7 +3594,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3752,7 +3752,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -3911,7 +3911,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4064,7 +4064,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4237,7 +4237,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4404,7 +4404,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4784,7 +4784,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -4985,7 +4985,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5292,7 +5292,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5454,7 +5454,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5621,7 +5621,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5799,7 +5799,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -5958,7 +5958,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6327,7 +6327,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6494,7 +6494,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6670,7 +6670,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -6841,7 +6841,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7010,7 +7010,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7208,7 +7208,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7376,7 +7376,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7565,7 +7565,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7860,7 +7860,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8049,7 +8049,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8246,7 +8246,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8413,7 +8413,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8591,7 +8591,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8750,7 +8750,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -8955,7 +8955,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9134,7 +9134,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9297,7 +9297,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9469,7 +9469,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9663,7 +9663,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -9875,7 +9875,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10043,7 +10043,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10209,7 +10209,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10417,7 +10417,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10553,7 +10553,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10692,7 +10692,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10839,7 +10839,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -10968,7 +10968,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11107,7 +11107,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11357,7 +11357,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11480,7 +11480,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {
@@ -11574,7 +11574,7 @@
             }
           },
           "500": {
-            "description": "A stored credential cannot be read, or the service's own database failed (`credential_unreadable`, `storage_error`)",
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
             "content": {
               "application/json": {
                 "schema": {

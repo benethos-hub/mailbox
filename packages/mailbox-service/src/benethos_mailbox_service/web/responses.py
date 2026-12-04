@@ -1,11 +1,13 @@
-"""Responses both front ends build the same way, and the header every
-answer of the service carries."""
+"""Responses both front ends build the same way, the header every answer
+of the service carries, and the answer to a failure nobody expected."""
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from urllib.parse import quote
 
+from fastapi import Request
 from fastapi.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -67,3 +69,38 @@ class NoSniff:
             await send(message)
 
         await self.app(scope, receive, send_with_header)
+
+
+class Unexpected:
+    """ASGI middleware: a failure no handler answered gets the answer
+    ``answer`` makes of it, while nothing of an answer has been sent. Once
+    the start of one is out, it sends nothing more and raises on, as the
+    framework's outermost layer does: the web server ends the connection
+    and logs the failure. Added before the middleware that sets headers,
+    so its answer carries them."""
+
+    def __init__(
+        self, app: ASGIApp, answer: Callable[[Request, Exception], Response]
+    ) -> None:
+        self.app = app
+        self.answer = answer
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def watched(message: Message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watched)
+        except Exception as exc:
+            if started:
+                raise
+            response = self.answer(Request(scope, receive), exc)
+            await response(scope, receive, send)

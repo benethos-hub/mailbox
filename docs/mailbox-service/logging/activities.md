@@ -152,6 +152,7 @@ Drafts are mail content and change nothing others see: not logged.
 | INFO | the host wrote a backup / restored the backup of time T | file, schema, format, [time] | |
 | INFO | purged N records older than D from the audit | count, before | at start and once an hour at most, `MAILBOX_SERVICE_AUDIT_DAYS` ([AUDIT.md](../AUDIT.md)) |
 | ERROR | an activity could not be kept in the audit | the activity, traceback | its line is in the log |
+| ERROR | S sent a request to P that failed unexpectedly: the kind of the failure | source, path, a link's masked, traceback | `http.request_failed`, a bug: answered `500` with `internal_error`, under `/ui` with the error page. A failure after the answer began is not answered again, uvicorn logs it |
 
 ### 5.9 Rate limits
 
