@@ -82,10 +82,7 @@ async def test_the_defaults_of_the_optional_methods() -> None:
     assert agent.prepare() is None
     assert agent.summarize([]) == []
     assert agent.backfill_folder(folder) is False
-    assert agent.folders_needed() == ()
-    assert agent.describe_folders({"Folder": folder}) == []
     assert agent.may_create("Folder/Sub", {"Folder": folder}) is False
-    assert agent.skip_marked is False
     assert agent.report_labels == frozenset()
     assert agent.report_fields == frozenset()
 
@@ -320,14 +317,6 @@ def test_the_keyword_table_is_each_agents_default() -> None:
     }
 
     assert table == {name: cls.default_keyword for name, cls in discover().items()}
-
-
-def test_the_skip_marked_table_is_what_each_agent_declares() -> None:
-    table = {_names(row[0])[0]: row[1] for row in _table("| Agent | `skip_marked` |")}
-
-    assert table == {
-        name: "on" if cls.skip_marked else "off" for name, cls in discover().items()
-    }
 
 
 @pytest.mark.parametrize("name", sorted(discover()))

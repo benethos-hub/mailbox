@@ -71,18 +71,14 @@ session of the worker may still hold it until the server ends it
 minute, the worker ends with a `StateFileError`, as for a state file
 that fails (2026-11-27).
 
-Message states: `pending`, `skipped` (not admitted, marked before the
-state file for an agent that declares `skip_marked`, which an update
-without the keyword makes `pending` again, or gone from the
+Message states: `pending`, `skipped` (not admitted, or gone from the
 mailbox, also when it went in the middle of its actions), `decided` (recorded and not acted on, such as a label whose quote
 was not found), `done` (its effect carried out, in whatever stage),
 `failed` (given up after `MAX_ATTEMPTS`, or more model calls asked for
 than the limit per message allows).
 
 The steps of one message: fetch, `admit`, baseline, decision, effect.
-After `admit`, a message that carries the keyword of an agent that
-declares `skip_marked`, with no step of it in the state file, ends as
-`skipped` ([agent contract](agent-contract.md), since 2026-11-19). The
+The
 message is fetched anew before the effect when the decision asked the
 model, so the agent acts on where it lies now: another agent or a person
 may move it while the model answers, and one deleted meanwhile is
@@ -141,7 +137,7 @@ changed until the evaluation was run again.
 | `check AGENT[/INSTANCE]=FILE...` | reads several agents together, each with the settings file it runs with, and names each circle of agents that set each other off, exit code 1 when there is one, else 0. A keyword one waits for that none of them sets is a note ([chains of agents](chains.md)) |
 | `check --agent <name> INSTANCE=FILE...` | reads the configuration of several instances together and names each circle of lists that set each other off, exit code 1 when there is one, else 0 |
 | `health --agent <name>` | exit 0 while the loop makes progress, [operation](operation.md) |
-| `status` | the version of the mailbox service and whether it matches the agents', then for each agent whether it is ready, which setting it misses, the folders that matter to it and a folder it expects that is missing or there in another case only, in each account `ACCOUNTS` names or else in each account the user is granted, where its state lies, its counts and its last progress. With `STORAGE=postgres` it reads the database once, says where it lies first, and shows the counts under the agent whose profile it holds |
+| `status` | the version of the mailbox service and whether it matches the agents', then for each agent whether it is ready, which setting it misses, whether it may send and hand attachments on and whether a sender check is missing, in each account `ACCOUNTS` names or else in each account the user is granted, where its state lies, its counts and its last progress. With `STORAGE=postgres` it reads the database once, says where it lies first, and shows the counts under the agent whose profile it holds |
 | `cockpit` | the read-only pages of what every agent did, until SIGINT or SIGTERM, only with its secret ([cockpit](cockpit.md)) |
 | `paths` | the settings file, the data folder and each state file, and a state file at the place before ([configuration](configuration.md#where-the-settings-and-the-state-files-are)). With `STORAGE=postgres` the database of the state in place of the files: its name, host, port and schema, never a password |
 | `storage provision --agent <name> [--apply --admin-url URL --admin-password-file FILE]` | prints what an administrator of the PostgreSQL server runs once for the database of the agent and instance: a role that signs in, without its password, a database it owns, closed to every other role, and once per server the role `agents_read`, without sign-in, with the role `agents_cockpit` as its member. Role and database are those of `DATABASE_URL`, or else `agent_<agent>` and `agent_<agent>_<instance>`, the dashes of the instance as underscores (2026-11-27). A name longer than the 63 characters of PostgreSQL is refused, never shortened. With `--apply` it runs that itself, as the administrator the two options name for this call alone, and sets the password the file `DATABASE_PASSWORD_FILE` holds: the agent then starts on it. A role or a database of the names that exists already stops it |

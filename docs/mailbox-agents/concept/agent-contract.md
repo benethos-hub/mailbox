@@ -65,36 +65,16 @@ that writes one of the methods the base puts together.
 | `default_keyword` | the keyword it sets when `MAILBOX_AGENTS_KEYWORD` is unset |
 | `former_names` | the names it had before: it does not start beside a state file of one, and `status` names one. None by default, `sorting` for `categorization` (2026-11-25) |
 | `prompt_version` | the version of the prompt its model step runs under. Read from the instance: `categorization` sets it from its list |
-| `skip_marked` | whether a message that carries its keyword and that its state file does not know is `skipped` before baseline and model. Off by default |
 | `report_labels`, `report_fields` | the labels and field names an evaluation report names in plain text, its own fixed ones. Any other, such as the name of a group of `categorization`, becomes `label-<n>` or `field-<n>` there (decided 2026-11-19). None by default |
 | `peer_fields` | whether the fields of a decision are categories of the owner's list, which a peer over A2A may be told ([a2a.md](a2a.md)). Off by default, as a field may hold a value taken from the mail |
 
-**Marked mail a state file does not know (decided 2026-11-19).** An agent
-that declares `skip_marked` leaves a message alone that carries its keyword
-while its state file holds no step for it: the message was marked before
-this state file, by the agent before the file was made anew or by a
-person. It is not asked about again and not moved again. A message the
-state file knows goes on as before, so `backfill`, which takes up again
-the messages decided before, still reaches it after a change of stage or
-prompt, and an update routed to `observe` is
-not touched. A person takes the keyword off to have the message looked at
-again: the update that shows it without the keyword makes it `pending`
-anew, as long as no step of it is stored and the agent admits it
-(2026-11-19). A message moved by a mail client keeps its id at the service
-([mailbox service](mailbox-service.md)), so this matters after a state file
-made anew, not after each move. Which agents declare it, and why the
-others do not:
-
-| Agent | `skip_marked` | Why |
-|---|---|---|
-| `inquiries` | off | its state file holds the fields of an inquiry, which a skipped message would lack |
-| `summarizing` | off | its state file holds the card, which a skipped message would lack |
-| `awaiting_reply` | off | it watches its marked mail to take the keyword off |
-| `counting` | off | it sets no keyword |
-| `categorization` | off | its own rule is stricter: `admit` refuses every message in the inbox that carries its keyword |
-| `filing` | off | its own rule is stricter: `takes` refuses every message that carries its keyword |
-| `forwarding` | off | its own rule is stricter: `takes` refuses every message that carries its keyword, set once the outbox took a forward (2026-12-03) |
-| `handover` | off | its own rule is stricter: `takes` refuses every message that carries its keyword, set once another agent accepted the message (2026-12-03) |
+**Marked mail a state file does not know.** From 2026-11-19 an agent
+could declare `skip_marked` to leave alone a message that carried its
+keyword while its state file held no step for it. The switch was taken
+out on 2026-12-04, as no agent used it. An agent leaves its marked mail
+alone by a rule of its own: `categorization` refuses in `admit` every
+message in the inbox that carries its keyword, and an actor refuses in
+`takes` every message that carries its own.
 
 **An agent's keyword is `agent-<word>` (decided 2026-11-18).** A keyword
 in that form is recognisable as set by an agent, shares no name with a
@@ -132,8 +112,6 @@ that is not lower case letters, digits and dashes, the same form
 | `waits_for(keyword)` | whether the agent waits for a keyword, case aside: one of `waiting()`. An agent that waits for its own keyword would set itself off: `status` names it, and it does not start (2026-11-27) |
 | `asks_model()` | whether the agent, as configured, asks a model and needs the gateway. Asked after `prepare()`. By default whether its limits allow a call. `categorization` asks one only when a recognizer of its list does: a category with a topic, or one that names the recognizer `invoice` (2026-11-25) |
 | `backfill_folder(folder)` | whether `backfill` takes up the messages of this folder besides the inbox and sent mail. No folder by default |
-| `folders_needed()` | the folders its configuration names and expects to be there, which `status` looks up. None by default |
-| `describe_folders(folders)` | for `status`: a line for each folder of an account that matters to it, such as one it looks in and what it does there. `folders` are the account's folders by path. Folder names only. Asked of an agent whose `folders_needed()` names one, nothing by default |
 | `keywords()` | the keywords the runtime may set and take off for it: its own, and those its configuration names, such as the keywords of the list of `categorization` (decided 2026-11-25). Code only, never from an answer of the model. Its own by default |
 | `recipients()` | the addresses the runtime may draft a forward to for it, in lower case: from its configuration, never from a mail or an answer of the model. None by default (2026-11-27) |
 | `sends_to()` | the addresses the runtime may send a forward to for it, in lower case, each one `recipients()` names: from its configuration only. None by default, and an agent that names none sends nothing (2026-12-03) |
@@ -301,8 +279,4 @@ message.
 setting is missing, without starting it. The settings of the gateway are
 required of an agent whose `asks_model()` says so once it is prepared,
 and an agent that cannot be prepared yet, as a setting of its own is
-missing, is not asked. For a ready agent that names
-folders it expects, it looks them up in the mailbox service, in each
-account the settings name or else in each account the user is granted,
-lists the lines `describe_folders` gives per account, and names each one
-missing or there in another case only.
+missing, is not asked.
