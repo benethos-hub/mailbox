@@ -32,7 +32,9 @@ from .content_helpers import (
     ALLOW_UNSEEN,
     CREDENTIALS,
     EXAMPLE_ADDRESSES,
+    NOTICES,
     REFERENCES,
+    UNSEEN_KEPT,
     problems,
     unseen,
 )
@@ -44,11 +46,14 @@ def test_the_repository_holds_none_of_it() -> None:
     assert len(files) > 500, "git listed too few files to be this repository"
     hits = []
     for path in files:
+        name = path.relative_to(ROOT).as_posix()
         text = path.read_bytes().decode("utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), 1):
             hits += [
-                f"{path.relative_to(ROOT).as_posix()}:{number}: {problem}"
+                f"{name}:{number}: {problem}"
                 for problem in problems(line)
+                # A licence notice of a third party names its authors.
+                if not (name in NOTICES and problem.startswith("address "))
             ]
     assert hits == [], "\n".join(hits)
 
@@ -69,6 +74,7 @@ def test_the_repository_holds_no_character_nobody_sees() -> None:
     hits = [
         f"{path.relative_to(ROOT).as_posix()}:{hit}"
         for path in tracked()
+        if path.relative_to(ROOT).as_posix() not in UNSEEN_KEPT
         for hit in unseen_in(path)
     ]
     assert hits == [], "\n".join(hits)
@@ -155,3 +161,10 @@ def test_an_address_for_examples_passes(line: str) -> None:
 def test_an_allowlisted_line_passes() -> None:
     line = next(iter(CREDENTIALS.values()))
     assert problems(line + "  # " + ALLOW) == []
+
+
+def test_the_files_kept_as_published_are_there() -> None:
+    """A list of exceptions that names a file no longer there hides
+    nothing, but a moved copy would take its exception along unseen."""
+    for name in NOTICES | UNSEEN_KEPT:
+        assert (ROOT / name).is_file(), name

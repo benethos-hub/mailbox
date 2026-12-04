@@ -18,6 +18,18 @@ ALLOW = "pragma: allowlist secret"
 # What a line ends with that must hold a character nobody sees.
 ALLOW_UNSEEN = "pragma: allowlist unseen"
 
+# Files of a third party, kept as their package publishes them, licence
+# notices untouched (2026-12-04). The notices of the libraries inside the
+# bundle of Swagger UI name an author's address, and the bundle holds a
+# zero-width space in its code. .githooks/pre-commit names NOTICES as
+# well.
+_SWAGGER = (
+    "packages/mailbox-service/src/benethos_mailbox_service/web/api/static"
+    "/vendor/swagger-ui/"
+)
+NOTICES = frozenset({f"{_SWAGGER}swagger-ui-bundle.js.LICENSE.txt"})
+UNSEEN_KEPT = frozenset({f"{_SWAGGER}swagger-ui-bundle.js"})
+
 # A user's folder on Windows, macOS and Linux, a drive as WSL and Git Bash
 # mount it, and any drive path but the programs' folders, which a script
 # may name on purpose. A letter after a backslash is a regular expression,

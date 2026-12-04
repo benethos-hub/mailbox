@@ -167,7 +167,8 @@ assets/                   # brand/: the organisation's brand assets,
                           #   mailbox-service/: icons.py makes the UI's
                           #   icon sprite from a pinned Bootstrap Icons
                           #   package. vendor/: the versions of the
-                          #   JavaScript packages the UI ships, a
+                          #   JavaScript packages the service ships,
+                          #   the UI's and those of the page /docs, a
                           #   package-lock.json for the freshness
                           #   report, nothing installs from it
                           #   (test_vendored.py). mailbox-agents/: the
@@ -279,7 +280,7 @@ tests/                    # what the repository holds, across the five
   test_mcpb.py            # the Claude Desktop bundle held to the package
   test_freshness.py       # the call of freshness.yml
   test_vendored.py        # the lockfile of assets/mailbox-service/vendor held to the
-                          #   JavaScript the UI ships
+                          #   JavaScript the service ships
   test_assets.py          # the scripts of assets/: the images made
                           #   from their sources, the diagram, the icon
                           #   sprite

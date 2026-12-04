@@ -15,6 +15,7 @@ from .content_helpers import (
     ALLOW,
     CREDENTIALS,
     EXAMPLE_ADDRESSES,
+    NOTICES,
     REFERENCES,
 )
 from .repository_helpers import ROOT
@@ -209,6 +210,41 @@ def test_an_address_for_examples_passes(repo: Path) -> None:
     answer = _hook(repo)
 
     assert answer.returncode == 0, answer.stderr
+
+
+def test_the_hook_names_the_notices_the_tests_name() -> None:
+    hook = HOOK.read_text("utf-8")
+    assert all(f"notices='{name}'" in hook for name in NOTICES)
+
+
+def test_an_address_in_a_licence_notice_of_a_third_party_passes(repo: Path) -> None:
+    [notice] = NOTICES
+    _stage(repo, notice, " * @author Someone <" + ADDRESSES["address"] + ">\n")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 0, answer.stderr
+
+
+def test_a_licence_notice_is_still_read_for_credentials(repo: Path) -> None:
+    [notice] = NOTICES
+    _stage(repo, notice, CREDENTIALS["env-bare"] + "\n")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 1
+    assert "credential" in answer.stderr
+
+
+def test_an_address_beside_a_notice_is_still_refused(repo: Path) -> None:
+    [notice] = NOTICES
+    _stage(repo, notice, " * @author Someone <" + ADDRESSES["address"] + ">\n")
+    _stage(repo, "notes.txt", ADDRESSES["address"] + "\n")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 1
+    assert "address" in answer.stderr
 
 
 def test_an_allowlisted_line_passes(repo: Path) -> None:
