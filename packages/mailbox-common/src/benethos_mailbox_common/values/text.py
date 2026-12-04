@@ -21,8 +21,8 @@ _RUNS = re.compile(_BREAKS.pattern + "+")
 # paragraph separators, the marks that turn the direction of the text
 # after them, and a lone surrogate, which no encoding can write.
 _UNSAFE = re.compile(
-    r"[\x00-\x1f\x7f-\x9f؜‎‏‪-‮  "
-    r"⁦-⁩\ud800-\udfff]"
+    r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2028\u2029"
+    r"\u2066-\u2069\ud800-\udfff]"
 )
 # What ends a command or a value of a protocol of lines.
 _LINE_ENDS = re.compile(r"[\r\n\x00]")

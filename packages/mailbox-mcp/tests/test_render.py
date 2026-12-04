@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import Any, get_args
 
 import pytest
@@ -190,3 +192,21 @@ def test_a_sender_check_in_words() -> None:
         "result": "unknown",
         "reason": "account",
     }
+
+
+# What may stand unseen inside the tag: the soft hyphen, the zero-width
+# characters and marks of direction, the word joiner, the byte order mark.
+UNSEEN = ["­", "​", "‌", "‍", "‎", "‏"]
+UNSEEN += ["⁠", "﻿"]
+
+
+@pytest.mark.parametrize("char", UNSEEN, ids=lambda c: f"U+{ord(c):04X}")
+def test_the_gap_inside_the_tag_takes_an_unseen_character(char: str) -> None:
+    assert re.fullmatch(render._GAP, char)
+
+
+def test_the_module_holds_no_unseen_character_itself() -> None:
+    """The gap names them as escapes, so a reader sees them and no editor
+    drops one unseen."""
+    source = Path(render.__file__).read_text("utf-8")
+    assert not [char for char in UNSEEN if char in source]

@@ -408,7 +408,7 @@ def foreign(source: str, text: str) -> str:
 # read as the tag to a model: white space, the soft hyphen, the
 # zero-width characters and marks of direction, the word joiner and the
 # byte order mark. Written as escapes, never as the characters.
-_GAP = "[\\s­​-‏⁠﻿]*"
+_GAP = "[\\s\u00ad\u200b-\u200f\u2060\ufeff]*"
 # The tag, opening or closing, with its brackets and slashes in the
 # forms of other scripts that look alike.
 _TAG = re.compile(

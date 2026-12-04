@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import unicodedata
+from pathlib import Path
 
 import pytest
 
+from benethos_mailbox_common.values import text
 from benethos_mailbox_common.values.text import (
     ends_line,
     escaped,
@@ -65,6 +67,12 @@ def test_escaped_writes_exactly_the_controls_separators_marks_and_surrogates() -
             unicodedata.category(char) in {"Cc", "Zl", "Zp", "Cs"} or char in _DIRECTION
         )
         assert (escaped(char) != char) is unsafe, hex(code)
+
+
+def test_the_module_writes_every_character_it_escapes_as_an_escape() -> None:
+    """A reader sees what the rule holds, and no editor drops a mark of
+    direction from it unseen."""
+    assert Path(text.__file__).read_bytes().isascii()
 
 
 def test_joined_makes_one_space_of_a_run() -> None:
