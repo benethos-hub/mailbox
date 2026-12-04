@@ -103,7 +103,7 @@ class _Mailbox:
         return Headline(
             ref=ref,
             subject=SUBJECT,
-            sender=Address(email="billing@example.org", name="Billing‮"),
+            sender=Address(email="billing@example.org", name="Billing\u202e"),
         )
 
     async def headlines(self, refs: list[MessageRef]) -> dict[MessageRef, Headline]:

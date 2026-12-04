@@ -41,6 +41,7 @@ def test_a_link_hands_out_the_attachment_once() -> None:
     assert answer.headers["content-length"] == str(len(PDF))
     assert "Report%207.pdf" in answer.headers["content-disposition"]
     assert answer.headers["cache-control"] == "no-store"
+    assert answer.headers.get_list("x-content-type-options") == ["nosniff"]
     again = link.fetch(plain)
     assert again.status_code == 404
     assert again.json() == GONE

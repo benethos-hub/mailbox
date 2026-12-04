@@ -76,7 +76,7 @@ def test_a_name_of_one_label_is_a_name_in_the_dns() -> None:
         ("imap.example.org/x", False),
         ("imap\t.example.org", False),
         ("imap.example.org\r\n", False),
-        ("imap.exa mple.org", False),
+        ("imap.exa\u2028mple.org", False),
         ("imap\x00.example.org", False),
         ("imap..example.org", False),
         ("xn--zz.example", False),
@@ -100,7 +100,7 @@ def test_a_server_is_a_name_or_an_address(host: str, valid: bool) -> None:
         ("me@", "address"),
         ("m e@example.org", "address"),
         ("me\r\n@example.org", "address"),
-        ("me @example.org", "address"),
+        ("me\u2028@example.org", "address"),
         ("me\u0085@example.org", "address"),
         ("me\x00@example.org", "address"),
         ("me@" + "a" * 260 + ".org", "address"),

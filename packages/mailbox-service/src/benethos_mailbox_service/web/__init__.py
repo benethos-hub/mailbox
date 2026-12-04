@@ -28,6 +28,7 @@ from .errors import retry_after, status_of
 from .limits import BodyLimit, Credential, RequestLimit, RequestLimits
 from .pages.errors import error_page
 from .pages.session import carries_session
+from .responses import NoSniff
 from .state import app_settings
 from .urls import LINKS
 
@@ -37,8 +38,11 @@ def install(app: FastAPI) -> None:
     pages.install(app)
     app.state.request_limits = RequestLimits.of(app_settings(app))
     app.add_middleware(BodyLimit)
-    # Added last, so it runs first: a refused request is not read.
+    # Added after BodyLimit, so it runs before it: a refused request is
+    # not read.
     app.add_middleware(RequestLimit, credential=_credential, refuse=_answer)
+    # Added last, so it runs first: the refusals of both limits carry it.
+    app.add_middleware(NoSniff)
 
     @app.exception_handler(MailboxServiceError)
     async def _domain_error(request: Request, exc: MailboxServiceError) -> Response:

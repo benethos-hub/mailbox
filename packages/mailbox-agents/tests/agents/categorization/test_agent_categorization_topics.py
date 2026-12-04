@@ -48,7 +48,7 @@ def _topical(**extra: Any) -> dict[str, Any]:
         ([_topical(topic="x" * 301)], "group 'Alpha': a topic has at most 300"),
         ([_topical(topic=f"{TOPIC}\nand more")], "group 'Alpha': a topic is one line"),
         ([_topical(topic=f"{TOPIC}\x07")], "a topic is one line"),
-        ([_topical(topic=f"{TOPIC} more")], "a topic is one line"),
+        ([_topical(topic=f"{TOPIC}\u2028more")], "a topic is one line"),
         ([_topical(topic=7)], "topic"),
         (
             [_topical(name="Al\npha")],

@@ -1,11 +1,80 @@
-"""What a page asks of the caller's rights."""
+"""What a page asks of the caller's rights, and that every request of the
+UI that changes something brings the session's token."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator, Sequence
+from typing import Any
+
+from fastapi import APIRouter, FastAPI
+from fastapi.dependencies.models import Dependant
+from fastapi.routing import APIRoute
+from starlette.routing import BaseRoute
+
+from benethos_mailbox_service.assembly import Services, create_app
+from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.domain.rights import Access
-from benethos_mailbox_service.web.pages.deps import if_allowed
+from benethos_mailbox_service.web.pages.deps import Viewer, changing, if_allowed
 from benethos_mailbox_service.web.pages.navigation import mail_url
+from benethos_mailbox_service.web.pages.session import PATH
+
+try:
+    from fastapi.routing import iter_route_contexts
+except ImportError:  # An older FastAPI lists every route flat, with its path.
+
+    def iter_route_contexts(routes: Sequence[Any]) -> Iterator[Any]:
+        return iter(routes)
+
+
+CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
+# Before a session exists, each step compares a hidden nonce with the one
+# the browser holds in a cookie of the sign-in (routes/login.py).
+BEFORE_A_SESSION = {f"{PATH}/login", f"{PATH}/login/code"}
+
+
+def _calls(dependant: Dependant) -> Iterator[Any]:
+    yield dependant.call
+    for sub in dependant.dependencies:
+        yield from _calls(sub)
+
+
+def unchecked(routes: Sequence[BaseRoute]) -> list[str]:
+    """The routes below the UI that change something without ``changing``
+    among their dependencies, walked as the app holds them, so a route of
+    a router of its own counts as well."""
+    found = []
+    for context in iter_route_contexts(routes):
+        route = getattr(context, "original_route", context)
+        if not isinstance(route, APIRoute):
+            continue
+        methods = context.methods or set()
+        if not methods & CHANGING:
+            continue
+        path = context.path
+        if path.startswith(f"{PATH}/") and changing not in set(_calls(route.dependant)):
+            found.append(f"{','.join(sorted(methods))} {path}")
+    return found
+
+
+def test_every_request_of_the_ui_that_changes_something_brings_the_token(
+    settings: Settings, services: Services
+) -> None:
+    app = create_app(settings, services)
+    sign_in = {f"POST {path}" for path in BEFORE_A_SESSION}
+    assert set(unchecked(app.routes)) == sign_in
+
+
+def test_a_changing_route_that_takes_a_viewer_is_found() -> None:
+    router = APIRouter()
+
+    @router.post("/things")
+    async def add_thing(caller: Viewer) -> None:
+        return None
+
+    app = FastAPI()
+    app.include_router(router, prefix=PATH)
+    assert unchecked(app.routes) == [f"POST {PATH}/things"]
 
 
 def test_a_part_of_a_page_only_where_allowed() -> None:

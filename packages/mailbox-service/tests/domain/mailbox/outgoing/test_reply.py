@@ -419,7 +419,7 @@ async def test_a_reply_folds_a_line_separator_in_the_subject(
 ) -> None:
     """A sender's subject may carry U+2028, which the standard library
     refuses in a header. The reply's subject is on one line."""
-    subject = "Ang ebot"
+    subject = "Ang\u2028ebot"
     encoded = "=?utf-8?b?" + base64.b64encode(subject.encode()).decode() + "?="
     box.add("INBOX", 2, make_message(encoded))
     message_id = await _id_of(imap_smtp_services, imap_smtp_account_id, subject)
@@ -447,7 +447,7 @@ async def test_a_forward_folds_a_line_break_in_an_attachment_name(
     assert attachment.get_filename() == "a b.txt"
 
 
-@pytest.mark.parametrize("bad", ["a b", "a\x85b", "a\x0bb", "a\x0cb", "a\rb"])
+@pytest.mark.parametrize("bad", ["a\u2028b", "a\x85b", "a\x0bb", "a\x0cb", "a\rb"])
 def test_a_caller_may_not_write_a_line_break_into_a_header(bad: str) -> None:
     for field in ({"subject": bad}, {"to": [{"email": "a@x.example", "name": bad}]}):
         with pytest.raises(ValidationError):

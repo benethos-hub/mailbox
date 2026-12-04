@@ -14,19 +14,27 @@ suite and so in CI, and fails on:
 
 A line that must show such a form ends with ``pragma: allowlist secret``,
 as for the hook. See CLAUDE.md, golden rules 5 and 8.
+
+A second test fails on a character nobody sees, such as a mark of
+direction or a zero-width space. A source writes it as its escape, and a
+line that must hold it ends with ``pragma: allowlist unseen``.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
 
 import pytest
 
 from .content_helpers import (
     ADDRESSES,
     ALLOW,
+    ALLOW_UNSEEN,
     CREDENTIALS,
     EXAMPLE_ADDRESSES,
     REFERENCES,
     problems,
+    unseen,
 )
 from .repository_helpers import ROOT, tracked
 
@@ -43,6 +51,40 @@ def test_the_repository_holds_none_of_it() -> None:
                 for problem in problems(line)
             ]
     assert hits == [], "\n".join(hits)
+
+
+def unseen_in(path: Path) -> list[str]:
+    """Where ``path`` holds a character nobody sees: the line and the code
+    point. Split at the line feed alone, since ``splitlines`` would take
+    the separators of lines and paragraphs for breaks."""
+    text = path.read_bytes().decode("utf-8", errors="replace")
+    return [
+        f"{number}: {code}"
+        for number, line in enumerate(text.split("\n"), 1)
+        for code in unseen(line)
+    ]
+
+
+def test_the_repository_holds_no_character_nobody_sees() -> None:
+    hits = [
+        f"{path.relative_to(ROOT).as_posix()}:{hit}"
+        for path in tracked()
+        for hit in unseen_in(path)
+    ]
+    assert hits == [], "\n".join(hits)
+
+
+def test_a_character_nobody_sees_is_found_unless_its_line_allows_it(
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "turned.py"
+    line = 'name = "abc\u202edef"'
+    source.write_text(f"first\n{line}\n", encoding="utf-8")
+    assert unseen_in(source) == ["2: U+202E"]
+    source.write_text(f"first\n{line}  # {ALLOW_UNSEEN}\n", encoding="utf-8")
+    assert unseen_in(source) == []
+    source.write_text("\ufeffstart\n", encoding="utf-8")
+    assert unseen_in(source) == ["1: U+FEFF"]
 
 
 # -- the rules themselves, on lines put together so the scan above does

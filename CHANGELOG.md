@@ -99,6 +99,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `benethos-mailbox-service`: every answer carries
+  `X-Content-Type-Options: nosniff`, the API, `/health`, the OpenAPI
+  document, a link to an attachment and a refusal of the limits as
+  well as the pages of the UI.
 - `benethos-mailbox-agents`: a gateway key whose budget is spent no
   longer fails the waiting mail. The agent keeps it pending with no
   attempt counted and waits as for a gateway that is away, also for a

@@ -283,7 +283,9 @@ async def test_a_sent_copy_the_adapter_could_not_keep_is_logged_by_the_domain(
     assert "you@example.com" not in caplog.text
 
 
-@pytest.mark.parametrize("brk", ["\r\n", "\n", "\x0b", "\x1c", "\x85", " ", "\x00"])
+@pytest.mark.parametrize(
+    "brk", ["\r\n", "\n", "\x0b", "\x1c", "\x85", "\u2028", "\x00"]
+)
 def test_a_name_with_a_line_break_stays_on_one_line(
     caplog: pytest.LogCaptureFixture, brk: str
 ) -> None:
