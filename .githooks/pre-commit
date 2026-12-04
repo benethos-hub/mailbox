@@ -107,12 +107,19 @@ reference="$reference|[:=][[:space:]]*[a-z_]+(\\.[a-z_]+)+\$"
 # that begins with @, such as a decorator, stays what it is. The headers
 # of a file, from diff --git to the first @@, are left out, and an added
 # line whose text begins with ++ b/ is no header.
-added=$(
-    git diff --cached --no-color --no-ext-diff --no-textconv -U0 \
+added_in() {
+    git diff --cached --no-color --no-ext-diff --no-textconv -U0 -- "$@" \
         | awk '/^diff --git /{h=1;next} /^@@/{h=0;next} !h && /^\+/{print substr($0,2)}' \
         | grep -v 'pragma: allowlist secret' \
         || true
-)
+}
+added=$(added_in .)
+# Licence notices of a third party, kept as their package publishes them
+# (2026-12-04). They name their authors' addresses, so the rule of
+# addresses leaves them out, the rule of credentials does not.
+# tests/content_helpers.py names the same files as NOTICES.
+notices='packages/mailbox-service/src/benethos_mailbox_service/web/api/static/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt'
+added_but_notices=$(added_in . ":(exclude)$notices")
 hits=$(
     {
         printf '%s\n' "$added" | grep -oE "$credential" || true
@@ -144,7 +151,7 @@ address="[A-Za-z0-9._%+*-]+@($label+\\.)+$last$last+"
 # 6761) with its subdomains, a placeholder such as *@*.de, the address
 # of a commit trailer and GitHub's private commit addresses.
 found=$(
-    printf '%s\n' "$added" | grep -oE "$address" | awk '
+    printf '%s\n' "$added_but_notices" | grep -oE "$address" | awk '
         {
             a = tolower($0)
             d = substr(a, index(a, "@") + 1)

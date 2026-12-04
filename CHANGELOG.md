@@ -99,6 +99,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `benethos-mailbox-service`: the page `/docs` is the service's own and
+  shows Swagger UI 5.36.0 from a copy the service serves itself. It asks
+  no other host, so nothing of a visitor reaches a third party and
+  nothing from elsewhere runs in the page. Its content security policy
+  allows script from the service alone. `/openapi.json` is unchanged,
+  and the redirect page of the framework for OAuth is gone.
 - `benethos-mailbox-service`: every answer carries
   `X-Content-Type-Options: nosniff`, the API, `/health`, the OpenAPI
   document, a link to an attachment and a refusal of the limits as
@@ -146,6 +152,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- `benethos-mailbox-service`: the second documentation page `/redoc`.
+  `/docs` and `/openapi.json` show the same.
 - `benethos-mailbox-agents`: in a list of `categorization` the actions
   `move` and `move_below`, `priority`, `by_topic` and the `folder` of a
   group. A list that names one of them is refused at the start, and the

@@ -86,6 +86,10 @@ packages/mailbox-service/
       search.py         # the search of a message list by its query names
       api/              # the JSON API: /health open, the rest under /v1
         deps.py         # bearer authentication, services per request
+        docs.py         # the page /docs: Swagger UI over /openapi.json,
+                        #   from the copy in static/, its own policy
+        static/         # docs.js (starts Swagger UI), vendored
+                        #   swagger-ui-dist with its licence
         schemas/        # shapes that exist only at the HTTP boundary,
                         #   one module per subject: accounts, oauth,
                         #   mail, users, tokens, status, errors,
