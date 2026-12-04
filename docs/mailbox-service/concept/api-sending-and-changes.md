@@ -317,7 +317,7 @@ Rules, all built and tested:
   `ErrorResponse` schema.
 - Every `/v1` operation declares its required right as `x-permission`
   (7.5).
-- Interactive docs at `/docs` (Swagger UI) and `/redoc`. The service
+- Interactive docs at `/docs` (Swagger UI). The service
   serves its own pinned copy of Swagger UI for `/docs`, so the page
   asks no other host: nothing of a visitor reaches a third party, and
   nothing from elsewhere runs in the page. Its content security policy

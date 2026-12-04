@@ -50,6 +50,12 @@ def test_the_frameworks_redirect_of_the_page_is_gone(app_client: TestClient) -> 
     assert app_client.get("/docs/oauth2-redirect").status_code == 404
 
 
+def test_there_is_no_second_documentation_page(app_client: TestClient) -> None:
+    answer = app_client.get("/redoc")
+    assert answer.status_code == 404
+    assert answer.json()["error"]["code"] == "not_found"
+
+
 def test_the_page_starts_swagger_ui_without_a_validator() -> None:
     start = (docs.STATIC_DIR / "docs.js").read_text("utf-8")
     assert "validatorUrl: null" in start

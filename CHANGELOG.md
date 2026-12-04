@@ -152,6 +152,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- `benethos-mailbox-service`: the second documentation page `/redoc`.
+  `/docs` and `/openapi.json` show the same.
 - `benethos-mailbox-agents`: in a list of `categorization` the actions
   `move` and `move_below`, `priority`, `by_topic` and the `folder` of a
   group. A list that names one of them is refused at the start, and the

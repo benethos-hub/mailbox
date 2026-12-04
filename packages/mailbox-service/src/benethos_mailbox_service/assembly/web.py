@@ -54,9 +54,10 @@ def create_app(
         generate_unique_id_function=_operation_id,
         lifespan=lifespan,
         # /docs is a page of the service's own (web/api/docs.py), which
-        # loads nothing from elsewhere.
+        # loads nothing from elsewhere. There is no second one.
         docs_url=None,
         swagger_ui_oauth2_redirect_url=None,
+        redoc_url=None,
     )
     app.state.settings = settings
     app.state.services = services
