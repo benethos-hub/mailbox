@@ -159,6 +159,46 @@ services:
       - ./llama/presets-cpu.ini:/etc/llama/presets.ini:ro
     healthcheck: *llama-health
 
+  # The embedding models under llama.cpp, a router of their own beside the
+  # chat routers, on the card with the profile embed-gpu and on the CPU
+  # with the profile embed-cpu. A setup starts neither. They serve the
+  # models of llama/presets-embed.ini, one at a time, which fetch-models.sh
+  # fetches with the word embeddings. No port and no way out, as above.
+  llama-embed-gpu:
+    profiles: ["embed-gpu"]
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b12973@sha256:aeea46f3c9140f5d63c15a17a3386499980b60ad993b683a562a48417b037085
+    restart: unless-stopped
+    command: &llama-embed-command
+      - --models-preset
+      - /etc/llama/presets.ini
+      - --models-max
+      - "1"
+      - --embedding
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+    devices:
+      - nvidia.com/gpu=all
+    networks:
+      - models
+    volumes:
+      - ./models:/models:ro
+      - ./llama/presets-embed.ini:/etc/llama/presets.ini:ro
+    healthcheck: *llama-health
+
+  llama-embed-cpu:
+    profiles: ["embed-cpu"]
+    image: ghcr.io/ggml-org/llama.cpp:server-b12973@sha256:e386dd5d4767f6494e321f8c8091264c38521ba8f13077c701b3e1c9623a5e60
+    restart: unless-stopped
+    command: *llama-embed-command
+    networks:
+      - models
+    volumes:
+      - ./models:/models:ro
+      - ./llama/presets-embed.ini:/etc/llama/presets.ini:ro
+    healthcheck: *llama-health
+
   # A target for the agents' spans and a web interface to look at them:
   # Jaeger, all in one, its traces in memory only, so a restart empties
   # it. The agents send their spans over OTLP and HTTP to port 38318 when
