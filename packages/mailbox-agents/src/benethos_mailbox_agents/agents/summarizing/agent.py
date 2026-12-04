@@ -74,11 +74,11 @@ class Summarizing(Classifier):
     default_keyword = "agent-summarized"
     report_labels = frozenset(LABELS)
     report_fields = frozenset(FIELDS)
-    prompt_version = PROMPT
 
-    def prepare(self) -> None:
+    @property
+    def prompt_version(self) -> str:
         """The version a decision is stored under, from the settings."""
-        self.prompt_version = prompt_of(
+        return prompt_of(
             self.settings.summarizing_form,
             self.settings.summarizing_unit,
             self.settings.summarizing_language,

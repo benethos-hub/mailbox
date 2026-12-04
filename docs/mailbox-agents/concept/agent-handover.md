@@ -125,7 +125,10 @@ among them, at most once a minute.
 | `full` | the message goes to the other agent, and once it accepted, the keyword `agent-handed-over` is set (2026-12-03) |
 
 A message whose sender check does not allow it is recorded only, in
-every stage. One that carries `agent-handed-over` is skipped.
+every stage. One that carries `agent-handed-over` is skipped. Where a
+rule waits for a passed check, `status` names each account that checks
+no sender: there every message of such a rule is recorded only
+(2026-12-04).
 
 ## The call and its answer
 

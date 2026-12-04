@@ -17,9 +17,6 @@ docs/mailbox-agents/concept/agent-handover.md.
 
 from __future__ import annotations
 
-from collections import Counter
-from functools import cached_property
-
 from ...contract import (
     Action,
     ActionRequest,
@@ -28,20 +25,14 @@ from ...contract import (
     Limits,
     Placed,
     Shown,
-    list_version,
 )
-from ...errors import ConfigError
 from ...records import Decision
-from ...settings import PREFIX
-from .rules import Rule, Rules, load_rules
+from .rules import Rules
 
 __all__ = ["Handover"]
 
-# What became of the messages of a rule, in the order a report names it.
-FATES = ("handed", "recorded", "left")
 
-
-class Handover(Actor):
+class Handover(Actor[Rules]):
     name = "handover"
     version = "1"
     description = (
@@ -52,31 +43,12 @@ class Handover(Actor):
     actions = frozenset({Action.HAND_OVER, Action.ADD_KEYWORD})
     limits = Limits(hand_overs_per_day=20)
     requires = ("handover_file",)
+    list_setting = "handover_file"
+    list_model = Rules
+    fates = ("handed", "recorded", "left")
     # Set on a message once the other agent accepted it, so a later agent
     # can wait for it.
     default_keyword = "agent-handed-over"
-
-    # -- what it reads besides its settings -----------------------------------
-
-    def prepare(self) -> None:
-        """Read the list now, so a wrong one stops the start."""
-        _ = self.rules
-
-    @cached_property
-    def rules(self) -> Rules:
-        """The list, read once. Its digest is the version of a decision, so
-        a changed list is new work."""
-        path = self.settings.handover_file
-        if path is None:
-            raise ConfigError(f"{PREFIX}HANDOVER_FILE is not set")
-        found = load_rules(path)
-        self.prompt_version = "v1-" + list_version(found)
-        return found
-
-    # -- the actor ------------------------------------------------------------------
-
-    def waiting(self) -> tuple[str, ...]:
-        return self.rules.waiting()
 
     def hands_over(self) -> tuple[HandOverRule, ...]:
         """Each rule of the list, and no other."""
@@ -89,8 +61,7 @@ class Handover(Actor):
         """A message that does not carry the agent's keyword: one carries
         it once it was handed on, and is not handed on again, also by a
         state file made anew."""
-        own = self.keyword.casefold()
-        return not any(keyword.casefold() == own for keyword in placed.keywords)
+        return not self.carries_own(placed)
 
     def rule(self, placed: Placed) -> Decision:
         """The first rule that fits, as ``rule-<n>``, else none. The
@@ -102,7 +73,9 @@ class Handover(Actor):
         return Decision(
             label=f"rule-{place}",
             source="baseline",
-            details={"why": _why(rule, placed)},
+            details={
+                "why": "sender-check" if placed.held(rule.sender_check) else "hand-over"
+            },
         )
 
     def act(self, decision: Decision, placed: Placed) -> list[ActionRequest]:
@@ -115,7 +88,7 @@ class Handover(Actor):
         if found is None:
             return []
         rule = found[1]
-        held = _why(rule, placed) == "sender-check"
+        held = placed.held(rule.sender_check)
         hand = ActionRequest(
             Action.HAND_OVER,
             placed.ref,
@@ -133,38 +106,9 @@ class Handover(Actor):
         )
         return [hand, mark]
 
-    def summarize(self, shown: list[Shown]) -> list[str]:
-        """Per rule, as ``rule-<n>``, how many messages were handed on,
-        only recorded, and left without either."""
-        counted: dict[str, Counter[str]] = {}
-        for item in shown:
-            label = item.decision.label
-            if label == "none":
-                continue
-            asked = [a for a in item.actions if a.action is Action.HAND_OVER]
-            fate = (
-                "left"
-                if not asked
-                else "handed"
-                if any(a.done for a in asked)
-                else "recorded"
-            )
-            counted.setdefault(label, Counter())[fate] += 1
-        if not counted:
-            return []
-        lines = ["rules:"]
-        for label in sorted(counted, key=lambda name: int(name.split("-")[1])):
-            fates = counted[label]
-            said = ", ".join(f"{fates[fate]} {fate}" for fate in FATES if fates[fate])
-            lines.append(f"  {label}: {said}")
-        return lines
-
-
-def _why(rule: Rule, placed: Placed) -> str:
-    """Whether the message is handed on: ``sender-check`` when its check
-    failed, or did not pass and the rule asks for it, else ``hand-over``."""
-    if placed.sender_check == "fail":
-        return "sender-check"
-    if placed.sender_check != "pass" and rule.sender_check == "required":
-        return "sender-check"
-    return "hand-over"
+    def fate(self, item: Shown) -> str:
+        """Handed on, only recorded, or left without either."""
+        asked = [a for a in item.actions if a.action is Action.HAND_OVER]
+        if not asked:
+            return "left"
+        return "handed" if any(a.done for a in asked) else "recorded"

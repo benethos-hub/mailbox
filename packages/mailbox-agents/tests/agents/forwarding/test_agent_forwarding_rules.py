@@ -8,8 +8,14 @@ from typing import Any
 
 import pytest
 
-from benethos_mailbox_agents.agents.forwarding.rules import Rules, load_rules
+from benethos_mailbox_agents.agents.forwarding.rules import Rules
+from benethos_mailbox_agents.contract import load_list
 from benethos_mailbox_agents.errors import ConfigError
+
+
+def load_rules(path: Path) -> Rules:
+    return load_list(path, Rules, "forwarding")
+
 
 INVOICES = {"keywords": ["agent-invoice"], "to": ["Books@Example.org"]}
 

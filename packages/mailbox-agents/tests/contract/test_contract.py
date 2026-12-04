@@ -299,6 +299,8 @@ def test_the_attribute_table_names_every_attribute_of_an_agent() -> None:
     named = {name for row in _table("| Attribute |") for name in _names(row[0])}
 
     declared = {name for name in Agent.__annotations__ if not name.startswith("_")}
+    # A value worked out when it is read, which a class may name instead.
+    declared.add("prompt_version")
     assert named == declared
 
 

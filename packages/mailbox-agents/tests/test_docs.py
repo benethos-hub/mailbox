@@ -13,7 +13,7 @@ from typing import get_args
 import pytest
 
 from benethos_mailbox_agents.contract import discover
-from benethos_mailbox_agents.settings import Stage
+from benethos_mailbox_agents.settings import Settings, Stage
 
 from .agents_helpers import DOCS, PACKAGE_DIR, ROOT
 
@@ -71,7 +71,8 @@ def test_the_table_of_the_agents_is_what_discovery_finds() -> None:
         if version:
             assert version.group(1) == str(cls.version), name
         if prompt:
-            assert prompt.group(1) == cls.prompt_version, name
+            found = cls(Settings()).prompt_version
+            assert prompt.group(1) == found.partition("-")[0], name
 
 
 def _markdown() -> list[str]:

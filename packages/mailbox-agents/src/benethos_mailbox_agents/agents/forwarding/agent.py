@@ -18,30 +18,14 @@ docs/mailbox-agents/concept/agent-forwarding.md.
 
 from __future__ import annotations
 
-from collections import Counter
-from functools import cached_property
-
-from ...contract import (
-    Action,
-    ActionRequest,
-    Actor,
-    Limits,
-    Placed,
-    Shown,
-    list_version,
-)
-from ...errors import ConfigError
+from ...contract import Action, ActionRequest, Actor, Limits, Placed, Shown
 from ...records import Decision
-from ...settings import PREFIX
-from .rules import Rule, Rules, load_rules
+from .rules import Rule, Rules
 
 __all__ = ["Forwarding"]
 
-# What became of the messages of a rule, in the order a report names it.
-FATES = ("sent", "drafted", "recorded", "left")
 
-
-class Forwarding(Actor):
+class Forwarding(Actor[Rules]):
     name = "forwarding"
     version = "2"
     description = (
@@ -51,31 +35,12 @@ class Forwarding(Actor):
     actions = frozenset({Action.DRAFT_FORWARD, Action.SEND_FORWARD, Action.ADD_KEYWORD})
     limits = Limits(drafts_per_day=20)
     requires = ("forwarding_file",)
+    list_setting = "forwarding_file"
+    list_model = Rules
+    fates = ("sent", "drafted", "recorded", "left")
     # Set on a message once the outbox took its forward, so a state file
     # made anew does not send it again (decided 2026-12-03).
     default_keyword = "agent-forwarded"
-
-    # -- what it reads besides its settings -----------------------------------
-
-    def prepare(self) -> None:
-        """Read the list now, so a wrong one stops the start."""
-        _ = self.rules
-
-    @cached_property
-    def rules(self) -> Rules:
-        """The list, read once. Its digest is the version of a decision, so
-        a changed list is new work."""
-        path = self.settings.forwarding_file
-        if path is None:
-            raise ConfigError(f"{PREFIX}FORWARDING_FILE is not set")
-        found = load_rules(path)
-        self.prompt_version = "v1-" + list_version(found)
-        return found
-
-    # -- the actor ------------------------------------------------------------------
-
-    def waiting(self) -> tuple[str, ...]:
-        return self.rules.waiting()
 
     def recipients(self) -> frozenset[str]:
         """Every address of the list, and no other."""
@@ -91,8 +56,7 @@ class Forwarding(Actor):
         also by a state file made anew. With the keyword taken off, it is
         forwarded again only by a state file made anew: the state file
         holds the forward too."""
-        own = self.keyword.casefold()
-        return not any(keyword.casefold() == own for keyword in placed.keywords)
+        return not self.carries_own(placed)
 
     def rule(self, placed: Placed) -> Decision:
         """The first rule that fits, as ``rule-<n>``, else none. The
@@ -149,34 +113,15 @@ class Forwarding(Actor):
         )
         return [draft, send, mark]
 
-    def summarize(self, shown: list[Shown]) -> list[str]:
-        """Per rule, as ``rule-<n>``, how many forwards were sent, drafted
-        and not sent, only recorded, and left without one."""
-        counted: dict[str, Counter[str]] = {}
-        for item in shown:
-            label = item.decision.label
-            if label == "none":
-                continue
-            asked = [a for a in item.actions if a.action is Action.DRAFT_FORWARD]
-            sent = any(a.action is Action.SEND_FORWARD and a.done for a in item.actions)
-            fate = (
-                "sent"
-                if sent
-                else "left"
-                if not asked
-                else "drafted"
-                if any(a.done for a in asked)
-                else "recorded"
-            )
-            counted.setdefault(label, Counter())[fate] += 1
-        if not counted:
-            return []
-        lines = ["rules:"]
-        for label in sorted(counted, key=lambda name: int(name.split("-")[1])):
-            fates = counted[label]
-            said = ", ".join(f"{fates[fate]} {fate}" for fate in FATES if fates[fate])
-            lines.append(f"  {label}: {said}")
-        return lines
+    def fate(self, item: Shown) -> str:
+        """Sent, drafted and not sent, only recorded, or left without a
+        forward."""
+        asked = [a for a in item.actions if a.action is Action.DRAFT_FORWARD]
+        if any(a.action is Action.SEND_FORWARD and a.done for a in item.actions):
+            return "sent"
+        if not asked:
+            return "left"
+        return "drafted" if any(a.done for a in asked) else "recorded"
 
 
 def _why(rule: Rule, placed: Placed) -> str:
@@ -187,9 +132,7 @@ def _why(rule: Rule, placed: Placed) -> str:
     else ``forward``."""
     if placed.sent_by(rule.to):
         return "from-recipient"
-    if placed.sender_check == "fail":
-        return "sender-check"
-    if placed.sender_check != "pass" and rule.sender_check == "required":
+    if placed.held(rule.sender_check):
         return "sender-check"
     if rule.send and placed.sender_check == "pass":
         return "send"

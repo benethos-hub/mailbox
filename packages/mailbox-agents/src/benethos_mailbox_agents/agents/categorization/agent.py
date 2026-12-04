@@ -90,8 +90,7 @@ class Categorization(Classifier):
     # -- what it reads besides its settings -----------------------------------
 
     def prepare(self) -> None:
-        """Read the list now, so a wrong one stops the start, and with it
-        the version the decision is stored under."""
+        """Read the list now, so a wrong one stops the start."""
         _ = self.listed
 
     def waiting(self) -> tuple[str, ...]:
@@ -99,16 +98,18 @@ class Categorization(Classifier):
 
     @cached_property
     def listed(self) -> Listed:
-        """The list, read once. Reading it sets the version of the decision
-        to the prompt's and a digest of the list, so a changed list is new
-        work and each message is decided anew under it (decided 2026-11-18).
-        A topic is part of the prompt the model reads."""
+        """The list, read once."""
         path = self.settings.categorization_file
         if path is None:
             raise ConfigError(f"{PREFIX}CATEGORIZATION_FILE is not set")
-        found = load_chain(path)
-        self.prompt_version = f"{PROMPT}-{found.version}"
-        return found
+        return load_chain(path)
+
+    @property
+    def prompt_version(self) -> str:
+        """The version of the prompt and a digest of the list, so a changed
+        list is new work and each message is decided anew under it (decided
+        2026-11-18). A topic is part of the prompt the model reads."""
+        return f"{PROMPT}-{self.listed.version}"
 
     def alone(self, part: str) -> Agent:
         """A recognizer scored alone, such as ``invoice``, in its own space

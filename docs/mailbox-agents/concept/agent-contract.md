@@ -13,7 +13,7 @@ neither.
 | Kind | What it reads | A model | What it writes |
 |---|---|---|---|
 | `Classifier` | the message, its text among it | where its limits allow | `baseline`, `decide`, `effect` and the rest of the methods below |
-| `Actor` | the message as `Placed` alone | never | `waiting`, `rule`, `act`, and `takes` if it wants |
+| `Actor` | the message as `Placed` alone | never | the setting and the model of its list, `rule`, `act`, `fate`, and `takes` if it wants |
 
 A classifier reads a message and answers a question about it, with
 rules or with the model. `awaiting_reply`, `inquiries`, `summarizing`,
@@ -55,6 +55,23 @@ digest of it (`list_version`), so a changed list is new work. The
 contract refuses an actor whose limits allow a model call, and one
 that writes one of the methods the base puts together.
 
+**The list of an actor (2026-12-04).** An actor names the setting of
+its list (`list_setting`) and its model (`list_model`). The base reads
+the list once, with `prepare`, from `contract/lists.py`: `On` for what
+it waits for, a rule of `ListRule` with the keywords a message carries,
+or of `CheckedRule` with `sender_check` as well, a `RuleList` with
+`waiting`, `waits_for` and `first`, and one loader, `load_list`, whose
+message names the place of a rule, never its text. Each actor keeps its
+own rules, their fields and their bounds. From the list the base says
+`waiting`, `prompt_version` and `checks_senders`, which is true where a
+rule waits for a passed check. `carries_own` serves `takes`, and
+`summarize` counts per rule what `fate` says of each message, in the
+order of `fates`. `Placed.held` holds the rule of the sender check that
+`forwarding` and `handover` share: a failed check holds a rule back,
+and one that did not pass where the rule asks for a passed one.
+`categorization` keeps its own: a category with the switch off does not
+look at the check at all.
+
 | Attribute | Meaning |
 |---|---|
 | `name`, `version`, `description` | identity. `name` equals the package name |
@@ -64,7 +81,7 @@ that writes one of the methods the base puts together.
 | `requires` | the settings that must be present before it starts, as a tuple of their field names. None by default |
 | `default_keyword` | the keyword it sets when `MAILBOX_AGENTS_KEYWORD` is unset |
 | `former_names` | the names it had before: it does not start beside a state file of one, and `status` names one. None by default, `sorting` for `categorization` (2026-11-25) |
-| `prompt_version` | the version of the prompt its model step runs under. Read from the instance: `categorization` sets it from its list |
+| `prompt_version` | the version of the prompt its model step runs under. A class names a fixed one, an agent whose decision rests on a list or a setting works it out whenever it is read: `categorization` and an actor from its list, `summarizing` from its settings (2026-12-04). None by default |
 | `report_labels`, `report_fields` | the labels and field names an evaluation report names in plain text, its own fixed ones. Any other, such as the name of a group of `categorization`, becomes `label-<n>` or `field-<n>` there (decided 2026-11-19). None by default |
 | `peer_fields` | whether the fields of a decision are categories of the owner's list, which a peer over A2A may be told ([a2a.md](a2a.md)). Off by default, as a field may hold a value taken from the mail |
 
@@ -115,7 +132,7 @@ that is not lower case letters, digits and dashes, the same form
 | `keywords()` | the keywords the runtime may set and take off for it: its own, and those its configuration names, such as the keywords of the list of `categorization` (decided 2026-11-25). Code only, never from an answer of the model. Its own by default |
 | `recipients()` | the addresses the runtime may draft a forward to for it, in lower case: from its configuration, never from a mail or an answer of the model. None by default (2026-11-27) |
 | `sends_to()` | the addresses the runtime may send a forward to for it, in lower case, each one `recipients()` names: from its configuration only. None by default, and an agent that names none sends nothing (2026-12-03) |
-| `checks_senders()` | whether a part of what it does, other than a send, waits for a passed sender check, such as a group of `categorization` with `"sender_check": "required"`: `status` then names each account that checks no sender. From its configuration only. False by default (2026-12-03) |
+| `checks_senders()` | whether a part of what it does, other than a send, waits for a passed sender check, such as a group of `categorization` with `"sender_check": "required"` or a rule of an actor that asks for a passed check: `status` then names each account that checks no sender. From its configuration only. False by default (2026-12-03) |
 | `hands_over()` | for each rule that hands a message to another agent: the keywords it is for, the id of that agent at the gateway, and the labels of the agents whose results go along, such as `summarizing` or `categorization/bookkeeping`. From its configuration only, never from a mail. `check` says when a rule sends a result without waiting for a keyword of its agent. None by default, and an agent that names none hands on nothing (2026-12-03) |
 | `may_create(path, folders)` | whether the runtime may make the folder at `path` for it: one its configuration names. `folders` are the account's folders by path, so an answer may rest on the folder above and its role. Code only, no folder by default |
 | `decide_again(message)` | after `observe`: whether the message is decided again, taken up anew as `backfill` does, such as one given a keyword the agent waits for. Code only. No by default (2026-11-25) |

@@ -159,11 +159,6 @@ class Agent(ABC):
     # over unasked: a writer does not start beside one, as its cursor and
     # every decision are in it. None by default.
     former_names: ClassVar[tuple[str, ...]] = ()
-    # The version of the prompt the model step runs under. A step stored
-    # under the same message, prompt version and model is not run again.
-    # Read from the instance: an agent whose decision rests on a list it
-    # reads sets it from that list.
-    prompt_version: str = ""
     # The labels and field names an evaluation report names in plain text.
     # Any other, such as the name of a group the owner chose, becomes
     # label-<n> or field-<n> there, as a report is versioned. None by
@@ -195,6 +190,15 @@ class Agent(ABC):
         """The name of its state file without the suffix: its name, and its
         instance after a dash when it has one."""
         return state_name(self.name, self.instance)
+
+    @property
+    def prompt_version(self) -> str:
+        """The version of the prompt the model step runs under. A step
+        stored under the same message, prompt version and model is not run
+        again. A class names a fixed one as a class attribute, an agent
+        whose decision rests on a list or a setting works it out from them
+        whenever it is read. None by default."""
+        return ""
 
     # -- to implement ---------------------------------------------------------
 
