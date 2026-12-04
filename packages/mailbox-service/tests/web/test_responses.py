@@ -1,15 +1,22 @@
 """A download names the charset of a text only where its part named one
 Python decodes text with, never a UTF-8 the bytes need not be. Every
-answer of the service tells a browser not to guess its type."""
+answer of the service tells a browser not to guess its type. A failure
+nobody expected answers 500 in the shape of its front end, once."""
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Iterator
+
 import httpx
 import pytest
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.web import UNEXPECTED
 from benethos_mailbox_service.web.limits import RequestLimits
 from benethos_mailbox_service.web.responses import download
 
@@ -67,3 +74,80 @@ def test_a_refusal_of_the_limit_names_nosniff_once(
     assert [api.status_code, page.status_code] == [429, 429]
     assert _nosniff_once(api)
     assert _nosniff_once(page)
+
+
+def _failing(settings: Settings, services: Services) -> FastAPI:
+    """The service with two routes that fail as a bug would, one under the
+    API and one under the UI, and one that fails after its answer began."""
+    app = create_app(settings, services)
+
+    def boom() -> None:
+        raise RuntimeError("boom with value")
+
+    def late() -> StreamingResponse:
+        def body() -> Iterator[bytes]:
+            yield b"first"
+            raise RuntimeError("late boom")
+
+        return StreamingResponse(body(), media_type="text/plain")
+
+    app.add_api_route("/v1/boom", boom)
+    app.add_api_route("/ui/boom", boom)
+    app.add_api_route("/v1/late", late)
+    return app
+
+
+def _failures(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    return [
+        r for r in caplog.records if r.name.endswith(".activity.http.request_failed")
+    ]
+
+
+def test_an_unexpected_failure_of_the_api_answers_the_envelope(
+    settings: Settings, services: Services, caplog: pytest.LogCaptureFixture
+) -> None:
+    client = TestClient(_failing(settings, services), raise_server_exceptions=False)
+
+    answer = client.get("/v1/boom")
+
+    assert answer.status_code == 500
+    assert answer.headers["content-type"] == "application/json"
+    assert answer.json() == {"error": {"code": "internal_error", "message": UNEXPECTED}}
+    assert "boom" not in answer.text and "value" not in answer.text
+    assert "RuntimeError" not in answer.text
+    assert _nosniff_once(answer)
+    [line] = _failures(caplog)
+    assert line.levelno == logging.ERROR
+    assert line.exc_info is not None and str(line.exc_info[1]) == "boom with value"
+
+
+def test_an_unexpected_failure_of_the_ui_answers_the_error_page(
+    settings: Settings, services: Services, caplog: pytest.LogCaptureFixture
+) -> None:
+    client = TestClient(_failing(settings, services), raise_server_exceptions=False)
+
+    page = client.get("/ui/boom")
+
+    assert page.status_code == 500
+    assert page.headers["content-type"].startswith("text/html")
+    assert UNEXPECTED in page.text
+    assert "boom with value" not in page.text and "RuntimeError" not in page.text
+    assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
+    assert page.headers["cache-control"] == "no-store"
+    assert _nosniff_once(page)
+    assert len(_failures(caplog)) == 1
+
+
+def test_a_failure_after_the_answer_began_sends_nothing_more(
+    settings: Settings, services: Services, caplog: pytest.LogCaptureFixture
+) -> None:
+    app = _failing(settings, services)
+
+    answer = TestClient(app, raise_server_exceptions=False).get("/v1/late")
+
+    assert answer.status_code == 200
+    assert answer.content == b"first"
+    # Raised on to the web server, which ends the connection and logs it.
+    with pytest.raises(RuntimeError, match="late boom"):
+        TestClient(app).get("/v1/late")
+    assert _failures(caplog) == []

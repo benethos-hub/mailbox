@@ -27,8 +27,9 @@ _MEANINGS = {
     413: "The request body is larger than the service takes (`payload_too_large`)",
     429: "Too many requests from this token, session or address "
     "(`rate_limited`), see Retry-After",
-    500: "A stored credential cannot be read, or the service's own database "
-    "failed (`credential_unreadable`, `storage_error`)",
+    500: "A stored credential cannot be read, the service's own database "
+    "failed, or the service failed unexpectedly (`credential_unreadable`, "
+    "`storage_error`, `internal_error`)",
     501: "The provider cannot do this",
     502: "The provider failed or rejected the credentials",
     503: "No user exists yet (`setup_required`), or the service cannot "

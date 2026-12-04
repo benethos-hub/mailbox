@@ -208,3 +208,4 @@ and that each is listed here.
 | `webhooks.failed` | a post failed with a bug |
 | `http.body_too_large` | a request body over the limit refused |
 | `http.rate_limited` | a token, a UI session or an address ran out of requests |
+| `http.request_failed` | a request failed in a way nobody expected, answered `500` |
