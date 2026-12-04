@@ -39,7 +39,7 @@ from ..store import Store
 from ..telemetry import NO_SPANS, Spans
 from . import drafts, handovers, places, sends, writes
 from .metrics import Metrics
-from .outcomes import Outcome, Plan, in_another_case, well_formed
+from .outcomes import Outcome, Plan, well_formed
 from .places import FORBIDDEN_ROLES
 from .writer import Writer
 
@@ -47,7 +47,6 @@ __all__ = [
     "FORBIDDEN_ROLES",
     "Executor",
     "Outcome",
-    "in_another_case",
 ]
 
 

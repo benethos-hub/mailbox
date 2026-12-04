@@ -170,12 +170,6 @@ class Agent(ABC):
     # Read from the instance: an agent whose decision rests on a list it
     # reads sets it from that list.
     prompt_version: str = ""
-    # Whether a message that carries the agent's keyword and that its state
-    # file does not know is skipped after the fetch, before baseline and
-    # model: it was marked before this state file, by the agent or by a
-    # person, and is neither asked about nor moved again. A person takes
-    # the keyword off to have it looked at again. Off by default.
-    skip_marked: ClassVar[bool] = False
     # The labels and field names an evaluation report names in plain text.
     # Any other, such as the name of a group the owner chose, becomes
     # label-<n> or field-<n> there, as a report is versioned. None by
@@ -270,21 +264,6 @@ class Agent(ABC):
         those of the inbox and of sent mail, such as a folder the agent
         looks in. None by default."""
         return False
-
-    def folders_needed(self) -> tuple[str, ...]:
-        """The folders the agent's configuration names and expects to be
-        there, which ``status`` looks up in the mailbox service. A missing
-        one does not stop the start: another agent may make it later.
-        None by default."""
-        return ()
-
-    def describe_folders(self, folders: Mapping[str, FolderRef]) -> list[str]:
-        """For ``status``: a line for each folder of an account that matters
-        to the agent, such as one it looks in and what it does with an
-        invoice there. ``folders`` are the account's folders by path. Folder
-        names only, never anything of a mail. Asked only of an agent whose
-        :meth:`folders_needed` names one. None by default."""
-        return []
 
     def may_create(self, path: str, folders: Mapping[str, FolderRef]) -> bool:
         """Whether the runtime may make the folder at ``path`` for this

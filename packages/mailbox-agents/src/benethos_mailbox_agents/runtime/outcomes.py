@@ -43,8 +43,7 @@ class Outcome(StrEnum):
 def in_another_case(path: str, paths: Iterable[str]) -> bool:
     """Whether one of ``paths`` is ``path`` in another case only. The
     service would make such a folder as a second one (measured
-    2026-11-18), so the executor neither makes it nor moves into it, and
-    ``status`` names it."""
+    2026-11-18), so the executor neither makes it nor moves into it."""
     return any(p != path and p.casefold() == path.casefold() for p in paths)
 
 

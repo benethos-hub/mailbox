@@ -251,9 +251,7 @@ class StepRunner:
             message = await self._reader.message(ref)
         except MailboxRefusedError as exc:
             return self._refused(ref, attempts, exc, "fetch")
-        if ref not in self._cut_off and (
-            not self.agent.admit(message) or self._marked_before(message)
-        ):
+        if ref not in self._cut_off and not self.agent.admit(message):
             return self._state(ref, "skipped")
         self._baseline(message)
         calls = self.calls(ref)
@@ -289,17 +287,6 @@ class StepRunner:
             except MailboxRefusedError as exc:
                 return self._refused(ref, attempts, exc, "fetch")
         return await self._act(decision, message, calls, attempts)
-
-    def _marked_before(self, message: MailMessage) -> bool:
-        """Whether the agent skips marked mail and the message carries its
-        keyword with no step of it in the state file: marked before this
-        state file. One it ran a step for, as ``backfill`` takes up again
-        after a change of stage or prompt, goes on."""
-        return (
-            self.agent.skip_marked
-            and message.has_keyword(self.agent.keyword)
-            and not self._store.steps(message.ref)
-        )
 
     def _refused(
         self, ref: MessageRef, attempts: int, exc: MailboxRefusedError, step: str

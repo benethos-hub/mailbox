@@ -40,7 +40,6 @@ from ..logbook import feed, record, worker
 from ..records import (
     MESSAGE_GONE,
     Event,
-    MailMessage,
     MessageRef,
     SendRights,
 )
@@ -296,7 +295,6 @@ class Worker:
         try:
             message = await self._mailbox.message(ref)
             await self.executor(await self.agent.observe(message, self.context()))
-            self._look_again(message)
             if self.agent.decide_again(message):
                 self.store.enqueue(message.ref, self._now(), again=True)
         except (MailboxUnavailableError, MailboxRefusedError) as exc:
@@ -307,21 +305,6 @@ class Worker:
             self.runner.failed(ref, "observe", exc)
             if isinstance(exc, MessageGoneError):
                 self.store.close_item(ref, MESSAGE_GONE, self._now())
-
-    def _look_again(self, message: MailMessage) -> None:
-        """Take up again a message skipped as marked before the state file,
-        once an update shows it without the agent's keyword: the owner took
-        it off to have the message looked at again (decided 2026-11-19).
-        Only for an agent that declares ``skip_marked``, and only a message
-        with no step stored that the agent admits now."""
-        agent = self.agent
-        if not agent.skip_marked or message.has_keyword(agent.keyword):
-            return
-        row = self.store.message(message.ref)
-        if row is None or row.state != "skipped" or self.store.steps(message.ref):
-            return
-        if agent.admit(message):
-            self.store.enqueue(message.ref, self._now(), again=True)
 
     async def process_due(self) -> int:
         """Run the steps of the pending messages that are due. Answers how
