@@ -21,6 +21,7 @@ from benethos_mailbox_agents.contract import (
     Limits,
 )
 from benethos_mailbox_agents.errors import (
+    BudgetSpentError,
     GatewayUnavailableError,
     MailboxUnavailableError,
 )
@@ -66,12 +67,16 @@ class Caller:
         default_factory=lambda: Handed(accepted=True, made="their-1")
     )
     away: int = 0
+    spent: int = 0
     calls: list[tuple[str, str, list[dict[str, Any]]]] = field(default_factory=list)
 
     async def hand_over(
         self, target: str, message_id: str, parts: list[dict[str, Any]]
     ) -> Handed:
         self.calls.append((target, message_id, parts))
+        if self.spent:
+            self.spent -= 1
+            raise BudgetSpentError("the budget of the gateway key is spent")
         if self.away:
             self.away -= 1
             raise GatewayUnavailableError("no answer")
@@ -277,6 +282,23 @@ async def test_no_answer_is_asked_again_under_the_same_id(handing_world: Wired) 
         r.ended for r in handing_world.store.actions(REF) if r.action == "hand_over"
     ]
     assert ends == ["unanswered", None]
+
+
+async def test_a_spent_budget_counts_no_attempt(handing_world: Wired) -> None:
+    """More refusals of a spent budget than attempts allowed: the message
+    waits with no row of the hand-over, and goes once the budget is back."""
+    caller = Caller(spent=5)
+    run = executor(handing_world, caller)
+    for _ in range(5):
+        with pytest.raises(BudgetSpentError):
+            await run([hand(), MARK])
+        assert [
+            r for r in handing_world.store.actions(REF) if r.action == "hand_over"
+        ] == []
+
+    assert await run([hand(), MARK]) == [Outcome.DONE, Outcome.DONE]
+    assert len({call[1] for call in caller.calls}) == 1
+    assert marked(handing_world)
 
 
 async def test_the_last_attempt_without_an_answer_ends_unknown(
