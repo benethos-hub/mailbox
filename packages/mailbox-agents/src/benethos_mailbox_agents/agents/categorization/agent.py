@@ -74,9 +74,6 @@ class Categorization(Classifier):
     requires = ("categorization_file",)
     # No $ in front: IMAP registers such keywords with meanings, as $Junk.
     default_keyword = "agent-categorized"
-    # Its name before 2026-11-25. Its keyword then was agent-sorted: an
-    # owner who keeps it sets MAILBOX_AGENTS_KEYWORD.
-    former_names = ("sorting",)
     # A category's name is the owner's own text: an evaluation report shows
     # it as label-<n>.
     report_labels = frozenset({NONE})

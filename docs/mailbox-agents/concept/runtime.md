@@ -135,9 +135,9 @@ Rollout stage, per agent, in `MAILBOX_AGENTS_STAGE`:
 
 The middle stage is called `suggest` (decided 2026-11-27): in it an
 agent leaves something the owner sees and takes back in one step, and
-moves or sends nothing. Its word before was `keyword`, which is still
-taken and read as `suggest`, and a state file is migrated to the new
-word ([state](state.md)).
+moves or sends nothing. Its word before was `keyword`. A state file is
+migrated to the new word ([state](state.md)), and a setting or a list
+that still says `keyword` is refused since 2026-12-04.
 
 A new agent starts in `shadow`, and so does one whose prompt or model
 changed until the evaluation was run again.

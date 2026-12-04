@@ -157,10 +157,6 @@ class Agent(ABC):
     requires: ClassVar[tuple[str, ...]] = ()
     # The keyword the agent sets when MAILBOX_AGENTS_KEYWORD is unset.
     default_keyword: ClassVar[str]
-    # The names the agent had before, whose state file it does not take
-    # over unasked: a writer does not start beside one, as its cursor and
-    # every decision are in it. None by default.
-    former_names: ClassVar[tuple[str, ...]] = ()
     # The labels and field names an evaluation report names in plain text.
     # Any other, such as the name of a group the owner chose, becomes
     # label-<n> or field-<n> there, as a report is versioned. None by

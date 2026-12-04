@@ -24,7 +24,6 @@ from ..settings import PREFIX, Settings, folders
 from ..sources.versions import matches, shown, taken
 from ..store import Store, earlier_file
 from .session import (
-    former_file,
     mailbox_for,
     server_place_shown,
     server_reader,
@@ -118,12 +117,6 @@ def status(args: argparse.Namespace, settings: Settings) -> int:
             shown.get(cls.name, []) if on_server else _state(cls.name, settings)
         ):
             say(f"  {line}")
-        former = former_file(settings.data_dir, cls, settings.instance)
-        if former is not None:
-            say(
-                f"  a state file lies at {former.resolve()} under a former name: "
-                "rename it to the agent's name"
-            )
     return 0
 
 

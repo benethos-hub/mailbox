@@ -46,10 +46,6 @@ def listed(first_stage: str | None = None, second_stage: str | None = None) -> A
     }
 
 
-# The version of the list with the former word of the middle stage, pinned.
-VERSION = "list-a0072e03dde6"
-
-
 def agent(tmp_path: Path, chain: Any, stage: str = "full") -> Categorization:
     path = tmp_path / "categorization.json"
     path.write_text(json.dumps(chain), encoding="utf-8")
@@ -105,13 +101,10 @@ async def test_in_suggest_the_keywords_are_set(
     assert found["keywords"] == ["agent-hosting", "agent-hosting-paid"]
 
 
-@pytest.mark.parametrize("word", ["suggest", "keyword"])
 async def test_a_keyword_whose_entry_says_suggest_is_set_in_full(
-    stage_world: Wired, tmp_path: Path, word: str
+    stage_world: Wired, tmp_path: Path
 ) -> None:
-    """keyword, the word of the middle stage before 2026-11-27, ranks as
-    suggest, which sets a keyword."""
-    chain = listed(second_stage=word)
+    chain = listed(second_stage="suggest")
 
     assert await run(stage_world, "hosting", agent(tmp_path, chain)) == "done"
 
@@ -121,22 +114,18 @@ async def test_a_keyword_whose_entry_says_suggest_is_set_in_full(
     ]
 
 
-def test_an_entry_keeps_its_stage_as_written_so_the_version_stays() -> None:
-    """A list written with the former word keeps the version it had, so no
-    message is decided anew for the change of word."""
-    chain = listed(second_stage="keyword")
-
-    assert read_chain(chain).version == VERSION
-    assert read_chain(listed(second_stage="suggest")).version != VERSION
+def test_the_former_word_of_the_middle_stage_is_refused_in_a_list() -> None:
+    """keyword, the word of suggest before 2026-11-27, is refused as any
+    other unknown stage of an entry."""
+    with pytest.raises(ValueError, match="'shadow', 'suggest' or 'full'"):
+        read_chain(listed(second_stage="keyword"))
 
 
 # What an entry of each stage holds of the actions of the chain, as the
-# table of the chain says: a keyword from suggest on. keyword is the former
-# word of suggest.
+# table of the chain says: a keyword from suggest on.
 HOLDS = {
     "shadow": {Action.ADD_KEYWORD},
     "suggest": set(),
-    "keyword": set(),
     "full": set(),
 }
 

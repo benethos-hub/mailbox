@@ -141,13 +141,13 @@ async def test_an_item_whose_sent_message_is_gone_closes_on_the_tick(
     assert awaiting_world.w.store.due_items(awaiting_world.clock()) == []
 
 
-async def test_after_shadow_the_keyword_stage_sets_the_keyword(tmp_path: Path) -> None:
+async def test_after_shadow_the_suggest_stage_sets_the_keyword(tmp_path: Path) -> None:
     async for awaiting_world in staged(tmp_path, "shadow"):
         await bring_due(awaiting_world)
         assert awaiting_world.keywords("s1") == []
 
         moment = awaiting_world.clock.moment
-        keyword = World(awaiting_world.w, "keyword")
+        keyword = World(awaiting_world.w, "suggest")
         awaiting_world.clock.moment = moment
         awaiting_world.clock.advance(days=1)
         await keyword.run()

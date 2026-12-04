@@ -20,7 +20,6 @@ from typing import Any, ClassVar, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ...contract import (
-    FORMER_STAGES,
     KEYWORD_FORM,
     STAGE_ALLOWS,
     Action,
@@ -37,10 +36,8 @@ __all__ = [
     "held_by_stage",
 ]
 
-# The stage of an entry as written. keyword is the word of the middle stage
-# before 2026-11-27: it is kept as written, so the digest of a list, its
-# version, stays the same, and it ranks as suggest.
-Stage = Literal["shadow", "suggest", "keyword", "full"]
+# The stage of an entry.
+Stage = Literal["shadow", "suggest", "full"]
 
 # The actions of then before 2026-12-03 that moved mail: a list that names
 # one is refused with a message that says where moving went.
@@ -53,8 +50,7 @@ def held_by_stage(stage: Stage | None, action: Action) -> bool:
     what the stage of the agent allows, it never raises it."""
     if stage is None:
         return False
-    ranked = FORMER_STAGES.get(stage, stage)
-    return action not in STAGE_ALLOWS[ranked]
+    return action not in STAGE_ALLOWS[stage]
 
 
 class Params(BaseModel):

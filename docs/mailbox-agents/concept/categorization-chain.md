@@ -98,7 +98,7 @@ a change to the rest (decided 2026-11-25).
 | `keywords` of a category | the keywords a message carries, all of them, for the recognizer `keyword` | lower case letters, digits and dashes |
 | `recognize` | a recognizer of section 1 | one of the register |
 | `then` | what follows from it, each entry one action with its value, and a `stage` | optional |
-| `stage` of an entry | the stage it runs in at most: `shadow`, `suggest`, `full` (section 4). `keyword`, the former word of `suggest`, is still taken | the stage of the agent when left out |
+| `stage` of an entry | the stage it runs in at most: `shadow`, `suggest`, `full` (section 4). `keyword`, the former word of `suggest`, is refused since 2026-12-04 | the stage of the agent when left out |
 
 A list of `groups` alone is read as one dimension called `group`, each
 group a category whose `then` sets its keyword. A list names `groups` or
@@ -146,9 +146,8 @@ set all the same.
 An entry of `then` may name a stage. It only lowers what the stage of the
 agent allows, it never raises it: below the stage an action needs, the
 action is recorded only (decided 2026-11-25). An entry that says
-`keyword`, the word of the middle stage before 2026-11-27, is read as
-`suggest` and keeps its word in the list, so the version of the list
-stays.
+`keyword`, the word of the middle stage before 2026-11-27, is refused
+since 2026-12-04, as any other unknown stage.
 
 | Agent | Entry | A keyword |
 |---|---|---|

@@ -5,7 +5,6 @@ docs/mailbox-agents/concept/agent-contract.md."""
 from __future__ import annotations
 
 from .actions import (
-    FORMER_STAGES,
     REVERSED_BY,
     STAGE_ALLOWS,
     Action,
@@ -38,7 +37,6 @@ from .registry import discover, load_agent
 from .waiting import is_pattern, waits_for
 
 __all__ = [
-    "FORMER_STAGES",
     "KEYWORD_FORM",
     "PASSED_BY",
     "REVERSED_BY",
