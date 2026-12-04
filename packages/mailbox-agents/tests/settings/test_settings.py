@@ -44,14 +44,14 @@ def test_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     assert found.log_level == "DEBUG"
 
 
-def test_the_former_word_of_the_middle_stage_is_read_as_suggest(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize("word", ["keyword", "partial"])
+def test_a_stage_that_is_none_of_the_three_is_refused(
+    monkeypatch: pytest.MonkeyPatch, word: str
 ) -> None:
-    monkeypatch.setenv("MAILBOX_AGENTS_STAGE", "keyword")
+    """keyword, the word of the middle stage before 2026-11-27, is refused
+    as any other unknown stage."""
+    monkeypatch.setenv("MAILBOX_AGENTS_STAGE", word)
 
-    assert load_settings().stage == "suggest"
-
-    monkeypatch.setenv("MAILBOX_AGENTS_STAGE", "partial")
     with pytest.raises(errors.ConfigError, match="STAGE"):
         load_settings()
 

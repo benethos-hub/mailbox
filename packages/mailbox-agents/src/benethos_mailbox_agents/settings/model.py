@@ -39,10 +39,6 @@ Stage = Literal["shadow", "suggest", "full"]
 # The settings that hold a secret, each with a _FILE beside it.
 SecretName = Literal["service_token", "gateway_key", "a2a_token", "cockpit_secret"]
 
-# The word the middle stage had before 2026-11-27, still taken and read as
-# suggest, so a deployment written before goes on unchanged.
-FORMER_STAGES = {"keyword": "suggest"}
-
 
 class Settings(files.FileSettings):
     """The settings of one process, which runs one agent. A name the
@@ -192,13 +188,6 @@ class Settings(files.FileSettings):
         if value is not None:
             _context(value)
         return value
-
-    @field_validator("stage", mode="before")
-    @classmethod
-    def _former_stage(cls, value: Any) -> Any:
-        """``keyword``, the word of the middle stage before 2026-11-27, is
-        read as ``suggest``."""
-        return FORMER_STAGES.get(value, value) if isinstance(value, str) else value
 
     @field_validator("log_level", mode="before")
     @classmethod

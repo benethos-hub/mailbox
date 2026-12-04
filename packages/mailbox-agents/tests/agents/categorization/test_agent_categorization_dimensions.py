@@ -171,7 +171,7 @@ def test_the_version_follows_the_list(tmp_path: Path) -> None:
             lambda c: c["dimensions"][0]["categories"][0]["then"].__setitem__(
                 0, {"keyword": "agent-bank", "stage": "most"}
             ),
-            "'shadow', 'suggest', 'keyword' or 'full'",
+            "'shadow', 'suggest' or 'full'",
         ),
     ],
 )

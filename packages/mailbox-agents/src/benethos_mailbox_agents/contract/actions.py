@@ -9,10 +9,8 @@ from enum import StrEnum
 from typing import Literal
 
 from ..records import MessageRef
-from ..settings import FORMER_STAGES
 
 __all__ = [
-    "FORMER_STAGES",
     "REVERSED_BY",
     "STAGE_ALLOWS",
     "Action",
@@ -98,10 +96,8 @@ class ActionRequest:
     include: tuple[Included, ...] = ()
 
 
-# What each stage carries out. The rest is recorded only. The word a stage
-# had before, FORMER_STAGES, stands for the stage it is read as. A forward
-# sent and a message handed to another agent are carried out in ``full``
-# alone.
+# What each stage carries out. The rest is recorded only. A forward sent
+# and a message handed to another agent are carried out in ``full`` alone.
 STAGE_ALLOWS: dict[str, frozenset[Action]] = {
     "shadow": frozenset(),
     # What the owner sees and takes back in one step: a keyword, a forward

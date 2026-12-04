@@ -68,7 +68,7 @@ def test_the_variable_names_the_file_as_the_option_does(
     elsewhere: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     env = tmp_path / "named.env"
-    env.write_text(f"{PREFIX}STAGE=keyword\n", encoding="utf-8")
+    env.write_text(f"{PREFIX}STAGE=suggest\n", encoding="utf-8")
     monkeypatch.setenv(f"{PREFIX}ENV_FILE", str(env))
 
     found = load_settings()
