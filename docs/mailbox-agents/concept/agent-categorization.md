@@ -293,6 +293,12 @@ The stages are those of the [agent contract](agent-contract.md).
   [state](state.md) keeps quotes. Its details say `match` `topic` or
   `none`, `among` `senders` or `all`, and whether the group is held.
   `none` carries no quote.
+- The decision by earlier decisions alike: its source is `baseline`,
+  its details say `match` `alike`, how many neighbours agreed, the least
+  similarity among them, the id of the nearest, `named` `yes` when a
+  rule names the sender, and whether the group is held. `report` lists
+  a sender it left in `none` and no rule names among the candidates for
+  the list, as one the model left there.
 - **The version of the decision is the prompt and the list (decided
   2026-11-18, the prompt since 2026-11-24).** It is `v1-list-` and the
   first 12 hex digits of the SHA-256 of the list as read, in JSON with

@@ -250,6 +250,17 @@ async def test_none_is_handed_on_as_a_category(tmp_path: Path) -> None:
     assert (decision.label, decision.details["match"]) == ("none", "alike")
 
 
+async def test_alike_says_whether_a_rule_names_the_sender(tmp_path: Path) -> None:
+    earlier = Earlier(("Letter", 0.93), ("Letter", 0.9))
+
+    named, _ = await _decided(tmp_path, earlier, sender="desk@bank.example")
+    unnamed, _ = await _decided(tmp_path, Earlier(("none", 0.95), ("none", 0.91)))
+
+    assert (named.label, named.details["named"]) == ("Letter", "yes")
+    assert (unnamed.label, unnamed.details["match"]) == ("none", "alike")
+    assert "named" not in unnamed.details
+
+
 async def test_neighbours_that_differ_leave_it_to_the_model(tmp_path: Path) -> None:
     earlier = Earlier(("Invoice", 0.93), ("Notice", 0.9))
 

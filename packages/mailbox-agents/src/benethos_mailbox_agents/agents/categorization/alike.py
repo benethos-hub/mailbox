@@ -104,6 +104,9 @@ class Alike(Recognizer):
             "similarity": f"{min(n.similarity for n in near):.3f}",
             "nearest": near[0].message_id,
         }
+        if dimension.match(address) is not None:
+            # A rule names the sender: no candidate for the list.
+            details["named"] = "yes"
         named = dimension.named(category)
         if named is not None and named.hold:
             details["hold"] = "yes"

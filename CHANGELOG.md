@@ -358,6 +358,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: `alike` of `categorization` embeds nothing
   for a sender among whose groups topic would not ask the model. Before,
   it embedded the mail and could settle it as `none`.
+- `benethos-mailbox-agents`: `report` of `categorization` lists a sender
+  that `alike` left in `none` and no rule names among the candidates for
+  the list. Before, only one the model left there stood in it.
 
 ## [0.13.1] - 2026-12-02
 
