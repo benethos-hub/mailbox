@@ -18,9 +18,11 @@ What it found is read in the [cockpit](cockpit.md): the fields of a row
 on the page of the instance, the card with its quotes on the page of a
 message. `report` counts per label how many messages, and how many with
 a field kept. Handing a summary on
-to another agent is the work of a handover agent, planned in the
-[roadmap](../../roadmap/agents.md#next) (decided 2026-12-03), so
-`summarizing` tells a peer over A2A no more than any agent does: the
+to another agent is the work of the actor
+[`handover`](agent-handover.md), built since 2026-12-03: a rule that
+names `summarizing` in its `results` sends the card with the mail to
+another agent, so it leaves the account. Asked over A2A,
+`summarizing` itself tells a peer no more than any agent does: the
 label and whether its quote was found, its fields only where the owner
 set `A2A_FIELDS` ([peers over A2A](a2a.md)).
 
@@ -152,5 +154,6 @@ its gold line. The reports are in `reports/mailbox-agents/summarizing/`.
 ## Risks
 
 A hidden instruction in a mail can at worst make a misleading sentence
-beside its quote in the cockpit. No code of the agents acts on a value
-of the card or on a passage.
+beside its quote in the cockpit, or, where a rule of `handover` names
+`summarizing`, a misleading text in the agent the card is handed to. No
+code of the agents acts on a value of the card or on a passage.
