@@ -84,13 +84,33 @@ async def test_the_secret_is_stored_sealed(
     assert totp.base32(secret).encode() not in stored.secret.ciphertext
 
 
-@pytest.mark.parametrize("name", ["", "   ", "x" * 61])
+@pytest.mark.parametrize(
+    "name", ["", "   ", "x" * 61, "Ph\x1bone", "Ph\x00one", "Ph\x94one"]
+)
 async def test_a_device_needs_a_fitting_name(
     factor_services: Services, name: str
 ) -> None:
     access = access_of(factor_services, await anna(factor_services))
     with pytest.raises(BadRequestError):
         await factor_services.totp.begin(access, name, SECRET)
+
+
+@pytest.mark.parametrize("name", ["Ph\x1bone", "Ph\x00one", "Ph\x94one"])
+async def test_a_device_is_not_renamed_to_a_control_character(
+    factor_services: Services, factor_clock: Clock, name: str
+) -> None:
+    user, _, _ = await with_factor(factor_services, factor_clock)
+    access = access_of(factor_services, user)
+    with pytest.raises(BadRequestError, match="control character"):
+        factor_services.totp.rename(
+            access, device_id(factor_services, user, "Phone"), name
+        )
+
+
+async def test_a_name_beyond_ascii_is_kept(factor_services: Services) -> None:
+    access = access_of(factor_services, await anna(factor_services))
+    name = (await factor_services.totp.begin(access, "Télé phone", SECRET)).name
+    assert name == "Télé phone"
 
 
 async def test_spaces_in_a_name_are_made_one(factor_services: Services) -> None:
