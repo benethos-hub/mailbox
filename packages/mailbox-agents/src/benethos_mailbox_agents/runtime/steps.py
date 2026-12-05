@@ -144,16 +144,23 @@ def _unexpected(error: MailboxAgentError | None) -> MailboxAgentError:
     return error or MailboxAgentError("an outcome without a decision")
 
 
-class _Away:
-    """A gateway known to be away for the rest of a pass: every call fails
-    at once, without a request."""
+class _Watched:
+    """The gateway as the runner hands it on: once it is known to be away
+    for the rest of a pass, every call fails at once, without a request,
+    also one of a message that was being decided at the same time."""
 
-    def __init__(self, gateway: Asker, error: GatewayUnavailableError) -> None:
+    def __init__(
+        self, gateway: Asker, away: Callable[[], GatewayUnavailableError | None]
+    ) -> None:
         self.model = gateway.model
-        self._error = error
+        self._gateway = gateway
+        self._away = away
 
     async def ask(self, *, system: str, content: str, schema: type[T]) -> Reply[T]:
-        raise self._error
+        error = self._away()
+        if error is not None:
+            raise error
+        return await self._gateway.ask(system=system, content=content, schema=schema)
 
 
 class StepRunner:
@@ -198,12 +205,9 @@ class StepRunner:
         return self._gateway.model
 
     def calls(self, ref: MessageRef) -> Calls:
-        gateway: Asker = self._gateway
-        if self.gateway_away is not None:
-            gateway = _Away(gateway, self.gateway_away)
         return make_calls(
             self.agent,
-            gateway=gateway,
+            gateway=_Watched(self._gateway, lambda: self.gateway_away),
             store=self._store,
             ref=ref,
             now=self._now,
