@@ -163,6 +163,13 @@ class Agent(ABC):
     # default.
     report_labels: ClassVar[frozenset[str]] = frozenset()
     report_fields: ClassVar[frozenset[str]] = frozenset()
+    # Whether the agent decides a message alone: its decision on one
+    # message reads and writes nothing a decision on another message uses,
+    # no thread and no open item. Only then may the loop decide several of
+    # its messages at once, as MAILBOX_AGENTS_MODEL_CALLS_AT_ONCE allows.
+    # An agent that asks no model has nothing to decide ahead. False by
+    # default.
+    decides_alone: ClassVar[bool] = False
 
     def __init__(self, settings: Settings) -> None:
         self.validate_definition()
@@ -423,6 +430,10 @@ def _check_declarations(cls: type[Agent]) -> None:
         raise ContractError(f"{cls.name}: actions must name actions of the list")
     if cls.limits.model_calls_per_message < 0 or cls.limits.model_calls_per_day < 0:
         raise ContractError(f"{cls.name}: limits must not be negative")
+    if cls.decides_alone and cls.limits.model_calls_per_message == 0:
+        raise ContractError(
+            f"{cls.name}: decides_alone needs a model, it decides nothing ahead"
+        )
     fields = set(Settings.model_fields)
     wrong = [name for name in cls.requires if name not in fields]
     if wrong:

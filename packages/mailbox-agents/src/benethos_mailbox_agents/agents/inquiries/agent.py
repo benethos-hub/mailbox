@@ -37,6 +37,9 @@ class Inquiries(Classifier):
     triggers = Trigger(routes={"message.created": Route.DECIDE})
     actions = frozenset({Action.ADD_KEYWORD})
     limits = Limits(model_calls_per_message=1, model_calls_per_day=2000)
+    # Each mail is decided by itself and the model: several may be decided
+    # at once.
+    decides_alone = True
     default_keyword = "agent-inquiry"
     report_labels = frozenset({"inquiry", "other"})
     report_fields = frozenset(FIELDS)

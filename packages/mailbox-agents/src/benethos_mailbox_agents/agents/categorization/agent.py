@@ -71,6 +71,9 @@ class Categorization(Classifier):
     actions = frozenset({Action.ADD_KEYWORD})
     # Two recognizers of a list may ask the model, each once.
     limits = Limits(model_calls_per_message=2, model_calls_per_day=2000)
+    # Each mail is decided by itself and the model: several may be decided
+    # at once.
+    decides_alone = True
     requires = ("categorization_file",)
     # No $ in front: IMAP registers such keywords with meanings, as $Junk.
     default_keyword = "agent-categorized"

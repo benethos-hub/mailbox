@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TypeVar
 
@@ -38,10 +39,11 @@ from ..store import State, Store
 from ..telemetry import NO_SPANS, Spans
 from .items import StoredItems
 from .metrics import Metrics
-from .model import Asker, Calls, start_of_day
+from .model import Asker, Calls, InFlight, start_of_day
 
 __all__ = [
     "Effects",
+    "Outcome",
     "StepRunner",
     "backoff",
     "decide_checked",
@@ -73,9 +75,11 @@ def make_calls(
     retention_days: int = 0,
     limits: Limits | None = None,
     metrics: Metrics | None = None,
+    in_flight: InFlight | None = None,
 ) -> Calls:
     """The model calls of one attempt at one message, counted against the
-    agent's limits unless others are named."""
+    agent's limits unless others are named. ``in_flight`` counts the calls
+    under way that the daily limit counts beside the stored ones."""
     return Calls(
         gateway=gateway,
         store=store,
@@ -85,6 +89,7 @@ def make_calls(
         retention_days=retention_days,
         now=now,
         metrics=metrics,
+        in_flight=in_flight,
     )
 
 
@@ -117,16 +122,45 @@ async def decide_checked(
     return decided
 
 
-class _Away:
-    """A gateway known to be away for the rest of a pass: every call fails
-    at once, without a request."""
+@dataclass(frozen=True)
+class Outcome:
+    """What reading and deciding met for one message: the message as read,
+    the calls of the attempt, and the decision, or the error raised in
+    ``step``. ``admitted`` is False for a message ``admit`` left out."""
 
-    def __init__(self, gateway: Asker, error: GatewayUnavailableError) -> None:
+    ref: MessageRef
+    attempts: int
+    message: MailMessage | None = None
+    calls: Calls | None = None
+    decision: Decision | None = None
+    error: MailboxAgentError | None = None
+    step: str = "decide"
+    admitted: bool = True
+
+
+def _unexpected(error: MailboxAgentError | None) -> MailboxAgentError:
+    """The error to raise again for an outcome that holds one, or an error
+    of the code for one that holds nothing it can be finished with."""
+    return error or MailboxAgentError("an outcome without a decision")
+
+
+class _Watched:
+    """The gateway as the runner hands it on: once it is known to be away
+    for the rest of a pass, every call fails at once, without a request,
+    also one of a message that was being decided at the same time."""
+
+    def __init__(
+        self, gateway: Asker, away: Callable[[], GatewayUnavailableError | None]
+    ) -> None:
         self.model = gateway.model
-        self._error = error
+        self._gateway = gateway
+        self._away = away
 
     async def ask(self, *, system: str, content: str, schema: type[T]) -> Reply[T]:
-        raise self._error
+        error = self._away()
+        if error is not None:
+            raise error
+        return await self._gateway.ask(system=system, content=content, schema=schema)
 
 
 class StepRunner:
@@ -162,23 +196,24 @@ class StepRunner:
         # have taken one out of what admit lets in, so it goes on to its
         # effect when it is run again.
         self._cut_off: set[MessageRef] = set()
+        # The model calls under way, for the daily limit when the loop
+        # decides several messages at once.
+        self._in_flight = InFlight()
 
     @property
     def model_alias(self) -> str:
         return self._gateway.model
 
     def calls(self, ref: MessageRef) -> Calls:
-        gateway: Asker = self._gateway
-        if self.gateway_away is not None:
-            gateway = _Away(gateway, self.gateway_away)
         return make_calls(
             self.agent,
-            gateway=gateway,
+            gateway=_Watched(self._gateway, lambda: self.gateway_away),
             store=self._store,
             ref=ref,
             now=self._now,
             retention_days=self.settings.prompt_retention_days,
             metrics=self.metrics,
+            in_flight=self._in_flight,
         )
 
     def context(self, calls: Calls) -> Context:
@@ -228,12 +263,17 @@ class StepRunner:
             ref, "pending", attempts=tried, next_attempt=self._now() + wait
         )
 
-    async def process(self, ref: MessageRef, attempts: int = 0) -> str:
+    async def process(
+        self, ref: MessageRef, attempts: int = 0, outcome: Outcome | None = None
+    ) -> str:
         """Run the steps of one message. Answers the state it is left in.
 
         A mailbox service or a gateway that is away, and a configuration
         error, are raised to the loop and leave the message as it was. The
         steps run in a span of the message, with the state it is left in.
+        ``outcome`` is what :meth:`read_and_decide` answered for it ahead,
+        when the loop decided several messages at once: only the finishing
+        part runs then.
         """
         with self.spans.span(
             "message",
@@ -242,39 +282,51 @@ class StepRunner:
             message_id=ref.message_id,
             attempt=attempts + 1,
         ) as span:
-            state = await self._process(ref, attempts)
+            if outcome is None:
+                outcome = await self.read_and_decide(ref, attempts)
+            state = await self.finish(outcome)
             span.set("state", state)
             return state
 
-    async def _process(self, ref: MessageRef, attempts: int) -> str:
+    async def read_and_decide(self, ref: MessageRef, attempts: int) -> Outcome:
+        """The first part of a message: fetch, admit, baseline, decision.
+        It changes no state of the message and raises no error of the
+        agents: it answers what it met, for :meth:`finish`."""
         try:
             message = await self._reader.message(ref)
-        except MailboxRefusedError as exc:
-            return self._refused(ref, attempts, exc, "fetch")
+        except MailboxAgentError as exc:
+            return Outcome(ref=ref, attempts=attempts, error=exc, step="fetch")
         if ref not in self._cut_off and not self.agent.admit(message):
-            return self._state(ref, "skipped")
-        self._baseline(message)
+            return Outcome(ref=ref, attempts=attempts, message=message, admitted=False)
         calls = self.calls(ref)
         try:
+            self._baseline(message)
             decision = await self._decision(message, calls)
-        except AnswerRefusedError as exc:
-            record(
-                messages.AnswerRefused(
-                    agent=self.agent.label,
-                    message_id=ref.message_id,
-                    reason=exc.reason,
-                )
+        except MailboxAgentError as exc:
+            return Outcome(
+                ref=ref, attempts=attempts, message=message, calls=calls, error=exc
             )
-            return self.retry(ref, attempts)
-        except LimitReachedError as exc:
-            self.failed(ref, "model", exc)
-            if not exc.per_day:
-                return self._state(ref, "failed", attempts=attempts + 1)
-            tomorrow = start_of_day(self._now()) + timedelta(days=1)
-            return self._state(ref, "pending", next_attempt=tomorrow)
-        except MailboxRefusedError as exc:
-            self.failed(ref, "decide", exc)
-            return self.retry(ref, attempts)
+        return Outcome(
+            ref=ref, attempts=attempts, message=message, calls=calls, decision=decision
+        )
+
+    async def finish(self, outcome: Outcome) -> str:
+        """The second part of a message: the state for what reading and
+        deciding met, or the effect of its decision. An error the loop
+        handles, such as an upstream away, is raised here, at the
+        message's turn."""
+        ref, attempts, error = outcome.ref, outcome.attempts, outcome.error
+        if outcome.step == "fetch":
+            if isinstance(error, MailboxRefusedError):
+                return self._refused(ref, attempts, error, "fetch")
+            raise _unexpected(error)
+        if not outcome.admitted:
+            return self._state(ref, "skipped")
+        if error is not None:
+            return self._not_decided(ref, attempts, error)
+        message, calls, decision = outcome.message, outcome.calls, outcome.decision
+        if message is None or calls is None or decision is None:
+            raise _unexpected(error)
         if not decision.actionable:
             self.metrics.answer_refused(decision.refused or "")
             return self._state(ref, "decided")
@@ -287,6 +339,32 @@ class StepRunner:
             except MailboxRefusedError as exc:
                 return self._refused(ref, attempts, exc, "fetch")
         return await self._act(decision, message, calls, attempts)
+
+    def _not_decided(
+        self, ref: MessageRef, attempts: int, error: MailboxAgentError
+    ) -> str:
+        """The state of a message whose decision raised ``error``: an
+        attempt for a refused answer or a refusal of the service, a wait
+        for a limit. Any other error is raised again."""
+        if isinstance(error, AnswerRefusedError):
+            record(
+                messages.AnswerRefused(
+                    agent=self.agent.label,
+                    message_id=ref.message_id,
+                    reason=error.reason,
+                )
+            )
+            return self.retry(ref, attempts)
+        if isinstance(error, LimitReachedError):
+            self.failed(ref, "model", error)
+            if not error.per_day:
+                return self._state(ref, "failed", attempts=attempts + 1)
+            tomorrow = start_of_day(self._now()) + timedelta(days=1)
+            return self._state(ref, "pending", next_attempt=tomorrow)
+        if isinstance(error, MailboxRefusedError):
+            self.failed(ref, "decide", error)
+            return self.retry(ref, attempts)
+        raise error
 
     def _refused(
         self, ref: MessageRef, attempts: int, exc: MailboxRefusedError, step: str

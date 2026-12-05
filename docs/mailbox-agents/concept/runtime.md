@@ -23,7 +23,10 @@ version: one of another version than the agents' ends the worker
 3. For each `pending` message whose next attempt has come, at most 50 a
    pass, run the steps: fetch, `admit`, baseline, decision with its evidence
    check, effect. Each step
-   writes its result before the next begins.
+   writes its result before the next begins. For an agent that decides a
+   message alone, `MODEL_CALLS_AT_ONCE` above 1 reads and decides that
+   many of them at the same time, and then finishes them one after the
+   other in the order of the queue (2026-12-05).
 4. On the tick, ask the agent what is due and run the effects.
 5. Store the cursor and the time of the pass, then sleep `POLL_SECONDS`.
 
@@ -97,7 +100,17 @@ was not found), `done` (its effect carried out, in whatever stage),
 than the limit per message allows).
 
 The steps of one message: fetch, `admit`, baseline, decision, effect.
-The
+They run in two parts. Reading and deciding (fetch, `admit`, baseline,
+decision) changes no state of the message and answers what it met.
+Finishing sets the state for that, or carries out the effect. One at a
+time the two parts follow each other directly. With several at once the
+first part of up to `MODEL_CALLS_AT_ONCE` messages runs at the same
+time, and the second part of each at its turn in the queue, so an upstream
+away is met at the same message as one at a time. The first gateway away
+among them fails every later model call of the pass at once, without a
+request. After a mailbox service away no further message is started. A
+decision made for a message the pass did not reach is stored, and the
+next pass takes it as it is, with no new call. The
 message is fetched anew before the effect when the decision asked the
 model, so the agent acts on where it lies now: another agent or a person
 may move it while the model answers, and one deleted meanwhile is
@@ -126,6 +139,30 @@ Rules:
   checks write none.
 - **A new prompt or model does not rewrite history.** `backfill` runs old
   messages again under the new version and keeps both results.
+- **At once only the decisions.** Several messages are decided at the
+  same time only for an agent that says it decides a message alone
+  (`decides_alone`, [agent contract](agent-contract.md)), and only up to
+  `MODEL_CALLS_AT_ONCE`. Everything that changes a mailbox stays one at
+  a time and in the order of the queue. The daily limit of model calls
+  counts the calls under way as well (2026-12-05).
+
+Measured on 2026-12-05 on the 26 invented mails of the live setup's test
+account, `categorization` in `shadow` with one dimension of four topics
+and no sender rule, the hosted alias, a backfill into a new state each
+time, the account at the service's default pace of 60 requests a minute:
+
+| At once | Seconds | Mails a second | Steps `model` | Gateway or service away |
+|---|---|---|---|---|
+| 1 | 56.9 | 0.46 | 23 | 0 |
+| 2 | 60.0 | 0.43 | 23 | 0 |
+| 4 | 63.6 | 0.41 | 23 | 0 |
+| 8 | 62.7 | 0.41 | 23 | 0 |
+
+The seconds count from the backfill to the last message. At this pace the
+account is the wait, not the model: about one request a second reaches the
+mail server, and one at a time the answers of the model fill the pauses
+the pace makes anyway. Several at once pays only where the account's pace
+lets more requests through. 26 mails are a small sample.
 
 Rollout stage, per agent, in `MAILBOX_AGENTS_STAGE`:
 

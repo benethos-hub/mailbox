@@ -23,7 +23,7 @@ from ..records import MessageRef, StepResult
 from ..store import Store
 from .metrics import Metrics
 
-__all__ = ["Asker", "Calls", "NoModel", "start_of_day"]
+__all__ = ["Asker", "Calls", "InFlight", "NoModel", "start_of_day"]
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -50,6 +50,15 @@ def start_of_day(moment: datetime) -> datetime:
     return moment.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
+class InFlight:
+    """The model calls of one runner that are under way and not stored yet.
+    The daily limit counts them beside the stored ones, so calls made at
+    once cannot pass it."""
+
+    def __init__(self) -> None:
+        self.count = 0
+
+
 class Calls:
     """The model calls of one attempt at one message."""
 
@@ -64,8 +73,10 @@ class Calls:
         retention_days: int,
         now: Callable[[], datetime],
         metrics: Metrics | None = None,
+        in_flight: InFlight | None = None,
     ) -> None:
         self._metrics = metrics or Metrics("", "", "")
+        self._in_flight = in_flight or InFlight()
         self._gateway = gateway
         self._store = store
         self._ref = ref
@@ -100,12 +111,21 @@ class Calls:
                 per_day=False,
             )
         today = start_of_day(self._now())
-        if self._store.model_calls_since(today) >= self._limits.model_calls_per_day:
+        made = self._store.model_calls_since(today) + self._in_flight.count
+        if made >= self._limits.model_calls_per_day:
             raise LimitReachedError(
                 "the agent made its model calls for today", per_day=True
             )
         self.count += 1
         self.parts.extend(evidence)
+        self._in_flight.count += 1
+        try:
+            return await self._call(system=system, content=content, schema=schema)
+        finally:
+            self._in_flight.count -= 1
+
+    async def _call(self, *, system: str, content: str, schema: type[T]) -> T:
+        """One call made, checked and stored as a step."""
         try:
             reply = await self._gateway.ask(
                 system=system, content=content, schema=schema

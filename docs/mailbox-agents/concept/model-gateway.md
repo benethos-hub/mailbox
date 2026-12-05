@@ -34,7 +34,9 @@ request stays visible, storable and mockable.
 - **A gateway that is away** (no connection, a timeout, a 5xx, a 408 or a
   429) leaves the message `pending`, and the loop waits twice as long
   before it tries again, up to `BACKOFF_CEILING_SECONDS`. Nothing counts
-  against the message.
+  against the message. With several calls at once
+  (`MODEL_CALLS_AT_ONCE`) a rate limit of the provider is reached sooner,
+  and its `429` is such a gateway away.
 - **A key whose budget is spent** is waited for in the same way, as the
   error `BudgetSpentError` with the code `budget_spent`, until the budget
   is raised or renewed (2026-12-04). `status` says since when the loop

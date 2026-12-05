@@ -202,6 +202,20 @@ def test_a_wrong_value_is_named_never_quoted(monkeypatch: pytest.MonkeyPatch) ->
     assert "everything-now" not in str(raised.value)
 
 
+def test_one_decision_at_a_time_by_default() -> None:
+    assert load_settings().model_calls_at_once == 1
+
+
+@pytest.mark.parametrize("count", ["0", "17"])
+def test_decisions_at_once_are_one_to_sixteen(
+    monkeypatch: pytest.MonkeyPatch, count: str
+) -> None:
+    monkeypatch.setenv("MAILBOX_AGENTS_MODEL_CALLS_AT_ONCE", count)
+
+    with pytest.raises(errors.ConfigError, match="MODEL_CALLS_AT_ONCE"):
+        load_settings()
+
+
 @pytest.mark.parametrize(
     "keyword",
     ["two words", "(x)", 'q"', "$Junk", "Agent-X", "a" + chr(1) + "b", "-x"],

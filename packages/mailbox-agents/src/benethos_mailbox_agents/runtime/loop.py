@@ -47,6 +47,7 @@ from ..store import Store
 from ..telemetry import NO_SPANS, Spans
 from . import grants, sends
 from .actions import Executor
+from .ahead import decide_ahead
 from .handovers import Handing
 from .metrics import Metrics
 from .model import Asker
@@ -315,13 +316,16 @@ class Worker:
 
         A gateway that is away leaves each message that needs it pending,
         no attempt counted, and is not asked again in this pass, while the
-        messages that need no model go on."""
+        messages that need no model go on. Their decisions may be made
+        ahead, at once (``decide_ahead``), the effects stay in order."""
         self.runner.gateway_away = None
         self._waiting = set()
         rows = self.store.due(self._now(), BATCH)
+        ahead = await decide_ahead(self.runner, rows, self.store, self._now)
         for row in rows:
             try:
-                await self.runner.process(row.ref, row.attempts)
+                outcome = ahead.pop(row.ref, None)
+                await self.runner.process(row.ref, row.attempts, outcome)
             except GatewayUnavailableError as exc:
                 self.runner.gateway_away = exc
                 self._waiting.add(row.ref)
