@@ -137,6 +137,12 @@ class _Examples(_Rows):
             sa.delete(examples).where(_e.space == space, _e.id.not_in(newest))
         )
 
+    def example_spaces(self) -> list[str]:
+        """The spaces that hold examples."""
+        query = sa.select(_e.space).distinct().order_by(_e.space)
+        with self._conn() as conn:
+            return [str(space) for (space,) in conn.execute(query)]
+
     def count_examples(self, space: str | None = None) -> int:
         """How many examples there are, of ``space`` or of all."""
         query = sa.select(sa.func.count()).select_from(examples)

@@ -1,7 +1,8 @@
 """What an agent may reach while it works, each as a narrow protocol.
 
 The runtime hands an agent a :class:`Context`. Through it the agent asks
-the model, reads a thread and keeps its open items, and nothing else: it
+the model, finds earlier decisions alike, reads a thread and keeps its
+open items, and nothing else: it
 never holds the mailbox client, the gateway client or the state file, so
 it cannot take an action past the runtime. See
 docs/mailbox-agents/concept/agent-contract.md and docs/mailbox-agents/concept/safety.md.
@@ -18,7 +19,7 @@ from pydantic import BaseModel
 
 from ..records import MailMessage, MessageRef, OpenItem, Thread
 
-__all__ = ["Context", "Items", "Model", "Reader"]
+__all__ = ["NO_ALIKE", "Alike", "Context", "Items", "Model", "Neighbour", "Reader"]
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -41,6 +42,43 @@ class Model(Protocol):
         evidence: Sequence[str],
     ) -> T:
         """The answer of the model, validated against ``schema``."""
+
+
+@dataclass(frozen=True, slots=True)
+class Neighbour:
+    """An earlier decision of the model alike a text: the message it was
+    made for, the value it chose, and how alike, 1 the most."""
+
+    message_id: str
+    value: str
+    similarity: float
+
+
+class Alike(Protocol):
+    """The earlier decisions of the model alike a text, as the runtime
+    offers them to an agent. The runtime turns the text into a vector
+    once per attempt, counts the call against the agent's limits and
+    records it, and keeps the vector for the examples of the decision."""
+
+    async def neighbours(
+        self, space: str, text: str, *, least: float, thread_id: str | None
+    ) -> list[Neighbour]:
+        """The examples of ``space`` at least ``least`` alike ``text``,
+        nearest first. Those of the thread ``thread_id`` and of the message
+        itself are left out: a reply quotes the mail before it."""
+
+
+class _NoAlike:
+    """No earlier decision: for a context nothing is wired to, such as
+    ``eval``, a peer over A2A, ``observe`` and the tick."""
+
+    async def neighbours(
+        self, space: str, text: str, *, least: float, thread_id: str | None
+    ) -> list[Neighbour]:
+        return []
+
+
+NO_ALIKE: Alike = _NoAlike()
 
 
 class Reader(Protocol):
@@ -91,3 +129,4 @@ class Context:
     reader: Reader
     items: Items
     now: Callable[[], datetime]
+    alike: Alike = NO_ALIKE

@@ -48,6 +48,7 @@ from ..telemetry import NO_SPANS, Spans
 from . import grants, sends
 from .actions import Executor
 from .ahead import decide_ahead
+from .alike import Embedder
 from .handovers import Handing
 from .metrics import Metrics
 from .model import Asker
@@ -115,6 +116,7 @@ class Worker:
         now: Callable[[], datetime],
         spans: Spans = NO_SPANS,
         handing: Handing | None = None,
+        embedder: Embedder | None = None,
     ) -> None:
         self.agent = agent
         self.settings = agent.settings
@@ -144,6 +146,7 @@ class Worker:
             now=now,
             metrics=self.metrics,
             spans=spans,
+            embedder=embedder,
         )
         self.tick = Tick(
             agent=agent,
@@ -376,6 +379,7 @@ class Worker:
     def _purge(self, now: datetime) -> None:
         days = self.settings.prompt_retention_days
         self.store.purge_calls(now - timedelta(days=days))
+        self.runner.examples.purge(now)
 
     def _wait_after(self, error: UnavailableError) -> float:
         """The wait after an upstream that is away, logged as such. A wait

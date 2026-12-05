@@ -217,6 +217,40 @@ def test_decisions_at_once_are_one_to_sixteen(
         load_settings()
 
 
+def test_earlier_decisions_alike_have_their_defaults() -> None:
+    found = load_settings()
+
+    assert (
+        found.alike_threshold,
+        found.alike_neighbours,
+        found.alike_check_percent,
+        found.alike_examples,
+        found.alike_retention_days,
+    ) == (0.85, 2, 100, 5000, 365)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("ALIKE_THRESHOLD", "0"),
+        ("ALIKE_THRESHOLD", "1.1"),
+        ("ALIKE_NEIGHBOURS", "0"),
+        ("ALIKE_NEIGHBOURS", "11"),
+        ("ALIKE_CHECK_PERCENT", "-1"),
+        ("ALIKE_CHECK_PERCENT", "101"),
+        ("ALIKE_EXAMPLES", "0"),
+        ("ALIKE_RETENTION_DAYS", "0"),
+    ],
+)
+def test_a_setting_of_earlier_decisions_alike_out_of_bounds_is_refused(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    monkeypatch.setenv(f"MAILBOX_AGENTS_{name}", value)
+
+    with pytest.raises(errors.ConfigError, match=name):
+        load_settings()
+
+
 @pytest.mark.parametrize(
     "keyword",
     ["two words", "(x)", 'q"', "$Junk", "Agent-X", "a" + chr(1) + "b", "-x"],

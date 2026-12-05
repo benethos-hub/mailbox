@@ -229,5 +229,6 @@ async def session(cls: type[Agent], settings: Settings) -> AsyncIterator[Session
             now=now,
             spans=spans,
             handing=handing_for(agent, settings, gateway),
+            embedder=gateway if isinstance(gateway, Gateway) else None,
         )
         yield Session(agent, store, mailbox, gateway, worker)

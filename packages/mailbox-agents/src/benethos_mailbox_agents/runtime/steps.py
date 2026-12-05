@@ -20,7 +20,16 @@ from pydantic import BaseModel
 
 from benethos_mailbox_common.values import pauses
 
-from ..contract import ActionRequest, Agent, Context, Items, Limits, Reader
+from ..contract import (
+    NO_ALIKE,
+    ActionRequest,
+    Agent,
+    Alike,
+    Context,
+    Items,
+    Limits,
+    Reader,
+)
 from ..errors import (
     AnswerRefusedError,
     GatewayUnavailableError,
@@ -31,15 +40,15 @@ from ..errors import (
     UnavailableError,
 )
 from ..llm.evidence import check
-from ..llm.gateway import Reply
 from ..logbook import messages, record
 from ..records import Decision, MailMessage, MessageRef, StepResult
 from ..settings import Settings
 from ..store import State, Store
 from ..telemetry import NO_SPANS, Spans
+from .alike import Embedder, Examples
 from .items import StoredItems
 from .metrics import Metrics
-from .model import Asker, Calls, InFlight, start_of_day
+from .model import Asker, Calls, InFlight, Watched, start_of_day
 
 __all__ = [
     "Effects",
@@ -100,14 +109,16 @@ def make_context(
     store: Store,
     now: Callable[[], datetime],
     items: Items | None = None,
+    alike: Alike = NO_ALIKE,
 ) -> Context:
     """The context an agent is handed, its open items over ``store``
-    unless others are named."""
+    unless others are named, no earlier decision alike unless named."""
     return Context(
         model=calls,
         reader=reader,
         items=items or StoredItems(store, now),
         now=now,
+        alike=alike,
     )
 
 
@@ -144,25 +155,6 @@ def _unexpected(error: MailboxAgentError | None) -> MailboxAgentError:
     return error or MailboxAgentError("an outcome without a decision")
 
 
-class _Watched:
-    """The gateway as the runner hands it on: once it is known to be away
-    for the rest of a pass, every call fails at once, without a request,
-    also one of a message that was being decided at the same time."""
-
-    def __init__(
-        self, gateway: Asker, away: Callable[[], GatewayUnavailableError | None]
-    ) -> None:
-        self.model = gateway.model
-        self._gateway = gateway
-        self._away = away
-
-    async def ask(self, *, system: str, content: str, schema: type[T]) -> Reply[T]:
-        error = self._away()
-        if error is not None:
-            raise error
-        return await self._gateway.ask(system=system, content=content, schema=schema)
-
-
 class StepRunner:
     """Runs the steps of one agent's pending messages."""
 
@@ -177,6 +169,7 @@ class StepRunner:
         now: Callable[[], datetime],
         metrics: Metrics | None = None,
         spans: Spans = NO_SPANS,
+        embedder: Embedder | None = None,
     ) -> None:
         self.metrics = metrics or Metrics(
             agent.name, agent.version, agent.settings.stage, agent.instance or ""
@@ -199,6 +192,13 @@ class StepRunner:
         # The model calls under way, for the daily limit when the loop
         # decides several messages at once.
         self._in_flight = InFlight()
+        self.examples = Examples(
+            agent=agent,
+            store=store,
+            embedder=embedder,
+            now=now,
+            away=lambda: self.gateway_away,
+        )
 
     @property
     def model_alias(self) -> str:
@@ -207,7 +207,7 @@ class StepRunner:
     def calls(self, ref: MessageRef) -> Calls:
         return make_calls(
             self.agent,
-            gateway=_Watched(self._gateway, lambda: self.gateway_away),
+            gateway=Watched(self._gateway, lambda: self.gateway_away),
             store=self._store,
             ref=ref,
             now=self._now,
@@ -216,13 +216,14 @@ class StepRunner:
             in_flight=self._in_flight,
         )
 
-    def context(self, calls: Calls) -> Context:
+    def context(self, calls: Calls, alike: Alike = NO_ALIKE) -> Context:
         return make_context(
             calls=calls,
             reader=self._reader,
             store=self._store,
             now=self._now,
             items=self.items,
+            alike=alike,
         )
 
     def _state(
@@ -376,6 +377,7 @@ class StepRunner:
         self._cut_off.discard(ref)
         self.failed(ref, step, exc)
         if isinstance(exc, MessageGoneError):
+            self.examples.forget(ref)
             return self._state(ref, "skipped")
         return self.retry(ref, attempts)
 
@@ -450,7 +452,9 @@ class StepRunner:
         if stored is not None:
             return self.agent.refresh(Decision.model_validate(stored.result), message)
         started = time.monotonic()
-        decided = await decide_checked(self.agent, message, self.context(calls), calls)
+        likeness = self.examples.attempt(ref)
+        context = self.context(calls, likeness)
+        decided = await decide_checked(self.agent, message, context, calls)
         for item in decided.evidence:
             if item.found is False:
                 record(
@@ -475,6 +479,7 @@ class StepRunner:
             ),
             self.model_alias,
         )
+        self.examples.keep(message, decided, likeness)
         record(
             messages.StepDone(
                 agent=self.agent.label,

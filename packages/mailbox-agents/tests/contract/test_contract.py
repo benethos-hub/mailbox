@@ -385,7 +385,7 @@ def test_every_test_of_an_agent_is_found() -> None:
 def test_the_context_holds_what_the_spec_names() -> None:
     names = [field.name for field in dataclasses.fields(Context)]
 
-    assert names == ["model", "reader", "items", "now"]
+    assert names == ["model", "reader", "items", "now", "alike"]
 
 
 @pytest.mark.parametrize(

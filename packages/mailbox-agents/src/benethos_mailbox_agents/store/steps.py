@@ -70,6 +70,14 @@ class _Steps(_Rows):
         with self._conn() as conn:
             return int(conn.execute(query).scalar_one())
 
+    def embeddings_since(self, since: datetime) -> int:
+        """How many texts were turned into vectors since ``since``."""
+        query = sa.select(sa.func.count()).where(
+            _s.step == "embedding", _s.at >= _text(since)
+        )
+        with self._conn() as conn:
+            return int(conn.execute(query).scalar_one())
+
     def labels_since(self, since: datetime) -> dict[str, int]:
         """How many decisions named each label since ``since``. A message
         decided twice, as by ``backfill``, counts twice."""

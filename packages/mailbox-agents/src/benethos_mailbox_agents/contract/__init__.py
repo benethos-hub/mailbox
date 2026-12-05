@@ -28,7 +28,8 @@ from .agent import (
 )
 from .chains import ChainFound, chain_problems, circles
 from .classifier import Classifier
-from .context import Context, Items, Model, Reader
+from .context import NO_ALIKE, Alike, Context, Items, Model, Neighbour, Reader
+from .exemplars import NO_EXEMPLARS, Exemplar, Exemplars
 from .lists import CheckedRule, ListRule, On, RuleList, load_list
 from .paths import folder_path, from_top
 from .placed import Placed
@@ -38,6 +39,8 @@ from .waiting import is_pattern, waits_for
 
 __all__ = [
     "KEYWORD_FORM",
+    "NO_ALIKE",
+    "NO_EXEMPLARS",
     "PASSED_BY",
     "REVERSED_BY",
     "STAGE_ALLOWS",
@@ -47,6 +50,9 @@ __all__ = [
     "ChainFound",
     "CheckedRule",
     "Agent",
+    "Alike",
+    "Exemplar",
+    "Exemplars",
     "ForwardForm",
     "Included",
     "HandOverRule",
@@ -56,6 +62,7 @@ __all__ = [
     "ListRule",
     "Limits",
     "Model",
+    "Neighbour",
     "On",
     "Placed",
     "Reader",
