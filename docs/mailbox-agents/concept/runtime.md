@@ -146,6 +146,24 @@ Rules:
   a time and in the order of the queue. The daily limit of model calls
   counts the calls under way as well (2026-12-05).
 
+Measured on 2026-12-05 on the 26 invented mails of the live setup's test
+account, `categorization` in `shadow` with one dimension of four topics
+and no sender rule, the hosted alias, a backfill into a new state each
+time, the account at the service's default pace of 60 requests a minute:
+
+| At once | Seconds | Mails a second | Steps `model` | Gateway or service away |
+|---|---|---|---|---|
+| 1 | 56.9 | 0.46 | 23 | 0 |
+| 2 | 60.0 | 0.43 | 23 | 0 |
+| 4 | 63.6 | 0.41 | 23 | 0 |
+| 8 | 62.7 | 0.41 | 23 | 0 |
+
+The seconds count from the backfill to the last message. At this pace the
+account is the wait, not the model: about one request a second reaches the
+mail server, and one at a time the answers of the model fill the pauses
+the pace makes anyway. Several at once pays only where the account's pace
+lets more requests through. 26 mails are a small sample.
+
 Rollout stage, per agent, in `MAILBOX_AGENTS_STAGE`:
 
 | Stage | What the agent does |
