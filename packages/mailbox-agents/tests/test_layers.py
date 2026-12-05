@@ -126,6 +126,7 @@ CONFINED: dict[str, frozenset[str]] = {
             "telemetry/otlp.py",
             "contract/actor.py",
             *("agents/categorization/lists.py", "agents/categorization/summary.py"),
+            "agents/categorization/alike.py",
             *("cli/__init__.py", "cli/report.py", "cli/storage.py"),
             *("cockpit/app.py", "cockpit/security.py", "cockpit/views.py"),
         }

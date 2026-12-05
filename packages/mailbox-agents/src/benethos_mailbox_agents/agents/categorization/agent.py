@@ -40,6 +40,7 @@ from ...contract import (
 from ...errors import ConfigError
 from ...records import DISCARD_ROLES, Decision, FolderRef, MailMessage
 from ...settings import PREFIX
+from .alike import Alike, ChainExemplars
 from .alone import alone
 from .dimensions import Chain
 from .groups import NONE
@@ -52,7 +53,7 @@ from .plan import (
     requests_for,
 )
 from .recognizers import PROMPT
-from .summary import candidates, fates, parts_of
+from .summary import candidates, fates, likeness, parts_of
 
 __all__ = ["NONE", "PROMPT", "Categorization"]
 
@@ -69,8 +70,13 @@ class Categorization(Classifier):
     # updates and new mail as ones to observe besides: Agent.select.
     triggers = Trigger(routes={"message.created": Route.DECIDE})
     actions = frozenset({Action.ADD_KEYWORD})
-    # Two recognizers of a list may ask the model, each once.
-    limits = Limits(model_calls_per_message=2, model_calls_per_day=2000)
+    # Two recognizers of a list may ask the model, each once. A dimension
+    # with alike embeds the mail once.
+    limits = Limits(
+        model_calls_per_message=2,
+        model_calls_per_day=2000,
+        embeddings_per_day=20000,
+    )
     # Each mail is decided by itself and the model: several may be decided
     # at once.
     decides_alone = True
@@ -84,8 +90,16 @@ class Categorization(Classifier):
     # -- what it reads besides its settings -----------------------------------
 
     def prepare(self) -> None:
-        """Read the list now, so a wrong one stops the start."""
-        _ = self.listed
+        """Read the list now, so a wrong one stops the start. A list with
+        ``alike`` needs an embedding model, and keeps the examples of the
+        model's decisions."""
+        if any(Alike().applies(d) for d in self.chain.dimensions):
+            if not self.settings.embedding_model:
+                raise ConfigError(
+                    f"the categorization list names alike: {PREFIX}EMBEDDING_MODEL "
+                    "is not set"
+                )
+            self.exemplars = ChainExemplars(self.chain)
 
     def waiting(self) -> tuple[str, ...]:
         return tuple(self.chain.on.keywords)
@@ -203,5 +217,8 @@ class Categorization(Classifier):
         """Per dimension and category what became of its messages, the
         senders in no category of the first dimension that wrote most often,
         as candidates for the list, and the senders left alone because two
-        categories name them alike."""
-        return fates(self.chain, shown) + candidates(shown)
+        categories name them alike. With ``alike``, what earlier decisions
+        found and how often the model agreed with them."""
+        return (
+            fates(self.chain, shown) + likeness(self.chain, shown) + candidates(shown)
+        )

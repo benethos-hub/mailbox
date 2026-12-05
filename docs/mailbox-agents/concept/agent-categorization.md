@@ -182,6 +182,33 @@ do not settle it.
 **A domain rule is refused (decided 2026-11-18).** The message says to
 write `*@domain` or `*@*.domain`.
 
+### Earlier decisions alike (2026-12-05)
+
+A dimension with categories with a topic may name `"alike": true`. Then
+a new mail is compared with the mails of the dimension the model decided
+before, and when enough of them are alike and agree, it takes their
+category without a call to the model
+([the chain](categorization-chain.md#3-one-message-through-the-chain)).
+It needs `MAILBOX_AGENTS_EMBEDDING_MODEL`, an alias of an embedding model
+at the gateway, and runs only in `decide`.
+
+- **It measures first.** `MAILBOX_AGENTS_ALIKE_CHECK_PERCENT` is 100 by
+  default: every mail goes to the model, and `report` says how often the
+  model decided as the earlier decisions had. Lower it once that is
+  enough.
+- **The threshold belongs to the embedding model.** 0.85 was measured
+  for Qwen3-Embedding-4B. After a change of the embedding model, run
+  with the control share at 100, read the agreement, set
+  `MAILBOX_AGENTS_ALIKE_THRESHOLD` for that model, and only then lower
+  the share.
+- **The stock starts anew** when the topics of the dimension change, as
+  the earlier decisions answered other topics, and when the embedding
+  model or the length of its vectors changes, as vectors of two models
+  are never compared. A changed threshold, number of neighbours or share
+  changes no version: they are settings, not part of the list.
+- Each pass keeps the newest `MAILBOX_AGENTS_ALIKE_EXAMPLES` per
+  dimension, for `MAILBOX_AGENTS_ALIKE_RETENTION_DAYS`.
+
 ### When the list is read
 
 - Once, at the start of the agent. A wrong list stops the start and
@@ -319,6 +346,8 @@ project's keyword.
 |---|---|
 | `MAILBOX_AGENTS_CATEGORIZATION_FILE` | the list of section 2. Required |
 | `MAILBOX_AGENTS_GATEWAY_URL`, `MAILBOX_AGENTS_GATEWAY_KEY`, `MAILBOX_AGENTS_MODEL` | required once a recognizer of the list asks a model, a category with a topic or one naming `invoice`, else not read (2026-11-25) |
+| `MAILBOX_AGENTS_EMBEDDING_MODEL` | required once a dimension names `alike`: a list with it and without the setting stops the start (2026-12-05) |
+| `MAILBOX_AGENTS_ALIKE_THRESHOLD`, `_NEIGHBOURS`, `_CHECK_PERCENT`, `_EXAMPLES`, `_RETENTION_DAYS` | how earlier decisions settle a dimension with `alike` ([configuration](configuration.md)) |
 
 The stage, the accounts and the rest are the settings of every agent
 ([configuration](configuration.md)).

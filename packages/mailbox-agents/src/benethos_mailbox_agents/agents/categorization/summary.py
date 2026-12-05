@@ -18,12 +18,13 @@ from benethos_mailbox_common.values import text as text_values
 from ...contract import Action, Shown, TracePart
 from ...records import LABEL, Decision
 from .actions import Keyword
+from .alike import ALIKE
 from .dimensions import Category, Chain, Dimension
 from .groups import NONE
 from .lists import GROUP
 from .plan import BY_CODE, key
 
-__all__ = ["CANDIDATES", "FATES", "candidates", "fates", "parts_of"]
+__all__ = ["CANDIDATES", "FATES", "candidates", "fates", "likeness", "parts_of"]
 
 # The senders in no group a report names at most, as candidates.
 CANDIDATES = 10
@@ -88,6 +89,31 @@ def fates(chain: Chain, shown: list[Shown]) -> list[str]:
                 f"{counted[name][fate]} {fate}" for fate in FATES if counted[name][fate]
             )
             lines.append(f"  {name}: {said}")
+    return lines
+
+
+def likeness(chain: Chain, shown: list[Shown]) -> list[str]:
+    """Per dimension with ``alike``: how many categories earlier decisions
+    found, and of the mails the model decided all the same, how many it
+    decided as the earlier decisions had."""
+    lines: list[str] = []
+    for index, dimension in enumerate(chain.dimensions):
+        if not dimension.alike:
+            continue
+        found = checked = agreed = 0
+        for item in shown:
+            details = item.decision.details
+            if details.get(key(index, dimension, "match")) == ALIKE:
+                found += 1
+            said = details.get(key(index, dimension, ALIKE))
+            if said is not None:
+                checked += 1
+                agreed += said == _category(item.decision, index, dimension)
+        if found or checked:
+            lines.append(
+                f"{dimension.name} by earlier decisions alike: {found} found, "
+                f"{agreed} of {checked} checked decided alike by the model"
+            )
     return lines
 
 

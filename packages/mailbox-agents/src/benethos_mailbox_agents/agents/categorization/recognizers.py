@@ -7,9 +7,11 @@ the order of :data:`RECOGNIZERS`: the first that settles the dimension
 decides. Those that ask the model run only when none of them settled it,
 and only in ``decide``. ``sender`` reads the sender rules, ``keyword`` the
 keywords a message carries, ``topic`` asks the model among the categories
-with a topic, ``invoice`` whether a message is an invoice. Another recognizer is a
-subclass of :class:`Recognizer` and an entry in :data:`RECOGNIZERS`, named
-by a category's ``recognize`` (decided 2026-11-25). See
+with a topic, ``alike`` takes the category of earlier decisions of the
+model alike the mail in its place, ``invoice`` whether a message is an
+invoice. Another recognizer is a subclass of :class:`Recognizer` and an
+entry in :data:`RECOGNIZERS`, named by a category's ``recognize`` (decided
+2026-11-25). See
 docs/mailbox-agents/concept/agent-categorization.md.
 """
 
@@ -19,6 +21,7 @@ from functools import cached_property
 
 from ...contract import Context, load_prompt
 from ...records import MailMessage
+from .alike import Alike
 from .choice import Choice, Recognizer
 from .dimensions import Dimension
 from .groups import NONE
@@ -28,6 +31,7 @@ from .schema import answer_for, parts, render, system_for
 __all__ = [
     "PROMPT",
     "RECOGNIZERS",
+    "Alike",
     "Choice",
     "Invoice",
     "Keywords",
@@ -159,5 +163,5 @@ class Keywords(Recognizer):
 # The recognizers a list may use, by name, in the order they run.
 RECOGNIZERS: dict[str, Recognizer] = {
     recognizer.name: recognizer
-    for recognizer in (Sender(), Keywords(), Topic(), Invoice())
+    for recognizer in (Sender(), Keywords(), Alike(), Topic(), Invoice())
 }

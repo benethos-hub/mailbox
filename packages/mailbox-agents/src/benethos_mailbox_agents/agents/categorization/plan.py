@@ -18,11 +18,12 @@ docs/mailbox-agents/concept/agent-categorization.md.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ...contract import Action, ActionRequest, Context, Placed
 from ...records import LABEL, Decision, Evidence, MailMessage
 from .actions import ACTIONS, ChainAction, held_by_stage
+from .alike import ALIKE
 from .dimensions import Category, Chain, Dimension, Step
 from .groups import NONE
 from .recognizers import RECOGNIZERS, Choice
@@ -41,8 +42,8 @@ __all__ = [
 ]
 
 # The matches that are code: a category so found was not the model's
-# choice.
-BY_CODE = frozenset({"group", "none", "ambiguous", "keyword", "invoice_rules"})
+# choice. ``alike`` took the choice of earlier decisions of the model.
+BY_CODE = frozenset({"group", "none", "ambiguous", "keyword", "invoice_rules", ALIKE})
 
 
 def key(index: int, dimension: Dimension, name: str) -> str:
@@ -76,25 +77,41 @@ async def classify(
     dimension: Dimension, message: MailMessage, context: Context
 ) -> Choice:
     """The answer by rules where they settle it, else by the recognizers
-    that ask the model, in their order, until one names a category."""
+    that answer in ``decide``, in their order, until one names a category.
+    One that settled the dimension in place of another, as ``alike`` for
+    ``topic``, spares that one its call. The details of an answer that
+    settles nothing, as what ``alike`` found for a mail the model decides
+    all the same, go along with the answer that stands."""
     found = classify_rules(dimension, message)
     if found.category != NONE:
         return found
+    aside: dict[str, str] = {}
+    answered: set[str] = set()
     for recognizer in RECOGNIZERS.values():
-        if not (recognizer.applies(dimension) and recognizer.asks_model(dimension)):
+        if recognizer.name in answered or not (
+            recognizer.applies(dimension) and recognizer.decides(dimension)
+        ):
             continue
         said = await recognizer.decide(dimension, message, context)
         if said is None:
             continue
+        if not said.settled:
+            aside.update(said.details)
+            continue
         found = said
+        if recognizer.stands_for is not None:
+            answered.add(recognizer.stands_for)
         if said.category != NONE:
             break
+    if aside:
+        found = replace(found, details={**found.details, **aside})
     return found
 
 
 def _stored(decision: Decision, index: int, dimension: Dimension) -> Choice | None:
-    """The answer the model gave for ``dimension`` in ``decision``, None
-    when the model did not answer it or the check dropped it."""
+    """The answer the model gave for ``dimension`` in ``decision``, or
+    earlier decisions of the model, None when it was not answered or the
+    check dropped it."""
     name = decision.label if index == 0 else decision.fields.get(dimension.name)
     if name is None:
         return None
@@ -109,7 +126,8 @@ def _stored(decision: Decision, index: int, dimension: Dimension) -> Choice | No
         }
     field = LABEL if index == 0 else dimension.name
     quote = next((e.quote for e in decision.evidence if e.field == field), None)
-    return Choice(name, details, quote=quote or None, by_model=True)
+    by_model = details.get("match") != ALIKE
+    return Choice(name, details, quote=quote or None, by_model=by_model)
 
 
 def decide_by_rules(chain: Chain, message: MailMessage) -> Decision:
@@ -147,7 +165,8 @@ async def decide(chain: Chain, message: MailMessage, context: Context) -> Decisi
 def refreshed(chain: Chain, stored: Decision, message: MailMessage) -> Decision:
     """``stored`` as it holds for ``message`` now: the dimensions code
     decides worked out anew, such as a keyword a person set since, those
-    the model answered taken as stored, with no new call. A dimension the
+    the model or earlier decisions of it answered taken as stored, with no
+    new call. A dimension the
     model did not answer before and that runs now stays without a
     category. A refused decision stays as it was (decided 2026-11-25)."""
     if not stored.actionable:
@@ -159,8 +178,12 @@ def refreshed(chain: Chain, stored: Decision, message: MailMessage) -> Decision:
             choices.append(None)
             continue
         match = stored.details.get(key(index, dimension, "match"))
+        # The model's answer, and the one of earlier decisions of the
+        # model, are taken as stored.
         by_model = match is not None and (
-            match not in BY_CODE or key(index, dimension, "among") in stored.details
+            match not in BY_CODE
+            or match == ALIKE
+            or key(index, dimension, "among") in stored.details
         )
         found = (
             _stored(stored, index, dimension)

@@ -103,12 +103,20 @@ same way. Checked by the suites against PostgreSQL in the CI, its live
 check: `live/mailbox-agents/postgres_state.py`
 ([state](../mailbox-agents/concept/state.md)).
 
+Since 2026-12-05 a dimension of `categorization` may name `alike`:
+a new mail is compared by an embedding with the mails the model decided
+before in that dimension, and takes their category without a call when
+enough of them are alike and agree. The examples lie in the state, on
+SQLite and on PostgreSQL alike. It starts measuring only: every mail
+goes to the model until the control share is lowered
+([the chain](../mailbox-agents/concept/categorization-chain.md#3-one-message-through-the-chain)).
+
 ### Next
 
 | Step | Content |
 |---|---|
 | On a real mailbox | Each agent in `shadow` on its owner's account, measured against a gold set of labelled mail ([evaluation](../mailbox-agents/concept/evaluation.md)), then `suggest`, then `full`. Each change of stage is the owner's decision |
-| Embeddings | Recognising a repeated inquiry by embeddings, stored in the state file |
+| Embeddings | Recognising a repeated inquiry by embeddings, stored in the state file. Categories by earlier decisions alike are built (2026-12-05), the inquiry is not |
 | External agent server | Handing a message to an external agent server over HTTP, and reply drafts |
 
 Ideas not scheduled: newsletters to a folder by the `List-Unsubscribe`
