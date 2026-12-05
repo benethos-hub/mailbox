@@ -4,6 +4,7 @@ download, and the security test with no way out."""
 
 from __future__ import annotations
 
+import importlib.util
 import itertools
 import re
 import subprocess
@@ -91,14 +92,27 @@ def _top(text: str, key: str) -> str:
     return found.group(1)
 
 
+# The options that leave an internal bridge no address on the host.
+ISOLATED = (
+    "com.docker.network.bridge.gateway_mode_ipv4: isolated",
+    "com.docker.network.bridge.gateway_mode_ipv6: isolated",
+)
+
+
 def _closed(text: str) -> None:
-    """No port, no network with a way out, no service on the default
-    network compose would make."""
+    """No port, no network with a way out or with an address on the host,
+    no service on the default network compose would make."""
     assert not re.search(r"^\s+(ports|expose):", text, re.M), "a port"
     networks = _blocks(_top(text, "networks"), 2)
     assert networks, "no network"
     open_ = [name for name, lines in networks.items() if "internal: true" not in lines]
     assert not open_, f"not internal: {open_}"
+    hosted = [
+        name
+        for name, lines in networks.items()
+        if not all(option in lines for option in ISOLATED)
+    ]
+    assert not hosted, f"an address on the host: {hosted}"
     for name, lines in _blocks(_top(text, "services"), 2).items():
         modes = [line for line in lines if line.startswith("network_mode:")]
         assert modes in ([], ["network_mode: none"]), name
@@ -107,14 +121,44 @@ def _closed(text: str) -> None:
 
 def test_the_security_test_has_no_way_out() -> None:
     """The instance of the security test is attacked on purpose: its
-    compose file publishes no port, every network it makes is internal,
-    and each service is on such a network or on none at all."""
+    compose file publishes no port, every network it makes is internal
+    with no address on the host, and each service is on such a network or
+    on none at all."""
     text = (CONTAINERS / "pentest/mailbox-service/compose.yaml").read_text("utf-8")
     services = _blocks(_top(text, "services"), 2)
     assert {"stalwart", "mailbox-service", "zap", "nuclei", "schemathesis"} <= set(
         services
     )
     _closed(text)
+
+
+def _route(destination: str, gateway: str, mask: str) -> str:
+    """A line of /proc/net/route, its addresses in hex as the kernel
+    writes them."""
+    return "\t".join(("eth0", destination, gateway, "0003", "0", "0", "0", mask))
+
+
+# The routes of a container on 172.30.0.0/16: the header, the default
+# route over 172.30.0.254 and the route of the subnet.
+HEADER = "Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask"
+DEFAULT = _route("00000000", "FE001EAC", "00000000")
+SUBNET = _route("00001EAC", "00000000", "0000FFFF")
+
+
+def test_the_check_of_no_way_out_tries_the_host_where_it_would_answer() -> None:
+    """With an address on the host, it is the default gateway and the
+    first address of the subnet. Isolated, the subnet alone."""
+    spec = importlib.util.spec_from_file_location(
+        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
+    )
+    assert spec and spec.loader
+    closed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(closed)
+
+    with_host = closed.near_host("\n".join((HEADER, DEFAULT, SUBNET)))
+    assert with_host == ["172.30.0.254", "172.30.0.1"]
+    assert closed.near_host("\n".join((HEADER, SUBNET))) == ["172.30.0.1"]
+    assert closed.near_host("") == []
 
 
 def test_the_role_password_stands_in_no_log_of_the_database() -> None:
