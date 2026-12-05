@@ -1,6 +1,8 @@
 # Roadmap: the service, `mailbox-service`
 
-Part of the [roadmap](../ROADMAP.md). What each item means is designed in [its concept](../mailbox-service/CONCEPT.md), whose section numbers the items name.
+Part of the [roadmap](../ROADMAP.md). What each item means is designed
+in [its concept](../mailbox-service/CONCEPT.md), whose section numbers
+the items name.
 
 ## Done
 
@@ -168,6 +170,11 @@ Part of the [roadmap](../ROADMAP.md). What each item means is designed in [its c
   `POST /v1/accounts/{account_id}/messages/summaries`, up to 100 ids in
   one request, in both clients. The agents' cockpit and `report` read
   their rows with it. Live-checked in `live/mailbox-service/imap.py`
+- **Nothing from another host (6.8)**, decided 2026-12-04, done: the
+  page `/docs` is the service's own, with Swagger UI from a pinned copy
+  the service serves itself, and `/redoc` is gone. No page of the
+  service loads a script, a stylesheet, a font or an image from
+  elsewhere, held by `tests/test_no_other_host.py`
 
 ## Open
 

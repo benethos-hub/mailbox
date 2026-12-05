@@ -1,6 +1,8 @@
 # Roadmap: the repository, what belongs to no package
 
-Part of the [roadmap](../ROADMAP.md). What each item means is designed in the service's [concept](../mailbox-service/CONCEPT.md), whose section numbers the items name.
+Part of the [roadmap](../ROADMAP.md). What each item means is designed
+in the service's [concept](../mailbox-service/CONCEPT.md), whose section
+numbers the items name.
 
 ## Done
 
@@ -14,6 +16,16 @@ Part of the [roadmap](../ROADMAP.md). What each item means is designed in the se
   `mcp.yaml` with the profile `mcp`, reached on `127.0.0.1` or through a
   route of Caddy each. `MAILBOX_TLS` picks Let's Encrypt, Caddy's CA or
   a certificate of your own
+- **The agents in operation**, done in 0.12.0:
+  `containers/production/mailbox-agents/` runs the published image of
+  the agents, a service for each agent, each with its own settings,
+  secrets and state ([the agents' roadmap](mailbox-agents.md))
+- **A security test of the service**, done 2026-12-04:
+  `containers/pentest/mailbox-service/` makes four instances of the
+  service, each with a Stalwart of its own, on networks with no way
+  out. ZAP, nuclei and schemathesis scan them side by side, and Ruff,
+  Bandit and Semgrep read the tracked code. The reports stay local
+  ([its README](../../containers/pentest/mailbox-service/README.md))
 
 ## Open
 

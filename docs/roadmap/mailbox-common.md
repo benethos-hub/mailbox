@@ -1,6 +1,7 @@
 # Roadmap: the common package, `mailbox-common`
 
-Part of the [roadmap](../ROADMAP.md). What each item means is designed in [its architecture](../mailbox-common/ARCHITECTURE.md).
+Part of the [roadmap](../ROADMAP.md). What each item means is designed
+in [its architecture](../mailbox-common/ARCHITECTURE.md).
 
 ## Done
 
@@ -11,3 +12,8 @@ Part of the [roadmap](../ROADMAP.md). What each item means is designed in [its a
   the client answers records for messages, and a test holds every
   package boundary to named records ([REFACTORING.md](../REFACTORING.md)
   16)
+
+The storage on SQLAlchemy Core in
+[the service's roadmap](mailbox-service.md) and the state of the agents
+on PostgreSQL in [theirs](mailbox-agents.md) stand on its group
+`storage`, added in 0.12.0.

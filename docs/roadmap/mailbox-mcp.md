@@ -1,6 +1,8 @@
 # Roadmap: the MCP server, `mailbox-mcp`
 
-Part of the [roadmap](../ROADMAP.md). What each item means is designed in [its concept](../mailbox-mcp/CONCEPT.md) and the service's, whose section numbers the items name.
+Part of the [roadmap](../ROADMAP.md). What each item means is designed
+in [its concept](../mailbox-mcp/CONCEPT.md) and the service's, whose
+section numbers the items name.
 
 ## Done
 
@@ -31,6 +33,14 @@ Part of the [roadmap](../ROADMAP.md). What each item means is designed in [its c
   tool and refuses every call but `server_status`, and `--list-tools`
   prints the tools as a client lists them, kept in
   `docs/mailbox-mcp/mcp-tools.json`
+- **The MCP server reads its tokens from files as well**, done
+  2026-11-23: `MAILBOX_SERVICE_TOKEN_FILE` and
+  `MAILBOX_MCP_BEARER_TOKEN_FILE`, such as a container secret, in place
+  of the token itself
+- **The container image in the MCP Registry (8)**, decided 2026-11-30,
+  done: the entry names `ghcr.io/benethos-hub/benethos-mailbox-mcp` as
+  its third package, started with `docker run` over stdio, read-only and
+  without capabilities
 - **A new file by its path or URL in the MCP server**, done 2026-12-01:
   `source` in place of `data` in the `attachments` of `create_draft`,
   `update_draft` and `send_message`, read from the folders of
@@ -39,3 +49,8 @@ Part of the [roadmap](../ROADMAP.md). What each item means is designed in [its c
   ([CONCEPT 8](../mailbox-mcp/CONCEPT.md)). A file without
   `content_type` takes the type of its name's ending. Live-checked in
   `live/mailbox-mcp/mcp_stdio.py`
+
+Items of the service that reach this server as well, in
+[the service's roadmap](mailbox-service.md): threads, a link to an
+attachment, the sender check, the outbox and the summaries of several
+messages.
