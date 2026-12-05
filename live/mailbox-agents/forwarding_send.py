@@ -219,8 +219,8 @@ def books_attachments(password: str) -> list[str]:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    made = admin_client(live.stack, url, TOKEN_NAME)
-    live.admin, live.admin_token = made.client, made
+    granted = admin_client(live.stack, url, TOKEN_NAME)
+    live.admin, live.admin_token = granted.client, granted
     live.earlier = set(live.jobs())
     live.books_password = fresh_password("books")
     account, books = (live.account(),), (live.books(),)

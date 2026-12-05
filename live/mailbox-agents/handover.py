@@ -206,8 +206,8 @@ def rule_target(live: Live) -> str:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    made = admin_client(live.stack, url, TOKEN_NAME)
-    live.admin, live.admin_token = made.client, made
+    granted = admin_client(live.stack, url, TOKEN_NAME)
+    live.admin, live.admin_token = granted.client, granted
     for name, allow in (("without", READING), ("with", (*READING, "mail.share"))):
         made = live.admin.create_user(
             f"live handover {name}", grants=[Grant((live.account(),), allow)]

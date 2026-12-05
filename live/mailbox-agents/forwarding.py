@@ -136,8 +136,8 @@ class Live:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    made = admin_client(live.stack, url, "live forwarding")
-    live.admin, live.admin_token = made.client, made
+    granted = admin_client(live.stack, url, "live forwarding")
+    live.admin, live.admin_token = granted.client, granted
     user = made_user(
         live.admin, [live.account()], ["mail.read", "drafts"], name="live forwarding"
     )

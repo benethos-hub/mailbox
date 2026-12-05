@@ -195,8 +195,8 @@ class Live:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    made = admin_client(live.stack, url, TOKEN_NAME)
-    live.admin, live.admin_token = made.client, made
+    granted = admin_client(live.stack, url, TOKEN_NAME)
+    live.admin, live.admin_token = granted.client, granted
     live.password = fresh_password("books")
     live.store = live.stack.enter_context(Store.open(live.folder / "alike.db"))
     return "a token of the administrator, a state of its own"

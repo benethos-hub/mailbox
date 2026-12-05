@@ -164,8 +164,8 @@ def _forged(name: str, entry: str) -> EmailMessage:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    made = admin_client(live.stack, url, TOKEN_NAME)
-    live.admin, live.admin_token = made.client, made
+    granted = admin_client(live.stack, url, TOKEN_NAME)
+    live.admin, live.admin_token = granted.client, granted
     live.before = await inbox_snapshot(live.mailbox, live.settings)
     return f"{len(live.before)} messages in the inbox, a token of the administrator"
 
