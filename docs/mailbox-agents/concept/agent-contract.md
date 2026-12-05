@@ -82,6 +82,7 @@ look at the check at all.
 | `default_keyword` | the keyword it sets when `MAILBOX_AGENTS_KEYWORD` is unset |
 | `prompt_version` | the version of the prompt its model step runs under. A class names a fixed one, an agent whose decision rests on a list or a setting works it out whenever it is read: `categorization` and an actor from its list, `summarizing` from its settings (2026-12-04). None by default |
 | `report_labels`, `report_fields` | the labels and field names an evaluation report names in plain text, its own fixed ones. Any other, such as the name of a group of `categorization`, becomes `label-<n>` or `field-<n>` there (decided 2026-11-19). None by default |
+| `decides_alone` | that it decides a message alone: its decision on one message reads and writes nothing a decision on another message uses, no thread and no open item. Only then may the loop decide several of its messages at once (`MAILBOX_AGENTS_MODEL_CALLS_AT_ONCE`, [runtime](runtime.md)). An agent that asks no model may not declare it. `categorization` and `inquiries` do (2026-12-05). False by default |
 
 **Marked mail a state file does not know.** From 2026-11-19 an agent
 could declare `skip_marked` to leave alone a message that carried its

@@ -106,6 +106,7 @@ async def test_the_defaults_of_the_optional_methods() -> None:
         ({"actions": {Action.ADD_KEYWORD}}, "actions"),
         ({"actions": frozenset({"delete"})}, "actions"),
         ({"limits": Limits(model_calls_per_message=-1)}, "negative"),
+        ({"decides_alone": True}, "decides_alone needs a model"),
         ({"requires": ("no_such",)}, "unknown settings"),
         ({"default_keyword": "two words"}, "one word"),
         ({"default_keyword": "$Junk"}, "one word"),
@@ -118,6 +119,13 @@ def test_a_wrong_declaration_is_refused(
 ) -> None:
     with pytest.raises(ContractError, match=complaint):
         _variant(**attributes)(Settings())
+
+
+def test_an_agent_that_asks_a_model_may_say_it_decides_a_message_alone() -> None:
+    alone = _variant(decides_alone=True, limits=Limits(model_calls_per_message=1))
+
+    assert alone(Settings()).decides_alone is True
+    assert Sample.decides_alone is False
 
 
 def test_a_missing_declaration_is_named() -> None:
