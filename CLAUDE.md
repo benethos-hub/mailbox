@@ -263,7 +263,9 @@ tests/                    # what the repository holds, across the five
   test_module_tree.py     # the trees of docs/mailbox-service/ARCHITECTURE.md section 3
                           #   against the disk, the seams of its
                           #   section 8 against the code
-  test_layout.py          # this file's project layout against the disk
+  test_layout.py          # this file's project layout against the disk,
+                          #   the files of docs/roadmap/ named after
+                          #   the packages
   test_repo_content.py    # no tracked file holds a credential, a path
                           #   of a machine, an id of a real record, an
                           #   address on a domain not reserved for

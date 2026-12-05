@@ -4,10 +4,10 @@
 > of the API or the configuration is announced in the changelog. Stored
 > data is carried forward by migrations.
 
-The phases in which Mailbox is built. What each item means is designed
-in the concept of its package: [the service's](mailbox-service/CONCEPT.md),
-whose section numbers the phases name, and
-[the agents'](mailbox-agents/CONCEPT.md).
+Mailbox was built in phases up to phase 5a, and since then the work is
+kept per package. What each item means is designed in the concept of its
+package: [the service's](mailbox-service/CONCEPT.md), whose section
+numbers the items name, and [the agents'](mailbox-agents/CONCEPT.md).
 
 | Phase | Topic | State |
 |---|---|---|
@@ -38,7 +38,11 @@ The items of each closed phase and of each package are in [roadmap/](roadmap/).
 
 ## Keeping this file current
 
-Change the state column when a phase starts or ends, and tick a phase off
-in the same commit that finishes it. A new item goes into the phase it
-belongs to, with the section of the concept that designs it. An item
-without a design goes into the concept of its package first.
+A new item goes into the file of its package under `docs/roadmap/`, with
+the section of the concept that designs it, and moves from `## Open` to
+`## Done` in the same commit that finishes it. An item of several
+packages stays whole in the file of the package that carries it, and
+the others name it in a line with a link. What belongs to no package
+goes into `repository.md`. An item without a design goes into the
+concept of its package first. Change the state column when a package
+gets its first open item or its last one is done.
