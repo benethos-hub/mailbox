@@ -193,7 +193,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # old steps of the file up to schema 5 in migrations/,
                   # versions/ a module per step, revisions/ the steps
                   # from schema 5 on
-  runtime/        # worker loop, feed reader, tick, step runner, the
+  runtime/        # worker loop, feed reader, tick, step runner, what it
+                  # shares with classify and the evaluation (calling.py), the
                   # decisions of several messages at once (ahead.py), the model
                   # calls of one message, the earlier decisions alike and
                   # their examples (alike.py), the examples embedded anew
