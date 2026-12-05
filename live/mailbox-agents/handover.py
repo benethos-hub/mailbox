@@ -88,7 +88,7 @@ from benethos_mailbox_agents.runtime.loop import Worker
 from benethos_mailbox_agents.settings import Settings
 from benethos_mailbox_agents.sources.mailbox import Mailbox
 from benethos_mailbox_agents.store import Files, Results, Store
-from benethos_mailbox_client import Grant, SyncMailboxClient
+from benethos_mailbox_client import ApiError, Grant, SyncMailboxClient
 
 PORT, AWAY_PORT = 38471, 38472
 # The invoice whose sender check passes, with a PDF, and one whose check
@@ -214,6 +214,7 @@ async def setup(live: Live) -> str:
     me = live.admin.get_me()
     mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]
     live.admin_token = (me.user_id, mine[-1].id)
+    live.stack.callback(_revoke, live)
     for name, allow in (("without", READING), ("with", (*READING, "mail.share"))):
         made = live.admin.create_user(
             f"live handover {name}", grants=[Grant((live.account(),), allow)]
@@ -393,19 +394,40 @@ async def gateway_log(live: Live) -> str:
     return f"{marked} of {len(lines)} lines since the start hold the marker"
 
 
+def _revoke(live: Live) -> None:
+    """Revoke the token of the administrator the check made, once."""
+    if live.admin is not None and live.admin_token is not None:
+        made, live.admin_token = live.admin_token, None
+        live.admin.revoke_token(*made)
+
+
 async def clean(live: Live) -> str:
-    moved = await put_back(live.mailbox, live.before, *live.keywords())
-    live.put_back_done = True
-    for agent_id in live.entered.values():
-        await live.gateway.delete(f"/v1/agents/{agent_id}", headers=live.master)
-    live.entered.clear()
-    if live.admin is not None:
-        for user_id, _ in live.users.values():
-            live.admin.delete_user(user_id)
-        live.users.clear()
-        if live.admin_token is not None:
-            live.admin.revoke_token(*live.admin_token)
-            live.admin_token = None
+    """Put the inbox back, remove the agents entered and the users made,
+    each on its own, and revoke the token whatever a removal met."""
+    left: list[str] = []
+    try:
+        moved = await put_back(live.mailbox, live.before, *live.keywords())
+        live.put_back_done = True
+        for name, agent_id in list(live.entered.items()):
+            try:
+                gone = await live.gateway.delete(
+                    f"/v1/agents/{agent_id}", headers=live.master
+                )
+                gone.raise_for_status()
+            except httpx.HTTPError:
+                left.append(f"agent {name}")
+        live.entered.clear()
+        if live.admin is not None:
+            for name, (user_id, _) in list(live.users.items()):
+                try:
+                    live.admin.delete_user(user_id)
+                except ApiError:
+                    left.append(f"user {name}")
+            live.users.clear()
+    finally:
+        _revoke(live)
+    if left:
+        raise AssertionError(f"not removed: {', '.join(left)}")
     after = await snapshot(live.mailbox, live.before)
     if after != live.before:
         raise AssertionError("the inbox is not as it was")
@@ -451,7 +473,10 @@ async def run(settings: Settings, host: str) -> int:
                 failed = await run_checks(live, CHECKS, stop=True)
             finally:
                 if not live.put_back_done and (
-                    live.before or live.users or live.entered
+                    live.before
+                    or live.users
+                    or live.entered
+                    or live.admin_token is not None
                 ):
                     print(f"         {await clean(live)}")
     return 1 if failed else 0
