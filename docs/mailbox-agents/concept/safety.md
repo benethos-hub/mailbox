@@ -62,7 +62,13 @@ Further rules:
   `categorization`, carries no quote, so nothing of the mail is stored for it. A
   field whose quote is not found is dropped, and a label whose quote is
   not found is recorded and not acted on. A confidence the model reports
-  about itself is not used.
+  about itself is not used. A category earlier decisions alike found
+  (`alike` of `categorization`, 2026-12-05) carries no quote either: it
+  rests on decisions of the model whose quotes the check found before.
+  A stranger's mail written like a known kind reaches what the model's
+  choice for that kind reaches, and no more: the category must be one
+  the model could choose for its sender, and `hold` and `sender_check`
+  hold it as any other.
 - **Reversible, but for a send.** Every action records what was there
   before. Two have no way back by an agent and change no message:
   `create_folder` and `draft_forward`, whose folder or draft the owner

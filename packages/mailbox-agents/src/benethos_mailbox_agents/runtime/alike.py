@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
 
-from ..contract import Agent, Limits, Neighbour
+from ..contract import Agent, AlikeTerms, Limits, Neighbour
 from ..errors import AnswerRefusedError, GatewayUnavailableError
 from ..llm.gateway import Embedding
 from ..records import Decision, MailMessage, MessageRef, StepResult
@@ -134,7 +134,9 @@ class Likeness:
         ref: MessageRef,
         limits: Limits,
         now: Callable[[], datetime],
+        terms: AlikeTerms,
     ) -> None:
+        self.terms = terms
         self._embedder = embedder
         self._model = model
         self._away = away
@@ -230,6 +232,7 @@ class Examples:
     def attempt(self, ref: MessageRef) -> Likeness:
         """The likeness of one attempt at ``ref``. Without an embedding
         model in the settings it finds none and calls nothing."""
+        settings = self._agent.settings
         return Likeness(
             embedder=self._embedder,
             model=self._agent.settings.embedding_model,
@@ -239,6 +242,11 @@ class Examples:
             ref=ref,
             limits=self._agent.limits,
             now=self._now,
+            terms=AlikeTerms(
+                threshold=settings.alike_threshold,
+                neighbours=settings.alike_neighbours,
+                check_percent=settings.alike_check_percent,
+            ),
         )
 
     def keep(self, message: MailMessage, decided: Decision, likeness: Likeness) -> None:

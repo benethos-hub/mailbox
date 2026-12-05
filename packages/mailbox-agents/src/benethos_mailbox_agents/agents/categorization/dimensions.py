@@ -23,8 +23,10 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    SerializerFunctionWrapHandler,
     StrictBool,
     field_validator,
+    model_serializer,
     model_validator,
 )
 
@@ -140,14 +142,41 @@ class Category(Entry):
 
 
 class Dimension(BaseModel):
-    """One dimension: its name, its categories, and the categories of
-    earlier dimensions it runs after."""
+    """One dimension: its name, its categories, the categories of earlier
+    dimensions it runs after, and whether earlier decisions of the model
+    alike a mail may settle it (2026-12-05)."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     name: str = Field(min_length=1, max_length=40)
     categories: tuple[Category, ...] = Field(min_length=1)
     when: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    # True or left out: the recognizer alike, see alike.py.
+    alike: Literal[True] | None = None
+
+    @field_validator("alike", mode="before")
+    @classmethod
+    def _true(cls, value: Any) -> Any:
+        if value is not None and value is not True:
+            raise ValueError("alike is true or left out")
+        return value
+
+    @model_serializer(mode="wrap")
+    def _dump(self, handler: SerializerFunctionWrapHandler) -> Any:
+        """Without ``alike`` when it is unset, so a list without it keeps
+        its version."""
+        dumped = handler(self)
+        if self.alike is None and isinstance(dumped, dict):
+            dumped.pop("alike", None)
+        return dumped
+
+    @model_validator(mode="after")
+    def _alike_needs_topics(self) -> Dimension:
+        if self.alike and not self.topical:
+            raise ValueError(
+                f"dimension {self.name!r}: alike needs a category with a topic"
+            )
+        return self
 
     @field_validator("name")
     @classmethod

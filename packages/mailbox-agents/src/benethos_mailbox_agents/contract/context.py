@@ -19,7 +19,16 @@ from pydantic import BaseModel
 
 from ..records import MailMessage, MessageRef, OpenItem, Thread
 
-__all__ = ["NO_ALIKE", "Alike", "Context", "Items", "Model", "Neighbour", "Reader"]
+__all__ = [
+    "NO_ALIKE",
+    "Alike",
+    "AlikeTerms",
+    "Context",
+    "Items",
+    "Model",
+    "Neighbour",
+    "Reader",
+]
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -54,11 +63,26 @@ class Neighbour:
     similarity: float
 
 
+@dataclass(frozen=True, slots=True)
+class AlikeTerms:
+    """On what terms earlier decisions settle a mail, from the settings:
+    how alike one must be, 1 the most, how many must agree, and the share
+    of mails in percent the model decides all the same."""
+
+    threshold: float
+    neighbours: int
+    check_percent: int
+
+
 class Alike(Protocol):
     """The earlier decisions of the model alike a text, as the runtime
     offers them to an agent. The runtime turns the text into a vector
     once per attempt, counts the call against the agent's limits and
     records it, and keeps the vector for the examples of the decision."""
+
+    @property
+    def terms(self) -> AlikeTerms:
+        """The terms the settings name."""
 
     async def neighbours(
         self, space: str, text: str, *, least: float, thread_id: str | None
@@ -71,6 +95,8 @@ class Alike(Protocol):
 class _NoAlike:
     """No earlier decision: for a context nothing is wired to, such as
     ``eval``, a peer over A2A, ``observe`` and the tick."""
+
+    terms = AlikeTerms(threshold=1.0, neighbours=10, check_percent=100)
 
     async def neighbours(
         self, space: str, text: str, *, least: float, thread_id: str | None

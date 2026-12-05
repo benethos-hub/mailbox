@@ -107,6 +107,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_AGENTS_ALIKE_THRESHOLD`, `_ALIKE_NEIGHBOURS`,
   `_ALIKE_CHECK_PERCENT`, `_ALIKE_EXAMPLES` and `_ALIKE_RETENTION_DAYS`
   set how. No agent uses it yet.
+- `benethos-mailbox-agents`: a dimension of the `categorization` list
+  may name `"alike": true`. A new mail then takes the category the model
+  gave to mails alike it before, when at least
+  `MAILBOX_AGENTS_ALIKE_NEIGHBOURS` of them are at least
+  `MAILBOX_AGENTS_ALIKE_THRESHOLD` alike and agree, without a call to
+  the model. It needs `MAILBOX_AGENTS_EMBEDDING_MODEL`. With
+  `MAILBOX_AGENTS_ALIKE_CHECK_PERCENT` at 100, the default, every mail
+  still goes to the model and `report` says how often it agreed. A list
+  without `alike` keeps its version.
 
 ### Changed
 

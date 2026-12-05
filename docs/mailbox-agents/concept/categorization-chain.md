@@ -30,6 +30,7 @@ mail says. The executor of the runtime stays the lock on what is done
 |---|---|---|
 | `sender` | the sender rules of the categories, as in [categorization](agent-categorization.md#sender-rules) | no |
 | `keyword` | the keywords a message carries: the category whose `keywords` it all carries, the one that names most when several do | no |
+| `alike` | the earlier decisions of `topic` in the dimension whose mails are alike this one, for a dimension that names `alike` (2026-12-05). It answers in place of `topic` | no, an embedding of the mail once per message |
 | `topic` | the topics of the categories the sender rules leave open | once per dimension |
 | `invoice` | whether the message is an invoice, with the prompt `v5` the agent `invoices` asked with | once, for a dimension with a category that names it |
 
@@ -94,6 +95,7 @@ a change to the rest (decided 2026-11-25).
 | `name` of a dimension | what the decision and `report` call it | lower case letters, digits and `_`, a letter first, unique |
 | `when` | the categories of earlier dimensions it runs after, `none` among them | each name an earlier dimension, each category one of it |
 | `categories` | its categories | one at least |
+| `alike` of a dimension | `true`: earlier decisions of the model alike a mail may settle the dimension before `topic` asks (2026-12-05) | `true` or left out. Only for a dimension with a category with a topic, and it needs `MAILBOX_AGENTS_EMBEDDING_MODEL`. A list without it keeps its version |
 | a category | `name`, `senders`, `topic`, `hold`, `sender_check` as a group of [categorization](agent-categorization.md#2-the-list), and `keywords`, `recognize`, `then` | it names senders, a topic, keywords or a recognizer. Its name is unique in its dimension. `priority`, `by_topic` and a folder are refused since 2026-12-03 |
 | `keywords` of a category | the keywords a message carries, all of them, for the recognizer `keyword` | lower case letters, digits and dashes |
 | `recognize` | a recognizer of section 1 | one of the register |
@@ -114,6 +116,28 @@ the categories found before it does not run. In a dimension the
 recognizers without a model run first, in the order of the register, and
 the first that settles it decides. The recognizers with a model run only
 when none did, in `decide` and not in `baseline`.
+
+**Earlier decisions alike (2026-12-05).** In a dimension that names
+`alike`, the recognizer `alike` runs in `decide` after the rules and
+before `topic`, though it asks no chat model. It asks the runtime for the
+earlier decisions of `topic` in the dimension whose mail is at least
+`MAILBOX_AGENTS_ALIKE_THRESHOLD` alike this one, by the text the model
+reads. The mails of the same thread do not count, as a reply quotes the
+mail before it. When the nearest `MAILBOX_AGENTS_ALIKE_NEIGHBOURS` of them
+agree, and their category is `none` or one `topic` could choose for this
+sender, the dimension takes it with the match `alike`, no quote and no
+call of the model. Its details name how many agreed, the lowest
+similarity and the id of the nearest mail. Fewer, differing, or a
+category `topic` could not choose: `topic` asks as before. Of the mails
+it would settle, `MAILBOX_AGENTS_ALIKE_CHECK_PERCENT` go to the model all
+the same, chosen by a digest of the message id, and the details record
+under `alike` what the earlier decisions said. 100 by default, so at
+first it only measures. The examples are the answers of `topic` the check
+kept, `none` included, never a category `alike` found itself. Their space
+is the dimension's name and a digest of its categories with a topic, so a
+change of the topics starts with none and a change elsewhere in the list
+keeps them. A refresh takes a category `alike` found as stored, with no
+new call, as it takes the model's answer.
 
 **The decision.** The category of the first dimension is the label, as
 `report` and the evaluation read it. The category of every later one is a
@@ -182,7 +206,9 @@ Whether `filing` moves it again, its own concept says
 mail: keyword set, held, keyword recorded, or only sorted for a category
 with no keyword in `then`. A list of groups keeps its heading `groups:`. The
 senders in no category of the first dimension are the candidates for the
-list, as before.
+list, as before. For a dimension with `alike` it says how many categories
+earlier decisions found, and of the mails the model decided all the same,
+how many it decided as they had (2026-12-05).
 
 ## 8. Instances that hand a message on
 

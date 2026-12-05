@@ -156,7 +156,9 @@ clock of the runtime, and `alike`, the earlier decisions alike (2026-12-05).
 `alike.neighbours(space, text, least=..., thread_id=...)` answers the
 examples of a space whose text is at least `least` alike, nearest first,
 each a `Neighbour` with the id of its message, its value and its
-similarity. The message itself and the mails of its thread are left out,
+similarity. `alike.terms` names the settings for it: the threshold, how
+many must agree and the share the model decides all the same. The
+message itself and the mails of its thread are left out,
 as a reply quotes the mail before it. One text is embedded once per
 attempt, however often it is asked for, and none past the limit of the
 day. Where nothing is wired, as in `eval`, for `observe` and for the tick,

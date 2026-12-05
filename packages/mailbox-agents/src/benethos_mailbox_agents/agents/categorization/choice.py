@@ -40,10 +40,18 @@ class Recognizer(ABC):
 
     name: ClassVar[str]
     version: ClassVar[str]
+    # The recognizer whose answer it gives in its place: that one is not
+    # asked once it settled the dimension.
+    stands_for: ClassVar[str | None] = None
 
     @abstractmethod
     def asks_model(self, dimension: Dimension) -> bool:
         """Whether it asks the model for ``dimension``."""
+
+    def decides(self, dimension: Dimension) -> bool:
+        """Whether it answers in ``decide``, after the rules. By default
+        when it asks the model."""
+        return self.asks_model(dimension)
 
     def applies(self, dimension: Dimension) -> bool:
         """Whether ``dimension`` has a category for it. By default one that
