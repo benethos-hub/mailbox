@@ -19,7 +19,7 @@ may be given as a file with the suffix `_FILE`. An empty line, such as
 | `GATEWAY_ALLOW_HTTP` | allow http to another machine for the gateway, as between two containers, `false` when unset. https or http to this machine otherwise |
 | `GATEWAY_TIMEOUT_SECONDS` | how long one model call may take, `120` when unset |
 | `MODEL` | the alias the gateway resolves |
-| `EMBEDDING_MODEL` | the alias the gateway resolves to an embedding model, for an agent that compares a mail with earlier ones. Unset: no embedding call (2026-12-05) |
+| `EMBEDDING_MODEL` | the alias the gateway resolves to an embedding model, for an agent that compares a mail with earlier ones. Unset: no embedding call (2026-12-05). After a change of it, `examples rebuild` embeds the examples anew ([runtime](runtime.md#commands)) |
 | `ALIKE_THRESHOLD`, `ALIKE_NEIGHBOURS` | how alike an earlier decision must be to count, above `0` and at most `1`, `0.85` when unset, and how many must agree, `1` to `10`, `2` when unset. The threshold was measured for Qwen3-Embedding-4B: another embedding model needs its own (2026-12-05) |
 | `ALIKE_CHECK_PERCENT` | of the mails earlier decisions would decide, the share that goes to the model all the same, `0` to `100`, `100` when unset (2026-12-05) |
 | `ALIKE_EXAMPLES`, `ALIKE_RETENTION_DAYS` | the newest examples kept per space, `5000` when unset, and the days one is kept, `365` when unset (2026-12-05) |

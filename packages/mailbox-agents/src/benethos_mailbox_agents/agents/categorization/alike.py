@@ -118,6 +118,15 @@ class ChainExemplars(Exemplars):
     def __init__(self, chain: Chain) -> None:
         self._chain = chain
 
+    def spaces(self) -> frozenset[str]:
+        return frozenset(
+            space_of(d) for d in self._chain.dimensions if Alike().applies(d)
+        )
+
+    def text(self, message: MailMessage, space: str) -> str | None:
+        """What the model reads, the same for every space."""
+        return render(message) if space in self.spaces() else None
+
     def of(self, decision: Decision) -> list[Exemplar]:
         found: list[Exemplar] = []
         for index, dimension in enumerate(self._chain.dimensions):

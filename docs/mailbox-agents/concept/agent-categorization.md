@@ -206,6 +206,12 @@ at the gateway, and runs only in `decide`.
   model or the length of its vectors changes, as vectors of two models
   are never compared. A changed threshold, number of neighbours or share
   changes no version: they are settings, not part of the list.
+- **Filling it again.** After a change of the embedding model,
+  `examples rebuild --agent categorization` embeds the mails of the
+  examples anew and keeps their categories, with no chat call
+  ([runtime](runtime.md#commands)). After a change of the topics the old
+  categories do not hold: under the new version of the list `backfill`
+  decides the mail of the recent days anew, at a chat call a mail.
 - Each pass keeps the newest `MAILBOX_AGENTS_ALIKE_EXAMPLES` per
   dimension, for `MAILBOX_AGENTS_ALIKE_RETENTION_DAYS`.
 

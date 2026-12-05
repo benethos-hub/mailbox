@@ -115,8 +115,8 @@ for the tests (13).
 ```
 packages/mailbox-agents/src/benethos_mailbox_agents/
   cli/            # the console script: worker, run, backfill, report, eval,
-                  # check, status, paths, health, cockpit, storage, and
-                  # the wiring of one session
+                  # check, status, paths, health, cockpit, storage,
+                  # examples, and the wiring of one session
   __main__.py     # enables `python -m benethos_mailbox_agents`
   errors/         # the error hierarchy, one module per error, its texts
                   #   masked with redact of mailbox-common
@@ -189,7 +189,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
   runtime/        # worker loop, feed reader, tick, step runner, the
                   # decisions of several messages at once (ahead.py), the model
                   # calls of one message, the earlier decisions alike and
-                  # their examples (alike.py), open items over the state file,
+                  # their examples (alike.py), the examples embedded anew
+                  # (rebuild.py), open items over the state file,
                   # the read-only mailbox, action executor, the record
                   # of each action it takes (kinds.py), the mailbox
                   # it writes to (writer.py), what becomes of an action
