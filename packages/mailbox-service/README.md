@@ -41,7 +41,7 @@ the agents through the client as well, each with a token of its own. None of the
 
 <picture>
   <source srcset="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-service/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
-  <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-service/architecture/architecture.png" alt="mailbox-service on your own server with four doors: the REST API for the client, the MCP server, the agents and your scripts, the configuration UI for people in the browser, signed webhooks to your systems and metrics for Prometheus. Below them three layers, web, domain and data, on SQLite, the credentials encrypted under a master key outside the database. It reaches the mail accounts over IMAP and SMTP, Microsoft Graph, JMAP, POP3 and the Gmail API, Microsoft and Google accounts by an OAuth sign-in.">
+  <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-service/architecture/architecture.png" alt="mailbox-service on your own server with four doors: the REST API for the client, the MCP server, the agents and your scripts, the configuration UI for people in the browser, signed webhooks to your systems and metrics for Prometheus. Below them three layers, web, domain and data, on SQLite or PostgreSQL, the credentials encrypted under a master key outside the database. It reaches the mail accounts over IMAP and SMTP, Microsoft Graph, JMAP, POP3 and the Gmail API, Microsoft and Google accounts by an OAuth sign-in.">
 </picture>
 
 A request comes in over REST, from the client, from the MCP server and
