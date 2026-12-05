@@ -122,7 +122,7 @@ packages/mailbox-common/
   a caller imports a module from its group, never deeper:
   `from benethos_mailbox_common.log import lines`, then
   `lines.stderr_handler(...)`. Where the module's name is taken in the
-  caller, it is imported under another, with a comment.
+  caller, it is imported under another.
 - **Libraries.** The standard library alone, but for a group that names
   a library. That library is an extra named after the group, never
   after the library: `paths` brings platformdirs, `settings`
