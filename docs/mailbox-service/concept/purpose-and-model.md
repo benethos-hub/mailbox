@@ -22,7 +22,7 @@ Two layers, strictly separated, and between them the Python client
         │  HTTPS + bearer token        ◄── the OpenAPI document is the contract
  ┌──────▼───────────┐
  │  REST API        │  FastAPI, /v1, OpenAPI 3.1
- │  account store   │  SQLite, credentials encrypted
+ │  account store   │  SQLite or PostgreSQL, credentials encrypted
  │  adapters        │  imap · pop3 · jmap · gmail · microsoft
  └──────┬───────────┘
         │  IMAP/SMTP · POP3 · JMAP · Gmail API · Microsoft Graph
