@@ -28,6 +28,16 @@ def test_a_name_with_a_line_break_or_a_control_character_is_refused(
     assert client.get(f"/v1/users/{user['id']}").json()["name"] == "script"
 
 
+@pytest.mark.parametrize("role_id", ["team/a", ".", "..", "new"])
+def test_a_role_id_stays_a_path_segment(client: TestClient, role_id: str) -> None:
+    """The id stands in the path of the role's own routes and pages."""
+    made = client.post("/v1/roles", json={"id": role_id, "grants": []})
+
+    assert made.status_code == 400, made.text
+    assert role_id not in [r["id"] for r in client.get("/v1/roles").json()]
+    assert client.post("/v1/roles", json={"id": "reader.2", "grants": []}).is_success
+
+
 def test_a_name_stored_before_with_a_control_character_stays_usable(
     client: TestClient, services: Services
 ) -> None:
