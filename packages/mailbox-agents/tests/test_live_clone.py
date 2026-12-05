@@ -178,3 +178,88 @@ def test_a_value_loses_one_pair_of_quotes_around_it(
     path = tmp_path / "agent.env"
     path.write_text(f"KEY={written}\n", encoding="utf-8")
     assert clone.read_env_file(path) == {"KEY": read}
+
+
+def test_a_line_of_progress_names_the_share_the_pace_and_the_rest(
+    clone: ModuleType,
+) -> None:
+    assert clone.progress(100, 400, 20.0) == (
+        "clone: 100 of 400 messages, 25 %, 5.0 a second, about 1 min left"
+    )
+
+
+class Source:
+    """A source with ``counts`` messages per folder, opened read-only."""
+
+    def __init__(self, counts: dict[str, int]) -> None:
+        self.counts = counts
+        self.selected = ""
+
+    def select(self, name: str, readonly: bool) -> tuple[str, list[bytes]]:
+        assert readonly
+        self.selected = name.strip('"')
+        return "OK", [b""]
+
+    def uid(self, command: str, *args: str) -> tuple[str, list[object]]:
+        if command == "SEARCH":
+            uids = range(1, self.counts[self.selected] + 1)
+            return "OK", [b" ".join(str(uid).encode() for uid in uids)]
+        items = r'FLAGS (\Seen) INTERNALDATE "01-Dec-2026 10:00:00 +0000"'
+        found: list[object] = [
+            (f"{uid} (UID {uid} {items} BODY[] {{4}}".encode(), b"mail")
+            for uid in args[0].split(",")
+        ]
+        return "OK", [*found, b")"]
+
+    def logout(self) -> None:
+        pass
+
+
+class Copy:
+    """The copy: records each APPEND."""
+
+    def __init__(self) -> None:
+        self.appended: list[tuple[str, str | None]] = []
+
+    def append(
+        self, path: str, flags: str | None, when: str | None, message: bytes
+    ) -> tuple[str, list[bytes]]:
+        self.appended.append((path, flags))
+        return "OK", [b""]
+
+    def logout(self) -> None:
+        pass
+
+
+def test_the_copy_counts_first_then_names_its_progress(
+    clone: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    copy = Copy()
+    folders = [clone.Folder("INBOX", "INBOX"), clone.Folder("Sent", "Sent")]
+    monkeypatch.setattr(
+        clone, "open_source", lambda: Source({"INBOX": 150, "Sent": 60})
+    )
+    monkeypatch.setattr(clone, "open_copy", lambda _: copy)
+    monkeypatch.setattr(clone, "listed", lambda _: [])
+    monkeypatch.setattr(clone, "source_folders", lambda *_: folders)
+    monkeypatch.setattr(clone, "make_folders", lambda *_: None)
+
+    clone.copy_mail("a password", 30)
+
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:3] == [
+        "clone: folder 1 of 2: 150 messages",
+        "clone: folder 2 of 2: 60 messages",
+        "clone: 210 messages of the last 30 days to copy",
+    ]
+    assert [line.split(",")[:2] for line in lines[3:6]] == [
+        ["clone: 100 of 210 messages", " 47 %"],
+        ["clone: 200 of 210 messages", " 95 %"],
+        ["clone: 210 of 210 messages", " 100 %"],
+    ]
+    assert lines[6:] == ["clone: 210 messages of the last 30 days copied"]
+    assert len(copy.appended) == 210
+    assert copy.appended[0] == ('"INBOX"', r"(\Seen)")
+    assert copy.appended[-1] == ('"Sent"', r"(\Seen)")

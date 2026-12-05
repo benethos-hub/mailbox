@@ -35,7 +35,9 @@ and the folder ``secrets/clone/`` with everything in it: the copy, the
 state of the agents and the source's password are gone.
 
 It prints counts, never a folder name, a sender or a subject: the copy is
-real mail. setup.sh stops while ``secrets/clone/`` exists.
+real mail. It counts the messages of each folder first, then names every
+100 copied the share done and the minutes left. setup.sh stops while
+``secrets/clone/`` exists.
 """
 
 from __future__ import annotations
@@ -52,7 +54,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -103,6 +105,7 @@ LEFT_OUT_NAMES = {
 SENT_NAMES = {"sent", "sent items", "sent messages", "gesendet"}
 SENT_NAMES |= {"gesendete objekte", "gesendete elemente"}
 BATCH = 25
+EVERY = 100  # messages between two lines of progress
 
 
 @dataclass(frozen=True)
@@ -243,15 +246,31 @@ def fetched(data: list) -> list[tuple[bytes, bytes]]:
     return [(items, message) for items, message in found]
 
 
+def progress(done: int, total: int, seconds: float) -> str:
+    """A line of how far the copy is: the share, the pace, the minutes left."""
+    rate = done / max(seconds, 1e-9)
+    return (
+        f"clone: {done} of {total} messages, {100 * done // max(total, 1)} %,"
+        f" {rate:.1f} a second, about {(total - done) / rate / 60:.0f} min left"
+    )
+
+
+def found_uids(source: imaplib.IMAP4, folder: Folder, since: date) -> list[bytes]:
+    """The UIDs of the messages of ``folder`` since ``since``, with EXAMINE."""
+    status, _ = source.select(quoted(folder.name), readonly=True)
+    if status != "OK":
+        return []
+    status, data = source.uid("SEARCH", "SINCE", since.strftime("%d-%b-%Y"))
+    return data[0].split() if status == "OK" and data and data[0] else []
+
+
 def copy_folder(
-    source: imaplib.IMAP4, copy: imaplib.IMAP4, folder: Folder, since: date
-) -> int:
+    source: imaplib.IMAP4, copy: imaplib.IMAP4, folder: Folder, uids: list[bytes]
+) -> Iterator[None]:
+    """Copies the messages ``uids`` of ``folder``, yields after each."""
     status, _ = source.select(quoted(folder.name), readonly=True)  # EXAMINE
     if status != "OK":
-        return 0
-    status, data = source.uid("SEARCH", "SINCE", since.strftime("%d-%b-%Y"))
-    uids = data[0].split() if status == "OK" and data and data[0] else []
-    copied = 0
+        return
     for start in range(0, len(uids), BATCH):
         batch = b",".join(uids[start : start + BATCH]).decode()
         status, data = source.uid(
@@ -273,8 +292,7 @@ def copy_folder(
             )
             if status != "OK":
                 sys.exit("clone: an APPEND to the copy failed")
-            copied += 1
-    return copied
+            yield
 
 
 def make_folders(copy: imaplib.IMAP4, folders: list[Folder]) -> None:
@@ -296,12 +314,17 @@ def copy_mail(password: str, days: int) -> None:
         sent = next((n for f, _, n in listed(copy) if "\\sent" in f), "Sent Items")
         folders = source_folders(source, sent)
         make_folders(copy, folders)
-        total = 0
-        for number, folder in enumerate(folders, 1):
-            copied = copy_folder(source, copy, folder, since)
-            total += copied
-            print(f"clone: folder {number} of {len(folders)}: {copied} messages")
-        print(f"clone: {total} messages of the last {days} days copied")
+        found = [(folder, found_uids(source, folder, since)) for folder in folders]
+        for number, (_, uids) in enumerate(found, 1):
+            print(f"clone: folder {number} of {len(found)}: {len(uids)} messages")
+        total, done, started = sum(len(u) for _, u in found), 0, time.monotonic()
+        print(f"clone: {total} messages of the last {days} days to copy")
+        for folder, uids in found:
+            for _ in copy_folder(source, copy, folder, uids):
+                done += 1
+                if done % EVERY == 0 or done == total:
+                    print(progress(done, total, time.monotonic() - started))
+        print(f"clone: {done} messages of the last {days} days copied")
     finally:
         for imap in (source, copy):
             try:
