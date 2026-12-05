@@ -138,7 +138,7 @@ async def test_examples_of_another_model_are_embedded_anew_with_their_kind(
 
     assert counts == (2, 0, 0, 0)
     assert embedder.texts == ["Notice m1", "Notice m2"]
-    assert kept.examples_elsewhere(SPACE, NEW) == []
+    assert {e.model for e in kept.examples_of(SPACE)} == {NEW}
     found = kept.examples(SPACE, NEW)
     assert [(e.value, e.thread_id, e.at) for e in found] == [
         ("Kind m1", "t-m1", FIRST),
@@ -205,7 +205,7 @@ async def test_the_daily_limit_stops_it_and_the_next_day_goes_on(
         0,
         0,
     )
-    assert kept.examples_elsewhere(SPACE, NEW) == []
+    assert {e.model for e in kept.examples_of(SPACE)} == {NEW}
 
 
 async def test_a_message_the_service_refuses_is_skipped(kept: Store) -> None:

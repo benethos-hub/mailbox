@@ -10,8 +10,13 @@ from typing import Any
 
 import pytest
 
+from benethos_mailbox_agents.agents.categorization.dimensions import (
+    category_of,
+    key,
+)
 from benethos_mailbox_agents.agents.categorization.lists import GROUP, load_chain
 from benethos_mailbox_agents.errors import ConfigError
+from benethos_mailbox_agents.records import Decision
 
 from .categorization_chain_helpers import CHAIN, written
 
@@ -264,3 +269,24 @@ def test_a_refusal_names_the_problem_without_the_lengths_it_leaves(
     message = refused(tmp_path, listed, "names no action of")
 
     assert "at least 1 item" not in message
+
+
+def test_a_dimension_is_read_from_a_decision_by_the_keys_state_files_hold(
+    tmp_path: Path,
+) -> None:
+    """The first dimension by the label and keys of its own, a later one
+    by its field and keys under its name."""
+    dimensions = load_chain(written(tmp_path, CHAIN)).chain.dimensions
+    first, later = dimensions[0], dimensions[1]
+    decision = Decision(
+        label="bank",
+        fields={later.name: "invoice"},
+        details={"match": "group", f"{later.name}.match": "topic"},
+        source="model",
+    )
+
+    assert key(0, first, "match") == "match"
+    assert key(1, later, "among") == f"{later.name}.among"
+    assert category_of(decision, 0, first) == "bank"
+    assert category_of(decision, 1, later) == "invoice"
+    assert category_of(decision.model_copy(update={"fields": {}}), 1, later) is None

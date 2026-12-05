@@ -23,9 +23,9 @@ from benethos_mailbox_agents.errors import (
     StateUnavailableError,
 )
 from benethos_mailbox_agents.records import Event, MailMessage
+from benethos_mailbox_agents.runtime.calling import backoff
 from benethos_mailbox_agents.runtime.health import check, window
 from benethos_mailbox_agents.runtime.loop import Worker
-from benethos_mailbox_agents.runtime.steps import backoff
 
 from ..agents_fake import wire_message
 from ..agents_helpers import Echo, Wired, settings, worker

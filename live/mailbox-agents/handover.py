@@ -70,7 +70,7 @@ from agents_common import (  # beside this script
     snapshot,
     worker,
 )
-from agents_common.administration import admin_token
+from agents_common.administration import AdminToken, admin_client
 from agents_common.gateway import entry, gateway_lines, keys, master, request
 from agents_common.receiver import Receiver
 from pydantic import SecretStr
@@ -116,7 +116,7 @@ class Live:
     master: dict[str, str]
     started: float = field(default_factory=time.time)
     admin: SyncMailboxClient | None = None
-    admin_token: tuple[str, str] | None = None
+    admin_token: AdminToken | None = None
     users: dict[str, tuple[str, str]] = field(default_factory=dict)
     entered: dict[str, str] = field(default_factory=dict)
     before: Snapshot = field(default_factory=dict)
@@ -206,15 +206,8 @@ def rule_target(live: Live) -> str:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    live.admin = live.stack.enter_context(
-        SyncMailboxClient(
-            base_url=url, token=admin_token(url, TOKEN_NAME), allow_http=True
-        )
-    )
-    me = live.admin.get_me()
-    mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]
-    live.admin_token = (me.user_id, mine[-1].id)
-    live.stack.callback(_revoke, live)
+    granted = admin_client(live.stack, url, TOKEN_NAME)
+    live.admin, live.admin_token = granted.client, granted
     for name, allow in (("without", READING), ("with", (*READING, "mail.share"))):
         made = live.admin.create_user(
             f"live handover {name}", grants=[Grant((live.account(),), allow)]
@@ -396,9 +389,9 @@ async def gateway_log(live: Live) -> str:
 
 def _revoke(live: Live) -> None:
     """Revoke the token of the administrator the check made, once."""
-    if live.admin is not None and live.admin_token is not None:
+    if live.admin_token is not None:
         made, live.admin_token = live.admin_token, None
-        live.admin.revoke_token(*made)
+        made.revoke()
 
 
 async def clean(live: Live) -> str:

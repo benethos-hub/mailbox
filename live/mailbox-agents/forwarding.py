@@ -34,17 +34,16 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
-import httpx
 from agents_common import (  # beside this script
     DAYS,
-    LIVE,
     connect_mailbox,
     parse_settings,
     run_checks,
     snapshot,
     worker,
 )
-from common.admin import made_user, ui_sign_in, ui_token
+from agents_common.administration import AdminToken, admin_client
+from common.admin import made_user
 from pydantic import SecretStr
 
 from benethos_mailbox_agents.agents.forwarding.agent import Forwarding
@@ -67,7 +66,7 @@ class Live:
     folder: Path
     stack: ExitStack
     admin: SyncMailboxClient | None = None
-    admin_token: tuple[str, str] | None = None
+    admin_token: AdminToken | None = None
     user_id: str | None = None
     forwarder: Settings | None = None
     invoices: list[MessageRef] = field(default_factory=list)
@@ -135,31 +134,10 @@ class Live:
         return len(self.drafts_of(ref))
 
 
-def _admin_password() -> str:
-    """The password of the administrator of the live setup, from its file."""
-    found = (LIVE / "secrets" / "service-admin").read_text(encoding="utf-8")
-    return found.strip().partition(":")[2]
-
-
-def _admin_token(url: str) -> str:
-    """A token of the administrator for one day, made in the UI as an
-    operator would."""
-    with httpx.Client(base_url=url, timeout=60, follow_redirects=True) as browser:
-        ui_sign_in(browser, "admin", _admin_password())
-        return ui_token(browser, "live forwarding", days=1)
-
-
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    token = _admin_token(url)
-    live.admin = live.stack.enter_context(
-        SyncMailboxClient(base_url=url, token=token, allow_http=True)
-    )
-    me = live.admin.get_me()
-    mine = [
-        t for t in live.admin.list_tokens(me.user_id) if t.name == "live forwarding"
-    ]
-    live.admin_token = (me.user_id, mine[-1].id)
+    granted = admin_client(live.stack, url, "live forwarding")
+    live.admin, live.admin_token = granted.client, granted
     user = made_user(
         live.admin, [live.account()], ["mail.read", "drafts"], name="live forwarding"
     )
@@ -265,8 +243,8 @@ async def clean(live: Live) -> str:
     if live.admin is not None and live.user_id is not None:
         live.admin.delete_user(live.user_id)
         live.user_id = None
-    if live.admin is not None and live.admin_token is not None:
-        live.admin.revoke_token(*live.admin_token)
+    if live.admin_token is not None:
+        live.admin_token.revoke()
         live.admin_token = None
     return f"{deleted} drafts deleted, the keyword off, the user and the token gone"
 

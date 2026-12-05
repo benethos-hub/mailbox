@@ -5,6 +5,7 @@ gone from the file once deleted."""
 from __future__ import annotations
 
 import base64
+from array import array
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -70,8 +71,17 @@ def test_a_vector_is_kept_as_32_bit_floats() -> None:
     text = pack(vector)
 
     assert len(base64.b64decode(text)) == 12
-    assert unpack(text) == pytest.approx(vector, rel=1e-6)
-    assert unpack(pack((0.5, 0.25))) == (0.5, 0.25)
+    assert list(unpack(text)) == pytest.approx(vector, rel=1e-6)
+    assert unpack(pack((0.5, 0.25))) == array("f", (0.5, 0.25))
+
+
+def test_an_example_holds_its_vector_as_it_is_stored(kept: Store) -> None:
+    """32-bit floats, read back or made anew alike."""
+    made = _example("m1", vector=(0.1, -1.0))
+    kept.add_example(made)
+
+    assert isinstance(made.vector, array) and made.vector.typecode == "f"
+    assert kept.examples(SPACE, MODEL) == [made]
 
 
 def test_the_vector_stays_out_of_the_repr() -> None:
@@ -91,12 +101,12 @@ def test_an_example_of_the_same_message_and_space_replaces_the_one_before(
     assert kept.count_examples(SPACE) == 1
 
 
-def test_the_examples_of_another_model_are_found_apart(kept: Store) -> None:
+def test_the_examples_of_a_space_are_found_under_every_model(kept: Store) -> None:
     kept.add_example(_example("m1"))
     kept.add_example(_example("m2", model="embedder-8b/512"))
     kept.add_example(_example("m3", model="embedder-8b/512", space="kind:9c1d"))
 
-    assert [e.ref for e in kept.examples_elsewhere(SPACE, MODEL)] == [_ref("m2")]
+    assert [e.ref for e in kept.examples_of(SPACE)] == [_ref("m1"), _ref("m2")]
 
 
 def test_the_examples_go_with_their_message(kept: Store) -> None:
@@ -115,6 +125,14 @@ def test_old_examples_are_purged(kept: Store) -> None:
 
     assert kept.purge_examples(NOW + timedelta(days=1)) == 1
     assert [e.ref for e in kept.examples(SPACE, MODEL)] == [_ref("m2")]
+
+
+def test_the_messages_of_a_space_are_named_under_any_model(kept: Store) -> None:
+    kept.add_example(_example("m1"))
+    kept.add_example(_example("m2", model="other/512"))
+    kept.add_example(_example("m3", space="kind:9c1d"))
+
+    assert kept.example_refs(SPACE) == {_ref("m1"), _ref("m2")}
 
 
 def test_a_space_keeps_its_newest_examples(kept: Store) -> None:

@@ -71,7 +71,7 @@ def test_a_category_that_asks_for_the_check_holds_without_a_pass(
 ) -> None:
     chain = read_chain(_groups("required")).chain
     dimension = chain.first
-    found = [Found(0, dimension, dimension.categories[0], by_model=False)]
+    found = [Found(dimension.categories[0])]
     placed = Placed(
         ref=MessageRef(account_id="acc1", message_id="m1"),
         folders=(),
@@ -87,7 +87,7 @@ def test_a_category_that_asks_for_the_check_holds_without_a_pass(
 def test_without_the_field_a_mail_of_no_check_is_marked() -> None:
     chain = read_chain(_groups(None)).chain
     dimension = chain.first
-    found = [Found(0, dimension, dimension.categories[0], by_model=False)]
+    found = [Found(dimension.categories[0])]
     placed = Placed(
         ref=MessageRef(account_id="acc1", message_id="m1"),
         folders=(),

@@ -19,10 +19,10 @@ from ...contract import Action, Shown, TracePart
 from ...records import LABEL, Decision
 from .actions import Keyword
 from .alike import ALIKE
-from .dimensions import Category, Chain, Dimension
+from .dimensions import Category, Chain, Dimension, category_of, key
 from .groups import NONE
 from .lists import GROUP
-from .plan import BY_CODE, key
+from .plan import BY_CODE
 
 __all__ = ["CANDIDATES", "FATES", "candidates", "fates", "likeness", "parts_of"]
 
@@ -63,12 +63,6 @@ def _fate(
     return "keyword recorded"
 
 
-def _category(decision: Decision, index: int, dimension: Dimension) -> str | None:
-    if index == 0:
-        return decision.label
-    return decision.fields.get(dimension.name)
-
-
 def fates(chain: Chain, shown: list[Shown]) -> list[str]:
     """Per dimension and category what became of its messages, the
     categories in the order of their names."""
@@ -76,7 +70,7 @@ def fates(chain: Chain, shown: list[Shown]) -> list[str]:
     for index, dimension in enumerate(chain.dimensions):
         counted: dict[str, Counter[str]] = {}
         for item in shown:
-            name = _category(item.decision, index, dimension)
+            name = category_of(item.decision, index, dimension)
             if name is None or name == NONE:
                 continue
             fate = _fate(item, index, dimension, dimension.named(name))
@@ -108,7 +102,7 @@ def likeness(chain: Chain, shown: list[Shown]) -> list[str]:
             said = details.get(key(index, dimension, ALIKE))
             if said is not None:
                 checked += 1
-                agreed += said == _category(item.decision, index, dimension)
+                agreed += said == category_of(item.decision, index, dimension)
         if found or checked:
             lines.append(
                 f"{dimension.name} by earlier decisions alike: {found} found, "
@@ -133,7 +127,7 @@ def parts_of(chain: Chain, decision: Decision) -> list[TracePart]:
     found: list[TracePart] = []
     quotes = {item.field: item.found for item in decision.evidence}
     for index, dimension in enumerate(chain.dimensions):
-        name = _category(decision, index, dimension)
+        name = category_of(decision, index, dimension)
         if name is None:
             continue
         match = decision.details.get(key(index, dimension, "match"), "")

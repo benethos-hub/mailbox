@@ -25,7 +25,7 @@ from benethos_mailbox_agents.contract import (
 from benethos_mailbox_agents.errors import GatewayUnavailableError
 from benethos_mailbox_agents.llm.gateway import Gateway
 from benethos_mailbox_agents.records import Decision, MailMessage
-from benethos_mailbox_agents.runtime.alike import shortened
+from benethos_mailbox_agents.runtime.alike import ExampleIndex, shortened
 from benethos_mailbox_agents.runtime.loop import Worker
 from benethos_mailbox_agents.sources.mailbox import connect
 from benethos_mailbox_agents.store import Example, Store
@@ -352,6 +352,35 @@ async def test_old_examples_go_and_a_space_keeps_its_newest(
     assert alike_world.store.count_examples(SPACE) == 2
     run.runner.examples.purge(alike_world.clock() + timedelta(days=2))
     assert alike_world.store.count_examples(SPACE) == 0
+
+
+def test_a_purge_cuts_the_examples_in_memory_without_reading_them_again(
+    alike_world: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = alike_world.store
+    now = alike_world.clock()
+    for n, days in enumerate((5, 0, 0, 0)):
+        store.add_example(
+            Example(
+                ref=ref(f"m{n}"),
+                thread_id=None,
+                space=SPACE,
+                model="embedder-4b/3",
+                value="label",
+                vector=(1.0, 0.0, 0.0),
+                at=now - timedelta(days=days) + timedelta(minutes=n),
+            )
+        )
+    index = ExampleIndex(store)
+    assert len(index.of(SPACE, "embedder-4b/3")) == 4
+
+    def read_again(space: str, model: str) -> list[Example]:
+        raise AssertionError("the examples were read again")
+
+    monkeypatch.setattr(store, "examples", read_again)
+    index.purge(now, settings(alike_examples=2, alike_retention_days=1))
+
+    assert [k.ref for k in index.of(SPACE, "embedder-4b/3")] == [ref("m2"), ref("m3")]
 
 
 async def test_an_agent_that_never_asks_embeds_nothing_and_keeps_nothing(

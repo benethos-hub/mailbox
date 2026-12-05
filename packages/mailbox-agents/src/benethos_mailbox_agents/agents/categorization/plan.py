@@ -24,7 +24,7 @@ from ...contract import Action, ActionRequest, Context, Placed
 from ...records import LABEL, Decision, Evidence, MailMessage
 from .actions import ACTIONS, ChainAction, held_by_stage
 from .alike import ALIKE
-from .dimensions import Category, Chain, Dimension, Step
+from .dimensions import Category, Chain, Dimension, Step, category_of, key
 from .groups import NONE
 from .recognizers import RECOGNIZERS, Choice
 
@@ -36,7 +36,6 @@ __all__ = [
     "decide",
     "decide_by_rules",
     "found_in",
-    "key",
     "requests_for",
     "to_decision",
 ]
@@ -44,12 +43,6 @@ __all__ = [
 # The matches that are code: a category so found was not the model's
 # choice. ``alike`` took the choice of earlier decisions of the model.
 BY_CODE = frozenset({"group", "none", "ambiguous", "keyword", "invoice_rules", ALIKE})
-
-
-def key(index: int, dimension: Dimension, name: str) -> str:
-    """The key of a detail of a dimension: its own for the first, under
-    the dimension's name for the others."""
-    return name if index == 0 else f"{dimension.name}.{name}"
 
 
 def _runs(dimension: Dimension, chosen: dict[str, str]) -> bool:
@@ -112,7 +105,7 @@ def _stored(decision: Decision, index: int, dimension: Dimension) -> Choice | No
     """The answer the model gave for ``dimension`` in ``decision``, or
     earlier decisions of the model, None when it was not answered or the
     check dropped it."""
-    name = decision.label if index == 0 else decision.fields.get(dimension.name)
+    name = category_of(decision, index, dimension)
     if name is None:
         return None
     if index == 0:
@@ -249,13 +242,9 @@ def to_decision(chain: Chain, choices: list[Choice | None]) -> Decision:
 
 @dataclass(frozen=True)
 class Found:
-    """A category that stands after the check, with its dimension and
-    whether the model chose it."""
+    """A category that stands after the check."""
 
-    index: int
-    dimension: Dimension
     category: Category
-    by_model: bool
 
 
 def found_in(
@@ -269,7 +258,7 @@ def found_in(
     chosen: dict[str, str] = {}
     found: list[Found] = []
     for index, dimension in enumerate(chain.dimensions):
-        name = decision.label if index == 0 else decision.fields.get(dimension.name)
+        name = category_of(decision, index, dimension)
         if name is None or not _runs(dimension, chosen):
             continue
         chosen[dimension.name] = name
@@ -283,7 +272,7 @@ def found_in(
             category = dimension.named(name)
         if category is not None:
             chosen[dimension.name] = category.name
-            found.append(Found(index, dimension, category, match not in BY_CODE))
+            found.append(Found(category))
     return found
 
 

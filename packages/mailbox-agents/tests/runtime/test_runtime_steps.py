@@ -17,7 +17,8 @@ from benethos_mailbox_agents.errors import (
     MailboxUnavailableError,
 )
 from benethos_mailbox_agents.records import MessageRef
-from benethos_mailbox_agents.runtime.steps import StepRunner, backoff
+from benethos_mailbox_agents.runtime.calling import backoff
+from benethos_mailbox_agents.runtime.steps import StepRunner
 
 from ..agents_fake import ACCOUNT, wire_message
 from ..agents_helpers import Collected, Echo, Wired, settings, wired

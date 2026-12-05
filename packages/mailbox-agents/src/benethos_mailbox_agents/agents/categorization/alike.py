@@ -24,7 +24,7 @@ from benethos_mailbox_common.values import secret
 from ...contract import Context, Exemplar, Exemplars, Neighbour
 from ...records import Decision, MailMessage
 from .choice import Choice, Recognizer
-from .dimensions import Chain, Dimension
+from .dimensions import Chain, Dimension, category_of, key
 from .groups import NONE
 from .schema import render
 
@@ -135,17 +135,14 @@ class ChainExemplars(Exemplars):
         for index, dimension in enumerate(self._chain.dimensions):
             if not Alike().applies(dimension):
                 continue
-            prefix = "" if index == 0 else f"{dimension.name}."
-            match = decision.details.get(f"{prefix}match")
+            match = decision.details.get(key(index, dimension, "match"))
             # The answer of topic, a category or none, made among all its
             # categories: one made among a sender's alone would settle a
             # mail of another sender among choices the model never had. A
             # field the check dropped is gone from the decision.
-            among = decision.details.get(f"{prefix}among")
+            among = decision.details.get(key(index, dimension, "among"))
             by_topic = match in ("topic", NONE) and among == "all"
-            value = (
-                decision.label if index == 0 else decision.fields.get(dimension.name)
-            )
+            value = category_of(decision, index, dimension)
             if by_topic and value is not None:
                 found.append(Exemplar(space_of(dimension), value))
         return found

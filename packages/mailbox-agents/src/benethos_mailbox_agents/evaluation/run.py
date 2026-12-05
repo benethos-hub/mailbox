@@ -19,9 +19,9 @@ from ..errors import (
     MailboxRefusedError,
     MessageGoneError,
 )
+from ..runtime.calling import decide_checked, make_calls, make_context
 from ..runtime.model import Asker
 from ..runtime.reader import ReadOnlyMailbox
-from ..runtime.steps import decide_checked, make_calls, make_context
 from ..store import Store
 from .gold import GoldItem
 from .scoring import Outcome

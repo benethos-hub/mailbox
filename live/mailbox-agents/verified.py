@@ -51,7 +51,7 @@ from agents_common import (  # beside this script
     snapshot,
     worker,
 )
-from agents_common.administration import admin_token
+from agents_common.administration import AdminToken, admin_client
 from agents_common.stalwart import SMTPS_PORT, fresh_password, test_ca_context
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
@@ -107,7 +107,7 @@ class Live:
     cloudhost: dict[MessageRef, tuple[str, str]] = field(default_factory=dict)
     forged: list[MessageRef] = field(default_factory=list)
     admin: SyncMailboxClient | None = None
-    admin_token: tuple[str, str] | None = None
+    admin_token: AdminToken | None = None
     put_back_done: bool = False
 
     @property
@@ -164,14 +164,8 @@ def _forged(name: str, entry: str) -> EmailMessage:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    live.admin = live.stack.enter_context(
-        SyncMailboxClient(
-            base_url=url, token=admin_token(url, TOKEN_NAME), allow_http=True
-        )
-    )
-    me = live.admin.get_me()
-    mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]
-    live.admin_token = (me.user_id, mine[-1].id)
+    granted = admin_client(live.stack, url, TOKEN_NAME)
+    live.admin, live.admin_token = granted.client, granted
     live.before = await inbox_snapshot(live.mailbox, live.settings)
     return f"{len(live.before)} messages in the inbox, a token of the administrator"
 
@@ -263,7 +257,7 @@ async def clean(live: Live) -> str:
             deleted += 1
         live.forged.clear()
         if live.admin_token is not None:
-            live.admin.revoke_token(*live.admin_token)
+            live.admin_token.revoke()
             live.admin_token = None
     live.put_back_done = True
     after = await snapshot(live.mailbox, live.before)
