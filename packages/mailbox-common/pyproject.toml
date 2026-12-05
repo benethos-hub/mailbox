@@ -35,7 +35,8 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
 ]
-# It sees neither the service, nor the MCP server, nor the client.
+# It sees none of the other packages: the service, the MCP server, the
+# client and the agents.
 # The standard library only. A group with a library of its own names it
 # in an extra named after the group.
 dependencies = []

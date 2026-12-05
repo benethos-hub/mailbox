@@ -86,8 +86,9 @@ def test_no_other_package_reads_a_private_name_of_the_common_one() -> None:
 
 
 def test_a_function_of_the_package_exists_once() -> None:
-    """No module of the service or the MCP server defines a function of
-    the common package again, under its name or with a leading underscore."""
+    """No module of the service, the MCP server or the agents defines a
+    function of the common package again, under its name or with a
+    leading underscore."""
     shared = set().union(*(_functions(p) for p in COMMON_SOURCE.rglob("*.py")))
     violations = []
     for consumer in CONSUMERS:
