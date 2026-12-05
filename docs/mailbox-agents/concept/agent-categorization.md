@@ -11,8 +11,10 @@ Part of the [concept](../CONCEPT.md).
 > there on 2026-11-24 against the invented mail of the live setup
 > (`reports/mailbox-agents/categorization/`). Version 1, by the sender alone, ran in `shadow` and in
 > `full` on the test account, and on a real mailbox on 2026-11-22,
-> read-only and in `shadow`, and changed nothing. Versions 2 to 4 have
-> not run on a real mailbox. A run on the owner's account is the owner's decision,
+> read-only and in `shadow`, and changed nothing. Version 3 ran as
+> the recognizer `invoice` beside `invoices` on the owner's mailbox on
+> 2026-11-25, read-only and in `shadow`. Versions 2 and 4 have not run on
+> a real mailbox. A run on the owner's account is the owner's decision,
 > in `shadow` first.** Its purpose: the mail of providers such as a shop,
 > a hoster or a bank gets a keyword of its own, and one keyword may
 > mark several, such as all banks. With a topic, mail of a project, a
