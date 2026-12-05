@@ -18,6 +18,7 @@ from benethos_mailbox_agents.contract import (
     ShownAction,
     discover,
 )
+from benethos_mailbox_agents.errors import BudgetSpentError
 from benethos_mailbox_agents.llm.gateway import Handed
 from benethos_mailbox_agents.records import Decision, MessageRef
 from benethos_mailbox_agents.runtime import grants
@@ -173,6 +174,56 @@ async def test_a_message_it_marked_is_not_taken(tmp_path: Path) -> None:
 
         assert await run(world, agent(tmp_path), caller) == "skipped"
         assert caller.calls == []
+
+
+@dataclass
+class Spent(Caller):
+    async def hand_over(
+        self, target: str, message_id: str, parts: list[dict[str, Any]]
+    ) -> Handed:
+        self.calls.append({"target": target, **parts[0]["data"]})
+        raise BudgetSpentError("the budget of the gateway key is spent")
+
+
+async def test_a_gateway_out_of_budget_is_asked_once_in_a_pass(
+    tmp_path: Path,
+) -> None:
+    """The second message makes no link and no call: it waits, as the
+    first does, with no attempt counted."""
+    caller = Spent()
+    found = agent(tmp_path, include=["attachments"])
+    async with wired(tmp_path) as world:
+        for named in ("m1", "m2"):
+            world.service.add(
+                wire_message(
+                    named,
+                    keywords=[INVOICE],
+                    sender_check="pass",
+                    attachments=[
+                        {"filename": "a.pdf", "content_type": "application/pdf"}
+                    ],
+                ),
+                change=None,
+            )
+            world.store.enqueue(
+                MessageRef(account_id=ACCOUNT, message_id=named), world.clock()
+            )
+        await Worker(
+            agent=found,
+            store=world.store,
+            mailbox=world.mailbox,
+            gateway=world.gateway,
+            now=world.clock,
+            handing=Handing(caller=caller, results=Nothing(), attempts=3),
+        ).process_due()
+
+        assert len(caller.calls) == 1
+        assert len(world.service.shared) == 1
+        for named in ("m1", "m2"):
+            row = world.store.message(MessageRef(account_id=ACCOUNT, message_id=named))
+            assert row is not None
+            assert (row.state, row.attempts) == ("pending", 0)
+            assert actions(world, named) == []
 
 
 def test_it_names_its_targets_and_results(tmp_path: Path) -> None:

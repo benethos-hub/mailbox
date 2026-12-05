@@ -19,6 +19,7 @@ import asyncio
 import contextlib
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from typing import Protocol
 
@@ -128,6 +129,8 @@ class Worker:
         self.metrics = Metrics(
             agent.name, agent.version, agent.settings.stage, agent.instance or ""
         )
+        if handing is not None:
+            handing = replace(handing, away=lambda: self.runner.gateway_away)
         self.executor = Executor(
             agent=agent,
             store=store,

@@ -333,6 +333,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   its version first and is refused by one of another version with exit
   code 2, as `run` and `eval` are. Before, it read and embedded mail from
   any version.
+- `benethos-mailbox-agents`: a hand-over asks a gateway found away or out
+  of budget only once in a pass. Before, every due message made its
+  attachment links and called the gateway again, each waiting for its
+  time-out while the gateway did not answer.
 
 ## [0.13.1] - 2026-12-02
 

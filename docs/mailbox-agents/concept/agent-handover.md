@@ -169,6 +169,11 @@ message id once: so a repeat after a lost answer does no harm.
   agent, is neither: the recorded call is dropped, the message waits for
   a later pass and no attempt is counted, as while the service is away
   (2026-12-04, [model gateway](model-gateway.md)).
+- **Once in a pass.** A gateway found away or out of budget, by a
+  hand-over or by a call of the model, is not asked again in that pass.
+  Every later hand-over of the pass makes no link and no call: its
+  recorded call is dropped, its message waits for a later pass and no
+  attempt is counted.
 
 What the other agent answered is foreign text: it is never acted on,
 never stored beyond the id and never logged.
