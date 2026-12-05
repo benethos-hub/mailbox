@@ -53,7 +53,7 @@ from agents_common import (  # beside this script
     run_checks,
     worker,
 )
-from agents_common.administration import admin_token
+from agents_common.administration import AdminToken, admin_client
 from agents_common.stalwart import IMAPS_PORT, fresh_password, test_ca_context
 from pydantic import SecretStr
 
@@ -89,7 +89,7 @@ class Live:
     folder: Path
     stack: ExitStack
     admin: SyncMailboxClient | None = None
-    admin_token: tuple[str, str] | None = None
+    admin_token: AdminToken | None = None
     users: dict[str, tuple[str, str]] = field(default_factory=dict)
     refs: dict[str, MessageRef] = field(default_factory=dict)
     stores: dict[str, Store] = field(default_factory=dict)
@@ -219,14 +219,8 @@ def books_attachments(password: str) -> list[str]:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    live.admin = live.stack.enter_context(
-        SyncMailboxClient(
-            base_url=url, token=admin_token(url, TOKEN_NAME), allow_http=True
-        )
-    )
-    me = live.admin.get_me()
-    mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]
-    live.admin_token = (me.user_id, mine[-1].id)
+    made = admin_client(live.stack, url, TOKEN_NAME)
+    live.admin, live.admin_token = made.client, made
     live.earlier = set(live.jobs())
     live.books_password = fresh_password("books")
     account, books = (live.account(),), (live.books(),)
@@ -380,7 +374,7 @@ async def clean(live: Live) -> str:
         admin.delete_user(user_id)
     live.users.clear()
     if live.admin_token is not None:
-        admin.revoke_token(*live.admin_token)
+        live.admin_token.revoke()
         live.admin_token = None
     return (
         f"books emptied, {len(copies)} copy and {len(drafts)} drafts deleted, "

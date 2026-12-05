@@ -53,7 +53,7 @@ from agents_common import (  # beside this script
     parse_settings,
     run_checks,
 )
-from agents_common.administration import admin_token
+from agents_common.administration import AdminToken, admin_client
 from agents_common.stalwart import SMTPS_PORT, fresh_password, test_ca_context
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
@@ -137,7 +137,7 @@ class Live:
     # The invented mails by the name in their Message-ID.
     sent: dict[str, MessageRef] = field(default_factory=dict)
     admin: SyncMailboxClient | None = None
-    admin_token: tuple[str, str] | None = None
+    admin_token: AdminToken | None = None
     password: str = ""
     store: Store | None = None
 
@@ -195,15 +195,8 @@ class Live:
 
 async def setup(live: Live) -> str:
     url = live.settings.service_url or ""
-    live.admin = live.stack.enter_context(
-        SyncMailboxClient(
-            base_url=url, token=admin_token(url, TOKEN_NAME), allow_http=True
-        )
-    )
-    me = live.admin.get_me()
-    mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]
-    live.admin_token = (me.user_id, mine[-1].id)
-    live.stack.callback(_revoke, live)
+    made = admin_client(live.stack, url, TOKEN_NAME)
+    live.admin, live.admin_token = made.client, made
     live.password = fresh_password("books")
     live.store = live.stack.enter_context(Store.open(live.folder / "alike.db"))
     return "a token of the administrator, a state of its own"
@@ -299,9 +292,9 @@ async def on_the_cpu(live: Live) -> str:
 
 def _revoke(live: Live) -> None:
     """Revoke the token of the administrator the check made, once."""
-    if live.admin is not None and live.admin_token is not None:
+    if live.admin_token is not None:
         made, live.admin_token = live.admin_token, None
-        live.admin.revoke_token(*made)
+        made.revoke()
 
 
 async def clean(live: Live) -> str:
