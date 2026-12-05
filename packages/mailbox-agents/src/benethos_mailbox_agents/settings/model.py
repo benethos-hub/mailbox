@@ -85,6 +85,10 @@ class Settings(files.FileSettings):
     max_attempts: int = Field(default=5, ge=1)
     backoff_ceiling_seconds: float = Field(default=3600.0, gt=0)
     backfill_days: int = Field(default=7, ge=0)
+    # How many due messages of an agent that decides a message alone are
+    # decided at once. Their effects stay one at a time, in order. The
+    # bound keeps a typing mistake from opening hundreds of connections.
+    model_calls_at_once: int = Field(default=1, ge=1, le=16)
 
     # --- state, metrics, log ---------------------------------------------------
     data_dir: Path = DATA_DIR
