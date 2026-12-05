@@ -107,8 +107,9 @@ class ServerPlace:
 
     def secured(self, readers: Sequence[str], setting: str) -> server_rights.Rights:
         """The database closed to every other role and given to
-        ``readers`` to read, as ``server_rights.secure`` says. ``setting``
-        names the readers in an error."""
+        ``readers`` to read, but the tables the shape names closed, as
+        ``server_rights.secure`` says. ``setting`` names the readers in an
+        error."""
         connection = self._open()
         with self.translated():
             return server_rights.secure(
@@ -117,6 +118,7 @@ class ServerPlace:
                 readers,
                 self._errors,
                 setting=setting,
+                closed=self._shape.closed,
             )
 
     def _engine_of(self) -> sa.Engine:

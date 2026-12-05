@@ -1196,7 +1196,7 @@
       "signature": "(connection: 'sa.Connection', schema: 'str', errors: 'Errors') -> 'bool'"
     },
     "secure": {
-      "signature": "(connection: 'sa.Connection', schema: 'str', readers: 'Sequence[str]', errors: 'Errors', *, setting: 'str') -> 'Rights'"
+      "signature": "(connection: 'sa.Connection', schema: 'str', readers: 'Sequence[str]', errors: 'Errors', *, setting: 'str', closed: 'Sequence[str]' = ()) -> 'Rights'"
     }
   },
   "benethos_mailbox_common.storage.server_url": {
@@ -1270,6 +1270,10 @@
         "filled": {
           "type": "Callable[[sa.Connection], None] | None",
           "default": "None"
+        },
+        "closed": {
+          "type": "tuple[str, ...]",
+          "default": "()"
         }
       },
       "methods": {

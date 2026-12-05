@@ -53,13 +53,15 @@ def secure(
     errors: Errors,
     *,
     setting: str,
+    closed: Sequence[str] = (),
 ) -> Rights:
     """The database closed and given to ``readers`` alone, the default of
     its future tables too. A role that owns the database takes CONNECT and
     TEMPORARY from PUBLIC and CONNECT from every other role it did not
     name. One that does not own it gives the read alone, and a reader
     counts only where it may connect. A reader that is no role of the
-    server stops it, named by ``setting``."""
+    server stops it, named by ``setting``. No reader reads the tables of
+    ``closed``, names in code, never a caller's."""
     for name in (schema, *readers):
         _plain(name, errors)
     missing = sorted(set(readers) - _roles(connection, readers))
@@ -89,6 +91,12 @@ def secure(
             f"GRANT SELECT ON ALL TABLES IN SCHEMA {where} TO {reader}",
             f"ALTER DEFAULT PRIVILEGES IN SCHEMA {where} GRANT SELECT ON TABLES"
             f" TO {reader}",
+        ]
+        # The grant on all tables reaches these as well: taken back at
+        # every start, also from a table a later revision made.
+        statements += [
+            f"REVOKE SELECT ON {where}.{preparer.quote(table)} FROM {reader}"
+            for table in closed
         ]
     for statement in statements:
         connection.exec_driver_sql(statement)

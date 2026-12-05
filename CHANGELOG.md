@@ -135,6 +135,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   update is. So the count of skipped messages that `status` and the
   cockpit show falls. A new message whose fetch the mailbox service
   refuses is logged and left, as an update is, not tried again.
+- `benethos-mailbox-common`: `Shape.closed` names tables no reader of a
+  server may read, and `server_rights.secure` takes their read back at
+  every start.
 - `benethos-mailbox-agents`: the state file moves to schema 6, which
   keeps the id of a draft or of an outbox job with its action and how a
   send ended. The step runs when an agent opens its file. `report` and
