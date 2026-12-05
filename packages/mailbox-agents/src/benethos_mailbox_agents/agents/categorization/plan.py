@@ -249,13 +249,9 @@ def to_decision(chain: Chain, choices: list[Choice | None]) -> Decision:
 
 @dataclass(frozen=True)
 class Found:
-    """A category that stands after the check, with its dimension and
-    whether the model chose it."""
+    """A category that stands after the check."""
 
-    index: int
-    dimension: Dimension
     category: Category
-    by_model: bool
 
 
 def found_in(
@@ -283,7 +279,7 @@ def found_in(
             category = dimension.named(name)
         if category is not None:
             chosen[dimension.name] = category.name
-            found.append(Found(index, dimension, category, match not in BY_CODE))
+            found.append(Found(category))
     return found
 
 
