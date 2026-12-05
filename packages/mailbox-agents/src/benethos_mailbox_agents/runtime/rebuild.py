@@ -58,7 +58,7 @@ async def rebuild(
     current: str | None = None
     gone: set[MessageRef] = set()
     for space in sorted(agent.exemplars.spaces()):
-        for example in store.examples_elsewhere(space, ""):
+        for example in store.examples_of(space):
             if example.model == current or example.ref in gone:
                 continue
             today = start_of_day(now())

@@ -115,14 +115,10 @@ class _Examples(_Rows):
         with self._conn() as conn:
             return [_example(row) for row in conn.execute(query)]
 
-    def examples_elsewhere(self, space: str, model: str) -> list[Example]:
-        """The examples of ``space`` under another embedding model than
-        ``model``, oldest first: those to embed anew."""
-        query = (
-            sa.select(examples)
-            .where(_e.space == space, _e.model != model)
-            .order_by(_e.at, _e.id)
-        )
+    def examples_of(self, space: str) -> list[Example]:
+        """The examples of ``space`` under every embedding model, oldest
+        first: those to embed anew where another model made them."""
+        query = sa.select(examples).where(_e.space == space).order_by(_e.at, _e.id)
         with self._conn() as conn:
             return [_example(row) for row in conn.execute(query)]
 

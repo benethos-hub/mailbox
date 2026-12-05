@@ -101,12 +101,12 @@ def test_an_example_of_the_same_message_and_space_replaces_the_one_before(
     assert kept.count_examples(SPACE) == 1
 
 
-def test_the_examples_of_another_model_are_found_apart(kept: Store) -> None:
+def test_the_examples_of_a_space_are_found_under_every_model(kept: Store) -> None:
     kept.add_example(_example("m1"))
     kept.add_example(_example("m2", model="embedder-8b/512"))
     kept.add_example(_example("m3", model="embedder-8b/512", space="kind:9c1d"))
 
-    assert [e.ref for e in kept.examples_elsewhere(SPACE, MODEL)] == [_ref("m2")]
+    assert [e.ref for e in kept.examples_of(SPACE)] == [_ref("m1"), _ref("m2")]
 
 
 def test_the_examples_go_with_their_message(kept: Store) -> None:
