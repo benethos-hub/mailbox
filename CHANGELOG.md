@@ -206,6 +206,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The images of the service and the agents install sqlalchemy 2.1.10
   from the lockfile, the MCP server's image httpx2 and httpcore2 2.18.0.
 - The images build with uv 0.13.13.
+- `benethos-mailbox-agents`: a hand-over the gateway answers with a
+  redirect, 401, 403 or 404 ends the agent with a configuration error,
+  as a call of the model does, and the message is handed on once the
+  setting is corrected. Before, each message ended refused for good.
 
 ### Removed
 
@@ -339,6 +343,27 @@ adheres to [Semantic Versioning](https://semver.org/).
   time-out while the gateway did not answer.
 - `benethos-mailbox-agents`: the cockpit answers the page of the day
   `0001-01-01` with 400. Before, it failed with 500.
+- `benethos-mailbox-agents`: the hand-overs of the day count every call
+  made to another agent, refused and unanswered ones as well, one per
+  attempt. Before, only accepted calls counted, so a refusing target
+  was sent every matching message.
+- `benethos-mailbox-agents`: the documents say that a new embedding model
+  needs a new alias at the gateway. The examples are kept under the name
+  the gateway reports, which for LiteLLM is the alias. Before, they
+  promised that a new model behind the same alias starts with none.
+- `benethos-mailbox-agents`: `categorization` keeps as an example of
+  `alike` only what the model chose among all categories with a topic.
+  Before, a choice among the groups of one sender, `none` included,
+  could settle the mail of any other sender.
+- `benethos-mailbox-agents`: `alike` of `categorization` embeds nothing
+  for a sender among whose groups topic would not ask the model. Before,
+  it embedded the mail and could settle it as `none`.
+- `benethos-mailbox-agents`: `report` of `categorization` lists a sender
+  that `alike` left in `none` and no rule names among the candidates for
+  the list. Before, only one the model left there stood in it.
+- `benethos-mailbox-agents`: a message found gone while an update of it
+  is observed loses its examples of `alike`, as on the other ways a
+  message is found gone.
 
 ## [0.13.1] - 2026-12-02
 

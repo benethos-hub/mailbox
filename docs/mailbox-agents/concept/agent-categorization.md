@@ -192,6 +192,16 @@ category without a call to the model
 It needs `MAILBOX_AGENTS_EMBEDDING_MODEL`, an alias of an embedding model
 at the gateway, and runs only in `decide`.
 
+- **What is kept as an example**: a category or `none` the model chose
+  among every category of the dimension with a topic, for a sender that
+  matches no rule. A choice among the groups one sender matches is not
+  kept: it would settle the mail of another sender among choices the
+  model never had for it.
+- **Only where topic would ask.** For a sender that leaves no category
+  to choose, such as one that matches a group without a topic beside
+  others, alike embeds nothing and settles nothing: the mail keeps its
+  `ambiguous`, as without alike.
+
 - **It measures first.** `MAILBOX_AGENTS_ALIKE_CHECK_PERCENT` is 100 by
   default: every mail goes to the model, and `report` says how often the
   model decided as the earlier decisions had. Lower it once that is
@@ -202,9 +212,13 @@ at the gateway, and runs only in `decide`.
   `MAILBOX_AGENTS_ALIKE_THRESHOLD` for that model, and only then lower
   the share.
 - **The stock starts anew** when the topics of the dimension change, as
-  the earlier decisions answered other topics, and when the embedding
-  model or the length of its vectors changes, as vectors of two models
-  are never compared. A changed threshold, number of neighbours or share
+  the earlier decisions answered other topics, and when the alias of the
+  embedding model or the length of its vectors changes. The model key of
+  an example is the name the gateway reports with the number of
+  dimensions, and LiteLLM reports the alias. So a new embedding model
+  gets a new alias: behind the same alias it goes unnoticed, and vectors
+  of two models are compared, which find no neighbour above the
+  threshold ([model gateway](model-gateway.md)). A changed threshold, number of neighbours or share
   changes no version: they are settings, not part of the list.
 - **Filling it again.** After a change of the embedding model,
   `examples rebuild --agent categorization` embeds the mails of the
@@ -279,6 +293,12 @@ The stages are those of the [agent contract](agent-contract.md).
   [state](state.md) keeps quotes. Its details say `match` `topic` or
   `none`, `among` `senders` or `all`, and whether the group is held.
   `none` carries no quote.
+- The decision by earlier decisions alike: its source is `baseline`,
+  its details say `match` `alike`, how many neighbours agreed, the least
+  similarity among them, the id of the nearest, `named` `yes` when a
+  rule names the sender, and whether the group is held. `report` lists
+  a sender it left in `none` and no rule names among the candidates for
+  the list, as one the model left there.
 - **The version of the decision is the prompt and the list (decided
   2026-11-18, the prompt since 2026-11-24).** It is `v1-list-` and the
   first 12 hex digits of the SHA-256 of the list as read, in JSON with

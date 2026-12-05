@@ -252,7 +252,10 @@ class Gateway:
         under ``message_id``, which the other agent takes once. The parts
         are never logged: a link among them fetches a file. Raises
         :class:`GatewayUnavailableError` when no answer comes: the gateway
-        or the agent behind it is away, or the time ran out."""
+        or the agent behind it is away, or the time ran out. Raises
+        :class:`ConfigError` for a redirect, 401, 403 and 404, as for a
+        model: a fault of the setup that no message should be refused
+        for."""
         message = {
             "messageId": message_id,
             "role": "ROLE_USER",
@@ -280,6 +283,12 @@ class Gateway:
             raise GatewayUnavailableError(f"the gateway answered {status}")
         if _budget_spent(response):
             raise BudgetSpentError("the budget of the gateway key is spent")
+        if 300 <= status < 400:
+            _check(response)
+        if status in (401, 403, 404):
+            raise ConfigError(
+                f"the gateway refused the key or the agent to hand to ({status})"
+            )
         if status >= 300:
             return Handed(accepted=False, refused=f"status_{status}")
         try:

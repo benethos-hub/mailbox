@@ -212,6 +212,26 @@ async def test_none_of_the_model_is_an_example_too(tmp_path: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize("group", ["Letter", "none"])
+async def test_a_choice_among_the_senders_categories_leaves_no_example(
+    tmp_path: Path, group: str
+) -> None:
+    """The bank's mail is chosen among Letter and Statement alone: what
+    the model chose there holds for no mail of another sender."""
+    agent = _agent(tmp_path, ALIKE_CHAIN)
+
+    decision, model = await _decided(
+        tmp_path,
+        Earlier(),
+        {"group": group, "quote": QUOTE},
+        sender="desk@bank.example",
+    )
+
+    assert len(model.asked) == 1
+    assert (decision.label, decision.details["among"]) == (group, "senders")
+    assert agent.exemplars.of(decision) == []
+
+
 async def test_a_category_by_likeness_leaves_no_example(tmp_path: Path) -> None:
     agent = _agent(tmp_path, ALIKE_CHAIN)
     earlier = Earlier(("Invoice", 0.93), ("Invoice", 0.9))
@@ -228,6 +248,17 @@ async def test_none_is_handed_on_as_a_category(tmp_path: Path) -> None:
 
     assert model.asked == []
     assert (decision.label, decision.details["match"]) == ("none", "alike")
+
+
+async def test_alike_says_whether_a_rule_names_the_sender(tmp_path: Path) -> None:
+    earlier = Earlier(("Letter", 0.93), ("Letter", 0.9))
+
+    named, _ = await _decided(tmp_path, earlier, sender="desk@bank.example")
+    unnamed, _ = await _decided(tmp_path, Earlier(("none", 0.95), ("none", 0.91)))
+
+    assert (named.label, named.details["named"]) == ("Letter", "yes")
+    assert (unnamed.label, unnamed.details["match"]) == ("none", "alike")
+    assert "named" not in unnamed.details
 
 
 async def test_neighbours_that_differ_leave_it_to_the_model(tmp_path: Path) -> None:
@@ -254,6 +285,28 @@ async def test_a_category_the_model_could_not_choose_goes_to_the_model(
 
     assert len(model.asked) == 1
     assert (decision.label, decision.details["match"]) == ("Letter", "topic")
+
+
+async def test_where_topic_would_not_ask_nothing_is_embedded(tmp_path: Path) -> None:
+    """A sender of the bank among a group with no topic as well: no
+    group, as topic would not ask, and no neighbours asked for."""
+    chain = copy.deepcopy(ALIKE_CHAIN)
+    chain["dimensions"][0]["categories"].append(
+        {
+            "name": "Plain",
+            "senders": ["d*@bank.example"],
+            "then": [{"keyword": "agent-plain"}],
+        }
+    )
+    earlier = Earlier(("none", 0.95), ("none", 0.91))
+
+    decision, model = await _decided(
+        tmp_path, earlier, sender="desk@bank.example", chain=chain
+    )
+
+    assert earlier.asked == []
+    assert model.asked == []
+    assert decision.details["match"] == "ambiguous"
 
 
 async def test_the_control_share_asks_the_model_and_records_both(

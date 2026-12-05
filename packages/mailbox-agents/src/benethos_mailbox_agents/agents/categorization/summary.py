@@ -154,19 +154,25 @@ def parts_of(chain: Chain, decision: Decision) -> list[TracePart]:
     return found
 
 
+def _in_no_group(decision: Decision) -> bool:
+    """Whether ``decision`` left the mail in none, by topic or by earlier
+    decisions alike, for a sender no rule names. A sender two groups with
+    a topic name is in the list already: no candidate."""
+    details = decision.details
+    if details.get("match") == ALIKE:
+        return decision.label == NONE and details.get("named") != "yes"
+    return details.get("match") == "none" and details.get("among") != "senders"
+
+
 def candidates(shown: list[Shown]) -> list[str]:
     """The senders in no category of the first dimension that wrote most
     often, as candidates for the list, and the senders left alone because
     two categories name them alike."""
     lines: list[str] = []
-    # A sender two groups with a topic name, which the model left in
-    # none, is in the list already: no candidate.
     unknown = Counter(
         item.sender.lower()
         for item in shown
-        if item.sender
-        and item.decision.details.get("match") == "none"
-        and item.decision.details.get("among") != "senders"
+        if item.sender and _in_no_group(item.decision)
     )
     if unknown:
         lines.append("senders in no group, candidates for the list:")

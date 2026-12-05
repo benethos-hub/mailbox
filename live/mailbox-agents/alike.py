@@ -64,7 +64,7 @@ from benethos_mailbox_agents.runtime.rebuild import rebuild
 from benethos_mailbox_agents.settings import Settings
 from benethos_mailbox_agents.sources.mailbox import Mailbox
 from benethos_mailbox_agents.store import Store
-from benethos_mailbox_client import SyncMailboxClient
+from benethos_mailbox_client import ApiError, SyncMailboxClient
 
 ME = "agents@agents.test"
 BOOKS = "books@agents.test"
@@ -203,6 +203,7 @@ async def setup(live: Live) -> str:
     me = live.admin.get_me()
     mine = [t for t in live.admin.list_tokens(me.user_id) if t.name == TOKEN_NAME]
     live.admin_token = (me.user_id, mine[-1].id)
+    live.stack.callback(_revoke, live)
     live.password = fresh_password("books")
     live.store = live.stack.enter_context(Store.open(live.folder / "alike.db"))
     return "a token of the administrator, a state of its own"
@@ -296,16 +297,33 @@ async def on_the_cpu(live: Live) -> str:
     )
 
 
+def _revoke(live: Live) -> None:
+    """Revoke the token of the administrator the check made, once."""
+    if live.admin is not None and live.admin_token is not None:
+        made, live.admin_token = live.admin_token, None
+        live.admin.revoke_token(*made)
+
+
 async def clean(live: Live) -> str:
-    deleted = 0
-    if live.admin is not None:
-        for ref in live.sent.values():
-            live.admin.delete_message(live.account, ref.message_id, permanent=True)
-            deleted += 1
-        live.sent.clear()
-        if live.admin_token is not None:
-            live.admin.revoke_token(*live.admin_token)
-            live.admin_token = None
+    """Delete the invented mails, each on its own, and revoke the token
+    whatever a delete met."""
+    deleted, left = 0, 0
+    try:
+        if live.admin is not None:
+            for ref in list(live.sent.values()):
+                try:
+                    live.admin.delete_message(
+                        live.account, ref.message_id, permanent=True
+                    )
+                except ApiError:
+                    left += 1
+                else:
+                    deleted += 1
+            live.sent.clear()
+    finally:
+        _revoke(live)
+    if left:
+        raise AssertionError(f"{deleted} invented mails deleted, {left} not")
     return f"{deleted} invented mails deleted, token gone"
 
 
@@ -320,13 +338,16 @@ CHECKS: list[tuple[str, Callable[[Live], Awaitable[str]]]] = [
 
 
 async def run(settings: Settings) -> int:
+    # The hosted chat model, as docs/LIVE.md says: the embedding model on
+    # the card leaves no room for the local one.
+    settings = settings.model_copy(update={"model": "mail-classifier"})
     async with connect_mailbox(settings) as mailbox, open_gateway(settings) as gateway:
         with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
             live = Live(settings, mailbox, gateway, Path(folder), stack)
             try:
                 failed = await run_checks(live, CHECKS, stop=True)
             finally:
-                if live.sent:
+                if live.sent or live.admin_token is not None:
                     print(f"         {await clean(live)}")
     return 1 if failed else 0
 

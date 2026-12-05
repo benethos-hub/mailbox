@@ -361,6 +361,10 @@ def test_summarize_per_group_candidates_and_alike(tmp_path: Path) -> None:
         )
 
     none = Decision(label="none", source="baseline", details={"match": "none"})
+    none_alike = Decision(label="none", source="baseline", details={"match": "alike"})
+    known_alike = Decision(
+        label="none", source="baseline", details={"match": "alike", "named": "yes"}
+    )
     alike = Decision(
         label="none",
         source="baseline",
@@ -386,6 +390,8 @@ def test_summarize_per_group_candidates_and_alike(tmp_path: Path) -> None:
             Shown("x@elsewhere.example", none),
             Shown("X@Elsewhere.example", none),
             Shown("y@other.example", none),
+            Shown("z@new.example", none_alike),
+            Shown("desk@bank-one.example", known_alike),
             Shown(None, none),
             Shown("billing@telco.example", alike),
         ]
@@ -398,6 +404,7 @@ def test_summarize_per_group_candidates_and_alike(tmp_path: Path) -> None:
         "senders in no group, candidates for the list:",
         "  x@elsewhere.example (2 messages)",
         "  y@other.example (1 message)",
+        "  z@new.example (1 message)",
         "left alone, two groups name the sender alike:",
         "  billing@telco.example: TelcoA,TelcoB (1 message)",
     ]

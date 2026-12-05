@@ -33,9 +33,6 @@ __all__ = ["ALIKE", "Alike", "ChainExemplars", "checked", "space_of"]
 # The match of a category earlier decisions found.
 ALIKE = "alike"
 
-# What topic chose among: the categories of the sender, or all.
-_AMONG = frozenset({"senders", "all"})
-
 
 def space_of(dimension: Dimension) -> str:
     """The space of ``dimension``: its name and twelve characters of a
@@ -77,6 +74,12 @@ class Alike(Recognizer):
     async def decide(
         self, dimension: Dimension, message: MailMessage, context: Context
     ) -> Choice | None:
+        address = message.sender.email if message.sender else None
+        candidates = {c.name for c in dimension.candidates(address)}
+        if not candidates:
+            # topic would not ask the model: nothing alike stands for it,
+            # and no text is embedded.
+            return None
         terms = context.alike.terms
         near = await context.alike.neighbours(
             space_of(dimension),
@@ -90,10 +93,7 @@ class Alike(Recognizer):
         category = _agreed(near)
         if category is None:
             return None
-        address = message.sender.email if message.sender else None
-        if category != NONE and category not in {
-            c.name for c in dimension.candidates(address)
-        }:
+        if category != NONE and category not in candidates:
             return None
         if checked(message.ref.message_id, terms.check_percent):
             # The model decides, and its answer records what they said.
@@ -104,6 +104,9 @@ class Alike(Recognizer):
             "similarity": f"{min(n.similarity for n in near):.3f}",
             "nearest": near[0].message_id,
         }
+        if dimension.match(address) is not None:
+            # A rule names the sender: no candidate for the list.
+            details["named"] = "yes"
         named = dimension.named(category)
         if named is not None and named.hold:
             details["hold"] = "yes"
@@ -134,11 +137,12 @@ class ChainExemplars(Exemplars):
                 continue
             prefix = "" if index == 0 else f"{dimension.name}."
             match = decision.details.get(f"{prefix}match")
-            # The answer of topic: a category, or none among its choice. A
+            # The answer of topic, a category or none, made among all its
+            # categories: one made among a sender's alone would settle a
+            # mail of another sender among choices the model never had. A
             # field the check dropped is gone from the decision.
-            by_topic = match == "topic" or (
-                match == NONE and decision.details.get(f"{prefix}among") in _AMONG
-            )
+            among = decision.details.get(f"{prefix}among")
+            by_topic = match in ("topic", NONE) and among == "all"
             value = (
                 decision.label if index == 0 else decision.fields.get(dimension.name)
             )

@@ -38,6 +38,7 @@ from ..contract import Action, ActionRequest, Agent
 from ..errors import (
     ActionRefusedError,
     BudgetSpentError,
+    ConfigError,
     GatewayUnavailableError,
     MailboxRefusedError,
     MailboxUnavailableError,
@@ -162,9 +163,10 @@ def before(agent: Agent, store: Store, request: ActionRequest, now: datetime) ->
     neither taken nor ended, as a crash during its call leaves it, counts
     as a call without an answer. The actions of a message are taken one
     after the other, so it is the one of this target. Refused past the
-    hand-overs of the day, which count only those taken."""
+    hand-overs of the day, which count every call made, whatever it ended
+    in, one per attempt: each sent what goes along."""
     store.end_unsettled(request.ref, _HAND_OVER, UNANSWERED, stage="full")
-    today = store.executed_since(_HAND_OVER, start_of_day(now))
+    today = store.attempted_since(_HAND_OVER, start_of_day(now))
     if today >= agent.limits.hand_overs_per_day:
         raise ActionRefusedError("the hand-overs of the day are made")
 
@@ -242,7 +244,8 @@ async def take(
     ends it ``refused`` as well. While the service is away no call is
     made, and while the budget of the key at the gateway is spent no call
     goes through: the row is dropped and the error raised, so the message
-    waits for a later pass and no attempt is counted. A gateway found away
+    waits for a later pass and no attempt is counted. So for a fault of
+    the setup the gateway names, which ends the agent. A gateway found away
     or out of budget earlier in the pass is not asked again: the row is
     dropped and that error raised before a link is made."""
     target = request.target or ""  # never empty, admissible checked it
@@ -260,7 +263,7 @@ async def take(
     key = message_id(agent, request.ref, target)
     try:
         handed = await handing.caller.hand_over(target, key, sent)
-    except BudgetSpentError:
+    except (BudgetSpentError, ConfigError):
         store.drop_action(recorded)
         raise
     except GatewayUnavailableError:

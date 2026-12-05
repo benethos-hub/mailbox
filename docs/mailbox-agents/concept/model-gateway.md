@@ -60,5 +60,10 @@ request stays visible, storable and mockable.
   the first vector is kept, the model the gateway reports and the tokens
   of the text. A vector that is no list of finite numbers, or is empty,
   is an answer outside the schema. The status is read as for a chat call.
+  The examples are kept under the model the gateway reports, with the
+  number of dimensions. LiteLLM reports the alias, as the rebuild of the
+  live check under a second alias of the same model showed (2026-12-05).
+  So a new embedding model needs a new alias: behind the same alias the
+  agents do not notice it, and vectors of two models stand side by side.
   A vector is derived from the text of a mail and treated as that text:
   never in a log line, a span, a metric or an error text (2026-12-05).
