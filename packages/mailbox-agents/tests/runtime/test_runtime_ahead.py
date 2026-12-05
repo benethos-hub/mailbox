@@ -19,6 +19,7 @@ from benethos_mailbox_agents.contract import Context, Limits
 from benethos_mailbox_agents.errors import (
     GatewayUnavailableError,
     MailboxUnavailableError,
+    StateUnavailableError,
 )
 from benethos_mailbox_agents.llm.gateway import Gateway
 from benethos_mailbox_agents.records import Decision, MailMessage
@@ -274,6 +275,23 @@ async def test_a_service_away_ends_the_pass_and_nothing_is_asked_twice(
     assert [state_of(late, m) for m in ids] == ["done"] * 6
     assert len(late.fake_gateway.requests) == 6
     assert all(_model_steps(late, m) == 1 for m in ids)
+
+
+async def test_a_state_away_during_the_part_ahead_is_waited_for(
+    late: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Progress written ahead meets the same error as the message's turn:
+    the pass ends with it as an upstream away, not with a group of them."""
+    _queue(late, *MAILS[:4])
+    late.fake_gateway.answer(*[MATCH] * 4)
+
+    def away(at: object) -> None:
+        raise StateUnavailableError(1, "AdminShutdown (57P01)")
+
+    monkeypatch.setattr(late.store, "set_progress", away)
+
+    with pytest.raises(StateUnavailableError):
+        await _worker(late).process_due()
 
 
 async def test_an_agent_that_does_not_decide_alone_runs_one_at_a_time(

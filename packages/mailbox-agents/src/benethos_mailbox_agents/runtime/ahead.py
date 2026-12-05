@@ -11,10 +11,15 @@ See docs/mailbox-agents/concept/runtime.md.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Callable, Sequence
 from datetime import datetime
 
-from ..errors import GatewayUnavailableError, MailboxUnavailableError
+from ..errors import (
+    GatewayUnavailableError,
+    MailboxAgentError,
+    MailboxUnavailableError,
+)
 from ..records import MessageRef
 from ..store import MessageRow, Store
 from .steps import Outcome, StepRunner
@@ -46,7 +51,9 @@ async def decide_ahead(
     goes on. After a mailbox service away no further message is started:
     the loop meets it at that message's turn as before, and a message left
     without an outcome is run there as one at a time. Progress is written
-    after each outcome, for the health check."""
+    after each outcome, for the health check. An error of the state there is
+    left to the message's turn, which writes progress as well and meets it
+    alone, not inside a group of the tasks."""
     if not runs_ahead(runner) or len(rows) < 2:
         return {}
     gate = asyncio.Semaphore(runner.settings.model_calls_at_once)
@@ -66,7 +73,8 @@ async def decide_ahead(
         if isinstance(outcome.error, MailboxUnavailableError):
             service_away = True
         found[ref] = outcome
-        store.set_progress(now())
+        with contextlib.suppress(MailboxAgentError):
+            store.set_progress(now())
 
     async with asyncio.TaskGroup() as group:
         for row in rows:

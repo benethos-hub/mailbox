@@ -319,6 +319,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: a folder of `MAILBOX_MCP_ATTACH_DIRS` above the
   home folder, such as the folder of all users, is refused at start like
   the home folder itself.
+- `benethos-mailbox-agents`: a database of the state that goes away while
+  several messages are decided at once is waited for, as at one at a
+  time. Before, the worker ended with a traceback.
 
 ## [0.13.1] - 2026-12-02
 
