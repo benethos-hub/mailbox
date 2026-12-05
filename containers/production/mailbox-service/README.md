@@ -308,8 +308,9 @@ After a change: `docker compose up -d`.
 `MAILBOX_SERVICE_PORT` is the port the service listens on in its
 container, which the compose file and Caddy expect at 8080: leave it
 out of `service.env`. Up to 0.10.0 the port on the host was
-`MAILBOX_SERVICE_PORT` in `.env`. The compose file still reads that
-name when the new one is not set, for one release.
+`MAILBOX_SERVICE_PORT` in `.env`. The compose file no longer reads that
+name there: rename it to `MAILBOX_SERVICE_HOST_PORT`, or the service is
+on port 8080 of the host.
 
 ## Operation
 

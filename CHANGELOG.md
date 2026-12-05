@@ -214,6 +214,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- The production compose file of the service no longer reads the port on
+  the host from `MAILBOX_SERVICE_PORT` in `.env`, the name up to 0.10.0.
+  With only the old name there, the service is on port 8080 of the host
+  after the update: rename it to `MAILBOX_SERVICE_HOST_PORT`. Caddy
+  reaches the service as before.
 - `benethos-mailbox-service`: the second documentation page `/redoc`.
   `/docs` and `/openapi.json` show the same.
 - `benethos-mailbox-agents`: in a list of `categorization` the actions
