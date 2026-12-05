@@ -10,7 +10,7 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import User
 
 
-@pytest.mark.parametrize("code", [0x14, 0x0A], ids=hex)
+@pytest.mark.parametrize("code", [0x14, 0x0A, 0x94, 0x9B], ids=hex)
 def test_a_name_with_a_line_break_or_a_control_character_is_refused(
     client: TestClient, code: int
 ) -> None:

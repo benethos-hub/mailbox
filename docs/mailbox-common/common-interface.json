@@ -1591,6 +1591,9 @@
     "has_break": {
       "signature": "(text: 'str') -> 'bool'"
     },
+    "has_control": {
+      "signature": "(text: 'str') -> 'bool'"
+    },
     "joined": {
       "signature": "(text: 'str') -> 'str'"
     },

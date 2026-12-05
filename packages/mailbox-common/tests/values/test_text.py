@@ -12,6 +12,7 @@ from benethos_mailbox_common.values.text import (
     ends_line,
     escaped,
     has_break,
+    has_control,
     joined,
     plural,
 )
@@ -27,6 +28,20 @@ def test_a_reader_sees_every_break_and_control(value: str) -> None:
     assert has_break(text)
     assert not has_break(escaped(text))
     assert joined(text) == "a b"
+
+
+# The controls of C1, which ``has_break`` leaves to the text it joins.
+C1 = ["\x80", "\x94", "\x9b", "\x9f"]
+
+
+@pytest.mark.parametrize("value", READER_BREAKS + CONTROLS + C1)
+def test_a_name_holds_no_control_character_of_either_block(value: str) -> None:
+    assert has_control(f"a{value}b")
+
+
+@pytest.mark.parametrize("value", ["a b", "é", "ümlaut", "\xa0", "名前"])
+def test_a_name_may_hold_spaces_and_letters_beyond_ascii(value: str) -> None:
+    assert not has_control(value)
 
 
 def test_escaped_writes_the_break_as_its_escape() -> None:

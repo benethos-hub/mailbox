@@ -12,10 +12,13 @@ from __future__ import annotations
 
 import re
 
-# What ends a line to a reader: every control character, the line breaks
-# beyond ASCII, U+2028 among them.
+# What ends a line to a reader: the controls of C0, DEL and the line
+# breaks beyond ASCII, U+2028 among them.
 _BREAKS = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]")
 _RUNS = re.compile(_BREAKS.pattern + "+")
+# What a name must not hold: every control character of C0 and C1, which
+# a terminal reads as a command, and the line and paragraph separators.
+_CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
 # What a line of the log must not hold as it is: every control character,
 # C1 among them, which a terminal reads as a command, the line and
 # paragraph separators, the marks that turn the direction of the text
@@ -46,6 +49,12 @@ def joined(text: str) -> str:
 def has_break(text: str) -> bool:
     """Whether ``text`` holds anything that ends a line to a reader."""
     return _BREAKS.search(text) is not None
+
+
+def has_control(text: str) -> bool:
+    """Whether ``text`` holds a line break or a control character of
+    either block, C1 among them. For a name a person reads on one line."""
+    return _CONTROLS.search(text) is not None
 
 
 def ends_line(*values: str) -> bool:
