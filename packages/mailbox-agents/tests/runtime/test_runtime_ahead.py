@@ -40,14 +40,19 @@ REFUSED = {"label": "maybe", "quote": "x"}
 
 class Late(FakeGateway):
     """Answers each question after a pause and counts how many are open
-    at once. ``answered`` names the messages in the order answered."""
+    at once. ``answered`` names the messages in the order answered. With
+    ``gather`` set, the questions wait until that many arrived and are
+    then answered in the reverse order, however far apart they came."""
 
     def __init__(self) -> None:
         super().__init__()
         self.open = 0
         self.most = 0
         self.arrived = 0
+        self.gather = 0
         self.answered: list[str] = []
+        self._held: list[asyncio.Event] = []
+        self._releasing: asyncio.Task[None] | None = None
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handle_late)
@@ -57,13 +62,34 @@ class Late(FakeGateway):
         self.most = max(self.most, self.open)
         self.arrived += 1
         try:
-            await asyncio.sleep(PAUSE * (20 - self.arrived % 20))
+            if self.gather:
+                await self._held_back()
+            else:
+                await asyncio.sleep(PAUSE * (20 - self.arrived % 20))
         finally:
             self.open -= 1
         content = json.loads(request.content)["messages"][-1]["content"]
         found = re.search(r"\bm\d+\b", content)
         self.answered.append(found.group(0) if found else "")
         return self.handle(request)
+
+    async def _held_back(self) -> None:
+        go = asyncio.Event()
+        self._held.append(go)
+        if len(self._held) == self.gather:
+            self._releasing = asyncio.create_task(self._release())
+        # Questions that never come together fail the test, not hang it.
+        async with asyncio.timeout(5):
+            await go.wait()
+
+    async def _release(self) -> None:
+        """Let the held questions go, the last first, each once the one
+        before was answered."""
+        for go in reversed(self._held):
+            answered = len(self.answered)
+            go.set()
+            while len(self.answered) == answered:
+                await asyncio.sleep(0)
 
 
 class Alone(Echo):
@@ -161,14 +187,16 @@ async def test_four_at_once_are_open_at_the_same_time_never_more(
 
 
 async def test_the_effects_keep_the_order_of_the_queue(late: Wired) -> None:
-    _queue(late, *MAILS)
-    late.fake_gateway.answer(*[MATCH] * 8)
+    ids = MAILS[:4]
+    _queue(late, *ids)
+    late.fake_gateway.answer(*[MATCH] * 4)
+    _gateway(late).gather = 4
 
     await _worker(late).process_due()
 
     written = [path.rsplit("/", 1)[1] for path, _ in late.service.writes()]
-    assert written == list(MAILS)
-    assert _gateway(late).answered != list(MAILS)
+    assert written == list(ids)
+    assert _gateway(late).answered == list(reversed(ids))
 
 
 async def test_the_daily_limit_holds_with_several_at_once(late: Wired) -> None:
