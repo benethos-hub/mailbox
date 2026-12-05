@@ -191,7 +191,7 @@ class StepRunner:
         self._cut_off: set[MessageRef] = set()
         # The model calls under way, for the daily limit when the loop
         # decides several messages at once.
-        self._in_flight = InFlight()
+        self.in_flight = InFlight()
         self.examples = Examples(
             agent=agent,
             store=store,
@@ -213,7 +213,7 @@ class StepRunner:
             now=self._now,
             retention_days=self.settings.prompt_retention_days,
             metrics=self.metrics,
-            in_flight=self._in_flight,
+            in_flight=self.in_flight,
         )
 
     def context(self, calls: Calls, alike: Alike = NO_ALIKE) -> Context:

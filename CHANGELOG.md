@@ -319,6 +319,26 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: a folder of `MAILBOX_MCP_ATTACH_DIRS` above the
   home folder, such as the folder of all users, is refused at start like
   the home folder itself.
+- `benethos-mailbox-agents`: a database of the state that goes away while
+  several messages are decided at once is waited for, as at one at a
+  time. Before, the worker ended with a traceback.
+- `benethos-mailbox-agents`: the daily limit of embeddings holds while
+  several messages are decided at once, and a classification for a peer
+  counts the model calls the worker has under way. Before, each could
+  pass its limit by the calls made at the same time.
+- `benethos-mailbox-agents`: `examples rebuild` skips an example whose
+  message the mailbox service refuses to read and goes on. Before, the
+  run ended there, and every run again stopped at the same example.
+- `benethos-mailbox-agents`: `examples rebuild` asks the mailbox service for
+  its version first and is refused by one of another version with exit
+  code 2, as `run` and `eval` are. Before, it read and embedded mail from
+  any version.
+- `benethos-mailbox-agents`: a hand-over asks a gateway found away or out
+  of budget only once in a pass. Before, every due message made its
+  attachment links and called the gateway again, each waiting for its
+  time-out while the gateway did not answer.
+- `benethos-mailbox-agents`: the cockpit answers the page of the day
+  `0001-01-01` with 400. Before, it failed with 500.
 
 ## [0.13.1] - 2026-12-02
 

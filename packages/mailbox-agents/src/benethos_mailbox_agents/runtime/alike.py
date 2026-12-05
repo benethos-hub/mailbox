@@ -28,7 +28,7 @@ from ..llm.gateway import Embedding
 from ..records import Decision, MailMessage, MessageRef, StepResult
 from ..settings import Settings
 from ..store import Example, Store
-from .model import start_of_day
+from .model import InFlight, start_of_day
 
 __all__ = [
     "DIMENSIONS",
@@ -164,8 +164,10 @@ class Likeness:
         limits: Limits,
         now: Callable[[], datetime],
         terms: AlikeTerms,
+        in_flight: InFlight,
     ) -> None:
         self.terms = terms
+        self._in_flight = in_flight
         self._embedder = embedder
         self._model = model
         self._away = away
@@ -211,9 +213,11 @@ class Likeness:
         if error is not None:
             raise error
         today = start_of_day(self._now())
-        if self._store.embeddings_since(today) >= self._limits.embeddings_per_day:
+        made = self._store.embeddings_since(today) + self._in_flight.count
+        if made >= self._limits.embeddings_per_day:
             self._vectors[text] = None
             return None
+        self._in_flight.count += 1
         try:
             found = await embedded(
                 self._embedder, self._model, text, self._store, self._ref, self._now
@@ -222,6 +226,8 @@ class Likeness:
             # A text the service refuses leaves the mail to the model.
             self._vectors[text] = None
             return None
+        finally:
+            self._in_flight.count -= 1
         self._vectors[text] = found
         return found
 
@@ -245,6 +251,9 @@ class Examples:
         self._now = now
         self._away = away
         self.index = ExampleIndex(store)
+        # The embeddings under way, for the daily limit when the loop
+        # decides several messages at once.
+        self._in_flight = InFlight()
 
     def attempt(self, ref: MessageRef) -> Likeness:
         """The likeness of one attempt at ``ref``. Without an embedding
@@ -264,6 +273,7 @@ class Examples:
                 neighbours=settings.alike_neighbours,
                 check_percent=settings.alike_check_percent,
             ),
+            in_flight=self._in_flight,
         )
 
     def keep(self, message: MailMessage, decided: Decision, likeness: Likeness) -> None:

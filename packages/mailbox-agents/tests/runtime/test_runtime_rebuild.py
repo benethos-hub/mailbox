@@ -13,6 +13,7 @@ from benethos_mailbox_agents.contract import Exemplars, Limits
 from benethos_mailbox_agents.errors import (
     AnswerRefusedError,
     GatewayUnavailableError,
+    MailboxRefusedError,
     MessageGoneError,
 )
 from benethos_mailbox_agents.llm.gateway import Embedding
@@ -47,9 +48,11 @@ class Keeping(Echo):
 
 
 class Mailbox:
-    """The messages by id, read-only."""
+    """The messages by id, read-only. One in ``refused`` the service
+    refuses to read, as after a right taken away."""
 
     def __init__(self, *ids: str) -> None:
+        self.refused: set[str] = set()
         self.messages = {
             i: MailMessage(
                 ref=MessageRef(account_id="acc1", message_id=i), subject=f"Notice {i}"
@@ -58,6 +61,8 @@ class Mailbox:
         }
 
     async def message(self, ref: MessageRef) -> MailMessage:
+        if ref.message_id in self.refused:
+            raise MailboxRefusedError("refused", status=403, reason="forbidden")
         found = self.messages.get(ref.message_id)
         if found is None:
             raise MessageGoneError("gone", status=404, reason="gone")
@@ -201,6 +206,19 @@ async def test_the_daily_limit_stops_it_and_the_next_day_goes_on(
         0,
     )
     assert kept.examples_elsewhere(SPACE, NEW) == []
+
+
+async def test_a_message_the_service_refuses_is_skipped(kept: Store) -> None:
+    _example(kept, "m1")
+    _example(kept, "m2")
+    mailbox = Mailbox("m1", "m2")
+    mailbox.refused = {"m1"}
+
+    counts = await _rebuilt(kept, mailbox, Embedder(), Clock())
+
+    assert counts == (1, 0, 1, 0)
+    assert [e.ref.message_id for e in kept.examples(SPACE, OLD)] == ["m1"]
+    assert [e.ref.message_id for e in kept.examples(SPACE, NEW)] == ["m2"]
 
 
 async def test_a_text_the_service_refuses_is_skipped(kept: Store) -> None:

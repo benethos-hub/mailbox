@@ -62,7 +62,8 @@ def test_days_leads_to_today(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize(
-    "day", ["2026-11-28", "2026-13-01", "2026-1-1", "20261127", "<b>"]
+    "day",
+    ["2026-11-28", "2026-13-01", "2026-1-1", "20261127", "<b>", "0001-01-01"],
 )
 def test_a_day_not_valid_or_to_come_is_refused(client: TestClient, day: str) -> None:
     signed_in(client)

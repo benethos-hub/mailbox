@@ -49,6 +49,9 @@ async def _rebuild(name: str, settings: Settings, alias: str) -> int:
         if not isinstance(found.gateway, Gateway) or not found.agent.exemplars.spaces():
             print(f"{found.agent.label}: keeps no examples")
             return 0
+        # It reads mail and writes what is kept: only from a service that
+        # matches, as a pass.
+        await found.mailbox.ensure_matching()
         counts = await rebuilding(
             agent=found.agent,
             store=found.store,

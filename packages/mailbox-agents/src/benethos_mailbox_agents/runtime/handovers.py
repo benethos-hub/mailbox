@@ -29,6 +29,7 @@ the other agent answered is never acted on and never logged.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
@@ -88,12 +89,14 @@ class ResultsReader(Protocol):
 @dataclass(frozen=True, slots=True)
 class Handing:
     """What the executor needs to hand a message on: the gateway, the
-    results of the other agents, and how often a call without an answer
-    is made."""
+    results of the other agents, how often a call without an answer is
+    made, and the gateway as found away in this pass, which the worker
+    sets."""
 
     caller: Caller
     results: ResultsReader
     attempts: int
+    away: Callable[[], GatewayUnavailableError | None] = lambda: None
 
 
 class NotHandedError(Exception):
@@ -239,8 +242,14 @@ async def take(
     ends it ``refused`` as well. While the service is away no call is
     made, and while the budget of the key at the gateway is spent no call
     goes through: the row is dropped and the error raised, so the message
-    waits for a later pass and no attempt is counted."""
+    waits for a later pass and no attempt is counted. A gateway found away
+    or out of budget earlier in the pass is not asked again: the row is
+    dropped and that error raised before a link is made."""
     target = request.target or ""  # never empty, admissible checked it
+    found_away = handing.away()
+    if found_away is not None:
+        store.drop_action(recorded)
+        raise found_away
     try:
         sent = await parts(request, handing.results, message, mailbox)
     except MailboxUnavailableError:
