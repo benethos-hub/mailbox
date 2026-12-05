@@ -11,7 +11,8 @@ Its own package, `mailbox-mcp` (`benethos-mailbox-mcp` on PyPI), in the same uv 
 as the service (**decided 2026-09-24**). It depends on `mcp` and the
 Python client `mailbox-client` (8.2), `mailbox-common`, which it shares
 with the service and through which it reads its settings, `pypdfium2`
-for PDF pages, `typing-extensions` for the types of its answers, and
+for PDF pages, `httpx` to fetch a file to attach from a URL,
+`typing-extensions` for the types of its answers, and
 `uvicorn`, `starlette`, `anyio` and `pydantic`, which
 `mcp` brings too. It never depends on the service package or a mail library,
 so `uvx benethos-mailbox-mcp` stays small and the REST-only rule is
@@ -104,7 +105,8 @@ Principles:
 
 **Decided 2026-10-10, how a client finds it:** the MCP server is listed
 in the official MCP Registry as `io.github.benethos-hub/benethos-mailbox-mcp`
-with two packages, the PyPI package started with `uvx` and a Claude
+with two packages (a third, the container image, since 2026-11-30,
+below), the PyPI package started with `uvx` and a Claude
 Desktop extension, `benethos-mailbox-mcp.mcpb`, which every release
 carries. The extension pins the PyPI package of the same version and
 Claude Desktop installs it with uv and Python of its own. Both ask for
@@ -188,7 +190,7 @@ URL.
  benethos-mailbox-service serve             permanent service
    ├─ REST API
    ├─ background worker (sync, IDLE, change feed, webhooks, outbox)
-   └─ SQLite: accounts, credentials, id mapping, sync state
+   └─ SQLite or PostgreSQL: accounts, credentials, id mapping, sync state
 ```
 
 - **The MCP server runs on demand:** a client spawns it over stdio, and it
@@ -207,6 +209,8 @@ each place they run in has a folder of its own beside it, with its own
 which builds from the repository, and `test-mail-server/`, Stalwart for
 tests. Since 0.11.0 `live/` holds the agents' mail server, service and
 model gateway of their own, also with its own `secrets/`.
+`test-database/` holds PostgreSQL for tests, and `pentest/` a security
+test of the service, closed off, each with its own `secrets/`.
 
 **Decided 2026-10-06, operation:** `containers/production/mailbox-service/` runs the
 published images without a clone of the repository. `.env` names a fixed
