@@ -87,7 +87,8 @@ Then, not in this order:
 - starts the gateway with a master key of its own, and a local model when
   the agents are to use one (below),
 - makes a key of the gateway for the agents that reaches the three
-  `mail-classifier` aliases only, with a budget of 5 USD, so the lock of
+  `mail-classifier` aliases and the two `mail-embedder` aliases only,
+  with a budget of 5 USD, so the lock of
   the gateway that the safety concept counts on is used here too. The
   master key stays in `secrets/gateway.env`,
 - starts Jaeger, Prometheus and Grafana for the agents' spans and
@@ -191,8 +192,20 @@ sh containers/live/mailbox-agents/fetch-models.sh embeddings   # about 10.5 GB
 docker compose -f containers/live/mailbox-agents/compose.yaml --profile embed-gpu up -d llama-embed-gpu
 ```
 
-The key of the agents does not reach them. A key for them is made with
-the master key and names the embedding models alone.
+The agents name an alias: `mail-embedder` is `qwen3-embedding-4b` on the
+card, `mail-embedder-cpu` the same model on the CPU (2026-12-05). The key
+of the agents reaches these two. A key for the models by their own names
+is made with the master key and names the embedding models alone.
+
+`live/mailbox-agents/alike.py` checks `categorization` with a dimension
+that names `alike` against the test account. The chat model is the
+hosted `mail-classifier`: with `qwen3-embedding-4b` on the card,
+`qwen3.5-9b` of `llama-gpu` does not fit beside it. It needs both
+embedding services:
+
+```
+docker compose -f containers/live/mailbox-agents/compose.yaml --profile embed-gpu --profile embed-cpu up -d llama-embed-gpu llama-embed-cpu
+```
 
 An embedding model reads its whole input in one physical batch, so the
 presets set the batch and the physical batch as large as the context,

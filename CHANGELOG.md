@@ -122,6 +122,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_AGENTS_EMBEDDING_MODEL`. It counts against the daily limit of
   embeddings, goes on where it stopped when run again, and is refused
   beside a running agent.
+- The live checks of the agents: `live/mailbox-agents/alike.py` runs
+  `categorization` with a dimension that names `alike` on the test
+  account, and the live setup has the embedding aliases `mail-embedder`
+  and `mail-embedder-cpu`, which the agents' key reaches.
 
 ### Changed
 
