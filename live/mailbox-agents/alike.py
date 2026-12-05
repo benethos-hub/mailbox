@@ -338,6 +338,9 @@ CHECKS: list[tuple[str, Callable[[Live], Awaitable[str]]]] = [
 
 
 async def run(settings: Settings) -> int:
+    # The hosted chat model, as docs/LIVE.md says: the embedding model on
+    # the card leaves no room for the local one.
+    settings = settings.model_copy(update={"model": "mail-classifier"})
     async with connect_mailbox(settings) as mailbox, open_gateway(settings) as gateway:
         with tempfile.TemporaryDirectory() as folder, ExitStack() as stack:
             live = Live(settings, mailbox, gateway, Path(folder), stack)
