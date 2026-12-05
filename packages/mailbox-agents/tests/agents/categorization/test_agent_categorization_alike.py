@@ -17,6 +17,7 @@ from benethos_mailbox_agents.agents.categorization.alike import (
     space_of,
 )
 from benethos_mailbox_agents.agents.categorization.lists import read_chain
+from benethos_mailbox_agents.agents.categorization.schema import render
 from benethos_mailbox_agents.contract import (
     AlikeTerms,
     Context,
@@ -420,3 +421,14 @@ def test_alike_needs_a_category_with_a_topic(tmp_path: Path) -> None:
 def test_alike_needs_an_embedding_model(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="EMBEDDING_MODEL"):
         _agent(tmp_path, ALIKE_CHAIN, embedding_model=None)
+
+
+def test_the_examples_name_their_spaces_and_text(tmp_path: Path) -> None:
+    agent = _agent(tmp_path)
+    space = space_of(agent.chain.first)
+    found = message("billing@hosting.example")
+
+    assert agent.exemplars.spaces() == {space}
+    assert agent.exemplars.text(found, space) == render(found)
+    assert agent.exemplars.text(found, "other-space") is None
+    assert _agent(tmp_path, CHAIN).exemplars.spaces() == frozenset()

@@ -26,7 +26,7 @@ from ..errors import (
     ServiceVersionError,
 )
 from ..settings import DEFAULT_ENV_FILE, PREFIX, load_settings
-from . import commands, status, storage
+from . import commands, examples, status, storage
 
 __all__ = ["PROG", "build_parser", "main"]
 
@@ -138,6 +138,7 @@ def build_parser() -> argparse.ArgumentParser:
     found.set_defaults(handler=status.paths)
 
     storage.add(sub)
+    examples.add(sub)
     return parser
 
 

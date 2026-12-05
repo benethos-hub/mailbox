@@ -116,6 +116,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_AGENTS_ALIKE_CHECK_PERCENT` at 100, the default, every mail
   still goes to the model and `report` says how often it agreed. A list
   without `alike` keeps its version.
+- `benethos-mailbox-agents`: `examples rebuild --agent <name>` embeds the
+  examples of an agent anew under the embedding model in use, with their
+  categories and no chat call, after a change of
+  `MAILBOX_AGENTS_EMBEDDING_MODEL`. It counts against the daily limit of
+  embeddings, goes on where it stopped when run again, and is refused
+  beside a running agent.
 
 ### Changed
 

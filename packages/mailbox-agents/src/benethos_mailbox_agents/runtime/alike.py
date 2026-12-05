@@ -36,6 +36,7 @@ __all__ = [
     "ExampleIndex",
     "Examples",
     "Likeness",
+    "embedded",
     "shortened",
 ]
 
@@ -59,6 +60,34 @@ def shortened(vector: tuple[float, ...]) -> tuple[float, ...]:
     if length == 0:
         return cut
     return tuple(x / length for x in cut)
+
+
+async def embedded(
+    embedder: Embedder,
+    alias: str,
+    text: str,
+    store: Store,
+    ref: MessageRef,
+    now: Callable[[], datetime],
+) -> tuple[str, tuple[float, ...]]:
+    """The model in use and the shortened vector of ``text``, its call
+    recorded as a step ``embedding`` of ``ref`` without the vector or the
+    text. A refusal or an embedding service away raises."""
+    reply = await embedder.embed(alias, text)
+    vector = shortened(reply.vector)
+    store.add_step(
+        ref,
+        StepResult(
+            step="embedding",
+            model=reply.model,
+            result={"dimensions": len(vector)},
+            tokens_in=reply.tokens,
+            duration_ms=reply.duration_ms,
+            at=now(),
+        ),
+        alias,
+    )
+    return f"{reply.model}/{len(vector)}", vector
 
 
 def _alike(one: tuple[float, ...], other: tuple[float, ...]) -> float:
@@ -186,25 +215,13 @@ class Likeness:
             self._vectors[text] = None
             return None
         try:
-            reply = await self._embedder.embed(self._model, text)
+            found = await embedded(
+                self._embedder, self._model, text, self._store, self._ref, self._now
+            )
         except AnswerRefusedError:
             # A text the service refuses leaves the mail to the model.
             self._vectors[text] = None
             return None
-        vector = shortened(reply.vector)
-        self._store.add_step(
-            self._ref,
-            StepResult(
-                step="embedding",
-                model=reply.model,
-                result={"dimensions": len(vector)},
-                tokens_in=reply.tokens,
-                duration_ms=reply.duration_ms,
-                at=self._now(),
-            ),
-            self._model,
-        )
-        found = (f"{reply.model}/{len(vector)}", vector)
         self._vectors[text] = found
         return found
 
