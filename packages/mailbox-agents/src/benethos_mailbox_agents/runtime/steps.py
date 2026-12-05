@@ -39,7 +39,7 @@ from ..store import State, Store
 from ..telemetry import NO_SPANS, Spans
 from .items import StoredItems
 from .metrics import Metrics
-from .model import Asker, Calls, start_of_day
+from .model import Asker, Calls, InFlight, start_of_day
 
 __all__ = [
     "Effects",
@@ -75,9 +75,11 @@ def make_calls(
     retention_days: int = 0,
     limits: Limits | None = None,
     metrics: Metrics | None = None,
+    in_flight: InFlight | None = None,
 ) -> Calls:
     """The model calls of one attempt at one message, counted against the
-    agent's limits unless others are named."""
+    agent's limits unless others are named. ``in_flight`` counts the calls
+    under way that the daily limit counts beside the stored ones."""
     return Calls(
         gateway=gateway,
         store=store,
@@ -87,6 +89,7 @@ def make_calls(
         retention_days=retention_days,
         now=now,
         metrics=metrics,
+        in_flight=in_flight,
     )
 
 
@@ -186,6 +189,9 @@ class StepRunner:
         # have taken one out of what admit lets in, so it goes on to its
         # effect when it is run again.
         self._cut_off: set[MessageRef] = set()
+        # The model calls under way, for the daily limit when the loop
+        # decides several messages at once.
+        self._in_flight = InFlight()
 
     @property
     def model_alias(self) -> str:
@@ -203,6 +209,7 @@ class StepRunner:
             now=self._now,
             retention_days=self.settings.prompt_retention_days,
             metrics=self.metrics,
+            in_flight=self._in_flight,
         )
 
     def context(self, calls: Calls) -> Context:
