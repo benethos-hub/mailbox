@@ -351,6 +351,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   needs a new alias at the gateway. The examples are kept under the name
   the gateway reports, which for LiteLLM is the alias. Before, they
   promised that a new model behind the same alias starts with none.
+- `benethos-mailbox-agents`: `categorization` keeps as an example of
+  `alike` only what the model chose among all categories with a topic.
+  Before, a choice among the groups of one sender, `none` included,
+  could settle the mail of any other sender.
 
 ## [0.13.1] - 2026-12-02
 

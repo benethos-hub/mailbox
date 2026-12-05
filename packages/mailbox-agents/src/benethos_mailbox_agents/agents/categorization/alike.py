@@ -33,9 +33,6 @@ __all__ = ["ALIKE", "Alike", "ChainExemplars", "checked", "space_of"]
 # The match of a category earlier decisions found.
 ALIKE = "alike"
 
-# What topic chose among: the categories of the sender, or all.
-_AMONG = frozenset({"senders", "all"})
-
 
 def space_of(dimension: Dimension) -> str:
     """The space of ``dimension``: its name and twelve characters of a
@@ -134,11 +131,12 @@ class ChainExemplars(Exemplars):
                 continue
             prefix = "" if index == 0 else f"{dimension.name}."
             match = decision.details.get(f"{prefix}match")
-            # The answer of topic: a category, or none among its choice. A
+            # The answer of topic, a category or none, made among all its
+            # categories: one made among a sender's alone would settle a
+            # mail of another sender among choices the model never had. A
             # field the check dropped is gone from the decision.
-            by_topic = match == "topic" or (
-                match == NONE and decision.details.get(f"{prefix}among") in _AMONG
-            )
+            among = decision.details.get(f"{prefix}among")
+            by_topic = match in ("topic", NONE) and among == "all"
             value = (
                 decision.label if index == 0 else decision.fields.get(dimension.name)
             )

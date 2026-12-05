@@ -192,6 +192,12 @@ category without a call to the model
 It needs `MAILBOX_AGENTS_EMBEDDING_MODEL`, an alias of an embedding model
 at the gateway, and runs only in `decide`.
 
+- **What is kept as an example**: a category or `none` the model chose
+  among every category of the dimension with a topic, for a sender that
+  matches no rule. A choice among the groups one sender matches is not
+  kept: it would settle the mail of another sender among choices the
+  model never had for it.
+
 - **It measures first.** `MAILBOX_AGENTS_ALIKE_CHECK_PERCENT` is 100 by
   default: every mail goes to the model, and `report` says how often the
   model decided as the earlier decisions had. Lower it once that is

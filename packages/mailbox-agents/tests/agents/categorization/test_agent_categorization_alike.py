@@ -212,6 +212,26 @@ async def test_none_of_the_model_is_an_example_too(tmp_path: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize("group", ["Letter", "none"])
+async def test_a_choice_among_the_senders_categories_leaves_no_example(
+    tmp_path: Path, group: str
+) -> None:
+    """The bank's mail is chosen among Letter and Statement alone: what
+    the model chose there holds for no mail of another sender."""
+    agent = _agent(tmp_path, ALIKE_CHAIN)
+
+    decision, model = await _decided(
+        tmp_path,
+        Earlier(),
+        {"group": group, "quote": QUOTE},
+        sender="desk@bank.example",
+    )
+
+    assert len(model.asked) == 1
+    assert (decision.label, decision.details["among"]) == (group, "senders")
+    assert agent.exemplars.of(decision) == []
+
+
 async def test_a_category_by_likeness_leaves_no_example(tmp_path: Path) -> None:
     agent = _agent(tmp_path, ALIKE_CHAIN)
     earlier = Earlier(("Invoice", 0.93), ("Invoice", 0.9))
