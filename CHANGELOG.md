@@ -140,6 +140,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a new role's id holds no `/` and is not `.`,
   `..` or `new`, which no route or page could reach again. Creating such
   a role answers `400`. A role stored before stays.
+- `benethos-mailbox-service`: a recipient of a grant holds no control
+  character, as the address of a send does not. Such a grant answers
+  `422`.
 - `benethos-mailbox-common`: `values.text.has_control` says whether a
   text holds a line break or a control character of C0 or C1.
 - `benethos-mailbox-service`: the page `/docs` is the service's own and
