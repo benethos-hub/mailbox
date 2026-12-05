@@ -33,7 +33,6 @@
 > the state file may still change from one version to the next. The
 > design is written down in
 > [docs/mailbox-agents/CONCEPT.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-agents/CONCEPT.md).
-> Do not point it at a mailbox you care about.
 
 The AI agents of Mailbox, on PyPI as `benethos-mailbox-agents`. They
 work on a mailbox continuously. Each one looks at mail as it arrives or
