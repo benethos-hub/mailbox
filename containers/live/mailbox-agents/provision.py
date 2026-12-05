@@ -51,7 +51,13 @@ ADDRESS = f"agents@{DOMAIN}"
 # spend: the master key reaches every alias, Claude Opus included, on the
 # owner's Claude API key, with no budget. The master key stays in
 # secrets/gateway.env.
-AGENT_MODELS = ["mail-classifier", "mail-classifier-gpu", "mail-classifier-cpu"]
+AGENT_MODELS = [
+    "mail-classifier",
+    "mail-classifier-gpu",
+    "mail-classifier-cpu",
+    "mail-embedder",
+    "mail-embedder-cpu",
+]
 AGENT_BUDGET_USD = 5.0
 
 
@@ -409,7 +415,7 @@ def gateway() -> str:
     base = os.environ["GATEWAY_URL"].removesuffix("/v1")
     say("waiting for the gateway")
     wait_for(base + "/health/liveliness", 180)
-    say("a key of the gateway for the agents, the mail-classifier aliases only")
+    say("a key of the gateway for the agents, the aliases of the agents only")
     body = json.dumps(
         {
             "models": AGENT_MODELS,
