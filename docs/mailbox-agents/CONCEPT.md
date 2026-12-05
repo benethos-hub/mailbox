@@ -13,7 +13,9 @@
 > only against the test account. `forwarding` sends a forward in `full`
 > where a rule asks for it since 2026-12-03. The agent `summarizing` is
 > built since 2026-12-03 and ran only against the test account. The
-> actor `handover` is built since 2026-12-03 and checked offline only.** A
+> actor `handover` is built since 2026-12-03 and checked offline and live
+> through LiteLLM with `live/mailbox-agents/handover.py`
+> ([handover](concept/agent-handover.md)).** A
 > statement about another system that nobody has checked
 > yet is marked **(to verify)**, and a choice that is still open is listed
 > in [the agents' roadmap](../roadmap/agents.md#open-questions) rather than written as fact.

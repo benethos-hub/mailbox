@@ -198,7 +198,8 @@ containers/               # images/ (one folder per image), and one folder
                           #   test-mail-server/ (Stalwart for tests),
                           #   test-database/ (PostgreSQL for tests),
                           #   pentest/ (a security test, closed off).
-                          #   Each keeps its secrets/ local
+                          #   Each keeps its secrets/ local, the
+                          #   security test its reports/ as well
 .githooks/                # pre-commit: refuses staged settings, keys,
                           #   state files, lines that look like a
                           #   credential and addresses on a domain not
@@ -233,9 +234,10 @@ containers/               # images/ (one folder per image), and one folder
                           #   the ranges kept while they allow the release,
                           #   the actions by commit, the base images of
                           #   the three Dockerfiles, the images of the
-                          #   production and test mail server compose
-                          #   files by their tags, those of the agents'
-                          #   live setup by digest
+                          #   production, test mail server and test
+                          #   database compose files by their tags,
+                          #   those of the agents' live setup and of
+                          #   the security test by digest
 .github/publish/          # one folder per place a release is listed:
                           #   mcp-registry/server.json, the MCP server's
                           #   entry (test_mcp_registry.py), mcpb/, its

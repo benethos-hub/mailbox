@@ -161,7 +161,9 @@ Rules:
   (`decides_alone`, [agent contract](agent-contract.md)), and only up to
   `MODEL_CALLS_AT_ONCE`. Everything that changes a mailbox stays one at
   a time and in the order of the queue. The daily limit of model calls
-  counts the calls under way as well (2026-12-05).
+  counts the calls under way as well (2026-12-05). A message decided at
+  once with others does not see the examples their decisions keep, so
+  with `alike` a result may differ from one decided alone.
 
 Measured on 2026-12-05 on the 26 invented mails of the live setup's test
 account, `categorization` in `shadow` with one dimension of four topics

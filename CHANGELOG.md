@@ -106,7 +106,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   `embedding`, and a checked decision of the model is kept as an example.
   `MAILBOX_AGENTS_ALIKE_THRESHOLD`, `_ALIKE_NEIGHBOURS`,
   `_ALIKE_CHECK_PERCENT`, `_ALIKE_EXAMPLES` and `_ALIKE_RETENTION_DAYS`
-  set how. No agent uses it yet.
+  set how.
 - `benethos-mailbox-agents`: a dimension of the `categorization` list
   may name `"alike": true`. A new mail then takes the category the model
   gave to mails alike it before, when at least
@@ -174,8 +174,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   cockpit show falls. A new message whose fetch the mailbox service
   refuses is logged and left, as an update is, not tried again.
 - `benethos-mailbox-agents`: the state moves to schema 8, which adds the
-  table `examples` for decisions a later mail is compared with. It stays
-  empty until an agent uses it. On a PostgreSQL server no role of
+  table `examples` for decisions a later mail is compared with. It is
+  filled while a dimension of the `categorization` list names `alike`,
+  which needs `MAILBOX_AGENTS_EMBEDDING_MODEL`. On a PostgreSQL server no role of
   `MAILBOX_AGENTS_DATABASE_READERS` may read it. The step runs when the
   agent starts.
 - `benethos-mailbox-common`: `Shape.closed` names tables no reader of a

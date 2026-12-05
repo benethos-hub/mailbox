@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import ast
 import re
+import subprocess
 
 from .repository_helpers import ROOT
 
@@ -37,6 +38,27 @@ def test_the_freeze_of_the_schema_names_lists_that_exist() -> None:
     for name, path in pairs:
         assert (ROOT / path).is_file(), path
         assert name in _assigned(path), f"{path} assigns no {name}"
+
+
+def test_the_check_of_the_pins_names_every_compose_file_pinned_by_digest() -> None:
+    """A compose file whose image is pinned by digest is named in step 1,
+    so its digests are checked before a release."""
+    tracked = subprocess.run(
+        ["git", "ls-files", "containers"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    pinned = [
+        path
+        for path in tracked
+        if re.fullmatch(r".*/compose[\w.-]*\.yaml", path)
+        and re.search(r"^\s+image: \S+@sha256:", (ROOT / path).read_text("utf-8"), re.M)
+    ]
+    assert pinned, "no compose file pins an image by digest"
+    step = re.sub(r"\s+", " ", _step(1))
+    assert [path for path in pinned if f"`{path}`" not in step] == []
 
 
 # The revisions of each package's schema and the test file that freezes

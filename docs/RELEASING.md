@@ -8,10 +8,15 @@ client and the common package.
 1. `uv lock --upgrade --dry-run`. If it moves anything, run
    `uv lock --upgrade` as a commit of its own, then all checks. Check
    the other pins as well: the base images of the Dockerfiles and the images of
-   `containers/live/mailbox-agents/compose.yaml`, a newer
+   `containers/live/mailbox-agents/compose.yaml` and
+   `containers/pentest/mailbox-service/compose.yaml`, a newer
    tag or a new digest under the same tag, the actions of the
-   workflows, and htmx and Bootstrap Icons in `assets/mailbox-service/vendor`, with
-   their highest stable version on npm and not the tag `latest`. Each
+   workflows, and htmx, Bootstrap Icons and Swagger UI (`swagger-ui-dist`)
+   in `assets/mailbox-service/vendor`, with
+   their highest stable version on npm and not the tag `latest`. A newer
+   Swagger UI replaces the copy in
+   `packages/mailbox-service/src/benethos_mailbox_service/web/api/static/vendor/swagger-ui/`
+   with the sums in its `README.md`. Each
    update is a commit of its own. The issue "Pinned
    versions have newer releases", which `freshness.yml` keeps daily, lists
    the same, but only as of its last run.
