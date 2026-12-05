@@ -110,7 +110,7 @@ agent against a labelled set of mail, and exposing health and metrics.
   the trash or for good.
 - A model that chooses tools. No step in this project hands tools to a
   model. Work of that kind belongs to a separate agent server, which a
-  later step may call over HTTP ([roadmap](../roadmap/mailbox-agents.md#next)).
+  later step may call over HTTP ([roadmap](../roadmap/mailbox-agents.md#open)).
 - An agent framework. One call with a schema needs none
   ([model gateway](concept/model-gateway.md)).
 - Talking IMAP, SMTP or a provider API. The mailbox service does that.
