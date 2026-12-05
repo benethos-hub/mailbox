@@ -364,8 +364,8 @@ The security test of the service runs against a setup of its own,
 four instances, each with a Stalwart of its own holding the accounts
 `scan1` and `scan2` on `pentest.test`, filled with the invented mail of
 the agents' live setup. It reaches no test account of `live/.env` and
-nothing outside its networks, and the host reaches it only through
-`docker exec`.
+nothing outside its networks, the host included, and the host reaches
+it only through `docker exec`: its network has no address on the host.
 
 | Script | Against | Writes |
 |---|---|---|
