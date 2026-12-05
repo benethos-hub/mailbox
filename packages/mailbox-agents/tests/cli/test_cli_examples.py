@@ -125,6 +125,17 @@ def test_it_needs_an_embedding_model(
     assert "EMBEDDING_MODEL" in capsys.readouterr().err
 
 
+def test_it_is_refused_by_a_service_of_another_version(
+    listed: FakeService, capsys: pytest.CaptureFixture[str]
+) -> None:
+    listed.version = "0.99.0"
+
+    assert main(["examples", "rebuild", "--agent", "categorization"]) == 2
+
+    assert "the mailbox service runs '0.99.0'" in capsys.readouterr().err
+    assert not any("/messages/" in r.url.path for r in listed.requests)
+
+
 def test_an_agent_that_keeps_no_examples_says_so(
     service: FakeService,
     monkeypatch: pytest.MonkeyPatch,

@@ -273,6 +273,8 @@ service of their own version (decided 2026-11-22):
   weeks.
 - **`eval`** asks too, before it reads the gold set's mail, and is
   refused the same way (decided 2026-11-20).
+- **`examples rebuild`** asks too, before it reads a message, and is
+  refused the same way.
 - **`status`** names the version of the service and whether it matches,
   or that it names none, and starts no agent. `status` and `report` read
   only for showing and are not refused.

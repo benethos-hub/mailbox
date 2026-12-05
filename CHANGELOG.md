@@ -329,6 +329,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: `examples rebuild` skips an example whose
   message the mailbox service refuses to read and goes on. Before, the
   run ended there, and every run again stopped at the same example.
+- `benethos-mailbox-agents`: `examples rebuild` asks the mailbox service for
+  its version first and is refused by one of another version with exit
+  code 2, as `run` and `eval` are. Before, it read and embedded mail from
+  any version.
 
 ## [0.13.1] - 2026-12-02
 
