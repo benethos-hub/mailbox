@@ -64,6 +64,9 @@ class Settings(files.FileSettings):
     gateway_key_file: Path | None = None
     gateway_timeout_seconds: float = Field(default=120.0, gt=0)
     model: str | None = None
+    # The alias the gateway resolves to an embedding model, for the
+    # recognizer by likeness of categorization. Unset: no embedding call.
+    embedding_model: str | None = None
     # The certificates of the authorities https to both upstreams trusts,
     # in place of the roots of certifi, for a service or gateway with a
     # certificate of an own CA. SSL_CERT_FILE is not read.
@@ -176,6 +179,7 @@ class Settings(files.FileSettings):
         "database_password_file",
         "database_ca_file",
         "cockpit_database_password_file",
+        "embedding_model",
         mode="before",
     )
     @classmethod

@@ -123,6 +123,7 @@ def test_an_empty_secret_lets_its_file_be_read(
         "inquiries_patterns_file",
         "service_token_file",
         "gateway_key_file",
+        "embedding_model",
     ],
 )
 def test_an_empty_line_is_not_set(monkeypatch: pytest.MonkeyPatch, name: str) -> None:

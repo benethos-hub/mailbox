@@ -9,7 +9,7 @@ server read theirs.
 A process runs one agent, so one environment describes one agent. A secret
 may be given as a file with the suffix `_FILE`. An empty line, such as
 `MAILBOX_AGENTS_CATEGORIZATION_FILE=`, counts as not set for a secret, a file,
-`KEYWORD`, `INSTANCE`, `OTLP_ENDPOINT`, `A2A_URL` and `DATABASE_URL`.
+`KEYWORD`, `INSTANCE`, `EMBEDDING_MODEL`, `OTLP_ENDPOINT`, `A2A_URL` and `DATABASE_URL`.
 
 | Setting | Meaning |
 |---|---|
@@ -19,6 +19,7 @@ may be given as a file with the suffix `_FILE`. An empty line, such as
 | `GATEWAY_ALLOW_HTTP` | allow http to another machine for the gateway, as between two containers, `false` when unset. https or http to this machine otherwise |
 | `GATEWAY_TIMEOUT_SECONDS` | how long one model call may take, `120` when unset |
 | `MODEL` | the alias the gateway resolves |
+| `EMBEDDING_MODEL` | the alias the gateway resolves to an embedding model, for an agent that compares a mail with earlier ones. Unset: no embedding call (2026-12-05) |
 | `CA_FILE` | a file of PEM certificates of the authorities https to the service and the gateway trusts, in place of the public roots, for an upstream with a certificate of an own CA (2026-11-19). Read at the start: a missing file or one without a certificate stops it. Unset: the roots of certifi. `SSL_CERT_FILE` and the proxy variables are never read |
 | `ACCOUNTS` | the accounts to work on, comma separated, all the user may read when unset |
 | `STAGE` | `shadow`, `suggest` or `full`, `shadow` when unset. `keyword`, the word of `suggest` before 2026-11-27, is refused since 2026-12-04 |
