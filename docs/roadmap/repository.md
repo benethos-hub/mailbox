@@ -1,0 +1,34 @@
+# Roadmap: the repository, what belongs to no package
+
+Part of the [roadmap](../ROADMAP.md). What each item means is designed
+in the service's [concept](../mailbox-service/CONCEPT.md), whose section
+numbers the items name.
+
+## Done
+
+- **Containers in operation (8.1)**, decided 2026-10-06, done:
+  `containers/production/mailbox-service/` runs the published images with a fixed
+  version, Caddy for HTTPS as a profile, `setup.sh` for the first start.
+  The MCP server runs with each client, an instance per client. `containers/` holds `images/`, and `development/`,
+  `production/`, `live/` and `test-mail-server/` each with its own `secrets/`
+- **MCP server instances and certificates in operation (8.1)**, decided
+  2026-10-06, done: instances beside the service from the template
+  `mcp.yaml` with the profile `mcp`, reached on `127.0.0.1` or through a
+  route of Caddy each. `MAILBOX_TLS` picks Let's Encrypt, Caddy's CA or
+  a certificate of your own
+- **The agents in operation**, done in 0.12.0:
+  `containers/production/mailbox-agents/` runs the published image of
+  the agents, a service for each agent, each with its own settings,
+  secrets and state ([the agents' roadmap](mailbox-agents.md))
+- **A security test of the service**, done 2026-12-04:
+  `containers/pentest/mailbox-service/` makes four instances of the
+  service, each with a Stalwart of its own, on networks with no way
+  out. ZAP, nuclei and schemathesis scan them side by side, and Ruff,
+  Bandit and Semgrep read the tracked code. The reports stay local
+  ([its README](../../containers/pentest/mailbox-service/README.md))
+
+## Open
+
+Each planned in the concept:
+
+- the integration job against the test mail server in the CI (10)

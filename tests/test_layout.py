@@ -5,7 +5,8 @@ code of the packages. The layout of CLAUDE.md names what lies around them: the
 files at the root, the workflows, the documents and the tests of the
 repository. Every path it names exists, and every file directly in
 ``docs/``, ``.github/workflows/`` and ``tests/`` is named there, but for
-the helpers of the tests.
+the helpers of the tests. The files of ``docs/roadmap/`` are named after
+the packages.
 """
 
 from __future__ import annotations
@@ -69,3 +70,18 @@ def test_every_workflow_is_described() -> None:
         p.name for p in WORKFLOWS.glob("*.yml") if f"{p.name}:" not in block
     )
     assert not unnamed, "workflows CLAUDE.md does not describe: " + ", ".join(unnamed)
+
+
+def test_a_file_of_the_roadmap_is_named_after_a_package() -> None:
+    """``docs/roadmap/`` holds the closed phases, what belongs to no
+    package, and a file per package named like its folder."""
+    allowed = {"phases.md", "repository.md"} | {
+        f"{p.name}.md" for p in (ROOT / "packages").iterdir() if p.is_dir()
+    }
+    files = {p.name for p in (ROOT / "docs" / "roadmap").iterdir()}
+    assert files <= allowed, "not a name of the roadmap: " + ", ".join(
+        sorted(files - allowed)
+    )
+    assert files == allowed, "a package without its roadmap: " + ", ".join(
+        sorted(allowed - files)
+    )

@@ -102,7 +102,9 @@ What the agents rely on:
   taken off again, and 2026-11-20 against 0.8.0 and 2026-11-21 against
   0.9.0, where `live/mailbox-agents/categorization.py` and `live/mailbox-agents/invoices.py`, removed with the agent `invoices`, set an agent's
   keyword, find it on the message and take it off when they put the mail
-  back.
+  back. A keyword set there as `Awaiting-Reply` comes back as
+  `awaiting-reply`, so the runtime and the agents compare keywords
+  without case.
 
 A keyword as a signal between agents, for the instances of `categorization`
 that wait for one ([the chain](categorization-chain.md)), measured 2026-11-25

@@ -263,7 +263,9 @@ tests/                    # what the repository holds, across the five
   test_module_tree.py     # the trees of docs/mailbox-service/ARCHITECTURE.md section 3
                           #   against the disk, the seams of its
                           #   section 8 against the code
-  test_layout.py          # this file's project layout against the disk
+  test_layout.py          # this file's project layout against the disk,
+                          #   the files of docs/roadmap/ named after
+                          #   the packages
   test_repo_content.py    # no tracked file holds a credential, a path
                           #   of a machine, an id of a real record, an
                           #   address on a domain not reserved for
@@ -303,7 +305,8 @@ docs/
                           #   repository
   RELEASING.md            # the steps of a release, in order
   ROADMAP.md              # phases and their state
-  roadmap/                #   the items of each phase
+  roadmap/                #   the items of the closed phases and of
+                          #   each package
   IDEAS.md                # collected, not yet decided
   LIVE.md                 # the live checks: what each one reads,
                           #   sends, changes and deletes
