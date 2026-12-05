@@ -155,6 +155,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   httpcore2 2.17.2, the agents' image google-auth 2.63.3.
 - The images of the service and the agents install sqlalchemy 2.1.10
   from the lockfile, the MCP server's image httpx2 and httpcore2 2.18.0.
+- The images build with uv 0.13.13.
 
 ### Removed
 
