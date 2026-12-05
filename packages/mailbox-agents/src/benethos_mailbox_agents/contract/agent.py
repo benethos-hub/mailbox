@@ -171,8 +171,10 @@ class Agent(ABC):
     # message reads and writes nothing a decision on another message uses,
     # no thread and no open item. Only then may the loop decide several of
     # its messages at once, as MAILBOX_AGENTS_MODEL_CALLS_AT_ONCE allows.
-    # An agent that asks no model has nothing to decide ahead. False by
-    # default.
+    # The examples of earlier decisions alike are left out of it: messages
+    # decided at once do not see each other's examples, so a result may
+    # differ from one decided alone. An agent that asks no model has
+    # nothing to decide ahead. False by default.
     decides_alone: ClassVar[bool] = False
     # What of its decisions a later mail is compared with, for an agent
     # that finds earlier decisions alike. An agent sets its own in
