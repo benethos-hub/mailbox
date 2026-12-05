@@ -31,6 +31,7 @@ from pydantic import (
 )
 
 from ...contract import KEYWORD_FORM, is_pattern, waits_for
+from ...records import Decision
 from .actions import ACTIONS, MOVES, Keyword, Stage
 from .groups import (
     GONE,
@@ -51,6 +52,8 @@ __all__ = [
     "Dimension",
     "On",
     "Step",
+    "category_of",
+    "key",
 ]
 
 # At most this many dimensions: each may ask the model, and the list stays
@@ -318,3 +321,15 @@ class Chain(BaseModel):
             for category in dimension.categories
             for step in category.steps(Keyword.name)
         )
+
+
+def key(index: int, dimension: Dimension, name: str) -> str:
+    """The key of a detail of a dimension in a decision: its own for the
+    first, under the dimension's name for the others."""
+    return name if index == 0 else f"{dimension.name}.{name}"
+
+
+def category_of(decision: Decision, index: int, dimension: Dimension) -> str | None:
+    """The category ``decision`` names for a dimension: the label for the
+    first, its field for the others, None where it has none."""
+    return decision.label if index == 0 else decision.fields.get(dimension.name)
