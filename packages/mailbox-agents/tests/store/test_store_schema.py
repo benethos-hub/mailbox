@@ -17,7 +17,7 @@ import sqlalchemy as sa
 
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.store import MIGRATIONS, SCHEMA_VERSION, Store
-from benethos_mailbox_agents.store.revisions import BASELINE
+from benethos_mailbox_agents.store.revisions import BASELINE, REVISIONS
 from benethos_mailbox_agents.store.schema import METADATA
 
 NOW = datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
@@ -132,3 +132,32 @@ def test_a_file_of_an_old_schema_keeps_its_rows(tmp_path: Path, schema: int) -> 
         assert copy.execute("PRAGMA user_version").fetchone()[0] == schema
     with Store.open(path, read_only=True) as reader:
         assert reader.counts()["done"] == 1
+
+
+def test_a_file_of_schema_7_keeps_its_rows_and_gets_the_examples(
+    tmp_path: Path,
+) -> None:
+    """Schema 8 adds the table of the examples: a file of schema 7 keeps
+    its messages and has none."""
+    path = tmp_path / "categorization.db"
+    engine = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with engine.connect() as conn:
+        REVISIONS.upgrade(conn, 7)
+    engine.dispose()
+    at = NOW.isoformat()
+    with closing(sqlite3.connect(path)) as raw, raw:
+        assert raw.execute(
+            "SELECT value FROM meta WHERE key = 'schema_version'"
+        ).fetchone() == ("7",)
+        raw.execute(
+            "INSERT INTO messages (account_id, message_id, state, attempts, "
+            "next_attempt, created, updated) VALUES ('acc', 'm1', 'done', 1, ?, ?, ?)",
+            (at, at, at),
+        )
+
+    with Store.open(path) as store:
+        assert store.version == SCHEMA_VERSION == 8
+        row = store.message(REF)
+        assert row is not None
+        assert (row.state, row.attempts) == ("done", 1)
+        assert store.count_examples() == 0

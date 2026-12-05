@@ -24,4 +24,6 @@ SHAPE = shape.Shape(
         " pip install 'benethos-mailbox-agents[postgres]'"
     ),
     file_steps=OLD_STEPS,
+    # A vector stands for the text of a mail: no reader of a server reads it.
+    closed=("examples",),
 )

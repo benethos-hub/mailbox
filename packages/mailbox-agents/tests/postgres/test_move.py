@@ -14,12 +14,22 @@ import pytest
 from benethos_mailbox_agents.cli import main
 from benethos_mailbox_agents.records import MessageRef, StepResult
 from benethos_mailbox_agents.settings import PREFIX
-from benethos_mailbox_agents.store import Store, path_for
+from benethos_mailbox_agents.store import Example, Store, path_for
 from benethos_mailbox_common.storage.server_place import Server
 
 from ..postgres_helpers import instance, settings_at
 
 NOW = datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
+# An example with its vector, which moves as every other row.
+EXAMPLE = Example(
+    ref=MessageRef(account_id="acc", message_id="m0"),
+    thread_id=None,
+    space="topic:4f2a",
+    model="embedder-4b/512",
+    value="Invoice",
+    vector=(0.5, -0.25, 0.125),
+    at=NOW,
+)
 
 
 @pytest.fixture
@@ -42,6 +52,7 @@ def _filled(tmp_path: Path) -> Path:
                 ref, StepResult(step="decision", result={"n": n}, at=NOW), "alias"
             )
         store.set_state(MessageRef(account_id="acc", message_id="m0"), "done", NOW)
+        store.add_example(EXAMPLE)
     return path
 
 
@@ -66,6 +77,7 @@ def test_a_filled_file_moves_and_the_agent_starts_on_it(
     with Store.open_server(server) as moved:
         assert moved.counts() == counts
         assert len(moved.due(NOW, 10)) == 2
+        assert moved.examples(EXAMPLE.space, EXAMPLE.model) == [EXAMPLE]
 
 
 def test_a_database_that_holds_the_state_is_refused(

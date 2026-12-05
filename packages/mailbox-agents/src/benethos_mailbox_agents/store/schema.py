@@ -149,6 +149,25 @@ calls = sa.Table(
     sa.Index("calls_by_time", "at"),
 )
 
+# Schema 8: the decisions a later mail is compared with, each with the
+# vector of the text the model read, which is treated as that text.
+examples = sa.Table(
+    "examples",
+    METADATA,
+    _id(),
+    _text("account_id"),
+    _text("message_id"),
+    _text("thread_id", required=False),
+    _text("space"),
+    _text("model"),
+    _text("value"),
+    _text("vector"),
+    _text("at"),
+    sa.Index("examples_by_message", "account_id", "message_id", "space", unique=True),
+    sa.Index("examples_by_space", "space", "model"),
+    sa.Index("examples_by_time", "at"),
+)
+
 profile = sa.Table(
     "profile",
     METADATA,
