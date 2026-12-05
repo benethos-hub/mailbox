@@ -93,6 +93,19 @@ class Settings(files.FileSettings):
     # bound keeps a typing mistake from opening hundreds of connections.
     model_calls_at_once: int = Field(default=1, ge=1, le=16)
 
+    # --- earlier decisions alike, docs/mailbox-agents/concept/runtime.md ----
+    # How alike an earlier decision must be, 1 the most: measured for
+    # Qwen3-Embedding-4B, to be set anew for another embedding model.
+    alike_threshold: float = Field(default=0.85, gt=0, le=1)
+    # How many earlier decisions must be that alike, and agree.
+    alike_neighbours: int = Field(default=2, ge=1, le=10)
+    # The share of the mails decided by earlier ones that the model decides
+    # all the same, to check them. 100: the earlier ones are only measured.
+    alike_check_percent: int = Field(default=100, ge=0, le=100)
+    # The examples kept per space, the newest, and for how many days.
+    alike_examples: int = Field(default=5000, ge=1)
+    alike_retention_days: int = Field(default=365, ge=1)
+
     # --- state, metrics, log ---------------------------------------------------
     data_dir: Path = DATA_DIR
     prompt_retention_days: int = Field(default=0, ge=0)

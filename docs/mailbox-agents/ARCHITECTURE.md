@@ -188,7 +188,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # from schema 5 on
   runtime/        # worker loop, feed reader, tick, step runner, the
                   # decisions of several messages at once (ahead.py), the model
-                  # calls of one message, open items over the state file,
+                  # calls of one message, the earlier decisions alike and
+                  # their examples (alike.py), open items over the state file,
                   # the read-only mailbox, action executor, the record
                   # of each action it takes (kinds.py), the mailbox
                   # it writes to (writer.py), what becomes of an action

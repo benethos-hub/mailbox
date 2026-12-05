@@ -17,13 +17,18 @@ from typing import Protocol, TypeVar
 from pydantic import BaseModel
 
 from ..contract import Limits
-from ..errors import AnswerRefusedError, ConfigError, LimitReachedError
+from ..errors import (
+    AnswerRefusedError,
+    ConfigError,
+    GatewayUnavailableError,
+    LimitReachedError,
+)
 from ..llm.gateway import Reply
 from ..records import MessageRef, StepResult
 from ..store import Store
 from .metrics import Metrics
 
-__all__ = ["Asker", "Calls", "InFlight", "NoModel", "start_of_day"]
+__all__ = ["Asker", "Calls", "InFlight", "NoModel", "Watched", "start_of_day"]
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -48,6 +53,25 @@ class NoModel:
 
 def start_of_day(moment: datetime) -> datetime:
     return moment.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+class Watched:
+    """The gateway as the runner hands it on: once it is known to be away
+    for the rest of a pass, every call fails at once, without a request,
+    also one of a message that was being decided at the same time."""
+
+    def __init__(
+        self, gateway: Asker, away: Callable[[], GatewayUnavailableError | None]
+    ) -> None:
+        self.model = gateway.model
+        self._gateway = gateway
+        self._away = away
+
+    async def ask(self, *, system: str, content: str, schema: type[T]) -> Reply[T]:
+        error = self._away()
+        if error is not None:
+            raise error
+        return await self._gateway.ask(system=system, content=content, schema=schema)
 
 
 class InFlight:

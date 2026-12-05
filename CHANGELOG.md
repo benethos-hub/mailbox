@@ -100,6 +100,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   decides up to 16 due messages at the same time, for `categorization`
   and `inquiries`. What changes a mailbox stays one at a time, in the
   order of the queue. `1` by default, which works as before.
+- `benethos-mailbox-agents`: an agent may compare a mail with the earlier
+  decisions of its model. With `MAILBOX_AGENTS_EMBEDDING_MODEL` set, the
+  text it compares is embedded once per attempt and recorded as a step
+  `embedding`, and a checked decision of the model is kept as an example.
+  `MAILBOX_AGENTS_ALIKE_THRESHOLD`, `_ALIKE_NEIGHBOURS`,
+  `_ALIKE_CHECK_PERCENT`, `_ALIKE_EXAMPLES` and `_ALIKE_RETENTION_DAYS`
+  set how. No agent uses it yet.
 
 ### Changed
 

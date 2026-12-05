@@ -29,6 +29,7 @@ from ..records import (
 from ..settings import KEYWORD_FORM, Settings
 from .actions import Action, ActionRequest, Included
 from .context import Context
+from .exemplars import NO_EXEMPLARS, Exemplars
 from .waiting import waits_for
 
 __all__ = [
@@ -96,6 +97,9 @@ class Limits:
     # The messages the runtime hands to other agents for the agent per
     # day. Beyond them the action is refused.
     hand_overs_per_day: int = 0
+    # The texts the runtime turns into vectors for the agent per day, to
+    # find earlier decisions alike. Beyond them none are found.
+    embeddings_per_day: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,6 +174,10 @@ class Agent(ABC):
     # An agent that asks no model has nothing to decide ahead. False by
     # default.
     decides_alone: ClassVar[bool] = False
+    # What of its decisions a later mail is compared with, for an agent
+    # that finds earlier decisions alike. An agent sets its own in
+    # prepare. None by default.
+    exemplars: Exemplars = NO_EXEMPLARS
 
     def __init__(self, settings: Settings) -> None:
         self.validate_definition()

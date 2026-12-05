@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 __all__ = ["LABEL", "Decision", "Evidence", "Step", "StepResult"]
 
 # The steps of a message, as the state file names them.
-Step = Literal["baseline", "model", "decision"]
+Step = Literal["baseline", "model", "decision", "embedding"]
 
 # The field name under which the evidence of the label itself is kept.
 LABEL = "label"

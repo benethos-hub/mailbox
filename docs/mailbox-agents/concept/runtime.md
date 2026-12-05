@@ -121,6 +121,23 @@ calls it made and its evidence checked, is stored once per prompt version
 and model alias. When the agent has made its model calls of the day, a
 message that asks one waits for the next day.
 
+An agent may compare a mail with its earlier decisions while it decides,
+through `alike` of its context ([agent contract](agent-contract.md),
+2026-12-05). The text it asks for is embedded once per attempt by the
+model `EMBEDDING_MODEL` names, at most `embeddings_per_day` of its limits
+a day, and recorded as a step `embedding` with the model, the tokens and
+the duration, never the vector or the text. The vector is cut to its
+first 512 numbers and made of length 1 anew, and is compared with the
+examples of the space under the same model and length only, so a changed
+model starts with none. The examples are read from the state once per
+space and kept in memory. After the decision is stored, a decision of
+the model the check did not refuse leaves its examples, as the agent's
+`exemplars` name them, each with the vector of this attempt. A message
+found gone loses them. Each pass of the worker deletes the examples older
+than `ALIKE_RETENTION_DAYS` and keeps the newest `ALIKE_EXAMPLES` per
+space. A text the embedding service refuses gives no neighbours, and the
+mail goes to the model. An embedding service away is the gateway away.
+
 Rules:
 
 - **Idempotent steps.** A step whose result is stored for the same message,

@@ -77,12 +77,13 @@ look at the check at all.
 | `name`, `version`, `description` | identity. `name` equals the package name |
 | `triggers` | the feed events it wants, each with its route, `decide` or `observe`, and whether it wants the tick |
 | `actions` | the actions it may take, from the list below |
-| `limits` | model calls per message and per day, none by default, so an agent that asks a model names both (2026-12-04), the longest quote or value an answer may hold, 300 characters, the forwards it may draft per day, none by default, and the messages it may hand to other agents per day, none by default (2026-12-03) |
+| `limits` | model calls per message and per day, none by default, so an agent that asks a model names both (2026-12-04), the longest quote or value an answer may hold, 300 characters, the forwards it may draft per day, none by default, the messages it may hand to other agents per day, none by default (2026-12-03), and the texts it may have embedded per day, none by default (2026-12-05) |
 | `requires` | the settings that must be present before it starts, as a tuple of their field names. None by default |
 | `default_keyword` | the keyword it sets when `MAILBOX_AGENTS_KEYWORD` is unset |
 | `prompt_version` | the version of the prompt its model step runs under. A class names a fixed one, an agent whose decision rests on a list or a setting works it out whenever it is read: `categorization` and an actor from its list, `summarizing` from its settings (2026-12-04). None by default |
 | `report_labels`, `report_fields` | the labels and field names an evaluation report names in plain text, its own fixed ones. Any other, such as the name of a group of `categorization`, becomes `label-<n>` or `field-<n>` there (decided 2026-11-19). None by default |
 | `decides_alone` | that it decides a message alone: its decision on one message reads and writes nothing a decision on another message uses, no thread and no open item. Only then may the loop decide several of its messages at once (`MAILBOX_AGENTS_MODEL_CALLS_AT_ONCE`, [runtime](runtime.md)). An agent that asks no model may not declare it. `categorization` and `inquiries` do (2026-12-05). False by default |
+| `exemplars` | what of its decisions a later mail may be compared with: `of(decision)` names the values the model chose and the check kept, each as an `Exemplar` with the space it was asked for neighbours in, such as a dimension of a list. The runtime keeps each as an example with the vector of the text it embedded for that space in the same attempt. None by default, and an agent that names none keeps none (2026-12-05) |
 
 **Marked mail a state file does not know.** From 2026-11-19 an agent
 could declare `skip_marked` to leave alone a message that carried its
@@ -151,7 +152,15 @@ once.
 The `context` is all an agent reaches while it works: the model, as one call
 with a schema that the runtime counts, records and keeps the content of for
 the evidence check, the mailbox read-only, its open items, and `now`, the
-clock of the runtime. The items are opened, started again, read, by
+clock of the runtime, and `alike`, the earlier decisions alike (2026-12-05).
+`alike.neighbours(space, text, least=..., thread_id=...)` answers the
+examples of a space whose text is at least `least` alike, nearest first,
+each a `Neighbour` with the id of its message, its value and its
+similarity. The message itself and the mails of its thread are left out,
+as a reply quotes the mail before it. One text is embedded once per
+attempt, however often it is asked for, and none past the limit of the
+day. Where nothing is wired, as in `eval`, for `observe` and for the tick,
+it answers none and calls nothing. The items are opened, started again, read, by
 message, by thread or when due, closed with a reason, and found closed
 with their keyword still counted as set (`marked_closed`, 2026-11-20). Its settings an agent has as `self.settings`, not in
 the context (2026-11-19). An agent never holds the mailbox client, the
