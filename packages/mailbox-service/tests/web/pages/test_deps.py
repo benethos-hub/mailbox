@@ -9,6 +9,8 @@ from typing import Any
 from fastapi import APIRouter, FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
+from starlette.requests import Request
+from starlette.responses import Response
 from starlette.routing import BaseRoute
 
 from benethos_mailbox_service.assembly import Services, create_app
@@ -42,17 +44,18 @@ def _calls(dependant: Dependant) -> Iterator[Any]:
 def unchecked(routes: Sequence[BaseRoute]) -> list[str]:
     """The routes below the UI that change something without ``changing``
     among their dependencies, walked as the app holds them, so a route of
-    a router of its own counts as well."""
+    a router of its own counts as well. A route FastAPI did not make has
+    no dependencies to look at, and counts as without."""
     found = []
     for context in iter_route_contexts(routes):
         route = getattr(context, "original_route", context)
-        if not isinstance(route, APIRoute):
-            continue
-        methods = context.methods or set()
-        if not methods & CHANGING:
-            continue
+        methods = getattr(context, "methods", None) or set()
         path = context.path
-        if path.startswith(f"{PATH}/") and changing not in set(_calls(route.dependant)):
+        if not methods & CHANGING or not (path == PATH or path.startswith(f"{PATH}/")):
+            continue
+        if not isinstance(route, APIRoute) or changing not in set(
+            _calls(route.dependant)
+        ):
             found.append(f"{','.join(sorted(methods))} {path}")
     return found
 
@@ -75,6 +78,19 @@ def test_a_changing_route_that_takes_a_viewer_is_found() -> None:
     app = FastAPI()
     app.include_router(router, prefix=PATH)
     assert unchecked(app.routes) == [f"POST {PATH}/things"]
+
+
+def test_a_changing_route_fastapi_did_not_make_is_found() -> None:
+    """Also at the path of the UI itself, not only below it."""
+
+    async def raw(request: Request) -> Response:
+        return Response()
+
+    app = FastAPI()
+    app.add_route(PATH, raw, methods=["POST"])
+    app.add_route(f"{PATH}/raw", raw, methods=["DELETE"])
+    app.add_route("/elsewhere", raw, methods=["POST"])
+    assert unchecked(app.routes) == [f"POST {PATH}", f"DELETE {PATH}/raw"]
 
 
 def test_a_part_of_a_page_only_where_allowed() -> None:
