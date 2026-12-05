@@ -212,7 +212,9 @@ interface in A2A 1.0:
 
 - Once per message and other agent: one taken, refused or ended
   `unknown` is not asked again.
-- At most 20 messages handed on a day. Beyond them the action is
+- At most 20 calls to other agents a day. The limit counts every call
+  made, whatever it ended in, refused and without an answer as well, one
+  per attempt: each sent what goes along. Beyond them the action is
   refused.
 - Only to an agent its list names, only with the results and the parts
   of the mail its list names for that agent, and only for keywords the

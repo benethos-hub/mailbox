@@ -343,6 +343,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   time-out while the gateway did not answer.
 - `benethos-mailbox-agents`: the cockpit answers the page of the day
   `0001-01-01` with 400. Before, it failed with 500.
+- `benethos-mailbox-agents`: the hand-overs of the day count every call
+  made to another agent, refused and unanswered ones as well, one per
+  attempt. Before, only accepted calls counted, so a refusing target
+  was sent every matching message.
 
 ## [0.13.1] - 2026-12-02
 

@@ -101,9 +101,20 @@ async def handing_world(tmp_path: Path) -> AsyncIterator[Wired]:
         yield found
 
 
-def executor(handing_world: Wired, caller: Caller, stage: str = "full") -> Executor:
+class Roomy(Hander):
+    """Hander, with room for more hand-overs than attempts."""
+
+    limits: ClassVar[Limits] = Limits(hand_overs_per_day=10)
+
+
+def executor(
+    handing_world: Wired,
+    caller: Caller,
+    stage: str = "full",
+    agent: type[Hander] = Hander,
+) -> Executor:
     return Executor(
-        agent=Hander(settings(stage=stage)),
+        agent=agent(settings(stage=stage)),
         store=handing_world.store,
         mailbox=handing_world.mailbox,
         now=handing_world.clock,
@@ -257,6 +268,38 @@ async def test_past_the_hand_overs_of_the_day_it_is_refused(
     assert len(caller.calls) == 2
 
 
+async def test_the_hand_overs_of_the_day_count_the_refused_calls(
+    handing_world: Wired,
+) -> None:
+    for number in (2, 3):
+        handing_world.service.add(wire_message(f"m{number}", keywords=[SIGN]))
+    caller = Caller(answer=Handed(accepted=False, refused="status_400"))
+    run = executor(handing_world, caller)
+    found = []
+    for number in (1, 2, 3):
+        ref = MessageRef(account_id=REF.account_id, message_id=f"m{number}")
+        request = ActionRequest(
+            Action.HAND_OVER, ref, target="archive", matched=(SIGN,)
+        )
+        found.extend(await run([request]))
+
+    assert found == [Outcome.REFUSED] * 3
+    assert len(caller.calls) == 2
+
+
+async def test_the_hand_overs_of_the_day_count_each_attempt(
+    handing_world: Wired,
+) -> None:
+    caller = Caller(away=5)
+    run = executor(handing_world, caller)
+    for _ in range(2):
+        with pytest.raises(GatewayUnavailableError):
+            await run([hand(), MARK])
+
+    assert await run([hand(), MARK]) == [Outcome.REFUSED]
+    assert len(caller.calls) == 2
+
+
 async def test_a_refusal_is_kept_and_not_asked_again(handing_world: Wired) -> None:
     caller = Caller(answer=Handed(accepted=False, refused="rejected"))
     run = executor(handing_world, caller)
@@ -329,7 +372,7 @@ async def test_the_last_attempt_without_an_answer_ends_unknown(
     handing_world: Wired,
 ) -> None:
     caller = Caller(away=5)
-    run = executor(handing_world, caller)
+    run = executor(handing_world, caller, agent=Roomy)
     for _ in range(2):
         with pytest.raises(GatewayUnavailableError):
             await run([hand(), MARK])

@@ -163,9 +163,10 @@ def before(agent: Agent, store: Store, request: ActionRequest, now: datetime) ->
     neither taken nor ended, as a crash during its call leaves it, counts
     as a call without an answer. The actions of a message are taken one
     after the other, so it is the one of this target. Refused past the
-    hand-overs of the day, which count only those taken."""
+    hand-overs of the day, which count every call made, whatever it ended
+    in, one per attempt: each sent what goes along."""
     store.end_unsettled(request.ref, _HAND_OVER, UNANSWERED, stage="full")
-    today = store.executed_since(_HAND_OVER, start_of_day(now))
+    today = store.attempted_since(_HAND_OVER, start_of_day(now))
     if today >= agent.limits.hand_overs_per_day:
         raise ActionRefusedError("the hand-overs of the day are made")
 

@@ -158,6 +158,18 @@ class _Actions(_Rows):
         with self._conn() as conn:
             return int(conn.execute(query).scalar_one())
 
+    def attempted_since(self, action: str, since: datetime) -> int:
+        """How many actions ``action`` were carried out or ended from
+        ``since`` on, whatever they ended in: for a hand-over, every call
+        made, one per attempt."""
+        query = sa.select(sa.func.count()).where(
+            _a.action == action,
+            sa.or_(_a.executed == 1, _a.ended.is_not(None)),
+            _a.at >= _text(since),
+        )
+        with self._conn() as conn:
+            return int(conn.execute(query).scalar_one())
+
     def actions(self, ref: MessageRef | None = None) -> list[ActionRow]:
         """The actions of a message, or of all, in the order they ran."""
         query = sa.select(
