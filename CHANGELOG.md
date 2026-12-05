@@ -153,6 +153,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   cryptography 51.0.1 and idna 3.21 from the lockfile, the service image
   publicsuffixlist 1.1.2.20261204, the MCP server's image httpx2 and
   httpcore2 2.17.2, the agents' image google-auth 2.63.3.
+- The images of the service and the agents install sqlalchemy 2.1.10
+  from the lockfile, the MCP server's image httpx2 and httpcore2 2.18.0.
 
 ### Removed
 
