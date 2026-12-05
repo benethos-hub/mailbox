@@ -276,6 +276,28 @@ async def test_a_category_the_model_could_not_choose_goes_to_the_model(
     assert (decision.label, decision.details["match"]) == ("Letter", "topic")
 
 
+async def test_where_topic_would_not_ask_nothing_is_embedded(tmp_path: Path) -> None:
+    """A sender of the bank among a group with no topic as well: no
+    group, as topic would not ask, and no neighbours asked for."""
+    chain = copy.deepcopy(ALIKE_CHAIN)
+    chain["dimensions"][0]["categories"].append(
+        {
+            "name": "Plain",
+            "senders": ["d*@bank.example"],
+            "then": [{"keyword": "agent-plain"}],
+        }
+    )
+    earlier = Earlier(("none", 0.95), ("none", 0.91))
+
+    decision, model = await _decided(
+        tmp_path, earlier, sender="desk@bank.example", chain=chain
+    )
+
+    assert earlier.asked == []
+    assert model.asked == []
+    assert decision.details["match"] == "ambiguous"
+
+
 async def test_the_control_share_asks_the_model_and_records_both(
     tmp_path: Path,
 ) -> None:

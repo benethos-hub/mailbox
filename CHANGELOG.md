@@ -355,6 +355,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `alike` only what the model chose among all categories with a topic.
   Before, a choice among the groups of one sender, `none` included,
   could settle the mail of any other sender.
+- `benethos-mailbox-agents`: `alike` of `categorization` embeds nothing
+  for a sender among whose groups topic would not ask the model. Before,
+  it embedded the mail and could settle it as `none`.
 
 ## [0.13.1] - 2026-12-02
 

@@ -74,6 +74,12 @@ class Alike(Recognizer):
     async def decide(
         self, dimension: Dimension, message: MailMessage, context: Context
     ) -> Choice | None:
+        address = message.sender.email if message.sender else None
+        candidates = {c.name for c in dimension.candidates(address)}
+        if not candidates:
+            # topic would not ask the model: nothing alike stands for it,
+            # and no text is embedded.
+            return None
         terms = context.alike.terms
         near = await context.alike.neighbours(
             space_of(dimension),
@@ -87,10 +93,7 @@ class Alike(Recognizer):
         category = _agreed(near)
         if category is None:
             return None
-        address = message.sender.email if message.sender else None
-        if category != NONE and category not in {
-            c.name for c in dimension.candidates(address)
-        }:
+        if category != NONE and category not in candidates:
             return None
         if checked(message.ref.message_id, terms.check_percent):
             # The model decides, and its answer records what they said.
