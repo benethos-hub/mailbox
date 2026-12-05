@@ -35,7 +35,8 @@ packages/mailbox-client/
       discovery.py      # discovery, the sign-in with a code
       folders.py        # the folders of an account
       messages.py       # lists and search in one account or across,
-                        #   a message and its source, flags, keywords
+                        #   a message, its source and the summaries of
+                        #   several by id, flags, keywords
                         #   and moves for one or many, deleting, and
                         #   the page the drafts read too
       changes.py        # the change feed of one account or of all
@@ -82,8 +83,8 @@ packages/mailbox-client/
       changes.py        # the changes since a state
       attachments.py    # an attachment's bytes, a link to an attachment
       threads.py        # a thread and its summary
-      sending.py        # a recipient, what a send answered, a send in
-                        #   the outbox
+      sending.py        # a recipient, a file to attach, what a send
+                        #   answered, a send in the outbox
       sends.py          # a record of the audit of sends
       rights.py         # a grant, the catalogue of rights
       users.py          # a user, a password made for one
