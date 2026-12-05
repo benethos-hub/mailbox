@@ -96,6 +96,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   Bandit and Semgrep read the tracked code. `setup.sh`, `run.sh`,
   `sast.sh` and `down.sh` make, run and remove it. The reports stay
   local.
+- `benethos-mailbox-agents`: `MAILBOX_AGENTS_MODEL_CALLS_AT_ONCE`
+  decides up to 16 due messages at the same time, for `categorization`
+  and `inquiries`. What changes a mailbox stays one at a time, in the
+  order of the queue. `1` by default, which works as before.
 
 ### Changed
 

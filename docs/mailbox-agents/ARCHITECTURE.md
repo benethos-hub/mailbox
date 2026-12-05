@@ -186,7 +186,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # old steps of the file up to schema 5 in migrations/,
                   # versions/ a module per step, revisions/ the steps
                   # from schema 5 on
-  runtime/        # worker loop, feed reader, tick, step runner, the model
+  runtime/        # worker loop, feed reader, tick, step runner, the
+                  # decisions of several messages at once (ahead.py), the model
                   # calls of one message, open items over the state file,
                   # the read-only mailbox, action executor, the record
                   # of each action it takes (kinds.py), the mailbox

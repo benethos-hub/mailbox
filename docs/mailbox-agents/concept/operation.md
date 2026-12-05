@@ -78,6 +78,9 @@ Part of the [concept](../CONCEPT.md).
   was found, the category as `label-<n>` by its place in the list and
   whether its quote was found, and a span `action` per action with its
   name, its code, the stage, whether it was held and what became of it.
+  A message decided ahead, with `MODEL_CALLS_AT_ONCE` above 1, has a
+  second span `message` for reading and deciding, with the state
+  `ahead`, beside the one that finishes it.
   No span holds anything of a mail, a quote among it, nor the name of a
   category, a keyword or a folder of a list, which are the owner's text
   and often name a person. Several agents on one message meet by the
