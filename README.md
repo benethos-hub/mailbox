@@ -152,9 +152,10 @@ some folders, such as the invoices, and end after a week.
   it runs. Mail content reaches
   the model marked as foreign text.
 - **Agents (alpha):** small processes that count mail, mark invoices,
-  inquiries and mail awaiting a reply, and categorize and file mail by
-  sender, topic, recognizer or keyword, and draft a forward by keyword,
-  sent through the outbox only where a rule asks for it. Each starts in
+  inquiries and mail awaiting a reply, sum up what a mail says,
+  categorize and file mail by sender, topic, recognizer or keyword, draft
+  a forward by keyword, sent through the outbox only where a rule asks
+  for it, and hand mail on to another agent over A2A. Each starts in
   `shadow`, and a model it asks has no
   tools: [packages/mailbox-agents](packages/mailbox-agents/README.md).
 - **Configuration UI** in the browser under `/ui`: accounts, users,
@@ -289,7 +290,8 @@ for clients: [packages/mailbox-mcp](packages/mailbox-mcp/README.md#tools).
 - [CHANGELOG.md](CHANGELOG.md)
 - [SECURITY.md](SECURITY.md): how to report a vulnerability
 - [containers/](containers/README.md): the Dockerfiles, and compose files
-  for operation, for development and for a test mail server
+  for operation, for development, for the agents' live setup, for a
+  test mail server and a test database, and for a security test
 
 ## Development
 

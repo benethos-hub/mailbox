@@ -74,6 +74,8 @@ adapter against this server, with both accounts, as
 `live/.env` names them in `LIVE_TEST_SERVER_ACCOUNTS`. Each sets
 `SSL_CERT_FILE` for itself and connects to `127.0.0.1`: on Windows
 `localhost` may go to `::1`, which the ports of WSL do not reach.
+`live/mailbox-service/outbox.py` and `live/mailbox-service/postgres.py`
+use this server as well, the latter beside the test database.
 
 Stalwart names its JMAP URLs as `https://mail.mailbox.test/jmap/`, a name
 only its own network knows. The service uses their paths on the server
