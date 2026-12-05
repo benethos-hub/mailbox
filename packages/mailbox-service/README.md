@@ -381,7 +381,7 @@ holds is written as `***`, should a message or a traceback carry one.
 | `users create-admin [--name N]` | creates a user with every right and prints a one-time password |
 | `users set-password NAME` | gives the user a new one-time password and prints it, and switches its UI sign-in on |
 | `users reset-second-factor NAME` | removes the user's second factor, every method and the recovery codes |
-| `backup FILE` | writes an encrypted backup, while the service runs |
+| `backup [--format 2\|3] FILE` | writes an encrypted backup, while the service runs. Format 2, the file of the database, is the default on SQLite. Format 3, the export of its records, is the default and the only one on PostgreSQL |
 | `backup verify FILE [--recovery-key]` | checks a backup |
 | `restore FILE [--recovery-key [--replace-master-key]]` | replaces the database with a backup, on PostgreSQL fills an empty schema. Stop the service first. |
 | `storage move --to postgres\|sqlite [--check]` | copies every record into a new, empty database on the other side and compares it. Stop the service first. |

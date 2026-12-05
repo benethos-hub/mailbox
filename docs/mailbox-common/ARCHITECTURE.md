@@ -19,7 +19,8 @@ packages/mailbox-common/
     mail/               # mail itself, nothing of Mailbox
       plaintext.py      # the visible text of an HTML body, and the text
                         #   of a mail: the mail page shows it, the
-                        #   model of the MCP server reads it
+                        #   models of the MCP server and the agents
+                        #   read it
       addresses.py      # readable: Name <email>, quoted for a form,
                         #   and parsed from a header (Parsed)
       marks.py          # the marks of RFC 8621 and their words, as
@@ -84,6 +85,8 @@ packages/mailbox-common/
       revision.py       # Revision: the base of a step of the schema
       revisions.py      # Revisions: the steps of a folder, run by
                         #   Alembic inside the process
+      _alembic/         # env.py: what Alembic runs for a command, on
+                        #   the connection the database hands over
       stored.py         # Records, Store: what holds the records
       stores.py         # the stores a tool opens on its own, and the
                         #   locks it takes: file_store, claimed
@@ -135,12 +138,15 @@ packages/mailbox-common/
   the agents `[paths,settings,storage]`. The extra `postgres` is the driver of PostgreSQL
   for the group `storage`, named after the database, not the library.
   So groups, paths and extras may change inside a release, and an
-  operator never types an extra.
+  operator never types an extra of this package. The service and the
+  agents bring the driver in an extra `postgres` of their own, and say
+  so when it is missing.
 - **A new module** goes into the group of its concern, with its test in
   the same folder under `tests/`. It returns a record and takes plain
   values (section 9).
 
 `tests/test_architecture.py` of the package checks the libraries and the
 groups. `tests/test_common_use.py` at the root of the repository checks
-the imports of its callers, and that no module of the service, the
-MCP server or the agents defines one of its functions again.
+the imports of its callers, that the pin of each names the extra of
+every group it imports, and that no module of the service, the MCP
+server or the agents defines one of its functions again.

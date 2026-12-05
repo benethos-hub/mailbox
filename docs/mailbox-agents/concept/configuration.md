@@ -9,7 +9,7 @@ server read theirs.
 A process runs one agent, so one environment describes one agent. A secret
 may be given as a file with the suffix `_FILE`. An empty line, such as
 `MAILBOX_AGENTS_CATEGORIZATION_FILE=`, counts as not set for a secret, a file,
-`KEYWORD`, `INSTANCE`, `EMBEDDING_MODEL`, `OTLP_ENDPOINT`, `A2A_URL` and `DATABASE_URL`.
+`KEYWORD`, `INSTANCE`, `EMBEDDING_MODEL`, `SUMMARIZING_LANGUAGE`, `OTLP_ENDPOINT`, `A2A_URL` and `DATABASE_URL`.
 
 | Setting | Meaning |
 |---|---|

@@ -23,6 +23,7 @@ the audit keeps as well are listed in [AUDIT.md](../AUDIT.md) section 2.
 | INFO | the service reaches the database again, after N seconds | seconds | once when it is back |
 | ERROR | the service found another service on the database when it was back, and stops | | the lock of a running service was taken meanwhile and is still held a minute after the database went away. Until then a lock held counts as the database still away, as the old session of the service may hold it: `serve` then ends with an error |
 | WARNING | the service talks to the database server without TLS | | `MAILBOX_SERVICE_DATABASE_TLS=off` |
+| WARNING | the service found its database open to every role of the server: an administrator closes it | | `system.db_open`, at each start until it is closed: the role of the service does not own the database, so it cannot close it ([containers/production/mailbox-service/README.md](../../../containers/production/mailbox-service/README.md#the-database-closed-to-other-roles)) |
 
 ### 5.2 Sign-in and sessions
 

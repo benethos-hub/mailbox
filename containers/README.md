@@ -135,7 +135,7 @@ version as the PyPI packages:
   well, which keeps only `NET_BIND_SERVICE` for its ports 80 and 443.
   PostgreSQL of the profile `postgres` in `production/` has
   `no-new-privileges` alone. The
-  test mail server runs Stalwart without these. The CI checks each of
+  test mail server and the test database run without these. The CI checks each of
   them, and that every compose file here publishes its ports on the
   loopback address only, Caddy's 80 and 443 aside.
 - Settings come from the environment only.
@@ -149,7 +149,7 @@ version as the PyPI packages:
 - The compose files of `development/` and `production/` cap the log Docker
   keeps of each container at 5 files of 10 MB, the oldest dropped first
   (`x-logging`, and in `mcp.yaml` on the service itself). The test mail
-  server keeps Docker's default. To keep more,
+  server and the test database keep Docker's default. To keep more,
   raise `max-size` or `max-file`. To keep the log elsewhere, replace the
   driver, for example with `journald`, and read it with `journalctl
   CONTAINER_NAME=<name>`.

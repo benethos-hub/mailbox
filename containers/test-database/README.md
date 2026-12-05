@@ -1,8 +1,8 @@
 # <img src="../../assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Test database
 
 PostgreSQL 19 in a container, as the server of the suite against
-PostgreSQL: the storage of the service on a database server, in a
-schema of its own for each test. Without it `uv run pytest` leaves that
+PostgreSQL: the storage of the service and the state of the agents on
+a database server. Without it `uv run pytest` leaves that
 suite out. CI's job `postgres` runs it on a server of its own.
 
 **Contents**
@@ -43,14 +43,17 @@ certificates.
 
 `MAILBOX_POSTGRES_TESTS` names `tests.env`. With it the tests of the
 repositories run on PostgreSQL as well, beside memory and SQLite, and
-the folder `packages/mailbox-service/tests/postgres/` is collected:
+the folders `packages/mailbox-service/tests/postgres/` and
+`packages/mailbox-agents/tests/postgres/` are collected:
 
 ```
-MAILBOX_POSTGRES_TESTS=containers/test-database/secrets/tests.env uv run pytest packages/mailbox-service/tests
+MAILBOX_POSTGRES_TESTS=containers/test-database/secrets/tests.env uv run pytest packages/mailbox-service/tests packages/mailbox-agents/tests
 ```
 
-Each test gets a schema of its own and drops it after. Nothing else on
-the server is touched.
+A test of the service gets a schema of its own and drops it after. A
+test of the agents gets a database and a role of its own, as an
+instance of an agent has them, and both are gone after it. Nothing else
+on the server is touched.
 
 ## Run it
 
