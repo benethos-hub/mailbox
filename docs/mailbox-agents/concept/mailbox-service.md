@@ -36,9 +36,11 @@ are left out (2026-11-22).
 A message carries `sender_check`, what the account's receiving server
 stated about the domain of its sender: `pass`, `fail` or `unknown`,
 and `unknown` when the answer has none. Another value is an answer that
-is not what the API describes, a refusal (2026-11-27). The actor
-`forwarding` acts on it ([forwarding](agent-forwarding.md)). No other
-agent does yet.
+is not what the API describes, a refusal (2026-11-27). The actors
+`forwarding` and `handover` act on it, and so does `categorization` for
+a group or category with `"sender_check": "required"`
+([forwarding](agent-forwarding.md),
+[categorization](agent-categorization.md#5-the-sender-is-not-proof)).
 A forward is drafted with `create_draft`: the addresses, no subject and
 no text of its own, and a `reference` to the message with the action
 `forward` and its form. Whether it is there is looked up on the first
@@ -168,9 +170,11 @@ Stalwart, on the test account:
   move into a folder outside the grant, and the message stays where it
   was. The service refuses every folder at the top under such a grant,
   also one whose name the grant lists (`create_folder` in its
-  `domain/mailbox/folders.py`). So the folders at the top of an
-  instance's list, such as `Providers`, exist before its grant is
-  narrowed to them, and the instance makes the folders below them.
+  `domain/mailbox/folders.py`). Since 2026-12-03 these are the needs of
+  the actor `filing`: `categorization` makes no folder and moves no
+  mail. So the folders at the top of the list of `filing`, such as
+  `Providers`, exist before its grant is narrowed to them, and `filing`
+  makes the folders below them.
 - A message that arrives straight in a folder other than the inbox, as one
   a mail server files by a rule of its own, reaches the feed as
   `message.created`, here about 20 seconds after it arrived, and is read

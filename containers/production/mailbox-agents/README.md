@@ -30,8 +30,8 @@ This folder is all it needs, no clone of the repository.
    and `forwarding` ask no model and have no `gateway_key`. `handover`
    asks none either, but reaches the other agents through the gateway
    with a `gateway_key` of its own, and reads the results of the agents
-   whose volumes `compose.yaml` mounts read-only into it. `categorization` asks one only when a group of its list has a
-   topic or names the recognizer `invoice`: then it needs the gateway settings in its `.env`, as
+   whose volumes `compose.yaml` mounts read-only into it. `categorization` asks one only when a group or category of its list
+   has a topic, or a category names the recognizer `invoice`: then it needs the gateway settings in its `.env`, as
    `agents/categorization/.env.example` shows, and a `gateway_key`.
 3. Put the agent's secrets into `secrets/<name>/`, one file each,
    readable by the container's user (uid 10001) and nobody else:

@@ -25,7 +25,9 @@ moves until an actor that files mail has proven itself in `shadow`:
 until then there are two ways to the same move (decided 2026-11-27).
 The second condition of that decision, Gmail reached through labels,
 counts as met since the service keeps keywords on Gmail as labels
-(2026-11-29).
+(2026-11-29). Since 2026-12-03 `categorization` moves no mail: it sets
+keywords, and the actor `filing` moves mail by them
+([filing](agent-filing.md)).
 
 An actor sees a message as `Placed`:
 

@@ -247,12 +247,16 @@ packages/mailbox-agents/tests/  # offline: REST and gateway through
 live/mailbox-agents/    # run by hand, outside testpaths, against the test
                         # account of containers/live/mailbox-agents/:
                         # agents_smoke.py read-only, categorization.py,
-                        # chain.py the instances, filing.py and
-                        # forwarding.py the actors, peers.py
+                        # chain.py the instances, filing.py,
+                        # forwarding.py, forwarding_send.py and
+                        # handover.py the actors, summarizing.py,
+                        # verified.py the sender check, alike.py the
+                        # earlier decisions alike, peers.py
                         # the entrance over A2A, cockpit.py the cockpit,
                         # postgres_state.py the state on PostgreSQL,
                         # gold.py the gold files from its
-                        # labels, agents_common/ what they share
+                        # labels, clone.py a copy of a real mailbox,
+                        # agents_common/ what they share
 containers/
   images/mailbox-agents/Dockerfile
   production/mailbox-agents/   # the published image, one service per
