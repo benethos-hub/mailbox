@@ -95,12 +95,13 @@ class DayPage:
 
 
 def day_of(text: str) -> date | None:
-    """The day ``text`` names as ``YYYY-MM-DD``, or None."""
+    """The day ``text`` names as ``YYYY-MM-DD``, or None. None as well for
+    the first day of the calendar, which has no day before to lead to."""
     try:
         found = date.fromisoformat(text)
     except ValueError:
         return None
-    return found if text == found.isoformat() else None
+    return found if text == found.isoformat() and found > date.min else None
 
 
 def _end(action: DayAction) -> str:

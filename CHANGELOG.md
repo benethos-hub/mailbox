@@ -337,6 +337,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   of budget only once in a pass. Before, every due message made its
   attachment links and called the gateway again, each waiting for its
   time-out while the gateway did not answer.
+- `benethos-mailbox-agents`: the cockpit answers the page of the day
+  `0001-01-01` with 400. Before, it failed with 500.
 
 ## [0.13.1] - 2026-12-02
 
