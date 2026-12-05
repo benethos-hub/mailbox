@@ -6,9 +6,11 @@ once per attempt, counted against ``embeddings_per_day`` and recorded as
 a step ``embedding`` with its model, tokens and duration, never the
 vector or the text. The vector is cut to its first 512 numbers and made
 of length 1 anew, so alike is the dot product of two vectors. It is
-searched among the examples of a space under the model in use: the name
-the gateway reports, with the number of dimensions, so a changed model
-or length starts with none. The examples are read from the store once
+searched among the examples of a space under the model key: the name the
+gateway reports, with the number of dimensions, so a changed name or
+length starts with none. LiteLLM reports the alias, so a new model
+behind the same alias keeps the key: a new model needs a new alias. The
+examples are read from the store once
 per space and kept in memory, added to and cut with the store. A vector
 stands for the text of a mail: it is never logged.
 See docs/mailbox-agents/concept/runtime.md.

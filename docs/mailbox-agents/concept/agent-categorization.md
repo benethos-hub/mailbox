@@ -202,9 +202,13 @@ at the gateway, and runs only in `decide`.
   `MAILBOX_AGENTS_ALIKE_THRESHOLD` for that model, and only then lower
   the share.
 - **The stock starts anew** when the topics of the dimension change, as
-  the earlier decisions answered other topics, and when the embedding
-  model or the length of its vectors changes, as vectors of two models
-  are never compared. A changed threshold, number of neighbours or share
+  the earlier decisions answered other topics, and when the alias of the
+  embedding model or the length of its vectors changes. The model key of
+  an example is the name the gateway reports with the number of
+  dimensions, and LiteLLM reports the alias. So a new embedding model
+  gets a new alias: behind the same alias it goes unnoticed, and vectors
+  of two models are compared, which find no neighbour above the
+  threshold ([model gateway](model-gateway.md)). A changed threshold, number of neighbours or share
   changes no version: they are settings, not part of the list.
 - **Filling it again.** After a change of the embedding model,
   `examples rebuild --agent categorization` embeds the mails of the

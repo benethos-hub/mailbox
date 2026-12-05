@@ -347,6 +347,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   made to another agent, refused and unanswered ones as well, one per
   attempt. Before, only accepted calls counted, so a refusing target
   was sent every matching message.
+- `benethos-mailbox-agents`: the documents say that a new embedding model
+  needs a new alias at the gateway. The examples are kept under the name
+  the gateway reports, which for LiteLLM is the alias. Before, they
+  promised that a new model behind the same alias starts with none.
 
 ## [0.13.1] - 2026-12-02
 

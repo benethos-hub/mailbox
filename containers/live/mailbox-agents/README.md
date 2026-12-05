@@ -194,7 +194,10 @@ docker compose -f containers/live/mailbox-agents/compose.yaml --profile embed-gp
 
 The agents name an alias: `mail-embedder` is `qwen3-embedding-4b` on the
 card, `mail-embedder-cpu` the same model on the CPU (2026-12-05). The key
-of the agents reaches these two. A key for the models by their own names
+of the agents reaches these two. The agents keep their examples under
+the alias, so a switch between the two is a change of the model for
+them, and another embedding model gets an alias of its own, never the
+place of one of these. A key for the models by their own names
 is made with the master key and names the embedding models alone.
 
 `live/mailbox-agents/alike.py` checks `categorization` with a dimension
