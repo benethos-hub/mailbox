@@ -4,6 +4,7 @@ leaves, and their end."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -42,12 +43,22 @@ VECTORS = {"invoice": [1.0, 0.1, 0.0], "lunch": [0.0, 1.0, 0.2]}
 
 class Embeddings(FakeGateway):
     """The fake gateway, with the embeddings API: a vector by a word of
-    the text, or ``status`` while it is set."""
+    the text, or ``status`` while it is set. With ``pause`` set, each
+    embedding is answered after it, so several may be under way at once."""
 
     def __init__(self) -> None:
         super().__init__()
         self.embedded: list[str] = []
         self.status: int | None = None
+        self.pause = 0.0
+
+    def transport(self) -> httpx.MockTransport:
+        return httpx.MockTransport(self.handle_late)
+
+    async def handle_late(self, request: httpx.Request) -> httpx.Response:
+        if self.pause and request.url.path.endswith("/embeddings"):
+            await asyncio.sleep(self.pause)
+        return self.handle(request)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         if not request.url.path.endswith("/embeddings"):
@@ -214,6 +225,24 @@ async def test_the_daily_limit_of_embeddings_leaves_the_mail_to_the_model(
         "done",
         "done",
     )
+    assert alike_world.store.count_examples() == 1
+
+
+class FewAtOnce(FewEmbeddings):
+    decides_alone = True
+
+
+async def test_the_daily_limit_of_embeddings_holds_with_several_at_once(
+    alike_world: Wired,
+) -> None:
+    for n in range(1, 5):
+        _queue(alike_world, f"m{n}", f"Your invoice {n}")
+    alike_world.fake_gateway.answer(*[MATCH] * 4)
+    _fake(alike_world).pause = 0.01
+
+    await _worker(alike_world, FewAtOnce, model_calls_at_once=4).process_due()
+
+    assert len(_fake(alike_world).embedded) == 1
     assert alike_world.store.count_examples() == 1
 
 

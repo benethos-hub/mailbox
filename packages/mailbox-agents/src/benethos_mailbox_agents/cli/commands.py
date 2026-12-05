@@ -125,6 +125,7 @@ async def _peers(found: Session, settings: Settings) -> AsyncIterator[None]:
         gateway=found.gateway,
         store=found.store,
         now=now,
+        in_flight=found.worker.runner.in_flight,
     )
     url = settings.a2a_url or f"http://{settings.a2a_host}:{settings.a2a_port}/"
     card = Card(name=found.agent.label, version=found.agent.version, url=url)

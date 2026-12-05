@@ -38,7 +38,7 @@ from ..records import (
 )
 from ..store import Store
 from .items import StoredItems
-from .model import Asker, start_of_day
+from .model import Asker, InFlight, start_of_day
 from .reader import ReadOnlyMailbox
 from .steps import decide_checked, make_calls, make_context
 
@@ -96,8 +96,12 @@ class PeerClassifier:
         gateway: Asker,
         store: Store,
         now: Callable[[], datetime],
+        in_flight: InFlight | None = None,
     ) -> None:
         self.agent = agent
+        # The model calls under way of the worker beside it, which the
+        # daily limit counts with its own.
+        self._in_flight = in_flight
         self._reader = ReadOnlyMailbox(reader)
         self._gateway = gateway
         self._store = store
@@ -163,7 +167,12 @@ class PeerClassifier:
                 "the message had the model calls it may have today", per_day=False
             )
         calls = make_calls(
-            self.agent, gateway=self._gateway, store=self._store, ref=ref, now=self._now
+            self.agent,
+            gateway=self._gateway,
+            store=self._store,
+            ref=ref,
+            now=self._now,
+            in_flight=self._in_flight,
         )
         context = make_context(
             calls=calls,

@@ -22,6 +22,7 @@ from benethos_mailbox_agents.records import (
 )
 from benethos_mailbox_agents.runtime.classify import PeerClassifier, _ReadItems, told
 from benethos_mailbox_agents.runtime.items import StoredItems
+from benethos_mailbox_agents.runtime.model import InFlight
 
 from ..agents_fake import ACCOUNT, wire_message
 from ..agents_helpers import Echo, Wired, settings, wired
@@ -123,6 +124,31 @@ async def test_the_limits_of_the_day_hold_for_a_peer(tmp_path: Path) -> None:
         world.service.add(wire_message("m1", subject="Hi", text=f"Here is {QUOTE}."))
 
         found = await classifier(world, Spare(settings())).classify(ref("m1"))
+
+        assert found == NotClassified(agent="echo", reason="limit_reached")
+        assert world.fake_gateway.requests == []
+
+
+async def test_the_calls_under_way_of_the_worker_count_for_a_peer(
+    tmp_path: Path,
+) -> None:
+    class Single(Echo):
+        limits = Limits(model_calls_per_message=1, model_calls_per_day=1)
+
+    worker_calls = InFlight()
+    worker_calls.count = 1
+    async with wired(tmp_path) as world:
+        world.service.add(wire_message("m1", subject="Hi", text=f"Here is {QUOTE}."))
+        peer = PeerClassifier(
+            Single(settings()),
+            reader=world.mailbox,
+            gateway=world.gateway,
+            store=world.store,
+            now=world.clock,
+            in_flight=worker_calls,
+        )
+
+        found = await peer.classify(ref("m1"))
 
         assert found == NotClassified(agent="echo", reason="limit_reached")
         assert world.fake_gateway.requests == []
