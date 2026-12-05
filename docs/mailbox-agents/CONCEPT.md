@@ -6,14 +6,14 @@
 > `shadow`: `invoices` version 3 on 2026-11-18, `categorization` and `invoices`
 > on 2026-11-22, `invoices`, `inquiries` and `awaiting_reply` in the
 > versions of 0.11.0 on 2026-11-23, and the recognizer `invoice` of
-> `categorization` beside `invoices` on 2026-11-25. None changed anything, and none acts
-> on a real mailbox yet. The agent `invoices` was removed on 2026-11-25:
+> `categorization` beside `invoices` on 2026-11-25. None changed anything.
+> The agent `invoices` was removed on 2026-11-25:
 > its question is the recognizer `invoice` of `categorization`. The actor
 > `filing` and the actor `forwarding` are built since 2026-11-27 and ran
 > against the test account, and `filing` in `full` on a copy of a real
 > mailbox on 2026-12-02. `forwarding` sends a forward in `full`
 > where a rule asks for it since 2026-12-03. The agent `summarizing` is
-> built since 2026-12-03 and ran only against the test account. The
+> built since 2026-12-03 and ran against the test account. The
 > actor `handover` is built since 2026-12-03 and checked offline and live
 > through LiteLLM with `live/mailbox-agents/handover.py`
 > ([handover](concept/agent-handover.md)). Since 2026-12-05 an agent
@@ -109,8 +109,9 @@ agent against a labelled set of mail, and exposing health and metrics.
 - Sending other than a forward a rule asks for, and deleting mail, to
   the trash or for good.
 - A model that chooses tools. No step in this project hands tools to a
-  model. Work of that kind belongs to a separate agent server, which a
-  later step may call over HTTP ([roadmap](../roadmap/mailbox-agents.md#open)).
+  model. Work of that kind belongs to another agent, to which the actor
+  `handover` hands a message over A2A
+  ([handover](concept/agent-handover.md)).
 - An agent framework. One call with a schema needs none
   ([model gateway](concept/model-gateway.md)).
 - Talking IMAP, SMTP or a provider API. The mailbox service does that.

@@ -4,7 +4,7 @@ Part of the [concept](../CONCEPT.md).
 
 > **Status: built (2026-11-25), off unless a port is set. Checked
 > offline and behind LiteLLM 1.110.3 on the test account of the live
-> setup, never on a real mailbox.**
+> setup.**
 
 Another agent, a peer, may want to know how an agent classifies a
 message, such as whether it is an invoice and from which partner. The
