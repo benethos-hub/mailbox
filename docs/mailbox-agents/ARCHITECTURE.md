@@ -128,10 +128,14 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # actions.py the actions, how each is taken back and
                   # what each stage carries out, Trigger, Limits,
                   # the Context an agent is handed with its protocols Model,
-                  # Reader and Items, the registry of agents, prompt loading,
-                  # and what two kinds of agent share: Placed, the path of
-                  # a folder, the keywords a list waits for, lists.py the
-                  # list of an actor and its loader
+                  # Reader, Items and Alike, with AlikeTerms and Neighbour
+                  # for the earlier decisions alike, the registry of
+                  # agents, prompt loading, exemplars.py what an agent
+                  # keeps for later mail to be compared with, chains.py
+                  # the agents that hand a message on by keywords, read
+                  # together, and what two kinds of agent share: Placed,
+                  # the path of a folder, the keywords a list waits for,
+                  # lists.py the list of an actor and its loader
   records/        # the models passed between layers: MessageRef, Decision,
                   # Evidence, StepResult, OpenItem, Classified and
                   # NotClassified, and what an agent sees of
@@ -149,7 +153,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
     folders.py    # the folders of an account, each with its path
   llm/
     gateway.py    # the only module that talks to the model gateway,
-                  # a model call and a message handed to another agent
+                  # a model call, the embedding of a text and a message
+                  # handed to another agent
     evidence.py   # whether a quote is in the mail the model was given
   telemetry/
     spans.py      # the spans as the rest sees them, off by default
@@ -181,7 +186,9 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # them, results.py the newest decision of another agent
                   # on a message, read through it, schema.py its tables, rows.py what its parts stand
                   # on, messages.py, steps.py, actions.py, items.py,
-                  # calls.py, profile.py and days.py are a part each,
+                  # calls.py, profile.py, examples.py and days.py are a
+                  # part each, examples.py the examples a later mail is
+                  # compared with,
                   # days.py one day of the state for the cockpit, file.py the
                   # old steps of the file up to schema 5 in migrations/,
                   # versions/ a module per step, revisions/ the steps
