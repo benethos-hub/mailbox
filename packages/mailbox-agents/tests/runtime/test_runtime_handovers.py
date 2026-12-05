@@ -22,6 +22,7 @@ from benethos_mailbox_agents.contract import (
 )
 from benethos_mailbox_agents.errors import (
     BudgetSpentError,
+    ConfigError,
     GatewayUnavailableError,
     MailboxUnavailableError,
 )
@@ -299,6 +300,29 @@ async def test_a_spent_budget_counts_no_attempt(handing_world: Wired) -> None:
     assert await run([hand(), MARK]) == [Outcome.DONE, Outcome.DONE]
     assert len({call[1] for call in caller.calls}) == 1
     assert marked(handing_world)
+
+
+async def test_a_fault_of_the_setup_drops_the_call_and_refuses_nothing(
+    handing_world: Wired,
+) -> None:
+    """A key the gateway does not take ends the agent: the recorded call
+    is dropped, so the message is handed on once the key is corrected."""
+
+    class Wrong(Caller):
+        async def hand_over(
+            self, target: str, message_id: str, parts: list[dict[str, Any]]
+        ) -> Handed:
+            raise ConfigError("the gateway refused the key (401)")
+
+    with pytest.raises(ConfigError):
+        await executor(handing_world, Wrong())([hand(), MARK])
+
+    assert handing_world.store.actions(REF) == []
+    assert not marked(handing_world)
+    assert await executor(handing_world, Caller())([hand(), MARK]) == [
+        Outcome.DONE,
+        Outcome.DONE,
+    ]
 
 
 async def test_the_last_attempt_without_an_answer_ends_unknown(

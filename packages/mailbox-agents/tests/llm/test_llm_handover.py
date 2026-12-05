@@ -10,7 +10,11 @@ from typing import Any
 import httpx
 import pytest
 
-from benethos_mailbox_agents.errors import BudgetSpentError, GatewayUnavailableError
+from benethos_mailbox_agents.errors import (
+    BudgetSpentError,
+    ConfigError,
+    GatewayUnavailableError,
+)
 from benethos_mailbox_agents.llm.gateway import Gateway, Handed
 
 DATA = {"account_id": "acc1", "message_id": "m1", "keywords": ["agent-invoice"]}
@@ -111,9 +115,7 @@ async def test_an_answer_that_accepts_keeps_a_short_id(
         ({"result": {"something": "else"}}, 200, "unreadable"),
         ({"result": "accepted"}, 200, "unreadable"),
         (["not", "an", "object"], 200, "unreadable"),
-        ({"error": "unauthorized"}, 401, "status_401"),
-        ({"error": "no such agent"}, 404, "status_404"),
-        ({}, 302, "status_302"),
+        ({"error": "bad request"}, 400, "status_400"),
     ],
 )
 async def test_an_answer_that_does_not_accept_names_a_code_of_ours(
@@ -133,6 +135,13 @@ async def test_an_answer_that_is_no_json_does_not_accept() -> None:
         handed = await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 
     assert handed == Handed(accepted=False, refused="unreadable")
+
+
+@pytest.mark.parametrize("status", [401, 403, 404, 302, 307])
+async def test_a_fault_of_the_setup_stops_and_is_no_refusal(status: int) -> None:
+    async with _gateway(_answering({"error": "no"}, status)) as gateway:
+        with pytest.raises(ConfigError):
+            await gateway.hand_over("bookkeeper", "agents-abc", PARTS)
 
 
 @pytest.mark.parametrize("status", [500, 502, 503, 408, 429])

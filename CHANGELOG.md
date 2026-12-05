@@ -206,6 +206,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The images of the service and the agents install sqlalchemy 2.1.10
   from the lockfile, the MCP server's image httpx2 and httpcore2 2.18.0.
 - The images build with uv 0.13.13.
+- `benethos-mailbox-agents`: a hand-over the gateway answers with a
+  redirect, 401, 403 or 404 ends the agent with a configuration error,
+  as a call of the model does, and the message is handed on once the
+  setting is corrected. Before, each message ended refused for good.
 
 ### Removed
 

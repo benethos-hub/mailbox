@@ -38,6 +38,7 @@ from ..contract import Action, ActionRequest, Agent
 from ..errors import (
     ActionRefusedError,
     BudgetSpentError,
+    ConfigError,
     GatewayUnavailableError,
     MailboxRefusedError,
     MailboxUnavailableError,
@@ -242,7 +243,8 @@ async def take(
     ends it ``refused`` as well. While the service is away no call is
     made, and while the budget of the key at the gateway is spent no call
     goes through: the row is dropped and the error raised, so the message
-    waits for a later pass and no attempt is counted. A gateway found away
+    waits for a later pass and no attempt is counted. So for a fault of
+    the setup the gateway names, which ends the agent. A gateway found away
     or out of budget earlier in the pass is not asked again: the row is
     dropped and that error raised before a link is made."""
     target = request.target or ""  # never empty, admissible checked it
@@ -260,7 +262,7 @@ async def take(
     key = message_id(agent, request.ref, target)
     try:
         handed = await handing.caller.hand_over(target, key, sent)
-    except BudgetSpentError:
+    except (BudgetSpentError, ConfigError):
         store.drop_action(recorded)
         raise
     except GatewayUnavailableError:

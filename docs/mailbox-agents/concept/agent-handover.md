@@ -152,12 +152,19 @@ message id once: so a repeat after a lost answer does no harm.
   made is kept with it, short printable text alone. Only the acceptance
   is kept (decided 2026-11-27).
 - **An answer that does not accept**, an error, a rejected task, a
-  status of 400 to 499 or one that cannot be read, ends the action as
-  `refused` with a code of the agent's own (`actions.hand_over_ended`).
+  status of 400 to 499 other than those below or one that cannot be
+  read, ends the action as `refused` with a code of the agent's own
+  (`actions.hand_over_ended`).
   It is not asked again. So does a link the mailbox service refuses,
   with `link_` and the service's code, and then no call is made.
   While the service is away, no link and no call are made: the message
   waits for a later pass, and no attempt is counted.
+- **A fault of the setup**, a redirect, `401`, `403` or `404`, ends the
+  agent with a `ConfigError`, as a call of the model does: a key the
+  gateway does not take, or an agent it does not know **(to verify)**.
+  The recorded call is dropped, so no message is refused for it and no
+  attempt is counted. Once the setting is corrected, the messages are
+  handed on.
 - **No answer**, a gateway away, a status of 500 or more, 408 or 429,
   or the time run out, ends the attempt as `unanswered`
   (`actions.no_answer`). The message waits for a later pass and is
