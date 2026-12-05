@@ -161,7 +161,9 @@ message id once: so a repeat after a lost answer does no harm.
   waits for a later pass, and no attempt is counted.
 - **A fault of the setup**, a redirect, `401`, `403` or `404`, ends the
   agent with a `ConfigError`, as a call of the model does: a key the
-  gateway does not take, or an agent it does not know **(to verify)**.
+  gateway does not take, or an agent it does not know. LiteLLM 1.110.4
+  answered an agent name it does not know with `404` and a JSON-RPC
+  error (measured 2026-12-05 in the live setup).
   The recorded call is dropped, so no message is refused for it and no
   attempt is counted. Once the setting is corrected, the messages are
   handed on.
