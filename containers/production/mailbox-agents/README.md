@@ -32,7 +32,9 @@ This folder is all it needs, no clone of the repository.
    with a `gateway_key` of its own, and reads the results of the agents
    whose volumes `compose.yaml` mounts read-only into it. `categorization` asks one only when a group or category of its list
    has a topic, or a category names the recognizer `invoice`: then it needs the gateway settings in its `.env`, as
-   `agents/categorization/.env.example` shows, and a `gateway_key`.
+   `agents/categorization/.env.example` shows, and a `gateway_key`. A
+   list with `alike` also needs `MAILBOX_AGENTS_EMBEDDING_MODEL`, the
+   embedding model at the same gateway.
 3. Put the agent's secrets into `secrets/<name>/`, one file each,
    readable by the container's user (uid 10001) and nobody else:
 

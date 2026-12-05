@@ -225,8 +225,10 @@ possible in the service
 ([PERMISSIONS.md](../../mailbox-service/PERMISSIONS.md#85-two-more-constraints)):
 `mail.write` with folders moves only between them, and refuses a change of
 a message that also lies outside them. A move of an agent replaces the
-message's folders with the one target. Whether an agent works under such
-a grant is not measured yet.
+message's folders with the one target. The operations an actor needs
+under such a grant were measured on 2026-11-29 against 0.11.1 with IMAP
+and JMAP at Stalwart, above. A run of an agent under one is not
+**(to verify)**.
 
 A move into the drafts folder is refused by the service since 0.9.0,
 `400 bad_request`, and the message stays where it was: measured

@@ -1,6 +1,6 @@
 # Concept of Mailbox Agents
 
-> **Status: alpha, 2026-11-25. The runtime and the agents `counting`,
+> **Status: alpha, 2026-12-05. The runtime and the agents `counting`,
 > `awaiting_reply`, `inquiries` and `categorization` are built and run against a
 > test account of invented mail. On a real mailbox, read-only and in
 > `shadow`: `invoices` version 3 on 2026-11-18, `categorization` and `invoices`
@@ -10,12 +10,18 @@
 > on a real mailbox yet. The agent `invoices` was removed on 2026-11-25:
 > its question is the recognizer `invoice` of `categorization`. The actor
 > `filing` and the actor `forwarding` are built since 2026-11-27 and ran
-> only against the test account. `forwarding` sends a forward in `full`
+> against the test account, and `filing` in `full` on a copy of a real
+> mailbox on 2026-12-02. `forwarding` sends a forward in `full`
 > where a rule asks for it since 2026-12-03. The agent `summarizing` is
 > built since 2026-12-03 and ran only against the test account. The
 > actor `handover` is built since 2026-12-03 and checked offline and live
 > through LiteLLM with `live/mailbox-agents/handover.py`
-> ([handover](concept/agent-handover.md)).** A
+> ([handover](concept/agent-handover.md)). Since 2026-12-05 an agent
+> that decides a message alone may ask the model for several at the same
+> time (`MODEL_CALLS_AT_ONCE`, [runtime](concept/runtime.md)), and
+> `categorization` takes the category of earlier decisions alike without
+> the model where a dimension names `alike`
+> ([categorization](concept/agent-categorization.md#earlier-decisions-alike-2026-12-05)).** A
 > statement about another system that nobody has checked
 > yet is marked **(to verify)**, and a choice that is still open is listed
 > in [the agents' roadmap](../roadmap/agents.md#open-questions) rather than written as fact.
