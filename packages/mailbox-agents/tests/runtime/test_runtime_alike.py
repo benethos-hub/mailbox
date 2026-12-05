@@ -323,6 +323,21 @@ async def test_a_message_found_gone_loses_its_examples(alike_world: Wired) -> No
     assert alike_world.store.count_examples() == 0
 
 
+async def test_a_message_found_gone_while_observed_loses_its_examples(
+    alike_world: Wired,
+) -> None:
+    _queue(alike_world, "m1", "Your invoice 1")
+    alike_world.fake_gateway.answer(MATCH)
+    run = _worker(alike_world)
+    await run.process_due()
+    assert alike_world.store.count_examples() == 1
+    del alike_world.service.messages[("acc1", "m1")]
+
+    await run._observe(ref("m1"))
+
+    assert alike_world.store.count_examples() == 0
+
+
 async def test_old_examples_go_and_a_space_keeps_its_newest(
     alike_world: Wired,
 ) -> None:

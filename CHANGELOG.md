@@ -361,6 +361,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: `report` of `categorization` lists a sender
   that `alike` left in `none` and no rule names among the candidates for
   the list. Before, only one the model left there stood in it.
+- `benethos-mailbox-agents`: a message found gone while an update of it
+  is observed loses its examples of `alike`, as on the other ways a
+  message is found gone.
 
 ## [0.13.1] - 2026-12-02
 

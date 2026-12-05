@@ -315,6 +315,7 @@ class Worker:
             self.runner.failed(ref, "observe", exc)
             if isinstance(exc, MessageGoneError):
                 self.store.close_item(ref, MESSAGE_GONE, self._now())
+                self.runner.examples.forget(ref)
 
     async def process_due(self) -> int:
         """Run the steps of the pending messages that are due. Answers how
