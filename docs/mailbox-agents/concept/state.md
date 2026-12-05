@@ -42,6 +42,7 @@ of a model call is never kept on a server (decided 2026-11-25).
 | `actions` | message, action, its argument (the keyword, the path of the folder, or the form and the addresses of a forward drafted or sent), what was there before, when, stage, whether it was carried out, what it made (the id of the draft of a forward drafted, the job of the outbox of a forward sent) and how a send ended: `sent`, `failed`, `unknown`, `cancelled` or `gone`. A stage `keyword`, the former word of `suggest`, is written as `suggest` by migration 3 (2026-11-27) |
 | `open_items` | for an agent that follows a message, `awaiting_reply`, with a deadline (`invoices` kept them without one until it was removed on 2026-11-25): message, thread, due, whether the keyword is on the message, the stage its keyword was recorded in without being set, closed and why, for `awaiting_reply` `replied`, `followed_up`, `keyword_removed`, `message_gone` or `discarded`. The keyword counts as on the message until the runtime saw it taken off, also after the item closed |
 | `calls` | the full request and answer of a model call, only while `PROMPT_RETENTION_DAYS` keeps them |
+| `examples` | for an agent that compares a new mail with earlier ones: a category the model chose for a message in a space of the agent, with the message, its thread, the embedding model and the length of the vector, the vector of the text the model read and when. One row per message and space. Added by revision 8 (2026-12-05) |
 | `profile` | one row the worker writes when it starts, for a reader from outside such as the cockpit: the agent, its instance, the versions of the agent, the package and the prompt, the stage, the accounts, the keyword in effect, the poll and gateway seconds, the model alias and when it started. No secret, no text of a list and no address. Added by migration 4 (2026-11-27) |
 | `meta` | the schema of the file, as the storage of `mailbox-common` keeps it for every database it opens. Added by step 5 of the old ones (2026-11-27) |
 
@@ -75,7 +76,8 @@ makes a new database whole. A file the old steps brought to 5 is marked
 as at it. `r0006_sends` (2026-12-03) adds to `actions` what an action
 made and how a send ended, both empty for the rows before.
 `r0007_waiting` (2026-12-04) adds to `passes` what the loop waits for
-and since when, empty while it waits for nothing. The tables as
+and since when, empty while it waits for nothing. `r0008_examples`
+(2026-12-05) adds the table `examples`, empty. The tables as
 SQLAlchemy defines them are `store/schema.py`, held by a test to the
 revisions and to the old steps with the revisions after them.
 
@@ -94,6 +96,16 @@ One exception, off by default: `MAILBOX_AGENTS_PROMPT_RETENTION_DAYS` above
 zero keeps the full request and answer of each model call for that many
 days, for finding an error. They are deleted after it, and the deleted
 rows are overwritten in the file and in its write-ahead log.
+
+A second exception: the `examples`. A vector is derived from the text of
+a mail and is treated as that text: never in a log line, a span, a
+metric or an error text. An example goes with its message, when the
+message is found gone, and with the retention and the cap of examples
+per space the settings of the agent set. Deleted, its row is overwritten
+in the file and in its write-ahead log as a kept call is. On a server
+it is kept as on a file, and no role of `DATABASE_READERS` may read the
+table: each start takes `SELECT` on it back after it gave them every
+table (2026-12-05). The text of a model call is still never kept there.
 
 There is no session store. No step carries a conversation from one call to
 the next. Context a decision needs, such as the thread, is fetched fresh.

@@ -127,3 +127,25 @@ def test_a_role_that_does_not_own_its_database_says_no_reader_was_given() -> Non
                 admin.execute(
                     sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(made)
                 )
+
+
+def test_a_reader_never_reads_the_examples() -> None:
+    """The vectors stand for the text of mail: a reader reads the steps and
+    is refused on the examples, also after the next start grants every
+    table again."""
+    import psycopg
+
+    with role() as reader, instance() as server:
+        for _ in range(2):
+            Store.open_server(server, readers=(reader.role,)).close()
+            with psycopg.connect(
+                host=reader.host,
+                port=reader.port,
+                user=reader.role,
+                password=reader.password,
+                dbname=server.database,
+            ) as conn:
+                schema = server.role
+                conn.execute(f'SELECT * FROM "{schema}".steps').fetchall()
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute(f'SELECT * FROM "{schema}".examples')

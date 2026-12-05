@@ -135,6 +135,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   update is. So the count of skipped messages that `status` and the
   cockpit show falls. A new message whose fetch the mailbox service
   refuses is logged and left, as an update is, not tried again.
+- `benethos-mailbox-agents`: the state moves to schema 8, which adds the
+  table `examples` for decisions a later mail is compared with. It stays
+  empty until an agent uses it. On a PostgreSQL server no role of
+  `MAILBOX_AGENTS_DATABASE_READERS` may read it. The step runs when the
+  agent starts.
+- `benethos-mailbox-common`: `Shape.closed` names tables no reader of a
+  server may read, and `server_rights.secure` takes their read back at
+  every start.
 - `benethos-mailbox-agents`: the state file moves to schema 6, which
   keeps the id of a draft or of an outbox job with its action and how a
   send ended. The step runs when an agent opens its file. `report` and

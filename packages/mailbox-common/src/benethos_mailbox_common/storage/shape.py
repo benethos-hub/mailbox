@@ -64,6 +64,8 @@ class Shape:
     that holds tables aside. ``file_steps``: the steps of a file before
     the revisions, None when there are none. ``filled``: what follows
     once rows were written into a table, such as a counter set on.
+    ``closed``: the tables no reader of a server may read, such as one
+    whose rows stand for the text of a mail.
     """
 
     program: str
@@ -80,6 +82,7 @@ class Shape:
     set_aside: str = ""
     file_steps: FileSteps | None = None
     filled: Callable[[sa.Connection], None] | None = None
+    closed: tuple[str, ...] = ()
 
     @property
     def meta(self) -> sa.Table:
