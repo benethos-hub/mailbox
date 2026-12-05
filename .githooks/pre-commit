@@ -42,6 +42,8 @@ forbidden=$(
             config/* | data/* | backups/* | */backups/*)
                 printf '%s\n' "$file" ;;
             containers/*/secrets/*) printf '%s\n' "$file" ;;
+            # The security test's reports hold request headers and tokens.
+            containers/*/reports/*) printf '%s\n' "$file" ;;
             containers/production/mailbox-service/compose.override.yaml) printf '%s\n' "$file" ;;
             containers/production/mailbox-service/caddy.d/*.caddy) printf '%s\n' "$file" ;;
             *.db | *.db-journal | *.db-wal | *.db-shm | *.sqlite | *.sqlite3)

@@ -101,6 +101,7 @@ def test_the_hook_is_executable_in_the_repository() -> None:
         "somewhere/cache.sqlite",
         "containers/production/mailbox-service/secrets/master.key",
         "containers/test-mail-server/secrets/ca.crt",
+        "containers/pentest/mailbox-service/reports/20261204-1428-limits/service.log",
         "containers/production/mailbox-service/service.env",
         "containers/production/mailbox-service/compose.override.yaml",
         "containers/production/mailbox-service/caddy.d/mcp.caddy",
