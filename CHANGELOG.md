@@ -326,6 +326,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   several messages are decided at once, and a classification for a peer
   counts the model calls the worker has under way. Before, each could
   pass its limit by the calls made at the same time.
+- `benethos-mailbox-agents`: `examples rebuild` skips an example whose
+  message the mailbox service refuses to read and goes on. Before, the
+  run ended there, and every run again stopped at the same example.
 
 ## [0.13.1] - 2026-12-02
 

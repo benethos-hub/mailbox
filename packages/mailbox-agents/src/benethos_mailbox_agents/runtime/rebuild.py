@@ -9,11 +9,12 @@ message is fetched, the text the agent embeds for that space embedded
 anew, and the example stored again with its category, its thread and
 its first time, so the retention counts from the decision. The model in
 use is the one the first embedding reports. A message gone loses its
-examples, a text the embedding service refuses is skipped. Each call is
-a step ``embedding`` and counts against ``embeddings_per_day``: past it
-the rest is left for another day, and a run again goes on where it
-stopped. An example whose space the agent has no more is left to the
-retention. See docs/mailbox-agents/concept/runtime.md.
+examples, a message the mailbox service refuses to read and a text the
+embedding service refuses are skipped. Each call is a step ``embedding``
+and counts against ``embeddings_per_day``: past it the rest is left for
+another day, and a run again goes on where it stopped. An example whose
+space the agent has no more is left to the retention. See
+docs/mailbox-agents/concept/runtime.md.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from ..contract import Agent, Reader
-from ..errors import AnswerRefusedError, MessageGoneError
+from ..errors import AnswerRefusedError, MailboxRefusedError, MessageGoneError
 from ..records import MessageRef
 from ..store import Example, Store
 from .alike import Embedder, embedded
@@ -70,6 +71,11 @@ async def rebuild(
                 store.delete_examples(example.ref)
                 gone.add(example.ref)
                 counts.gone += 1
+                continue
+            except MailboxRefusedError:
+                # Refused, as after a right taken away: left to the
+                # retention, so a run again does not stop at it.
+                counts.skipped += 1
                 continue
             text = agent.exemplars.text(message, space)
             if text is None:
