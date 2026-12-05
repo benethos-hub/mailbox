@@ -485,7 +485,9 @@ agents for it, in `shadow` and with the gateway of `agent.env`, and
 actors in `full` too: the agents send nothing.
 
 The copy and the state files are real mail. The script prints counts
-alone, never a folder name, a sender or a subject, and `setup.sh` stops
+alone, never a folder name, a sender or a subject. It counts the mail
+of each folder first, then names every 100 messages copied the share
+done, the pace and the minutes left. `setup.sh` stops
 while `secrets/clone/` exists. `--remove` deletes the user, both
 accounts and `secrets/clone/` with the copy, the state files and the
 password of the source. A copied mail carries the results of the
