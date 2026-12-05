@@ -19,7 +19,7 @@ See docs/mailbox-agents/concept/runtime.md.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Protocol
@@ -92,7 +92,7 @@ async def embedded(
     return f"{reply.model}/{len(vector)}", vector
 
 
-def _alike(one: tuple[float, ...], other: tuple[float, ...]) -> float:
+def _alike(one: Sequence[float], other: Sequence[float]) -> float:
     return sum(a * b for a, b in zip(one, other, strict=False))
 
 
@@ -101,7 +101,7 @@ class _Kept:
     ref: MessageRef
     thread_id: str | None
     value: str
-    vector: tuple[float, ...] = field(repr=False)
+    vector: Sequence[float] = field(repr=False)
 
 
 class ExampleIndex:
@@ -141,13 +141,19 @@ class ExampleIndex:
 
     def purge(self, now: datetime, settings: Settings) -> None:
         """The examples past the retention gone, and those of a space
-        beyond the newest the settings keep."""
+        beyond the newest the settings keep. Those in memory are cut to
+        the messages left, without reading a vector again."""
         before = now - timedelta(days=settings.alike_retention_days)
         removed = self._store.purge_examples(before)
         for space in self._store.example_spaces():
             removed += self._store.keep_newest_examples(space, settings.alike_examples)
-        if removed:
-            self._found.clear()
+        if not removed:
+            return
+        left: dict[str, set[MessageRef]] = {}
+        for (space, _), kept in self._found.items():
+            if space not in left:
+                left[space] = self._store.example_refs(space)
+            kept[:] = [k for k in kept if k.ref in left[space]]
 
 
 class Likeness:

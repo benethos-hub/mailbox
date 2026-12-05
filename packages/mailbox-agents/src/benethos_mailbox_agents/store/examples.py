@@ -4,13 +4,17 @@ compared with, docs/mailbox-agents/concept/state.md.
 A vector is stored as text, the base64 of its numbers as little-endian
 32-bit floats. It is derived from the text of a mail and treated as that
 text: it goes with its message, and a deletion shrinks the file so the
-deleted rows are overwritten.
+deleted rows are overwritten. In memory it is held as it is stored, an
+array of 32-bit floats, a quarter of the size of a tuple of them.
 """
 
 from __future__ import annotations
 
 import base64
 import struct
+import sys
+from array import array
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -26,26 +30,39 @@ _e = examples.c
 @dataclass(frozen=True, slots=True)
 class Example:
     """A category the model chose for a message in a space, with the
-    vector of the text it read. The vector is left out of the repr."""
+    vector of the text it read, held as it is stored. The vector is left
+    out of the repr."""
 
     ref: MessageRef
     thread_id: str | None
     space: str
     model: str
     value: str
-    vector: tuple[float, ...] = field(repr=False)
+    vector: Sequence[float] = field(repr=False)
     at: datetime
 
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "vector", _floats(self.vector))
 
-def pack(vector: tuple[float, ...]) -> str:
+
+def _floats(vector: Sequence[float]) -> array[float]:
+    """``vector`` as 32-bit floats."""
+    if isinstance(vector, array) and vector.typecode == "f":
+        return vector
+    return array("f", vector)
+
+
+def pack(vector: Sequence[float]) -> str:
     """A vector as it is stored."""
     return base64.b64encode(struct.pack(f"<{len(vector)}f", *vector)).decode("ascii")
 
 
-def unpack(text: str) -> tuple[float, ...]:
+def unpack(text: str) -> array[float]:
     """A vector as it was stored."""
-    raw = base64.b64decode(text)
-    return struct.unpack(f"<{len(raw) // 4}f", raw)
+    found = array("f", base64.b64decode(text))
+    if sys.byteorder == "big":
+        found.byteswap()
+    return found
 
 
 def _example(row: sa.Row[tuple[object, ...]]) -> Example:
@@ -108,6 +125,16 @@ class _Examples(_Rows):
         )
         with self._conn() as conn:
             return [_example(row) for row in conn.execute(query)]
+
+    def example_refs(self, space: str) -> set[MessageRef]:
+        """The messages with an example of ``space``, under any embedding
+        model."""
+        query = sa.select(_e.account_id, _e.message_id).where(_e.space == space)
+        with self._conn() as conn:
+            return {
+                MessageRef(account_id=account_id, message_id=message_id)
+                for account_id, message_id in conn.execute(query)
+            }
 
     def delete_examples(self, ref: MessageRef) -> int:
         """Delete the examples of a message, in every space. Answers how
