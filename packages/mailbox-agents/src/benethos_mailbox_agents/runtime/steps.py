@@ -14,9 +14,6 @@ import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TypeVar
-
-from pydantic import BaseModel
 
 from ..contract import (
     NO_ALIKE,
@@ -46,8 +43,6 @@ from .metrics import Metrics
 from .model import Asker, Calls, InFlight, Watched, start_of_day
 
 __all__ = ["Effects", "Outcome", "StepRunner"]
-
-T = TypeVar("T", bound=BaseModel)
 
 # What carries out the actions of an effect: the action executor.
 Effects = Callable[[list[ActionRequest]], Awaitable[object]]
