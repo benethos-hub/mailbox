@@ -24,7 +24,7 @@
 > ([categorization](concept/agent-categorization.md#earlier-decisions-alike-2026-12-05)).** A
 > statement about another system that nobody has checked
 > yet is marked **(to verify)**, and a choice that is still open is listed
-> in [the agents' roadmap](../roadmap/agents.md#open-questions) rather than written as fact.
+> in [the agents' roadmap](../roadmap/mailbox-agents.md#open-questions) rather than written as fact.
 
 This file is the overview: what the project is, what is in scope, its
 names and the decisions that matter most. Each topic has a file of its
@@ -70,7 +70,7 @@ code.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The layers, the modules and the design decisions behind them. |
 | [LOGGING.md](LOGGING.md) | What an agent writes to its log, and the catalogue of every line. |
 | [RELEASING.md](../RELEASING.md) | The steps of a release, in order. |
-| [Roadmap of the agents](../roadmap/agents.md) | What is built, what comes next and the open questions. |
+| [Roadmap of the agents](../roadmap/mailbox-agents.md) | What is built, what comes next and the open questions. |
 
 ## Purpose
 
@@ -110,7 +110,7 @@ agent against a labelled set of mail, and exposing health and metrics.
   the trash or for good.
 - A model that chooses tools. No step in this project hands tools to a
   model. Work of that kind belongs to a separate agent server, which a
-  later step may call over HTTP ([roadmap](../roadmap/agents.md#next)).
+  later step may call over HTTP ([roadmap](../roadmap/mailbox-agents.md#next)).
 - An agent framework. One call with a schema needs none
   ([model gateway](concept/model-gateway.md)).
 - Talking IMAP, SMTP or a provider API. The mailbox service does that.

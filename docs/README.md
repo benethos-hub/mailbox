@@ -26,7 +26,7 @@ documents on their own.
 ## The repository
 
 - [ROADMAP.md](ROADMAP.md): the phases and their state, and in
-  [roadmap/](roadmap/) the items of each phase and of the agents.
+  [roadmap/](roadmap/) the items of each closed phase and of each package.
 - [RELEASING.md](RELEASING.md): the steps of a release, in order.
 - [LIVE.md](LIVE.md): the live checks, what each one reads, sends,
   changes and deletes.

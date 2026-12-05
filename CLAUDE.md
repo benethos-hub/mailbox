@@ -303,7 +303,8 @@ docs/
                           #   repository
   RELEASING.md            # the steps of a release, in order
   ROADMAP.md              # phases and their state
-  roadmap/                #   the items of each phase
+  roadmap/                #   the items of the closed phases and of
+                          #   each package
   IDEAS.md                # collected, not yet decided
   LIVE.md                 # the live checks: what each one reads,
                           #   sends, changes and deletes

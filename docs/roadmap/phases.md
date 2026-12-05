@@ -1,6 +1,6 @@
-# Roadmap: phases 0 to 4c
+# Roadmap: the closed phases
 
-Part of the [roadmap](../ROADMAP.md): the phases that are done.
+Part of the [roadmap](../ROADMAP.md): the phases that are done, 0 to 4c and 5a.
 
 ## Phase 0 – Skeleton
 
@@ -176,3 +176,21 @@ Scope, page types and the rules for every page in [UI.md](../mailbox-service/UI.
 - **Nobody disables itself or takes its own UI sign-in (7.5)**, done
 - decided 2026-09-27: a switch rather than a password removed by hand,
   new users are API users by default
+
+## Phase 5a – One way to operate every mailbox
+
+**Done.**
+
+Decided 2026-10-12 (5.11). Every mailbox is operated the same way,
+and what an account cannot do answers `501`, announced by its
+capabilities ([UNIFORM.md](../mailbox-service/UNIFORM.md)). Delivered: the finer
+capabilities, read from the server and stored with the account. `date`
+and `received`. The inbox as the list without a folder, and the role
+`all`. Server notes out of `keywords`, and the two lists of marks. One
+test suite for all adapters. A UI and an MCP server that know no
+providers.
+
+All of it shipped in 0.5.0, the changes of the contract marked as
+breaking in the changelog. One rule changed
+later: a replacement list `keywords` keeps the marks a message has
+(UNIFORM 3, decided 2026-10-28), shipped in 0.6.0 as a breaking change.
