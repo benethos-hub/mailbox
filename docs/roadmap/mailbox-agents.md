@@ -135,10 +135,8 @@ alpha. Their concept is [docs/mailbox-agents/CONCEPT.md](../mailbox-agents/CONCE
 - **Embeddings**: recognising a repeated inquiry by embeddings, stored
   in the state file. Categories by earlier decisions alike are built
   (2026-12-05), the inquiry is not.
-- **External agent server**: handing a message to an external agent
-  server over HTTP, and reply drafts. Handing a message to another
-  agent over A2A through the gateway is built since 2026-12-03
-  (`handover`, under Done).
+- **Reply drafts**: an agent that drafts a reply to a mail, for the
+  owner to read and send.
 
 Ideas not scheduled: newsletters to a folder by the `List-Unsubscribe`
 header, a keyword for mail that names a deadline (`summarizing` reads

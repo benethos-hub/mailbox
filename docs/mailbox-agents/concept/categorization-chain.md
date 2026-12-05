@@ -4,9 +4,9 @@ Part of the [concept](../CONCEPT.md).
 
 > **Status: built in `categorization` version 3 (2026-11-25), with instances that
 > hand a message on by keywords, checked on the test account of the live
-> setup. Keywords alone since version 4 (2026-12-03). On a real mailbox
-> only its recognizer `invoice`, on the owner's mailbox on 2026-11-25,
-> read-only and in `shadow`.** A list of `groups` alone is read as one dimension.
+> setup. Keywords alone since version 4 (2026-12-03). Its recognizer
+> `invoice` ran on the owner's mailbox on 2026-11-25, read-only and in
+> `shadow`.** A list of `groups` alone is read as one dimension.
 
 The agent [categorization](agent-categorization.md) sorts a message in steps. Each step,
 a dimension, puts it into one of its categories, such as the partner of a
