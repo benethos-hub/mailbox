@@ -273,6 +273,18 @@ async def test_a_passkey_is_renamed(factor_services: Services) -> None:
         factor_services.passkeys.rename(access, "psk_nothing", "Else")
 
 
+@pytest.mark.parametrize("name", ["Lap\x1btop", "Lap\x00top", "Lap\x94top"])
+async def test_a_passkey_is_not_renamed_to_a_control_character(
+    factor_services: Services, name: str
+) -> None:
+    user, _ = await with_passkey(factor_services)
+    access = access_of(factor_services, user)
+    with pytest.raises(BadRequestError, match="control character"):
+        factor_services.passkeys.rename(
+            access, passkey_id(factor_services, user, "Laptop"), name
+        )
+
+
 async def test_the_last_passkey_removed_with_itself_turns_the_factor_off(
     factor_services: Services,
 ) -> None:

@@ -102,7 +102,7 @@ def one_line_name(name: str | None) -> None:
         raise BadRequestError(
             f"the display name is longer than {LONGEST_NAME} characters"
         )
-    if text.has_break(name):
+    if text.has_control(name):
         raise BadRequestError(
             "the display name must not hold a line break or a control character"
         )

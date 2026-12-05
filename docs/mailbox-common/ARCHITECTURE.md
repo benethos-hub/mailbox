@@ -107,7 +107,7 @@ packages/mailbox-common/
                         #   length with its reason
       text.py           # text on one line: escaped for the log, joined
                         #   for a header, has_break and ends_line for
-                        #   the wire, plural
+                        #   the wire, has_control for a name, plural
 ```
 
 - **What goes in.** What at least two packages need. A guide, not a

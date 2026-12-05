@@ -121,7 +121,7 @@ def named(what: str, name: str) -> str:
         raise BadRequestError(f"{what} needs a name")
     if len(name) > MAX_NAME:
         raise BadRequestError(f"the name of {what} has {MAX_NAME} characters at most")
-    if text.has_break(name):
+    if text.has_control(name):
         raise BadRequestError(
             f"the name of {what} must not hold a line break or a control character"
         )

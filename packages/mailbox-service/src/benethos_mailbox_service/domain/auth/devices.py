@@ -7,6 +7,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import timedelta
 
+from benethos_mailbox_common.values import text
+
 from ...errors import BadRequestError, ConflictError
 
 # Devices of one method of one user, and the length of a device's name.
@@ -21,12 +23,17 @@ def checked_name(
     name: str, held: Sequence[tuple[str, str]], device_id: str | None, noun: str
 ) -> str:
     """``name`` as a device of the user may be called: not empty, not too
-    long, no line breaks, not the name of another of ``held``, its devices
-    as id and name. A new device, without ``device_id``, needs a free place
-    too. ``noun`` names the device in the errors."""
+    long, no line break or control character, not the name of another of
+    ``held``, its devices as id and name. A new device, without
+    ``device_id``, needs a free place too. ``noun`` names the device in the
+    errors."""
     name = " ".join(name.split())
     if not name:
         raise BadRequestError(f"a {noun} needs a name")
+    if text.has_control(name):
+        raise BadRequestError(
+            f"a {noun}'s name must not hold a line break or a control character"
+        )
     if len(name) > MAX_DEVICE_NAME:
         raise BadRequestError(
             f"a {noun}'s name has at most {MAX_DEVICE_NAME} characters"

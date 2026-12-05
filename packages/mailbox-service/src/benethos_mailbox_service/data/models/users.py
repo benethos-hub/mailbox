@@ -7,7 +7,10 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, Field
 
-RECIPIENT_PATTERN = r"^(\*|\*@[^\s@*]+|[^\s@*]+@[^\s@*]+)$"
+# A part of a recipient holds no control character, as the address of a
+# send does not (sending.py), so a grant names nothing it could never match.
+_PART = r"[^\s@*\x00-\x1f\x7f-\x9f]+"
+RECIPIENT_PATTERN = rf"^(\*|\*@{_PART}|{_PART}@{_PART})$"
 
 
 # Rights of the service, in the ``service`` list of a user or a role.

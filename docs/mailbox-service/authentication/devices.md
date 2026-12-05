@@ -28,8 +28,9 @@ when each was added and when it last signed in.
 5. Adding a device ends the user's other sessions, as a password
    change does. The session that added it carries on.
 
-A name has 1 to 60 characters and is unique among the user's TOTP
-devices, regardless of case. A user holds at most **10 TOTP devices**.
+A name has 1 to 60 characters, holds no line break and no control
+character, and is unique among the user's TOTP devices, regardless of
+case. A user holds at most **10 TOTP devices**.
 
 **Renaming** takes the new name alone: a name hands out nothing.
 

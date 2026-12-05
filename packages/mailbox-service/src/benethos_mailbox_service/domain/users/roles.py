@@ -6,11 +6,16 @@ from __future__ import annotations
 
 from ...data.models import Grant, Role, User
 from ...data.storage import RoleRepository
-from ...errors import ConflictError
+from ...errors import BadRequestError, ConflictError
 from ..activity import ActivityLog, Actor
 from ..activity import users as said
 from ..rights import Access
 from .rules import UserRules, named, require_covers, validate
+
+# A role's id stands in the path of its routes and pages. These would
+# leave the path or meet the page of a new role, so the role could never
+# be read, changed or deleted again.
+UNREACHABLE_IDS = frozenset({".", "..", "new"})
 
 
 class RoleService:
@@ -38,6 +43,8 @@ class RoleService:
     ) -> Role:
         access.require("create_role")
         role_id = named("a role", role_id)
+        if "/" in role_id or role_id in UNREACHABLE_IDS:
+            raise BadRequestError("a role's id cannot hold a / or be ., .. or new")
         if role_id in {role.id for role in self._roles.list()}:
             raise ConflictError(f"role {role_id} exists")
         with self._activity.atomic():
