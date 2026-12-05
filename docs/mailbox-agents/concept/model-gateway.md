@@ -3,8 +3,7 @@
 Part of the [concept](../CONCEPT.md).
 
 The agents speak the OpenAI chat completions API to a gateway, with
-httpx, and the embeddings API once recognising a repeated inquiry needs
-it ([roadmap](../../roadmap/agents.md#next)). No model SDK and no agent framework is a dependency:
+httpx, and its embeddings API for the vector of a text (2026-12-05). No model SDK and no agent framework is a dependency:
 a call with a schema, a validation and a retry are little code, and every
 request stays visible, storable and mockable.
 
@@ -56,3 +55,10 @@ request stays visible, storable and mockable.
 - **A redirect** (3xx), such as for http where the gateway answers
   https, is a configuration error as well: redirects are not followed,
   and `MAILBOX_AGENTS_GATEWAY_URL` is the one to correct (2026-11-20).
+- **An embedding** is one POST to `/embeddings` with the alias of
+  `MAILBOX_AGENTS_EMBEDDING_MODEL` and one text as `input`. Of the answer
+  the first vector is kept, the model the gateway reports and the tokens
+  of the text. A vector that is no list of finite numbers, or is empty,
+  is an answer outside the schema. The status is read as for a chat call.
+  A vector is derived from the text of a mail and treated as that text:
+  never in a log line, a span, a metric or an error text (2026-12-05).

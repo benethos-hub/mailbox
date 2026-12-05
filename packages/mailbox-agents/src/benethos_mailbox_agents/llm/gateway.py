@@ -6,7 +6,9 @@ and the content of a mail, with the answer forced into a JSON schema by
 no conversation is kept, no model SDK is used. No sampling setting is
 sent either: some models refuse one, so the gateway sets it per model.
 What the gateway reports as its model is returned with the answer, with
-the tokens and the duration.
+the tokens and the duration. An embedding is one call of the embeddings
+API for one text: the vector is derived from the text and treated as it,
+never logged.
 See docs/mailbox-agents/concept/model-gateway.md.
 
 The gateway also carries a message handed to another agent over A2A, at
@@ -20,10 +22,11 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import math
 import ssl
 import time
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import TracebackType
 from typing import Any, Generic, TypeVar
 from urllib.parse import quote
@@ -38,7 +41,7 @@ from ..errors import (
     GatewayUnavailableError,
 )
 
-__all__ = ["Gateway", "Handed", "Reply", "strict_schema"]
+__all__ = ["Embedding", "Gateway", "Handed", "Reply", "strict_schema"]
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -56,6 +59,17 @@ class Reply(Generic[T]):
     duration_ms: int
     request: dict[str, Any]
     answer: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class Embedding:
+    """The vector of one text and what the call cost. The vector stands
+    for the text: it is left out of the repr, so no error text shows it."""
+
+    vector: tuple[float, ...] = field(repr=False)
+    model: str
+    tokens: int
+    duration_ms: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,9 +193,38 @@ class Gateway:
         the alias, and :class:`AnswerRefusedError` for a request it refuses
         or an answer that does not fit ``schema``."""
         body = self.request(system=system, content=content, schema=schema)
+        answer, duration_ms = await self._post("/chat/completions", body)
+        value = _value(answer, schema)
+        usage = answer.get("usage")
+        return Reply(
+            value=value,
+            model=_reported(answer, self.model),
+            tokens_in=_tokens(usage, "prompt_tokens"),
+            tokens_out=_tokens(usage, "completion_tokens"),
+            duration_ms=duration_ms,
+            request=body,
+            answer=answer,
+        )
+
+    async def embed(self, model: str, text: str) -> Embedding:
+        """The vector of ``text`` by the embedding model the alias ``model``
+        names. Raises as :meth:`ask` does: a vector that is no list of
+        finite numbers, or is empty, is an answer that does not fit."""
+        body = {"model": model, "input": text}
+        answer, duration_ms = await self._post("/embeddings", body)
+        return Embedding(
+            vector=_vector(answer),
+            model=_reported(answer, model),
+            tokens=_tokens(answer.get("usage"), "prompt_tokens"),
+            duration_ms=duration_ms,
+        )
+
+    async def _post(self, path: str, body: dict[str, Any]) -> tuple[Any, int]:
+        """One request to the API of the models: its answer as JSON, and
+        how long it took."""
         started = time.monotonic()
         try:
-            response = await self._http.post("/chat/completions", json=body)
+            response = await self._http.post(path, json=body)
         except httpx.TransportError as exc:
             raise GatewayUnavailableError(
                 f"the gateway is away ({type(exc).__name__})"
@@ -200,20 +243,7 @@ class Gateway:
             raise AnswerRefusedError(
                 "the gateway answered no JSON", reason="schema"
             ) from None
-        value = _value(answer, schema)
-        usage = answer.get("usage")
-        # The name the gateway reports is stored: a lone surrogate in it
-        # becomes "?".
-        model = str(answer.get("model") or self.model)
-        return Reply(
-            value=value,
-            model=model.encode("utf-8", "replace").decode("utf-8"),
-            tokens_in=_tokens(usage, "prompt_tokens"),
-            tokens_out=_tokens(usage, "completion_tokens"),
-            duration_ms=duration_ms,
-            request=body,
-            answer=answer,
-        )
+        return answer, duration_ms
 
     async def hand_over(
         self, target: str, message_id: str, parts: list[dict[str, Any]]
@@ -296,6 +326,38 @@ def _made(value: object) -> str | None:
     if not value.isprintable() or any(c.isspace() for c in value):
         return None
     return value
+
+
+def _reported(answer: Any, fallback: str) -> str:
+    """The name of the model the gateway reports, which is stored: a lone
+    surrogate in it becomes "?"."""
+    found = answer.get("model") if isinstance(answer, dict) else None
+    return str(found or fallback).encode("utf-8", "replace").decode("utf-8")
+
+
+def _vector(answer: Any) -> tuple[float, ...]:
+    """The first vector of an answer of the embeddings API: a list of
+    finite numbers, not empty."""
+    try:
+        found = answer["data"][0]["embedding"]
+    except (KeyError, IndexError, TypeError):
+        found = None
+    if not isinstance(found, list) or not found:
+        raise AnswerRefusedError("the answer holds no vector", reason="schema")
+    values: list[float] = []
+    for item in found:
+        if isinstance(item, bool) or not isinstance(item, int | float):
+            raise AnswerRefusedError("the vector holds no number", reason="schema")
+        try:
+            value = float(item)
+        except OverflowError:
+            value = math.inf
+        if not math.isfinite(value):
+            raise AnswerRefusedError(
+                "the vector holds a number that is not finite", reason="schema"
+            )
+        values.append(value)
+    return tuple(values)
 
 
 #: The largest whole number SQLite stores.
