@@ -153,6 +153,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   cryptography 51.0.1 and idna 3.21 from the lockfile, the service image
   publicsuffixlist 1.1.2.20261204, the MCP server's image httpx2 and
   httpcore2 2.17.2, the agents' image google-auth 2.63.3.
+- The images of the service and the agents install sqlalchemy 2.1.10
+  from the lockfile, the MCP server's image httpx2 and httpcore2 2.18.0.
+- The images build with uv 0.13.13.
 
 ### Removed
 
@@ -194,10 +197,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   The log holds it once, as `http.request_failed` at `ERROR` with its
   traceback. A failure after an answer began sends nothing more.
 - `benethos-mailbox-service` and `benethos-mailbox-agents` require
-  `opentelemetry-api` below 1.46. With 1.46.0 every request to the
+  `opentelemetry-api` 1.46.1 or newer. With 1.46.0 every request to the
   service and to the cockpit of the agents failed with `500` in a fresh
   install, since fastapi calls its logger in a form that version
-  refuses.
+  refuses. 1.46.1 takes it again. The images install
+  opentelemetry-api 1.46.1, the agents' image also opentelemetry-sdk
+  and the OTLP exporter 1.46.1.
 - `benethos-mailbox-service`: a draft put into the outbox by two requests
   at the same time waits there once, and the second request is answered
   `409`. Before, both were kept and the mail could go out twice.

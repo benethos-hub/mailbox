@@ -65,8 +65,8 @@ dependencies = [
     "opentelemetry-exporter-otlp-proto-http>=1.45.2",
     "opentelemetry-sdk>=1.45.2",
     # The telemetry of fastapi calls the logger of the API in a form
-    # 1.46.0 refuses, and every request of the cockpit then fails.
-    "opentelemetry-api>=1.45.2,<1.46",
+    # 1.46.0 refused, so every request of the cockpit failed with it.
+    "opentelemetry-api>=1.46.1",
     "prometheus-client>=0.26.0",
     # The session of the OTLP exporter, kept from the environment.
     "requests>=2.34.2",
