@@ -905,7 +905,7 @@ wheels = [
 
 [[package]]
 name = "fastapi"
-version = "0.165.1"
+version = "0.165.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "annotated-doc" },
@@ -916,9 +916,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "typing-inspection" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/24/06/01d4248ce9aa478969328411e9028c04b07df549239f720457e0a3e8c7a7/fastapi-0.165.1.tar.gz", hash = "sha256:d8c10e536963d61a40379cc9e7e3dc677b4be27061aa4c8b5332dea7ec30c4a8", size = 558685, upload-time = "2026-12-03T13:11:39.62Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a4/c9/de721ad29209ed50c8a364d119462c02ff49e53c9116f31586f2b8443766/fastapi-0.165.2.tar.gz", hash = "sha256:ffafd88c235d7b710f37f4192ad1cb66ec893ca58dc4af7df7d40914ea703f16", size = 558982, upload-time = "2026-12-05T12:53:15.935Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5f/f7/7b5ee0a6b83e48196f2b7c7f407c917dbaa5996f37e91aa29e4c0f258fe7/fastapi-0.165.1-py3-none-any.whl", hash = "sha256:67064692e45839910709f7d39e1ebaafcc7af022e3b2e1d3a80eea6baceb3c8b", size = 159878, upload-time = "2026-12-03T13:11:38.202Z" },
+    { url = "https://files.pythonhosted.org/packages/47/8b/384714796410f3b953ecd5487ba70d0df8ee5dd9021dd9165e598f962e16/fastapi-0.165.2-py3-none-any.whl", hash = "sha256:152bb705f68001b485d84082cd542b33629515ec6c17038e4bc868581de8a8c1", size = 160295, upload-time = "2026-12-05T12:53:14.663Z" },
 ]
 
 [[package]]
@@ -1236,11 +1236,11 @@ wheels = [
 
 [[package]]
 name = "json-rpc"
-version = "1.15.2"
+version = "1.15.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/74/2d/3942cd7052da88f0ef3eacdc185b8fdc82becdb81768dea5249ea878740e/json_rpc-1.15.2.tar.gz", hash = "sha256:e0e12cd1327d9c743eacc21aeedf432ba31b25792d46a749d850c76dc99c97d4", size = 37294, upload-time = "2026-11-29T23:57:15.795Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4c/8a/ed4d1a0e4c9cd23d946e533f8fb33a2cbe0b27cc1f99519ad004cd17bbd8/json_rpc-1.15.3.tar.gz", hash = "sha256:50888459ef937829c4cf13bdfdf734163d2e8927dd541f045b79638a56fad450", size = 37973, upload-time = "2026-12-05T23:04:44.543Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3b/36/ddf8b0662258925505bf4c0645af62628a8ca0f3b28063bc852ab844a70c/json_rpc-1.15.2-py2.py3-none-any.whl", hash = "sha256:01c1246f66542b70a8aa1979ddf45b6ded94fc1949ecb53b9f027fcf2bdf712f", size = 49559, upload-time = "2026-11-29T23:57:14.375Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/c7/4a8ad141f4997ca4a06173a6bafe4a084b5bc52dcf895885b1b83fc1b6bd/json_rpc-1.15.3-py2.py3-none-any.whl", hash = "sha256:4829eccb08c8d023e54defb5c8c4bd7ff95fb347cfe26441e626b75f12d05fd3", size = 50539, upload-time = "2026-12-05T23:04:43.368Z" },
 ]
 
 [[package]]
@@ -1989,11 +1989,11 @@ wheels = [
 
 [[package]]
 name = "publicsuffixlist"
-version = "1.1.2.20261204"
+version = "1.1.2.20261205"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/4d/1b/68b308429cc89f10c4895bb6a373955eca0ec5d4c7eb0c66c8967fea170e/publicsuffixlist-1.1.2.20261204.tar.gz", hash = "sha256:ed7ff3e6ad28f9d20c0fb788adfd871764db4973f8969488e8b09b0b4b599820", size = 109592, upload-time = "2026-12-04T04:06:41.529Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/72/64/7b813636046fd63ac9a5efda96b79921b5e5d22f18a9b24e8018e597af2e/publicsuffixlist-1.1.2.20261205.tar.gz", hash = "sha256:cfc0bcc26a984ae0b8fc9dafa4632685905d1f1c7e4901da521bcfdc22cb7c65", size = 109751, upload-time = "2026-12-05T11:46:08.947Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5b/f1/d73b264493499b3ddb643329c00341623de3d236080969ec22d14e28b973/publicsuffixlist-1.1.2.20261204-py3-none-any.whl", hash = "sha256:1b41063bdf73e1c3a6be146ad49b18a14f1dec02fee9f27c6f5d0e8e2058f8d0", size = 112414, upload-time = "2026-12-04T04:06:39.882Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/6b/fbc3da62be7d32153c9e02d731b103e175336755fdaf438617b929c545c5/publicsuffixlist-1.1.2.20261205-py3-none-any.whl", hash = "sha256:b5e41050f73c517c5d15eefc154696e206dfcd865983295398e6c1f3e24e98b9", size = 112579, upload-time = "2026-12-05T11:46:07.831Z" },
 ]
 
 [[package]]
