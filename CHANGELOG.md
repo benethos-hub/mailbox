@@ -40,7 +40,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `run.sh` checks again that there is no way out, now on the ports of
   mail as well, and that no mail waits in the queue for outside. Either
   fails the run, and the result stands in `summary.txt`. A spent
-  instance is left stopped.
+  instance is left stopped. Before the scans of the instance `reader`,
+  `rights.py` calls every operation that takes a right as a user with
+  one right on one account, with a revoked token and with none, and an
+  answer other than the refusal expected fails the run.
 
 ## [0.14.0] - 2026-12-06
 
