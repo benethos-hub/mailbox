@@ -54,7 +54,10 @@ alpha. Their concept is [docs/mailbox-agents/CONCEPT.md](../mailbox-agents/CONCE
   prototype ([cockpit](../mailbox-agents/concept/cockpit.md)). Since
   2026-12-03 it has a page of each day as the daily overview, with no
   model and not delivered: what every instance did that day, and the
-  cards of `summarizing`.
+  cards of `summarizing`. Since 2026-12-06 its first page is an overview
+  of the last seven days in the owner's time zone: what needs the owner,
+  the nearest day first, what failed, what was done and the agents in
+  one line. The table of the instances is at `/agents`.
 - **The state on PostgreSQL**, done 2026-11-27: the state of an agent
   can lie on PostgreSQL, in a database of its own for each agent and
   instance, on the storage layer of `mailbox-common` the service stands
@@ -149,8 +152,10 @@ mark for mail from authorities.
 1. **How the daily overview reaches the owner.** Since 2026-12-03 the
    cockpit has a page of each day, with no model: per instance what it
    took up, decided and failed, its actions by how they ended, and the
-   cards of `summarizing` ([cockpit](../mailbox-agents/concept/cockpit.md)).
-   It is a page alone and is not delivered. A mail to the owner's own
+   cards of `summarizing` ([cockpit](../mailbox-agents/concept/cockpit.md)),
+   and since 2026-12-06 an overview of what needs the owner as its first
+   page. It is a page alone and is not delivered. A mail or a push note
+   is left out for now (2026-12-06). A mail to the owner's own
    address, from a user that may send there and nowhere else, or a draft,
    is not decided.
 2. **Automatic answers.** The agents read no header of a message, so

@@ -22,6 +22,12 @@
           </form>
         </div>
       </header>
+      {% set current = nav | default("") %}
+      <nav class="tabs" aria-label="Pages">
+        <a href="/"{% if current == "overview" %} class="active" aria-current="page"{% endif %}>Overview</a>
+        <a href="/days"{% if current == "days" %} class="active" aria-current="page"{% endif %}>Days</a>
+        <a href="/agents"{% if current == "agents" %} class="active" aria-current="page"{% endif %}>Agents</a>
+      </nav>
       <main>
         {% block content %}{% endblock %}
       </main>

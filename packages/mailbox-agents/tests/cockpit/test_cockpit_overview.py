@@ -1,0 +1,282 @@
+"""The overview, the first page of the cockpit: what needs the owner, the
+nearest day first, what failed, what was done, what is for the owner's
+information, and the agents in one line, over the last seven days."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+from fastapi.testclient import TestClient
+
+from benethos_mailbox_agents.cockpit import overview
+from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
+from benethos_mailbox_agents.cockpit.overview import due_date
+from benethos_mailbox_agents.errors import MailboxUnavailableError
+from benethos_mailbox_agents.records import Headline, MessageRef, StepResult
+from benethos_mailbox_agents.runtime.review import Headlines
+from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.store import instances as sources
+
+from .cockpit_helpers import NOW, PROFILE, SECRET, mailbox, newer, signed_in
+
+SUMMARIZING = PROFILE.model_copy(update={"agent": "summarizing"})
+
+
+def _ref(number: int) -> MessageRef:
+    return MessageRef(account_id="acc1", message_id=f"m{number}")
+
+
+def _summarized(
+    folder: Path, cards: list[tuple[int, str, str | None, datetime]]
+) -> Path:
+    """A state of summarizing with a decision per card: its number, its
+    label, its deadline, and when it was decided."""
+    path = folder / "summarizing" / "summarizing.db"
+    with Store.open(path) as store:
+        store.set_profile(SUMMARIZING)
+        for number, label, deadline, at in cards:
+            fields = {"gist": f"gist {number}"}
+            if deadline is not None:
+                fields["deadline"] = deadline
+            store.enqueue(_ref(number), at)
+            store.add_step(
+                _ref(number),
+                StepResult(
+                    step="decision",
+                    prompt_version="v1",
+                    model="m",
+                    result={"label": label, "source": "model", "fields": fields},
+                    at=at,
+                ),
+                "alias",
+            )
+            store.set_state(_ref(number), "done", at)
+    return path
+
+
+def _client(
+    folder: Path,
+    zone: str = "UTC",
+    reader: object = None,
+    now: datetime = NOW,
+) -> TestClient:
+    cockpit = Cockpit(
+        places=(sources.Files(folder),),
+        secret=SECRET,
+        mailbox=reader,  # type: ignore[arg-type]
+        now=lambda: now,
+        zone=ZoneInfo(zone),
+    )
+    return signed_in(TestClient(make_app(cockpit), follow_redirects=False))
+
+
+# -- what reads as a day ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "found"),
+    [
+        ("2026-12-04", date(2026, 12, 4)),
+        ("2026-12-04T17:00", date(2026, 12, 4)),
+        ("2026-12-04 17:00", date(2026, 12, 4)),
+        ("4.12.2026", date(2026, 12, 4)),
+        (" 04.12.2026 ", date(2026, 12, 4)),
+        ("4.12.", date(2026, 12, 4)),
+        ("5.1.", date(2027, 1, 5)),
+        ("20.11.", date(2026, 11, 20)),
+        ("Friday", None),
+        ("4 December 2026", None),
+        ("by 4.12.", None),
+        ("31.2.2026", None),
+        ("2026-13-01", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_a_day_is_read_narrowly(text: str | None, found: date | None) -> None:
+    assert due_date(text, date(2026, 11, 27)) == found
+
+
+# -- the page ---------------------------------------------------------------------
+
+
+def test_needs_you_puts_the_nearest_day_first(tmp_path: Path) -> None:
+    hour = timedelta(hours=1)
+    _summarized(
+        tmp_path,
+        [
+            (1, "asks", None, NOW - 5 * hour),
+            (2, "asks", "Friday", NOW - 4 * hour),
+            (3, "asks", "10.12.2026", NOW - 3 * hour),
+            (4, "asks", "2026-11-30", NOW - 2 * hour),
+            (5, "asks", "next week", NOW - 1 * hour),
+            (6, "asks", "2026-11-20", NOW - 6 * hour),
+            (7, "informs", None, NOW - 7 * hour),
+        ],
+    )
+    page = _client(tmp_path).get("/").text
+    needs, informs = page.split("For your information")
+
+    order = [needs.index(f"m{n}<") for n in (6, 4, 3, 5, 2, 1)]
+    assert order == sorted(order)
+    assert needs.count("overdue") == 1
+    assert "<dd>Friday</dd>" in needs
+    assert "m7<" in informs and "m7<" not in needs
+    assert '<details class="card">' in page
+
+
+def test_a_card_of_six_days_ago_is_there_and_one_of_eight_is_not(
+    tmp_path: Path,
+) -> None:
+    _summarized(
+        tmp_path,
+        [
+            (1, "asks", None, NOW - timedelta(days=6, hours=11)),
+            (2, "asks", None, NOW - timedelta(days=8)),
+        ],
+    )
+    page = _client(tmp_path).get("/").text
+
+    assert "from 2026-11-21 until now, UTC" in page
+    assert "m1<" in page
+    assert "m2<" not in page
+
+
+def test_the_span_starts_at_midnight_in_the_zone(tmp_path: Path) -> None:
+    # 22:30 UTC on 2026-11-20 is 23:30 in Berlin, the day before the span,
+    # and 23:30 UTC is half past midnight there, its first hour.
+    _summarized(
+        tmp_path,
+        [
+            (1, "asks", None, datetime(2026, 11, 20, 22, 30, tzinfo=UTC)),
+            (2, "asks", None, datetime(2026, 11, 20, 23, 30, tzinfo=UTC)),
+        ],
+    )
+    page = _client(tmp_path, zone="Europe/Berlin").get("/").text
+
+    assert "from 2026-11-21 until now, Europe/Berlin" in page
+    assert "m2<" in page
+    assert "m1<" not in page
+
+
+def test_nothing_to_show_says_so(tmp_path: Path) -> None:
+    (tmp_path / "empty").mkdir()
+    page = _client(tmp_path).get("/").text
+
+    assert "Nothing needs you in these 7 days, and nothing failed." in page
+    assert "Nothing was carried out in these 7 days." in page
+    assert "For your information" not in page
+    assert "0 running" in page
+
+
+def test_the_service_away_shows_the_ids_and_says_so(tmp_path: Path) -> None:
+    class _Away:
+        async def headline(self, ref: MessageRef) -> Headline:
+            raise MailboxUnavailableError("away")
+
+        async def headlines(self, refs: list[MessageRef]) -> dict[MessageRef, Headline]:
+            raise MailboxUnavailableError("away")
+
+    @asynccontextmanager
+    async def away() -> AsyncIterator[Headlines]:
+        yield _Away()
+
+    _summarized(tmp_path, [(1, "asks", None, NOW - timedelta(hours=1))])
+    page = _client(tmp_path, reader=away).get("/").text
+
+    assert "The mailbox service did not answer: the ids alone." in page
+    assert ">m1</a>" in page
+
+
+def test_a_subject_of_an_attacker_is_escaped(tmp_path: Path) -> None:
+    _summarized(tmp_path, [(1, "asks", "<b>now</b>", NOW - timedelta(hours=1))])
+    page = _client(tmp_path, reader=mailbox).get("/").text
+
+    assert "Your invoice\\x1b[2J &lt;script&gt;alert(1)&lt;/script&gt;" in page
+    assert "&lt;b&gt;now&lt;/b&gt;" in page
+    assert "<script>" not in page
+    assert "<b>now" not in page
+
+
+def test_what_failed_and_an_unreadable_state_stand_under_needs_you(
+    tmp_path: Path,
+) -> None:
+    path = _summarized(tmp_path, [(1, "asks", None, NOW - timedelta(hours=2))])
+    with Store.open(path) as store:
+        store.enqueue(_ref(9), NOW - timedelta(hours=1))
+        store.set_state(_ref(9), "failed", NOW - timedelta(hours=1))
+        row = store.add_action(
+            _ref(1),
+            action="send_forward",
+            argument="bookkeeping@example.org",
+            before=[],
+            stage="full",
+            executed=True,
+            now=NOW - timedelta(hours=1),
+        )
+        store.end_action(row, "unknown")
+    newer(tmp_path / "broken" / "broken.db")
+    page = _client(tmp_path).get("/").text
+
+    assert "What failed" in page
+    assert "failed 1" in page
+    assert 'href="/agents/summarizing/messages/acc1/m9"' in page
+    assert "send_forward, unclear 1" in page
+    assert "unreadable" in page
+    assert "bookkeeping@example.org" not in page
+    assert "Forward sent" in page
+
+
+def test_done_counts_by_keyword_and_folder(tmp_path: Path) -> None:
+    path = _summarized(tmp_path, [(1, "asks", None, NOW - timedelta(hours=2))])
+    with Store.open(path) as store:
+        for action, argument in (
+            ("add_keyword", "agent-summarized"),
+            ("add_keyword", "agent-summarized"),
+            ("move_to_folder", "Archive/<i>2026</i>"),
+            ("add_keyword", "agent-recorded-only"),
+        ):
+            store.add_action(
+                _ref(1),
+                action=action,
+                argument=argument,
+                before=[],
+                stage="full",
+                executed=argument != "agent-recorded-only",
+                now=NOW - timedelta(hours=1),
+            )
+    page = _client(tmp_path).get("/").text
+    done = page.split("<h2>Done</h2>")[1]
+
+    assert "Keyword set</td>" in done and "agent-summarized</td>" in done
+    assert '<td class="num">2</td>' in done
+    assert "Archive/&lt;i&gt;2026&lt;/i&gt;" in done
+    assert "agent-recorded-only" not in done
+
+
+def test_the_caps_say_what_they_cut(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(overview, "DECISIONS", 4)
+    monkeypatch.setattr(overview, "CARDS", 2)
+    _summarized(
+        tmp_path,
+        [(n, "asks", None, NOW - timedelta(hours=n)) for n in range(1, 6)],
+    )
+    page = _client(tmp_path).get("/").text
+
+    assert "The first 2 of 4, the nearest day first." in page
+    assert "The newest 4 of 5 decisions of summarizing were read." in page
+    assert "m1<" in page and "m3<" not in page
+
+
+def test_the_overview_needs_the_sign_in(client: TestClient) -> None:
+    answer = client.get("/")
+
+    assert answer.status_code == 303
+    assert answer.headers["location"] == "/login"

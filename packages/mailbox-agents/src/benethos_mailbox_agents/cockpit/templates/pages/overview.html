@@ -1,38 +1,91 @@
 {% extends "base.html" %}
-{% from "parts.html" import state_tag, counts %}
+{% from "parts.html" import facts %}
 {% block title %}Overview · {{ APP_NAME }}{% endblock %}
-{% block heading %}Agents{% endblock %}
-{% block subheading %}<div class="sub">Every state file in the data folder, read now. Decisions of the last 24 hours, model calls since midnight UTC. <a href="/days">Today, day by day</a></div>{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block subheading %}<div class="sub">The last 7 days, from {{ page.since }} until now, {{ zone }}. Read now from every state file.</div>{% endblock %}
 {% block content %}
+{% macro named_notice() -%}
+{% if page.unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
+{%- endmacro %}
+{% macro cards(found) -%}
+<div class="table-scroll">
+  <table>
+    <thead><tr><th>By when</th><th>Message</th></tr></thead>
+    <tbody>
+      {% for wanted in found %}
+      <tr>
+        <td>{% if wanted.due %}{{ wanted.due }}{% if wanted.overdue %} <span class="tag bad">overdue</span>{% endif %}{% elif wanted.due_text %}<span class="faint">no day read</span>{% else %}<span class="faint">none</span>{% endif %}<span class="sub">decided {{ wanted.card.at | when }}</span></td>
+        <td class="name"><a href="/agents/{{ wanted.link }}/messages/{{ wanted.card.link }}">{{ wanted.card.subject if wanted.card.subject is not none else wanted.card.message_id }}</a><span class="sub">{{ wanted.card.sender if wanted.card.sender is not none else wanted.card.account_id }}</span><span class="sub"><a href="/agents/{{ wanted.link }}">{{ wanted.name }}</a>, {{ wanted.card.label }}</span>{% if wanted.card.fields %}{{ facts(wanted.card.fields) }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{%- endmacro %}
 <section class="card">
+  <header><h2>Needs you</h2><div class="right"><span class="tag {{ 'warn' if page.wanted else '' }}">{{ page.wanted_of }}</span></div></header>
+  {% if page.calm %}
+  <div class="body"><p class="empty">Nothing needs you in these 7 days, and nothing failed.</p></div>
+  {% else %}
+  {% if page.wanted %}
+  {{ named_notice() }}
+  {% if page.wanted_of > page.wanted | length %}<div class="body"><p>The first {{ page.wanted | length }} of {{ page.wanted_of }}, the nearest day first.</p></div>{% endif %}
+  <div class="body tight">{{ cards(page.wanted) }}</div>
+  {% endif %}
+  {% if page.failed %}
+  <div class="body">
+    <h3>What failed</h3>
+    <ul class="lines">
+      {% for found in page.failed %}
+      <li>
+        <a href="/agents/{{ found.link }}">{{ found.name }}</a>
+        {% if found.state %}<span class="tag bad">{{ found.state }}</span>{% endif %}
+        {% if found.problem %}<span class="sub">{{ found.problem }}</span>{% endif %}
+        {% if found.failed %}<span class="tag bad">failed {{ found.failed }}</span>{% for message, account, link in found.refs %} <a class="mono" href="/agents/{{ found.link }}/messages/{{ account }}/{{ link }}">{{ message }}</a>{% endfor %}{% endif %}
+        {% for ended in found.ended %} <span class="tag warn">{{ ended.action }}, {{ ended.end }} {{ ended.count }}</span>{% endfor %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if page.cut %}<div class="body"><p class="faint">{% for name, read, count in page.cut %}The newest {{ read }} of {{ count }} decisions of {{ name }} were read. {% endfor %}</p></div>{% endif %}
+</section>
+<section class="card">
+  <header><h2>Done</h2></header>
   <div class="body tight">
-    {% if rows %}
+    {% if page.changed %}
     <div class="table-scroll">
       <table>
-        <thead>
-          <tr><th>Instance</th><th>Kind</th><th>Stage</th><th>Version</th><th>State</th><th>Last progress</th><th>Messages</th><th>Decisions</th><th class="num">Model calls</th><th class="num">Due</th></tr>
-        </thead>
+        <thead><tr><th>What</th><th>Name</th><th class="num">Count</th><th>By</th></tr></thead>
         <tbody>
-          {% for row in rows %}
+          {% for changed in page.changed %}
           <tr>
-            <td class="name"><a href="/agents/{{ row.link }}">{{ row.name }}</a>{% if row.agent and row.agent != row.name %}<span class="sub">{{ row.agent }}</span>{% endif %}</td>
-            <td>{{ row.kind | or_missing }}</td>
-            <td>{{ row.stage | or_missing }}</td>
-            <td>{{ row.version | or_missing }}</td>
-            <td>{{ state_tag(row.state) }}{% if row.problem %}<span class="sub">{{ row.problem }}</span>{% endif %}</td>
-            <td>{{ row.progress | when }}</td>
-            <td>{{ counts(row.counts) }}</td>
-            <td>{{ counts(row.labels) }}</td>
-            <td class="num">{{ row.model_calls }}</td>
-            <td class="num">{{ row.due }}</td>
+            <td>{{ changed.means }}</td>
+            <td>{{ changed.argument | or_missing }}</td>
+            <td class="num">{{ changed.count }}</td>
+            <td>{% for name, link in changed.by %}<a href="/agents/{{ link }}">{{ name }}</a> {% endfor %}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     {% else %}
-    <p class="empty">No state file in the data folder yet.</p>
+    <p class="empty">Nothing was carried out in these 7 days.</p>
     {% endif %}
+  </div>
+</section>
+{% if page.informs %}
+<details class="card">
+  <summary class="card-summary"><h2>For your information</h2><span class="tag">{{ page.informs_of }}</span></summary>
+  {{ named_notice() }}
+  {% if page.informs_of > page.informs | length %}<div class="body"><p>The newest {{ page.informs | length }} of {{ page.informs_of }}.</p></div>{% endif %}
+  <div class="body tight">{{ cards(page.informs) }}</div>
+</details>
+{% endif %}
+<section class="card">
+  <div class="body">
+    <a href="/agents">The agents</a>: {{ page.running }} running{% if page.stopped %}, <span class="tag warn">{{ page.stopped }} stopped</span>{% endif %}{% if page.unreadable %}, <span class="tag bad">{{ page.unreadable }} unreadable</span>{% endif %}.
   </div>
 </section>
 {% endblock %}
