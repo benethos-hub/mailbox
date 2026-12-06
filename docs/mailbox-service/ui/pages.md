@@ -148,6 +148,13 @@ Forward, Download original, Mark read or unread, Star, Move (the dialog
 asks the folder, and no move offers the drafts folder), Move to the trash and Delete for good (the dialog
 asks first).
 
+An attachment and the original are always a file to save, never shown
+in the page. The UI answers an attachment as `application/octet-stream`,
+whatever type the mail claims, so the browser of a signed-in user never
+renders it. The API answers the attachment's own type instead
+([API, messages](../concept/api-mail.md#63-messages)).
+Decided 2026-12-06.
+
 Where the account keeps threads and the caller may read them, the list
 of a folder switches between its messages and its conversations, each
 conversation where its newest message in the folder is. The
