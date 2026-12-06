@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-07
+
 ### Added
 - `benethos-mailbox-agents`: an agent may declare which labels of its
   decisions ask something of the owner (`wants_owner`) and which field
@@ -3748,7 +3750,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/benethos-hub/mailbox/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/benethos-hub/mailbox/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/benethos-hub/mailbox/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/benethos-hub/mailbox/compare/v0.12.0...v0.13.0
