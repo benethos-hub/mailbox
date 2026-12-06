@@ -57,6 +57,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `50%`, answers its list. Every text of a search goes to the mail
   server as a literal now. The service needs `imapclient` 4.2.0 or
   newer for it.
+- `benethos-mailbox-service`: a sign-in at a provider, with a code
+  (`POST /v1/oauth/{provider}/device`) or in the browser, checks the
+  caller's right first. Without it the answer is `403`, also for a
+  provider this deployment has no app for.
 
 ## [0.14.0] - 2026-12-06
 
