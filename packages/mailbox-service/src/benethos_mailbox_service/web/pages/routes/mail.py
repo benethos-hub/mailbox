@@ -385,7 +385,8 @@ async def attachment(
     mailbox: Mailbox,
 ) -> Response:
     found = await mailbox.get_attachment(caller, account_id, message_id, attachment_id)
-    # Never rendered here, whatever type the sender claims.
+    # Never rendered here, whatever type the sender claims. The API
+    # answers the attachment's own type, for a program.
     return download(
         found.data, found.filename or attachment_id, "application/octet-stream"
     )

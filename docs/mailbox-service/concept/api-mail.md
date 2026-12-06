@@ -94,6 +94,13 @@ Rules of the implementation (phase 2):
 | GET | `{acc}/threads` | the threads of a folder (`folder`, required), each where its newest message in the folder is |
 | GET | `{acc}/threads/{thread_id}` | a thread with its message summaries in every folder, oldest first |
 
+**Decided 2026-12-06, the answer of an attachment:** `get_attachment`
+and `/v1/links/{secret}` answer the attachment's own type, since a
+program needs it. The answer is always a download, with
+`Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.
+The UI answers the same attachment as `application/octet-stream`, on
+purpose ([UI, the reader](../ui/pages.md#44-reader)).
+
 **Decided 2026-09-24, changing messages:**
 
 - `PATCH` answers the changed message as a summary, with the same id.
