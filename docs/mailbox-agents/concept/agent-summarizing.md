@@ -32,7 +32,9 @@ set `A2A_FIELDS` ([peers over A2A](a2a.md)).
 decide, to confirm, to pay, to deliver or to come. `informs` otherwise.
 The label comes with a quote the evidence check finds in the mail. A
 label whose quote is not found is recorded and not acted on
-([safety](safety.md)).
+([safety](safety.md)). The agent declares `asks` as the label that wants
+the owner and `deadline` as the field that says by when
+([agent contract](agent-contract.md), 2026-12-06).
 
 ## The forms
 

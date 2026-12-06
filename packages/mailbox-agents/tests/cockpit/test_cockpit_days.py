@@ -1,5 +1,6 @@
 """The page of a day: the counts of every instance, its actions by how
-they ended, and the cards of summarizing."""
+they ended, and the cards of an agent that declares which of its labels
+want the owner, such as summarizing."""
 
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_agents.cockpit import days
+from benethos_mailbox_agents.cockpit import days, views
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.errors import MailboxUnavailableError
 from benethos_mailbox_agents.records import Headline, MessageRef
@@ -88,6 +89,19 @@ def test_the_cards_of_summarizing_stand_on_its_day(
     assert "Billing\\u202e &lt;billing@example.org&gt;" in page
     assert 'href="/agents/summarizing/messages/acc1/m1"' in page
     assert "<script>alert" not in page
+
+
+def test_cards_follow_what_an_agent_declares_not_its_name(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _summarizing(tmp_path)
+    monkeypatch.setattr(views, "wants", lambda agent: None)
+    signed_in(client)
+
+    page = client.get(TODAY).text
+
+    assert "Summaries of" not in page
+    assert GIST.split()[-1] not in page
 
 
 class _Away:

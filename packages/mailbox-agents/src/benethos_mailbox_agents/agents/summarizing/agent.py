@@ -72,6 +72,9 @@ class Summarizing(Classifier):
     default_keyword = "agent-summarized"
     report_labels = frozenset(LABELS)
     report_fields = frozenset(FIELDS)
+    # A mail that asks something of the owner, and by when.
+    wants_owner = frozenset({"asks"})
+    due_field = "deadline"
 
     @property
     def prompt_version(self) -> str:

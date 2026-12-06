@@ -14,6 +14,8 @@ from benethos_mailbox_agents.agents.summarizing.agent import Summarizing, prompt
 from benethos_mailbox_agents.agents.summarizing.baseline import baseline
 from benethos_mailbox_agents.agents.summarizing.schema import (
     CARD,
+    FIELDS,
+    LABELS,
     MAX_ANSWER_TOTAL,
     MAX_TEXT,
     Card,
@@ -250,6 +252,12 @@ async def test_an_instance_sets_its_own_keyword(summarizing_world: Wired) -> Non
 
 
 # -- the prompt and its version ------------------------------------------------------
+
+
+def test_a_mail_that_asks_wants_the_owner_by_its_deadline() -> None:
+    assert Summarizing.wants_owner == frozenset({"asks"}) <= set(LABELS)
+    assert Summarizing.due_field == "deadline"
+    assert Summarizing.due_field in FIELDS
 
 
 def test_the_version_names_form_unit_and_language() -> None:

@@ -26,8 +26,10 @@ same for every agent and knows the field names of none.
 A page of each day shows every instance with what it did that day
 (2026-12-03): how many messages it took up, decided and failed, and its
 actions by how they ended, a send and a hand-over as the other pages say
-it. Where an instance is `summarizing`, the cards it made that day stand
-below, the newest 50, each with its label and fields and, when the
+it. Where an instance's agent declares which of its labels want the
+owner (`wants_owner`, [agent contract](agent-contract.md), 2026-12-06),
+such as `summarizing`, the decisions it made that day stand below as
+cards, the newest 50, each with its label and fields and, when the
 mailbox service answers, the subject and the sender. A day is a day in
 UTC, `/days/YYYY-MM-DD`, and `/days` leads to today. It links the day
 before and the day after, none after today. It is a page alone and
