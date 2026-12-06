@@ -123,6 +123,18 @@ class _Messages(_Rows):
         with self._conn() as conn:
             conn.execute(sa.update(messages).where(*_of(ref)).values(values))
 
+    def cut_off(self, ref: MessageRef) -> bool:
+        """Whether an upstream away cut off the effect of ``ref``, so it
+        goes on to its effect without ``admit``."""
+        query = sa.select(_m.cut_off).where(*_of(ref))
+        with self._conn() as conn:
+            return bool(conn.execute(query).scalar())
+
+    def set_cut_off(self, ref: MessageRef, cut: bool) -> None:
+        """Mark ``ref`` as cut off in its effect, or no longer."""
+        with self._conn() as conn:
+            conn.execute(sa.update(messages).where(*_of(ref)).values(cut_off=int(cut)))
+
     def counts(self) -> dict[str, int]:
         """How many messages are in each state, every state named."""
         found: dict[str, int] = dict.fromkeys(STATES, 0)

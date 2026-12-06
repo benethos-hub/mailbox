@@ -100,10 +100,6 @@ class StepRunner:
         self.items = StoredItems(store, now, agent.settings.stage)
         # Set by the loop when the gateway was found away in this pass.
         self.gateway_away: GatewayUnavailableError | None = None
-        # The messages whose effect an upstream away cut off: a move may
-        # have taken one out of what admit lets in, so it goes on to its
-        # effect when it is run again.
-        self._cut_off: set[MessageRef] = set()
         # The model calls under way, for the daily limit when the loop
         # decides several messages at once.
         self.in_flight = InFlight()
@@ -212,7 +208,7 @@ class StepRunner:
             message = await self._reader.message(ref)
         except MailboxAgentError as exc:
             return Outcome(ref=ref, attempts=attempts, error=exc, step="fetch")
-        if ref not in self._cut_off and not self.agent.admit(message):
+        if not self._store.cut_off(ref) and not self.agent.admit(message):
             return Outcome(ref=ref, attempts=attempts, message=message, admitted=False)
         calls = self.calls(ref)
         try:
@@ -289,7 +285,7 @@ class StepRunner:
         what the agent read for its actions: skipped when it is gone, else
         an attempt counted. Either way the message is asked ``admit`` again
         when it comes back."""
-        self._cut_off.discard(ref)
+        self._store.set_cut_off(ref, False)
         self.failed(ref, step, exc)
         if isinstance(exc, MessageGoneError):
             self.examples.forget(ref)
@@ -308,13 +304,14 @@ class StepRunner:
             requests = await self.agent.effect(decision, message, self.context(calls))
             await self._effects(requests)
         except UnavailableError:
-            # Some of its actions may be taken: the effect is asked again,
-            # and finds what is done there already.
-            self._cut_off.add(ref)
+            # Some of its actions may be taken, a move may have taken the
+            # message out of what admit lets in: the effect is asked again,
+            # also after a restart, and finds what is done there already.
+            self._store.set_cut_off(ref, True)
             raise
         except MailboxRefusedError as exc:
             return self._refused(ref, attempts, exc, "effect")
-        self._cut_off.discard(ref)
+        self._store.set_cut_off(ref, False)
         return self._state(ref, "done")
 
     def _baseline_version(self) -> str:

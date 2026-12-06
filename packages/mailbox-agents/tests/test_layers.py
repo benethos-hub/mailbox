@@ -81,6 +81,7 @@ _REVISIONS = (
     "revisions/versions/r0007_waiting",
     "revisions/versions/r0008_examples",
     "revisions/versions/r0009_held",
+    "revisions/versions/r0010_cut_off",
 )
 
 # A dependency some modules may import and no other: the modules that are

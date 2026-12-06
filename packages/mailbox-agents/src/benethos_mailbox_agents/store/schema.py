@@ -74,6 +74,7 @@ messages = sa.Table(
     _text("next_attempt"),
     _text("created"),
     _text("updated"),
+    _number("cut_off", zero=True),
     sa.Index("messages_by_state", "state", "next_attempt"),
 )
 
