@@ -294,6 +294,53 @@ def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
     assert "./ids.py:/env/ids.py:ro" in compose
 
 
+def test_the_security_test_hands_zap_a_copy_with_the_ids() -> None:
+    """ids.py writes the OpenAPI document with the administrator's ids in
+    its paths and the change of an account on scan2. It leaves out every
+    operation schemathesis.toml keeps on invented ids, and a part without
+    an id keeps its template."""
+    ids = _load("ids")
+    document = json.loads(
+        (ROOT / "docs/mailbox-service/openapi.json").read_text("utf-8")
+    )
+    base = (PENTEST / "schemathesis.toml").read_text("utf-8")
+
+    copy = ids.with_ids(document, _seeded(), base)
+
+    def count(paths: dict[str, Any]) -> int:
+        return sum(
+            len([m for m in item if m in ids.METHODS]) for item in paths.values()
+        )
+
+    left_out = ids.left_out(base)
+    assert count(copy["paths"]) == count(document["paths"]) - len(left_out)
+    assert "delete" not in {m for item in copy["paths"].values() for m in item}
+    assert set(copy["paths"]["/v1/accounts/id-scan2"]) == {"patch"}
+    assert "get" in copy["paths"]["/v1/accounts/id-scan1"]
+    assert "patch" not in copy["paths"]["/v1/users/id-other"]
+    message = copy["paths"]["/v1/accounts/id-scan1/messages/id-attached"]["get"]
+    assert not [p for p in message["parameters"] if p["in"] == "path"]
+    assert "/v1/oauth/{provider}/device" in copy["paths"]
+    assert not [path for path in copy["paths"] if "{account_id}" in path]
+    assert document["paths"]["/v1/accounts/{account_id}"]
+
+
+def test_the_security_test_runs_zap_on_the_copy_with_the_ids() -> None:
+    """Both API scans of ZAP, on limits and on admin-ui, go through
+    zap_api, which writes the copy first and hands ZAP the file and the
+    service. ZAP reads that folder alone of the instance's secrets."""
+    run = (PENTEST / "run.sh").read_text("utf-8")
+    body = run[run.index("zap_api() {") :]
+    body = body[: body.index("\n}\n")]
+
+    assert run.count("zap-api-scan.py -t") == 1
+    assert run.count('zap_api "$admin"') == 2
+    assert body.index("ids_for openapi zap") < body.index("zap-api-scan.py")
+    assert "-t ../ids/openapi-ids.json" in body and '-O "$target"' in body
+    compose = (PENTEST / "compose.yaml").read_text("utf-8")
+    assert "./secrets/${PENTEST_INSTANCE}/zap:/zap/ids:ro" in compose
+
+
 def test_the_summary_counts_an_answer_for_its_operation() -> None:
     """summary.py finds the operation of a request in the OpenAPI
     document: a fixed part of a path before a parameter, the method as

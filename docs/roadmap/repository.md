@@ -26,6 +26,14 @@ numbers the items name.
   out. ZAP, nuclei and schemathesis scan them side by side, and Ruff,
   Bandit and Semgrep read the tracked code. The reports stay local
   ([its README](../../containers/pentest/mailbox-service/README.md))
+- **The security test sees more**, done 2026-12-06: the mail server of
+  each instance refuses every recipient outside its test domain, and
+  `run.sh` checks it before the scans and the queue and the way out
+  after them. `rights.py` calls every operation that takes a right as a
+  user with one right before the scans. The instances hold more mail,
+  a waiting send, a link, a role and a second user, and schemathesis
+  and ZAP's API scan reach them by their ids, while the deleting
+  operations keep invented ones
 
 ## Open
 
