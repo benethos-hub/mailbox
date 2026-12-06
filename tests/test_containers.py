@@ -184,6 +184,21 @@ def test_the_check_of_no_way_out_tries_the_host_where_it_would_answer() -> None:
     assert closed.near_host("") == []
 
 
+def test_the_check_of_no_way_out_tries_the_ports_of_mail() -> None:
+    """A way out for mail alone would answer on SMTP, SMTPS or
+    submission, so each public address is tried on them as well."""
+    spec = importlib.util.spec_from_file_location(
+        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
+    )
+    assert spec and spec.loader
+    closed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(closed)
+
+    assert set(closed.BY_NUMBER) == {
+        (host, port) for host in ("1.1.1.1", "9.9.9.9") for port in (443, 25, 465, 587)
+    }
+
+
 def test_the_role_password_stands_in_no_log_of_the_database() -> None:
     """setup.sh of production makes the role mailbox with a password. The
     statement runs in a transaction that logs none of its statements,
