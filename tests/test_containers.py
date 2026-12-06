@@ -457,6 +457,51 @@ def test_after_the_limits_run_a_429_is_the_lock_that_held(
     assert "/env/prepare.py after-limits" in limits[: limits.index("\n}\n")]
 
 
+# schemathesis 4.35's output, as its output.py and failures.py write it.
+OUTPUT = """
+=================================== FAILURES ===================================
+_______________________________ POST /v1/users ________________________________
+1. Test Case ID: abc
+
+- ST302 Created resource not found
+
+    The API returned `404 Not Found` for a resource that was just created.
+
+    Created with      : `POST /v1/users`
+    Not available with: `DELETE /v1/users/{user_id}`
+
+_______________________________ POST /v1/roles ________________________________
+1. Test Case ID: def
+
+- ST302 Created resource not found
+
+    Created with      : `POST /v1/roles`
+    Not available with: `GET /v1/roles/{role_id}`
+
+______________________________ GET /v1/sends ______________________________
+1. Test Case ID: ghi
+
+- ST201 Schema-violating request accepted
+"""
+
+
+def test_the_summary_names_a_created_record_the_invented_ids_hide_apart() -> None:
+    """ST302 on an operation schemathesis.toml keeps on invented ids is the
+    test's own doing. ST302 elsewhere and every other kind stay failures."""
+    summary = _load("summary")
+    summary.SETTINGS = PENTEST / "schemathesis.toml"
+    kept = summary.invented()
+    assert "DELETE /v1/users/{user_id}" in kept
+    assert "GET /v1/roles/{role_id}" not in kept
+
+    lines = summary.failures(OUTPUT, kept)
+    assert lines[0] == "    failures named in its output: 2"
+    assert any("POST /v1/roles" in line for line in lines[1:3])
+    assert any("GET /v1/sends" in line for line in lines[1:3])
+    assert lines[3] == "    by the invented ids of this test, ST302 alone: 1"
+    assert "POST /v1/users" in lines[4]
+
+
 def test_the_check_of_no_way_out_tries_the_ports_of_mail() -> None:
     """A way out for mail alone would answer on SMTP, SMTPS or
     submission, so each public address is tried on them as well."""
