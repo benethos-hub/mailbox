@@ -2,7 +2,7 @@
 {% from "parts.html" import state_tag, counts, facts, acts %}
 {% block title %}{{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ row.name }}{% endblock %}
-{% block subheading %}<div class="sub crumbs"><a href="/">Agents</a><span class="sep">/</span><span aria-current="page">{{ row.name }}</span></div>{% endblock %}
+{% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><span aria-current="page">{{ row.name }}</span></div>{% endblock %}
 {% block content %}
 <section class="card">
   <header><h2>Profile</h2><div class="right">{{ state_tag(row.state) }}</div></header>

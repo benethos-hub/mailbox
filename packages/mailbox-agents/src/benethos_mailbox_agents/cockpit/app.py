@@ -112,11 +112,14 @@ def _file(request: Request, name: str) -> sources.Instance:
     return found
 
 
-async def overview(request: Request, session: Viewer) -> HTMLResponse:
+async def agents(request: Request, session: Viewer) -> HTMLResponse:
+    """The table of the instances."""
     cockpit = _cockpit(request)
     now = cockpit.now()
     rows = [views.row(file, now) for file in sources.every(cockpit.places)]
-    return render(request, "pages/overview.html", rows=rows, session=session)
+    return render(
+        request, "pages/agents.html", rows=rows, nav="agents", session=session
+    )
 
 
 async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
@@ -134,6 +137,7 @@ async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
         "pages/day.html",
         page=shown,
         named=cockpit.mailbox is not None and not shown.unanswered,
+        nav="days",
         session=session,
     )
 
@@ -183,6 +187,7 @@ def _instance_page(
         states=STATES,
         named=_cockpit(request).mailbox is not None and not found.unanswered,
         unanswered=found.unanswered,
+        nav="agents",
         session=session,
     )
 
@@ -209,6 +214,7 @@ async def message(
         row=row,
         detail=found,
         named=cockpit.mailbox is not None and not found.unanswered,
+        nav="agents",
         session=session,
     )
 
@@ -296,7 +302,8 @@ def make_app(cockpit: Cockpit) -> FastAPI:
     app.state.zone = cockpit.zone
     app.mount(STATIC, StaticFiles(directory=STATIC_DIR), name="static")
     page: dict[str, Any] = {"response_class": HTMLResponse}
-    app.get("/", **page)(overview)
+    app.get("/", **page)(agents)
+    app.get("/agents", **page)(agents)
     app.get("/days", **page)(today)
     app.get("/days/{name}", **page)(day)
     app.get("/agents/{name}", **page)(instance)

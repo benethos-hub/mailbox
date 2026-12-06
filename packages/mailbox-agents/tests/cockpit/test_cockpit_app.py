@@ -55,12 +55,15 @@ def test_the_right_secret_signs_in_and_the_pages_show(client: TestClient) -> Non
     signed_in(client)
 
     overview = client.get("/")
+    agents = client.get("/agents")
     instance = client.get("/agents/counting")
     message = client.get("/agents/counting/messages/acc1/m1")
 
-    assert overview.status_code == instance.status_code == message.status_code == 200
+    assert overview.status_code == agents.status_code == 200
+    assert instance.status_code == message.status_code == 200
     assert 'href="/agents/counting"' in overview.text
-    assert "classifier" in overview.text
+    assert 'href="/agents/counting"' in agents.text
+    assert "classifier" in agents.text
     assert "agent-counted" in instance.text
     assert "Billing\\u202e &lt;billing@example.org&gt;" in instance.text
     assert "Your invoice\\x1b[2J &lt;script&gt;alert(1)&lt;/script&gt;" in message.text

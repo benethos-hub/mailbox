@@ -3,7 +3,7 @@
 {% set result = detail.result %}
 {% block title %}{{ result.message_id }} · {{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ result.subject if result.subject is not none else result.message_id }}{% endblock %}
-{% block subheading %}<div class="sub crumbs"><a href="/">Agents</a><span class="sep">/</span><a href="/agents/{{ row.link }}">{{ row.name }}</a><span class="sep">/</span><span aria-current="page">{{ result.message_id }}</span></div>{% endblock %}
+{% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><a href="/agents/{{ row.link }}">{{ row.name }}</a><span class="sep">/</span><span aria-current="page">{{ result.message_id }}</span></div>{% endblock %}
 {% block content %}
 <section class="card">
   <header><h2>Message</h2></header>
