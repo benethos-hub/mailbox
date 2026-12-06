@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `benethos-mailbox-agents`: an agent may declare which labels of its
+  decisions ask something of the owner (`wants_owner`) and which field
+  says by when (`due_field`). Only a classifier declares them.
+  `summarizing` declares `asks` and `deadline`.
+
 ## [0.14.0] - 2026-12-06
 
 ### Added

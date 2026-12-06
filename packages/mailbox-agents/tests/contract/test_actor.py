@@ -167,6 +167,14 @@ def test_an_actor_asks_no_model() -> None:
     assert not Marker(settings()).asks_model()
 
 
+def test_an_actor_wants_nothing_of_the_owner() -> None:
+    class Wanting(Marker):
+        wants_owner: ClassVar[frozenset[str]] = frozenset({"asks"})
+
+    with pytest.raises(ContractError, match="wants_owner is a classifier's"):
+        Wanting.validate_definition()
+
+
 def test_an_actor_names_only_the_limits_of_its_actions() -> None:
     class Drafting(Marker):
         limits: ClassVar[Limits] = Limits(drafts_per_day=1)

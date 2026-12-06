@@ -107,6 +107,9 @@ async def test_the_defaults_of_the_optional_methods() -> None:
         ({"actions": frozenset({"delete"})}, "actions"),
         ({"limits": Limits(model_calls_per_message=-1)}, "negative"),
         ({"decides_alone": True}, "decides_alone needs a model"),
+        ({"wants_owner": {"asks"}}, "frozenset of labels"),
+        ({"wants_owner": frozenset({""})}, "frozenset of labels"),
+        ({"due_field": "deadline"}, "due_field needs labels"),
         ({"requires": ("no_such",)}, "unknown settings"),
         ({"default_keyword": "two words"}, "one word"),
         ({"default_keyword": "$Junk"}, "one word"),
@@ -126,6 +129,15 @@ def test_an_agent_that_asks_a_model_may_say_it_decides_a_message_alone() -> None
 
     assert alone(Settings()).decides_alone is True
     assert Sample.decides_alone is False
+
+
+def test_an_agent_may_say_which_of_its_results_want_the_owner() -> None:
+    wanting = _variant(wants_owner=frozenset({"asks"}), due_field="deadline")
+
+    assert wanting(Settings()).wants_owner == frozenset({"asks"})
+    assert wanting.due_field == "deadline"
+    assert Sample.wants_owner == frozenset()
+    assert Sample.due_field is None
 
 
 def test_a_missing_declaration_is_named() -> None:

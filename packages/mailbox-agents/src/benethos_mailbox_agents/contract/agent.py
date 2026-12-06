@@ -176,6 +176,15 @@ class Agent(ABC):
     # differ from one decided alone. An agent that asks no model has
     # nothing to decide ahead. False by default.
     decides_alone: ClassVar[bool] = False
+    # The labels of a decision that ask something of the owner, such as a
+    # mail that wants an answer. A page for the owner, such as the
+    # cockpit's, gathers the decisions with one of them and names no
+    # agent. Only a classifier declares them. None by default.
+    wants_owner: ClassVar[frozenset[str]] = frozenset()
+    # The field of such a decision that says by when it is wanted, as the
+    # mail says it, so a page can put the nearest first. Only beside
+    # wants_owner. None by default.
+    due_field: ClassVar[str | None] = None
     # What of its decisions a later mail is compared with, for an agent
     # that finds earlier decisions alike. An agent sets its own in
     # prepare. None by default.
@@ -444,6 +453,12 @@ def _check_declarations(cls: type[Agent]) -> None:
         raise ContractError(
             f"{cls.name}: decides_alone needs a model, it decides nothing ahead"
         )
+    if not isinstance(cls.wants_owner, frozenset) or not all(
+        isinstance(label, str) and label for label in cls.wants_owner
+    ):
+        raise ContractError(f"{cls.name}: wants_owner must be a frozenset of labels")
+    if cls.due_field is not None and not cls.wants_owner:
+        raise ContractError(f"{cls.name}: due_field needs labels in wants_owner")
     fields = set(Settings.model_fields)
     wrong = [name for name in cls.requires if name not in fields]
     if wrong:

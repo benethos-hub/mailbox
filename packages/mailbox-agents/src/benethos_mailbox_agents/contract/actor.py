@@ -182,6 +182,11 @@ class Actor(Agent, Generic[LT]):
         super().validate_definition()
         if cls.limits.model_calls_per_message or cls.limits.model_calls_per_day:
             raise ContractError(f"{cls.name}: an actor asks no model")
+        if cls.wants_owner:
+            raise ContractError(
+                f"{cls.name}: an actor decides nothing for the owner, wants_owner "
+                "is a classifier's"
+            )
         written = [
             name for name in _PROVIDED if getattr(cls, name) is not getattr(Actor, name)
         ]
