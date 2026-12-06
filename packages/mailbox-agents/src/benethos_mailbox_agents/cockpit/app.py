@@ -24,7 +24,7 @@ from ..logbook import process, record
 from ..records import MessageRef
 from ..store import STATES
 from ..store import instances as sources
-from . import days, security, views
+from . import days, overview, security, views
 from .templates import STATIC_DIR, render
 
 __all__ = ["Cockpit", "make_app"]
@@ -110,6 +110,21 @@ def _file(request: Request, name: str) -> sources.Instance:
     if found is None:
         raise HTTPException(404)
     return found
+
+
+async def first(request: Request, session: Viewer) -> HTMLResponse:
+    """The overview: what needs the owner over the last seven days."""
+    cockpit = _cockpit(request)
+    files = sources.every(cockpit.places)
+    shown = await overview.page(files, cockpit.mailbox, cockpit.now(), cockpit.zone)
+    return render(
+        request,
+        "pages/overview.html",
+        page=shown,
+        named=cockpit.mailbox is not None and not shown.unanswered,
+        nav="overview",
+        session=session,
+    )
 
 
 async def agents(request: Request, session: Viewer) -> HTMLResponse:
@@ -302,7 +317,7 @@ def make_app(cockpit: Cockpit) -> FastAPI:
     app.state.zone = cockpit.zone
     app.mount(STATIC, StaticFiles(directory=STATIC_DIR), name="static")
     page: dict[str, Any] = {"response_class": HTMLResponse}
-    app.get("/", **page)(agents)
+    app.get("/", **page)(first)
     app.get("/agents", **page)(agents)
     app.get("/days", **page)(today)
     app.get("/days/{name}", **page)(day)

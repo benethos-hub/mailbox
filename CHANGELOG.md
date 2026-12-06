@@ -17,6 +17,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   does not know stops the start. The package now depends on `tzdata`, so
   the names are known on Windows and in a slim image as well.
 
+### Changed
+- `benethos-mailbox-agents`: the first page of the cockpit is an overview
+  of the last seven days in its time zone. First what needs the owner:
+  the cards whose label asks something, the nearest day first and a day
+  gone marked overdue, then what failed, such as a message, a send that
+  ended unclear or an instance stopped or not readable. Then what was
+  done, counted by keyword and folder, then the other cards, folded, and
+  the agents in one line. The table of the instances is now at
+  `/agents`, and every page names Overview, Days and Agents at its top.
+
 ## [0.14.0] - 2026-12-06
 
 ### Added
