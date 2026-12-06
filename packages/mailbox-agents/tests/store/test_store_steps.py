@@ -100,6 +100,10 @@ def test_a_released_migration_is_never_changed() -> None:
 RELEASED_REVISIONS: dict[int, str] = {
     # 0.12.0
     5: "24c7fbd0e066e327b5bc93133003be5c7d8c965dc79929a2a440d79c519c66d9",
+    # 0.14.0
+    6: "2b28f274bcea388da797c1fa5bb42e54437fb27d22e862ba9c91cb1f0cdbd75d",
+    7: "be09cf3603cb8c1eae0238a8d5514410041974472ccdcb71bb708391534f70e1",
+    8: "378d83114046b95fdb32a0e82dcdb762c65e3f8cfad0a3e971fdfd9b8d21c18b",
 }
 
 
