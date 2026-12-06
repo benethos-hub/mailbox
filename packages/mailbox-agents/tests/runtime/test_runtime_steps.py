@@ -218,11 +218,33 @@ async def test_a_message_cut_off_and_then_refused_is_not_kept(
     steps = runner(steps_world, effects=Away())
     with pytest.raises(MailboxUnavailableError):
         await steps.process(REF)
-    assert REF in steps._cut_off
+    assert steps_world.store.cut_off(REF)
 
     steps_world.service.messages.pop((ACCOUNT, "m1"))
     assert await steps.process(REF) == "skipped"
-    assert REF not in steps._cut_off
+    assert not steps_world.store.cut_off(REF)
+
+
+async def test_a_message_cut_off_goes_on_to_its_effect_after_a_restart(
+    steps_world: Wired,
+) -> None:
+    """The mark of a message whose effect an upstream away cut off is in
+    the state file: a worker started anew goes on to the effect of a
+    message that ``admit`` would refuse now, and clears the mark."""
+
+    class Away(Collected):
+        async def __call__(self, requests: list[ActionRequest]) -> None:
+            raise MailboxUnavailableError("away")
+
+    steps_world.fake_gateway.answer(MATCH)
+    with pytest.raises(MailboxUnavailableError):
+        await runner(steps_world, effects=Away()).process(REF)
+    steps_world.service.messages[(ACCOUNT, "m1")]["folder_ids"] = ["sent"]
+
+    effects = Collected()
+    assert await runner(steps_world, effects=effects).process(REF) == "done"
+    assert effects.requests
+    assert not steps_world.store.cut_off(REF)
 
 
 async def test_a_message_the_service_refuses_is_tried_again(steps_world: Wired) -> None:

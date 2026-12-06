@@ -58,8 +58,8 @@ them taken: `filing` has moved the message out of the inbox, and setting
 its keyword failed. When the worker runs that message again, it goes on to
 its effect without asking `admit`, which would refuse it outside the
 inbox, and the executor finds what is done there already (2026-11-20). The
-worker keeps this in memory: after a restart in between, the message is
-asked as any other.
+worker keeps this mark in the state file, so it holds over a restart in
+between (2026-12-07).
 
 The executor takes the actions of a message in order, records each with
 what was there before and only then takes it, and counts what became of

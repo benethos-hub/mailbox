@@ -182,7 +182,7 @@ def test_a_file_of_schema_8_keeps_its_actions_with_no_reason(tmp_path: Path) -> 
         )
 
     with Store.open(path) as store:
-        assert store.version == SCHEMA_VERSION == 9
+        assert store.version >= 9
         store.add_action(
             REF,
             action="add_keyword",
@@ -199,3 +199,32 @@ def test_a_file_of_schema_8_keeps_its_actions_with_no_reason(tmp_path: Path) -> 
         ("agent-x", None),
         ("agent-y", "sender_check"),
     ]
+
+
+def test_a_file_of_schema_9_keeps_its_messages_none_cut_off(tmp_path: Path) -> None:
+    """Schema 10 keeps the mark of a message whose effect an upstream
+    away cut off: a message of a file of schema 9 keeps its row, not cut
+    off, and the mark is kept from then on."""
+    path = tmp_path / "categorization.db"
+    engine = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with engine.connect() as conn:
+        REVISIONS.upgrade(conn, 9)
+    engine.dispose()
+    at = NOW.isoformat()
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute(
+            "INSERT INTO messages (account_id, message_id, state, attempts, "
+            "next_attempt, created, updated) VALUES "
+            "('acc', 'm1', 'pending', 0, ?, ?, ?)",
+            (at, at, at),
+        )
+
+    with Store.open(path) as store:
+        assert store.version == SCHEMA_VERSION == 10
+        assert not store.cut_off(REF)
+        store.set_cut_off(REF, True)
+        assert store.cut_off(REF)
+        row = store.message(REF)
+
+    assert row is not None
+    assert row.state == "pending"

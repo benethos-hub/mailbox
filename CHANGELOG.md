@@ -58,6 +58,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   poll of a sign-in with a code, as every caller gets.
 
 ### Fixed
+- `benethos-mailbox-agents`: a message whose actions were cut off by a
+  service away, such as a move done and its keyword not set, is finished
+  after a restart of the worker as well. The state file keeps the mark
+  and moves to schema 10. Before, a restart in between left such a
+  message skipped when it no longer lay in the inbox.
 - `benethos-mailbox-service`: on IMAP, a search for a word with a
   bracket, a brace or a percent sign, such as `(urgent)`, `{2}` or
   `50%`, answers its list. Every text of a search goes to the mail
