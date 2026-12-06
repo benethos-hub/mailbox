@@ -12,6 +12,8 @@ import subprocess
 import tomllib
 from typing import Any
 
+from benethos_mailbox_service.data.models.batch import MessageBatch
+
 from .content_helpers import ADDRESS
 from .repository_helpers import ROOT
 
@@ -189,6 +191,22 @@ def test_the_security_test_checks_the_rights_before_the_scans() -> None:
     assert 'failed_at_end="the rights check"' in finish
     compose = (PENTEST / "compose.yaml").read_text("utf-8")
     assert "./rights.py:/env/rights.py:ro" in compose
+
+
+def test_the_rights_check_sends_a_body_that_passes() -> None:
+    """A batch body passes the service's model, so the answer is the
+    right's."""
+    rights = _load("rights")
+    document = json.loads(
+        (ROOT / "docs/mailbox-service/openapi.json").read_text("utf-8")
+    )
+    small = rights.Caller({}, "acc_mine", "acc_other", frozenset(), frozenset(), {})
+    found = {operation.name: operation for operation in rights.operations(document)}
+
+    batch = rights.body(found["batch_messages"], small)
+    MessageBatch.model_validate(batch)
+    assert batch["changes"] == {"starred": False}
+    assert rights.body(found["start_device_oauth"], small) == {}
 
 
 def _load(name: str) -> Any:
