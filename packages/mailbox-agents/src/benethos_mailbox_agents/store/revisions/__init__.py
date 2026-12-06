@@ -19,7 +19,7 @@ from .revision import BASELINE, Revision
 # The revisions of the state file.
 VERSIONS = Path(__file__).parent / "versions"
 # The schema the last revision makes: the schema of this version.
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 # Them, to run.
 REVISIONS = revisions.Revisions(VERSIONS)
 

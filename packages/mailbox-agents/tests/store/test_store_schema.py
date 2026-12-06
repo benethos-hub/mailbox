@@ -156,8 +156,46 @@ def test_a_file_of_schema_7_keeps_its_rows_and_gets_the_examples(
         )
 
     with Store.open(path) as store:
-        assert store.version == SCHEMA_VERSION == 8
+        assert store.version == SCHEMA_VERSION
         row = store.message(REF)
         assert row is not None
         assert (row.state, row.attempts) == ("done", 1)
         assert store.count_examples() == 0
+
+
+def test_a_file_of_schema_8_keeps_its_actions_with_no_reason(tmp_path: Path) -> None:
+    """Schema 9 adds why an action was held: an action of a file of schema
+    8 keeps its row, its reason not known, and a new one is written with
+    it."""
+    path = tmp_path / "categorization.db"
+    engine = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with engine.connect() as conn:
+        REVISIONS.upgrade(conn, 8)
+    engine.dispose()
+    at = NOW.isoformat()
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute(
+            "INSERT INTO actions (account_id, message_id, action, argument, "
+            "before, stage, executed, at) VALUES "
+            "('acc', 'm1', 'add_keyword', 'agent-x', '[]', 'shadow', 0, ?)",
+            (at,),
+        )
+
+    with Store.open(path) as store:
+        assert store.version == SCHEMA_VERSION == 9
+        store.add_action(
+            REF,
+            action="add_keyword",
+            argument="agent-y",
+            before=[],
+            stage="full",
+            executed=False,
+            now=NOW,
+            held="sender_check",
+        )
+        found = store.actions(REF)
+
+    assert [(a.argument, a.held) for a in found] == [
+        ("agent-x", None),
+        ("agent-y", "sender_check"),
+    ]

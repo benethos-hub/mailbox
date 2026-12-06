@@ -330,6 +330,27 @@ def test_the_message_page_says_how_a_send_ended(
     assert "send_forward" in instance.text and ", done, sent</span>" in instance.text
 
 
+def test_the_message_page_says_why_an_action_was_held(
+    client: TestClient, tmp_path: Path
+) -> None:
+    with Store.open(tmp_path / "counting" / "counting.db") as store:
+        store.add_action(
+            REF,
+            action="add_keyword",
+            argument="agent-bank",
+            before=[],
+            stage="full",
+            executed=False,
+            now=NOW,
+            held="sender_check",
+        )
+    signed_in(client)
+
+    message = client.get("/agents/counting/messages/acc1/m1").text
+
+    assert "<td>no, recorded: the sender check did not pass</td>" in message
+
+
 def test_the_column_of_fields_shows_only_where_a_row_has_fields(
     tmp_path: Path,
 ) -> None:

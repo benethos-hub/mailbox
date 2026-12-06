@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from benethos_mailbox_agents.records import MessageRef, StepResult
-from benethos_mailbox_agents.store import Day, DayAction, Done, Store
+from benethos_mailbox_agents.store import Day, DayAction, Done, Store, Unchecked
 
 DAY = datetime(2026, 12, 3, tzinfo=UTC)
 NEXT = DAY + timedelta(days=1)
@@ -149,3 +149,47 @@ def test_a_span_names_its_failed_messages_newest_first(tmp_path: Path) -> None:
     assert both == (_ref(6), _ref(4))
     assert one == (_ref(6),)
     assert wider == (_ref(6), _ref(4), _ref(1))
+
+
+def _held(
+    store: Store,
+    number: int,
+    action: str,
+    argument: str,
+    at: datetime,
+    held: str | None = "sender_check",
+) -> None:
+    store.add_action(
+        _ref(number),
+        action=action,
+        argument=argument,
+        before=[],
+        stage="full",
+        executed=held is None,
+        now=at,
+        held=held,
+    )
+
+
+def test_a_span_names_what_waits_for_the_sender_check(tmp_path: Path) -> None:
+    hour = timedelta(hours=1)
+    with _filled(tmp_path / "s.db") as store:
+        _held(store, 5, "add_keyword", "agent-bank", DAY + 2 * hour)
+        _held(store, 6, "hand_over", "bookkeeper", DAY + 3 * hour)
+        _held(store, 7, "draft_forward", "inline:books@example.org", DAY + 4 * hour)
+        _held(store, 8, "add_keyword", "agent-bank", DAY + 5 * hour, held="stage")
+        _held(store, 9, "add_keyword", "agent-bank", DAY - hour)
+        # Held first, carried out later: it no longer waits.
+        _held(store, 10, "add_keyword", "agent-bank", DAY + 6 * hour)
+        _held(store, 10, "add_keyword", "agent-bank", DAY + 7 * hour, held=None)
+        named = frozenset({"add_keyword"})
+        found = store.unchecked(DAY, NEXT, named=named, limit=5)
+        newest = store.unchecked(DAY, NEXT, named=named, limit=1)
+
+    assert found == (
+        Unchecked(_ref(7), "draft_forward", "", DAY + 4 * hour),
+        Unchecked(_ref(6), "hand_over", "", DAY + 3 * hour),
+        Unchecked(_ref(5), "add_keyword", "agent-bank", DAY + 2 * hour),
+    )
+    assert newest == found[:1]
+    assert "example.org" not in repr(found)

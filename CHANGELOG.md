@@ -16,6 +16,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   at midnight there. Unset, it is UTC as before. A name the zone data
   does not know stops the start. The package now depends on `tzdata`, so
   the names are known on Windows and in a slim image as well.
+- `benethos-mailbox-agents`: the state keeps why an action was recorded
+  and not carried out: its group holds it, the sender check did not
+  pass, or the stage. The overview of the cockpit lists, under what
+  needs the owner, the messages with an action held for the sender
+  check, each with what waits, and the page of a message names the
+  reason beside the action.
 
 ### Changed
 - `benethos-mailbox-agents`: the first page of the cockpit is an overview

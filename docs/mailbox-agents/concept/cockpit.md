@@ -57,7 +57,15 @@ order:
    of a date with a time, `D.M.YYYY`, and `D.M.` with the year of the
    decision, the next year when that day lies more than 30 days before
    the decision. A name of a month or a weekday is not read. Below the
-   cards stands what failed: per instance the messages that ended
+   cards stand the messages with an action held because the sender
+   check did not pass, of every instance, the newest twenty of each,
+   the newest first, leaving out one carried out later. A row says
+   first that the check did not pass, then the sender and the subject,
+   as they may be forged, then what waits: the keyword, or the action
+   alone for a forward or a hand-over, and the instance. The page of a
+   message names, beside an action recorded only, why it was held: by
+   its group, by the sender check or by the stage. Then stands what
+   failed: per instance the messages that ended
    `failed`, the newest ten linked, the sends and hand-overs that ended
    failed, unclear or refused, and every instance that is stopped or
    cannot be read.

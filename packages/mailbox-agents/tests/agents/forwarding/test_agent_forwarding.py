@@ -18,7 +18,16 @@ from benethos_mailbox_agents.runtime import grants
 from benethos_mailbox_agents.runtime.readiness import start
 
 from ...agents_fake import ACCOUNT, wire_message
-from ...agents_helpers import Wired, actions, decision, run, settings, wired, worker
+from ...agents_helpers import (
+    Wired,
+    actions,
+    decision,
+    held,
+    run,
+    settings,
+    wired,
+    worker,
+)
 
 INVOICE = "agent-invoice"
 TO = "books@example.org"
@@ -113,6 +122,7 @@ async def test_the_sender_check_decides_whether_it_is_drafted(
 
         assert bool(drafted(world)) == made
         assert actions(world, "m1") == [("draft_forward", f"inline:{TO}", made)]
+        assert held(world, "m1") == [None if made else "sender_check"]
 
 
 async def test_mail_from_a_recipient_is_not_forwarded_back(tmp_path: Path) -> None:

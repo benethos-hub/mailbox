@@ -80,6 +80,7 @@ _REVISIONS = (
     "revisions/versions/r0006_sends",
     "revisions/versions/r0007_waiting",
     "revisions/versions/r0008_examples",
+    "revisions/versions/r0009_held",
 )
 
 # A dependency some modules may import and no other: the modules that are

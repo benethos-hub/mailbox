@@ -29,7 +29,7 @@ from benethos_mailbox_agents.settings import Settings
 from benethos_mailbox_agents.store import NO_INSTANCE, Result
 
 from ...agents_fake import ACCOUNT, wire_message
-from ...agents_helpers import Wired, actions, decision, settings, wired
+from ...agents_helpers import Wired, actions, decision, held, settings, wired
 
 INVOICE = "agent-invoice"
 
@@ -133,6 +133,7 @@ async def test_a_sender_check_that_did_not_pass_records_only(tmp_path: Path) -> 
 
         assert caller.calls == []
         assert actions(world, "m1") == [("hand_over", "bookkeeper", False)]
+        assert held(world, "m1") == ["sender_check"]
 
 
 async def test_with_the_check_off_an_unknown_sender_is_handed_on(

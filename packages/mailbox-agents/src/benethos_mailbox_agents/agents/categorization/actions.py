@@ -24,6 +24,7 @@ from ...contract import (
     STAGE_ALLOWS,
     Action,
     ActionRequest,
+    HeldFor,
     Placed,
 )
 
@@ -92,9 +93,10 @@ class ChainAction(ABC):
 
     @abstractmethod
     def requests(
-        self, params: Params, placed: Placed, *, held: bool, why: str
+        self, params: Params, placed: Placed, *, held: HeldFor | None, why: str
     ) -> list[ActionRequest]:
-        """The requests for the executor, held when ``held``."""
+        """The requests for the executor, held for the reason ``held``
+        names, carried out as the stage allows when it is None."""
 
 
 class Keyword(ChainAction):
@@ -105,12 +107,17 @@ class Keyword(ChainAction):
     primitives = frozenset({Action.ADD_KEYWORD})
 
     def requests(
-        self, params: Params, placed: Placed, *, held: bool, why: str
+        self, params: Params, placed: Placed, *, held: HeldFor | None, why: str
     ) -> list[ActionRequest]:
         target = _target_of(params)
         return [
             ActionRequest(
-                Action.ADD_KEYWORD, placed.ref, keyword=target, why=why, held=held
+                Action.ADD_KEYWORD,
+                placed.ref,
+                keyword=target,
+                why=why,
+                held=held is not None,
+                held_for=held,
             )
         ]
 

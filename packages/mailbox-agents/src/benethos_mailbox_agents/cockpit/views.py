@@ -127,10 +127,19 @@ class Act:
     # How a forward sent stands: waiting, sent, failed, unclear, cancelled
     # or gone. None for every other action.
     end: str | None = None
+    # Why an action recorded only was held, in words. None for one carried
+    # out, and for one recorded before the state kept the reason.
+    held: str | None = None
 
 
 # The words of the ends of a send, as the state keeps them.
 _ENDS = {"unknown": "unclear"}
+# The words of why an action was held, as the state keeps it.
+HELD = {
+    "hold": "held by its group",
+    "sender_check": "the sender check did not pass",
+    "stage": "by the stage",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -330,8 +339,15 @@ def _act(row: ActionRow) -> Act:
     end = None
     if row.action == "send_forward" and (row.executed or row.ended):
         end = _ENDS.get(row.ended or "", row.ended or "waiting")
+    held = None if row.held is None else _e(HELD.get(row.held, row.held))
     return Act(
-        _e(row.action), _e(row.argument), _e(row.stage), row.executed, row.at, end
+        _e(row.action),
+        _e(row.argument),
+        _e(row.stage),
+        row.executed,
+        row.at,
+        end,
+        held,
     )
 
 

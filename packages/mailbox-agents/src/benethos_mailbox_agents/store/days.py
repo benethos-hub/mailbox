@@ -1,8 +1,9 @@
 """One day of the state file: how many messages were taken up, decided
 and failed in it, the actions of the day by how they ended, and its
 decisions. Read for the page of a day of the cockpit. A span of several
-days is read the same way, with what was carried out by its argument and
-the messages that failed, for the cockpit's overview."""
+days is read the same way, with what was carried out by its argument, the
+messages that failed and the actions held for a sender check that did not
+pass, for the cockpit's overview."""
 
 from __future__ import annotations
 
@@ -62,6 +63,18 @@ class Done:
     action: str
     argument: str
     count: int
+
+
+@dataclass(frozen=True, slots=True)
+class Unchecked:
+    """An action held because the sender check of its message did not
+    pass: the message, the action, its argument, empty for an action whose
+    argument was not asked for, and when it was recorded."""
+
+    ref: MessageRef
+    action: str
+    argument: str
+    at: datetime
 
 
 class _Days(_Rows):
@@ -152,4 +165,54 @@ class _Days(_Rows):
             return tuple(
                 MessageRef(account_id=account, message_id=message)
                 for account, message in conn.execute(newest)
+            )
+
+    def unchecked(
+        self,
+        since: datetime,
+        until: datetime,
+        *,
+        named: frozenset[str],
+        limit: int,
+    ) -> tuple[Unchecked, ...]:
+        """The actions recorded from ``since`` up to ``until`` and held
+        because the sender check did not pass, the newest first, at most
+        ``limit``. One carried out later for the same message, with the
+        same action and argument, no longer waits and is left out. The
+        argument is read for an action in ``named`` alone, as in
+        :meth:`done`."""
+        start, end = _text(since), _text(until)
+        later = actions.alias("later")
+        argument = sa.case(
+            (_a.action.in_(sorted(named)), _a.argument), else_=sa.literal("")
+        ).label("argument")
+        carried = sa.exists().where(
+            later.c.account_id == _a.account_id,
+            later.c.message_id == _a.message_id,
+            later.c.action == _a.action,
+            later.c.argument == _a.argument,
+            later.c.executed == 1,
+            later.c.id > _a.id,
+        )
+        held = (
+            sa.select(_a.account_id, _a.message_id, _a.action, argument, _a.at)
+            .where(
+                _a.held == "sender_check",
+                _a.executed == 0,
+                _a.at >= start,
+                _a.at < end,
+                ~carried,
+            )
+            .order_by(_a.at.desc(), _a.id.desc())
+            .limit(limit)
+        )
+        with self._conn() as conn:
+            return tuple(
+                Unchecked(
+                    MessageRef(account_id=account, message_id=message),
+                    str(action),
+                    str(found or ""),
+                    _time(at),
+                )
+                for account, message, action, found, at in conn.execute(held)
             )

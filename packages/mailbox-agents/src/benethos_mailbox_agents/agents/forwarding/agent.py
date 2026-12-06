@@ -98,6 +98,7 @@ class Forwarding(Actor[Rules]):
                 forward_as=rule.forward_as,
                 why="rule",
                 held=held,
+                held_for="sender_check" if held else None,
             )
 
         draft = forward(Action.DRAFT_FORWARD)

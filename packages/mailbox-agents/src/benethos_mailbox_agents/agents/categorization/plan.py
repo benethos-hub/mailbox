@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from ...contract import Action, ActionRequest, Context, Placed
+from ...contract import Action, ActionRequest, Context, HeldFor, Placed
 from ...records import LABEL, Decision, Evidence, MailMessage
 from .actions import ACTIONS, ChainAction, held_by_stage
 from .alike import ALIKE
@@ -276,15 +276,19 @@ def found_in(
     return found
 
 
-def _held(found: Found, step: Step, action: ChainAction, placed: Placed) -> bool:
-    """Whether an entry is held: its category is held, it asks for a
+def _held(
+    found: Found, step: Step, action: ChainAction, placed: Placed
+) -> HeldFor | None:
+    """Why an entry is held, or None: its category is held, it asks for a
     passed sender check and the mail's did not pass, or its stage is below
     the one the action needs."""
     if found.category.hold:
-        return True
+        return "hold"
     if found.category.sender_check == "required" and placed.sender_check != "pass":
-        return True
-    return any(held_by_stage(step.stage, p) for p in action.primitives)
+        return "sender_check"
+    if any(held_by_stage(step.stage, p) for p in action.primitives):
+        return "stage"
+    return None
 
 
 def _actions(found: list[Found], placed: Placed) -> list[ActionRequest]:

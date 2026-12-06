@@ -164,7 +164,9 @@ to the executor in this order:
 A category that is held, by `hold`, by `sender_check` for a mail whose
 check did not pass, or by the stage of its entry, has its keywords
 recorded and not set. The keywords of the other categories are
-set all the same.
+set all the same. The state keeps which of the three held it
+(2026-12-06), and the overview of the [cockpit](cockpit.md) lists the
+messages whose keyword waits for the sender check.
 
 ## 4. The stage of an entry
 

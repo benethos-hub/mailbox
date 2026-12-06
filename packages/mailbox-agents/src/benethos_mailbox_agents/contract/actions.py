@@ -16,6 +16,7 @@ __all__ = [
     "Action",
     "ActionRequest",
     "ForwardForm",
+    "HeldFor",
     "Included",
 ]
 
@@ -58,6 +59,11 @@ ForwardForm = Literal["inline", "attachment"]
 # one-time link to each of its attachments.
 Included = Literal["text", "attachments"]
 
+# Why an action is recorded only: its group is held by the list, the
+# sender check did not pass where a rule asks for a passed one, or the
+# stage does not carry it out.
+HeldFor = Literal["hold", "sender_check", "stage"]
+
 
 @dataclass(frozen=True, slots=True)
 class ActionRequest:
@@ -69,6 +75,8 @@ class ActionRequest:
     and makes only a folder the agent may make, see :meth:`Agent.may_create`.
     ``held`` asks for the action to be recorded only, as in ``shadow``,
     whatever the stage: for a group or rule its configuration holds.
+    ``held_for`` says why, so the state keeps it: ``hold``,
+    ``sender_check`` or ``stage``.
     ``recipients`` and ``forward_as`` for a forward drafted: the
     addresses, each one :meth:`Agent.recipients` names, and the form,
     ``inline`` or ``attachment``. A forward sent names the same: the
@@ -88,6 +96,7 @@ class ActionRequest:
     folder: str | None = None
     why: str = field(default="", compare=False)
     held: bool = False
+    held_for: HeldFor | None = field(default=None, compare=False)
     recipients: tuple[str, ...] = ()
     forward_as: ForwardForm | None = None
     target: str | None = None

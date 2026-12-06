@@ -10,6 +10,7 @@ from .actions import (
     Action,
     ActionRequest,
     ForwardForm,
+    HeldFor,
     Included,
 )
 from .actor import PASSED_BY, Actor, list_version
@@ -64,6 +65,7 @@ __all__ = [
     "Exemplar",
     "Exemplars",
     "ForwardForm",
+    "HeldFor",
     "Included",
     "HandOverRule",
     "Classifier",
