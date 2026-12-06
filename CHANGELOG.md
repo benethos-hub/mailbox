@@ -43,7 +43,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   instance is left stopped. Before the scans of the instance `reader`,
   `rights.py` calls every operation that takes a right as a user with
   one right on one account, with a revoked token and with none, and an
-  answer other than the refusal expected fails the run.
+  answer other than the refusal expected fails the run. Each instance
+  holds more to find: a mail with an attachment and a link to it, a
+  thread, a send waiting in the outbox, a role and a second user.
+  schemathesis on `reader` and `admin-api` reaches them by their ids,
+  while every deleting operation keeps invented ids.
 
 ## [0.14.0] - 2026-12-06
 
