@@ -42,8 +42,22 @@ def secrets(tmp_path: Path, *names: str) -> Path:
     return folder
 
 
+def posix_shell() -> str | None:
+    """A POSIX shell: the one on the path, else the one Git for Windows
+    brings, which is not on the path of every terminal, such as
+    PowerShell."""
+    found = shutil.which("sh")
+    git = shutil.which("git")
+    if found is None and git is not None:
+        home = Path(git).resolve().parent.parent
+        for place in ("bin/sh.exe", "usr/bin/sh.exe"):
+            if (home / place).is_file():
+                return str(home / place)
+    return found
+
+
 def clear(folder: Path) -> subprocess.CompletedProcess[str]:
-    sh = shutil.which("sh")
+    sh = posix_shell()
     assert sh is not None, "the live setup needs a POSIX shell"
     return subprocess.run(
         [sh, SCRIPT.as_posix(), folder.as_posix()],
