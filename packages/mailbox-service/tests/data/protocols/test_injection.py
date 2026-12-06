@@ -276,6 +276,26 @@ def test_a_search_text_goes_on_the_wire_with_its_length() -> None:
     )
 
 
+@pytest.mark.parametrize("header", ["{9}", "<a(b@example.org>", "<x@example.org>"])
+def test_a_message_id_reaches_the_client_as_a_literal(
+    header: str, box: FakeMailBox
+) -> None:
+    """The Message-ID travels as data like a search text."""
+    session = ImapSession(Server("imap.example.com", 993, "tls"), client_factory=box)
+    session.login("me@example.com", "secret")
+    session.select("INBOX")
+    session.messages.search_message_id(header)
+    [words] = [c[1] for c in box.calls if c[0] == "search"]
+    assert words[:2] == ("HEADER", "Message-ID")
+    assert type(words[2]) is literal and words[2] == header.encode()
+
+
+def test_a_message_id_goes_on_the_wire_with_its_length() -> None:
+    session, imap = _wire()
+    session.messages.search_message_id("{9}")
+    assert imap.sent == b"tag UID SEARCH HEADER Message-ID {3}\r\n{9}\r\n"
+
+
 def test_a_search_with_a_brace_finds_its_message(box: FakeMailBox) -> None:
     box.add("INBOX", 4, make_message("Angebot {2} (Kopie) 50%"))
     session = ImapSession(Server("imap.example.com", 993, "tls"), client_factory=box)

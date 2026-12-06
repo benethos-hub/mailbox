@@ -62,9 +62,12 @@ class Messages:
         return sorted(int(u) for u in found)
 
     def search_message_id(self, header: str) -> list[int]:
-        """UIDs in the selected folder with this ``Message-ID``."""
+        """UIDs in the selected folder with this ``Message-ID``, sent as a
+        literal like a search text."""
         with translated():
-            found = self._session.client().search(["HEADER", "Message-ID", header])
+            found = self._session.client().search(
+                ["HEADER", "Message-ID", _value(header, None)]
+            )
         return sorted(int(u) for u in found)
 
     def changed_since(self, uids: list[int], modseq: int) -> list[int]:
