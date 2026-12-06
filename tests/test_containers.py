@@ -10,7 +10,10 @@ import json
 import re
 import subprocess
 import tomllib
+from pathlib import Path
 from typing import Any
+
+import pytest
 
 from benethos_mailbox_service.data.models.batch import MessageBatch
 
@@ -431,6 +434,27 @@ def test_the_check_of_no_way_out_tries_the_host_where_it_would_answer() -> None:
     assert with_host == ["172.30.0.254", "172.30.0.1"]
     assert closed.near_host("\n".join((HEADER, SUBNET))) == ["172.30.0.1"]
     assert closed.near_host("") == []
+
+
+def test_after_the_limits_run_a_429_is_the_lock_that_held(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """On limits the scans meant to trip the limits: the check after them
+    takes 429 as the lock. The check before every scan does not."""
+    prepare = _load("prepare")
+    for name in ("admin", "small", "revoked"):
+        (tmp_path / f"token-{name}").write_text(name, encoding="utf-8")
+    monkeypatch.setattr(prepare, "SECRETS", tmp_path)
+    monkeypatch.setattr(prepare, "wait_for", lambda url: None)
+    monkeypatch.setattr(prepare, "status", lambda path, token: 429)
+
+    prepare.after_limits()
+    assert "WRONG" not in capsys.readouterr().err
+    with pytest.raises(SystemExit, match="answers not as expected"):
+        prepare.check()
+    run = (PENTEST / "run.sh").read_text("utf-8")
+    limits = run[run.index("scan_limits() {") :]
+    assert "/env/prepare.py after-limits" in limits[: limits.index("\n}\n")]
 
 
 def test_the_check_of_no_way_out_tries_the_ports_of_mail() -> None:
