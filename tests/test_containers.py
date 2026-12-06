@@ -155,6 +155,22 @@ def test_the_security_test_checks_its_mail_stays_inside() -> None:
     assert '"singleton": {"allowRelaying": {"match": {}, "else": "false"}}' in prepare
 
 
+def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
+    """run.sh calls closed.sh once more when an instance's scans are done,
+    before summary.py, writes the result into checks.txt for it, and fails
+    the instance on a way out. closed.sh reads both gateway modes."""
+    run = (PENTEST / "run.sh").read_text("utf-8")
+    finish = run[run.index("finish() {") :]
+    finish = finish[: finish.index("\n}\n")]
+    closed = (PENTEST / "closed.sh").read_text("utf-8")
+
+    assert finish.index('sh "$here/closed.sh"') < finish.index("/env/summary.py")
+    assert finish.count('>> "$ran/checks.txt"') == 2
+    assert "return 1" in finish
+    assert "com.docker.network.bridge.gateway_mode_$mode" in closed
+    assert "for mode in ipv4 ipv6" in closed
+
+
 def _route(destination: str, gateway: str, mask: str) -> str:
     """A line of /proc/net/route, its addresses in hex as the kernel
     writes them."""
