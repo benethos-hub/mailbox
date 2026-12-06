@@ -173,6 +173,21 @@ def test_the_security_test_names_its_own_addresses_alone() -> None:
     assert found == {("inside.py", "someone@example.org")}
 
 
+def test_the_security_test_checks_the_rights_before_the_scans() -> None:
+    """run.sh runs rights.py on the instance reader with the limits off
+    and before its scans, and an answer that differs fails the run."""
+    run = (PENTEST / "run.sh").read_text("utf-8")
+    reader = run[run.index("scan_reader() {") :]
+    reader = reader[: reader.index("\n}\n")]
+    finish = run[run.index("finish() {") :]
+
+    assert reader.index("unlimited") < reader.index("/env/rights.py")
+    assert reader.index("/env/rights.py") < reader.index("schemathesis none")
+    assert 'failed_at_end="the rights check"' in finish
+    compose = (PENTEST / "compose.yaml").read_text("utf-8")
+    assert "./rights.py:/env/rights.py:ro" in compose
+
+
 def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
     """run.sh calls closed.sh once more when an instance's scans are done,
     before summary.py, writes the result into checks.txt for it, and fails
