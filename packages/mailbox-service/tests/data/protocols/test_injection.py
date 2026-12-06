@@ -20,6 +20,7 @@ from typing import Any
 
 import httpx
 import pytest
+from imapclient import literal, testable_imapclient
 
 from benethos_mailbox_service.data.models import MessageFilter
 from benethos_mailbox_service.data.protocols import Server
@@ -223,6 +224,85 @@ def test_the_session_refuses_a_line_break_in_a_search(box: FakeMailBox) -> None:
         with pytest.raises(BadRequestError, match="control characters"):
             session.messages.search(SearchCriteria(**{field: "a\r\nX1 DELETE INBOX"}))
     assert not [c for c in box.calls if c[0] == "search"]
+
+
+# What would end or shape a command as a bare atom, and a plain word.
+SPECIAL = ["{2}", "{2", "(", ")", "50%", "*", "a]b", "plain"]
+TEXT_FIELDS = {"text": "TEXT", "sender": "FROM", "to": "TO", "subject": "SUBJECT"}
+
+
+@pytest.mark.parametrize("value", SPECIAL)
+def test_a_search_text_reaches_the_client_as_a_literal(
+    value: str, box: FakeMailBox
+) -> None:
+    """A literal carries its bytes as data: the library sends a plain string
+    bare unless it holds a space, a quote or a backslash."""
+    session = ImapSession(Server("imap.example.com", 993, "tls"), client_factory=box)
+    session.login("me@example.com", "secret")
+    session.select("INBOX")
+    for field, key in TEXT_FIELDS.items():
+        session.messages.search(SearchCriteria(**{field: value}))
+        [words] = [c[1] for c in box.calls if c[0] == "search"][-1:]
+        assert words[0] == key
+        assert type(words[1]) is literal and words[1] == value.encode()
+
+
+def _wire() -> tuple[ImapSession, Any]:
+    """A session over the real IMAPClient with its own test double in place
+    of the connection, so the bytes of a command can be read."""
+    client = testable_imapclient.TestableIMAPClient()
+    imap = client._imap
+    imap.login.return_value = ("OK", [b"Logged in"])
+    imap.select.return_value = ("OK", [b"1"])
+    imap.untagged_responses = {"UIDVALIDITY": [b"1"]}
+    imap._get_response.return_value = None
+    imap._command_complete.return_value = ("OK", [b"done"])
+    imap._untagged_response.return_value = ("OK", [b"1"])
+    session = ImapSession(SERVER, client_factory=lambda s, t: client)
+    session.login("me", "secret")
+    session.select("INBOX")
+    imap.sent = b""
+    return session, imap
+
+
+def test_a_search_text_goes_on_the_wire_with_its_length() -> None:
+    session, imap = _wire()
+    session.messages.search(SearchCriteria(subject="{2}", sender="a]b"))
+    assert imap.sent == b"tag UID SEARCH FROM {3}\r\na]b SUBJECT {3}\r\n{2}\r\n"
+    imap.sent = b""
+    session.messages.search(SearchCriteria(text="Ärger (x)"))
+    assert imap.sent == (
+        b"tag UID SEARCH CHARSET UTF-8 TEXT {10}\r\n\xc3\x84rger (x)\r\n"
+    )
+
+
+@pytest.mark.parametrize("header", ["{9}", "<a(b@example.org>", "<x@example.org>"])
+def test_a_message_id_reaches_the_client_as_a_literal(
+    header: str, box: FakeMailBox
+) -> None:
+    """The Message-ID travels as data like a search text."""
+    session = ImapSession(Server("imap.example.com", 993, "tls"), client_factory=box)
+    session.login("me@example.com", "secret")
+    session.select("INBOX")
+    session.messages.search_message_id(header)
+    [words] = [c[1] for c in box.calls if c[0] == "search"]
+    assert words[:2] == ("HEADER", "Message-ID")
+    assert type(words[2]) is literal and words[2] == header.encode()
+
+
+def test_a_message_id_goes_on_the_wire_with_its_length() -> None:
+    session, imap = _wire()
+    session.messages.search_message_id("{9}")
+    assert imap.sent == b"tag UID SEARCH HEADER Message-ID {3}\r\n{9}\r\n"
+
+
+def test_a_search_with_a_brace_finds_its_message(box: FakeMailBox) -> None:
+    box.add("INBOX", 4, make_message("Angebot {2} (Kopie) 50%"))
+    session = ImapSession(Server("imap.example.com", 993, "tls"), client_factory=box)
+    session.login("me@example.com", "secret")
+    session.select("INBOX")
+    for value in ("{2}", "(Kopie)", "50%"):
+        assert session.messages.search(SearchCriteria(subject=value)) == [4]
 
 
 def _api(seen: list[httpx.Request]) -> ApiClient:

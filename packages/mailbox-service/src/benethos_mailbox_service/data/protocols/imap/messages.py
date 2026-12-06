@@ -7,6 +7,8 @@ import re
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from imapclient import literal
+
 from ....common.chunks import batched
 from ....common.clock import utc_now
 from ....errors import BadRequestError, NotSupportedError, ProviderError
@@ -50,21 +52,22 @@ class Messages:
 
     def search(self, criteria: SearchCriteria) -> list[int]:
         """UIDs in the selected folder, ascending."""
-        query = _query(criteria)
+        texts = (criteria.text, criteria.sender, criteria.to, criteria.subject)
+        charset = "UTF-8" if any(v and not v.isascii() for v in texts) else None
+        query = _query(criteria, charset)
         if query is None:
             return []
-        texts = (criteria.text, criteria.sender, criteria.to, criteria.subject)
-        wide = any(v and not v.isascii() for v in texts)
         with translated():
-            found = self._session.client().search(
-                query or "ALL", "UTF-8" if wide else None
-            )
+            found = self._session.client().search(query or "ALL", charset)
         return sorted(int(u) for u in found)
 
     def search_message_id(self, header: str) -> list[int]:
-        """UIDs in the selected folder with this ``Message-ID``."""
+        """UIDs in the selected folder with this ``Message-ID``, sent as a
+        literal like a search text."""
         with translated():
-            found = self._session.client().search(["HEADER", "Message-ID", header])
+            found = self._session.client().search(
+                ["HEADER", "Message-ID", _value(header, None)]
+            )
         return sorted(int(u) for u in found)
 
     def changed_since(self, uids: list[int], modseq: int) -> list[int]:
@@ -225,9 +228,9 @@ class Messages:
         return None
 
 
-def _query(criteria: SearchCriteria) -> list[Any] | None:
+def _query(criteria: SearchCriteria, charset: str | None) -> list[Any] | None:
     """The SEARCH keys of ``criteria``, None when nothing can match."""
-    query = _text_keys(criteria)
+    query = _text_keys(criteria, charset)
     if criteria.since is not None:
         query += ["SINCE", criteria.since]
     if criteria.before is not None:
@@ -247,7 +250,7 @@ def _query(criteria: SearchCriteria) -> list[Any] | None:
     return query
 
 
-def _text_keys(criteria: SearchCriteria) -> list[Any]:
+def _text_keys(criteria: SearchCriteria, charset: str | None) -> list[Any]:
     texts = {
         "TEXT": criteria.text,
         "FROM": criteria.sender,
@@ -258,11 +261,19 @@ def _text_keys(criteria: SearchCriteria) -> list[Any]:
     for key, value in texts.items():
         if value:
             if _CONTROL.search(value):
-                # The library quotes but keeps line breaks: they would end
-                # the command and start one of the caller's choosing.
+                # A literal would carry a line break as data, but the API
+                # takes no control character in a search text.
                 raise BadRequestError("search text must not hold control characters")
-            query += [key, value]
+            query += [key, _value(value, charset)]
     return query
+
+
+def _value(text: str, charset: str | None) -> literal:
+    """A value of a SEARCH as a literal: its bytes travel as data, so a
+    bracket, a brace or a percent sign in it never shapes the command. The
+    library quotes a plain string only when it holds a space, a quote or a
+    backslash, and sends the rest bare."""
+    return literal(text.encode(charset or "ascii"))
 
 
 def _cannot_move() -> NotSupportedError:

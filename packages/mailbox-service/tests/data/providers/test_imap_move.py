@@ -4,8 +4,10 @@ its new id (CONCEPT 4.1, 6.3)."""
 from __future__ import annotations
 
 import imaplib
+import re
 
 import pytest
+from imapclient import literal
 
 from benethos_mailbox_service.data.models import MessageUpdate
 from benethos_mailbox_service.data.protocols.imap.responses import new_uids, uid_set
@@ -103,6 +105,22 @@ async def test_without_copyuid_found_by_message_id(server: FakeMailBox) -> None:
     summary = await update(provider(server), MESSAGE, MessageUpdate(folder_ids=[SENT]))
     new_uid = max(server.folders["Sent"].messages)
     assert summary.id == mappers.message_id("Sent", 1, new_uid)
+
+
+async def test_without_copyuid_a_message_id_with_a_brace_is_found(
+    server: FakeMailBox,
+) -> None:
+    """The Message-ID goes to the search as a literal, so a brace in it
+    leaves the command whole."""
+    server.copyuid = False
+    raw, flags = server.folders["INBOX"].messages[3]
+    odd = re.sub(rb"Message-ID: <[^>]*>", b"Message-ID: <{9}@example.org>", raw)
+    server.folders["INBOX"].messages[3] = (odd, flags)
+    summary = await update(provider(server), MESSAGE, MessageUpdate(folder_ids=[SENT]))
+    new_uid = max(server.folders["Sent"].messages)
+    assert summary.id == mappers.message_id("Sent", 1, new_uid)
+    [words] = [c[1] for c in server.calls if c[0] == "search"]
+    assert type(words[2]) is literal and words[2] == b"<{9}@example.org>"
 
 
 async def test_a_message_id_a_search_cannot_carry_is_not_looked_for(
