@@ -40,6 +40,42 @@ as the runtime counts its daily limit there. A day is
 before and the day after, none after today. It is a page alone and
 reaches no one by itself.
 
+The first page, `/`, is an overview for the owner (2026-12-06). It
+covers the last seven days in the cockpit's time zone, from midnight six
+days before today until now, and names that span at its top. In this
+order:
+
+1. **Needs you.** The cards of every instance whose label its agent
+   declares in `wants_owner`, each with its fields, the instance, a link
+   to the message and, when the mailbox service answers, the subject and
+   the sender. The cards whose `due_field` reads as a day come first,
+   the nearest first, and a day before today is marked overdue. Then
+   those whose field holds a text that reads as no day, then those
+   without one, both the newest first. The field is always shown as the
+   state holds it, so a text read wrongly only changes the order. What
+   reads as a day is narrow on purpose: `YYYY-MM-DD`, also at the start
+   of a date with a time, `D.M.YYYY`, and `D.M.` with the year of the
+   decision, the next year when that day lies more than 30 days before
+   the decision. A name of a month or a weekday is not read. Below the
+   cards stands what failed: per instance the messages that ended
+   `failed`, the newest ten linked, the sends and hand-overs that ended
+   failed, unclear or refused, and every instance that is stopped or
+   cannot be read.
+2. **Done.** What was carried out, counted by what it means and not by
+   instance: a keyword set, a folder moved to, by its name, and a
+   forward or a hand-over by itself alone. An address is never shown
+   there. Each row links the instances that did it.
+3. **For your information.** The other cards of those agents, folded,
+   the newest first.
+4. **The agents.** One line: how many run, how many are stopped or
+   cannot be read, linking the table of the instances at `/agents`.
+
+It reads at most the newest 200 decisions of an instance and shows at
+most 100 cards, and it says so when it cut. Every page names Overview,
+Days and Agents at its top. Like the page of a day, the overview only
+reads, asks no model, and reaches no one by itself. Nothing on it can be
+ticked off.
+
 It only reads. It writes no state file, changes no mail, asks no model
 and holds no token of an agent. It reads a state file through the
 methods of the store alone, opened read-only for one request.
