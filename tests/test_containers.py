@@ -335,7 +335,7 @@ def test_the_security_test_runs_zap_on_the_copy_with_the_ids() -> None:
 
     assert run.count("zap-api-scan.py -t") == 1
     assert run.count('zap_api "$admin"') == 2
-    assert body.index("/env/ids.py openapi") < body.index("zap-api-scan.py")
+    assert body.index("ids_for openapi zap") < body.index("zap-api-scan.py")
     assert "-t ../ids/openapi-ids.json" in body and '-O "$target"' in body
     compose = (PENTEST / "compose.yaml").read_text("utf-8")
     assert "./secrets/${PENTEST_INSTANCE}/zap:/zap/ids:ro" in compose
