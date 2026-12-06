@@ -132,6 +132,29 @@ def test_the_security_test_has_no_way_out() -> None:
     _closed(text)
 
 
+PENTEST = CONTAINERS / "pentest/mailbox-service"
+
+
+def test_the_security_test_checks_its_mail_stays_inside() -> None:
+    """No mail of the test may reach a real address: setup.sh and run.sh
+    run inside.sh for every instance, setup.sh after the seed and run.sh
+    beside closed.sh before any scan, and inside.sh removes an instance
+    whose check fails."""
+    setup = (PENTEST / "setup.sh").read_text("utf-8")
+    run = (PENTEST / "run.sh").read_text("utf-8")
+    inside = (PENTEST / "inside.sh").read_text("utf-8")
+    called = 'sh "$here/inside.sh"'
+
+    assert setup.index("/env/seed.py") < setup.index(called)
+    assert run.index('sh "$here/closed.sh"') < run.index(called)
+    assert run.index(called) < run.index("stamp=")
+    assert "/env/inside.py" in inside and "down --volumes" in inside
+    compose = (PENTEST / "compose.yaml").read_text("utf-8")
+    assert "./inside.py:/env/inside.py:ro" in compose
+    prepare = (PENTEST / "prepare.py").read_text("utf-8")
+    assert '"singleton": {"allowRelaying": {"match": {}, "else": "false"}}' in prepare
+
+
 def _route(destination: str, gateway: str, mask: str) -> str:
     """A line of /proc/net/route, its addresses in hex as the kernel
     writes them."""

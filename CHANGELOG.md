@@ -32,6 +32,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   done, counted by keyword and folder, then the other cards, folded, and
   the agents in one line. The table of the instances is now at
   `/agents`, and every page names Overview, Days and Agents at its top.
+- The security test in `containers/pentest/mailbox-service/`: the mail
+  server of each instance refuses every recipient outside its test
+  domain, also from a signed-in sender, so no mail of the test can leave
+  it. `setup.sh` and `run.sh` check it on each instance before the
+  scans and remove an instance whose mail could leave.
 
 ## [0.14.0] - 2026-12-06
 
