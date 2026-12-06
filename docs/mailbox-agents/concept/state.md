@@ -39,7 +39,7 @@ of a model call is never kept on a server (decided 2026-11-25).
 | `passes` | when the loop last showed progress, after a message, a pass or a slice of a wait, for the health check, and while it waits for the gateway the code of the error it waits after, such as `budget_spent`, and since when, for `status` |
 | `messages` | message id, account id, state, attempts, next attempt |
 | `steps` | message, step, prompt version, model alias and the model reported, result, tokens, duration. A baseline's prompt version is the agent version, with `/` and the prompt version after it when the agent has one, such as `5/v4` |
-| `actions` | message, action, its argument (the keyword, the path of the folder, or the form and the addresses of a forward drafted or sent), what was there before, when, stage, whether it was carried out, what it made (the id of the draft of a forward drafted, the job of the outbox of a forward sent) and how a send ended: `sent`, `failed`, `unknown`, `cancelled` or `gone`. A stage `keyword`, the former word of `suggest`, is written as `suggest` by migration 3 (2026-11-27) |
+| `actions` | message, action, its argument (the keyword, the path of the folder, or the form and the addresses of a forward drafted or sent), what was there before, when, stage, whether it was carried out, what it made (the id of the draft of a forward drafted, the job of the outbox of a forward sent), how a send ended: `sent`, `failed`, `unknown`, `cancelled` or `gone`, and why an action recorded only was held: `hold`, `sender_check` or `stage` (2026-12-06), empty for one carried out and for a row written before. A stage `keyword`, the former word of `suggest`, is written as `suggest` by migration 3 (2026-11-27) |
 | `open_items` | for an agent that follows a message, `awaiting_reply`, with a deadline (`invoices` kept them without one until it was removed on 2026-11-25): message, thread, due, whether the keyword is on the message, the stage its keyword was recorded in without being set, closed and why, for `awaiting_reply` `replied`, `followed_up`, `keyword_removed`, `message_gone` or `discarded`. The keyword counts as on the message until the runtime saw it taken off, also after the item closed |
 | `calls` | the full request and answer of a model call, only while `PROMPT_RETENTION_DAYS` keeps them |
 | `examples` | for an agent that compares a new mail with earlier ones: a category the model chose for a message in a space of the agent, with the message, its thread, the embedding model and the length of the vector, the vector of the text the model read and when. One row per message and space. Added by revision 8 (2026-12-05) |
@@ -77,7 +77,9 @@ as at it. `r0006_sends` (2026-12-03) adds to `actions` what an action
 made and how a send ended, both empty for the rows before.
 `r0007_waiting` (2026-12-04) adds to `passes` what the loop waits for
 and since when, empty while it waits for nothing. `r0008_examples`
-(2026-12-05) adds the table `examples`, empty. The tables as
+(2026-12-05) adds the table `examples`, empty. `r0009_held`
+(2026-12-06) adds to `actions` why an action was held, empty for the
+rows before. The tables as
 SQLAlchemy defines them are `store/schema.py`, held by a test to the
 revisions and to the old steps with the revisions after them.
 

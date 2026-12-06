@@ -118,6 +118,8 @@ actions = sa.Table(
     # Schema 6: what the action made, and how a send ended.
     _text("made", required=False),
     _text("ended", required=False),
+    # Schema 9: why an action was recorded and not carried out.
+    _text("held", required=False),
     sa.Index("actions_by_message", "account_id", "message_id"),
 )
 

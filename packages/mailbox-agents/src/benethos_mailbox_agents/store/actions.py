@@ -29,6 +29,9 @@ class ActionRow:
     # and how a send ended. Empty for the other actions (schema 6).
     made: str | None = None
     ended: str | None = None
+    # Why an action recorded only was held: hold, sender_check or stage.
+    # Empty for one carried out and for a row older than schema 9.
+    held: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,8 +58,10 @@ class _Actions(_Rows):
         stage: str,
         executed: bool,
         now: datetime,
+        held: str | None = None,
     ) -> int:
-        """Record an action. Answers its id."""
+        """Record an action. Answers its id. ``held`` says why an action
+        that is not carried out was held, when it is known."""
         statement = (
             sa.insert(actions)
             .values(
@@ -68,6 +73,7 @@ class _Actions(_Rows):
                 stage=stage,
                 executed=int(executed),
                 at=_text(now),
+                held=held,
             )
             .returning(_a.id)
         )
@@ -183,6 +189,7 @@ class _Actions(_Rows):
             _a.at,
             _a.made,
             _a.ended,
+            _a.held,
         ).order_by(_a.id)
         if ref:
             query = query.where(*_of(ref))
@@ -219,4 +226,5 @@ def _action(row: Any) -> ActionRow:
         at=_time(row[7]),
         made=row[8],
         ended=row[9],
+        held=row[10],
     )

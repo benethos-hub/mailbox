@@ -43,6 +43,7 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
                 stage="shadow",
                 executed=False,
                 now=NOW,
+                held="stage",
             )
             assert (
                 store.add_action(
@@ -81,7 +82,10 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
             assert reader.failures(*span, limit=5) == (FAILED,)
             assert reader.counts()["pending"] == 1
             assert reader.profile() == profile(NOW)
-            assert [a.argument for a in reader.actions(REF)] == ["agent-x", "agent-y"]
+            assert [(a.argument, a.held) for a in reader.actions(REF)] == [
+                ("agent-x", "stage"),
+                ("agent-y", None),
+            ]
 
 
 def test_one_writer_per_database() -> None:
