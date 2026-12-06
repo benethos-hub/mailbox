@@ -8,8 +8,9 @@ containers/live/mailbox-agents/. It writes nothing to that account.
 It runs ``backfill`` of the agent counting into a state file in a folder
 of its own, so the worker writes its profile, then starts the command
 ``cockpit`` as a process on a free port, with a secret from a file of the
-same folder. It signs in and reads the overview and the page of the
-instance: the instance stands there with its stage, and every row shows
+same folder. It signs in and reads the overview, the table of the
+instances and the page of the instance: the instance stands in the table
+with its stage, and every row shows
 the subject and the sender the mailbox service names for it. The page
 is timed twice, right after the backfill used up the pace of the
 service and once more after a pause that fills it again. A wrong
@@ -158,19 +159,23 @@ async def pages(live: Live) -> str:
     with _cockpit(live) as url, httpx.Client(base_url=url, timeout=PAGE) as client:
         if _signed_in(client).headers.get("location") != "/":
             raise AssertionError("the right secret did not sign in")
-        overview = client.get("/").text
+        overview = client.get("/")
+        agents = client.get("/agents").text
         instance, drained = _timed(client, "/agents/counting")
         time.sleep(REFILL_SECONDS)
         _, filled = _timed(client, "/agents/counting")
-    if "counting" not in overview or ">shadow<" not in overview:
-        raise AssertionError("the overview does not show counting in shadow")
+    if overview.status_code != 200 or "Needs you" not in overview.text:
+        raise AssertionError("the overview does not answer")
+    if "counting" not in agents or ">shadow<" not in agents:
+        raise AssertionError("the table does not show counting in shadow")
     for headline in found.values():
         subject = html.escape(headline.subject or "", quote=False)
         sender = headline.sender.email if headline.sender else ""
         if subject not in instance or sender not in instance:
             raise AssertionError("a row does not show its subject and sender")
     return (
-        f"the overview shows counting in shadow, its page {len(found)} rows "
+        f"the overview answers, the table shows counting in shadow, its page "
+        f"{len(found)} rows "
         f"with subject and sender, in {drained:.1f} s after the backfill "
         f"and {filled:.1f} s after a pause"
     )
