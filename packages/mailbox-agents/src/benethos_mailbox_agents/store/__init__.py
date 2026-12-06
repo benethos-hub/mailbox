@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from .actions import ActionRow, OpenSend
 from .catalogue import LOGIN, READER, Found, Server, states_on
-from .days import Day, DayAction, DayDecision, Done
+from .days import Day, DayAction, DayDecision, Done, Unchecked
 from .examples import Example
 from .instances import Files, Instance, OnServer, Servers, Source, StateFile
 from .messages import STATES, MessageRow, State
@@ -46,6 +46,7 @@ __all__ = [
     "State",
     "StateFile",
     "Store",
+    "Unchecked",
     "Waiting",
     "earlier_file",
     "path_for",

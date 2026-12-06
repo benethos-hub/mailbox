@@ -10,7 +10,7 @@ import pytest
 
 from benethos_mailbox_agents.errors import StateInUseError
 from benethos_mailbox_agents.records import MessageRef, StepResult
-from benethos_mailbox_agents.store import SCHEMA_VERSION, Done, Store
+from benethos_mailbox_agents.store import SCHEMA_VERSION, Done, Store, Unchecked
 
 from ..agents_helpers import profile
 from ..postgres_helpers import connect, instance
@@ -65,6 +65,16 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
             assert store.purge_calls(NOW + timedelta(days=1)) == 1
             store.enqueue(FAILED, NOW)
             store.set_state(FAILED, "failed", NOW)
+            store.add_action(
+                FAILED,
+                action="add_keyword",
+                argument="agent-z",
+                before=[],
+                stage="full",
+                executed=False,
+                now=NOW,
+                held="sender_check",
+            )
             store.set_cursor("token-1", NOW)
             store.set_progress(NOW)
             store.set_profile(profile(NOW))
@@ -80,6 +90,10 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
                 Done("add_keyword", "agent-y", 1),
             )
             assert reader.failures(*span, limit=5) == (FAILED,)
+            named = frozenset({"add_keyword"})
+            assert reader.unchecked(*span, named=named, limit=5) == (
+                Unchecked(FAILED, "add_keyword", "agent-z", NOW),
+            )
             assert reader.counts()["pending"] == 1
             assert reader.profile() == profile(NOW)
             assert [(a.argument, a.held) for a in reader.actions(REF)] == [

@@ -259,6 +259,65 @@ def test_done_counts_by_keyword_and_folder(tmp_path: Path) -> None:
     assert "agent-recorded-only" not in done
 
 
+def _held(folder: Path, cases: list[tuple[int, str, str, str | None]]) -> None:
+    """A state of an agent without cards, with an action per case: its
+    message, the action, its argument and why it was held."""
+    with Store.open(folder / "sorting" / "sorting.db") as store:
+        store.set_profile(PROFILE)
+        for number, action, argument, held in cases:
+            store.add_action(
+                _ref(number),
+                action=action,
+                argument=argument,
+                before=[],
+                stage="full",
+                executed=held is None,
+                now=NOW - timedelta(hours=number),
+                held=held,
+            )
+
+
+def test_what_waits_for_the_sender_check_says_so_first(tmp_path: Path) -> None:
+    _held(
+        tmp_path,
+        [
+            (1, "add_keyword", "agent-bank", "sender_check"),
+            (2, "draft_forward", "inline:books@example.org", "sender_check"),
+            (3, "add_keyword", "agent-held", "hold"),
+            (4, "add_keyword", "agent-shadow", "stage"),
+        ],
+    )
+    page = _client(tmp_path, reader=mailbox).get("/").text
+    needs = page.split("<h2>Done</h2>")[0]
+    held = needs.split("<h3>Held for the sender check</h3>")[1].split("</ul>")[0]
+    rows = held.split("<li>")[1:]
+
+    assert len(rows) == 2
+    first = rows[0]
+    assert first.index("sender check not passed") < first.index("Billing")
+    assert first.index("Billing") < first.index("Your invoice")
+    assert "Billing\\u202e &lt;billing@example.org&gt;" in first
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in first
+    assert 'href="/agents/sorting/messages/acc1/m1"' in first
+    assert '<span class="mono">agent-bank</span>' in first
+    assert '<span class="mono">draft_forward</span>' in rows[1]
+    assert "books@example.org" not in page
+    assert "agent-held" not in needs and "agent-shadow" not in needs
+    assert "<script>" not in page
+    assert "Nothing needs you" not in page
+
+
+def test_without_the_service_a_held_row_shows_the_ids(tmp_path: Path) -> None:
+    _held(tmp_path, [(1, "hand_over", "bookkeeper", "sender_check")])
+    page = _client(tmp_path).get("/").text
+
+    assert "sender check not passed</span>\n        acc1," in page
+    assert ">m1</a>" in page
+    assert '<span class="mono">hand_over</span>' in page
+    assert "bookkeeper" not in page
+    assert "Subject and sender are shown with a token" in page
+
+
 def test_the_caps_say_what_they_cut(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

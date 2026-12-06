@@ -1,5 +1,6 @@
 """What the overview of the cockpit shows, the first page: what needs the
-owner, what failed, what was done, what is for the owner's information,
+owner, what waits for a sender check that did not pass, what failed, what
+was done, what is for the owner's information,
 and the agents in one line, over the last seven days in the cockpit's
 time zone.
 
@@ -18,19 +19,30 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, tzinfo
 
 from ..errors import MailboxAgentError
-from ..store import Day, DayDecision, Done, Instance
+from ..records import Headline, MessageRef
+from ..store import Day, DayDecision, Done, Instance, Unchecked
 from . import days, views
-from .views import _e, _link
+from .views import _e, _link, _sender
 
-__all__ = ["Changed", "Failed", "Overview", "Wanted", "due_date", "page"]
+__all__ = [
+    "Changed",
+    "Failed",
+    "Overview",
+    "Unverified",
+    "Wanted",
+    "due_date",
+    "page",
+]
 
 # The days the page counts back, today among them.
 DAYS = 7
 # The newest decisions of one instance it reads, the most cards it shows,
-# and the newest failed messages of one instance it links.
+# the newest failed messages of one instance it links, and the newest
+# actions of one instance held for a sender check that did not pass.
 DECISIONS = 200
 CARDS = 100
 FAILED = 10
+UNCHECKED = 20
 # The actions whose argument is a name the owner chose, a keyword or a
 # folder, so the page counts them by it. Any other counts by itself
 # alone: the argument of a forward or a hand-over is an address.
@@ -93,6 +105,25 @@ class Wanted:
 
 
 @dataclass(frozen=True, slots=True)
+class Unverified:
+    """A message whose sender check did not pass, and what waits for it:
+    the instance, the action, the keyword when it sets one, when it was
+    recorded, and sender and subject when the mailbox service answered.
+    Both are the text of a mail that may be forged."""
+
+    name: str
+    link: str
+    action: str
+    keyword: str
+    account_id: str
+    message_id: str
+    message_link: str
+    at: datetime
+    sender: str | None
+    subject: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class Failed:
     """An instance where something wants a look: the messages that ended
     failed, the newest linked, its sends and hand-overs that ended badly,
@@ -140,11 +171,13 @@ class Overview:
     unreadable: int
     cut: tuple[tuple[str, int, int], ...] = ()
     unanswered: bool = False
+    unchecked: tuple[Unverified, ...] = ()
 
     @property
     def calm(self) -> bool:
-        """Nothing needs the owner and nothing failed."""
-        return not self.wanted and not self.failed
+        """Nothing needs the owner, nothing waits for a sender check and
+        nothing failed."""
+        return not self.wanted and not self.unchecked and not self.failed
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +188,7 @@ class _Read:
     day: Day | None = None
     done: tuple[Done, ...] = ()
     failures: tuple[tuple[str, str, str], ...] = ()
+    unchecked: tuple[Unchecked, ...] = ()
 
 
 def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _Read:
@@ -167,13 +201,32 @@ def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _
             day = store.day(since, until, decisions=DECISIONS if wants else 0)
             done = store.done(since, until, named=NAMED)
             refs = store.failures(since, until, limit=FAILED)
+            held = store.unchecked(since, until, named=NAMED, limit=UNCHECKED)
     except MailboxAgentError as exc:
         return _Read(file, views.unreadable(row, exc))
     failures = tuple(
         (_e(ref.message_id), _link(ref.account_id), _link(ref.message_id))
         for ref in refs
     )
-    return _Read(file, row, wants, day, done, failures)
+    return _Read(file, row, wants, day, done, failures, held)
+
+
+def _unverified(
+    read: _Read, held: Unchecked, named: dict[MessageRef, Headline]
+) -> Unverified:
+    headline = named.get(held.ref)
+    return Unverified(
+        _e(read.file.name),
+        _link(read.file.name),
+        _e(held.action),
+        _e(held.argument) if held.action == "add_keyword" else "",
+        _e(held.ref.account_id),
+        _e(held.ref.message_id),
+        f"{_link(held.ref.account_id)}/{_link(held.ref.message_id)}",
+        held.at,
+        _sender(headline),
+        None if headline is None else _e(headline.subject),
+    )
 
 
 def _wanted(
@@ -261,8 +314,12 @@ async def page(
         for decision in read.day.decisions:
             label = decision.result.get("label")
             picked.append((read, decision, label in read.wants.labels))
-    named, unanswered = await days._named(
-        mailbox, [decision.ref for _, decision, _ in picked]
+    asked: list[MessageRef] = [decision.ref for _, decision, _ in picked]
+    asked += [held.ref for read in reads for held in read.unchecked]
+    named, unanswered = await days._named(mailbox, list(dict.fromkeys(asked)))
+    unchecked = sorted(
+        (_unverified(read, held, named) for read in reads for held in read.unchecked),
+        key=lambda found: -found.at.timestamp(),
     )
     wanted: list[Wanted] = []
     informs: list[Wanted] = []
@@ -290,4 +347,5 @@ async def page(
         unreadable=sum(r.row.state == "unreadable" for r in reads),
         cut=tuple(cut),
         unanswered=unanswered,
+        unchecked=tuple(unchecked),
     )

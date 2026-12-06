@@ -32,6 +32,22 @@
   {% if page.wanted_of > page.wanted | length %}<div class="body"><p>The first {{ page.wanted | length }} of {{ page.wanted_of }}, the nearest day first.</p></div>{% endif %}
   <div class="body tight">{{ cards(page.wanted) }}</div>
   {% endif %}
+  {% if page.unchecked %}
+  {% if not page.wanted %}{{ named_notice() }}{% endif %}
+  <div class="body">
+    <h3>Held for the sender check</h3>
+    <ul class="lines">
+      {% for held in page.unchecked %}
+      <li>
+        <span class="tag warn">sender check not passed</span>
+        {{ held.sender if held.sender is not none else held.account_id }},
+        <a href="/agents/{{ held.link }}/messages/{{ held.message_link }}">{{ held.subject if held.subject is not none else held.message_id }}</a>
+        <span class="sub">Waits: <span class="mono">{{ held.keyword if held.keyword else held.action }}</span>, <a href="/agents/{{ held.link }}">{{ held.name }}</a>, recorded {{ held.at | when }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
   {% if page.failed %}
   <div class="body">
     <h3>What failed</h3>
