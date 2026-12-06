@@ -47,7 +47,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   holds more to find: a mail with an attachment and a link to it, a
   thread, a send waiting in the outbox, a role and a second user.
   schemathesis on `reader` and `admin-api` reaches them by their ids,
-  while every deleting operation keeps invented ids.
+  while every deleting operation keeps invented ids. ZAP's API scan
+  reads a copy of the OpenAPI document with the ids in its paths and
+  without the deleting operations.
 
 ## [0.14.0] - 2026-12-06
 
