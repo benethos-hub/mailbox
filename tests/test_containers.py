@@ -9,6 +9,7 @@ import itertools
 import re
 import subprocess
 
+from .content_helpers import ADDRESS
 from .repository_helpers import ROOT
 
 CONTAINERS = ROOT / "containers"
@@ -153,6 +154,23 @@ def test_the_security_test_checks_its_mail_stays_inside() -> None:
     assert "./inside.py:/env/inside.py:ro" in compose
     prepare = (PENTEST / "prepare.py").read_text("utf-8")
     assert '"singleton": {"allowRelaying": {"match": {}, "else": "false"}}' in prepare
+
+
+def test_the_security_test_names_its_own_addresses_alone() -> None:
+    """Every address in the scripts of the security test is on its own
+    domain, pentest.test, but the one recipient inside.py proves Stalwart
+    refuses, on a domain reserved for examples. tests/test_repo_content.py
+    lets any reserved domain pass. Here a recipient on another reserved
+    domain fails as well, as one the test would write to by mistake."""
+    found = {
+        (path.name, match.group(0))
+        for path in sorted(PENTEST.iterdir())
+        if path.suffix in {".py", ".sh", ".yaml", ".toml"}
+        for match in ADDRESS.finditer(path.read_text("utf-8"))
+        if match.group(2).lower() != "pentest.test"
+    }
+
+    assert found == {("inside.py", "someone@example.org")}
 
 
 def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
