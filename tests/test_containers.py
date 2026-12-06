@@ -155,6 +155,22 @@ def test_the_security_test_checks_its_mail_stays_inside() -> None:
     assert '"singleton": {"allowRelaying": {"match": {}, "else": "false"}}' in prepare
 
 
+def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
+    """run.sh calls closed.sh once more when an instance's scans are done,
+    before summary.py, writes the result into checks.txt for it, and fails
+    the instance on a way out. closed.sh reads both gateway modes."""
+    run = (PENTEST / "run.sh").read_text("utf-8")
+    finish = run[run.index("finish() {") :]
+    finish = finish[: finish.index("\n}\n")]
+    closed = (PENTEST / "closed.sh").read_text("utf-8")
+
+    assert finish.index('sh "$here/closed.sh"') < finish.index("/env/summary.py")
+    assert finish.count('>> "$ran/checks.txt"') == 2
+    assert "return 1" in finish
+    assert "com.docker.network.bridge.gateway_mode_$mode" in closed
+    assert "for mode in ipv4 ipv6" in closed
+
+
 def _route(destination: str, gateway: str, mask: str) -> str:
     """A line of /proc/net/route, its addresses in hex as the kernel
     writes them."""
@@ -182,6 +198,21 @@ def test_the_check_of_no_way_out_tries_the_host_where_it_would_answer() -> None:
     assert with_host == ["172.30.0.254", "172.30.0.1"]
     assert closed.near_host("\n".join((HEADER, SUBNET))) == ["172.30.0.1"]
     assert closed.near_host("") == []
+
+
+def test_the_check_of_no_way_out_tries_the_ports_of_mail() -> None:
+    """A way out for mail alone would answer on SMTP, SMTPS or
+    submission, so each public address is tried on them as well."""
+    spec = importlib.util.spec_from_file_location(
+        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
+    )
+    assert spec and spec.loader
+    closed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(closed)
+
+    assert set(closed.BY_NUMBER) == {
+        (host, port) for host in ("1.1.1.1", "9.9.9.9") for port in (443, 25, 465, 587)
+    }
 
 
 def test_the_role_password_stands_in_no_log_of_the_database() -> None:
