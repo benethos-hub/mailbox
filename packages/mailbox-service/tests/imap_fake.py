@@ -394,6 +394,12 @@ def _fields_block(head: bytes, names: list[str]) -> bytes:
     return block + b"\r\n"
 
 
+def _text(word: Any) -> str:
+    """A value of a SEARCH as text: the adapter sends it as a literal, the
+    bytes of the search's charset."""
+    return word.decode() if isinstance(word, bytes) else str(word)
+
+
 def _matches(
     words: list[Any], raw: bytes, flags: tuple[str, ...], uid: int = 0
 ) -> bool:
@@ -409,7 +415,7 @@ def _matches(
             negate = True
             continue
         if key in ("TEXT", "FROM", "TO", "SUBJECT"):
-            value = str(words[position]).lower()
+            value = _text(words[position]).lower()
             position += 1
             source = {
                 "TEXT": raw.decode(errors="replace"),
@@ -419,7 +425,7 @@ def _matches(
             }[key]
             ok = value in source.lower()
         elif key == "HEADER":
-            name, value = str(words[position]), str(words[position + 1])
+            name, value = str(words[position]), _text(words[position + 1])
             position += 2
             if name.lower() == "message-id":
                 ok = value.encode() in _fields_block(raw, ["Message-ID"])
