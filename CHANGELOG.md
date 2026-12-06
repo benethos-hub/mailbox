@@ -55,7 +55,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on IMAP, a search for a word with a
   bracket, a brace or a percent sign, such as `(urgent)`, `{2}` or
   `50%`, answers its list. Every text of a search goes to the mail
-  server as a literal now.
+  server as a literal now. The service needs `imapclient` 4.2.0 or
+  newer for it.
 
 ## [0.14.0] - 2026-12-06
 
