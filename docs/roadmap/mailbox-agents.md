@@ -56,8 +56,9 @@ alpha. Their concept is [docs/mailbox-agents/CONCEPT.md](../mailbox-agents/CONCE
   model and not delivered: what every instance did that day, and the
   cards of `summarizing`. Since 2026-12-06 its first page is an overview
   of the last seven days in the owner's time zone: what needs the owner,
-  the nearest day first, what failed, what was done and the agents in
-  one line. The table of the instances is at `/agents`.
+  the nearest day first, what waits for a sender check that did not
+  pass, what failed, what was done and the agents in one line. The
+  table of the instances is at `/agents`.
 - **The state on PostgreSQL**, done 2026-11-27: the state of an agent
   can lie on PostgreSQL, in a database of its own for each agent and
   instance, on the storage layer of `mailbox-common` the service stands
