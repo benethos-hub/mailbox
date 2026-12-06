@@ -276,6 +276,13 @@ def actions(world: Wired, message_id: str) -> list[tuple[str, str, bool]]:
     return [(a.action, a.argument, a.executed) for a in world.store.actions(ref)]
 
 
+def held(world: Wired, message_id: str) -> list[str | None]:
+    """Why each action stored for the message was held, None for one
+    carried out."""
+    ref = MessageRef(account_id=ACCOUNT, message_id=message_id)
+    return [a.held for a in world.store.actions(ref)]
+
+
 def item(world: Wired, message_id: str) -> OpenItem | None:
     """The item of the message, open or closed."""
     return world.store.item(MessageRef(account_id=ACCOUNT, message_id=message_id))

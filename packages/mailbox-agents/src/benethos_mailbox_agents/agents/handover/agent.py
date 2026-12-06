@@ -98,6 +98,7 @@ class Handover(Actor[Rules]):
             include=rule.include,
             why="rule",
             held=held,
+            held_for="sender_check" if held else None,
         )
         if held:
             return [hand]

@@ -22,6 +22,7 @@ from ...agents_helpers import (
     Wired,
     actions,
     decision,
+    held,
     mail,
     run,
     settings,
@@ -152,6 +153,7 @@ async def test_a_held_group_marks_nothing_in_full(
     assert listed_world.service.writes() == []
     assert decision(listed_world, "bank")["details"]["hold"] == "yes"
     assert actions(listed_world, "bank") == [("add_keyword", "agent-bank", False)]
+    assert held(listed_world, "bank") == ["hold"]
 
 
 async def test_a_log_line_names_no_group(
@@ -181,6 +183,7 @@ async def test_in_shadow_the_keyword_is_recorded(
     assert actions(listed_world, "cloudhost") == [
         ("add_keyword", "agent-cloudhost", False)
     ]
+    assert held(listed_world, "cloudhost") == ["stage"]
 
 
 async def test_in_suggest_the_keyword_is_set(

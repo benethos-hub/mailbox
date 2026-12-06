@@ -63,11 +63,15 @@ def test_the_check_takes_required_or_off_alone() -> None:
 
 
 @pytest.mark.parametrize(
-    ("check", "held"),
-    [("pass", False), ("unknown", True), ("fail", True)],
+    ("check", "held", "why"),
+    [
+        ("pass", False, None),
+        ("unknown", True, "sender_check"),
+        ("fail", True, "sender_check"),
+    ],
 )
 def test_a_category_that_asks_for_the_check_holds_without_a_pass(
-    check: str, held: bool
+    check: str, held: bool, why: str | None
 ) -> None:
     chain = read_chain(_groups("required")).chain
     dimension = chain.first
@@ -81,7 +85,9 @@ def test_a_category_that_asks_for_the_check_holds_without_a_pass(
 
     asked = requests_for(found, placed, "agent-categorized")
 
-    assert [(r.keyword, r.held) for r in asked] == [("agent-bank", held)]
+    assert [(r.keyword, r.held, r.held_for) for r in asked] == [
+        ("agent-bank", held, why)
+    ]
 
 
 def test_without_the_field_a_mail_of_no_check_is_marked() -> None:

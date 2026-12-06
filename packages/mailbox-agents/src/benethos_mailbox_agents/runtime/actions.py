@@ -26,7 +26,7 @@ from contextlib import suppress
 from dataclasses import replace
 from datetime import datetime
 
-from ..contract import STAGE_ALLOWS, Action, ActionRequest, Agent
+from ..contract import STAGE_ALLOWS, Action, ActionRequest, Agent, HeldFor
 from ..errors import (
     ActionRefusedError,
     MailboxAgentError,
@@ -191,6 +191,7 @@ class Executor:
             stage=self.stage,
             executed=False,
             now=self._ground.now(),
+            held=None if executed else _held_for(request),
         )
         if executed:
             return await self._take(request, kind, target, recorded, message)
@@ -387,3 +388,11 @@ class Executor:
             self._store.mark_action_executed(recorded, made)
         else:
             self._store.drop_action(recorded)
+
+
+def _held_for(request: ActionRequest) -> HeldFor:
+    """Why an action is recorded only: the reason its agent named, else
+    the stage, of the agent or of a folder recorded only before it."""
+    if request.held and request.held_for is not None:
+        return request.held_for
+    return "stage"
