@@ -10,15 +10,12 @@
 {% macro cards(found) -%}
 <div class="table-scroll">
   <table>
-    <thead><tr><th>By when</th><th>Message</th><th>Instance</th><th>Label</th><th>Card</th></tr></thead>
+    <thead><tr><th>By when</th><th>Message</th></tr></thead>
     <tbody>
       {% for wanted in found %}
       <tr>
         <td>{% if wanted.due %}{{ wanted.due }}{% if wanted.overdue %} <span class="tag bad">overdue</span>{% endif %}{% elif wanted.due_text %}<span class="faint">no day read</span>{% else %}<span class="faint">none</span>{% endif %}<span class="sub">decided {{ wanted.card.at | when }}</span></td>
-        <td class="name"><a href="/agents/{{ wanted.link }}/messages/{{ wanted.card.link }}">{{ wanted.card.subject if wanted.card.subject is not none else wanted.card.message_id }}</a><span class="sub">{{ wanted.card.sender if wanted.card.sender is not none else wanted.card.account_id }}</span></td>
-        <td><a href="/agents/{{ wanted.link }}">{{ wanted.name }}</a></td>
-        <td>{{ wanted.card.label }}</td>
-        <td>{% if wanted.card.fields %}{{ facts(wanted.card.fields) }}{% else %}<span class="faint">none</span>{% endif %}</td>
+        <td class="name"><a href="/agents/{{ wanted.link }}/messages/{{ wanted.card.link }}">{{ wanted.card.subject if wanted.card.subject is not none else wanted.card.message_id }}</a><span class="sub">{{ wanted.card.sender if wanted.card.sender is not none else wanted.card.account_id }}</span><span class="sub"><a href="/agents/{{ wanted.link }}">{{ wanted.name }}</a>, {{ wanted.card.label }}</span>{% if wanted.card.fields %}{{ facts(wanted.card.fields) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
