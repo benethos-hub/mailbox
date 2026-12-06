@@ -180,8 +180,50 @@ time, the account at the service's default pace of 60 requests a minute:
 The seconds count from the backfill to the last message. At this pace the
 account is the wait, not the model: about one request a second reaches the
 mail server, and one at a time the answers of the model fill the pauses
-the pace makes anyway. Several at once pays only where the account's pace
-lets more requests through. 26 mails are a small sample.
+the pace makes anyway.
+
+Measured again on 2026-12-06 with service 0.14.0 on the same mails, 23
+of them reaching the model, `categorization` in `shadow`, a new state
+each time, and the test account's pace raised to 600 requests a minute.
+No run had a failure. The hosted alias `mail-classifier`:
+
+| At once | Seconds | Mails a second | Seconds of the model, summed | Requests to the service |
+|---|---|---|---|---|
+| 1 | 41.4 | 0.63 | 40.3 | 71 |
+| 2 | 21.2 | 1.23 | 35.5 | 76 |
+| 4 | 13.2 | 1.97 | 38.9 | 63 |
+| 8 | 9.0 | 2.88 | 42.6 | 70 |
+
+Eight at once are about 4.6 times as fast, and no request was answered
+`429`. A mail takes about 2.7 requests to the service. So the next pace to
+meet is the service's limit per token, 120 requests a minute with a
+burst of 60.
+
+The local alias `mail-classifier-gpu` on one graphics card, by the slots
+of its model server. The context of 16384 tokens is split among the
+slots:
+
+| Slots | Context per slot | At once | Seconds | Mails a second | Seconds of the model, summed |
+|---|---|---|---|---|---|
+| 1 | 16384 | 1 | 12.6 | 2.06 | 11.6 |
+| 1 | 16384 | 2 | 13.7 | 1.89 | 21.0 |
+| 1 | 16384 | 4 | 13.6 | 1.91 | 40.2 |
+| 2 | 8192 | 1 | 12.5 | 2.08 | 11.5 |
+| 2 | 8192 | 2 | 10.3 | 2.52 | 14.8 |
+| 2 | 8192 | 4 | 10.1 | 2.57 | 27.3 |
+| 4 | 4096 | 1 | 12.2 | 2.13 | 11.2 |
+| 4 | 4096 | 2 | 10.8 | 2.42 | 15.4 |
+| 4 | 4096 | 4 | 9.0 | 2.90 | 23.4 |
+
+Four slots and four at once are about 1.4 times as fast. With one slot,
+more at once only wait in its queue. The card's memory hardly moves with
+the slots, a peak of 8192, 8295 and 8380 MiB of 12282. The local model
+answers a mail in under a second, so reading the mail takes most of the
+time. No prompt was cut: the largest, with its answer, had 478 tokens.
+
+So several at once pays only where the account's pace lets more requests
+through than the default of 60 a minute, and most where the model is
+slow. 26 mails are a small sample.
 
 Rollout stage, per agent, in `MAILBOX_AGENTS_STAGE`:
 

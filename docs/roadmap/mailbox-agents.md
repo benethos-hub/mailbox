@@ -112,7 +112,8 @@ alpha. Their concept is [docs/mailbox-agents/CONCEPT.md](../mailbox-agents/CONCE
   message alone, `MAILBOX_AGENTS_MODEL_CALLS_AT_ONCE` above 1 reads and
   decides that many due messages at the same time, and what changes a
   mailbox stays one at a time, in the order of the queue
-  ([runtime](../mailbox-agents/concept/runtime.md)).
+  ([runtime](../mailbox-agents/concept/runtime.md)). Measured on
+  2026-12-05 and, with a raised pace of the account, on 2026-12-06.
 - **Earlier decisions alike**, done 2026-12-05: a dimension of
   `categorization` may name `alike`: a new mail is compared by an
   embedding with the mails the model decided before in that dimension,
