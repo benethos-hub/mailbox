@@ -80,7 +80,7 @@ and since when, empty while it waits for nothing. `r0008_examples`
 (2026-12-05) adds the table `examples`, empty. `r0009_held`
 (2026-12-06) adds to `actions` why an action was held, empty for the
 rows before. `r0010_cut_off` (2026-12-07) adds to `messages` whether
-its effect was cut off, not for the rows before. The tables as
+its effect was cut off. None of the rows before is. The tables as
 SQLAlchemy defines them are `store/schema.py`, held by a test to the
 revisions and to the old steps with the revisions after them.
 
