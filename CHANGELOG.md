@@ -36,7 +36,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   server of each instance refuses every recipient outside its test
   domain, also from a signed-in sender, so no mail of the test can leave
   it. `setup.sh` and `run.sh` check it on each instance before the
-  scans and remove an instance whose mail could leave.
+  scans and remove an instance whose mail could leave. After the scans
+  `run.sh` checks again that there is no way out, now on the ports of
+  mail as well, and that no mail waits in the queue for outside. Either
+  fails the run, and the result stands in `summary.txt`. A spent
+  instance is left stopped.
 
 ## [0.14.0] - 2026-12-06
 

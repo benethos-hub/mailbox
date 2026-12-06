@@ -9,6 +9,7 @@ import itertools
 import re
 import subprocess
 
+from .content_helpers import ADDRESS
 from .repository_helpers import ROOT
 
 CONTAINERS = ROOT / "containers"
@@ -155,6 +156,23 @@ def test_the_security_test_checks_its_mail_stays_inside() -> None:
     assert '"singleton": {"allowRelaying": {"match": {}, "else": "false"}}' in prepare
 
 
+def test_the_security_test_names_its_own_addresses_alone() -> None:
+    """Every address in the scripts of the security test is on its own
+    domain, pentest.test, but the one recipient inside.py proves Stalwart
+    refuses, on a domain reserved for examples. tests/test_repo_content.py
+    lets any reserved domain pass. Here a recipient on another reserved
+    domain fails as well, as one the test would write to by mistake."""
+    found = {
+        (path.name, match.group(0))
+        for path in sorted(PENTEST.iterdir())
+        if path.suffix in {".py", ".sh", ".yaml", ".toml"}
+        for match in ADDRESS.finditer(path.read_text("utf-8"))
+        if match.group(2).lower() != "pentest.test"
+    }
+
+    assert found == {("inside.py", "someone@example.org")}
+
+
 def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
     """run.sh calls closed.sh once more when an instance's scans are done,
     before summary.py, writes the result into checks.txt for it, and fails
@@ -165,8 +183,12 @@ def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
     closed = (PENTEST / "closed.sh").read_text("utf-8")
 
     assert finish.index('sh "$here/closed.sh"') < finish.index("/env/summary.py")
-    assert finish.count('>> "$ran/checks.txt"') == 2
+    assert "no way out at the end" in finish and "A WAY OUT at the end" in finish
     assert "return 1" in finish
+    assert finish.index("/env/inside.py queue") < finish.index('sh "$here/closed.sh"')
+    assert 'failed_at_end="mail waiting for outside"' in finish
+    assert finish.index("/env/summary.py") < finish.index("$compose stop")
+    assert " down " not in finish
     assert "com.docker.network.bridge.gateway_mode_$mode" in closed
     assert "for mode in ipv4 ipv6" in closed
 
