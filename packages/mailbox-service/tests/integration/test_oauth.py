@@ -108,6 +108,15 @@ def test_connecting_needs_the_right() -> None:
         services.oauth.start(reader, ProviderType.MICROSOFT, REDIRECT)
 
 
+def test_without_the_right_no_app_is_looked_up() -> None:
+    """A caller without the right gets the same answer whether this
+    deployment has an app for the provider or not."""
+    reader = Access("usr_r", "reader", [Grant(accounts=["*"], allow=["mail.read"])])
+    services = build_services(Settings(storage="memory"), oauth_clients={})
+    with pytest.raises(ForbiddenError):
+        services.oauth.start(reader, ProviderType.MICROSOFT, REDIRECT)
+
+
 def test_without_an_app_there_is_no_sign_in() -> None:
     services = build_services(Settings(storage="memory"), oauth_clients={})
     with pytest.raises(NotSupportedError, match="no OAuth app"):

@@ -9413,9 +9413,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Content",
+            "description": "The attachment in its own type, always as a download: `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.",
             "content": {
-              "application/octet-stream": {}
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
             }
           },
           "400": {
@@ -11633,9 +11638,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Content",
+            "description": "The attachment in its own type, always as a download: `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`.",
             "content": {
-              "application/octet-stream": {}
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
             }
           },
           "404": {

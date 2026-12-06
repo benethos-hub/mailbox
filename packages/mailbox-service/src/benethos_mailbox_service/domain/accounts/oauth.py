@@ -96,8 +96,9 @@ class OAuthService:
     ) -> str:
         """Where to send the browser to sign in: to connect a new account,
         or with ``account_id`` to sign that account in again."""
-        client = self._sign_ins.client(provider)
+        # The right first: a caller without it learns nothing of the apps.
         account = self._sign_ins.checked(access, provider, account_id)
+        client = self._sign_ins.client(provider)
         if not self.in_browser(provider, redirect_uri):
             raise BadRequestError(
                 f"{provider} sends a browser back to this service only at "
@@ -158,8 +159,9 @@ class OAuthService:
         """A code to sign in with at the provider, on any device: to connect
         a new account, or with ``account_id`` to sign that account in
         again. ``poll_device`` then connects it."""
-        client = self._sign_ins.client(provider)
+        # The right first: a caller without it learns nothing of the apps.
         account = self._sign_ins.checked(access, provider, account_id)
+        client = self._sign_ins.client(provider)
         self._forget_old(access.user_id)
         return await self._devices.start(access, provider, client, account_id, account)
 

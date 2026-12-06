@@ -18,6 +18,7 @@ from starlette.types import Message, Receive, Scope, Send
 
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.models import Attachment, Grant
 from benethos_mailbox_service.web import UNEXPECTED
 from benethos_mailbox_service.web.limits import RequestLimits
 from benethos_mailbox_service.web.responses import Unexpected, download
@@ -39,6 +40,29 @@ def test_a_text_without_a_known_charset_names_none(charset: str | None) -> None:
 
 def _nosniff_once(answer: httpx.Response) -> bool:
     return answer.headers.get_list("x-content-type-options") == ["nosniff"]
+
+
+def test_an_attachment_comes_in_its_own_type_as_a_download(
+    app_client: TestClient, services: Services, account_id: str
+) -> None:
+    """The OpenAPI document names any type for it: the attachment's own,
+    never rendered, since the answer is a file to save and names nosniff."""
+    adapter = services.adapters.get(account_id)
+    adapter.messages[0].attachments.append(
+        Attachment(id="att_0", filename="page.html", content_type="text/html", size=4)
+    )
+    adapter.attachment_data[("m0", "att_0")] = b"<b>x"
+    got = app_client.get(
+        f"/v1/accounts/{account_id}/messages/m0/attachments/att_0",
+        headers=bearer_for(
+            services, Grant(accounts=[account_id], allow=["get_attachment"])
+        ),
+    )
+    assert got.status_code == 200
+    assert got.content == b"<b>x"
+    assert got.headers["content-type"] == "text/html"
+    assert got.headers["content-disposition"].startswith("attachment;")
+    assert _nosniff_once(got)
 
 
 def test_every_answer_of_the_api_names_nosniff_once(

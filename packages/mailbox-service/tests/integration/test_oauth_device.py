@@ -284,6 +284,17 @@ async def test_a_code_needs_the_right() -> None:
         await services.oauth.start_device(reader, MS)
 
 
+async def test_a_code_needs_the_right_with_no_app_as_well() -> None:
+    """The right comes before the app: a caller without it learns nothing
+    of the providers this deployment has an app for."""
+    services = build_services(Settings(storage="memory"), oauth_clients={})
+    reader = Access("usr_r", "reader", [Grant(accounts=["*"], allow=["mail.read"])])
+    with pytest.raises(ForbiddenError):
+        await services.oauth.start_device(reader, MS)
+    with pytest.raises(NotSupportedError, match="no OAuth app"):
+        await services.oauth.start_device(ADMIN, MS)
+
+
 async def test_older_code_sign_ins_are_dropped() -> None:
     clock = Clock(NOW)
     services = services_with(TokenEndpoint(*[code()] * 6), clock)

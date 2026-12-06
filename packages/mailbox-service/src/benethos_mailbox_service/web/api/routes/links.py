@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response
 
-from ...responses import download
+from ...responses import DOWNLOAD_ANSWER, download
 from ...urls import client_address
 from ..deps import Links
 from ..errors import LINK_ERRORS
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/links", tags=["links"])
     "/{secret}",
     response_class=Response,
     responses={
-        200: {"content": {"application/octet-stream": {}}, "description": "Content"},
+        200: DOWNLOAD_ANSWER,
         **LINK_ERRORS,
     },
 )
