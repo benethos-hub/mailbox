@@ -61,6 +61,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   (`POST /v1/oauth/{provider}/device`) or in the browser, checks the
   caller's right first. Without it the answer is `403`, also for a
   provider this deployment has no app for.
+- `benethos-mailbox-service`: the OpenAPI document names the type the
+  download of an attachment and a link answers with: any type, the
+  attachment's own, always as a file to save. It named
+  `application/octet-stream` before.
 
 ## [0.14.0] - 2026-12-06
 

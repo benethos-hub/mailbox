@@ -23,7 +23,7 @@ from ....data.models import (
     Thread,
     ThreadSummary,
 )
-from ...responses import download
+from ...responses import DOWNLOAD_ANSWER, download
 from ...urls import link_url
 from ..deps import Caller, Limit, Links, Mailbox, Search
 from ..schemas import AttachmentLink, LinkRequest
@@ -176,9 +176,7 @@ async def get_message_raw(
 @after_drafts.get(
     "/messages/{message_id}/attachments/{attachment_id}",
     response_class=Response,
-    responses={
-        200: {"content": {"application/octet-stream": {}}, "description": "Content"}
-    },
+    responses={200: DOWNLOAD_ANSWER},
 )
 async def get_attachment(
     account_id: str,

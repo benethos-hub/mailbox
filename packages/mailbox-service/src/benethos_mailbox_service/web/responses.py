@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from typing import Any
 from urllib.parse import quote
 
 from fastapi import Request
@@ -12,6 +13,16 @@ from fastapi.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _NOSNIFF = (b"x-content-type-options", b"nosniff")
+
+# The answer of a download in the OpenAPI document: the bytes in the
+# attachment's own type, any type, always as a file to save.
+DOWNLOAD_ANSWER: dict[str, Any] = {
+    "content": {"*/*": {"schema": {"type": "string", "format": "binary"}}},
+    "description": (
+        "The attachment in its own type, always as a download: "
+        "`Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`."
+    ),
+}
 
 # A charset's name as a header may carry it.
 _CHARSET_NAME = re.compile(r"[A-Za-z0-9._:+-]{1,40}")
