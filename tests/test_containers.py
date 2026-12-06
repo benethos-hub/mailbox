@@ -193,9 +193,10 @@ def test_the_security_test_checks_the_rights_before_the_scans() -> None:
     assert "./rights.py:/env/rights.py:ro" in compose
 
 
-def test_the_rights_check_sends_a_body_that_passes() -> None:
+def test_the_rights_check_sends_what_passes_and_expects_what_is_answered() -> None:
     """A batch body passes the service's model, so the answer is the
-    right's."""
+    right's. The poll of a sign-in with a code answers 400 to every caller
+    for an unknown one, its start 403 to a caller without the right."""
     rights = _load("rights")
     document = json.loads(
         (ROOT / "docs/mailbox-service/openapi.json").read_text("utf-8")
@@ -206,6 +207,8 @@ def test_the_rights_check_sends_a_body_that_passes() -> None:
     batch = rights.body(found["batch_messages"], small)
     MessageBatch.model_validate(batch)
     assert batch["changes"] == {"starred": False}
+    assert ("small", "acc_mine", 400) in rights.ways(found["poll_device_oauth"], small)
+    assert ("small", "acc_mine", 403) in rights.ways(found["start_device_oauth"], small)
     assert rights.body(found["start_device_oauth"], small) == {}
 
 
