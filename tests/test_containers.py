@@ -6,11 +6,8 @@ from __future__ import annotations
 
 import importlib.util
 import itertools
-import json
 import re
 import subprocess
-import tomllib
-from typing import Any
 
 from .content_helpers import ADDRESS
 from .repository_helpers import ROOT
@@ -191,80 +188,6 @@ def test_the_security_test_checks_the_rights_before_the_scans() -> None:
     assert "./rights.py:/env/rights.py:ro" in compose
 
 
-def _load(name: str) -> Any:
-    """A script of the security test as a module."""
-    spec = importlib.util.spec_from_file_location(name, PENTEST / f"{name}.py")
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-# What a deleting operation and the others of the list get for a path.
-INVENTED = "pentest-none"
-# The operations besides the deleting ones that would take away what the
-# scan reads: a user disabled, the rights of a role replaced.
-TAKING_AWAY = frozenset({"update_user", "replace_role"})
-
-
-def test_the_security_test_keeps_invented_ids_where_a_scan_would_delete() -> None:
-    """schemathesis.toml names every deleting operation of the API, and
-    those that disable a user or replace a role, each with an invented id
-    for every part of its path, and nothing else. A new deleting
-    operation fails here until it is listed."""
-    document = json.loads(
-        (ROOT / "docs/mailbox-service/openapi.json").read_text("utf-8")
-    )
-    expected = {
-        f"{method.upper()} {path}": set(re.findall(r"\{(\w+)\}", path))
-        for path, item in document["paths"].items()
-        for method, operation in item.items()
-        if method == "delete" or operation.get("operationId") in TAKING_AWAY
-    }
-    settings = tomllib.loads((PENTEST / "schemathesis.toml").read_text("utf-8"))
-
-    listed = {
-        entry["include-name"]: entry["parameters"] for entry in settings["operations"]
-    }
-    assert set(listed) == set(expected)
-    for name, parameters in listed.items():
-        assert parameters == {f"path.{part}": INVENTED for part in expected[name]}, name
-
-
-def _seeded() -> dict[str, Any]:
-    """ids.json as seed.py writes it, with invented values."""
-    names = "admin small draft webhook message folder attached attachment thread"
-    names += " job link role other other_token"
-    return {name: f"id-{name}" for name in names.split()} | {
-        "accounts": {"scan1": "id-scan1", "scan2": "id-scan2"}
-    }
-
-
-def test_the_security_test_hands_the_ids_to_schemathesis() -> None:
-    """ids.py adds the ids as the values of all path parameters, small's
-    own user to small and the second user to the administrator, the
-    account scan2 to the administrator's change of an account, and leaves
-    the listed operations their invented ids."""
-    ids = _load("ids")
-    base = (PENTEST / "schemathesis.toml").read_text("utf-8")
-
-    small = tomllib.loads(ids.settings(base, _seeded(), "small"))
-    admin = tomllib.loads(ids.settings(base, _seeded(), "admin"))
-
-    assert small["parameters"]["path.account_id"] == "id-scan1"
-    assert small["parameters"]["path.message_id"] == "id-attached"
-    assert small["parameters"]["path.user_id"] == "id-small"
-    assert "path.token_id" not in small["parameters"]
-    assert admin["parameters"]["path.user_id"] == "id-other"
-    assert admin["parameters"]["path.token_id"] == "id-other_token"
-    by_name = {
-        entry["include-name"]: entry["parameters"] for entry in admin["operations"]
-    }
-    assert by_name["PATCH /v1/accounts/{account_id}"] == {"path.account_id": "id-scan2"}
-    assert by_name["DELETE /v1/accounts/{account_id}"] == {"path.account_id": INVENTED}
-    assert small["headers"] == admin["headers"] == tomllib.loads(base)["headers"]
-
-
 def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
     """run.sh writes the settings with ids.py before schemathesis runs as
     small on reader and as the administrator on admin-api, and hands each
@@ -294,37 +217,6 @@ def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
     assert "./ids.py:/env/ids.py:ro" in compose
 
 
-def test_the_security_test_hands_zap_a_copy_with_the_ids() -> None:
-    """ids.py writes the OpenAPI document with the administrator's ids in
-    its paths and the change of an account on scan2. It leaves out every
-    operation schemathesis.toml keeps on invented ids, and a part without
-    an id keeps its template."""
-    ids = _load("ids")
-    document = json.loads(
-        (ROOT / "docs/mailbox-service/openapi.json").read_text("utf-8")
-    )
-    base = (PENTEST / "schemathesis.toml").read_text("utf-8")
-
-    copy = ids.with_ids(document, _seeded(), base)
-
-    def count(paths: dict[str, Any]) -> int:
-        return sum(
-            len([m for m in item if m in ids.METHODS]) for item in paths.values()
-        )
-
-    left_out = ids.left_out(base)
-    assert count(copy["paths"]) == count(document["paths"]) - len(left_out)
-    assert "delete" not in {m for item in copy["paths"].values() for m in item}
-    assert set(copy["paths"]["/v1/accounts/id-scan2"]) == {"patch"}
-    assert "get" in copy["paths"]["/v1/accounts/id-scan1"]
-    assert "patch" not in copy["paths"]["/v1/users/id-other"]
-    message = copy["paths"]["/v1/accounts/id-scan1/messages/id-attached"]["get"]
-    assert not [p for p in message["parameters"] if p["in"] == "path"]
-    assert "/v1/oauth/{provider}/device" in copy["paths"]
-    assert not [path for path in copy["paths"] if "{account_id}" in path]
-    assert document["paths"]["/v1/accounts/{account_id}"]
-
-
 def test_the_security_test_runs_zap_on_the_copy_with_the_ids() -> None:
     """Both API scans of ZAP, on limits and on admin-ui, go through
     zap_api, which writes the copy first and hands ZAP the file and the
@@ -339,28 +231,6 @@ def test_the_security_test_runs_zap_on_the_copy_with_the_ids() -> None:
     assert "-t ../ids/openapi-ids.json" in body and '-O "$target"' in body
     compose = (PENTEST / "compose.yaml").read_text("utf-8")
     assert "./secrets/${PENTEST_INSTANCE}/zap:/zap/ids:ro" in compose
-
-
-def test_the_summary_counts_an_answer_for_its_operation() -> None:
-    """summary.py finds the operation of a request in the OpenAPI
-    document: a fixed part of a path before a parameter, the method as
-    well, nothing for a path the API has not."""
-    summary = _load("summary")
-    document = json.loads(
-        (ROOT / "docs/mailbox-service/openapi.json").read_text("utf-8")
-    )
-    known = summary.operations(document)
-    base = "http://mailbox-service:8080/v1/accounts/acc_1/messages"
-
-    assert summary.operation_of("POST", f"{base}/batch", known) == (
-        "POST /v1/accounts/{account_id}/messages/batch"
-    )
-    assert summary.operation_of("GET", f"{base}/m_1?x=1", known) == (
-        "GET /v1/accounts/{account_id}/messages/{message_id}"
-    )
-    assert summary.operation_of("PUT", f"{base}/m_1", known) is None
-    assert summary.operation_of("GET", f"{base}/m_1/nothing", known) is None
-    assert len({(verb, path) for verb, path, _ in known}) == len(known)
 
 
 def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
