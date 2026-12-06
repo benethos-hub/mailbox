@@ -285,6 +285,28 @@ def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
     assert "./ids.py:/env/ids.py:ro" in compose
 
 
+def test_the_summary_counts_an_answer_for_its_operation() -> None:
+    """summary.py finds the operation of a request in the OpenAPI
+    document: a fixed part of a path before a parameter, the method as
+    well, nothing for a path the API has not."""
+    summary = _load("summary")
+    document = json.loads(
+        (ROOT / "docs/mailbox-service/openapi.json").read_text("utf-8")
+    )
+    known = summary.operations(document)
+    base = "http://mailbox-service:8080/v1/accounts/acc_1/messages"
+
+    assert summary.operation_of("POST", f"{base}/batch", known) == (
+        "POST /v1/accounts/{account_id}/messages/batch"
+    )
+    assert summary.operation_of("GET", f"{base}/m_1?x=1", known) == (
+        "GET /v1/accounts/{account_id}/messages/{message_id}"
+    )
+    assert summary.operation_of("PUT", f"{base}/m_1", known) is None
+    assert summary.operation_of("GET", f"{base}/m_1/nothing", known) is None
+    assert len({(verb, path) for verb, path, _ in known}) == len(known)
+
+
 def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
     """run.sh calls closed.sh once more when an instance's scans are done,
     before summary.py, writes the result into checks.txt for it, and fails
