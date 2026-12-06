@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
@@ -58,7 +58,8 @@ class _SignInRequiredError(Exception):
 @dataclass
 class Cockpit:
     """What the pages read: the sources of the instances, the secret to
-    sign in with, the mailbox service when it is set, and the clock."""
+    sign in with, the mailbox service when it is set, the clock, and the
+    owner's time zone, in which a day starts at midnight."""
 
     places: tuple[sources.Source, ...]
     secret: str
@@ -66,6 +67,7 @@ class Cockpit:
     now: Callable[[], datetime]
     sessions: security.Sessions = field(default_factory=security.Sessions)
     throttle: security.Throttle = field(default_factory=security.Throttle)
+    zone: tzinfo = UTC
 
 
 def _cockpit(request: Request) -> Cockpit:
@@ -118,15 +120,15 @@ async def overview(request: Request, session: Viewer) -> HTMLResponse:
 
 
 async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
-    """The page of one day in UTC, ``YYYY-MM-DD``. A day after today has
-    nothing to show and is not valid."""
+    """The page of one day in the cockpit's time zone, ``YYYY-MM-DD``. A
+    day after today has nothing to show and is not valid."""
     cockpit = _cockpit(request)
     now = cockpit.now()
     found = days.day_of(name)
-    if found is None or found > now.astimezone(UTC).date():
+    if found is None or found > now.astimezone(cockpit.zone).date():
         raise HTTPException(400)
     files = sources.every(cockpit.places)
-    shown = await days.page(files, cockpit.mailbox, found, now)
+    shown = await days.page(files, cockpit.mailbox, found, now, cockpit.zone)
     return render(
         request,
         "pages/day.html",
@@ -137,8 +139,9 @@ async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
 
 
 async def today(request: Request, session: Viewer) -> Response:
-    """The page of today."""
-    return _to(f"/days/{_cockpit(request).now().astimezone(UTC).date()}")
+    """The page of today, in the cockpit's time zone."""
+    cockpit = _cockpit(request)
+    return _to(f"/days/{cockpit.now().astimezone(cockpit.zone).date()}")
 
 
 async def instance(
@@ -290,6 +293,7 @@ def make_app(cockpit: Cockpit) -> FastAPI:
     """The app of the cockpit over ``cockpit``."""
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.state.cockpit = cockpit
+    app.state.zone = cockpit.zone
     app.mount(STATIC, StaticFiles(directory=STATIC_DIR), name="static")
     page: dict[str, Any] = {"response_class": HTMLResponse}
     app.get("/", **page)(overview)

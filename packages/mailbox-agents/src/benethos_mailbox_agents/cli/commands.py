@@ -17,6 +17,7 @@ from contextlib import (
 )
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from .. import peers
 from ..cockpit.app import Cockpit, make_app
@@ -255,7 +256,13 @@ def cockpit(args: argparse.Namespace, settings: Settings) -> int:
     if settings.cockpit_database_urls:
         places = (Servers(tuple(settings.cockpit_servers())), *places)
     mailbox = kept.use if kept is not None else None
-    found = Cockpit(places=places, secret=given, mailbox=mailbox, now=now)
+    found = Cockpit(
+        places=places,
+        secret=given,
+        mailbox=mailbox,
+        now=now,
+        zone=ZoneInfo(settings.cockpit_time_zone),
+    )
 
     async def serving() -> None:
         try:
