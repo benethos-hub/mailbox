@@ -285,6 +285,8 @@ tests/                    # what the repository holds, across the five
                           #   every schema revision frozen after a release
   test_containers.py      # the folders of containers/: host ports that
                           #   do not meet, the files a README downloads
+  test_pentest_scripts.py # the scripts of the security test as modules:
+                          #   the ids, the rights check, the summary
   test_mcp_registry.py    # the MCP Registry entry held to the package
   test_mcpb.py            # the Claude Desktop bundle held to the package
   test_freshness.py       # the call of freshness.yml
