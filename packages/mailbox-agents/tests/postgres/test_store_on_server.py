@@ -10,13 +10,14 @@ import pytest
 
 from benethos_mailbox_agents.errors import StateInUseError
 from benethos_mailbox_agents.records import MessageRef, StepResult
-from benethos_mailbox_agents.store import SCHEMA_VERSION, Store
+from benethos_mailbox_agents.store import SCHEMA_VERSION, Done, Store
 
 from ..agents_helpers import profile
 from ..postgres_helpers import connect, instance
 
 NOW = datetime(2026, 11, 27, 9, 0, tzinfo=UTC)
 REF = MessageRef(account_id="acc", message_id="m1")
+FAILED = MessageRef(account_id="acc", message_id="m2")
 
 
 def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
@@ -61,6 +62,8 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
             assert len(store.due_items(NOW + timedelta(days=1), "full")) == 1
             store.add_call(REF, {"m": 1}, {"a": 2}, NOW)
             assert store.purge_calls(NOW + timedelta(days=1)) == 1
+            store.enqueue(FAILED, NOW)
+            store.set_state(FAILED, "failed", NOW)
             store.set_cursor("token-1", NOW)
             store.set_progress(NOW)
             store.set_profile(profile(NOW))
@@ -71,6 +74,11 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
             assert reader.cursor() == "token-1"
             assert reader.progress() == NOW
             assert reader.labels_since(NOW) == {"invoice": 1}
+            span = (NOW, NOW + timedelta(days=7))
+            assert reader.done(*span, named=frozenset({"add_keyword"})) == (
+                Done("add_keyword", "agent-y", 1),
+            )
+            assert reader.failures(*span, limit=5) == (FAILED,)
             assert reader.counts()["pending"] == 1
             assert reader.profile() == profile(NOW)
             assert [a.argument for a in reader.actions(REF)] == ["agent-x", "agent-y"]

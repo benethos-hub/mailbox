@@ -1,5 +1,6 @@
 """One day of the state file: its counts, its actions by how they ended,
-and its newest decisions."""
+and its newest decisions. A span: what was carried out by its argument,
+and the messages that failed."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from benethos_mailbox_agents.records import MessageRef, StepResult
-from benethos_mailbox_agents.store import Day, DayAction, Store
+from benethos_mailbox_agents.store import Day, DayAction, Done, Store
 
 DAY = datetime(2026, 12, 3, tzinfo=UTC)
 NEXT = DAY + timedelta(days=1)
@@ -103,3 +104,48 @@ def test_a_day_names_its_newest_decisions_when_asked(tmp_path: Path) -> None:
 def test_an_empty_day_is_all_naught(tmp_path: Path) -> None:
     with Store.open(tmp_path / "s.db") as store:
         assert store.day(DAY, NEXT, decisions=5) == Day(0, 0, 0, ())
+
+
+def _carried(store: Store, action: str, argument: str, at: datetime) -> None:
+    store.add_action(
+        _ref(5),
+        action=action,
+        argument=argument,
+        before=[],
+        stage="full",
+        executed=True,
+        now=at,
+    )
+
+
+def test_a_span_counts_what_was_carried_out_by_its_argument(tmp_path: Path) -> None:
+    with _filled(tmp_path / "s.db") as store:
+        inside = DAY + timedelta(hours=5)
+        _carried(store, "add_keyword", "invoices", inside)
+        _carried(store, "add_keyword", "invoices", inside)
+        _carried(store, "move_to_folder", "Archive/2026", inside)
+        _carried(store, "send_forward", "bookkeeping@example.org", inside)
+        _carried(store, "add_keyword", "invoices", DAY - timedelta(seconds=1))
+        found = store.done(
+            DAY, NEXT, named=frozenset({"add_keyword", "move_to_folder"})
+        )
+
+    assert found == (
+        Done("add_keyword", "invoices", 2),
+        Done("move_to_folder", "Archive/2026", 1),
+        Done("send_forward", "", 4),
+    )
+    assert "example.org" not in repr(found)
+
+
+def test_a_span_names_its_failed_messages_newest_first(tmp_path: Path) -> None:
+    with _filled(tmp_path / "s.db") as store:
+        store.enqueue(_ref(6), DAY)
+        store.set_state(_ref(6), "failed", DAY + timedelta(hours=6))
+        both = store.failures(DAY, NEXT, limit=5)
+        one = store.failures(DAY, NEXT, limit=1)
+        wider = store.failures(DAY - timedelta(days=1), NEXT, limit=5)
+
+    assert both == (_ref(6), _ref(4))
+    assert one == (_ref(6),)
+    assert wider == (_ref(6), _ref(4), _ref(1))
