@@ -269,15 +269,24 @@ def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
     """run.sh writes the settings with ids.py before schemathesis runs as
     small on reader and as the administrator on admin-api, and hands each
     its file. The container of schemathesis reads that folder alone of
-    the instance's secrets."""
+    the instance's secrets. ids.py writes it for root alone, and run.sh
+    hands it to the user of the scanner's image."""
     run = (PENTEST / "run.sh").read_text("utf-8")
     for function, caller in (("scan_reader", "small"), ("scan_admin_api", "admin")):
         body = run[run.index(f"{function}() {{") :]
         body = body[: body.index("\n}\n")]
-        assert body.index("/env/ids.py schemathesis") < body.index(
+        assert body.index("ids_for schemathesis schemathesis") < body.index(
             f"schemathesis {caller} "
         )
         assert f"/env/ids/{caller}.toml" in body
+    handing = run[run.index("ids_for() {") :]
+    handing = handing[: handing.index("\n}\n")]
+    assert '/env/ids.py "$1"' in handing
+    assert 'chown -R 1000:1000 "$instance_secrets/$2"' in handing
+    modes = re.findall(
+        r"os\.chmod\([^,]+, (0o\d+)\)", (PENTEST / "ids.py").read_text("utf-8")
+    )
+    assert modes and set(modes) <= {"0o700", "0o600"}
     limits = run[run.index("scan_limits() {") :]
     assert "/env/ids/" not in limits[: limits.index("\n}\n")]
     compose = (PENTEST / "compose.yaml").read_text("utf-8")
