@@ -169,6 +169,8 @@ def test_the_security_test_checks_no_way_out_after_its_scans() -> None:
     assert "return 1" in finish
     assert finish.index("/env/inside.py queue") < finish.index('sh "$here/closed.sh"')
     assert 'failed_at_end="mail waiting for outside"' in finish
+    assert finish.index("/env/summary.py") < finish.index("$compose stop")
+    assert " down " not in finish
     assert "com.docker.network.bridge.gateway_mode_$mode" in closed
     assert "for mode in ipv4 ipv6" in closed
 
