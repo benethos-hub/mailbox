@@ -217,6 +217,28 @@ def test_decisions_at_once_are_one_to_sixteen(
         load_settings()
 
 
+def test_the_cockpit_counts_its_days_in_utc_unless_told(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert load_settings().cockpit_time_zone == "UTC"
+    monkeypatch.setenv("MAILBOX_AGENTS_COCKPIT_TIME_ZONE", "")
+    assert load_settings().cockpit_time_zone == "UTC"
+    monkeypatch.setenv("MAILBOX_AGENTS_COCKPIT_TIME_ZONE", "Europe/Berlin")
+    assert load_settings().cockpit_time_zone == "Europe/Berlin"
+
+
+@pytest.mark.parametrize("zone", ["Mars/Olympus", "../etc/passwd", "Atlantis"])
+def test_a_time_zone_the_zone_data_does_not_know_is_refused(
+    monkeypatch: pytest.MonkeyPatch, zone: str
+) -> None:
+    monkeypatch.setenv("MAILBOX_AGENTS_COCKPIT_TIME_ZONE", zone)
+
+    with pytest.raises(errors.ConfigError, match="COCKPIT_TIME_ZONE") as raised:
+        load_settings()
+
+    assert zone not in str(raised.value)
+
+
 def test_earlier_decisions_alike_have_their_defaults() -> None:
     found = load_settings()
 

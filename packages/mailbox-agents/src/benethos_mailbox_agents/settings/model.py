@@ -7,6 +7,7 @@ import re
 import ssl
 from pathlib import Path
 from typing import Any, Literal, get_args
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 
@@ -144,6 +145,9 @@ class Settings(files.FileSettings):
     # database it signs in to first. One password for them, in a file.
     cockpit_database_urls: files.Names = Field(default_factory=list)
     cockpit_database_password_file: Path | None = None
+    # The time zone of the owner, as an IANA name such as Europe/Berlin: a
+    # day of the cockpit starts at midnight there. UTC when unset.
+    cockpit_time_zone: str = "UTC"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     # --- awaiting_reply, docs/mailbox-agents/concept/agent-awaiting-reply.md ----------
@@ -208,6 +212,25 @@ class Settings(files.FileSettings):
         stops it, not the first call."""
         if value is not None:
             _context(value)
+        return value
+
+    @field_validator("cockpit_time_zone", mode="before")
+    @classmethod
+    def _zone_or_utc(cls, value: Any) -> Any:
+        """An empty line, as ``.env.example`` holds, is UTC."""
+        return "UTC" if value == "" else value
+
+    @field_validator("cockpit_time_zone")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        """A name the zone data knows, read at the start: an unknown one
+        stops it, not the first page."""
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise ValueError(
+                "a time zone is a name of the IANA database, such as Europe/Berlin"
+            ) from None
         return value
 
     @field_validator("log_level", mode="before")

@@ -78,6 +78,9 @@ dependencies = [
     "jinja2>=3.1.6",
     # The form of the cockpit's sign-in.
     "python-multipart>=0.0.34",
+    # The zone data for the cockpit's time zone, where the system has
+    # none, as on Windows or in a slim image.
+    "tzdata>=2026.6",
 ]
 
 [project.optional-dependencies]

@@ -11,6 +11,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   decisions ask something of the owner (`wants_owner`) and which field
   says by when (`due_field`). Only a classifier declares them.
   `summarizing` declares `asks` and `deadline`.
+- `benethos-mailbox-agents`: `MAILBOX_AGENTS_COCKPIT_TIME_ZONE` names the
+  owner's time zone, such as `Europe/Berlin`. A day of the cockpit starts
+  at midnight there. Unset, it is UTC as before. A name the zone data
+  does not know stops the start. The package now depends on `tzdata`, so
+  the names are known on Windows and in a slim image as well.
 
 ## [0.14.0] - 2026-12-06
 
