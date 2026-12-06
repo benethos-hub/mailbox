@@ -1,6 +1,8 @@
 """One day of the state file: how many messages were taken up, decided
 and failed in it, the actions of the day by how they ended, and its
-decisions. Read for the page of a day of the cockpit."""
+decisions. Read for the page of a day of the cockpit. A span of several
+days is read the same way, with what was carried out by its argument and
+the messages that failed, for the cockpit's overview."""
 
 from __future__ import annotations
 
@@ -52,6 +54,16 @@ class Day:
     decisions: tuple[DayDecision, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class Done:
+    """How many actions of one kind with one argument were carried out. The
+    argument is empty for an action whose argument was not asked for."""
+
+    action: str
+    argument: str
+    count: int
+
+
 class _Days(_Rows):
     """One day of the state, from ``since`` up to ``until``."""
 
@@ -100,3 +112,44 @@ class _Days(_Rows):
                 ),
             )
         return found
+
+    def done(
+        self, since: datetime, until: datetime, *, named: frozenset[str]
+    ) -> tuple[Done, ...]:
+        """The actions carried out from ``since`` up to ``until``, by action
+        and, for an action in ``named``, by its argument, such as a keyword
+        or a folder. Any other action counts by itself alone, so an
+        argument such as an address never leaves the store here."""
+        start, end = _text(since), _text(until)
+        argument = sa.case(
+            (_a.action.in_(sorted(named)), _a.argument), else_=sa.literal("")
+        ).label("argument")
+        carried = (
+            sa.select(_a.action, argument, sa.func.count())
+            .where(_a.executed == 1, _a.at >= start, _a.at < end)
+            .group_by(_a.action, argument)
+            .order_by(_a.action, argument)
+        )
+        with self._conn() as conn:
+            return tuple(
+                Done(str(action), str(found or ""), int(count))
+                for action, found, count in conn.execute(carried)
+            )
+
+    def failures(
+        self, since: datetime, until: datetime, *, limit: int
+    ) -> tuple[MessageRef, ...]:
+        """The messages that ended ``failed`` from ``since`` up to
+        ``until``, the newest first, at most ``limit``."""
+        start, end = _text(since), _text(until)
+        newest = (
+            sa.select(_m.account_id, _m.message_id)
+            .where(_m.state == "failed", _m.updated >= start, _m.updated < end)
+            .order_by(_m.updated.desc(), _m.account_id, _m.message_id)
+            .limit(limit)
+        )
+        with self._conn() as conn:
+            return tuple(
+                MessageRef(account_id=account, message_id=message)
+                for account, message in conn.execute(newest)
+            )

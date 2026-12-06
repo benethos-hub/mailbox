@@ -31,7 +31,12 @@ owner (`wants_owner`, [agent contract](agent-contract.md), 2026-12-06),
 such as `summarizing`, the decisions it made that day stand below as
 cards, the newest 50, each with its label and fields and, when the
 mailbox service answers, the subject and the sender. A day is a day in
-UTC, `/days/YYYY-MM-DD`, and `/days` leads to today. It links the day
+the time zone of `MAILBOX_AGENTS_COCKPIT_TIME_ZONE`, from its midnight to
+the next, so a day of a clock change has 23 or 25 hours (2026-12-06).
+Unset, it is a day in UTC. The states keep their times in UTC, and the
+pages show them in the zone. The model calls since midnight stay in UTC,
+as the runtime counts its daily limit there. A day is
+`/days/YYYY-MM-DD`, and `/days` leads to today. It links the day
 before and the day after, none after today. It is a page alone and
 reaches no one by itself.
 

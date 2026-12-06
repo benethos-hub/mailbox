@@ -30,11 +30,14 @@ templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 templates.env.undefined = jinja2.StrictUndefined
 
 
-def when(value: datetime | None) -> str:
-    """A time to the minute, in UTC, as the state files keep it."""
+@jinja2.pass_context
+def when(context: Any, value: datetime | None) -> str:
+    """A time to the minute in the cockpit's time zone, ``zone`` of the
+    page, with the zone's short name, such as CET, or UTC."""
     if value is None:
         return MISSING
-    return value.astimezone(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    zone = context.get("zone") or UTC
+    return value.astimezone(zone).strftime("%Y-%m-%d %H:%M %Z")
 
 
 def or_missing(value: Any) -> Any:
@@ -56,6 +59,8 @@ templates.env.globals.update(APP_NAME="Mailbox agents", VERSION=__version__)
 def render(
     request: Request, template: str, *, status_code: int = 200, **context: Any
 ) -> HTMLResponse:
+    """``template`` with ``context``, and the app's time zone as ``zone``."""
+    context.setdefault("zone", getattr(request.app.state, "zone", UTC))
     return templates.TemplateResponse(
         request, template, context, status_code=status_code
     )

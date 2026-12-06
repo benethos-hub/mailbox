@@ -3,7 +3,9 @@ messages it took up, decided and failed that day, its actions by how
 they ended, and the decisions of that day of an agent that declares
 which of its labels want the owner, as cards.
 
-A day is a day in UTC, as the state files keep their times. The page
+A day is a day in the cockpit's time zone, from its midnight to the
+next, so a day of a clock change has 23 or 25 hours. The states keep
+their times in UTC, so only the two edges of the span are its. The page
 reads the states as the other pages do, through the store alone, and
 asks no model. Every text from a state or a mail passes
 ``text_values.escaped`` here, as in :mod:`.views`.
@@ -12,7 +14,7 @@ asks no model. Every text from a state or a mail passes
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 
 from pydantic import ValidationError
 
@@ -143,12 +145,20 @@ def _card(decision: DayDecision, headline: Headline | None) -> Card | None:
     )
 
 
-def _read(file: Instance, since: datetime) -> tuple[str, Day]:
+def span(day: date, zone: tzinfo) -> tuple[datetime, datetime]:
+    """The day ``day`` in ``zone``, from its midnight up to the next, in
+    UTC as the states keep their times."""
+    since = datetime.combine(day, time(), tzinfo=zone)
+    until = datetime.combine(day + ONE_DAY, time(), tzinfo=zone)
+    return since.astimezone(UTC), until.astimezone(UTC)
+
+
+def _read(file: Instance, since: datetime, until: datetime) -> tuple[str, Day]:
     with file.open() as store:
         profile = store.profile()
         agent = "" if profile is None else profile.agent
         cards = CARDS if views.wants(agent) else 0
-        return agent, store.day(since, since + ONE_DAY, decisions=cards)
+        return agent, store.day(since, until, decisions=cards)
 
 
 async def _named(
@@ -170,14 +180,15 @@ async def page(
     mailbox: views.MailboxFactory | None,
     day: date,
     now: datetime,
+    zone: tzinfo = UTC,
 ) -> DayPage:
-    """The page of ``day`` over ``files``, its cards with subject and
-    sender only when ``mailbox`` is given and answers."""
-    since = datetime.combine(day, time(), tzinfo=UTC)
+    """The page of ``day`` in ``zone`` over ``files``, its cards with
+    subject and sender only when ``mailbox`` is given and answers."""
+    since, until = span(day, zone)
     read: list[tuple[Instance, str, Day | None, str | None]] = []
     for file in files:
         try:
-            agent, taken = _read(file, since)
+            agent, taken = _read(file, since, until)
         except MailboxAgentError as exc:
             read.append((file, "", None, _e(exc.message)))
             continue
@@ -203,7 +214,7 @@ async def page(
                 cards=tuple(card for card in cards if card is not None),
             )
         )
-    today = now.astimezone(UTC).date()
+    today = now.astimezone(zone).date()
     after = day + ONE_DAY
     return DayPage(
         day=day,
