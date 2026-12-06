@@ -50,6 +50,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   while every deleting operation keeps invented ids. ZAP's API scan
   reads a copy of the OpenAPI document with the ids in its paths and
   without the deleting operations.
+- The security test names what is its own doing: `summary.txt` counts a
+  record schemathesis made and did not find again apart where an
+  invented id of the test hid it, and after the scans of `limits` a
+  `429` counts as the lock that held. The rights check sends a batch of
+  messages that passes the service's model and expects `400` on the
+  poll of a sign-in with a code, as every caller gets.
 
 ### Fixed
 - `benethos-mailbox-service`: on IMAP, a search for a word with a
