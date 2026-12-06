@@ -123,7 +123,7 @@ the items name.
   `GET .../threads/{thread_id}` (`get_thread`) in `mail.read`, both on
   the Python client, the MCP tool `get_thread`, and in the UI a folder
   listed by conversations, the page of a conversation and the card of
-  the others below a message. Threads across accounts come later
+  the others below a message
 - **A link to an attachment for another service (6.3)**, decided
   2026-10-15, done: `share_attachment` in the API, the client and the
   MCP server, the group `mail.share`, and `GET /v1/links/{secret}`,
@@ -186,4 +186,3 @@ Each planned in the concept:
   guessing (5.8)
 - the token refresher for SASL XOAUTH2 on IMAP and SMTP (5.1)
 - `keys rotate` (7.3) and scheduled backups (7.8)
-- threads across accounts (6.3)

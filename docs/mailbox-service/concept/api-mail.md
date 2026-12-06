@@ -151,6 +151,9 @@ server has `get_thread` alone, which takes a message id or a thread id.
 The UI has a card with the conversation on the message page and a list
 of the messages by threads.
 
+**Decided 2026-12-06, threads stay in one account:** a thread stays
+within one account. Threads across accounts are not planned.
+
 **Decided 2026-10-16, a message without a thread:** where the index
 keeps the threads (IMAP) and has none for a message yet, as when its
 headers could not be read, the list of threads shows it as a thread of
