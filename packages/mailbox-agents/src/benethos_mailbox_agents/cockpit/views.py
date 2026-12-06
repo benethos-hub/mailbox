@@ -210,6 +210,25 @@ def _kinds() -> dict[str, tuple[str, str]]:
     }
 
 
+@dataclass(frozen=True, slots=True)
+class Wants:
+    """What an agent declares of the owner: the labels of a decision that
+    ask something of the owner, and the field that says by when, if any."""
+
+    labels: frozenset[str]
+    due: str | None
+
+
+@functools.cache
+def wants(agent: str) -> Wants | None:
+    """What agent ``agent`` declares of the owner, or None when it declares
+    nothing or this version does not know it."""
+    cls = discover().get(agent)
+    if cls is None or not cls.wants_owner:
+        return None
+    return Wants(cls.wants_owner, cls.due_field)
+
+
 def _facts(profile: Profile, description: str) -> tuple[Fact, ...]:
     accounts = ", ".join(profile.accounts) or "every account of the user"
     found = (

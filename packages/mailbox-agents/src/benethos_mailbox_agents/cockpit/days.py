@@ -1,6 +1,7 @@
 """What the page of a day of the cockpit shows: per instance how many
 messages it took up, decided and failed that day, its actions by how
-they ended, and the cards of ``summarizing`` of that day.
+they ended, and the decisions of that day of an agent that declares
+which of its labels want the owner, as cards.
 
 A day is a day in UTC, as the state files keep their times. The page
 reads the states as the other pages do, through the store alone, and
@@ -25,9 +26,8 @@ from .views import _e, _link, _sender
 __all__ = ["Card", "DayPage", "DayRow", "Ended", "day_of", "page"]
 
 ONE_DAY = timedelta(days=1)
-# The agent whose decisions the page shows as cards, and the most cards
-# of one instance it shows.
-CARDS_OF = "summarizing"
+# The most cards of one instance the page shows. Cards show for an
+# agent that declares which of its labels want the owner.
 CARDS = 50
 
 # How an action of the day ended, in the words of the other pages, by
@@ -48,9 +48,10 @@ class Ended:
 
 @dataclass(frozen=True, slots=True)
 class Card:
-    """One decision of ``summarizing`` that day, with the subject and the
-    sender when the mailbox service was asked and answered. ``link`` is
-    the address of its message below the page of its instance."""
+    """One decision that day of an agent that declares ``wants_owner``,
+    with the subject and the sender when the mailbox service was asked
+    and answered. ``link`` is the address of its message below the page
+    of its instance."""
 
     account_id: str
     message_id: str
@@ -146,7 +147,7 @@ def _read(file: Instance, since: datetime) -> tuple[str, Day]:
     with file.open() as store:
         profile = store.profile()
         agent = "" if profile is None else profile.agent
-        cards = CARDS if agent == CARDS_OF else 0
+        cards = CARDS if views.wants(agent) else 0
         return agent, store.day(since, since + ONE_DAY, decisions=cards)
 
 
