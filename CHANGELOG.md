@@ -56,6 +56,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   `429` counts as the lock that held. The rights check sends a batch of
   messages that passes the service's model and expects `400` on the
   poll of a sign-in with a code, as every caller gets.
+- The service image installs publicsuffixlist 1.1.2.20261206 from the
+  lockfile.
 
 ### Fixed
 - `benethos-mailbox-agents`: a message whose actions were cut off by a
