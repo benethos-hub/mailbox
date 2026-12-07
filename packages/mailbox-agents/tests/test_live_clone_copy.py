@@ -1,8 +1,8 @@
 """``live/mailbox-agents/clone.py``, the copy itself and where it goes:
-the names of IMAP it writes, the record that lets a later run go on, the
-copy over several connections, the target it reads, an account it did
-not make, and what --remove finds of a copy made half way and leaves behind. No service
-and no mail server: their answers are written out here."""
+the record that lets a later run go on, the copy over several
+connections, the target it reads, an account it did not make, and what
+--remove finds of a copy made half way and leaves behind. No source and
+no mail server: their answers are written out here."""
 
 from __future__ import annotations
 
@@ -15,8 +15,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
-from benethos_mailbox_client import ApiError
 
 from .agents_helpers import ROOT, clone_script
 
@@ -31,22 +29,6 @@ def parts() -> Iterator[SimpleNamespace]:
             copy=sys.modules["agents_common.clone_copy"],
             target=sys.modules["agents_common.clone_target"],
         )
-
-
-@pytest.mark.parametrize(
-    ("text", "written"),
-    [
-        ("INBOX", "INBOX"),
-        ("Gelöscht", "Gel&APY-scht"),
-        ("Tom & Jerry", "Tom &- Jerry"),
-        ("日本語", "&ZeVnLIqe-"),
-    ],
-)
-def test_a_folder_name_is_written_in_modified_utf_7_and_read_back(
-    parts: SimpleNamespace, text: str, written: str
-) -> None:
-    assert parts.copy.encoded(text) == written
-    assert parts.copy.decoded(written) == text
 
 
 def test_the_record_keeps_what_was_copied_for_a_later_run(
@@ -107,17 +89,15 @@ def test_the_copy_goes_over_several_connections_and_counts_what_it_missed(
         for n in range(150)
     ]
 
-    def raw(_: str, message_id: str) -> bytes:
-        if message_id == "m7":
-            raise ApiError(404, "not_found", "")
-        return b"mail"
+    def raw(found: object) -> bytes | None:
+        return None if found.id == "m7" else b"mail"
 
-    source = SimpleNamespace(get_message_raw=raw, close=lambda: None)
+    source = SimpleNamespace(raw=raw, close=lambda: None)
     copy = Copy()
 
     counts = parts.copy.copy_all(
         todo,
-        source=lambda: (source, "acc"),
+        source=lambda: source,
         target=copy.connection,
         record=parts.copy.Record(tmp_path / "copied.txt"),
         connections=3,
@@ -142,13 +122,13 @@ def test_a_failed_append_stops_every_connection(
 ) -> None:
     box = parts.source.SourceFolder("f", "F", None, None)
     todo = [(parts.source.Found(box, f"m{n}", None, ()), "F") for n in range(50)]
-    source = SimpleNamespace(get_message_raw=lambda *_: b"mail", close=lambda: None)
+    source = SimpleNamespace(raw=lambda _: b"mail", close=lambda: None)
     refusing = SimpleNamespace(append=lambda *_: ("NO", [b""]), logout=lambda: None)
 
     with pytest.raises(RuntimeError, match="APPEND"):
         parts.copy.copy_all(
             todo,
-            source=lambda: (source, "acc"),
+            source=lambda: source,
             target=lambda: refusing,
             record=parts.copy.Record(tmp_path / "copied.txt"),
             connections=2,

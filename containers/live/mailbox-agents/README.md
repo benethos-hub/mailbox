@@ -472,12 +472,14 @@ and revokes its token of one day.
 The agents in every stage on real mail, without a change where it came
 from: `live/mailbox-agents/clone.py` copies the mail of one mailbox into
 an account of its own in this Stalwart. Each copy has a name, such as
-`private`, and a folder of its own, `secrets/clone/<name>/`. The script
-reads the source through a mailbox service, so every provider the
-service connects can be one, IMAP, JMAP, POP3, Gmail and Microsoft
-alike. Its owner connects the mailbox in that service, makes a user with
-`mail.read` on that account and no other right, and names it in
-`secrets/clone/<name>/source.env`:
+`private`, and a folder of its own, `secrets/clone/<name>/`. Its owner
+names the source in `secrets/clone/<name>/source.env`, in one of two
+ways.
+
+Through a mailbox service, so every provider the service connects can
+be one, IMAP, JMAP, POP3, Gmail and Microsoft alike. The owner connects
+the mailbox in that service, makes a user with `mail.read` on that
+account and no other right, and names it:
 
 ```
 SERVICE_URL=http://127.0.0.1:38081
@@ -486,7 +488,26 @@ SERVICE_TOKEN=...
 ```
 
 The script stops for a token whose user may do more than read that
-account. Then:
+account.
+
+Over IMAP directly, for a mailbox that speaks IMAP:
+
+```
+IMAP_HOST=imap.example.org
+IMAP_PORT=993
+IMAP_USER=...
+IMAP_PASSWORD=...
+```
+
+`IMAP_PORT` is 993 when left out. `IMAP_CA` names the CA of a server
+with a certificate of its own, counted from the copy's folder. The
+script reads over IMAP with implicit TLS, every folder opened read-only
+with `EXAMINE` and every message fetched with `BODY.PEEK`, so not even a
+message's `\Seen` changes there. This way is faster, as no service
+paces it, but the password could do more than read, where the token of
+a service cannot. A file that names both ways is refused, and a copy
+keeps the way it began with: its record holds the ids of that source.
+Then:
 
 ```
 uv run python live/mailbox-agents/clone.py --name private --list-folders
@@ -509,10 +530,12 @@ uv run python live/mailbox-agents/clone.py --name private --remove
 Without `--folder` the copy takes the inbox, sent mail and the folders
 without a role. Trash, junk, drafts, the archive and the folder of all
 mail stay out, with the folders below them. A message keeps its date
-and whether it was read, answered or flagged, no other keyword. The
-script reads each message as it came with `GET .../raw`. A message the
-service cannot give, one larger than it reads say, is counted and left
-out.
+and whether it was read, answered or flagged, no other keyword. Over
+IMAP the roles come from the flags of the folders, or from their names
+where a server names none, and the views of a provider such as starred
+mail stay out as well. Through a service the script reads each message
+as it came with `GET .../raw`. A message the source cannot give, one
+larger than the service reads say, is counted and left out.
 
 Here it makes the account `<name>@agents.test` in Stalwart, the copy in
 folders of the same names, the account in the mailbox service and a
@@ -531,12 +554,14 @@ Several copies of different names may run side by side. Gmail shows a
 message with several labels in several folders, and the copy then holds
 it once in each.
 
-The service reads the source at its own pace: an IMAP or POP3 account at
+A service reads the source at its own pace: an IMAP or POP3 account at
 60 commands a minute by default, a token at 120 requests a minute
 ([LIMITS.md](../../../docs/mailbox-service/LIMITS.md)). A larger copy
 goes faster with a higher `max_requests_per_minute` on the source's
-account. Where the service answers that it or the mail server is busy,
-the script waits and asks again.
+account, or over IMAP directly. Where the service answers that it or
+the mail server is busy, the script waits and asks again. Over IMAP a
+connection that breaks ends the run, and the next run goes on where it
+stopped.
 
 The copy and the state files are real mail. The script prints counts
 alone, never a folder name, a sender or a subject. It counts the mail

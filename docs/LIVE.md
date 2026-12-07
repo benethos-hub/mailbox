@@ -352,6 +352,7 @@ The account it copies counts as no test account: it is only read.
 | Where | Reads | Writes |
 |---|---|---|
 | the account of a mailbox service named in `containers/live/mailbox-agents/secrets/clone/<name>/source.env` | through the REST API, with a token whose user may only read that account: its rights, its folders, the messages of the chosen folders of the last `--days` days, 30 by default, or of all days, and each of them as it came | nothing. The script stops for a token that may do more than read |
+| or the mailbox over IMAP named in that file | with its password over implicit TLS: its folders and their counts with `LIST` and `STATUS`, each chosen folder opened with `EXAMINE`, its messages of those days with `SEARCH`, and each of them with `FETCH` of `BODY.PEEK[]` | nothing, not even a message's `\Seen` |
 | the setup's Stalwart, as its administrator | the account `<name>@agents.test` | the account with a random password, and the copy in folders of the same names |
 | the setup's mailbox service, through a token of one day of its administrator, revoked again | the account `<name>@agents.test` | that account, a user `<name>` with `mail.read`, `mail.write` and `drafts`, and its token in `secrets/clone/<name>/clone.env` |
 
