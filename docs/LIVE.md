@@ -344,18 +344,21 @@ machine. How they fit into the tests of the agents:
 | `live/mailbox-agents/gold.py` | the agents' test account | nothing there. It writes `gold-<agent>.jsonl` beside the settings file it reads, `containers/live/mailbox-agents/secrets/` by default, or into the folder `--out` names |
 
 `live/mailbox-agents/clone.py` is no check: it copies a mailbox into an
-account of its own in that setup, so the agents can run on real mail in
-every stage ([a copy of a real mailbox](../containers/live/mailbox-agents/README.md#a-copy-of-a-real-mailbox)).
+account of its own in that setup, or in the Stalwart and service a
+target file names, so the agents can run on real mail in every stage
+([a copy of a real mailbox](../containers/live/mailbox-agents/README.md#a-copy-of-a-real-mailbox)).
 The account it copies counts as no test account: it is only read.
 
 | Where | Reads | Writes |
 |---|---|---|
-| the mailbox named in `containers/live/mailbox-agents/secrets/clone/source.env` | over IMAP, each folder with `EXAMINE` and each message with `BODY.PEEK`: the inbox, sent mail and the folders without a role, of the last `--days` days, 30 by default | nothing, not even `\Seen` |
-| the setup's Stalwart, as its administrator | the account `clone@agents.test` | the account with a random password, and the copy in folders of the same names |
-| the setup's mailbox service, through a token of one day of its administrator, revoked again | the account `clone@agents.test` | that account, a user `clone` with `mail.read`, `mail.write` and `drafts`, and its token in `secrets/clone/clone.env` |
+| the account of a mailbox service named in `containers/live/mailbox-agents/secrets/clone/<name>/source.env` | through the REST API, with a token whose user may only read that account: its rights, its folders, the messages of the chosen folders of the last `--days` days, 30 by default, or of all days, and each of them as it came | nothing. The script stops for a token that may do more than read |
+| the setup's Stalwart, as its administrator | the account `<name>@agents.test` | the account with a random password, and the copy in folders of the same names |
+| the setup's mailbox service, through a token of one day of its administrator, revoked again | the account `<name>@agents.test` | that account, a user `<name>` with `mail.read`, `mail.write` and `drafts`, and its token in `secrets/clone/<name>/clone.env` |
 
-`--remove` deletes the user, both accounts and `secrets/clone/`. The
-copy is real mail: the script prints counts alone.
+`--list-folders` reads the folders of the source alone and writes their
+list into the copy's folder. `--remove` deletes the user, both accounts
+and `secrets/clone/<name>/`. The copy is real mail: the script prints
+counts alone.
 
 ## The security test
 

@@ -30,6 +30,7 @@ is a manual aid, never part of `uv run pytest`.
   - [A forward sent](#a-forward-sent)
   - [A verified sender](#a-verified-sender)
 - [A copy of a real mailbox](#a-copy-of-a-real-mailbox)
+  - [Another target](#another-target)
 - [Spans and metrics](#spans-and-metrics)
 - [Peers over A2A](#peers-over-a2a)
   - [A message handed to another agent](#a-message-handed-to-another-agent)
@@ -469,50 +470,107 @@ and revokes its token of one day.
 ## A copy of a real mailbox
 
 The agents in every stage on real mail, without a change where it came
-from: `live/mailbox-agents/clone.py` copies the mail of the last days of
-one mailbox into an account of its own here, `clone@agents.test`.
-Its owner names the mailbox in `secrets/clone/source.env`:
+from: `live/mailbox-agents/clone.py` copies the mail of one mailbox into
+an account of its own in this Stalwart. Each copy has a name, such as
+`private`, and a folder of its own, `secrets/clone/<name>/`. The script
+reads the source through a mailbox service, so every provider the
+service connects can be one, IMAP, JMAP, POP3, Gmail and Microsoft
+alike. Its owner connects the mailbox in that service, makes a user with
+`mail.read` on that account and no other right, and names it in
+`secrets/clone/<name>/source.env`:
 
 ```
-IMAP_HOST=imap.example.org
-IMAP_PORT=993
-IMAP_USER=me@example.org
-IMAP_PASSWORD=...
+SERVICE_URL=http://127.0.0.1:38081
+ACCOUNT_ID=acc_...
+SERVICE_TOKEN=...
 ```
 
-Then:
+The script stops for a token whose user may do more than read that
+account. Then:
 
 ```
-uv run python live/mailbox-agents/clone.py --days 30
-uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/clone/clone.env backfill --agent categorization --days 30
-uv run python live/mailbox-agents/clone.py --remove
+uv run python live/mailbox-agents/clone.py --name private --list-folders
+uv run python live/mailbox-agents/clone.py --name private --days 30
+uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/clone/private/clone.env backfill --agent categorization --days 30
+uv run python live/mailbox-agents/clone.py --name private --remove
 ```
 
-The script reads the mailbox over IMAP with TLS, each folder opened
-read-only and each message fetched without marking it read: the inbox,
-sent mail and the folders without a role. Trash, junk, drafts and the
-archive stay out, with the folders below them. A message keeps its date and whether it was read,
-answered or flagged, no other keyword. Here it makes the account in
-Stalwart, the copy in folders of the same names, the account in the
-mailbox service and a user `clone` with `mail.read`, `mail.write` and
-`drafts` on it. `secrets/clone/clone.env` holds the settings of the
-agents for it, in `shadow` and with the gateway of `agent.env`, and
-`secrets/clone/data/` their state files. Every stage may run there, the
-actors in `full` too: the agents send nothing.
+| Option | What it does |
+|---|---|
+| `--name NAME` | the copy, `clone` when left out. Lower case letters, digits and dashes, a letter first |
+| `--days N`, `--days all` | the mail received in the last N days, 30 by default, or all of it |
+| `--folder PATH` | only this folder and those below it, by its path from the top such as `Projects/Harbor`, the case of the names aside. Given more than once, each of them |
+| `--skip-folder PATH` | not this folder, nor those below it |
+| `--list-folders` | writes every folder of the source to `folders.txt` in the copy's folder, with its role, its count and whether a copy takes it, and copies nothing. `--folder` and `--skip-folder` count there |
+| `--connections N` | copies over N connections at once, 1 to 4, 1 by default |
+| `--target FILE` | copies into another Stalwart and service than this setup's (below) |
+| `--remove` | deletes the copy |
+
+Without `--folder` the copy takes the inbox, sent mail and the folders
+without a role. Trash, junk, drafts, the archive and the folder of all
+mail stay out, with the folders below them. A message keeps its date
+and whether it was read, answered or flagged, no other keyword. The
+script reads each message as it came with `GET .../raw`. A message the
+service cannot give, one larger than it reads say, is counted and left
+out.
+
+Here it makes the account `<name>@agents.test` in Stalwart, the copy in
+folders of the same names, the account in the mailbox service and a
+user `<name>` with `mail.read`, `mail.write` and `drafts` on it.
+`clone.env` in the copy's folder holds the settings of the agents for
+it, the instance `<name>`, the stage `shadow` and the gateway of
+`agent.env`, and `data/` there their state files. Every stage may run
+there, the actors in `full` too: the agents send nothing.
+
+`copied.txt` in the copy's folder records each message copied. Run
+again with the same name, the script copies only what is missing: it
+goes on after a run cut off, and takes the mail that came since. It is a
+copy of a moment, not a mirror that follows the source. A message moved
+in the source since the last run comes once more, into its new folder.
+Several copies of different names may run side by side. Gmail shows a
+message with several labels in several folders, and the copy then holds
+it once in each.
+
+The service reads the source at its own pace: an IMAP or POP3 account at
+60 commands a minute by default, a token at 120 requests a minute
+([LIMITS.md](../../../docs/mailbox-service/LIMITS.md)). A larger copy
+goes faster with a higher `max_requests_per_minute` on the source's
+account. Where the service answers that it or the mail server is busy,
+the script waits and asks again.
 
 The copy and the state files are real mail. The script prints counts
 alone, never a folder name, a sender or a subject. It counts the mail
 of each folder first, then names every 100 messages copied the share
-done, the pace and the minutes left. `setup.sh` stops
-while `secrets/clone/` exists. `--remove` deletes the user, both
-accounts and `secrets/clone/` with the copy, the state files and the
-password of the source. A copied mail carries the results of the
-source's receiving servers in its header, not those of this Stalwart.
-The service reads them once the copy's account names those servers in
-its setting `authserv_id`, such as `.example.org` for every host below
-that domain: the account's page lists the names the newest mails
-carry. Without it the sender check of every copied mail is `unknown`,
-and `forwarding` with `"sender_check": "required"` drafts nothing.
+done, the pace and the minutes left. `setup.sh` stops while
+`secrets/clone/` exists. `--remove` deletes the user, both accounts and
+the copy's folder with the copy, the record, the state files and the
+token of the source. A copied mail carries the results of the source's
+receiving servers in its header, not those of this Stalwart. The
+service reads them once the copy's account names those servers in its
+setting `authserv_id`, such as `.example.org` for every host below that
+domain: the account's page lists the names the newest mails carry.
+Without it the sender check of every copied mail is `unknown`, and
+`forwarding` with `"sender_check": "required"` drafts nothing.
+
+### Another target
+
+`--target FILE` names another Stalwart and service for the copy, such
+as a setup of the published images elsewhere. The file holds the keys
+below. A key left out keeps the value of this setup, and a path counts
+from the folder of the file.
+
+| Key | This setup's value | What it names |
+|---|---|---|
+| `CLONE_DIR` | `secrets/clone` | where the folders of the copies are |
+| `STALWART_URL` | `http://127.0.0.1:38080` | Stalwart's HTTP, for its JMAP as administrator |
+| `STALWART_ADMIN` | `secrets/stalwart-admin` | a file of `name:password` of Stalwart's administrator |
+| `STALWART_IMAPS_HOST`, `STALWART_IMAPS_PORT` | `127.0.0.1`, `38993` | where the script appends the copy over IMAP with TLS |
+| `STALWART_CA` | `secrets/tls/ca.pem` | the CA of Stalwart's certificate, empty for the trust of the system |
+| `DOMAIN` | `agents.test` | the domain of the copy's account |
+| `SERVICE_URL` | `http://127.0.0.1:38081` | the service that connects the copy |
+| `SERVICE_ADMIN` | `secrets/service-admin` | a file of `name:password` of its administrator, who signs in to its UI |
+| `SERVICE_MAIL_HOST`, `SERVICE_IMAP_PORT`, `SERVICE_SMTP_PORT` | `mail.agents.test`, `993`, `465` | how that service reaches Stalwart |
+| `AGENT_ENV` | `secrets/agent.env` | the settings whose model gateway `clone.env` takes, empty for none |
 
 ## Spans and metrics
 
