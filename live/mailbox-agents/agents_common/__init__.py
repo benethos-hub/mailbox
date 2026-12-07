@@ -36,6 +36,10 @@ account and the service are printed before the check reads or writes.
 - ``receiver``: a small agent that takes a message over A2A behind the
   gateway and keeps what came. Imported as ``agents_common.receiver`` by
   the check of ``handover``.
+- ``clone_source``, ``clone_target`` and ``clone_copy``: the parts of
+  ``clone.py``, the copy of a mailbox. Where it comes from, an account of
+  a mailbox service read through its API, where it goes, a Stalwart and
+  a service, and the copy itself. Imported by ``clone.py`` alone.
 
 The live scripts import this package beside them, as ``agents_common``,
 and the invented mail of containers/live/mailbox-agents/mail.py through

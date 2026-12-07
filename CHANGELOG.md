@@ -6,6 +6,18 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The live setup of the agents: `live/mailbox-agents/clone.py` reads the
+  mailbox to copy through a mailbox service instead of over IMAP, so
+  every provider the service connects can be copied. `source.env` now
+  names the service, the account and a token whose user may only read
+  that account. A copy has a name and a folder of its own, takes all
+  days with `--days all`, chosen folders with `--folder` and
+  `--skip-folder`, lists the folders with `--list-folders`, copies over
+  up to four connections with `--connections`, and copies only what is
+  missing when run again. `--target` copies into another Stalwart and
+  service than the live setup's.
+
 ## [0.15.0] - 2026-12-07
 
 ### Added

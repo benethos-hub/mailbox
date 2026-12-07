@@ -1,0 +1,264 @@
+"""``live/mailbox-agents/clone.py``, the copy itself and where it goes:
+the names of IMAP it writes, the record that lets a later run go on, the
+copy over several connections, the target it reads, an account it did
+not make, and what --remove finds of a copy made half way and leaves behind. No service
+and no mail server: their answers are written out here."""
+
+from __future__ import annotations
+
+import imaplib
+import sys
+import threading
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from benethos_mailbox_client import ApiError
+
+from .agents_helpers import ROOT, clone_script
+
+
+@pytest.fixture(scope="module")
+def parts() -> Iterator[SimpleNamespace]:
+    """The script and its parts: ``source``, ``copy`` and ``target``."""
+    with clone_script() as module:
+        yield SimpleNamespace(
+            script=module,
+            source=sys.modules["agents_common.clone_source"],
+            copy=sys.modules["agents_common.clone_copy"],
+            target=sys.modules["agents_common.clone_target"],
+        )
+
+
+@pytest.mark.parametrize(
+    ("text", "written"),
+    [
+        ("INBOX", "INBOX"),
+        ("Gelöscht", "Gel&APY-scht"),
+        ("Tom & Jerry", "Tom &- Jerry"),
+        ("日本語", "&ZeVnLIqe-"),
+    ],
+)
+def test_a_folder_name_is_written_in_modified_utf_7_and_read_back(
+    parts: SimpleNamespace, text: str, written: str
+) -> None:
+    assert parts.copy.encoded(text) == written
+    assert parts.copy.decoded(written) == text
+
+
+def test_the_record_keeps_what_was_copied_for_a_later_run(
+    parts: SimpleNamespace, tmp_path: Path
+) -> None:
+    found = parts.source.Found
+    box = parts.source.SourceFolder("f1", "F", None, 2)
+    first = found(box, "m1", None, ())
+    record = parts.copy.Record(tmp_path / "copied.txt")
+    record.add(first)
+
+    again = parts.copy.Record(tmp_path / "copied.txt")
+    assert first in again
+    assert found(box, "m2", None, ()) not in again
+    other = parts.source.SourceFolder("f2", "G", None, 1)
+    assert found(other, "m1", None, ()) not in again
+
+
+def test_a_line_of_progress_names_the_share_the_pace_and_the_rest(
+    parts: SimpleNamespace,
+) -> None:
+    assert parts.copy.progress(100, 400, 20.0) == (
+        "clone: 100 of 400 messages, 25 %, 5.0 a second, about 1 min left"
+    )
+
+
+class Copy:
+    """The copy: records each APPEND, from every connection."""
+
+    def __init__(self) -> None:
+        self.appended: list[tuple[str, str | None, str | None]] = []
+        self.lock = threading.Lock()
+        self.opened = 0
+
+    def connection(self) -> Copy:
+        with self.lock:
+            self.opened += 1
+        return self
+
+    def append(
+        self, path: str, flags: str | None, when: str | None, _: bytes
+    ) -> tuple[str, list[bytes]]:
+        with self.lock:
+            self.appended.append((path, flags, when))
+        return "OK", [b""]
+
+    def logout(self) -> None:
+        pass
+
+
+def test_the_copy_goes_over_several_connections_and_counts_what_it_missed(
+    parts: SimpleNamespace, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    box = parts.source.SourceFolder("f", "Tom & Jerry", None, None)
+    when = datetime(2026, 12, 1, 10, tzinfo=UTC).timestamp()
+    todo = [
+        (parts.source.Found(box, f"m{n}", when, ("\\Seen",)), "Tom & Jerry")
+        for n in range(150)
+    ]
+
+    def raw(_: str, message_id: str) -> bytes:
+        if message_id == "m7":
+            raise ApiError(404, "not_found", "")
+        return b"mail"
+
+    source = SimpleNamespace(get_message_raw=raw, close=lambda: None)
+    copy = Copy()
+
+    counts = parts.copy.copy_all(
+        todo,
+        source=lambda: (source, "acc"),
+        target=copy.connection,
+        record=parts.copy.Record(tmp_path / "copied.txt"),
+        connections=3,
+    )
+
+    assert (counts.copied, counts.missed) == (149, 1)
+    assert copy.opened == 3
+    assert len(copy.appended) == 149
+    path, flags, date_time = copy.appended[0]
+    assert (path, flags) == ('"Tom &- Jerry"', "(\\Seen)")
+    assert date_time == imaplib.Time2Internaldate(when)
+    assert len((tmp_path / "copied.txt").read_text("utf-8").splitlines()) == 149
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split(",")[0] for line in lines] == [
+        "clone: 100 of 150 messages",
+        "clone: 150 of 150 messages",
+    ]
+
+
+def test_a_failed_append_stops_every_connection(
+    parts: SimpleNamespace, tmp_path: Path
+) -> None:
+    box = parts.source.SourceFolder("f", "F", None, None)
+    todo = [(parts.source.Found(box, f"m{n}", None, ()), "F") for n in range(50)]
+    source = SimpleNamespace(get_message_raw=lambda *_: b"mail", close=lambda: None)
+    refusing = SimpleNamespace(append=lambda *_: ("NO", [b""]), logout=lambda: None)
+
+    with pytest.raises(RuntimeError, match="APPEND"):
+        parts.copy.copy_all(
+            todo,
+            source=lambda: (source, "acc"),
+            target=lambda: refusing,
+            record=parts.copy.Record(tmp_path / "copied.txt"),
+            connections=2,
+        )
+    assert not (tmp_path / "copied.txt").exists()
+
+
+def test_without_a_target_file_the_copy_goes_to_the_live_setup(
+    parts: SimpleNamespace,
+) -> None:
+    live = ROOT / "containers" / "live" / "mailbox-agents"
+    target = parts.target.load_target(None)
+    assert target.folder == live / "secrets" / "clone"
+    assert target.ca == live / "secrets" / "tls" / "ca.pem"
+    assert (target.imaps_port, target.domain) == (38993, "agents.test")
+
+
+def test_a_target_file_counts_its_paths_from_its_folder(
+    parts: SimpleNamespace, tmp_path: Path
+) -> None:
+    (tmp_path / "target.env").write_text(
+        "CLONE_DIR=copies\nSTALWART_CA=\nDOMAIN=mirror.test\nAGENT_ENV=\n",
+        encoding="utf-8",
+    )
+    target = parts.target.load_target(tmp_path / "target.env")
+    assert target.folder == tmp_path.resolve() / "copies"
+    assert target.ca is None and target.agent_env is None
+    assert target.domain == "mirror.test"
+    assert target.service_admin == tmp_path.resolve() / "secrets" / "service-admin"
+
+    (tmp_path / "wrong.env").write_text("STALWART=x\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match="unknown keys: STALWART"):
+        parts.target.load_target(tmp_path / "wrong.env")
+
+
+def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    script = parts.script
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("mirror", tmp_path)
+    monkeypatch.setattr(script, "stalwart_account", lambda *_: "id-1")
+    with pytest.raises(SystemExit, match="run --remove"):
+        script.ensure_account(target, copy)
+
+    made: list[str] = []
+    parts.target.note_made(copy, password="kept")
+    monkeypatch.setattr(script, "stalwart_account", lambda *_: None)
+    monkeypatch.setattr(script, "make_stalwart_account", lambda *a: made.append(a[2]))
+    assert script.ensure_account(target, copy) == "kept"
+    assert made == ["kept"]
+
+
+class FakeAdmin:
+    """The administrator of the service: makes an account, deletes what it
+    is told, and records it."""
+
+    def __init__(self) -> None:
+        self.deleted: list[tuple[str, str]] = []
+
+    def __enter__(self) -> FakeAdmin:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        pass
+
+    def create_account(self, *_: object, **__: object) -> SimpleNamespace:
+        return SimpleNamespace(id="account-1")
+
+    def delete_user(self, made_id: str) -> None:
+        self.deleted.append(("user", made_id))
+
+    def delete_account(self, made_id: str) -> None:
+        self.deleted.append(("account", made_id))
+
+
+def test_an_account_whose_user_failed_is_removed_with_remove(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    admin = FakeAdmin()
+
+    def no_user(*_: object, **__: object) -> object:
+        raise RuntimeError("the user could not be made")
+
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("mirror", tmp_path / "copies" / "mirror")
+    copy.folder.mkdir(parents=True)
+    monkeypatch.setattr(parts.target, "Admin", lambda *_: admin)
+    monkeypatch.setattr(parts.target, "made_user", no_user)
+    monkeypatch.setattr(parts.target, "stalwart_account", lambda *_: None)
+
+    with pytest.raises(RuntimeError):
+        parts.target.connect(target, copy, "a password")
+    assert parts.target.made_of(copy) == {"account": "account-1"}
+
+    parts.target.remove(target, copy)
+    assert admin.deleted == [("account", "account-1")]
+    assert not (tmp_path / "copies").exists()
+
+
+def test_the_folder_of_the_copies_stays_while_another_copy_is_in_it(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("mirror", tmp_path / "copies" / "mirror")
+    copy.folder.mkdir(parents=True)
+    (tmp_path / "copies" / "other").mkdir()
+    monkeypatch.setattr(parts.target, "stalwart_account", lambda *_: None)
+
+    parts.target.remove(target, copy)
+
+    assert not copy.folder.exists()
+    assert (tmp_path / "copies" / "other").is_dir()

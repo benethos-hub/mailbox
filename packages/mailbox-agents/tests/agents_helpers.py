@@ -1,6 +1,7 @@
 """What the tests share: the root of the repository and ``load_script``
 for a script outside the package, ``live_script`` for one of the
-live checks, an agent for the tests, the
+live checks, ``clone_script`` for the copy of a mailbox, an agent for
+the tests, the
 pieces wired over the fakes of ``agents_fake.py``, ``configure`` for the
 command line, and a look at what became of a message."""
 
@@ -105,6 +106,39 @@ def live_script(name: str) -> Iterator[ModuleType]:
             file = getattr(sys.modules[key], "__file__", None)
             if file and Path(file).is_relative_to(folder):
                 del sys.modules[key]
+
+
+def _stand_in(*_: object, **__: object) -> object:
+    raise AssertionError("the administration of the service is not reached here")
+
+
+@contextmanager
+def clone_script() -> Iterator[ModuleType]:
+    """``live/mailbox-agents/clone.py``, also where the agents alone are
+    installed, as in the jobs of the lowest versions: live/ on the path for
+    its common/, and common.admin, which needs the service, a stand-in the
+    tests replace where they reach it. Its parts are in ``sys.modules`` as
+    ``agents_common.clone_source``, ``clone_target`` and ``clone_copy``
+    while it is loaded."""
+    live = ROOT / "live"
+    modules = set(sys.modules)
+    admin = ModuleType("common.admin")
+    admin.made_user = admin.ui_sign_in = admin.ui_token = _stand_in  # type: ignore[attr-defined]
+    before = sys.modules.get("common.admin")
+    sys.path.insert(0, str(live))
+    sys.modules["common.admin"] = admin
+    try:
+        with live_script("clone") as module:
+            yield module
+    finally:
+        sys.path.remove(str(live))
+        for key in set(sys.modules) - modules:
+            if key == "common" or key.startswith("common."):
+                del sys.modules[key]
+        if before is None:
+            sys.modules.pop("common.admin", None)
+        else:
+            sys.modules["common.admin"] = before
 
 
 class EchoAnswer(BaseModel):
