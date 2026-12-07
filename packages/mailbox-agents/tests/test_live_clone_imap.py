@@ -155,12 +155,10 @@ class Mailbox:
             return "OK", [b"5 6 9"]
         assert command == "FETCH"
         if args[1] == "(UID FLAGS INTERNALDATE)":
+            flags = (b"\\Seen \\Answered $Forwarded", b"", b"\\Flagged")
+            line = b'%d (UID %d FLAGS (%s) INTERNALDATE "0%d-Dec-2026 10:00:00 +0000")'
             return "OK", [
-                b"1 (UID 5 FLAGS (\\Seen \\Answered $Forwarded) INTERNALDATE"
-                b' "01-Dec-2026 10:00:00 +0000")',
-                b'2 (UID 6 FLAGS () INTERNALDATE "02-Dec-2026 10:00:00 +0000")',
-                b"3 (UID 9 FLAGS (\\Flagged)"
-                b' INTERNALDATE "03-Dec-2026 10:00:00 +0000")',
+                line % (n, uid, flags[n - 1], n) for n, uid in ((1, 5), (2, 6), (3, 9))
             ]
         assert args[1] == "(BODY.PEEK[])", "a message is read without \\Seen"
         return "OK", [(f"1 (UID {args[0]} BODY[] {{4}}".encode(), b"mail"), b")"]
