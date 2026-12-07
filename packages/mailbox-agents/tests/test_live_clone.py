@@ -249,14 +249,26 @@ def test_a_value_loses_one_pair_of_quotes_around_it(
     assert clone_source.read_env_file(path) == {"KEY": read}
 
 
+class Folders:
+    """A source that lists the folders of ``ACCOUNT``, closed by ``with``."""
+
+    def __enter__(self) -> Folders:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        pass
+
+    def list_folders(self, _: str) -> list[Folder]:
+        return ACCOUNT
+
+
 def test_the_folder_list_goes_to_a_file_and_the_screen_shows_counts(
     clone: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    source = SimpleNamespace(list_folders=lambda _: ACCOUNT, close=lambda: None)
-    monkeypatch.setattr(clone, "open_source", lambda _: (source, "acc"))
+    monkeypatch.setattr(clone, "open_source", lambda _: (Folders(), "acc"))
     copy = clone.Copy("mirror", tmp_path)
 
     clone.list_folders(copy, [], ["Projects/Harbor"])

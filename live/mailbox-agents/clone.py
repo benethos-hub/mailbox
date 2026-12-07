@@ -129,10 +129,8 @@ def folders_of(
 ) -> tuple[list[SourceFolder], list[SourceFolder]]:
     """Every folder of the source, and those the copy takes."""
     client, account_id = open_source(copy.source)
-    try:
+    with client:
         every = source_folders(patiently(lambda: client.list_folders(account_id)))
-    finally:
-        client.close()
     return every, chosen_folders(every, only, skip)
 
 
@@ -186,7 +184,7 @@ def to_copy(
     record = Record(copy.record)
     client, account_id = open_source(copy.source)
     found: list[tuple[Found, str]] = []
-    try:
+    with client:
         for number, folder in enumerate(folders, 1):
             listed = list(messages(client, account_id, folder, since))
             new = [m for m in listed if m not in record]
@@ -195,8 +193,6 @@ def to_copy(
                 f" {len(new)} to copy"
             )
             found += [(m, copy_path(folder, sent)) for m in new]
-    finally:
-        client.close()
     return found
 
 
