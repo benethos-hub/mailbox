@@ -17,6 +17,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   up to four connections with `--connections`, and copies only what is
   missing when run again. `--target` copies into another Stalwart and
   service than the live setup's.
+- The images of the service, the MCP server and the agents install
+  uvicorn 0.56.0 from the lockfile, the service image publicsuffixlist
+  1.1.2.20261207, the MCP server's image httpx2 and httpcore2 2.18.1.
 
 ## [0.15.0] - 2026-12-07
 
