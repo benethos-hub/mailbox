@@ -1,163 +1,232 @@
-"""``live/mailbox-agents/clone.py``, the copy of a mailbox into the live
-setup: which folders it copies, what it reads from a settings file, and
-what --remove finds of a copy made half way.
-No mail server: the server's answers are written out here."""
+"""``live/mailbox-agents/clone.py``, the copy of a mailbox read through a
+mailbox service: which folders it takes, the token it accepts, the
+answers it waits out, the pages it reads, the list of folders and the
+days back. The copy itself and the target: test_live_clone_copy.py.
+No service: its answers are written out here."""
 
 from __future__ import annotations
 
-import json
 import sys
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from .agents_helpers import ROOT, live_script
+from benethos_mailbox_client import ApiError, Folder, Page
 
-LIVE = ROOT / "live"
-
-
-def _stand_in(*_: object, **__: object) -> object:
-    raise AssertionError("the administration of the service is not reached here")
+from .agents_helpers import clone_script
 
 
 @pytest.fixture(scope="module")
 def clone() -> Iterator[ModuleType]:
-    """The script, also where the agents alone are installed, as in the
-    jobs of the lowest versions: live/ on the path for its common/, and
-    common.admin, which needs the service, a stand-in the tests replace
-    where they reach it."""
-    modules = set(sys.modules)
-    admin = ModuleType("common.admin")
-    admin.made_user = admin.ui_sign_in = admin.ui_token = _stand_in  # type: ignore[attr-defined]
-    before = sys.modules.get("common.admin")
-    sys.path.insert(0, str(LIVE))
-    sys.modules["common.admin"] = admin
-    try:
-        with live_script("clone") as module:
-            yield module
-    finally:
-        sys.path.remove(str(LIVE))
-        for key in set(sys.modules) - modules:
-            if key == "common" or key.startswith("common."):
-                del sys.modules[key]
-        if before is None:
-            sys.modules.pop("common.admin", None)
-        else:
-            sys.modules["common.admin"] = before
+    with clone_script() as module:
+        yield module
+
+
+@pytest.fixture(scope="module")
+def clone_source(clone: ModuleType) -> ModuleType:
+    """Taken while the script is loaded, as the parts leave sys.modules
+    with it."""
+    return sys.modules["agents_common.clone_source"]
+
+
+def folder(
+    folder_id: str, name: str, role: str | None = None, parent: str | None = None
+) -> Folder:
+    return Folder(folder_id, name, role, None, None, parent_id=parent)
+
+
+ACCOUNT = [
+    folder("in", "INBOX", "inbox"),
+    folder("sent", "Sent", "sent"),
+    folder("trash", "Trash", "trash"),
+    folder("old", "Old", parent="trash"),
+    folder("arch", "Archive", "archive"),
+    folder("y25", "2025", parent="arch"),
+    folder("junk", "Spam", "junk"),
+    folder("drafts", "Drafts", "drafts"),
+    folder("all", "All Mail", "all"),
+    folder("proj", "Projects"),
+    folder("harbor", "Harbor", parent="proj"),
+    folder("notes", "Archive-notes", parent="proj"),
+    folder("slash", "a/b"),
+]
+
+
+def taken(clone_source: ModuleType, only: list[str], skip: list[str]) -> list[str]:
+    folders = clone_source.source_folders(ACCOUNT)
+    return [f.path for f in clone_source.chosen_folders(folders, only, skip)]
+
+
+def test_a_copy_takes_the_inbox_sent_mail_and_the_folders_without_a_role(
+    clone_source: ModuleType,
+) -> None:
+    assert taken(clone_source, [], []) == [
+        "a-b",
+        "INBOX",
+        "Projects",
+        "Projects/Archive-notes",
+        "Projects/Harbor",
+        "Sent",
+    ]
+
+
+def test_a_folder_named_is_taken_with_those_below_whatever_its_role(
+    clone_source: ModuleType,
+) -> None:
+    assert taken(clone_source, ["archive", "projects/harbor"], []) == [
+        "Archive",
+        "Archive/2025",
+        "Projects/Harbor",
+    ]
+
+
+def test_a_folder_skipped_stays_out_with_those_below(
+    clone_source: ModuleType,
+) -> None:
+    assert taken(clone_source, [], ["Projects"]) == ["a-b", "INBOX", "Sent"]
+    assert taken(clone_source, ["Archive"], ["Archive/2025"]) == ["Archive"]
+
+
+def test_the_inbox_and_sent_mail_go_to_the_folders_of_the_copy(
+    clone_source: ModuleType,
+) -> None:
+    by_path = {f.path: f for f in clone_source.source_folders(ACCOUNT)}
+    assert clone_source.copy_path(by_path["INBOX"], "Sent Items") == "INBOX"
+    assert clone_source.copy_path(by_path["Sent"], "Sent Items") == "Sent Items"
+    assert clone_source.copy_path(by_path["Projects/Harbor"], "S") == "Projects/Harbor"
+
+
+def test_a_message_keeps_read_flagged_and_answered_alone(
+    clone_source: ModuleType,
+) -> None:
+    flags = clone_source.flags_of(False, True, ["$Answered", "$forwarded", "own"])
+    assert flags == ("\\Seen", "\\Flagged", "\\Answered")
+    assert clone_source.flags_of(True, False, []) == ()
+
+
+class Rights:
+    """A service that names the token's rights."""
+
+    def __init__(self, account: set[str], service: set[str] = frozenset()) -> None:
+        self.account = account
+        self.service = service
+
+    def get_me(self) -> SimpleNamespace:
+        return SimpleNamespace(
+            operations=frozenset(self.service),
+            accounts=[SimpleNamespace(id="acc", operations=frozenset(self.account))],
+        )
+
+    def list_permissions(self) -> SimpleNamespace:
+        groups = {"mail.read": ("list_messages", "get_message_raw", "list_folders")}
+        return SimpleNamespace(groups=groups)
+
+
+def test_a_token_that_only_reads_the_account_is_taken(
+    clone_source: ModuleType,
+) -> None:
+    clone_source.read_only(Rights({"list_messages", "get_message_raw"}), "acc")
+
+
+@pytest.mark.parametrize(
+    ("rights", "account_id"),
+    [
+        (Rights({"list_messages", "delete_message"}), "acc"),
+        (Rights({"list_messages"}, {"manage_users"}), "acc"),
+        (Rights({"list_messages"}), "another"),
+    ],
+    ids=["writes", "a right of the service", "another account"],
+)
+def test_a_token_that_may_do_more_or_misses_the_account_is_refused(
+    clone_source: ModuleType, rights: Rights, account_id: str
+) -> None:
+    with pytest.raises(clone_source.RefusedError):
+        clone_source.read_only(rights, account_id)
+
+
+def test_a_missing_source_file_names_what_it_needs(
+    clone_source: ModuleType, tmp_path: Path
+) -> None:
+    with pytest.raises(SystemExit, match="SERVICE_URL, SERVICE_TOKEN, ACCOUNT_ID"):
+        clone_source.open_source(tmp_path / "source.env")
+    (tmp_path / "source.env").write_text("SERVICE_URL=http://127.0.0.1:1\n", "utf-8")
+    with pytest.raises(SystemExit, match="lacks SERVICE_TOKEN, ACCOUNT_ID"):
+        clone_source.open_source(tmp_path / "source.env")
+
+
+def test_a_busy_answer_is_waited_out_a_refusal_ends_at_once(
+    clone_source: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pauses: list[float] = []
+    monkeypatch.setattr(clone_source.time, "sleep", pauses.append)
+    answers = [ApiError(429, "rate_limited", "", 7), ApiError(502, "x", "")]
+
+    def busy() -> str:
+        if answers:
+            raise answers.pop(0)
+        return "done"
+
+    assert clone_source.patiently(busy) == "done"
+    assert pauses == [7, 15]
+
+    def forbidden() -> str:
+        raise ApiError(403, "forbidden", "")
+
+    with pytest.raises(clone_source.RefusedError):
+        clone_source.patiently(forbidden)
+
+    def gone() -> bytes:
+        raise ApiError(404, "not_found", "")
+
+    box = clone_source.SourceFolder("f", "F", None, 1)
+    found = clone_source.Found(box, "m", None, ())
+    client = SimpleNamespace(get_message_raw=lambda *_: gone())
+    assert clone_source.raw(client, "acc", found) is None
+    assert pauses == [7, 15]
 
 
 class Listing:
-    """A server that answers LIST with ``lines`` and has no namespace."""
+    """A source whose folder holds ``count`` messages, a page of two at a
+    time, and records what it was asked."""
 
-    def __init__(self, *lines: str) -> None:
-        self.lines = [line.encode() for line in lines]
+    def __init__(self, count: int) -> None:
+        self.count = count
+        self.asked: list[tuple[object, object]] = []
 
-    def list(self) -> tuple[str, list[bytes]]:
-        return "OK", self.lines
+    def list_messages(self, _: str, **asked: object) -> Page:
+        cursor = asked["cursor"]
+        self.asked.append((asked["after"], cursor))
+        start = int(str(cursor or 0))
+        items = [
+            SimpleNamespace(
+                id=f"m{n}",
+                received=datetime(2026, 12, 1, tzinfo=UTC),
+                unread=n % 2 == 0,
+                starred=False,
+                keywords=[],
+            )
+            for n in range(start, min(start + 2, self.count))
+        ]
+        more = start + 2 < self.count
+        return Page(items, str(start + 2) if more else None)  # type: ignore[arg-type]
 
-    def namespace(self) -> tuple[str, list[bytes]]:
-        return "OK", [b'(("" "/")) NIL NIL']
 
-
-def test_the_folders_below_trash_junk_and_the_archive_stay_out(
-    clone: ModuleType,
+def test_the_messages_of_a_folder_are_read_page_by_page(
+    clone_source: ModuleType,
 ) -> None:
-    server = Listing(
-        r'(\HasNoChildren) "/" "INBOX"',
-        r'(\HasNoChildren \Sent) "/" "Sent"',
-        r'(\HasChildren \Trash) "/" "Trash"',
-        r'(\HasNoChildren) "/" "Trash/Old"',
-        r'(\HasChildren \Archive) "/" "Archive"',
-        r'(\HasNoChildren) "/" "Archive/2025"',
-        r'(\HasChildren \Junk) "/" "Spam"',
-        r'(\HasNoChildren) "/" "Spam/Kept"',
-        r'(\HasChildren) "/" "Papierkorb"',
-        r'(\HasNoChildren) "/" "Papierkorb/Alt"',
-        r'(\HasChildren) "/" "Projects"',
-        r'(\HasNoChildren) "/" "Projects/Archive-notes"',
-        r'(\HasNoChildren) "/" "Trashcan"',
-    )
-    found = {f.name: f.path for f in clone.source_folders(server, "Sent")}
-    assert found == {
-        "INBOX": "INBOX",
-        "Sent": "Sent",
-        "Projects": "Projects",
-        "Projects/Archive-notes": "Projects/Archive-notes",
-        "Trashcan": "Trashcan",
-    }
-
-
-def test_the_folders_below_one_that_cannot_be_opened_are_copied(
-    clone: ModuleType,
-) -> None:
-    server = Listing(
-        r'(\HasNoChildren) "/" "INBOX"',
-        r'(\HasChildren \Noselect) "/" "[Gmail]"',
-        r'(\HasNoChildren \Sent) "/" "[Gmail]/Sent Mail"',
-        r'(\HasNoChildren \Trash) "/" "[Gmail]/Trash"',
-        r'(\HasChildren \Noselect) "/" "Clients"',
-        r'(\HasNoChildren) "/" "Clients/Harbor"',
-    )
-    found = {f.name: f.path for f in clone.source_folders(server, "Sent")}
-    assert found == {
-        "INBOX": "INBOX",
-        "[Gmail]/Sent Mail": "Sent",
-        "Clients/Harbor": "Clients/Harbor",
-    }
-
-
-class FakeAdmin:
-    """The administrator of the service: makes an account, deletes what it
-    is told, and records it."""
-
-    def __init__(self) -> None:
-        self.deleted: list[tuple[str, str]] = []
-
-    def __enter__(self) -> FakeAdmin:
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        pass
-
-    def create_account(self, *_: object, **__: object) -> SimpleNamespace:
-        return SimpleNamespace(id="account-1")
-
-    def delete_user(self, made_id: str) -> None:
-        self.deleted.append(("user", made_id))
-
-    def delete_account(self, made_id: str) -> None:
-        self.deleted.append(("account", made_id))
-
-
-def test_an_account_whose_user_failed_is_removed_with_remove(
-    clone: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    admin = FakeAdmin()
-
-    def no_user(*_: object, **__: object) -> object:
-        raise RuntimeError("the user could not be made")
-
-    folder = tmp_path / "clone"
-    folder.mkdir()
-    monkeypatch.setattr(clone, "Admin", lambda: admin)
-    monkeypatch.setattr(clone, "made_user", no_user)
-    monkeypatch.setattr(clone, "LIVE", tmp_path)
-    monkeypatch.setattr(clone, "CLONE", folder)
-    monkeypatch.setattr(clone, "MADE", folder / "made.json")
-    monkeypatch.setattr(clone, "wait_for", lambda *_: None)
-    monkeypatch.setattr(clone, "stalwart_account", lambda: None)
-
-    with pytest.raises(RuntimeError):
-        clone.connect("a password")
-    assert json.loads((folder / "made.json").read_text("utf-8")) == {
-        "account": "account-1"
-    }
-
-    clone.remove()
-    assert admin.deleted == [("account", "account-1")]
-    assert not folder.exists()
+    source = Listing(5)
+    since = datetime(2026, 11, 1).date()
+    box = clone_source.SourceFolder("f", "F", None, 5)
+    found = list(clone_source.messages(source, "acc", box, since))
+    assert [m.id for m in found] == ["m0", "m1", "m2", "m3", "m4"]
+    assert found[0].flags == () and found[1].flags == ("\\Seen",)
+    day = "2026-11-01"
+    assert source.asked == [(day, None), (day, "2"), (day, "4")]
+    list(clone_source.messages(source, "acc", box, None))
+    assert source.asked[-1][0] is None
 
 
 @pytest.mark.parametrize(
@@ -173,93 +242,49 @@ def test_an_account_whose_user_failed_is_removed_with_remove(
     ],
 )
 def test_a_value_loses_one_pair_of_quotes_around_it(
-    clone: ModuleType, tmp_path: Path, written: str, read: str
+    clone_source: ModuleType, tmp_path: Path, written: str, read: str
 ) -> None:
-    path = tmp_path / "agent.env"
+    path = tmp_path / "source.env"
     path.write_text(f"KEY={written}\n", encoding="utf-8")
-    assert clone.read_env_file(path) == {"KEY": read}
+    assert clone_source.read_env_file(path) == {"KEY": read}
 
 
-def test_a_line_of_progress_names_the_share_the_pace_and_the_rest(
-    clone: ModuleType,
-) -> None:
-    assert clone.progress(100, 400, 20.0) == (
-        "clone: 100 of 400 messages, 25 %, 5.0 a second, about 1 min left"
-    )
+class Folders:
+    """A source that lists the folders of ``ACCOUNT``, closed by ``with``."""
 
+    def __enter__(self) -> Folders:
+        return self
 
-class Source:
-    """A source with ``counts`` messages per folder, opened read-only."""
-
-    def __init__(self, counts: dict[str, int]) -> None:
-        self.counts = counts
-        self.selected = ""
-
-    def select(self, name: str, readonly: bool) -> tuple[str, list[bytes]]:
-        assert readonly
-        self.selected = name.strip('"')
-        return "OK", [b""]
-
-    def uid(self, command: str, *args: str) -> tuple[str, list[object]]:
-        if command == "SEARCH":
-            uids = range(1, self.counts[self.selected] + 1)
-            return "OK", [b" ".join(str(uid).encode() for uid in uids)]
-        items = r'FLAGS (\Seen) INTERNALDATE "01-Dec-2026 10:00:00 +0000"'
-        found: list[object] = [
-            (f"{uid} (UID {uid} {items} BODY[] {{4}}".encode(), b"mail")
-            for uid in args[0].split(",")
-        ]
-        return "OK", [*found, b")"]
-
-    def logout(self) -> None:
+    def __exit__(self, *_: object) -> None:
         pass
 
-
-class Copy:
-    """The copy: records each APPEND."""
-
-    def __init__(self) -> None:
-        self.appended: list[tuple[str, str | None]] = []
-
-    def append(
-        self, path: str, flags: str | None, when: str | None, message: bytes
-    ) -> tuple[str, list[bytes]]:
-        self.appended.append((path, flags))
-        return "OK", [b""]
-
-    def logout(self) -> None:
-        pass
+    def list_folders(self, _: str) -> list[Folder]:
+        return ACCOUNT
 
 
-def test_the_copy_counts_first_then_names_its_progress(
+def test_the_folder_list_goes_to_a_file_and_the_screen_shows_counts(
     clone: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    copy = Copy()
-    folders = [clone.Folder("INBOX", "INBOX"), clone.Folder("Sent", "Sent")]
-    monkeypatch.setattr(
-        clone, "open_source", lambda: Source({"INBOX": 150, "Sent": 60})
+    monkeypatch.setattr(clone, "open_source", lambda _: (Folders(), "acc"))
+    copy = clone.Copy("mirror", tmp_path)
+
+    clone.list_folders(copy, [], ["Projects/Harbor"])
+
+    assert capsys.readouterr().out == (
+        "clone: 13 folders, 5 taken, listed in folders.txt\n"
     )
-    monkeypatch.setattr(clone, "open_copy", lambda _: copy)
-    monkeypatch.setattr(clone, "listed", lambda _: [])
-    monkeypatch.setattr(clone, "source_folders", lambda *_: folders)
-    monkeypatch.setattr(clone, "make_folders", lambda *_: None)
+    rows = (tmp_path / "folders.txt").read_text("utf-8").splitlines()
+    assert rows[0] == "path\trole\tmessages\tcopy"
+    assert "Projects/Harbor\t-\t?\tleft out" in rows
+    assert "INBOX\tinbox\t?\ttaken" in rows
 
-    clone.copy_mail("a password", 30)
 
-    lines = capsys.readouterr().out.splitlines()
-    assert lines[:3] == [
-        "clone: folder 1 of 2: 150 messages",
-        "clone: folder 2 of 2: 60 messages",
-        "clone: 210 messages of the last 30 days to copy",
-    ]
-    assert [line.split(",")[:2] for line in lines[3:6]] == [
-        ["clone: 100 of 210 messages", " 47 %"],
-        ["clone: 200 of 210 messages", " 95 %"],
-        ["clone: 210 of 210 messages", " 100 %"],
-    ]
-    assert lines[6:] == ["clone: 210 messages of the last 30 days copied"]
-    assert len(copy.appended) == 210
-    assert copy.appended[0] == ('"INBOX"', r"(\Seen)")
-    assert copy.appended[-1] == ('"Sent"', r"(\Seen)")
+def test_days_are_a_number_or_all(clone: ModuleType) -> None:
+    assert clone.days_back("7") == 7
+    assert clone.days_back("all") is None
+    for wrong in ("0", "-3", "some"):
+        with pytest.raises(Exception, match="1 or more, or all"):
+            clone.days_back(wrong)
