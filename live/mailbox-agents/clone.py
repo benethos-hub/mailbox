@@ -9,13 +9,24 @@ nothing where the mail came from.
     uv run python live/mailbox-agents/clone.py --name NAME --remove
 
 Each copy has a name and a folder of its own, ``CLONE_DIR/NAME/``. Its
-owner names the source in ``source.env`` there, never printed: an
-account of a mailbox service, ``SERVICE_URL``, ``ACCOUNT_ID`` and
-``SERVICE_TOKEN``, a token of a user with ``mail.read`` on that account
-and no other right. The script stops for a token that may do more. It
-reads through the REST API alone, the messages as they came with
-``GET .../raw``, so every provider the service connects can be a source,
-and none of them is changed.
+owner names the source in ``source.env`` there, never printed, in one of
+two ways:
+
+- an account of a mailbox service, ``SERVICE_URL``, ``ACCOUNT_ID`` and
+  ``SERVICE_TOKEN``, a token of a user with ``mail.read`` on that account
+  and no other right. The script stops for a token that may do more. It
+  reads through the REST API alone, the messages as they came with
+  ``GET .../raw``, so every provider the service connects can be a
+  source. The safer way, and the slower: the service reads at the pace
+  of the provider.
+- a mailbox over IMAP directly, ``IMAP_HOST``, ``IMAP_PORT`` (993 when
+  unset), ``IMAP_USER`` and ``IMAP_PASSWORD``, and ``IMAP_CA`` for a
+  server with a CA of its own, counted from the copy's folder. It reads
+  over implicit TLS, every folder with ``EXAMINE``, every message with
+  ``BODY.PEEK``. Faster, but the password could do more than read.
+
+Either way nothing is changed where the mail is. A copy keeps the way it
+began with, as its record holds the ids of that source.
 
 Without ``--folder`` it copies the inbox, sent mail and the folders
 without a role. Trash, junk, drafts, the archive and the folder of all
@@ -68,16 +79,15 @@ from agents_common.clone_copy import (
     make_folders,
     sent_folder,
 )
+from agents_common.clone_imap import IMAP_KEYS, open_imap
+from agents_common.clone_service import SERVICE_KEYS, open_service
 from agents_common.clone_source import (
     Found,
     RefusedError,
+    Source,
     SourceFolder,
     chosen_folders,
     copy_path,
-    messages,
-    open_source,
-    patiently,
-    source_folders,
 )
 from agents_common.clone_target import (
     Copy,
@@ -91,6 +101,7 @@ from agents_common.clone_target import (
     remove,
     stalwart_account,
 )
+from common.envfile import read_env_file
 
 from benethos_mailbox_agents.settings.model import INSTANCE_FORM
 
@@ -124,19 +135,40 @@ def days_back(value: str) -> int | None:
     return int(value)
 
 
-def folders_of(
-    copy: Copy, only: list[str], skip: list[str]
-) -> tuple[list[SourceFolder], list[SourceFolder]]:
-    """Every folder of the source, and those the copy takes."""
-    client, account_id = open_source(copy.source)
-    with client:
-        every = source_folders(patiently(lambda: client.list_folders(account_id)))
-    return every, chosen_folders(every, only, skip)
+def open_source(path: Path) -> Source:
+    """The source ``path`` names: a mailbox service by ``SERVICE_URL``, a
+    mailbox over IMAP by ``IMAP_HOST``, never both."""
+    if not path.is_file():
+        sys.exit(
+            f"clone: write {path} first, with {', '.join(SERVICE_KEYS)} for an"
+            f" account of a mailbox service, or {', '.join(IMAP_KEYS)} for IMAP"
+        )
+    env = read_env_file(path)
+    if env.get("SERVICE_URL") and env.get("IMAP_HOST"):
+        sys.exit(f"clone: {path.name} names a service and IMAP, keep one of them")
+    if env.get("IMAP_HOST"):
+        return open_imap(path, env)
+    return open_service(path, env)
+
+
+def same_source(copy: Copy, source: Source) -> None:
+    """Stops where the copy began with another kind of source, and notes
+    the kind where the copy is new."""
+    began = made_of(copy).get("source")
+    if began and began != source.kind:
+        sys.exit(
+            f"clone: the copy {copy.name} began with a source of {began},"
+            " run --remove first"
+        )
+    if not began:
+        note_made(copy, source=source.kind)
 
 
 def list_folders(copy: Copy, only: list[str], skip: list[str]) -> None:
     """Every folder of the source into ``folders.txt``, counts on the screen."""
-    every, taken = folders_of(copy, only, skip)
+    with open_source(copy.source) as source:
+        every = source.folders()
+    taken = chosen_folders(every, only, skip)
     chosen = {f.id for f in taken}
     lines = [
         "\t".join(
@@ -182,11 +214,10 @@ def to_copy(
     """The messages still to copy, each with its folder in the copy, and a
     count per folder on the screen."""
     record = Record(copy.record)
-    client, account_id = open_source(copy.source)
     found: list[tuple[Found, str]] = []
-    with client:
+    with open_source(copy.source) as source:
         for number, folder in enumerate(folders, 1):
-            listed = list(messages(client, account_id, folder, since))
+            listed = list(source.messages(folder, since))
             new = [m for m in listed if m not in record]
             print(
                 f"clone: folder {number} of {len(folders)}: {len(listed)} messages,"
@@ -197,7 +228,9 @@ def to_copy(
 
 
 def run(target: Target, copy: Copy, args: argparse.Namespace) -> None:
-    _, folders = folders_of(copy, args.folder, args.skip_folder)
+    with open_source(copy.source) as source:
+        same_source(copy, source)
+        folders = chosen_folders(source.folders(), args.folder, args.skip_folder)
     wait_for_target(target)
     password = ensure_account(target, copy)
     since = date.today() - timedelta(days=args.days) if args.days else None

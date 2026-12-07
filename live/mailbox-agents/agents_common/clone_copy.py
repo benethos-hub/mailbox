@@ -5,9 +5,7 @@ missing, and the progress in counts."""
 
 from __future__ import annotations
 
-import base64
 import imaplib
-import re
 import sys
 import threading
 import time
@@ -17,86 +15,22 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from queue import Empty, Queue
 
-from benethos_mailbox_client import SyncMailboxClient
-
-from .clone_source import Found, raw
+from .clone_imap import decoded, encoded, listed, quoted
+from .clone_source import Found, Source
 
 EVERY = 100  # messages between two lines of progress
 FALLBACK_SENT = "Sent Items"
 
 
-def decoded(name: str) -> str:
-    """A folder name of IMAP, modified UTF-7 (RFC 3501 5.1.3), as text."""
-
-    def one(found: re.Match[str]) -> str:
-        part = found.group(1)
-        if not part:
-            return "&"
-        padded = part.replace(",", "/") + "=" * (-len(part) % 4)
-        return base64.b64decode(padded).decode("utf-16-be")
-
-    return re.sub(r"&([^-]*)-", one, name)
-
-
-def encoded(text: str) -> str:
-    """``text`` as a folder name of IMAP, in modified UTF-7."""
-    out: list[str] = []
-    wide: list[str] = []
-
-    def flush() -> None:
-        if wide:
-            packed = base64.b64encode("".join(wide).encode("utf-16-be")).decode()
-            out.append("&" + packed.rstrip("=").replace("/", ",") + "-")
-            wide.clear()
-
-    for char in text:
-        if " " <= char <= "~":
-            flush()
-            out.append("&-" if char == "&" else char)
-        else:
-            wide.append(char)
-    flush()
-    return "".join(out)
-
-
-def quoted(name: str) -> str:
-    return '"' + name.replace("\\", "\\\\").replace('"', '\\"') + '"'
-
-
-def listed(imap: imaplib.IMAP4) -> list[tuple[set[str], str]]:
-    """The folders LIST names in the copy: their flags in lower case and
-    the name as text."""
-    status, lines = imap.list()
-    if status != "OK":
-        sys.exit("clone: LIST failed in the copy")
-    found = []
-    for line in lines:
-        if isinstance(line, tuple):  # a name sent as a literal
-            head, name = line[0].decode(), line[1].decode()
-        elif line:
-            head, name = line.decode(), ""
-        else:
-            continue
-        parsed = re.match(r'\(([^)]*)\) ("(?:[^"\\]|\\.)*"|NIL) ?(.*)', head)
-        if not parsed:
-            continue
-        if not name:
-            name = parsed.group(3).strip()
-            if name.startswith('"'):
-                name = name[1:-1].replace('\\"', '"').replace("\\\\", "\\")
-        flags = {flag.lower() for flag in parsed.group(1).split()}
-        found.append((flags, decoded(name)))
-    return found
-
-
 def sent_folder(imap: imaplib.IMAP4) -> str:
     """The copy's folder of sent mail."""
-    return next((n for f, n in listed(imap) if "\\sent" in f), FALLBACK_SENT)
+    sent = (decoded(e.name) for e in listed(imap) if "\\sent" in e.flags)
+    return next(sent, FALLBACK_SENT)
 
 
 def make_folders(imap: imaplib.IMAP4, paths: Iterable[str]) -> None:
     """Every folder of ``paths`` in the copy, with those above it."""
-    existing = {name for _, name in listed(imap)}
+    existing = {decoded(entry.name) for entry in listed(imap)}
     for path in paths:
         parts = path.split("/")
         for depth in range(1, len(parts) + 1):
@@ -175,7 +109,7 @@ def append(imap: imaplib.IMAP4, path: str, found: Found, message: bytes) -> None
 def copy_all(
     todo: list[tuple[Found, str]],
     *,
-    source: Callable[[], tuple[SyncMailboxClient, str]],
+    source: Callable[[], Source],
     target: Callable[[], imaplib.IMAP4],
     record: Record,
     connections: int,
@@ -189,7 +123,7 @@ def copy_all(
     stop = threading.Event()
 
     def work() -> None:
-        client, account_id = source()
+        reader = source()
         imap = target()
         try:
             while not stop.is_set():
@@ -197,7 +131,7 @@ def copy_all(
                     found, path = queue.get_nowait()
                 except Empty:
                     return
-                message = raw(client, account_id, found)
+                message = reader.raw(found)
                 if message is not None:
                     append(imap, path, found, message)
                     record.add(found)
@@ -206,7 +140,7 @@ def copy_all(
             stop.set()
             raise
         finally:
-            client.close()
+            reader.close()
             try:
                 imap.logout()
             except (imaplib.IMAP4.error, OSError):

@@ -1,8 +1,9 @@
 """``live/mailbox-agents/clone.py``, the copy of a mailbox read through a
 mailbox service: which folders it takes, the token it accepts, the
-answers it waits out, the pages it reads, the list of folders and the
-days back. The copy itself and the target: test_live_clone_copy.py.
-No service: its answers are written out here."""
+answers it waits out, the pages it reads, the source a settings file
+names, the list of folders and the days back. A source over IMAP:
+test_live_clone_imap.py. The copy itself and the target:
+test_live_clone_copy.py. No service: its answers are written out here."""
 
 from __future__ import annotations
 
@@ -32,6 +33,11 @@ def clone_source(clone: ModuleType) -> ModuleType:
     return sys.modules["agents_common.clone_source"]
 
 
+@pytest.fixture(scope="module")
+def clone_service(clone: ModuleType) -> ModuleType:
+    return sys.modules["agents_common.clone_service"]
+
+
 def folder(
     folder_id: str, name: str, role: str | None = None, parent: str | None = None
 ) -> Folder:
@@ -56,7 +62,8 @@ ACCOUNT = [
 
 
 def taken(clone_source: ModuleType, only: list[str], skip: list[str]) -> list[str]:
-    folders = clone_source.source_folders(ACCOUNT)
+    service = sys.modules["agents_common.clone_service"]
+    folders = service.source_folders(ACCOUNT)
     return [f.path for f in clone_source.chosen_folders(folders, only, skip)]
 
 
@@ -91,20 +98,20 @@ def test_a_folder_skipped_stays_out_with_those_below(
 
 
 def test_the_inbox_and_sent_mail_go_to_the_folders_of_the_copy(
-    clone_source: ModuleType,
+    clone_source: ModuleType, clone_service: ModuleType
 ) -> None:
-    by_path = {f.path: f for f in clone_source.source_folders(ACCOUNT)}
+    by_path = {f.path: f for f in clone_service.source_folders(ACCOUNT)}
     assert clone_source.copy_path(by_path["INBOX"], "Sent Items") == "INBOX"
     assert clone_source.copy_path(by_path["Sent"], "Sent Items") == "Sent Items"
     assert clone_source.copy_path(by_path["Projects/Harbor"], "S") == "Projects/Harbor"
 
 
 def test_a_message_keeps_read_flagged_and_answered_alone(
-    clone_source: ModuleType,
+    clone_service: ModuleType,
 ) -> None:
-    flags = clone_source.flags_of(False, True, ["$Answered", "$forwarded", "own"])
+    flags = clone_service.flags_of(False, True, ["$Answered", "$forwarded", "own"])
     assert flags == ("\\Seen", "\\Flagged", "\\Answered")
-    assert clone_source.flags_of(True, False, []) == ()
+    assert clone_service.flags_of(True, False, []) == ()
 
 
 class Rights:
@@ -126,9 +133,9 @@ class Rights:
 
 
 def test_a_token_that_only_reads_the_account_is_taken(
-    clone_source: ModuleType,
+    clone_service: ModuleType,
 ) -> None:
-    clone_source.read_only(Rights({"list_messages", "get_message_raw"}), "acc")
+    clone_service.read_only(Rights({"list_messages", "get_message_raw"}), "acc")
 
 
 @pytest.mark.parametrize(
@@ -141,27 +148,46 @@ def test_a_token_that_only_reads_the_account_is_taken(
     ids=["writes", "a right of the service", "another account"],
 )
 def test_a_token_that_may_do_more_or_misses_the_account_is_refused(
-    clone_source: ModuleType, rights: Rights, account_id: str
+    clone_source: ModuleType, clone_service: ModuleType, rights: Rights, account_id: str
 ) -> None:
     with pytest.raises(clone_source.RefusedError):
-        clone_source.read_only(rights, account_id)
+        clone_service.read_only(rights, account_id)
 
 
-def test_a_missing_source_file_names_what_it_needs(
-    clone_source: ModuleType, tmp_path: Path
+def test_a_missing_source_file_names_what_either_source_needs(
+    clone: ModuleType, tmp_path: Path
 ) -> None:
-    with pytest.raises(SystemExit, match="SERVICE_URL, SERVICE_TOKEN, ACCOUNT_ID"):
-        clone_source.open_source(tmp_path / "source.env")
-    (tmp_path / "source.env").write_text("SERVICE_URL=http://127.0.0.1:1\n", "utf-8")
+    path = tmp_path / "source.env"
+    with pytest.raises(SystemExit, match="SERVICE_TOKEN, ACCOUNT_ID for an") as end:
+        clone.open_source(path)
+    assert "IMAP_HOST, IMAP_USER, IMAP_PASSWORD for IMAP" in str(end.value)
+    path.write_text("SERVICE_URL=http://127.0.0.1:1\n", "utf-8")
     with pytest.raises(SystemExit, match="lacks SERVICE_TOKEN, ACCOUNT_ID"):
-        clone_source.open_source(tmp_path / "source.env")
+        clone.open_source(path)
+    path.write_text("IMAP_HOST=imap.example.org\n", "utf-8")
+    with pytest.raises(SystemExit, match="lacks IMAP_USER, IMAP_PASSWORD"):
+        clone.open_source(path)
+    path.write_text("SERVICE_URL=http://127.0.0.1:1\nIMAP_HOST=x.example\n", "utf-8")
+    with pytest.raises(SystemExit, match="names a service and IMAP"):
+        clone.open_source(path)
+
+
+def test_a_copy_keeps_the_kind_of_source_it_began_with(
+    clone: ModuleType, tmp_path: Path
+) -> None:
+    copy = clone.Copy("mirror", tmp_path)
+    clone.same_source(copy, SimpleNamespace(kind="imap"))
+    assert clone.made_of(copy) == {"source": "imap"}
+    clone.same_source(copy, SimpleNamespace(kind="imap"))
+    with pytest.raises(SystemExit, match="began with a source of imap"):
+        clone.same_source(copy, SimpleNamespace(kind="service"))
 
 
 def test_a_busy_answer_is_waited_out_a_refusal_ends_at_once(
-    clone_source: ModuleType, monkeypatch: pytest.MonkeyPatch
+    clone_source: ModuleType, clone_service: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pauses: list[float] = []
-    monkeypatch.setattr(clone_source.time, "sleep", pauses.append)
+    monkeypatch.setattr(clone_service.time, "sleep", pauses.append)
     answers = [ApiError(429, "rate_limited", "", 7), ApiError(502, "x", "")]
 
     def busy() -> str:
@@ -169,14 +195,14 @@ def test_a_busy_answer_is_waited_out_a_refusal_ends_at_once(
             raise answers.pop(0)
         return "done"
 
-    assert clone_source.patiently(busy) == "done"
+    assert clone_service.patiently(busy) == "done"
     assert pauses == [7, 15]
 
     def forbidden() -> str:
         raise ApiError(403, "forbidden", "")
 
     with pytest.raises(clone_source.RefusedError):
-        clone_source.patiently(forbidden)
+        clone_service.patiently(forbidden)
 
     def gone() -> bytes:
         raise ApiError(404, "not_found", "")
@@ -184,7 +210,7 @@ def test_a_busy_answer_is_waited_out_a_refusal_ends_at_once(
     box = clone_source.SourceFolder("f", "F", None, 1)
     found = clone_source.Found(box, "m", None, ())
     client = SimpleNamespace(get_message_raw=lambda *_: gone())
-    assert clone_source.raw(client, "acc", found) is None
+    assert clone_service.ServiceSource(client, "acc").raw(found) is None
     assert pauses == [7, 15]
 
 
@@ -215,17 +241,18 @@ class Listing:
 
 
 def test_the_messages_of_a_folder_are_read_page_by_page(
-    clone_source: ModuleType,
+    clone_source: ModuleType, clone_service: ModuleType
 ) -> None:
     source = Listing(5)
     since = datetime(2026, 11, 1).date()
     box = clone_source.SourceFolder("f", "F", None, 5)
-    found = list(clone_source.messages(source, "acc", box, since))
+    reader = clone_service.ServiceSource(source, "acc")
+    found = list(reader.messages(box, since))
     assert [m.id for m in found] == ["m0", "m1", "m2", "m3", "m4"]
     assert found[0].flags == () and found[1].flags == ("\\Seen",)
     day = "2026-11-01"
     assert source.asked == [(day, None), (day, "2"), (day, "4")]
-    list(clone_source.messages(source, "acc", box, None))
+    list(reader.messages(box, None))
     assert source.asked[-1][0] is None
 
 
@@ -242,24 +269,23 @@ def test_the_messages_of_a_folder_are_read_page_by_page(
     ],
 )
 def test_a_value_loses_one_pair_of_quotes_around_it(
-    clone_source: ModuleType, tmp_path: Path, written: str, read: str
+    clone: ModuleType, tmp_path: Path, written: str, read: str
 ) -> None:
     path = tmp_path / "source.env"
     path.write_text(f"KEY={written}\n", encoding="utf-8")
-    assert clone_source.read_env_file(path) == {"KEY": read}
+    assert clone.read_env_file(path) == {"KEY": read}
 
 
 class Folders:
-    """A source that lists the folders of ``ACCOUNT``, closed by ``with``."""
+    """A service that lists the folders of ``ACCOUNT``."""
 
-    def __enter__(self) -> Folders:
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        pass
+    closed = False
 
     def list_folders(self, _: str) -> list[Folder]:
         return ACCOUNT
+
+    def close(self) -> None:
+        self.closed = True
 
 
 def test_the_folder_list_goes_to_a_file_and_the_screen_shows_counts(
@@ -268,7 +294,9 @@ def test_the_folder_list_goes_to_a_file_and_the_screen_shows_counts(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setattr(clone, "open_source", lambda _: (Folders(), "acc"))
+    service = Folders()
+    source = sys.modules["agents_common.clone_service"].ServiceSource(service, "acc")
+    monkeypatch.setattr(clone, "open_source", lambda _: source)
     copy = clone.Copy("mirror", tmp_path)
 
     clone.list_folders(copy, [], ["Projects/Harbor"])
@@ -280,6 +308,7 @@ def test_the_folder_list_goes_to_a_file_and_the_screen_shows_counts(
     assert rows[0] == "path\trole\tmessages\tcopy"
     assert "Projects/Harbor\t-\t?\tleft out" in rows
     assert "INBOX\tinbox\t?\ttaken" in rows
+    assert service.closed
 
 
 def test_days_are_a_number_or_all(clone: ModuleType) -> None:
