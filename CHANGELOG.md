@@ -24,6 +24,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   server's image httpx2 and httpcore2 2.18.1, the agents' image
   fastapi 0.166.0, a2a-sdk 1.4.1, google-api-core 2.46.0, google-auth
   2.63.4, protobuf 7.37.0 and psycopg 3.3.10.
+- The images build on Python 3.15.3. It fixes a plaintext injection
+  after STARTTLS in `imaplib`, unbounded memory of asyncio TLS
+  connections and carries libexpat 2.11.0. The base brings the Debian
+  updates of OpenSSL 3.5.10, glibc and zstd.
 
 ## [0.15.0] - 2026-12-07
 
