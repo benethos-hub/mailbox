@@ -6,21 +6,20 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-10
+
 ### Changed
-- `benethos-mailbox-service`: a passkey's answer given inside a frame of
-  another site is refused, at registration and at sign-in. The pages
-  are never shown in a frame, so a passkey of the service never answers
-  from one. The service requires fido2 2.3.0 or later.
 - The live setup of the agents: `live/mailbox-agents/clone.py` reads the
   mailbox to copy through a mailbox service as well, so every provider
   the service connects can be copied. `source.env` names either the
   service, the account and a token whose user may only read that
-  account, or a mailbox over IMAP as before, which is faster. A copy has a name and a folder of its own, takes all
-  days with `--days all`, chosen folders with `--folder` and
-  `--skip-folder`, lists the folders with `--list-folders`, copies over
-  up to four connections with `--connections`, and copies only what is
-  missing when run again. `--target` copies into another Stalwart and
-  service than the live setup's.
+  account, or a mailbox over IMAP as before, which is faster. A copy has
+  a name and a folder of its own, takes all days with `--days all`,
+  chosen folders with `--folder` and `--skip-folder`, lists the folders
+  with `--list-folders`, copies over up to four connections with
+  `--connections`, and copies only what is missing when run again.
+  `--target` copies into another Stalwart and service than the live
+  setup's.
 - The images of the service, the MCP server and the agents install
   uvicorn 0.56.0 and platformdirs 4.14.10 from the lockfile. The
   service image also installs fastapi 0.166.0, fido2 2.3.0, imap-tools
@@ -28,6 +27,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   server's image httpx2 and httpcore2 2.18.1, the agents' image
   fastapi 0.166.0, a2a-sdk 1.4.1, google-api-core 2.46.0, google-auth
   2.63.4, protobuf 7.37.0 and psycopg 3.3.10.
+
+### Security
+
+- `benethos-mailbox-service`: a passkey's answer given inside a frame of
+  another site is refused, at registration and at sign-in. The pages
+  are never shown in a frame, so a passkey of the service never answers
+  from one. The service requires fido2 2.3.0 or later.
 - The images build on Python 3.15.3. It fixes a plaintext injection
   after STARTTLS in `imaplib`, unbounded memory of asyncio TLS
   connections and carries libexpat 2.11.0. The base brings the Debian
@@ -3777,7 +3783,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/benethos-hub/mailbox/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/benethos-hub/mailbox/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/benethos-hub/mailbox/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/benethos-hub/mailbox/compare/v0.13.0...v0.13.1
