@@ -66,6 +66,27 @@ def test_another_origin_creates_and_signs_nothing(origin: str) -> None:
         passkeys.asserted(PARTY, begun.challenge, [credential], good.get(begun.options))
 
 
+@pytest.mark.parametrize(
+    ("cross_origin", "top_origin"),
+    [(True, "https://evil.example"), (True, None), (False, "https://evil.example")],
+)
+def test_an_answer_from_a_frame_of_another_site_creates_and_signs_nothing(
+    cross_origin: bool, top_origin: str | None
+) -> None:
+    # The pages set frame-ancestors 'none': no browser shows them in a
+    # frame, so such an answer is never one of the service's own.
+    good = Authenticator()
+    credential = _created(good)
+    framed = Authenticator(cross_origin=cross_origin, top_origin=top_origin)
+    begun = passkeys.registration(PARTY, "usr_1", "anna", [])
+    with pytest.raises(PasskeyError):
+        passkeys.registered(PARTY, begun.challenge, framed.create(begun.options))
+    begun = passkeys.authentication(PARTY, [credential.credential_id])
+    good.cross_origin, good.top_origin = cross_origin, top_origin
+    with pytest.raises(PasskeyError):
+        passkeys.asserted(PARTY, begun.challenge, [credential], good.get(begun.options))
+
+
 def test_an_answer_to_another_challenge_proves_nothing() -> None:
     device = Authenticator()
     credential = _created(device)

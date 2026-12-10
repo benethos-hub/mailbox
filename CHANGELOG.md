@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- `benethos-mailbox-service`: a passkey's answer given inside a frame of
+  another site is refused, at registration and at sign-in. The pages
+  are never shown in a frame, so a passkey of the service never answers
+  from one. The service requires fido2 2.3.0 or later.
 - The live setup of the agents: `live/mailbox-agents/clone.py` reads the
   mailbox to copy through a mailbox service as well, so every provider
   the service connects can be copied. `source.env` names either the

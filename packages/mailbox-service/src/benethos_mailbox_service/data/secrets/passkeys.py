@@ -19,7 +19,7 @@ import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from fido2.server import Fido2Server
+from fido2.server import Fido2Server, reject_cross_origin
 from fido2.webauthn import (
     AttestedCredentialData,
     AuthenticationResponse,
@@ -138,10 +138,13 @@ def asserted(
 
 
 def _server(party: Party) -> Fido2Server:
-    # The origin must be the service's own, never a host below it.
+    # The origin must be the service's own, never a host below it. An
+    # answer from a frame inside another site is refused: the pages are
+    # never shown in a frame (frame-ancestors 'none').
     return Fido2Server(
         PublicKeyCredentialRpEntity(name=party.name, id=party.id),
         verify_origin=lambda origin: origin == party.origin,
+        verify_top_origin=reject_cross_origin,
     )
 
 
