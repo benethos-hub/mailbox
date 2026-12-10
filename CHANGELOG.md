@@ -18,9 +18,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   missing when run again. `--target` copies into another Stalwart and
   service than the live setup's.
 - The images of the service, the MCP server and the agents install
-  uvicorn 0.56.0 from the lockfile, the service image publicsuffixlist
-  1.1.2.20261207, the MCP server's image httpx2 and httpcore2 2.18.1,
-  the agents' image google-api-core 2.46.0.
+  uvicorn 0.56.0 and platformdirs 4.14.10 from the lockfile. The
+  service image also installs fastapi 0.166.0, fido2 2.3.0, imap-tools
+  1.17.2, psycopg 3.3.10 and publicsuffixlist 1.1.2.20261209, the MCP
+  server's image httpx2 and httpcore2 2.18.1, the agents' image
+  fastapi 0.166.0, a2a-sdk 1.4.1, google-api-core 2.46.0, google-auth
+  2.63.4, protobuf 7.37.0 and psycopg 3.3.10.
 
 ## [0.15.0] - 2026-12-07
 

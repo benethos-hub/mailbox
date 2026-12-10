@@ -93,7 +93,7 @@ def registration(
         PublicKeyCredentialUserEntity(
             name=user_name, id=handle, display_name=user_name
         ),
-        [_descriptor(c) for c in existing],
+        credentials=[_descriptor(c) for c in existing],
         resident_key_requirement=ResidentKeyRequirement.PREFERRED,
         user_verification=UserVerificationRequirement.REQUIRED,
     )
