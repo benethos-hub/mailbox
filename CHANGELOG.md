@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- `benethos-mailbox-service`: a passkey's answer given inside a frame of
+  another site is refused, at registration and at sign-in. The pages
+  are never shown in a frame, so a passkey of the service never answers
+  from one. The service requires fido2 2.3.0 or later.
 - The live setup of the agents: `live/mailbox-agents/clone.py` reads the
   mailbox to copy through a mailbox service as well, so every provider
   the service connects can be copied. `source.env` names either the
@@ -18,9 +22,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   missing when run again. `--target` copies into another Stalwart and
   service than the live setup's.
 - The images of the service, the MCP server and the agents install
-  uvicorn 0.56.0 from the lockfile, the service image publicsuffixlist
-  1.1.2.20261207, the MCP server's image httpx2 and httpcore2 2.18.1,
-  the agents' image google-api-core 2.46.0.
+  uvicorn 0.56.0 and platformdirs 4.14.10 from the lockfile. The
+  service image also installs fastapi 0.166.0, fido2 2.3.0, imap-tools
+  1.17.2, psycopg 3.3.10 and publicsuffixlist 1.1.2.20261209, the MCP
+  server's image httpx2 and httpcore2 2.18.1, the agents' image
+  fastapi 0.166.0, a2a-sdk 1.4.1, google-api-core 2.46.0, google-auth
+  2.63.4, protobuf 7.37.0 and psycopg 3.3.10.
+- The images build on Python 3.15.3. It fixes a plaintext injection
+  after STARTTLS in `imaplib`, unbounded memory of asyncio TLS
+  connections and carries libexpat 2.11.0. The base brings the Debian
+  updates of OpenSSL 3.5.10, glibc and zstd.
 
 ## [0.15.0] - 2026-12-07
 

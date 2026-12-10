@@ -43,7 +43,9 @@ A user may hold several passkeys, each with a name of its own,
   An answer without that is refused.
 - **The origin exactly.** An answer counts only from the service's own
   origin: the one of `MAILBOX_SERVICE_PUBLIC_URL`, else the one the
-  request came to. A host below it does not count.
+  request came to. A host below it does not count. An answer the
+  browser gave inside a frame of another site is refused as well: the
+  pages are never shown in a frame.
 - **Each signature once.** A challenge is random, kept on the server
   and taken by the next form that answers it, right or wrong. The
   counter of a passkey must grow with each signature. A passkey that

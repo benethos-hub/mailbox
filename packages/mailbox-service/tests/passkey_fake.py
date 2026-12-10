@@ -25,9 +25,13 @@ _ATTESTED = 0x40
 @dataclass
 class Authenticator:
     """One passkey on one authenticator. ``origin`` is where the browser
-    runs. A synced passkey keeps its counter at zero."""
+    runs. ``cross_origin`` answers from a frame inside another site,
+    ``top_origin`` that site, as a browser names it. A synced passkey
+    keeps its counter at zero."""
 
     origin: str = "https://mail.example.org"
+    cross_origin: bool = False
+    top_origin: str | None = None
     verifies: bool = True
     synced: bool = False
     counter: int = 0
@@ -91,9 +95,16 @@ class Authenticator:
         )
 
     def _client(self, kind: str, challenge: str) -> bytes:
-        return json.dumps(
-            {"type": kind, "challenge": challenge, "origin": self.origin}
-        ).encode()
+        client: dict[str, object] = {
+            "type": kind,
+            "challenge": challenge,
+            "origin": self.origin,
+        }
+        if self.cross_origin:
+            client["crossOrigin"] = True
+        if self.top_origin is not None:
+            client["topOrigin"] = self.top_origin
+        return json.dumps(client).encode()
 
     def _answer(self, response: dict[str, str]) -> str:
         return json.dumps(

@@ -103,8 +103,9 @@ dependencies = [
     # The QR code a person scans to set up a second factor (web/pages/qr.py).
     "segno>=1.6",
     # Passkeys (WebAuthn), a method of the second factor
-    # (data/secrets/passkeys.py).
-    "fido2>=2.2.1",
+    # (data/secrets/passkeys.py). 2.3.0 refuses an answer from a frame
+    # inside another site.
+    "fido2>=2.3.0",
     # The metrics of `GET /v1/metrics` in the text format of Prometheus
     # (web/api/exposition.py).
     "prometheus-client>=0.26",
