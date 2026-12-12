@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "parts.html" import state_tag, counts, facts, acts %}
+{% from "parts.html" import state_tag, counts, state_links, facts, acts %}
 {% block title %}{{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ row.name }}{% endblock %}
 {% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><span aria-current="page">{{ row.name }}</span></div>{% endblock %}
@@ -28,7 +28,7 @@
   <header><h2>Counts</h2></header>
   <div class="body">
     <dl class="facts">
-      <dt>Messages</dt><dd>{{ counts(row.counts) }}</dd>
+      <dt>Messages</dt><dd>{{ state_links(row.counts, row.link) }}</dd>
       <dt>Decisions, last 24 hours</dt><dd>{{ counts(row.labels) }}</dd>
       <dt>Model calls since midnight UTC</dt><dd>{{ row.model_calls }}</dd>
       <dt>Last progress</dt><dd>{{ row.progress | when }}</dd>

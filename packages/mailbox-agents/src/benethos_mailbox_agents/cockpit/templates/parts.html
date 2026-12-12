@@ -8,6 +8,10 @@
 {% for count in found if count.count %}<span class="tag">{{ count.name }} {{ count.count }}</span> {% else %}<span class="faint">none</span>{% endfor %}
 {%- endmacro %}
 
+{% macro state_links(found, link) -%}
+{% for count in found if count.count %}<a class="tag" href="/agents/{{ link }}?state={{ count.name | urlencode }}#results">{{ count.name }} {{ count.count }}</a> {% else %}<span class="faint">none</span>{% endfor %}
+{%- endmacro %}
+
 {% macro facts(found) -%}
 <dl class="facts">
   {% for fact in found %}<dt>{{ fact.name }}</dt><dd>{{ fact.value | or_missing }}</dd>{% endfor %}

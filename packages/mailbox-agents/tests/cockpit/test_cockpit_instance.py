@@ -9,6 +9,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
+from benethos_mailbox_agents.records import MessageRef
+from benethos_mailbox_agents.store import Store
 from benethos_mailbox_agents.store import instances as sources
 
 from .cockpit_helpers import NOW, PROFILE, SECRET, filled, newer, signed_in
@@ -55,3 +57,32 @@ def test_a_notice_of_the_profile_is_never_folded(tmp_path: Path) -> None:
     assert "<details" not in future and "<details" not in fresh
     assert 'class="notice err" role="alert"' in future
     assert "No profile yet" in fresh
+
+
+def test_a_count_of_messages_leads_to_the_list_of_its_state(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db")
+    with Store.open(tmp_path / "counting.db") as store:
+        for number in (2, 3):
+            ref = MessageRef(account_id="acc1", message_id=f"m{number}")
+            store.enqueue(ref, NOW)
+            store.set_state(ref, "failed", NOW)
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        page = client.get("/agents/counting").text
+        listed = client.get("/agents/counting?state=failed").text
+
+    counts = page.split("<dt>Messages</dt>", 1)[1].split("</dd>", 1)[0]
+    assert (
+        '<a class="tag" href="/agents/counting?state=failed#results">failed 2</a>'
+        in counts
+    )
+    assert (
+        '<a class="tag" href="/agents/counting?state=done#results">done 1</a>' in counts
+    )
+    assert "pending" not in counts
+    assert ">2 matches<" in listed
+    labels = page.split("<dt>Decisions, last 24 hours</dt>", 1)[1].split("</dd>", 1)[0]
+    assert "<a " not in labels and 'class="tag"' in labels
