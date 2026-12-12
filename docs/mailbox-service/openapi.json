@@ -14747,7 +14747,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "description": "The role's name, without the spaces around it: at most 200 characters, no line break or control character, no /, and not ., .. or new."
           },
           "service": {
             "items": {

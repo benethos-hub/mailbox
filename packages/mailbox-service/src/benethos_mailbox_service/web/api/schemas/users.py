@@ -15,7 +15,7 @@ from ....data.models import (
     Marks,
     User,
 )
-from ....domain.auth import SignInState
+from ....domain.auth import MAX_NAME, SignInState
 
 
 class MeSending(BaseModel):
@@ -152,7 +152,13 @@ class UserUpdate(BaseModel):
 
 
 class RoleCreate(BaseModel):
-    id: str
+    id: str = Field(
+        description=(
+            "The role's name, without the spaces around it: at most "
+            f"{MAX_NAME} characters, no line break or control character, no /, "
+            "and not ., .. or new."
+        )
+    )
     service: list[str] = Field(default_factory=list, description=SERVICE_DESCRIPTION)
     grants: list[Grant] = Field(default_factory=list)
 

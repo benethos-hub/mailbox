@@ -170,7 +170,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
   cockpit/        # the pages of what every agent did, read-only, started
                   # by hand: views.py what a page shows of the
                   # instances, days.py what the page of a day shows,
-                  # app.py the pages
+                  # overview.py what the first page shows, what needs
+                  # the owner over seven days, app.py the pages
                   # and the sign-in, with templates.py the only modules
                   # importing FastAPI, templates.py the only one importing
                   # Jinja2, security.py the sessions, the count of failed
