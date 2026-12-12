@@ -39,11 +39,10 @@ __all__ = [
 DAYS = 7
 # The newest decisions of one instance it reads, those that want the owner
 # apart from the others with a cap of their own, the most cards it shows,
-# the newest failed messages of one instance it links, and the newest
-# actions of one instance held for a sender check that did not pass.
+# and the newest actions of one instance held for a sender check that did
+# not pass.
 DECISIONS = 200
 CARDS = 100
-FAILED = 10
 UNCHECKED = 20
 # The actions whose argument is a name the owner chose, a keyword or a
 # folder, so the page counts them by it. Any other counts by itself
@@ -124,14 +123,13 @@ class Unverified:
 
 @dataclass(frozen=True, slots=True)
 class Failed:
-    """An instance where something wants a look: the messages that ended
-    failed, the newest linked, its sends and hand-overs that ended badly,
-    and a state stopped or not readable."""
+    """An instance where something wants a look: how many messages ended
+    failed, its sends and hand-overs that ended badly, and a state stopped
+    or not readable."""
 
     name: str
     link: str
     failed: int = 0
-    refs: tuple[tuple[str, str, str], ...] = ()
     ended: tuple[days.Ended, ...] = ()
     state: str = ""
     problem: str | None = None
@@ -191,7 +189,6 @@ class _Read:
     day: Day | None = None
     asks: tuple[DayDecision, ...] = ()
     done: tuple[Done, ...] = ()
-    failures: tuple[tuple[str, str, str], ...] = ()
     unchecked: tuple[Unchecked, ...] = ()
 
 
@@ -209,19 +206,10 @@ def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _
                 else ()
             )
             done = store.done(since, until, named=NAMED, sent_only=SENT_ONLY)
-            refs = store.failures(since, until, limit=FAILED)
             held = store.unchecked(since, until, named=NAMED, limit=UNCHECKED)
     except MailboxAgentError as exc:
         return _Read(file, views.unreadable(row, exc))
-    failures = tuple(
-        (
-            safe_text(ref.message_id),
-            link_part(ref.account_id),
-            link_part(ref.message_id),
-        )
-        for ref in refs
-    )
-    return _Read(file, row, wants, day, asks, done, failures, held)
+    return _Read(file, row, wants, day, asks, done, held)
 
 
 def _unverified(
@@ -285,7 +273,7 @@ def _failed(read: _Read) -> Failed | None:
     if not failed and not ended and not stopped:
         return None
     state = "stopped" if stopped else ""
-    return Failed(name, link, failed, read.failures, ended, state)
+    return Failed(name, link, failed, ended, state)
 
 
 def _changed(reads: list[_Read]) -> tuple[Changed, ...]:

@@ -231,8 +231,9 @@ def test_what_failed_and_an_unreadable_state_stand_under_needs_you(
     page = _client(tmp_path).get("/").text
 
     assert "What failed" in page
-    assert "failed 1" in page
-    assert 'href="/agents/summarizing/messages/acc1/m9"' in page
+    linked = 'href="/agents/summarizing?state=failed#results">failed 1</a>'
+    assert f'<a class="tag bad" {linked}' in page
+    assert "/messages/" not in page.split("What failed", 1)[1].split("</ul>", 1)[0]
     assert "Send forward, unclear 1" in page
     assert "unreadable" in page
     assert "bookkeeping@example.org" not in page

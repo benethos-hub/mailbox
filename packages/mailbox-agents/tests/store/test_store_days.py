@@ -164,19 +164,6 @@ def test_a_send_counts_as_done_once_it_ended_sent(tmp_path: Path) -> None:
     assert found == (Done("send_forward", "", 2),)
 
 
-def test_a_span_names_its_failed_messages_newest_first(tmp_path: Path) -> None:
-    with _filled(tmp_path / "s.db") as store:
-        store.enqueue(_ref(6), DAY)
-        store.set_state(_ref(6), "failed", DAY + timedelta(hours=6))
-        both = store.failures(DAY, NEXT, limit=5)
-        one = store.failures(DAY, NEXT, limit=1)
-        wider = store.failures(DAY - timedelta(days=1), NEXT, limit=5)
-
-    assert both == (_ref(6), _ref(4))
-    assert one == (_ref(6),)
-    assert wider == (_ref(6), _ref(4), _ref(1))
-
-
 def _held(
     store: Store,
     number: int,

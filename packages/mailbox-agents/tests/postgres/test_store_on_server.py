@@ -99,7 +99,6 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
             assert reader.done(*span, named=frozenset({"add_keyword"})) == (
                 Done("add_keyword", "agent-y", 1),
             )
-            assert reader.failures(*span, limit=5) == (FAILED,)
             named = frozenset({"add_keyword"})
             assert reader.unchecked(*span, named=named, limit=5) == (
                 Unchecked(FAILED, "add_keyword", "agent-z", NOW),

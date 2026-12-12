@@ -57,7 +57,7 @@
         <a href="/agents/{{ found.link }}">{{ found.name }}</a>
         {% if found.state %}<span class="tag bad">{{ found.state }}</span>{% endif %}
         {% if found.problem %}<span class="sub">{{ found.problem }}</span>{% endif %}
-        {% if found.failed %}<span class="tag bad">failed {{ found.failed }}</span>{% for message, account, link in found.refs %} <a class="mono" href="/agents/{{ found.link }}/messages/{{ account }}/{{ link }}">{{ message }}</a>{% endfor %}{% endif %}
+        {% if found.failed %}<a class="tag bad" href="/agents/{{ found.link }}?state=failed#results">failed {{ found.failed }}</a>{% endif %}
         {% for ended in found.ended %} <span class="tag warn">{{ ended.action | planned_as }}, {{ ended.end }} {{ ended.count }}</span>{% endfor %}
       </li>
       {% endfor %}
