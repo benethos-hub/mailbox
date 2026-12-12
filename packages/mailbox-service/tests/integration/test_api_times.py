@@ -1,5 +1,5 @@
 """Every time the API returns is in UTC, on every kind of mailbox: each
-GET of docs/mailbox-service/openapi.json whose ids a test can name is
+GET of the OpenAPI document whose ids a test can name is
 asked, and every value of its answer that reads as a time ends in `Z`
 or `+00:00`. A new route or field that returns a foreign offset fails
 here. What a request may send, such as `send_at` or `after`, is not
@@ -9,26 +9,24 @@ from __future__ import annotations
 
 import json
 import re
-from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_service.assembly import create_app
+from benethos_mailbox_service.assembly import create_app, openapi_json
 from benethos_mailbox_service.config import Settings
 
 from ..conformance_helpers import KINDS, box, mail, services_of
 from ..conftest import admin_bearer
 
-DOCUMENT = Path(__file__).parents[4] / "docs" / "mailbox-service" / "openapi.json"
 # A date with a time of day, as the API writes one.
 TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
 def gets() -> list[str]:
-    paths = json.loads(DOCUMENT.read_text(encoding="utf-8"))["paths"]
+    paths = json.loads(openapi_json())["paths"]
     return [path for path, operations in paths.items() if "get" in operations]
 
 
