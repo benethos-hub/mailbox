@@ -13,6 +13,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
+from benethos_mailbox_agents.cockpit.listing import NO_KEYWORD
+from benethos_mailbox_agents.contract import KEYWORD_FORM
 from benethos_mailbox_agents.records import MessageRef, StepResult
 from benethos_mailbox_agents.store import Store
 from benethos_mailbox_agents.store import instances as sources
@@ -83,7 +85,7 @@ def _shown(page: str) -> list[str]:
         ("", ["m6", "m5", "m4", "m3", "m2", "m1"]),
         ("?state=decided", ["m4", "m3", "m2"]),
         ("?keyword=agent-counted", ["m1"]),
-        ("?no_keyword=1", ["m4"]),
+        ("?keyword=-", ["m4"]),
         ("?label=invoice", ["m1"]),
         ("?by=baseline", ["m4", "m3", "m2"]),
         ("?by=model&label=invoice", ["m1"]),
@@ -106,8 +108,7 @@ def test_each_filter_narrows_the_list(
         "?keyword=agent-none",
         "?label=none",
         "?by=someone",
-        "?keyword=agent-counted&no_keyword=1",
-        "?no_keyword=yes",
+        "?keyword=--",
         "?before=not-a-position",
         "?before=WyJ4Il0",
     ],
@@ -171,3 +172,46 @@ def test_the_form_and_the_pages_lead_to_the_results(lister: TestClient) -> None:
         query, _, fragment = address.partition("#")
         assert fragment == "results"
         assert "state=decided" in query and "limit=2" in query
+
+
+def test_without_a_keyword_is_a_choice_with_its_count(lister: TestClient) -> None:
+    page = lister.get("/agents/counting").text
+    chosen = lister.get("/agents/counting?keyword=-&limit=1").text
+    older = re.search(r'href="([^"]+)">Older<', chosen)
+
+    assert KEYWORD_FORM.fullmatch(NO_KEYWORD) is None
+    assert '<option value="">any keyword</option>\n' in page
+    assert '<option value="-">without a keyword (1)</option>' in page
+    assert '<option value="-" selected>without a keyword (1)</option>' in chosen
+    assert 'name="no_keyword"' not in page
+    assert older is None and _shown(chosen) == ["m4"]
+
+
+def test_older_keeps_the_choice_without_a_keyword(
+    lister: TestClient, tmp_path: Path
+) -> None:
+    with Store.open(tmp_path / "counting.db") as store:
+        store.enqueue(_ref(7), NOW)
+        store.add_step(
+            _ref(7),
+            StepResult(step="decision", result={"label": "other"}, at=NOW),
+            "alias",
+        )
+        store.set_state(_ref(7), "decided", NOW)
+
+    first = lister.get("/agents/counting?keyword=-&limit=1").text
+    older = re.search(r'href="([^"]+)">Older<', first)
+    assert older is not None
+    link = html.unescape(older[1])
+
+    assert "keyword=-" in link and "no_keyword" not in link
+    assert _shown(first) == ["m7"]
+    assert _shown(lister.get(link).text) == ["m4"]
+    assert ">2 matches<" in first
+
+
+def test_the_old_parameter_no_longer_narrows(lister: TestClient) -> None:
+    page = lister.get("/agents/counting?no_keyword=1")
+
+    assert page.status_code == 200
+    assert _shown(page.text) == ["m6", "m5", "m4", "m3", "m2", "m1"]

@@ -177,20 +177,15 @@ def _given(value: str | None) -> str | None:
 def _narrowed(
     state: str | None,
     keyword: str | None,
-    no_keyword: str | None,
     label: str | None,
     by: str | None,
     before: str | None,
 ) -> Narrowed:
     """What the address narrows the list by, every value checked. One that
     does not fit answers 400. A keyword and a label are checked against the
-    state when it is read."""
-    if (
-        (state is not None and state not in STATES)
-        or (by is not None and by not in BY)
-        or no_keyword not in (None, "1")
-        or (keyword is not None and no_keyword is not None)
-    ):
+    state when it is read. The keyword :data:`listing.NO_KEYWORD` asks for
+    the messages without one."""
+    if (state is not None and state not in STATES) or (by is not None and by not in BY):
         raise HTTPException(400)
     try:
         position = None if before is None else listing.position_of(before)
@@ -198,8 +193,8 @@ def _narrowed(
         raise HTTPException(400) from None
     return Narrowed(
         state=state,
-        keyword=keyword,
-        no_keyword=no_keyword is not None,
+        keyword=None if keyword == listing.NO_KEYWORD else keyword,
+        no_keyword=keyword == listing.NO_KEYWORD,
         label=label,
         source="model" if by == "model" else "baseline" if by else None,
         before=position,
@@ -212,8 +207,7 @@ def _address(name: str, narrowed: Narrowed, limit: int, before: Position | None)
     leads to the results, below the profile and the counts."""
     given = (
         ("state", narrowed.state),
-        ("keyword", narrowed.keyword),
-        ("no_keyword", "1" if narrowed.no_keyword else None),
+        ("keyword", listing.NO_KEYWORD if narrowed.no_keyword else narrowed.keyword),
         ("label", narrowed.label),
         ("by", narrowed.source),
         ("limit", str(limit) if limit != LIMIT else None),
@@ -231,7 +225,6 @@ async def instance(  # noqa: PLR0913
     limit: int = LIMIT,
     state: str | None = None,
     keyword: str | None = None,
-    no_keyword: str | None = None,
     label: str | None = None,
     by: str | None = None,
     before: str | None = None,
@@ -239,7 +232,6 @@ async def instance(  # noqa: PLR0913
     narrowed = _narrowed(
         _given(state),
         _given(keyword),
-        _given(no_keyword),
         _given(label),
         _given(by),
         _given(before),
@@ -280,6 +272,8 @@ def _instance_page(  # noqa: PLR0913
         filtered=replace(narrowed, before=None) != Narrowed(),
         count=found.count,
         keywords=found.keywords,
+        without=found.without,
+        no_keyword=listing.NO_KEYWORD,
         labels=found.labels,
         states=STATES,
         by=BY,

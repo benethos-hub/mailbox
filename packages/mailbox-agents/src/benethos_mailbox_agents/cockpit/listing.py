@@ -16,7 +16,12 @@ from ..runtime.review import Entry, collect
 from ..store import Instance, Narrowed, Position, Store
 from .views import Count, MailboxFactory, Results, _result
 
-__all__ = ["NotAChoiceError", "position_of", "results", "token_of"]
+__all__ = ["NO_KEYWORD", "NotAChoiceError", "position_of", "results", "token_of"]
+
+# The keyword of the address for the messages without one. No keyword
+# can be it, as KEYWORD_FORM of the contract starts a keyword with a
+# letter or a digit.
+NO_KEYWORD = "-"
 
 
 class NotAChoiceError(ValueError):
@@ -78,7 +83,8 @@ async def results(
 ) -> Results:
     """The newest ``limit`` messages of ``file`` that match ``narrowed``,
     with subject and sender only when ``mailbox`` is given and answers,
-    the count of matches, where the next page starts and the choices. A
+    the count of matches, where the next page starts and the choices,
+    among them how many have no keyword. A
     keyword or a label the state does not hold raises
     :class:`NotAChoiceError`."""
     narrowed = narrowed or Narrowed()
@@ -98,6 +104,7 @@ async def results(
             follows = replace(narrowed, before=after)
             older = after if store.listed(follows, 1) else None
         count = store.matching(narrowed)
+        without = store.matching(Narrowed(no_keyword=True))
     return Results(
         tuple(_result(entry) for entry in entries),
         unanswered,
@@ -105,4 +112,5 @@ async def results(
         older=older,
         keywords=_counts(keywords),
         labels=_counts(labels),
+        without=without,
     )

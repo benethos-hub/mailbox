@@ -72,6 +72,7 @@
           <label for="f-keyword">Keyword</label>
           <select id="f-keyword" name="keyword">
             <option value="">any keyword</option>
+            <option value="{{ no_keyword }}"{% if chosen.no_keyword %} selected{% endif %}>without a keyword ({{ without }})</option>
             {% for item in keywords %}<option value="{{ item.name }}"{% if chosen.keyword == item.name %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
           </select>
         </div>
@@ -91,7 +92,6 @@
         </div>
       </div>
       <div class="toolbar">
-        <label class="check"><input type="checkbox" name="no_keyword" value="1"{% if chosen.no_keyword %} checked{% endif %} /> without a keyword</label>
         <span class="grow"></span>
         <a class="btn small ghost" href="{{ every }}">all</a>
         <button class="primary" type="submit">Show</button>
