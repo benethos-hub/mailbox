@@ -240,3 +240,15 @@ def test_a_state_of_no_such_name_lists_all_and_says_so(
     assert ">queued<" in page
     plain = ui.get(f"/ui/accounts/{account_id}/outbox").text
     assert "Filter: no such state" not in plain
+
+
+def test_the_filter_of_the_outbox_shows_its_one_field_open(
+    ui: TestClient, account_id: str
+) -> None:
+    """A bar without a text field: its field open, its button Show."""
+    page = ui.get(f"/ui/accounts/{account_id}/outbox").text
+    bar = page[page.index('<form class="filter-bar"') :]
+    bar = bar[: bar.index("</form>")]
+    assert 'id="f-filter-state"' in bar
+    assert "More filters" not in bar and "<details" not in bar
+    assert "Search</button>" not in bar and ">Show</button>" in bar
