@@ -4,7 +4,8 @@ The analysis runs through the organisation's workflow, which proves itself
 there. What can go wrong here is the call: a language left out, the two calls
 drifting apart, a permission beyond the upload, a weekly run that is not
 weekly, or a second category that would count every finding twice. The pin of
-every action that is not the organisation's is held here as well.
+every action that is not the organisation's is held here as well, and that no
+checkout leaves its token in the clone.
 """
 
 from __future__ import annotations
@@ -74,3 +75,21 @@ def test_every_action_that_is_not_the_organisations_is_pinned_to_a_commit() -> N
             assert re.search(r"@[0-9a-f]{40} # v\d", line), (
                 f"{path.name}: {line.strip()}"
             )
+
+
+def test_every_checkout_leaves_no_token_in_the_clone() -> None:
+    """No job pushes. A token kept in .git/config would stay on disk while
+    the code of the repository runs, and in publish.yml it may write."""
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        lines = path.read_text("utf-8").splitlines()
+        for at, line in enumerate(lines):
+            step = re.match(r"(\s*)- uses: actions/checkout@", line)
+            if step is None:
+                continue
+            depth = len(step.group(1))
+            body = []
+            for below in lines[at + 1 :]:
+                if below.strip() and len(below) - len(below.lstrip()) <= depth:
+                    break
+                body.append(below.strip())
+            assert "persist-credentials: false" in body, f"{path.name}:{at + 1}"

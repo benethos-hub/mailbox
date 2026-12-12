@@ -80,6 +80,8 @@ jobs:
       UV_PYTHON: "3.15"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -127,6 +129,8 @@ jobs:
       MAILBOX_BROWSER_TESTS: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -153,6 +157,8 @@ jobs:
       MAILBOX_POSTGRES_TESTS: ${{ github.workspace }}/containers/test-database/secrets/tests.env
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -305,6 +311,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build the three images
         run: |
@@ -330,7 +338,8 @@ jobs:
           set -euo pipefail
           # A folder per place and package. The place decides who may
           # listen on every address.
-          for folder in development/mailbox-service production/mailbox-service             test-database test-mail-server live/mailbox-agents; do
+          for folder in development/mailbox-service production/mailbox-service \
+            test-database test-mail-server live/mailbox-agents; do
             place="${folder%%/*}"
             mkdir -p "$folder/secrets" && touch "$folder/secrets/master_key"
             # The settings and secrets compose reads, empty.
@@ -338,7 +347,8 @@ jobs:
               test-database) touch "$folder/secrets/admin_password" ;;
               test-mail-server) touch "$folder/secrets/admin.env" ;;
               live/mailbox-agents)
-                touch "$folder/secrets/gateway.env" "$folder/secrets/gateway-db.env"                   "$folder/secrets/grafana.env" ;;
+                touch "$folder/secrets/gateway.env" "$folder/secrets/gateway-db.env" \
+                  "$folder/secrets/grafana.env" ;;
             esac
             if [ "$place" = production ]; then
               touch "$folder/secrets/database_password" "$folder/secrets/database_admin_password"

@@ -72,6 +72,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   role by its name only at the top, and only a role no folder carries
   by its flag. `Clients/Sent` no longer merges into the sent mail of
   the copy, and `Projects/Archive` is no longer left out.
+- The security test in `containers/pentest/mailbox-service/`: its
+  search for secrets in the log and the answers takes the token of the
+  other user and the secret of the attachment link as well.
+- The security test in `containers/pentest/mailbox-service/`: the
+  check of no way out counts a public name that resolves, though every
+  connection fails, as a lookup that leaves the network is a way out
+  of its own.
 - The live setup of the agents: when `handover.py` cannot put the inbox
   back at its end, it still removes the users and the agents it made
   and revokes its token last, where it left the users with their tokens.

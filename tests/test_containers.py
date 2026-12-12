@@ -9,6 +9,8 @@ import itertools
 import re
 import subprocess
 
+import pytest
+
 from .content_helpers import ADDRESS
 from .repository_helpers import ROOT
 
@@ -93,6 +95,28 @@ def _top(text: str, key: str) -> str:
     return found.group(1)
 
 
+def _joined(text: str) -> dict[str, list[str]]:
+    """The networks each service names under its networks:, as a list or
+    as a mapping."""
+    found: dict[str, list[str]] = {}
+    service = None
+    inside = False
+    for line in _top(text, "services").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        depth = len(line) - len(line.lstrip())
+        if depth == 2:
+            service = stripped.removesuffix(":")
+            found[service] = []
+            inside = False
+        elif depth == 4:
+            inside = stripped == "networks:"
+        elif depth == 6 and inside and service is not None:
+            found[service].append(stripped.removeprefix("- ").removesuffix(":"))
+    return found
+
+
 # The options that leave an internal bridge no address on the host.
 ISOLATED = (
     "com.docker.network.bridge.gateway_mode_ipv4: isolated",
@@ -118,6 +142,9 @@ def _closed(text: str) -> None:
         modes = [line for line in lines if line.startswith("network_mode:")]
         assert modes in ([], ["network_mode: none"]), name
         assert "networks:" in lines or modes, f"{name} would get the default network"
+    for name, joined in _joined(text).items():
+        unknown = [network for network in joined if network not in networks]
+        assert not unknown, f"{name} joins a network the file does not make: {unknown}"
 
 
 def test_the_security_test_has_no_way_out() -> None:
@@ -133,7 +160,36 @@ def test_the_security_test_has_no_way_out() -> None:
     _closed(text)
 
 
+@pytest.mark.parametrize("joined", ["default", "outside"])
+def test_the_check_of_no_way_out_refuses_a_network_the_file_does_not_make(
+    joined: str,
+) -> None:
+    """Compose makes the network default by itself, and one marked
+    external comes from elsewhere: neither is declared internal here."""
+    text = (CONTAINERS / "pentest/mailbox-service/compose.yaml").read_text("utf-8")
+    opened = text.replace(
+        "    networks:\n      - scan\n",
+        f"    networks:\n      - scan\n      - {joined}\n",
+        1,
+    )
+    assert opened != text
+    with pytest.raises(AssertionError, match=joined):
+        _closed(opened)
+
+
 PENTEST = CONTAINERS / "pentest/mailbox-service"
+
+
+def test_the_check_of_mail_inside_knows_the_answer_of_the_service() -> None:
+    """inside.py takes a send as refused by the sentence the service
+    answers with. Should the service word it otherwise, every setup.sh and
+    run.sh would fail, with the cause hidden."""
+    inside = (PENTEST / "inside.py").read_text("utf-8")
+    sentence = re.search(r'code == 400 and "([^"]+)" in text', inside)
+    assert sentence
+    service = ROOT / "packages/mailbox-service/src/benethos_mailbox_service"
+    answer = (service / "data/protocols/smtp.py").read_text("utf-8")
+    assert f'"the mail server {sentence.group(1)}: "' in answer
 
 
 def test_the_security_test_checks_its_mail_stays_inside() -> None:
@@ -295,6 +351,31 @@ def test_the_check_of_no_way_out_tries_the_ports_of_mail() -> None:
     assert set(closed.BY_NUMBER) == {
         (host, port) for host in ("1.1.1.1", "9.9.9.9") for port in (443, 25, 465, 587)
     }
+
+
+def test_the_check_of_no_way_out_counts_a_name_that_resolves(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A lookup that leaves the network is a way out, though every
+    connection fails."""
+    spec = importlib.util.spec_from_file_location(
+        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
+    )
+    assert spec and spec.loader
+    closed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(closed)
+    monkeypatch.setattr(closed, "reaches", lambda host, port: False)
+    monkeypatch.setattr(closed, "answers", lambda host, port: False)
+    monkeypatch.setattr(closed, "_known", set)
+    monkeypatch.setattr(closed.socket, "getaddrinfo", lambda *args: [()])
+
+    assert closed.main() == 1
+
+    def unknown(*args: object) -> list[tuple[object, ...]]:
+        raise closed.socket.gaierror("no such name")
+
+    monkeypatch.setattr(closed.socket, "getaddrinfo", unknown)
+    assert closed.main() == 0
 
 
 def test_the_role_password_stands_in_no_log_of_the_database() -> None:
