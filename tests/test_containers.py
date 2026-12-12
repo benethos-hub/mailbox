@@ -180,6 +180,18 @@ def test_the_check_of_no_way_out_refuses_a_network_the_file_does_not_make(
 PENTEST = CONTAINERS / "pentest/mailbox-service"
 
 
+def test_the_check_of_mail_inside_knows_the_answer_of_the_service() -> None:
+    """inside.py takes a send as refused by the sentence the service
+    answers with. Should the service word it otherwise, every setup.sh and
+    run.sh would fail, with the cause hidden."""
+    inside = (PENTEST / "inside.py").read_text("utf-8")
+    sentence = re.search(r'code == 400 and "([^"]+)" in text', inside)
+    assert sentence
+    service = ROOT / "packages/mailbox-service/src/benethos_mailbox_service"
+    answer = (service / "data/protocols/smtp.py").read_text("utf-8")
+    assert f'"the mail server {sentence.group(1)}: "' in answer
+
+
 def test_the_security_test_checks_its_mail_stays_inside() -> None:
     """No mail of the test may reach a real address: setup.sh and run.sh
     run inside.sh for every instance, setup.sh after the seed and run.sh
