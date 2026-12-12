@@ -353,6 +353,31 @@ def test_the_check_of_no_way_out_tries_the_ports_of_mail() -> None:
     }
 
 
+def test_the_check_of_no_way_out_counts_a_name_that_resolves(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A lookup that leaves the network is a way out, though every
+    connection fails."""
+    spec = importlib.util.spec_from_file_location(
+        "closed", CONTAINERS / "pentest/mailbox-service/closed.py"
+    )
+    assert spec and spec.loader
+    closed = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(closed)
+    monkeypatch.setattr(closed, "reaches", lambda host, port: False)
+    monkeypatch.setattr(closed, "answers", lambda host, port: False)
+    monkeypatch.setattr(closed, "_known", set)
+    monkeypatch.setattr(closed.socket, "getaddrinfo", lambda *args: [()])
+
+    assert closed.main() == 1
+
+    def unknown(*args: object) -> list[tuple[object, ...]]:
+        raise closed.socket.gaierror("no such name")
+
+    monkeypatch.setattr(closed.socket, "getaddrinfo", unknown)
+    assert closed.main() == 0
+
+
 def test_the_role_password_stands_in_no_log_of_the_database() -> None:
     """setup.sh of production makes the role mailbox with a password. The
     statement runs in a transaction that logs none of its statements,
