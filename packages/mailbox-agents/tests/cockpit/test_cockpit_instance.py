@@ -134,3 +134,24 @@ def test_a_row_shows_the_state_and_the_baseline_only_where_they_differ(
     assert '<span class="sub">baseline: other</span>' in rows["m3"]
     assert '<span class="tag bad">failed</span>' in rows["m4"]
     assert '<span class="tag ">decided</span>' in rows["m5"]
+
+
+def test_a_filter_without_a_choice_is_left_out_unless_it_is_chosen(
+    tmp_path: Path,
+) -> None:
+    with Store.open(tmp_path / "quiet.db") as store:
+        ref = MessageRef(account_id="acc1", message_id="m1")
+        store.enqueue(ref, NOW)
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        plain = client.get("/agents/quiet").text
+        chosen = client.get("/agents/quiet?keyword=-&by=model").text
+
+    assert 'id="f-state"' in plain
+    for field in ("f-keyword", "f-label", "f-by"):
+        assert f'id="{field}"' not in plain
+    assert 'id="f-keyword"' in chosen and 'id="f-by"' in chosen
+    assert 'id="f-label"' not in chosen
