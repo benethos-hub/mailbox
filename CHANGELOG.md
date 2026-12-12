@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The images of the service, the MCP server and the agents install idna
+  3.22 from the lockfile, which applies the Bidi Rule to every label of
+  a domain name with a right-to-left label. The images of the service
+  and the agents also install fastapi 0.168.0, the agents' image
+  google-api-core 2.46.1, which checks the host of an endpoint more
+  strictly, and google-auth 2.63.5.
+
 ## [0.15.1] - 2026-12-10
 
 ### Changed

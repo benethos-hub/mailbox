@@ -53,9 +53,9 @@ def named(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[str]:
                 sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(made)
             )
             conn.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(made))
-            for role in (LOGIN, READER):
+            for made_role in (LOGIN, READER):
                 conn.execute(
-                    sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(role))
+                    sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(made_role))
                 )
 
 
