@@ -13,6 +13,7 @@ asks no model. Every text from a state or a mail passes
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 
@@ -23,19 +24,27 @@ from ..records import Decision, Headline, MessageRef
 from ..runtime.review import headlines
 from ..store import Day, DayAction, DayDecision, Instance
 from . import views
-from .views import _e, _link, _sender
+from .views import link_part, safe_text, sender_of
 
-__all__ = ["Card", "DayPage", "DayRow", "Ended", "day_of", "page"]
+__all__ = [
+    "Card",
+    "DayPage",
+    "DayRow",
+    "Ended",
+    "card_of",
+    "day_of",
+    "headlines_of",
+    "latest",
+    "page",
+]
 
 ONE_DAY = timedelta(days=1)
 # The most cards of one instance the page shows. Cards show for an
 # agent that declares which of its labels want the owner.
 CARDS = 50
 
-# How an action of the day ended, in the words of the other pages, by
-# the action and the end the state keeps. An action with no end shows
-# whether it was carried out.
-_ENDS = {"unknown": "unclear", "unanswered": "no answer yet"}
+# How an action of the day with no end shows: whether it was carried out,
+# in the words of the other pages, by the action.
 _OPEN = {"send_forward": "waiting", "hand_over": "accepted"}
 
 
@@ -109,7 +118,7 @@ def day_of(text: str) -> date | None:
 
 def _end(action: DayAction) -> str:
     if action.ended is not None:
-        return _ENDS.get(action.ended, action.ended)
+        return views.ENDS.get(action.ended, action.ended)
     if action.executed:
         return _OPEN.get(action.action, "done")
     return "recorded"
@@ -121,26 +130,38 @@ def _ended(actions: tuple[DayAction, ...]) -> tuple[Ended, ...]:
         key = (action.action, _end(action))
         found[key] = found.get(key, 0) + action.count
     return tuple(
-        Ended(_e(name), _e(end), count) for (name, end), count in found.items()
+        Ended(safe_text(name), safe_text(end), count)
+        for (name, end), count in found.items()
     )
 
 
-def _card(decision: DayDecision, headline: Headline | None) -> Card | None:
+def latest(decisions: Iterable[DayDecision]) -> list[DayDecision]:
+    """The newest decision of each message, the newest first. A message is
+    decided again after a change of its prompt, as by ``backfill``, and
+    shows as one card with what it was decided last."""
+    found: dict[MessageRef, DayDecision] = {}
+    for decision in sorted(decisions, key=lambda d: d.at, reverse=True):
+        found.setdefault(decision.ref, decision)
+    return list(found.values())
+
+
+def card_of(decision: DayDecision, headline: Headline | None) -> Card | None:
     try:
         found = Decision.model_validate(decision.result)
     except ValidationError:
         return None
     ref = decision.ref
     return Card(
-        account_id=_e(ref.account_id),
-        message_id=_e(ref.message_id),
-        link=f"{_link(ref.account_id)}/{_link(ref.message_id)}",
+        account_id=safe_text(ref.account_id),
+        message_id=safe_text(ref.message_id),
+        link=f"{link_part(ref.account_id)}/{link_part(ref.message_id)}",
         at=decision.at,
-        label=_e(found.label),
-        sender=_sender(headline),
-        subject=None if headline is None else _e(headline.subject),
+        label=safe_text(found.label),
+        sender=sender_of(headline),
+        subject=None if headline is None else safe_text(headline.subject),
         fields=tuple(
-            views.Fact(_e(name), _e(value)) for name, value in found.fields.items()
+            views.Fact(safe_text(name), safe_text(value))
+            for name, value in found.fields.items()
         ),
     )
 
@@ -161,7 +182,7 @@ def _read(file: Instance, since: datetime, until: datetime) -> tuple[str, Day]:
         return agent, store.day(since, until, decisions=cards)
 
 
-async def _named(
+async def headlines_of(
     mailbox: views.MailboxFactory | None, refs: list[MessageRef]
 ) -> tuple[dict[MessageRef, Headline], bool]:
     """Subject and sender of ``refs``, and whether the service was asked
@@ -190,23 +211,23 @@ async def page(
         try:
             agent, taken = _read(file, since, until)
         except MailboxAgentError as exc:
-            read.append((file, "", None, _e(exc.message)))
+            read.append((file, "", None, safe_text(exc.message)))
             continue
         read.append((file, agent, taken, None))
     refs = [d.ref for _, _, taken, _ in read if taken for d in taken.decisions]
-    named, unanswered = await _named(mailbox, refs)
+    named, unanswered = await headlines_of(mailbox, refs)
     rows = []
     for file, agent, found, problem in read:
-        name, link = _e(file.name), _link(file.name)
+        name, link = safe_text(file.name), link_part(file.name)
         if found is None:
-            rows.append(DayRow(name, link, _e(agent), problem=problem))
+            rows.append(DayRow(name, link, safe_text(agent), problem=problem))
             continue
-        cards = (_card(d, named.get(d.ref)) for d in found.decisions)
+        cards = (card_of(d, named.get(d.ref)) for d in latest(found.decisions))
         rows.append(
             DayRow(
                 name,
                 link,
-                _e(agent),
+                safe_text(agent),
                 taken_up=found.taken_up,
                 decided=found.decided,
                 failed=found.failed,

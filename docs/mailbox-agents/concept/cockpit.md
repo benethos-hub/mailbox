@@ -30,7 +30,9 @@ it. Where an instance's agent declares which of its labels want the
 owner (`wants_owner`, [agent contract](agent-contract.md), 2026-12-06),
 such as `summarizing`, the decisions it made that day stand below as
 cards, the newest 50, each with its label and fields and, when the
-mailbox service answers, the subject and the sender. A day is a day in
+mailbox service answers, the subject and the sender. A message decided
+again, as after a change of its prompt, is one card with what it was
+decided last, here and on the overview. A day is a day in
 the time zone of `MAILBOX_AGENTS_COCKPIT_TIME_ZONE`, from its midnight to
 the next, so a day of a clock change has 23 or 25 hours (2026-12-06).
 Unset, it is a day in UTC. The states keep their times in UTC, and the
@@ -56,7 +58,8 @@ order:
    reads as a day is narrow on purpose: `YYYY-MM-DD`, also at the start
    of a date with a time, `D.M.YYYY`, and `D.M.` with the year of the
    decision, the next year when that day lies more than 30 days before
-   the decision. A name of a month or a weekday is not read. Below the
+   the decision or that year does not have it, as 29 February. A name
+   of a month or a weekday is not read. Below the
    cards stand the messages with an action held because the sender
    check did not pass, of every instance, the newest twenty of each,
    the newest first, leaving out one carried out later. A row says
@@ -71,15 +74,20 @@ order:
    cannot be read.
 2. **Done.** What was carried out, counted by what it means and not by
    instance: a keyword set, a folder moved to, by its name, and a
-   forward or a hand-over by itself alone. An address is never shown
+   forward or a hand-over by itself alone. A forward counts once it was
+   sent, not when it was given to the outbox. An address is never shown
    there. Each row links the instances that did it.
 3. **For your information.** The other cards of those agents, folded,
    the newest first.
 4. **The agents.** One line: how many run, how many are stopped or
    cannot be read, linking the table of the instances at `/agents`.
 
-It reads at most the newest 200 decisions of an instance and shows at
-most 100 cards, and it says so when it cut. Every page names Overview,
+It reads at most the newest 200 decisions of an instance that want the
+owner, and apart from them the newest 200 of all its decisions, so a
+day of many cards for the owner's information never pushes out what
+needs the owner. It shows at most 100 cards and says so when it cut,
+and a page that cut never says that nothing needs the owner. Every
+page names Overview,
 Days and Agents at its top. Like the page of a day, the overview only
 reads, asks no model, and reaches no one by itself. Nothing on it can be
 ticked off.

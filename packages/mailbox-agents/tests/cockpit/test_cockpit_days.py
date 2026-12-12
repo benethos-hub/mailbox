@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_agents.cockpit import days, views
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.errors import MailboxUnavailableError
-from benethos_mailbox_agents.records import Headline, MessageRef
+from benethos_mailbox_agents.records import Headline, MessageRef, StepResult
 from benethos_mailbox_agents.runtime.review import Headlines
 from benethos_mailbox_agents.store import Store
 from benethos_mailbox_agents.store import instances as sources
@@ -89,6 +89,34 @@ def test_the_cards_of_summarizing_stand_on_its_day(
     assert "Billing\\u202e &lt;billing@example.org&gt;" in page
     assert 'href="/agents/summarizing/messages/acc1/m1"' in page
     assert "<script>alert" not in page
+
+
+def test_a_message_decided_again_is_one_card_with_the_newer_fields(
+    client: TestClient, tmp_path: Path
+) -> None:
+    _summarizing(tmp_path)
+    with Store.open(tmp_path / "summarizing" / "summarizing.db") as store:
+        store.add_step(
+            REF,
+            StepResult(
+                step="decision",
+                prompt_version="v2",
+                model="m",
+                result={
+                    "label": "invoice",
+                    "source": "model",
+                    "fields": {"gist": "v2"},
+                },
+                at=NOW - timedelta(minutes=2),
+            ),
+            "alias",
+        )
+    signed_in(client)
+
+    page = client.get(TODAY).text
+
+    assert page.count('href="/agents/summarizing/messages/acc1/m1"') == 1
+    assert "<dd>v2</dd>" in page and "an offer" not in page
 
 
 def test_cards_follow_what_an_agent_declares_not_its_name(

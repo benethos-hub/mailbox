@@ -34,6 +34,24 @@ adheres to [Semantic Versioning](https://semver.org/).
   space, is no longer put into a search. A send whose outcome was
   unclear then ends as `unknown`, as on an account that cannot look,
   and a reply to such a mail starts a thread of its own.
+- `benethos-mailbox-agents`: the overview of the cockpit reads the
+  decisions that want the owner apart from the others, so many cards
+  for the owner's information no longer push the older ones that need
+  the owner out of its cap. A page that left decisions unread no longer
+  says that nothing needs the owner.
+- `benethos-mailbox-agents`: a message decided twice, as by `backfill`
+  after a change of its prompt, is one card on the overview and on the
+  page of a day, with what it was decided last, where it was two.
+- `benethos-mailbox-agents`: "Done" on the overview of the cockpit
+  counts a forward once it was sent. One that failed, was cancelled or
+  is unclear stands under what failed alone, where it was counted as
+  sent too.
+- `benethos-mailbox-agents`: "For your information" on the overview of
+  the cockpit stays, with its count and a line, when the cards that
+  need the owner fill the page, where it was left out without a word.
+- `benethos-mailbox-agents`: a deadline of `29.2.` without a year,
+  decided in a year without that day, reads as 29 February of the next
+  year in the cockpit, where it read as no day.
 
 ## [0.15.2] - 2026-12-12
 

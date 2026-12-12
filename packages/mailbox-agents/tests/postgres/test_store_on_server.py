@@ -86,6 +86,9 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
             assert reader.progress() == NOW
             assert reader.labels_since(NOW) == {"invoice": 1}
             span = (NOW, NOW + timedelta(days=7))
+            asks = reader.labelled(*span, labels=frozenset({"invoice"}), limit=5)
+            assert [d.ref for d in asks] == [REF]
+            assert reader.labelled(*span, labels=frozenset({"other"}), limit=5) == ()
             assert reader.done(*span, named=frozenset({"add_keyword"})) == (
                 Done("add_keyword", "agent-y", 1),
             )

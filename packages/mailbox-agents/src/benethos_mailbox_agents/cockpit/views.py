@@ -34,6 +34,7 @@ from ..runtime.review import Entry, Headlines, collect, entry
 from ..store import ActionRow, Instance, Store
 
 __all__ = [
+    "ENDS",
     "Act",
     "Count",
     "Detail",
@@ -46,9 +47,12 @@ __all__ = [
     "Results",
     "Row",
     "StepLine",
+    "link_part",
     "message",
     "results",
     "row",
+    "safe_text",
+    "sender_of",
     "unreadable",
 ]
 
@@ -63,11 +67,12 @@ LABELS_SINCE = timedelta(hours=24)
 UNREADABLE = (ConfigError, StateFileError, UnavailableError)
 
 
-def _e(text: str | None) -> str:
+def safe_text(text: str | None) -> str:
+    """``text`` as a page may show it, empty for None."""
     return text_values.escaped(text or "")
 
 
-def _link(value: str) -> str:
+def link_part(value: str) -> str:
     """``value`` as one part of an address, a slash in it as well."""
     return quote(value, safe="")
 
@@ -132,8 +137,9 @@ class Act:
     held: str | None = None
 
 
-# The words of the ends of a send, as the state keeps them.
-_ENDS = {"unknown": "unclear"}
+# How a send or a hand-over ended, in the words of the pages, by the end
+# the state keeps. Any other end shows as it is kept.
+ENDS = {"unknown": "unclear", "unanswered": "no answer yet"}
 # The words of why an action was held, as the state keeps it.
 HELD = {
     "hold": "held by its group",
@@ -255,7 +261,7 @@ def _facts(profile: Profile, description: str) -> tuple[Fact, ...]:
         ("Prompt version", profile.prompt_version or "none"),
         ("Started", profile.started.isoformat(timespec="seconds")),
     )
-    return tuple(Fact(name, _e(value)) for name, value in found)
+    return tuple(Fact(name, safe_text(value)) for name, value in found)
 
 
 def _state(
@@ -273,8 +279,8 @@ def _state(
 
 def _item(item: OpenItem) -> Item:
     return Item(
-        _e(item.ref.account_id),
-        _e(item.ref.message_id),
+        safe_text(item.ref.account_id),
+        safe_text(item.ref.message_id),
         item.opened,
         item.due,
         item.keyword_set,
@@ -295,33 +301,33 @@ def row(file: Instance, now: datetime) -> Row:
             items = tuple(_item(item) for item in store.open_items())
     except MailboxAgentError as exc:
         return Row(
-            name=_e(file.name),
-            link=_link(file.name),
+            name=safe_text(file.name),
+            link=link_part(file.name),
             agent="",
             kind="",
             stage="",
             version="",
             state="unreadable",
             progress=None,
-            problem=_e(exc.message),
+            problem=safe_text(exc.message),
         )
-    agent, kind, description, stage, version = _e(file.name), "", "", "", ""
+    agent, kind, description, stage, version = safe_text(file.name), "", "", "", ""
     facts: tuple[Fact, ...] = ()
     if profile is not None:
         agent, stage, version = profile.agent, profile.stage, profile.agent_version
         kind, description = _kinds().get(agent, ("unknown to this version", ""))
         facts = _facts(profile, description)
     return Row(
-        name=_e(file.name),
-        link=_link(file.name),
-        agent=_e(agent),
+        name=safe_text(file.name),
+        link=link_part(file.name),
+        agent=safe_text(agent),
         kind=kind,
-        stage=_e(stage),
-        version=_e(version),
+        stage=safe_text(stage),
+        version=safe_text(version),
         state=_state(file, profile, progress, now),
         progress=progress,
         counts=tuple(Count(state, count) for state, count in counts.items()),
-        labels=tuple(Count(_e(label), count) for label, count in labels.items()),
+        labels=tuple(Count(safe_text(label), count) for label, count in labels.items()),
         model_calls=calls,
         due=due,
         facts=facts,
@@ -329,21 +335,21 @@ def row(file: Instance, now: datetime) -> Row:
     )
 
 
-def _sender(message: Headline | None) -> str | None:
+def sender_of(message: Headline | None) -> str | None:
     if message is None or message.sender is None:
         return None
-    return _e(addresses.readable(message.sender.name, message.sender.email))
+    return safe_text(addresses.readable(message.sender.name, message.sender.email))
 
 
 def _act(row: ActionRow) -> Act:
     end = None
     if row.action == "send_forward" and (row.executed or row.ended):
-        end = _ENDS.get(row.ended or "", row.ended or "waiting")
-    held = None if row.held is None else _e(HELD.get(row.held, row.held))
+        end = ENDS.get(row.ended or "", row.ended or "waiting")
+    held = None if row.held is None else safe_text(HELD.get(row.held, row.held))
     return Act(
-        _e(row.action),
-        _e(row.argument),
-        _e(row.stage),
+        safe_text(row.action),
+        safe_text(row.argument),
+        safe_text(row.stage),
         row.executed,
         row.at,
         end,
@@ -354,20 +360,20 @@ def _act(row: ActionRow) -> Act:
 def _result(entry: Entry) -> Result:
     decision: Decision | None = entry.decision
     return Result(
-        account_id=_e(entry.row.ref.account_id),
-        message_id=_e(entry.row.ref.message_id),
-        link=f"{_link(entry.row.ref.account_id)}/{_link(entry.row.ref.message_id)}",
+        account_id=safe_text(entry.row.ref.account_id),
+        message_id=safe_text(entry.row.ref.message_id),
+        link=f"{link_part(entry.row.ref.account_id)}/{link_part(entry.row.ref.message_id)}",
         created=entry.row.created,
         state=entry.row.state,
-        sender=_sender(entry.message),
-        subject=None if entry.message is None else _e(entry.message.subject),
-        label=None if decision is None else _e(decision.label),
+        sender=sender_of(entry.message),
+        subject=None if entry.message is None else safe_text(entry.message.subject),
+        label=None if decision is None else safe_text(decision.label),
         source="" if decision is None else decision.source,
-        model=_e(entry.model),
+        model=safe_text(entry.model),
         refused=None
         if decision is None or decision.refused is None
-        else _e(decision.refused),
-        baseline=None if entry.baseline is None else _e(entry.baseline.label),
+        else safe_text(decision.refused),
+        baseline=None if entry.baseline is None else safe_text(entry.baseline.label),
         actions=tuple(_act(action) for action in entry.actions),
         fields="" if decision is None else _shown(decision.fields),
     )
@@ -379,13 +385,13 @@ def _shown(fields: dict[str, str]) -> str:
     line = " · ".join(f"{name}: {value}" for name, value in fields.items())
     if len(line) > FIELDS_SHOWN:
         line = line[: FIELDS_SHOWN - 1].rstrip() + "…"
-    return _e(line)
+    return safe_text(line)
 
 
 def unreadable(found: Row, exc: MailboxAgentError) -> Row:
     """``found``, whose state failed after its row was read, with the
     reason."""
-    return replace(found, state="unreadable", problem=_e(exc.message))
+    return replace(found, state="unreadable", problem=safe_text(exc.message))
 
 
 async def _entries(
@@ -424,20 +430,29 @@ def _detail(entry: Entry, steps: list[StepLine], unanswered: bool) -> Detail:
     fields = (
         ()
         if decision is None
-        else tuple(Fact(_e(name), _e(value)) for name, value in decision.fields.items())
+        else tuple(
+            Fact(safe_text(name), safe_text(value))
+            for name, value in decision.fields.items()
+        )
     )
     details = (
         ()
         if decision is None
         else tuple(
-            Fact(_e(name), _e(value)) for name, value in decision.details.items()
+            Fact(safe_text(name), safe_text(value))
+            for name, value in decision.details.items()
         )
     )
     evidence = (
         ()
         if decision is None
         else tuple(
-            Quote(_e(item.field), _e(item.value), _e(item.quote), item.found)
+            Quote(
+                safe_text(item.field),
+                safe_text(item.value),
+                safe_text(item.quote),
+                item.found,
+            )
             for item in decision.evidence
         )
     )
@@ -456,8 +471,8 @@ async def message(
         steps = [
             StepLine(
                 step.step,
-                _e(step.prompt_version),
-                _e(step.model),
+                safe_text(step.prompt_version),
+                safe_text(step.model),
                 step.tokens_in,
                 step.tokens_out,
                 step.duration_ms,

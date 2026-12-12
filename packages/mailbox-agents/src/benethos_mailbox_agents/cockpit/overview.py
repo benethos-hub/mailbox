@@ -22,7 +22,7 @@ from ..errors import MailboxAgentError
 from ..records import Headline, MessageRef
 from ..store import Day, DayDecision, Done, Instance, Unchecked
 from . import days, views
-from .views import _e, _link, _sender
+from .views import link_part, safe_text, sender_of
 
 __all__ = [
     "Changed",
@@ -36,7 +36,8 @@ __all__ = [
 
 # The days the page counts back, today among them.
 DAYS = 7
-# The newest decisions of one instance it reads, the most cards it shows,
+# The newest decisions of one instance it reads, those that want the owner
+# apart from the others with a cap of their own, the most cards it shows,
 # the newest failed messages of one instance it links, and the newest
 # actions of one instance held for a sender check that did not pass.
 DECISIONS = 200
@@ -47,6 +48,9 @@ UNCHECKED = 20
 # folder, so the page counts them by it. Any other counts by itself
 # alone: the argument of a forward or a hand-over is an address.
 NAMED = frozenset({"add_keyword", "remove_keyword", "move_to_folder", "create_folder"})
+# The actions that count as done only once they were sent: carried out,
+# they were given to the outbox.
+SENT_ONLY = frozenset({"send_forward"})
 # What each action carried out means, as the page says it.
 MEANS = {
     "add_keyword": "Keyword set",
@@ -71,8 +75,9 @@ def due_date(text: str | None, decided: date) -> date | None:
     """The day ``text`` names, read narrowly: ``YYYY-MM-DD``, also at the
     start of a date with a time, ``D.M.YYYY``, or ``D.M.`` with the year
     of the decision, the next year when that day lies more than 30 days
-    before the decision. Anything else, such as a name of a month or a
-    weekday, is None, and so is a day the calendar does not have."""
+    before the decision or that year does not have it, as 29 February.
+    Anything else, such as a name of a month or a weekday, is None, and
+    so is a day the calendar does not have."""
     found = (text or "").strip()
     try:
         if iso := _ISO.match(found):
@@ -81,8 +86,11 @@ def due_date(text: str | None, decided: date) -> date | None:
             day, month = int(dotted[1]), int(dotted[2])
             if dotted[3]:
                 return date(int(dotted[3]), month, day)
-            named = date(decided.year, month, day)
-            if named < decided - _BEFORE:
+            try:
+                named: date | None = date(decided.year, month, day)
+            except ValueError:
+                named = None
+            if named is None or named < decided - _BEFORE:
                 named = date(decided.year + 1, month, day)
             return named
     except ValueError:
@@ -154,7 +162,9 @@ class Overview:
     """The overview from ``since`` until ``now``. ``wanted_of`` and
     ``informs_of`` count the cards before the cap. ``cut`` names each
     instance whose decisions were more than :data:`DECISIONS`, with how
-    many were read and how many there were. ``unanswered``: the mailbox
+    many were read and how many there were: the decisions that want the
+    owner are read apart, so a cut leaves out cards for the owner's
+    information first. ``unanswered``: the mailbox
     service was asked and did not answer, so the cards show their ids
     alone."""
 
@@ -175,9 +185,11 @@ class Overview:
 
     @property
     def calm(self) -> bool:
-        """Nothing needs the owner, nothing waits for a sender check and
-        nothing failed."""
-        return not self.wanted and not self.unchecked and not self.failed
+        """Nothing needs the owner, nothing waits for a sender check,
+        nothing failed and no decision was left unread."""
+        return (
+            not self.wanted and not self.unchecked and not self.failed and not self.cut
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,6 +198,7 @@ class _Read:
     row: views.Row
     wants: views.Wants | None = None
     day: Day | None = None
+    asks: tuple[DayDecision, ...] = ()
     done: tuple[Done, ...] = ()
     failures: tuple[tuple[str, str, str], ...] = ()
     unchecked: tuple[Unchecked, ...] = ()
@@ -199,16 +212,25 @@ def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _
             profile = store.profile()
             wants = views.wants("" if profile is None else profile.agent)
             day = store.day(since, until, decisions=DECISIONS if wants else 0)
-            done = store.done(since, until, named=NAMED)
+            asks = (
+                store.labelled(since, until, labels=wants.labels, limit=DECISIONS)
+                if wants
+                else ()
+            )
+            done = store.done(since, until, named=NAMED, sent_only=SENT_ONLY)
             refs = store.failures(since, until, limit=FAILED)
             held = store.unchecked(since, until, named=NAMED, limit=UNCHECKED)
     except MailboxAgentError as exc:
         return _Read(file, views.unreadable(row, exc))
     failures = tuple(
-        (_e(ref.message_id), _link(ref.account_id), _link(ref.message_id))
+        (
+            safe_text(ref.message_id),
+            link_part(ref.account_id),
+            link_part(ref.message_id),
+        )
         for ref in refs
     )
-    return _Read(file, row, wants, day, done, failures, held)
+    return _Read(file, row, wants, day, asks, done, failures, held)
 
 
 def _unverified(
@@ -216,16 +238,16 @@ def _unverified(
 ) -> Unverified:
     headline = named.get(held.ref)
     return Unverified(
-        _e(read.file.name),
-        _link(read.file.name),
-        _e(held.action),
-        _e(held.argument) if held.action == "add_keyword" else "",
-        _e(held.ref.account_id),
-        _e(held.ref.message_id),
-        f"{_link(held.ref.account_id)}/{_link(held.ref.message_id)}",
+        safe_text(read.file.name),
+        link_part(read.file.name),
+        safe_text(held.action),
+        safe_text(held.argument) if held.action == "add_keyword" else "",
+        safe_text(held.ref.account_id),
+        safe_text(held.ref.message_id),
+        f"{link_part(held.ref.account_id)}/{link_part(held.ref.message_id)}",
         held.at,
-        _sender(headline),
-        None if headline is None else _e(headline.subject),
+        sender_of(headline),
+        None if headline is None else safe_text(headline.subject),
     )
 
 
@@ -238,10 +260,10 @@ def _wanted(
     text = text if isinstance(text, str) and text.strip() else None
     when = due_date(text, decision.at.astimezone(zone).date())
     return Wanted(
-        _e(read.file.name),
-        _link(read.file.name),
+        safe_text(read.file.name),
+        link_part(read.file.name),
         card,
-        None if text is None else _e(text),
+        None if text is None else safe_text(text),
         when,
         when is not None and when < today,
     )
@@ -256,12 +278,14 @@ def _order(card: Wanted) -> tuple[int, float]:
 
 
 def _failed(read: _Read) -> Failed | None:
-    name, link = _e(read.file.name), _link(read.file.name)
+    name, link = safe_text(read.file.name), link_part(read.file.name)
     if read.row.problem is not None:
         return Failed(name, link, state="unreadable", problem=read.row.problem)
     found = read.day
     ended = tuple(
-        days.Ended(_e(a.action), _e(days._ENDS.get(a.ended, a.ended)), a.count)
+        days.Ended(
+            safe_text(a.action), safe_text(views.ENDS.get(a.ended, a.ended)), a.count
+        )
         for a in (found.actions if found else ())
         if a.ended is not None and a.ended in TROUBLE
     )
@@ -280,11 +304,13 @@ def _changed(reads: list[_Read]) -> tuple[Changed, ...]:
         for done in read.done:
             key = (done.action, done.argument)
             counted[key] = counted.get(key, 0) + done.count
-            by.setdefault(key, {})[_e(read.file.name)] = _link(read.file.name)
+            by.setdefault(key, {})[safe_text(read.file.name)] = link_part(
+                read.file.name
+            )
     return tuple(
         Changed(
-            _e(MEANS.get(action, action)),
-            _e(argument),
+            safe_text(MEANS.get(action, action)),
+            safe_text(argument),
             counted[(action, argument)],
             tuple(sorted(by[(action, argument)].items())),
         )
@@ -310,13 +336,22 @@ async def page(
         if read.day is None or read.wants is None:
             continue
         if read.day.decided > len(read.day.decisions):
-            cut.append((_e(read.file.name), len(read.day.decisions), read.day.decided))
-        for decision in read.day.decisions:
-            label = decision.result.get("label")
-            picked.append((read, decision, label in read.wants.labels))
+            cut.append(
+                (safe_text(read.file.name), len(read.day.decisions), read.day.decided)
+            )
+        labels = read.wants.labels
+        others = (
+            decision
+            for decision in read.day.decisions
+            if decision.result.get("label") not in labels
+        )
+        picked += [
+            (read, decision, decision.result.get("label") in labels)
+            for decision in days.latest([*read.asks, *others])
+        ]
     asked: list[MessageRef] = [decision.ref for _, decision, _ in picked]
     asked += [held.ref for read in reads for held in read.unchecked]
-    named, unanswered = await days._named(mailbox, list(dict.fromkeys(asked)))
+    named, unanswered = await days.headlines_of(mailbox, list(dict.fromkeys(asked)))
     unchecked = sorted(
         (_unverified(read, held, named) for read in reads for held in read.unchecked),
         key=lambda found: -found.at.timestamp(),
@@ -324,7 +359,7 @@ async def page(
     wanted: list[Wanted] = []
     informs: list[Wanted] = []
     for read, decision, wants in picked:
-        card = days._card(decision, named.get(decision.ref))
+        card = days.card_of(decision, named.get(decision.ref))
         if card is None:
             continue
         (wanted if wants else informs).append(

@@ -102,6 +102,13 @@ def test_a_day_is_read_narrowly(text: str | None, found: date | None) -> None:
     assert due_date(text, date(2026, 11, 27)) == found
 
 
+def test_29_february_without_a_year_is_the_next_one_that_has_it() -> None:
+    assert due_date("29.2.", date(2027, 12, 10)) == date(2028, 2, 29)
+    assert due_date("29.2.", date(2028, 2, 1)) == date(2028, 2, 29)
+    # Neither the year of the decision nor the next has the day.
+    assert due_date("29.2.", date(2026, 11, 27)) is None
+
+
 # -- the page ---------------------------------------------------------------------
 
 
@@ -229,7 +236,8 @@ def test_what_failed_and_an_unreadable_state_stand_under_needs_you(
     assert "send_forward, unclear 1" in page
     assert "unreadable" in page
     assert "bookkeeping@example.org" not in page
-    assert "Forward sent" in page
+    # Unclear is no forward sent: it stands under what failed alone.
+    assert "Forward sent" not in page
 
 
 def test_done_counts_by_keyword_and_folder(tmp_path: Path) -> None:
@@ -257,6 +265,27 @@ def test_done_counts_by_keyword_and_folder(tmp_path: Path) -> None:
     assert '<td class="num">2</td>' in done
     assert "Archive/&lt;i&gt;2026&lt;/i&gt;" in done
     assert "agent-recorded-only" not in done
+
+
+@pytest.mark.parametrize(("ended", "shown"), [("sent", True), ("failed", False)])
+def test_a_forward_is_done_once_it_was_sent(
+    tmp_path: Path, ended: str, shown: bool
+) -> None:
+    path = _summarized(tmp_path, [(1, "asks", None, NOW - timedelta(hours=2))])
+    with Store.open(path) as store:
+        row = store.add_action(
+            _ref(1),
+            action="send_forward",
+            argument="bookkeeping@example.org",
+            before=[],
+            stage="full",
+            executed=True,
+            now=NOW - timedelta(hours=1),
+        )
+        store.end_action(row, ended)
+    done = _client(tmp_path).get("/").text.split("<h2>Done</h2>")[1]
+
+    assert ("Forward sent" in done) is shown
 
 
 def _held(folder: Path, cases: list[tuple[int, str, str, str | None]]) -> None:
@@ -332,6 +361,87 @@ def test_the_caps_say_what_they_cut(
     assert "The first 2 of 4, the nearest day first." in page
     assert "The newest 4 of 5 decisions of summarizing were read." in page
     assert "m1<" in page and "m3<" not in page
+
+
+def test_many_newer_informs_never_push_out_what_needs_you(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(overview, "DECISIONS", 4)
+    _summarized(
+        tmp_path,
+        [(1, "asks", "2026-12-01", NOW - timedelta(days=3))]
+        + [(n, "informs", None, NOW - timedelta(hours=n)) for n in range(2, 7)],
+    )
+    page = _client(tmp_path).get("/").text
+    needs_you = page[
+        page.index("<h2>Needs you</h2>") : page.index("For your information")
+    ]
+
+    assert "m1<" in needs_you
+    assert "Nothing needs you" not in page
+    assert "The newest 4 of 6 decisions of summarizing were read." in page
+
+
+def test_a_cut_is_never_called_calm(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(overview, "DECISIONS", 2)
+    path = _summarized(
+        tmp_path,
+        [(n, "informs", None, NOW - timedelta(hours=n)) for n in range(1, 4)],
+    )
+    # Held open as its writer holds it, the instance runs.
+    with Store.open(path) as store:
+        store.set_progress(NOW - timedelta(minutes=1))
+        page = _client(tmp_path).get("/").text
+
+    assert "What failed" not in page
+    assert "Nothing needs you" not in page
+    assert "The newest 2 of 3 decisions of summarizing were read." in page
+
+
+def test_a_message_decided_again_is_one_card(tmp_path: Path) -> None:
+    path = _summarized(tmp_path, [(1, "asks", "2026-12-01", NOW - timedelta(days=2))])
+    with Store.open(path) as store:
+        store.add_step(
+            _ref(1),
+            StepResult(
+                step="decision",
+                prompt_version="v2",
+                model="m",
+                result={
+                    "label": "informs",
+                    "source": "model",
+                    "fields": {"gist": "v2"},
+                },
+                at=NOW - timedelta(days=1),
+            ),
+            "alias",
+        )
+    page = _client(tmp_path).get("/").text
+
+    assert page.count("m1<") == 1
+    assert "gist 1" not in page and ">v2<" in page
+    needs_you = page[page.index("<h2>Needs you</h2>") : page.index("<h2>Done</h2>")]
+    assert "m1<" not in needs_you
+
+
+def test_informs_left_without_cards_are_still_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(overview, "CARDS", 2)
+    _summarized(
+        tmp_path,
+        [(n, "asks", None, NOW - timedelta(hours=n)) for n in range(1, 4)]
+        + [(4, "informs", None, NOW - timedelta(hours=4))],
+    )
+    page = _client(tmp_path).get("/").text
+
+    assert "For your information" in page
+    assert (
+        "None of the 1 is shown: the cards of this page went to what needs you." in page
+    )
+    assert "m4<" not in page
 
 
 def test_the_overview_needs_the_sign_in(client: TestClient) -> None:
