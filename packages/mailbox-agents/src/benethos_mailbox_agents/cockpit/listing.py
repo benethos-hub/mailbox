@@ -1,21 +1,52 @@
 """The result list of an instance: the messages narrowed by what the
 address asks for, a page at a time, with the count of matches and the
-choices to narrow by."""
+choices to narrow by. The position of a page travels in the address as
+one value, checked like every other before it is used."""
 
 from __future__ import annotations
 
+import base64
+import binascii
+import json
 from dataclasses import replace
+from datetime import datetime
 
 from ..errors import MailboxAgentError
 from ..runtime.review import Entry, collect
 from ..store import Instance, Narrowed, Position, Store
 from .views import Count, MailboxFactory, Results, _result
 
-__all__ = ["NotAChoiceError", "results"]
+__all__ = ["NotAChoiceError", "position_of", "results", "token_of"]
 
 
 class NotAChoiceError(ValueError):
     """A keyword or a label the state of the instance does not hold."""
+
+
+def token_of(position: Position) -> str:
+    """``position`` as one value for an address."""
+    parts = [position.created.isoformat(), position.account_id, position.message_id]
+    return base64.urlsafe_b64encode(json.dumps(parts).encode()).decode().rstrip("=")
+
+
+def position_of(token: str) -> Position:
+    """The position of ``token``. One that is not a time and two ids
+    raises :class:`ValueError`."""
+    try:
+        raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
+        parts = json.loads(raw.decode())
+    except (binascii.Error, UnicodeDecodeError, json.JSONDecodeError):
+        raise ValueError("not a position") from None
+    if not (
+        isinstance(parts, list)
+        and len(parts) == 3
+        and all(isinstance(part, str) and part for part in parts)
+    ):
+        raise ValueError("not a position")
+    created = datetime.fromisoformat(parts[0])
+    if created.tzinfo is None:
+        raise ValueError("not a position")
+    return Position(created, parts[1], parts[2])
 
 
 async def _entries(

@@ -9,9 +9,10 @@ and an instance by a name among those the sources found.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, tzinfo
 from typing import Annotated, Any
+from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -22,7 +23,7 @@ from benethos_mailbox_common.values import secret
 
 from ..logbook import process, record
 from ..records import MessageRef
-from ..store import STATES, Narrowed
+from ..store import STATES, Narrowed, Position
 from ..store import instances as sources
 from . import days, listing, overview, security, views
 from .templates import STATIC_DIR, render
@@ -33,6 +34,8 @@ STATIC = "/static"
 # The newest results an instance shows, and the most it shows.
 LIMIT = 50
 MAX_LIMIT = 200
+# Who made a decision, as the filter of a list names it.
+BY = {"baseline": "the rules", "model": "the model"}
 SEE_OTHER = 303
 
 # What the sign-in page may say, by the key in its address.
@@ -163,46 +166,123 @@ async def today(request: Request, session: Viewer) -> Response:
     return _to(f"/days/{cockpit.now().astimezone(cockpit.zone).date()}")
 
 
-async def instance(
+def _given(value: str | None) -> str | None:
+    """A value of the address, none when it is empty, as a form sends a
+    choice left open."""
+    return value or None
+
+
+def _narrowed(
+    state: str | None,
+    keyword: str | None,
+    no_keyword: str | None,
+    label: str | None,
+    by: str | None,
+    before: str | None,
+) -> Narrowed:
+    """What the address narrows the list by, every value checked. One that
+    does not fit answers 400. A keyword and a label are checked against the
+    state when it is read."""
+    if (
+        (state is not None and state not in STATES)
+        or (by is not None and by not in BY)
+        or no_keyword not in (None, "1")
+        or (keyword is not None and no_keyword is not None)
+    ):
+        raise HTTPException(400)
+    try:
+        position = None if before is None else listing.position_of(before)
+    except ValueError:
+        raise HTTPException(400) from None
+    return Narrowed(
+        state=state,
+        keyword=keyword,
+        no_keyword=no_keyword is not None,
+        label=label,
+        source="model" if by == "model" else "baseline" if by else None,
+        before=position,
+    )
+
+
+def _address(name: str, narrowed: Narrowed, limit: int, before: Position | None) -> str:
+    """The address of the list of ``name`` with the filters of ``narrowed``,
+    the limit when it is not the default, and the position ``before``."""
+    given = (
+        ("state", narrowed.state),
+        ("keyword", narrowed.keyword),
+        ("no_keyword", "1" if narrowed.no_keyword else None),
+        ("label", narrowed.label),
+        ("by", narrowed.source),
+        ("limit", str(limit) if limit != LIMIT else None),
+        ("before", listing.token_of(before) if before is not None else None),
+    )
+    pairs = [(key, value) for key, value in given if value is not None]
+    return f"/agents/{name}" + (f"?{urlencode(pairs)}" if pairs else "")
+
+
+async def instance(  # noqa: PLR0913
     request: Request,
     session: Viewer,
     name: str,
     limit: int = LIMIT,
     state: str | None = None,
+    keyword: str | None = None,
+    no_keyword: str | None = None,
+    label: str | None = None,
+    by: str | None = None,
+    before: str | None = None,
 ) -> HTMLResponse:
-    if state is not None and state not in STATES:
-        raise HTTPException(400)
+    narrowed = _narrowed(
+        _given(state),
+        _given(keyword),
+        _given(no_keyword),
+        _given(label),
+        _given(by),
+        _given(before),
+    )
     cockpit = _cockpit(request)
     file = _file(request, name)
     row = views.row(file, cockpit.now())
     found = views.Results(())
+    shown = min(max(limit, 1), MAX_LIMIT)
     if row.problem is None:
-        shown = min(max(limit, 1), MAX_LIMIT)
         try:
-            narrowed = Narrowed(state=state)
             found = await listing.results(
                 file, cockpit.mailbox, limit=shown, narrowed=narrowed
             )
+        except listing.NotAChoiceError:
+            raise HTTPException(400) from None
         except views.UNREADABLE as exc:
             row = views.unreadable(row, exc)
-    return _instance_page(request, session, row, found, state)
+    return _instance_page(request, session, row, found, narrowed, shown)
 
 
-def _instance_page(
+def _instance_page(  # noqa: PLR0913
     request: Request,
     session: security.Session,
     row: views.Row,
     found: views.Results,
-    state: str | None,
+    narrowed: Narrowed,
+    limit: int = LIMIT,
 ) -> HTMLResponse:
+    older = found.older
     return render(
         request,
         "pages/instance.html",
         row=row,
         results=found.items,
         with_fields=found.fields,
-        state=state,
+        chosen=narrowed,
+        filtered=replace(narrowed, before=None) != Narrowed(),
+        count=found.count,
+        keywords=found.keywords,
+        labels=found.labels,
         states=STATES,
+        by=BY,
+        limit=limit,
+        default_limit=LIMIT,
+        older=_address(row.link, narrowed, limit, older) if older else None,
+        newest=_address(row.link, narrowed, limit, None) if narrowed.before else None,
         named=_cockpit(request).mailbox is not None and not found.unanswered,
         unanswered=found.unanswered,
         nav="agents",
@@ -223,7 +303,7 @@ async def message(
         found = await views.message(file, ref, cockpit.mailbox)
     except views.UNREADABLE as exc:
         failed = views.unreadable(row, exc)
-        return _instance_page(request, session, failed, views.Results(()), None)
+        return _instance_page(request, session, failed, views.Results(()), Narrowed())
     if found is None:
         raise HTTPException(404)
     return render(

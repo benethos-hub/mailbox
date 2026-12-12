@@ -47,12 +47,50 @@
 {% endif %}
 <section class="card">
   <header>
-    <h2>Newest results</h2>
-    <div class="right">
-      <a href="/agents/{{ row.link }}">all</a>
-      {% for name in states %}<a href="/agents/{{ row.link }}?state={{ name }}">{{ name }}</a>{% endfor %}
-    </div>
+    <h2>Results</h2>
+    <div class="right"><span class="tag">{{ count }} {{ "match" if count == 1 else "matches" }}</span></div>
   </header>
+  <div class="body">
+    <form class="filter-bar" method="get" action="/agents/{{ row.link }}">
+      {% if limit != default_limit %}<input type="hidden" name="limit" value="{{ limit }}" />{% endif %}
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-state">State</label>
+          <select id="f-state" name="state">
+            <option value="">every state</option>
+            {% for name in states %}<option value="{{ name }}"{% if chosen.state == name %} selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-keyword">Keyword</label>
+          <select id="f-keyword" name="keyword">
+            <option value="">any keyword</option>
+            {% for item in keywords %}<option value="{{ item.name }}"{% if chosen.keyword == item.name %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-label">Label</label>
+          <select id="f-label" name="label">
+            <option value="">any label</option>
+            {% for item in labels %}<option value="{{ item.name }}"{% if chosen.label == item.name %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-by">Decided by</label>
+          <select id="f-by" name="by">
+            <option value="">either</option>
+            {% for value, name in by.items() %}<option value="{{ value }}"{% if chosen.source == value %} selected{% endif %}>{{ name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label class="check"><input type="checkbox" name="no_keyword" value="1"{% if chosen.no_keyword %} checked{% endif %} /> without a keyword</label>
+        <span class="grow"></span>
+        <a class="btn small ghost" href="/agents/{{ row.link }}">all</a>
+        <button class="primary" type="submit">Show</button>
+      </div>
+    </form>
+  </div>
   {% if unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
   <div class="body tight">
     {% if results %}
@@ -75,9 +113,16 @@
       </table>
     </div>
     {% else %}
-    <p class="empty">Nothing recorded{{ " in " ~ state if state else "" }} yet.</p>
+    <p class="empty">{{ "Nothing matches these filters." if filtered else "Nothing recorded yet." }}</p>
     {% endif %}
   </div>
+  {% if older or newest %}
+  <div class="body toolbar">
+    {% if newest %}<a class="btn small" href="{{ newest }}">Newest</a>{% endif %}
+    <span class="grow"></span>
+    {% if older %}<a class="btn small" href="{{ older }}">Older</a>{% endif %}
+  </div>
+  {% endif %}
 </section>
 {% endif %}
 {% endblock %}
