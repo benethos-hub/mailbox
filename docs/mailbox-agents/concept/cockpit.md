@@ -58,7 +58,8 @@ order:
    reads as a day is narrow on purpose: `YYYY-MM-DD`, also at the start
    of a date with a time, `D.M.YYYY`, and `D.M.` with the year of the
    decision, the next year when that day lies more than 30 days before
-   the decision. A name of a month or a weekday is not read. Below the
+   the decision or that year does not have it, as 29 February. A name
+   of a month or a weekday is not read. Below the
    cards stand the messages with an action held because the sender
    check did not pass, of every instance, the newest twenty of each,
    the newest first, leaving out one carried out later. A row says

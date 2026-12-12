@@ -102,6 +102,13 @@ def test_a_day_is_read_narrowly(text: str | None, found: date | None) -> None:
     assert due_date(text, date(2026, 11, 27)) == found
 
 
+def test_29_february_without_a_year_is_the_next_one_that_has_it() -> None:
+    assert due_date("29.2.", date(2027, 12, 10)) == date(2028, 2, 29)
+    assert due_date("29.2.", date(2028, 2, 1)) == date(2028, 2, 29)
+    # Neither the year of the decision nor the next has the day.
+    assert due_date("29.2.", date(2026, 11, 27)) is None
+
+
 # -- the page ---------------------------------------------------------------------
 
 

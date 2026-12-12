@@ -75,8 +75,9 @@ def due_date(text: str | None, decided: date) -> date | None:
     """The day ``text`` names, read narrowly: ``YYYY-MM-DD``, also at the
     start of a date with a time, ``D.M.YYYY``, or ``D.M.`` with the year
     of the decision, the next year when that day lies more than 30 days
-    before the decision. Anything else, such as a name of a month or a
-    weekday, is None, and so is a day the calendar does not have."""
+    before the decision or that year does not have it, as 29 February.
+    Anything else, such as a name of a month or a weekday, is None, and
+    so is a day the calendar does not have."""
     found = (text or "").strip()
     try:
         if iso := _ISO.match(found):
@@ -85,8 +86,11 @@ def due_date(text: str | None, decided: date) -> date | None:
             day, month = int(dotted[1]), int(dotted[2])
             if dotted[3]:
                 return date(int(dotted[3]), month, day)
-            named = date(decided.year, month, day)
-            if named < decided - _BEFORE:
+            try:
+                named: date | None = date(decided.year, month, day)
+            except ValueError:
+                named = None
+            if named is None or named < decided - _BEFORE:
                 named = date(decided.year + 1, month, day)
             return named
     except ValueError:

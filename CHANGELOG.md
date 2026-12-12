@@ -49,6 +49,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: "For your information" on the overview of
   the cockpit stays, with its count and a line, when the cards that
   need the owner fill the page, where it was left out without a word.
+- `benethos-mailbox-agents`: a deadline of `29.2.` without a year,
+  decided in a year without that day, reads as 29 February of the next
+  year in the cockpit, where it read as no day.
 
 ## [0.15.2] - 2026-12-12
 
