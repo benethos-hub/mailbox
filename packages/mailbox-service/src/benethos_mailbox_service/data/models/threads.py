@@ -3,11 +3,9 @@ folder (CONCEPT 6.3)."""
 
 from __future__ import annotations
 
-from datetime import datetime
-
 from pydantic import BaseModel, Field
 
-from .messages import Address, MessageSummary
+from .messages import Address, MessageSummary, UtcTime
 
 
 class ThreadSummary(BaseModel):
@@ -28,10 +26,10 @@ class ThreadSummary(BaseModel):
     )
     message_count: int = Field(description="The messages listed.")
     unread_count: int
-    date: datetime | None = Field(
+    date: UtcTime | None = Field(
         default=None,
-        description="Of the newest message. In the threads of a folder, of the "
-        "newest one in that folder, which places the thread in the list.",
+        description="Of the newest message, in UTC. In the threads of a folder, "
+        "of the newest one in that folder, which places the thread in the list.",
     )
     snippet: str | None = Field(
         default=None,

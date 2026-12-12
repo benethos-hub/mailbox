@@ -5,7 +5,7 @@ missing sent copy is made again."""
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from email import message_from_bytes
 
 import pytest
@@ -31,6 +31,19 @@ from .outbox_helpers import Outbox, build
 @pytest.fixture
 def box(messages: list[Message]) -> Outbox:
     return build(messages)
+
+
+def test_the_date_of_a_mail_is_written_in_utc(box: Outbox) -> None:
+    """The draft the outbox keeps and the mail it sends carry their Date in
+    UTC, whatever zone the clock names."""
+    box.clock.now = datetime(2026, 9, 26, 14, 0, tzinfo=timezone(timedelta(hours=2)))
+    box.queue()
+    [draft_id] = box.drafts()
+    kept = message_from_bytes(box.memory().raws[draft_id])
+    assert kept["Date"] == "Sat, 26 Sep 2026 12:00:00 +0000"
+    box.round()
+    [raw] = box.sent()
+    assert message_from_bytes(raw)["Date"] == "Sat, 26 Sep 2026 12:00:00 +0000"
 
 
 def test_a_due_job_goes_out_once_and_its_draft_goes(box: Outbox) -> None:

@@ -179,6 +179,12 @@ def day_start(day: date) -> datetime:
     return datetime.combine(day, time(), UTC)
 
 
+def utc_stamp(moment: datetime) -> str:
+    """A moment in UTC to the second, as JMAP's ``UTCDate`` and Graph
+    write one: ``2026-10-07T16:30:00Z``."""
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def cursor_scope(folder_id: str | None, search: MessageFilter | None) -> str:
     """What a cursor belongs to: the folder and the search, shortened.
     Two that collide cost a page of the other search, never another

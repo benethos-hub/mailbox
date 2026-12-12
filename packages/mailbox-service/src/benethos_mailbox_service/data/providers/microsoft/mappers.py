@@ -10,7 +10,6 @@ keywords. Graph has no place for them: setting or taking one off answers
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
 
 from ....errors import BadRequestError, NotSupportedError
@@ -218,11 +217,6 @@ def categories_after(item: GraphMessage, changes: MessageUpdate) -> list[str]:
     return kept + added
 
 
-def _graph_day(moment: datetime) -> str:
-    """A moment in UTC as Graph's ``$filter`` takes it."""
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
 def _quoted(value: str) -> str:
     """A value for Graph's search syntax, quoted. ``query`` turns the
     double quotes into single ones inside the whole ``$search`` string, so
@@ -290,11 +284,11 @@ def _filtered(search: MessageFilter) -> dict[str, str]:
     filters = ["receivedDateTime ge 1900-01-01T00:00:00Z"]
     if search.after:
         filters.append(
-            f"receivedDateTime ge {_graph_day(rules.day_start(search.after))}"
+            f"receivedDateTime ge {rules.utc_stamp(rules.day_start(search.after))}"
         )
     if search.before:
         filters.append(
-            f"receivedDateTime lt {_graph_day(rules.day_start(search.before))}"
+            f"receivedDateTime lt {rules.utc_stamp(rules.day_start(search.before))}"
         )
     if search.unread is not None:
         filters.append(f"isRead eq {'false' if search.unread else 'true'}")

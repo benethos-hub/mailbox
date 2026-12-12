@@ -56,6 +56,9 @@ Rules of the implementation for drafts (phase 2):
   `X-Mailbox-Service-Reference`, until it is sent. Both are removed before it
   goes out. The quote of a reply or forward is written when the draft is
   made, as a mail client does.
+- The Date header of a mail the service writes, a draft or a send, is in
+  UTC, `+0000` on every machine (2026-12-12). A draft is dated anew as it
+  goes out.
 - `get_message` shows a draft's `reference`, where its header names an
   action and a message id. Free text in its place shows none. Replaced with that reference
   and `quote: false`, the draft keeps its link to the original (In-Reply-To,

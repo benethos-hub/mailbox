@@ -14,6 +14,7 @@ import anyio
 from ....errors import ProviderUnavailableError, missing
 from ...mail import ThreadHeaders
 from ...protocols import jmap
+from .. import rules
 from ..base import ChangedMessage, FolderChanges
 from . import mappers
 from .api import JmapAccount
@@ -137,7 +138,7 @@ class Changes:
         owner = await self._account.id()
         found: dict[str, str] = {"inMailbox": folder_id}
         if after is not None:
-            found["after"] = mappers.utc_date(after)
+            found["after"] = rules.utc_stamp(after)
         query = {
             "accountId": owner,
             "filter": found,

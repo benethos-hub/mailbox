@@ -48,7 +48,8 @@ it is.
 ### 4.3 Dates and order
 
 - **`date` is the Date header everywhere**, and `received` the time the
-  filters compare and lists sort by.
+  filters compare and lists sort by. Both are returned in UTC on every
+  provider (2026-12-12), the same instant the provider gave.
 - **IMAP lists newest first by UID**, which is arrival order. The others
   sort by received time. Across accounts each account's place counts
   what it gave, and of the accounts' next messages the newest comes

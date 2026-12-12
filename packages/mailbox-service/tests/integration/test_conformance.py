@@ -129,6 +129,28 @@ def test_a_mail_reads_alike(account: Account) -> None:
 
 
 @pytest.mark.parametrize("kind", kinds())
+def test_its_times_are_in_utc(account: Account) -> None:
+    """A mail written at 10:00 +0200 reads 08:00 in UTC in a list, alone,
+    among the summaries by id and in its thread, and so does when it
+    arrived: the same instant, written in UTC on every mailbox."""
+    account.box.put(mail("Zoned", date="Tue, 01 Sep 2026 10:00:00 +0200"))
+    summary = account.find("Zoned")
+    base = account.base
+    one = account.client.get(f"{base}/messages/{summary['id']}").json()
+    asked = account.client.post(
+        f"{base}/messages/summaries", json={"ids": [summary["id"]]}
+    )
+    assert asked.status_code == 200, asked.text
+    found = [summary, one, *asked.json()["items"]]
+    if account.has("threads"):
+        thread = account.client.get(f"{base}/threads/{summary['thread_id']}").json()
+        found += [thread, *thread["messages"]]
+    assert {item["date"] for item in found} == {"2026-09-01T08:00:00Z"}
+    received = {item.get("received") for item in found} - {None}
+    assert all(value.endswith("Z") for value in received), received
+
+
+@pytest.mark.parametrize("kind", kinds())
 def test_a_file_reads_alike(account: Account) -> None:
     account.box.put(mail("With a file", file=PDF))
     summary = account.find("With a file")

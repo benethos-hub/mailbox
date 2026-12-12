@@ -3,14 +3,26 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
 
 from .accounts import Mark
 
 MARKS = frozenset(m.value for m in Mark)
+
+
+def in_utc(value: datetime) -> datetime:
+    """The same instant, written in UTC. A time without a zone is
+    refused: it names no instant."""
+    if value.tzinfo is None:
+        raise ValueError("a time needs its zone")
+    return value.astimezone(UTC)
+
+
+# A time of a mail the API returns, in UTC on every provider.
+UtcTime = Annotated[datetime, AfterValidator(in_utc)]
 
 
 class MessageReference(BaseModel):
@@ -109,16 +121,16 @@ class MessageSummary(BaseModel):
     subject: str | None = None
     sender: Address | None = Field(default=None, alias="from")
     to: list[Address] = Field(default_factory=list)
-    date: datetime | None = Field(
+    date: UtcTime | None = Field(
         default=None,
         description="The Date header: when the sender wrote the message, as "
-        "every mail program shows it. Null without one.",
+        "every mail program shows it, in UTC. Null without one.",
     )
-    received: datetime | None = Field(
+    received: UtcTime | None = Field(
         default=None,
-        description="When the account received the message. Lists sort by "
-        "it, and `after` and `before` compare it. On POP3 it is read from "
-        "the topmost `Received` header, and null without one.",
+        description="When the account received the message, in UTC. Lists "
+        "sort by it, and `after` and `before` compare it. On POP3 it is read "
+        "from the topmost `Received` header, and null without one.",
     )
     snippet: str | None = None
     unread: bool = False
