@@ -169,7 +169,9 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # is set
   cockpit/        # the pages of what every agent did, read-only, started
                   # by hand: views.py what a page shows of the
-                  # instances, days.py what the page of a day shows,
+                  # instances, listing.py the result list of an
+                  # instance narrowed and a page at a time, days.py
+                  # what the page of a day shows,
                   # overview.py what the first page shows, what needs
                   # the owner over seven days, app.py the pages
                   # and the sign-in, with templates.py the only modules

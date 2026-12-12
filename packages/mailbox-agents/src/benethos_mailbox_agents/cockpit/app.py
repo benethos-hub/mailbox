@@ -22,9 +22,9 @@ from benethos_mailbox_common.values import secret
 
 from ..logbook import process, record
 from ..records import MessageRef
-from ..store import STATES
+from ..store import STATES, Narrowed
 from ..store import instances as sources
-from . import days, overview, security, views
+from . import days, listing, overview, security, views
 from .templates import STATIC_DIR, render
 
 __all__ = ["Cockpit", "make_app"]
@@ -179,7 +179,10 @@ async def instance(
     if row.problem is None:
         shown = min(max(limit, 1), MAX_LIMIT)
         try:
-            found = await views.results(file, cockpit.mailbox, limit=shown, state=state)
+            narrowed = Narrowed(state=state)
+            found = await listing.results(
+                file, cockpit.mailbox, limit=shown, narrowed=narrowed
+            )
         except views.UNREADABLE as exc:
             row = views.unreadable(row, exc)
     return _instance_page(request, session, row, found, state)

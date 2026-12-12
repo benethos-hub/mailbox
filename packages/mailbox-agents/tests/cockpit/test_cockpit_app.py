@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_agents.cockpit import security, views
+from benethos_mailbox_agents.cockpit import listing, security, views
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.cockpit.templates import STATIC_DIR, TEMPLATE_DIR
 from benethos_mailbox_agents.errors import (
@@ -243,7 +243,7 @@ def test_a_state_that_fails_after_its_row_is_a_page_with_the_reason(
     async def failing(*args: object, **kwargs: object) -> list[object]:
         raise StateFileError("the state file could not be read")
 
-    monkeypatch.setattr(views, "collect", failing)
+    monkeypatch.setattr(listing, "collect", failing)
     monkeypatch.setattr(views, "entry", failing)
     signed_in(client)
 

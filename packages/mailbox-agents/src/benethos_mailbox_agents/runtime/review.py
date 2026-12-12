@@ -16,7 +16,7 @@ from pydantic import ValidationError
 
 from ..errors import MailboxRefusedError
 from ..records import Decision, Headline, MessageRef, StepResult
-from ..store import ActionRow, MessageRow, Store
+from ..store import ActionRow, MessageRow, Narrowed, Store
 
 __all__ = ["Entry", "Headlines", "collect", "entry", "headlines"]
 
@@ -81,11 +81,17 @@ async def collect(
     *,
     limit: int,
     state: str | None = None,
+    narrowed: Narrowed | None = None,
 ) -> list[Entry]:
-    """The newest ``limit`` messages, in ``state`` if named, with their
-    subjects and senders fetched now unless ``mailbox`` is None, as
-    :func:`headlines` asks for them."""
-    rows = store.messages(state, limit)
+    """The newest ``limit`` messages, in ``state`` if named, or those that
+    match ``narrowed`` when it is given, with their subjects and senders
+    fetched now unless ``mailbox`` is None, as :func:`headlines` asks for
+    them."""
+    rows = (
+        store.messages(state, limit)
+        if narrowed is None
+        else store.listed(narrowed, limit)
+    )
     found: dict[MessageRef, Headline] = {}
     if mailbox is not None:
         found = await headlines(mailbox, [row.ref for row in rows])
