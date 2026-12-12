@@ -108,6 +108,8 @@ packages/mailbox-common/
                         #   its name, UTC for none
       shown.py          # to_minute, to_day, to_clock: a time in a zone,
                         #   midnight: the start of a day in a zone
+      typed.py          # typed_time, typed_day: what a person typed,
+                        #   read in their zone, as the instant in UTC
     values/             # values written one way
       canonical.py      # JSON: compact to send, canonical to hash
       pauses.py         # doubled: a pause that doubles up to a ceiling
@@ -140,7 +142,7 @@ packages/mailbox-common/
 - **The pin is exact.** The service, the MCP server and the agents
   depend on `benethos-mailbox-common[...]==X.Y.Z`, the version of the
   release, with the extras each needs: the service
-  `[paths,settings,storage]`, the MCP server `[paths,settings]` and
+  `[paths,settings,storage,times]`, the MCP server `[paths,settings]` and
   the agents `[paths,settings,storage,times]`. The extra `postgres` is the driver of PostgreSQL
   for the group `storage`, named after the database, not the library.
   So groups, paths and extras may change inside a release, and an

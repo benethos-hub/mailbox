@@ -341,7 +341,7 @@ source = { editable = "packages/mailbox-service" }
 dependencies = [
     { name = "alembic" },
     { name = "anyio" },
-    { name = "benethos-mailbox-common", extra = ["paths", "settings", "storage"] },
+    { name = "benethos-mailbox-common", extra = ["paths", "settings", "storage", "times"] },
     { name = "cryptography" },
     { name = "defusedxml" },
     { name = "dnspython" },
@@ -373,7 +373,7 @@ postgres = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "anyio", specifier = ">=4.14.2" },
-    { name = "benethos-mailbox-common", extras = ["paths", "settings", "storage"], editable = "packages/mailbox-common" },
+    { name = "benethos-mailbox-common", extras = ["paths", "settings", "storage", "times"], editable = "packages/mailbox-common" },
     { name = "cryptography", specifier = ">=50" },
     { name = "defusedxml", specifier = ">=0.7.1" },
     { name = "dnspython", specifier = ">=2.9.2" },

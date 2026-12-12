@@ -13,6 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `benethos-mailbox-agents` takes its zone data through it, in place of
   a tzdata of its own, and reads the cockpit's zone and shows its times
   through the group.
+- `benethos-mailbox-common`: `times.typed` reads a time and a day a
+  person typed in their zone, as the instant in UTC. A time the zone
+  skips at a clock change is refused, one it passes twice is the first.
 - `benethos-mailbox-agents`: the cockpit narrows the results of an
   instance by state, keyword or none, label and who decided, names how
   many match, and pages them with "Older" and "Newest".

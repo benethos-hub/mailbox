@@ -1531,6 +1531,7 @@
   "benethos_mailbox_common.times": {
     "__all__": [
       "shown",
+      "typed",
       "zones"
     ]
   },
@@ -1546,6 +1547,14 @@
     },
     "to_minute": {
       "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    }
+  },
+  "benethos_mailbox_common.times.typed": {
+    "typed_day": {
+      "signature": "(value: 'str', zone: 'tzinfo') -> 'datetime | None'"
+    },
+    "typed_time": {
+      "signature": "(value: 'str', zone: 'tzinfo') -> 'datetime | None'"
     }
   },
   "benethos_mailbox_common.times.zones": {
