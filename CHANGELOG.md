@@ -16,8 +16,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the client address whatever session the browser carries, so a
   signed-in browser can no longer sign in again without a limit.
 - The live setup of the agents: `clone.py` refuses a token of the
-  source that may do more than read on any account it reaches, where it
-  looked at the account of the source alone.
+  source that reaches another account besides the source, where it
+  looked at the rights on the account of the source alone.
 - The live setup of the agents: `clone.py --target` refuses a
   `SERVICE_URL` or `STALWART_URL` over plain `http` to a host that is
   not this machine, where it sent the passwords and the token to it.

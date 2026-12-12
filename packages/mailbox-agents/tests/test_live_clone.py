@@ -142,8 +142,6 @@ def test_a_token_that_only_reads_the_account_is_taken(
     clone_service: ModuleType,
 ) -> None:
     clone_service.read_only(Rights({"list_messages", "get_message_raw"}), "acc")
-    reading = Rights({"list_messages"}, other={"list_folders"})
-    clone_service.read_only(reading, "acc")
 
 
 @pytest.mark.parametrize(
@@ -153,8 +151,15 @@ def test_a_token_that_only_reads_the_account_is_taken(
         (Rights({"list_messages"}, {"manage_users"}), "acc"),
         (Rights({"list_messages"}), "another"),
         (Rights({"list_messages"}, other={"send_message", "delete_message"}), "acc"),
+        (Rights({"list_messages"}, other={"list_messages"}), "acc"),
     ],
-    ids=["writes", "a right of the service", "another account", "writes elsewhere"],
+    ids=[
+        "writes",
+        "a right of the service",
+        "another account",
+        "writes elsewhere",
+        "reads elsewhere",
+    ],
 )
 def test_a_token_that_may_do_more_or_misses_the_account_is_refused(
     clone_source: ModuleType, clone_service: ModuleType, rights: Rights, account_id: str
