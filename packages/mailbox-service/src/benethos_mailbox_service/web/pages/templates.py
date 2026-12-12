@@ -70,6 +70,26 @@ def when(value: datetime | None) -> str:
     return shown.to_minute(value, _ZONE.get())
 
 
+def short_date(value: datetime | None) -> str:
+    """A time in a mail list, in the page's zone: today the time of day
+    alone, this year the day and the month, older the day with its year.
+    ``when`` is its title."""
+    if value is None:
+        return MISSING
+    zone = _ZONE.get()
+    shown_at, today = value.astimezone(zone), utc_now().astimezone(zone)
+    if shown_at.date() == today.date():
+        return shown_at.strftime("%H:%M")
+    month = _MONTHS[shown_at.month - 1]
+    if shown_at.year == today.year:
+        return f"{shown_at.day} {month}"
+    return f"{shown_at.day} {month} {shown_at.year}"
+
+
+# In English whatever the locale of the machine, as every word of the UI.
+_MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
 def ago(value: datetime | None) -> str:
     """A time in a list: under a day ago "3 minutes ago", older as
     ``when``. A time to come is ``when`` as well."""
@@ -182,6 +202,7 @@ def segment(value: str) -> str:
 templates.env.filters.update(
     when=when,
     ago=ago,
+    short_date=short_date,
     past=past,
     moment=moment,
     size=size,

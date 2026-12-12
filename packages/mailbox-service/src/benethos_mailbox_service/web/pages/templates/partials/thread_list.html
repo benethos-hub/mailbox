@@ -17,7 +17,7 @@
           <a href="/ui/accounts/{{ account.id }}/threads/{{ t.id | segment }}?{{ [('folder', current.id)] | urlencode }}">{{ t.subject | or_missing }}</a>
           {% if t.snippet %}<span class="sub">{{ t.snippet }}</span>{% endif %}
         </td>
-        <td>{{ t.date | when }}</td>
+        <td class="date" title="{{ t.date | when }}">{{ t.date | short_date }}</td>
         <td>
           {% if t.message_count > 1 %}<span class="tag">{{ t.message_count }} messages</span>{% endif %}
           {% if t.folder_ids | length > 1 %}{% for f in t.folder_ids %}<span class="tag">{{ tag_names.get(f, f) }}</span>{% endfor %}{% endif %}
