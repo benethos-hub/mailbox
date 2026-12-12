@@ -123,6 +123,15 @@ def test_the_batch_menu(ui: TestClient, services: Services, account_id: str) -> 
     adapter = _with_trash(services, account_id)
     listing = ui.get(f"/ui/accounts/{account_id}/mail").text
     assert 'id="batch"' in listing and 'form="batch"' in listing
+    # Delete for good is the last choice, asked for by the page's dialog.
+    bar = listing[
+        listing.index('id="batch"') : listing.index(
+            "</form>", listing.index('id="batch"')
+        )
+    ]
+    assert '<option value="delete">delete for good</option>\n      </select>' in bar
+    assert 'data-confirm-when="chosen:f-batch-action:delete"' in bar
+    assert 'class="danger"' not in bar and 'name="purge"' not in bar
     here = f"/ui/accounts/{account_id}/mail?folder=inbox"
     read = post(
         ui,
@@ -140,7 +149,7 @@ def test_the_batch_menu(ui: TestClient, services: Services, account_id: str) -> 
     purged = post(
         ui,
         f"/ui/accounts/{account_id}/mail/batch",
-        {"ids": ["m0"], "action": "read", "purge": "1", "back": here},
+        {"ids": ["m0"], "action": "delete", "back": here},
     )
     assert "1 done." in purged.text
     assert all(m.id != "m0" for m in adapter.messages)

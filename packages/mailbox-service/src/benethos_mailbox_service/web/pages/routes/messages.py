@@ -119,9 +119,7 @@ async def batch(
     form = await request.form()
     listing = local_path(text_of(form, "back", strip=False), mail_url(account_id))
     ids = [str(i) for i in form.getlist("ids")]
-    action = (
-        "delete" if form.get("purge") == "1" else text_of(form, "action", strip=False)
-    )
+    action = text_of(form, "action", strip=False)
     if not ids:
         return back(request, listing, error="Tick at least one message.")
     try:

@@ -37,9 +37,16 @@ function ask(source) {
 }
 
 // A form with data-confirm-when="moved" asks only when its select with
-// data-was holds another value than it had: a new name alone saves.
+// data-was holds another value than it had: a new name alone saves. One
+// with data-confirm-when="chosen:id:value" asks only while the select
+// of that id holds the value, e.g. delete for good among the actions.
 function unchanged(form) {
-  if (form.dataset.confirmWhen !== "moved") return false;
+  const when = form.dataset.confirmWhen || "";
+  if (when.startsWith("chosen:")) {
+    const [, id, value] = when.split(":");
+    return document.getElementById(id)?.value !== value;
+  }
+  if (when !== "moved") return false;
   const select = form.querySelector("[data-was]");
   return !select || select.value === select.dataset.was;
 }
