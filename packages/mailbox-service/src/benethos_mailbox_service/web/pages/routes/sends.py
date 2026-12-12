@@ -14,6 +14,7 @@ from ...services import Accounts, Mailbox
 from ..deps import Viewer, emails_of
 from ..filters import Field, filter_bar, records_filter, user_names
 from ..templates import PAGE_SIZE, page_links, render
+from ..zone import zone_of
 
 router = APIRouter()
 
@@ -39,7 +40,9 @@ async def sends(
     )
     problem = ""
     try:
-        matching = records_filter(SendFilter, bar, "outcome", "recipient")
+        matching = records_filter(
+            SendFilter, bar, "outcome", "recipient", zone=zone_of(request)
+        )
     except ValueError as exc:
         matching, problem = None, f"Filter: {exc}"
     account_id = bar.value("account")

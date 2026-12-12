@@ -34,6 +34,7 @@ from ..mailform import (
 from ..navigation import mail_trail, mail_url, outbox_url
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, back, page_links, render
+from ..zone import zone_of
 
 router = APIRouter()
 
@@ -131,10 +132,12 @@ async def draft_submit(
                 caller,
                 account_id,
                 current,
-                send_at_of(form),
+                send_at_of(form, zone_of(request)),
                 text_of(form, "idempotency_key", strip=False) or None,
             )
-            return back(request, outbox_url(account_id), queued_text(job))
+            return back(
+                request, outbox_url(account_id), queued_text(job, zone_of(request))
+            )
         if doing != "send":
             return back(
                 request, f"/ui/accounts/{account_id}/drafts/{current}", "Draft saved."

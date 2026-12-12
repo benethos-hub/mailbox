@@ -15,6 +15,7 @@ from ..editor import editor
 from ..forms import REFUSED, failing, text_of
 from ..grants import ROLE_TEMPLATES, read_grants, read_service, require_recipients
 from ..templates import back, render, segment
+from ..zone import zone_of
 
 router = APIRouter()
 
@@ -96,7 +97,7 @@ async def create_role(request: Request, caller: Actor, roles: Roles) -> Response
     with failing(
         "/ui/roles/new", again=lambda err: _new_role_page(request, caller, form, err)
     ):
-        grants = read_grants(form)
+        grants = read_grants(form, zone_of(request))
         chosen = ROLE_TEMPLATES.get(str(form.get("template") or ""))
         if chosen is not None and chosen.recipients_required:
             require_recipients(grants)
@@ -149,7 +150,9 @@ async def replace_role(
         here,
         again=lambda err: _role_page(request, caller, role_id, roles, form, err),
     ):
-        roles.replace_role(caller, role_id, read_grants(form), read_service(form))
+        roles.replace_role(
+            caller, role_id, read_grants(form, zone_of(request)), read_service(form)
+        )
     return back(request, here, "Saved.")
 
 

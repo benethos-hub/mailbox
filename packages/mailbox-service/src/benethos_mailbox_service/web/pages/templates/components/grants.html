@@ -152,7 +152,7 @@
     <div class="field">
       <label for="f-g{{ i }}_expires">Valid until</label>
       <input id="f-g{{ i }}_expires" name="g{{ i }}_expires" type="datetime-local" value="{{ row.expires }}" />
-      <span class="hint">In the service's time zone. Empty: no end. Expired, the grant grants nothing.</span>
+      <span class="hint">In {{ time_zone() }}. Empty: no end. Expired, the grant grants nothing.</span>
     </div>
     <div class="field wide">
       <label for="f-g{{ i }}_recipients">Send only to</label>

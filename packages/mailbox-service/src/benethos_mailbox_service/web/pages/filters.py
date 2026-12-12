@@ -11,13 +11,15 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from datetime import tzinfo
 from typing import Literal, TypeVar
 from urllib.parse import urlencode
 
 from fastapi import Request
 from pydantic import BaseModel
 
-from ...common.clock import parse_day
+from benethos_mailbox_common.times import typed
+
 from ...domain.rights import Access
 from ..services import get_users
 from .deps import if_allowed
@@ -127,16 +129,19 @@ def user_names(request: Request, caller: Access) -> dict[str, str]:
     return {caller.user_id: caller.name, **listed}
 
 
-def records_filter(model: type[M], bar: FilterBar, *fields: str) -> M | None:
+def records_filter(
+    model: type[M], bar: FilterBar, *fields: str, zone: tzinfo
+) -> M | None:
     """What the bar above a list of records asks for: who (``user``), the
-    ``fields`` by their names, and the days ``after`` and ``before``. None
+    ``fields`` by their names, and the days ``after`` and ``before``, each
+    starting at midnight in the page's ``zone``. None
     when it asks for nothing. Raises ``FormError``, a ``ValueError``, for
     a value that is no filter."""
     wanted = {
         "user_id": bar.value("user") or None,
         **{name: bar.value(name) or None for name in fields},
-        "after": parse_day(bar.value("after")),
-        "before": parse_day(bar.value("before")),
+        "after": typed.typed_day(bar.value("after"), zone),
+        "before": typed.typed_day(bar.value("before"), zone),
     }
     if not any(value is not None for value in wanted.values()):
         return None

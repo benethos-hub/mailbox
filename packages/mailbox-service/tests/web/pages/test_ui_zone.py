@@ -4,11 +4,25 @@ names it."""
 
 from __future__ import annotations
 
+import html
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
 import pytest
 from fastapi.testclient import TestClient
+from starlette.datastructures import FormData
 
 from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.models import OutboxJob, SendFilter
+from benethos_mailbox_service.web.pages.filters import FilterBar, records_filter
+from benethos_mailbox_service.web.pages.mailform import (
+    ComposeError,
+    queued_text,
+    send_at_of,
+)
 from benethos_mailbox_service.web.pages.zone import COOKIE
+
+from ...ui_helpers import post
 
 
 def _admin_id(services: Services) -> str:
@@ -50,3 +64,109 @@ def test_the_page_s_own_script_writes_the_cookie(ui: TestClient) -> None:
     assert f'"{COOKIE}=' in script and "resolvedOptions().timeZone" in script
     assert "SameSite=Lax" in script and "Path=/ui" in script
     assert 'src="/ui/static/js/early.js"' in ui.get("/ui/login").text
+
+
+# --- every time a page shows and reads ------------------------------------------------
+
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+def test_times_are_shown_in_the_zone_on_both_sides_of_a_clock_change(
+    ui: TestClient, services: Services
+) -> None:
+    ui.cookies.set(COOKIE, "Europe/Berlin", path="/ui")
+    made = post(
+        ui,
+        "/ui/users",
+        {
+            "name": "seasons",
+            "grants": "2",
+            "g0_accounts": "*",
+            "g0_allow": "mail.read",
+            "g0_expires": "2099-01-15T09:00",
+            "g1_accounts": "*",
+            "g1_allow": "drafts",
+            "g1_expires": "2099-07-15T09:00",
+        },
+    )
+    assert "seasons created" in made.text
+    user = services.auth.user_named("seasons")
+    assert user is not None
+    page = ui.get(f"/ui/users/{user.id}").text
+    assert "until</span> 2099-01-15 09:00 CET" in page
+    assert "until</span> 2099-07-15 09:00 CEST" in page
+    assert 'name="g1_expires" type="datetime-local" value="2099-07-15T09:00"' in page
+
+
+def test_valid_until_is_read_in_the_zone(ui: TestClient, services: Services) -> None:
+    ui.cookies.set(COOKIE, "Asia/Kathmandu", path="/ui")
+    post(
+        ui,
+        "/ui/users",
+        {
+            "name": "nepal",
+            "grants": "1",
+            "g0_accounts": "*",
+            "g0_allow": "mail.read",
+            "g0_expires": "2099-12-31T18:30",
+        },
+    )
+    user = services.auth.user_named("nepal")
+    assert user is not None
+    assert user.grants[0].expires_at == datetime(2099, 12, 31, 12, 45, tzinfo=UTC)
+
+
+def test_a_valid_until_the_zone_skips_is_refused(ui: TestClient) -> None:
+    ui.cookies.set(COOKIE, "Europe/Berlin", path="/ui")
+    page = post(
+        ui,
+        "/ui/users",
+        {
+            "name": "skipped",
+            "grants": "1",
+            "g0_accounts": "*",
+            "g0_allow": "mail.read",
+            "g0_expires": "2099-03-29T02:30",
+        },
+    ).text
+    assert "grant 1: valid until 2099-03-29 02:30 does not exist" in html.unescape(page)
+
+
+def test_send_at_is_read_in_the_zone_and_named_in_the_outbox_message() -> None:
+    form = FormData([("send_at", "2026-10-07T18:30")])
+    found = send_at_of(form, ZoneInfo("America/St_Johns"))
+    assert found == datetime(2026, 10, 7, 21, 0, tzinfo=UTC)
+    assert send_at_of(FormData([("send_at", "")]), BERLIN) is None
+    with pytest.raises(ComposeError, match="Send at: not a date and time"):
+        send_at_of(FormData([("send_at", "tomorrow")]), BERLIN)
+    with pytest.raises(ComposeError, match="does not exist in this time zone"):
+        send_at_of(FormData([("send_at", "2026-03-29T02:30")]), BERLIN)
+    job = OutboxJob.model_construct(send_at=datetime(2026, 10, 7, 16, 30, tzinfo=UTC))
+    assert "for 2026-10-07 18:30 CEST." in queued_text(job, BERLIN)
+
+
+def test_a_day_of_a_filter_starts_at_midnight_in_the_zone() -> None:
+    bar = FilterBar(
+        action="/ui/sends",
+        search=None,
+        fields=(),
+        keep=(),
+        values={"after": ["2026-10-07"], "before": ["2026-12-07"]},
+    )
+    found = records_filter(SendFilter, bar, "outcome", zone=BERLIN)
+    assert found is not None
+    assert found.after == datetime(2026, 10, 6, 22, 0, tzinfo=UTC)
+    assert found.before == datetime(2026, 12, 6, 23, 0, tzinfo=UTC)
+
+
+def test_the_hints_name_the_zone(ui: TestClient, account_id: str) -> None:
+    ui.cookies.set(COOKIE, "Europe/Berlin", path="/ui")
+    assert (
+        "In Europe/Berlin, at most 30 days ahead"
+        in ui.get(f"/ui/accounts/{account_id}/compose").text
+    )
+    assert (
+        "Times are in Europe/Berlin."
+        in ui.get(f"/ui/accounts/{account_id}/outbox").text
+    )
+    assert '<span class="hint">In Europe/Berlin. Empty' in ui.get("/ui/users/new").text

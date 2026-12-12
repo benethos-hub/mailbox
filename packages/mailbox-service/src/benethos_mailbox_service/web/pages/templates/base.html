@@ -27,7 +27,7 @@
           {% include "partials/flash.html" %}
           {% block content %}{% endblock %}
         </main>
-        <footer>benethos-mailbox-service {{ VERSION }} · Times in {{ zone.key }}</footer>
+        <footer>benethos-mailbox-service {{ VERSION }} · Times in {{ time_zone() }}</footer>
       </div>
     </div>
     {# The question before a form that changes much (data-confirm), filled

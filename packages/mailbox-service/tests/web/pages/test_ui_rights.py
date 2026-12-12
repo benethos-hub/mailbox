@@ -4,6 +4,7 @@ editor that keeps what was typed, expiry and folders in the editor."""
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
@@ -313,10 +314,10 @@ def test_the_editor_sets_and_shows_an_expiry(
     assert user is not None
     first, second = (grant.expires_at for grant in user.grants)
     assert first is not None and second is not None
-    assert first.astimezone().strftime("%Y-%m-%dT%H:%M") == "2099-12-31T18:30"
+    assert first == datetime(2099, 12, 31, 18, 30, tzinfo=UTC)
     page = ui.get(f"/ui/users/{user.id}").text
     assert 'name="g0_expires" type="datetime-local" value="2099-12-31T18:30"' in page
-    assert "until</span> 2099-12-31 18:30" in page
+    assert "until</span> 2099-12-31 18:30 UTC" in page
     assert '<span class="tag bad">expired</span>' in page
 
 

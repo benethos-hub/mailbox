@@ -17,12 +17,14 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import datetime, tzinfo
 from typing import Any
 
 from pydantic import ValidationError
 from starlette.datastructures import FormData
 
-from ...common import clock
+from benethos_mailbox_common.times import typed
+
 from ...data.models import Account, Grant
 from ...domain.rights import permissions
 from .forms import FormError, first_problem, text_of, texts_of, whole_number
@@ -204,8 +206,9 @@ def typed_service(form: FormData) -> ServiceRow:
     return service_of(read_service(form))
 
 
-def rows_of(grants: list[Grant]) -> list[GrantRow]:
-    """The editor's rows for ``grants``, and an empty one to add a grant."""
+def rows_of(grants: list[Grant], zone: tzinfo) -> list[GrantRow]:
+    """The editor's rows for ``grants``, their end in ``zone``, and an
+    empty one to add a grant."""
     rows = [
         GrantRow(
             accounts=list(grant.accounts),
@@ -218,7 +221,7 @@ def rows_of(grants: list[Grant]) -> list[GrantRow]:
                 else ""
             ),
             expires=(
-                grant.expires_at.astimezone().strftime(EXPIRES_FORMAT)
+                grant.expires_at.astimezone(zone).strftime(EXPIRES_FORMAT)
                 if grant.expires_at is not None
                 else ""
             ),
@@ -281,8 +284,8 @@ def account_choices(accounts: list[Account], rows: list[GrantRow]) -> list[Any]:
     return sorted(known.items(), key=lambda item: item[1].lower())
 
 
-def read_grants(form: FormData) -> list[Grant]:
-    """The grants a submitted editor holds."""
+def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
+    """The grants a submitted editor holds, their end read in ``zone``."""
     count = _count(form)
     if count > MAX_ROWS:
         raise GrantFormError(f"an editor holds {MAX_ROWS} grants at most")
@@ -300,11 +303,15 @@ def read_grants(form: FormData) -> list[Grant]:
         # A folder's name may hold spaces: one per line.
         folders = [line.strip() for line in row.folders.splitlines() if line.strip()]
         try:
-            expires_at = clock.parse_local(row.expires)
+            datetime.fromisoformat(row.expires) if row.expires else None
         except ValueError:
             raise GrantFormError(
                 f"grant {index + 1}: valid until must be a date and a time"
             ) from None
+        try:
+            expires_at = typed.typed_time(row.expires, zone)
+        except ValueError as skipped:
+            raise GrantFormError(f"grant {index + 1}: valid until {skipped}") from None
         try:
             grants.append(
                 Grant(

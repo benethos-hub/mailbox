@@ -9,7 +9,7 @@ second click on Send returns the first result instead of sending twice.
 from __future__ import annotations
 
 import base64
-from datetime import UTC, datetime
+from datetime import datetime, tzinfo
 from typing import Any
 
 from fastapi import Request
@@ -19,6 +19,7 @@ from starlette.datastructures import FormData, UploadFile
 
 from benethos_mailbox_common.log import redact
 from benethos_mailbox_common.mail import addresses
+from benethos_mailbox_common.times import shown, typed
 from benethos_mailbox_common.values import secret
 
 from ...data.models import (
@@ -121,21 +122,25 @@ def build(model: type[DraftMessage], fields: dict[str, Any]) -> Any:
     return model_of(model, fields, error=ComposeError)
 
 
-def send_at_of(form: FormData) -> datetime | None:
-    """The time asked for in the field ``send_at``, read as UTC, None when
-    empty: the form says so beside the field."""
+def send_at_of(form: FormData, zone: tzinfo) -> datetime | None:
+    """The time asked for in the field ``send_at``, read in the page's
+    ``zone``, None when empty: the form names the zone beside the field.
+    A time the zone skips at a clock change is refused."""
     given = text_of(form, "send_at")
     if not given:
         return None
     try:
-        found = datetime.fromisoformat(given)
+        datetime.fromisoformat(given)
     except ValueError:
         raise ComposeError("Send at: not a date and time") from None
-    return found.replace(tzinfo=UTC) if found.tzinfo is None else found
+    try:
+        return typed.typed_time(given, zone)
+    except ValueError as skipped:
+        raise ComposeError(f"Send at: {skipped}") from None
 
 
-def queued_text(job: OutboxJob) -> str:
-    when = "" if job.send_at is None else f" for {job.send_at:%Y-%m-%d %H:%M} UTC"
+def queued_text(job: OutboxJob, zone: tzinfo) -> str:
+    when = "" if job.send_at is None else f" for {shown.to_minute(job.send_at, zone)}"
     return f"In the outbox{when}. It goes out in the background."
 
 

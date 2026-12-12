@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from datetime import UTC
 
 import pytest
 from fastapi.testclient import TestClient
@@ -47,7 +48,8 @@ def test_the_editor_reads_its_rows_back() -> None:
             g1_remove="1",
             # the empty row for adding
             g2_recipients="",
-        )
+        ),
+        UTC,
     )
     assert grants == [
         Grant(
@@ -66,7 +68,7 @@ def test_rows_round_trip() -> None:
         recipients=["*@example.org"],
         max_sends_per_day=3,
     )
-    rows = rows_of([grant])
+    rows = rows_of([grant], UTC)
     assert len(rows) == 2 and rows[1].accounts == []
     assert rows[0].groups == ["mail.read"] and rows[0].more == "list_accounts"
     fields: dict[str, str | list[str]] = {"grants": "1"}
@@ -77,26 +79,29 @@ def test_rows_round_trip() -> None:
         g0_recipients=rows[0].recipients,
         g0_max=rows[0].max_per_day,
     )
-    assert read_grants(_form(**fields)) == [grant]
+    assert read_grants(_form(**fields), UTC) == [grant]
 
 
 def test_a_bad_recipient_is_named() -> None:
     with pytest.raises(GrantFormError, match=r"grant 1: nobody is not an address"):
         read_grants(
-            _form(grants="1", g0_accounts="*", g0_allow="send", g0_recipients="nobody")
+            _form(grants="1", g0_accounts="*", g0_allow="send", g0_recipients="nobody"),
+            UTC,
         )
 
 
 def test_the_row_count_is_capped_before_the_rows_are_read() -> None:
     with pytest.raises(GrantFormError, match="100 grants at most"):
-        read_grants(_form(grants="2000000000"))
-    assert read_grants(_form(grants="100")) == []
+        read_grants(_form(grants="2000000000"), UTC)
+    assert read_grants(_form(grants="100"), UTC) == []
 
 
 @pytest.mark.parametrize("limit", ["x", "\u00b2", "9" * 5000])
 def test_sends_per_day_must_be_a_number(limit: str) -> None:
     with pytest.raises(GrantFormError, match="must be a number"):
-        read_grants(_form(grants="1", g0_accounts="*", g0_allow="send", g0_max=limit))
+        read_grants(
+            _form(grants="1", g0_accounts="*", g0_allow="send", g0_max=limit), UTC
+        )
 
 
 @pytest.mark.parametrize("limit", ["\u00b2", "9" * 5000])

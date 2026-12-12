@@ -152,7 +152,7 @@ def test_an_older_or_a_coming_time_is_told_as_date_and_time() -> None:
 
 def test_a_relative_time_has_the_full_stamp_as_tooltip(ui: TestClient) -> None:
     found = re.search(
-        r'<time datetime="[^"]+" title="\d{4}-\d\d-\d\d \d\d:\d\d">just now</time>',
+        r'<time datetime="[^"]+" title="\d{4}-\d\d-\d\d \d\d:\d\d UTC">just now</time>',
         _new_token(ui),
     )
     assert found is not None

@@ -8,7 +8,8 @@ value shows as ``—``.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from contextvars import ContextVar
+from datetime import UTC, datetime, tzinfo
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote, urlencode, urlsplit
@@ -18,9 +19,9 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from benethos_mailbox_common.log import lines
 from benethos_mailbox_common.mail import addresses as readable_addresses
 from benethos_mailbox_common.mail import marks
+from benethos_mailbox_common.times import shown
 from benethos_mailbox_common.values import text
 
 from ... import __version__
@@ -50,11 +51,23 @@ templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 templates.env.undefined = jinja2.StrictUndefined
 
 
+# The zone of the page being rendered, set by ``render``. A macro a
+# template imports sees no context of the page, so the filters read it
+# here.
+_ZONE: ContextVar[tzinfo] = ContextVar("ui_zone", default=UTC)
+
+
+def time_zone() -> str:
+    """The name of the zone the page's times are in."""
+    return str(_ZONE.get())
+
+
 def when(value: datetime | None) -> str:
-    """Local date and time to the minute."""
+    """Date and time to the minute in the page's zone, with the zone's
+    short name."""
     if value is None:
         return MISSING
-    return value.astimezone().strftime("%Y-%m-%d %H:%M")
+    return shown.to_minute(value, _ZONE.get())
 
 
 def ago(value: datetime | None) -> str:
@@ -73,6 +86,12 @@ def ago(value: datetime | None) -> str:
 
 
 _MINUTE, _HOUR, _DAY = 60, 3600, 86400
+
+
+def moment(value: datetime) -> str:
+    """A time of the log as its lines write it, ISO 8601 to the
+    millisecond with the offset, in the page's zone."""
+    return value.astimezone(_ZONE.get()).isoformat(timespec="milliseconds")
 
 
 def past(value: datetime | None) -> bool:
@@ -164,7 +183,7 @@ templates.env.filters.update(
     when=when,
     ago=ago,
     past=past,
-    moment=lines.log_time,
+    moment=moment,
     size=size,
     address=address,
     addresses=addresses,
@@ -184,6 +203,7 @@ templates.env.globals.update(
     MAX_CODE=MAX_CODE,
     MIN_PASSWORD=MIN_PASSWORD,
     MAX_PASSWORD=MAX_PASSWORD,
+    time_zone=time_zone,
 )
 
 
@@ -222,9 +242,14 @@ def render(
         name = _OPEN.get(key, key)
         if context.get(name) is None:
             context[name] = kept
-    response: HTMLResponse = templates.TemplateResponse(
-        request, template, context, status_code=status_code
-    )
+    zone = _ZONE.set(context["zone"])
+    try:
+        # Rendered here, while the zone is set.
+        response: HTMLResponse = templates.TemplateResponse(
+            request, template, context, status_code=status_code
+        )
+    finally:
+        _ZONE.reset(zone)
     return response
 
 

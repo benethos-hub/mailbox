@@ -143,3 +143,14 @@ def test_only_the_newest_lines_are_kept() -> None:
         "line 2",
     ]
     logger.removeHandler(book)
+
+
+def test_the_log_shows_its_times_in_the_zone_of_the_page(
+    logged: tuple[TestClient, Services],
+) -> None:
+    client, services = logged
+    sign_in(client, *browser_admin(services))
+    client.cookies.set("mailbox_ui_zone", "Asia/Kathmandu", path="/ui")
+    page = client.get("/ui/log").text
+    times = re.findall(r'<td class="mono">(\d{4}-\d\d-\d\dT[^<]+)</td>', page)
+    assert times and all(t.endswith("+05:45") for t in times)

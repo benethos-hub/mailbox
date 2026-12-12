@@ -38,6 +38,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the Date header of a mail the service sends
   or saves as a draft is in UTC, where it was in the zone of the machine
   the service runs on.
+- `benethos-mailbox-service`: the configuration UI shows and reads its
+  times in the zone of the browser, where it used the zone of the
+  machine the service runs on, and UTC for "Send at". Without the page's
+  script the times are in UTC. Each time carries the zone's short name,
+  the foot of every page names the zone, and a day of a filter starts at
+  midnight in it. A "Send at" or "Valid until" the zone skips at a clock
+  change is refused.
 - `benethos-mailbox-agents`: the page of an instance in the cockpit
   leads its form and its pages to the results, folds the profile to one
   line, links each count of the messages' states to the results in that
