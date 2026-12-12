@@ -11,6 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   unless `OTEL_INSTRUMENTATION_A2A_SDK_ENABLED` is set, so its
   deprecation warning no longer shows. The agents' spans never came
   from it and stay as they were.
+- The images build with uv 0.13.15.
 
 ### Security
 - `benethos-mailbox-client`: an id that is empty, `.` or `..` is refused
