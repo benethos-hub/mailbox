@@ -41,6 +41,7 @@ from .routes import (
     roles,
     sends,
     system,
+    time_zone,
     tokens,
     totp,
     users,
@@ -74,6 +75,7 @@ AREAS = (
     factor,
     totp,
     passkeys,
+    time_zone,
     roles,
     webhooks,
 )

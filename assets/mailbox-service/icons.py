@@ -49,6 +49,7 @@ ICONS = (
     "shield-lock",
     "box-arrow-right",
     "chevron-up",
+    "globe",
     # actions
     "plus-lg",
     "pencil",

@@ -16,13 +16,14 @@ try {
 }
 
 try {
+  // A name of the zone data holds letters, digits and _ / + - alone, as
+  // a cookie may carry them without encoding.
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const kept = document.cookie.split("; ").find((c) => c.startsWith("mailbox_ui_zone="));
-  if (zone && kept !== "mailbox_ui_zone=" + encodeURIComponent(zone)) {
+  if (/^[A-Za-z0-9_/+-]{1,64}$/.test(zone || "") && kept !== "mailbox_ui_zone=" + zone) {
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie =
-      "mailbox_ui_zone=" + encodeURIComponent(zone) +
-      "; Path=/ui; Max-Age=31536000; SameSite=Lax" + secure;
+      "mailbox_ui_zone=" + zone + "; Path=/ui; Max-Age=31536000; SameSite=Lax" + secure;
   }
 } catch {
   // No zone or no cookie: the times stay in UTC.

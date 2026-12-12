@@ -29,6 +29,7 @@
       <div class="head">Signed in as <strong>{{ me.name }}</strong></div>
       {% if own_page %}<a class="item" href="{{ own_page }}">{{ icon("person-circle") }} Your page</a>{% endif %}
       <a class="item" href="/ui/password">{{ icon("key") }} Password</a>
+      <a class="item" href="/ui/time-zone">{{ icon("globe") }} Time zone <span class="hint">{{ time_zone() }}</span></a>
       <a class="item" href="/ui/second-factor">{{ icon("shield-lock") }} Second factor <span class="hint">{{ "on" if factor_on else "off" }}</span></a>
       <div class="sep"></div>
       <form method="post" action="/ui/logout">

@@ -1566,6 +1566,9 @@
     },
     "zone_named": {
       "signature": "(name: 'str') -> 'ZoneInfo'"
+    },
+    "zone_names": {
+      "signature": "() -> 'list[str]'"
     }
   },
   "benethos_mailbox_common.values": {

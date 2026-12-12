@@ -16,6 +16,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-common`: `times.typed` reads a time and a day a
   person typed in their zone, as the instant in UTC. A time the zone
   skips at a clock change is refused, one it passes twice is the first.
+- `benethos-mailbox-service`: the page Time zone of the configuration
+  UI, from the account menu and from the zone's name in the foot of
+  every page. Each person chooses the zone of their times there, or
+  keeps the one of the browser.
+- `benethos-mailbox-common`: `times.zones.zone_names`, the names of the
+  zone data, sorted.
 - `benethos-mailbox-service`: schema 27 keeps the time zone each user
   chooses for the configuration UI, empty until one is chosen. A
   database is brought to it when the service starts, and an export or a

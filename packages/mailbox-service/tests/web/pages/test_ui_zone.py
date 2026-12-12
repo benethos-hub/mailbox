@@ -5,6 +5,7 @@ names it."""
 from __future__ import annotations
 
 import html
+import re
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
@@ -30,8 +31,11 @@ def _admin_id(services: Services) -> str:
 
 
 def _foot(ui: TestClient) -> str:
+    """The words of the foot, without its link."""
     page = ui.get("/ui").text
-    return page[page.index("<footer>") : page.index("</footer>")]
+    return re.sub(
+        r"<[^>]+>", "", page[page.index("<footer>") : page.index("</footer>")]
+    )
 
 
 def test_without_a_choice_or_a_cookie_the_times_are_in_utc(ui: TestClient) -> None:
@@ -170,3 +174,57 @@ def test_the_hints_name_the_zone(ui: TestClient, account_id: str) -> None:
         in ui.get(f"/ui/accounts/{account_id}/outbox").text
     )
     assert '<span class="hint">In Europe/Berlin. Empty' in ui.get("/ui/users/new").text
+
+
+# --- the page where it is set ---------------------------------------------------------
+
+
+def test_the_page_offers_the_browser_s_zone_first_then_every_name(
+    ui: TestClient,
+) -> None:
+    ui.cookies.set(COOKIE, "America/St_Johns", path="/ui")
+    page = ui.get("/ui/time-zone").text
+    assert (
+        '<option value="" selected>As this browser (America/St_Johns)</option>' in page
+    )
+    assert "<option>Europe/Berlin</option>" in page
+    assert page.index("<option>Africa/Abidjan</option>") < page.index(
+        "<option>Europe/Berlin</option>"
+    )
+
+
+def test_the_menu_and_the_foot_lead_to_it(ui: TestClient) -> None:
+    page = ui.get("/ui").text
+    assert 'href="/ui/time-zone"' in page
+    assert 'Times in <a href="/ui/time-zone">UTC</a>' in page
+
+
+def test_a_choice_is_saved_and_named(ui: TestClient, services: Services) -> None:
+    ui.cookies.set(COOKIE, "America/St_Johns", path="/ui")
+    page = post(ui, "/ui/time-zone", {"zone": "Asia/Kathmandu"}).text
+    assert "Times are now in Asia/Kathmandu." in page
+    assert services.repositories.users.zone_of(_admin_id(services)) == "Asia/Kathmandu"
+    assert "<option selected>Asia/Kathmandu</option>" in page
+    assert "Times in <a" in page and ">Asia/Kathmandu</a>" in page
+
+    page = post(ui, "/ui/time-zone", {"zone": ""}).text
+    assert "Times are now in America/St_Johns." in page
+    assert services.repositories.users.zone_of(_admin_id(services)) is None
+
+
+def test_an_unknown_zone_is_refused_on_the_page(
+    ui: TestClient, services: Services
+) -> None:
+    page = post(ui, "/ui/time-zone", {"zone": "Mars/Olympus"}).text
+    assert "a time zone is a name of the IANA database" in page
+    assert services.repositories.users.zone_of(_admin_id(services)) is None
+
+
+def test_signed_out_the_page_asks_for_the_sign_in(app_client: TestClient) -> None:
+    answer = app_client.get("/ui/time-zone", follow_redirects=False)
+    assert answer.status_code == 303
+    assert answer.headers["location"].startswith("/ui/login")
+    refused = app_client.post(
+        "/ui/time-zone", data={"zone": "Europe/Berlin"}, follow_redirects=False
+    )
+    assert refused.status_code in (303, 403)

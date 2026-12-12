@@ -20,6 +20,10 @@ class ZoneService:
     def __init__(self, users: UserRepository) -> None:
         self._users = users
 
+    def names(self) -> list[str]:
+        """The zones to choose from, sorted."""
+        return zones.zone_names()
+
     def zone_of(self, access: Access) -> str | None:
         """The zone the caller chose, None for none."""
         return self._users.zone_of(access.user_id)

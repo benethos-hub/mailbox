@@ -23,3 +23,9 @@ def zone_named(name: str) -> ZoneInfo:
         if not available_timezones():
             raise ValueError(NO_DATA) from None
         raise ValueError(UNKNOWN) from None
+
+
+def zone_names() -> list[str]:
+    """Every name the zone data knows, sorted, for a person to choose
+    from. Empty without zone data."""
+    return sorted(available_timezones())
