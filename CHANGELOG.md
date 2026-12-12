@@ -10,6 +10,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-common`: the group `times`, time zones by their
   names and the forms a time is shown in a zone, with the extra
   `times`, which brings tzdata where the system has no zone data.
+  `benethos-mailbox-agents` takes its zone data through it, in place of
+  a tzdata of its own, and reads the cockpit's zone and shows its times
+  through the group.
 - `benethos-mailbox-agents`: the cockpit narrows the results of an
   instance by state, keyword or none, label and who decided, names how
   many match, and pages them with "Older" and "Newest".

@@ -141,7 +141,7 @@ packages/mailbox-common/
   depend on `benethos-mailbox-common[...]==X.Y.Z`, the version of the
   release, with the extras each needs: the service
   `[paths,settings,storage]`, the MCP server `[paths,settings]` and
-  the agents `[paths,settings,storage]`. The extra `postgres` is the driver of PostgreSQL
+  the agents `[paths,settings,storage,times]`. The extra `postgres` is the driver of PostgreSQL
   for the group `storage`, named after the database, not the library.
   So groups, paths and extras may change inside a release, and an
   operator never types an extra of this package. The service and the

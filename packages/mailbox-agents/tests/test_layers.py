@@ -111,7 +111,8 @@ CONFINED: dict[str, frozenset[str]] = {
         for name in ("calls", "mappers", "service", "connecting")
     ),
     # What the programs of Mailbox share: the lines of the log, the masking
-    # of secrets, text, settings and the storage of the state.
+    # of secrets, text, settings, the storage of the state and the zone
+    # of the cockpit.
     "benethos_mailbox_common": frozenset(
         {
             "errors/base.py",
@@ -131,6 +132,7 @@ CONFINED: dict[str, frozenset[str]] = {
             "agents/categorization/alike.py",
             *("cli/__init__.py", "cli/report.py", "cli/storage.py"),
             *("cockpit/app.py", "cockpit/security.py", "cockpit/views.py"),
+            *("cli/commands.py", "cockpit/days.py", "cockpit/templates.py"),
         }
     ),
     "httpx": frozenset({"sources/mailbox/connecting.py", "llm/gateway.py"}),

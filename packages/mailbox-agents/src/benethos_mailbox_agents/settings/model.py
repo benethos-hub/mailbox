@@ -8,13 +8,13 @@ import ssl
 from pathlib import Path
 from typing import Any, Literal, get_args
 from urllib.parse import urlsplit
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
 
 from benethos_mailbox_common.log import redact
 from benethos_mailbox_common.settings import files
 from benethos_mailbox_common.storage import server_place, server_url
+from benethos_mailbox_common.times import zones
 
 from ..errors import ConfigError
 from .database import server_of, server_problem
@@ -231,12 +231,7 @@ class Settings(files.FileSettings):
     def _known_zone(cls, value: str) -> str:
         """A name the zone data knows, read at the start: an unknown one
         stops it, not the first page."""
-        try:
-            ZoneInfo(value)
-        except (ZoneInfoNotFoundError, ValueError):
-            raise ValueError(
-                "a time zone is a name of the IANA database, such as Europe/Berlin"
-            ) from None
+        zones.zone_named(value)
         return value
 
     @field_validator("cockpit_service_ui_url")

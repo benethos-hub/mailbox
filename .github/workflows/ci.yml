@@ -240,7 +240,7 @@ jobs:
       editable: |
         packages/mailbox-client
         packages/mailbox-agents[postgres]
-        packages/mailbox-common[paths,settings,storage]
+        packages/mailbox-common[paths,settings,storage,times]
       requirements: |
         pytest>=9.1.1
         pytest-asyncio>=1.4

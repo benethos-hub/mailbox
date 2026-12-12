@@ -210,7 +210,7 @@ source = { editable = "packages/mailbox-agents" }
 dependencies = [
     { name = "a2a-sdk", extra = ["http-server"] },
     { name = "benethos-mailbox-client" },
-    { name = "benethos-mailbox-common", extra = ["paths", "settings", "storage"] },
+    { name = "benethos-mailbox-common", extra = ["paths", "settings", "storage", "times"] },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "jinja2" },
@@ -221,7 +221,6 @@ dependencies = [
     { name = "pydantic" },
     { name = "python-multipart" },
     { name = "requests" },
-    { name = "tzdata" },
     { name = "uvicorn" },
 ]
 
@@ -234,7 +233,7 @@ postgres = [
 requires-dist = [
     { name = "a2a-sdk", extras = ["http-server"], specifier = ">=1.4.0" },
     { name = "benethos-mailbox-client", editable = "packages/mailbox-client" },
-    { name = "benethos-mailbox-common", extras = ["paths", "settings", "storage"], editable = "packages/mailbox-common" },
+    { name = "benethos-mailbox-common", extras = ["paths", "settings", "storage", "times"], editable = "packages/mailbox-common" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "jinja2", specifier = ">=3.1.6" },
@@ -246,7 +245,6 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.14.3" },
     { name = "python-multipart", specifier = ">=0.0.34" },
     { name = "requests", specifier = ">=2.34.2" },
-    { name = "tzdata", specifier = ">=2026.6" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
 provides-extras = ["postgres"]
