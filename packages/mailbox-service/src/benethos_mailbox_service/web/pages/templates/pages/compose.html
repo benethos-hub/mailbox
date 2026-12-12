@@ -41,14 +41,17 @@
           <label for="f-to">To</label>
           <input id="f-to" name="to" value="{{ values.get('to', '') }}" placeholder="{{ 'Empty: as the original' if values.get('action') in ('reply', 'reply_all') else 'name@example.org, Name <other@example.org>' }}" />
         </div>
-        <div class="field">
-          <label for="f-cc">Cc</label>
-          <input id="f-cc" name="cc" value="{{ values.get('cc', '') }}" />
-        </div>
-        <div class="field">
-          <label for="f-bcc">Bcc</label>
-          <input id="f-bcc" name="bcc" value="{{ values.get('bcc', '') }}" />
-          <span class="hint">Receive it, but appear in no header.</span>
+        {# Cc and Bcc share one row of the form's width. #}
+        <div class="wide pair">
+          <div class="field">
+            <label for="f-cc">Cc</label>
+            <input id="f-cc" name="cc" value="{{ values.get('cc', '') }}" />
+          </div>
+          <div class="field">
+            <label for="f-bcc">Bcc</label>
+            <input id="f-bcc" name="bcc" value="{{ values.get('bcc', '') }}" />
+            <span class="hint">Receive it, but appear in no header.</span>
+          </div>
         </div>
         <div class="field wide">
           <label for="f-subject">Subject</label>
@@ -90,11 +93,14 @@
         <span class="hint">Up to 25 MB together.{% if error %} Files chosen before must be chosen again.{% endif %}</span>
       </div>
       {% if can_queue %}
-      <div class="field">
-        <label for="f-send_at">Send at</label>
-        <input id="f-send_at" name="send_at" type="datetime-local" value="{{ values.get('send_at', '') }}" />
-        <span class="hint">In {{ time_zone() }}, at most 30 days ahead. For <strong>Put in outbox</strong>: empty sends it as soon as it can.</span>
-      </div>
+      <details class="fold"{% if values.get('send_at') %} open{% endif %}>
+        <summary>Send later</summary>
+        <div class="field">
+          <label for="f-send_at">Send at</label>
+          <input id="f-send_at" name="send_at" type="datetime-local" value="{{ values.get('send_at', '') }}" />
+          <span class="hint">In {{ time_zone() }}, at most 30 days ahead. For <strong>Put in outbox</strong>: empty sends it as soon as it can.</span>
+        </div>
+      </details>
       {% endif %}
       <div class="form-actions">
         {% if can_send %}<button class="primary" type="submit" name="do" value="send" data-confirm="Send this message now? It cannot be taken back." data-confirm-label="Send">{{ icon("send") }} Send</button>{% endif %}
@@ -103,6 +109,13 @@
         {% if can_delete %}<button class="danger" type="submit" name="do" value="delete" formnovalidate data-confirm="Delete this draft for good?" data-confirm-label="Delete draft" data-confirm-danger>Delete draft</button>{% endif %}
         <a class="btn" href="{{ trail[-1][1] }}">Cancel</a>
       </div>
+      {% if can_send or can_queue or can_save %}
+      <p class="actions-note">
+        {% if can_send %}<strong>Send</strong> sends it now.{% endif %}
+        {% if can_queue %}<strong>Put in outbox</strong> sends it in the background, also while the mail server is away, or at the time of Send later.{% endif %}
+        {% if can_save %}<strong>{{ "Save" if draft_id else "Save as draft" }}</strong> keeps it without sending.{% endif %}
+      </p>
+      {% endif %}
     </div>
   </section>
 </form>

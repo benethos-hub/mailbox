@@ -4,6 +4,7 @@ naming it."""
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
@@ -252,3 +253,26 @@ def test_the_filter_of_the_outbox_shows_its_one_field_open(
     assert 'id="f-filter-state"' in bar
     assert "More filters" not in bar and "<details" not in bar
     assert "Search</button>" not in bar and ">Show</button>" in bar
+
+
+SEND_LATER = re.compile(
+    r'<details class="fold"( open)?>\s*<summary>Send later</summary>'
+)
+
+
+def test_send_later_folds_away_unless_it_holds_a_time(
+    ui: TestClient, account_id: str
+) -> None:
+    fresh = ui.get(f"/ui/accounts/{account_id}/compose").text
+    assert [m.group(1) for m in SEND_LATER.finditer(fresh)] == [None]
+    assert '<div class="wide pair">' in fresh
+    note = fresh.split('<p class="actions-note">')[1].split("</p>")[0]
+    for button in ("Send", "Put in outbox", "Save as draft"):
+        assert f"<strong>{button}</strong>" in note
+    refused = post(
+        ui,
+        f"/ui/accounts/{account_id}/compose",
+        {"to": "bob@example.org", "text": "Kept.", "do": "queue", "send_at": "soon"},
+    )
+    assert refused.status_code == 400
+    assert [m.group(1) for m in SEND_LATER.finditer(refused.text)] == [" open"]

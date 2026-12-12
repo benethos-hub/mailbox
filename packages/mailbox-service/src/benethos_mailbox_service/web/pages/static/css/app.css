@@ -548,6 +548,13 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .field .field-error { font-size: 13px; color: var(--bad); }
 .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--bad); }
 .form-actions { display: flex; gap: 8px; align-items: center; margin-top: var(--gap); }
+/* Two fields that share one row of a form's width, such as Cc and Bcc. */
+.form-grid .pair {
+  display: grid; gap: 12px var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+/* The line under a form's buttons that says what each does. */
+.actions-note { margin: 8px 0 0; font-size: 12px; color: var(--text-faint); }
 
 /* The second step of a form: one method at a time, the others listed
    after "Try another way" (components/factor.html). */

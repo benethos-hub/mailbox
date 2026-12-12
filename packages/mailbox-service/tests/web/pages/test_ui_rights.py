@@ -399,4 +399,4 @@ def test_the_limits_of_a_grant_fold_away_unless_one_is_set(
         {"id": "helpers", "grants": "1", "g0_accounts": "*", "g0_max": "x"},
     )
     assert refused.status_code == 400
-    assert LIMITS.search(refused.text).group(1) == " open"
+    assert [m.group(1) for m in LIMITS.finditer(refused.text)][0] == " open"

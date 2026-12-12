@@ -240,7 +240,9 @@ files.
 **Put in outbox** asks first and puts the message, or the draft, into
 the account's outbox: it is kept as a draft and goes out in the
 background, also while the mail server is away. **Send at** names when,
-in the person's zone (3), at most 30 days ahead. The person lands on **Outbox**, reached
+in the person's zone (3), at most 30 days ahead. It stands in a fold
+**Send later**, open when it holds a time. Cc and Bcc share one row, and
+one line under the buttons says what each does (2026-12-12). The person lands on **Outbox**, reached
 from the mail page and from Drafts too, and from a count of the
 overview's service card for whoever may open it: each send with its recipients, when it is due, its
 state and its tries, filtered by state. A send that waits has **Cancel
