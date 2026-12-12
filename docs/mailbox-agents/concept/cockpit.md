@@ -53,6 +53,17 @@ the clock, the message, the decision with its state where that is not
 `done` and its baseline where that differs, the fields where there are
 any, and the actions. The page of a message still shows all of it.
 
+The page of a message links to the mail in the mailbox service when
+`COCKPIT_SERVICE_UI_URL` names the service as the owner's browser
+reaches it (2026-12-12). The link leads to the service's own page of
+the mail, with both ids as parts of the address. It is there also
+without a token of the service, since the owner signs in at the service
+with their own account. Without the setting there is no link, as
+`SERVICE_URL` is the address the agents reach the API at, which the
+browser may not reach. What the link cannot promise: the owner must be
+signed in at the service and allowed to read the account, and a mail
+moved or deleted since is answered by the service's own page.
+
 A page of each day shows every instance with what it did that day
 (2026-12-03): how many messages it took up, decided and failed, and its
 actions by how they ended, a send and a hand-over as the other pages say

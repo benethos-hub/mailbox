@@ -10,6 +10,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: the cockpit narrows the results of an
   instance by state, keyword or none, label and who decided, names how
   many match, and pages them with "Older" and "Newest".
+- `benethos-mailbox-agents`: `MAILBOX_AGENTS_COCKPIT_SERVICE_UI_URL`
+  names the mailbox service as the owner's browser reaches it. The page
+  of a message in the cockpit then links to the mail there. Without it
+  there is no link.
 
 ### Changed
 - `benethos-mailbox-agents`: the page of an instance in the cockpit

@@ -7,6 +7,7 @@ import re
 import ssl
 from pathlib import Path
 from typing import Any, Literal, get_args
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, ValidationError, field_validator, model_validator
@@ -148,6 +149,10 @@ class Settings(files.FileSettings):
     # The time zone of the owner, as an IANA name such as Europe/Berlin: a
     # day of the cockpit starts at midnight there. UTC when unset.
     cockpit_time_zone: str = "UTC"
+    # The address of the mailbox service as the owner's browser reaches it,
+    # such as https://mailbox.example.org. The page of a message links to
+    # the mail there. No link when it is unset.
+    cockpit_service_ui_url: str | None = None
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
     # --- awaiting_reply, docs/mailbox-agents/concept/agent-awaiting-reply.md ----------
@@ -197,6 +202,7 @@ class Settings(files.FileSettings):
         "database_ca_file",
         "cockpit_database_password_file",
         "embedding_model",
+        "cockpit_service_ui_url",
         mode="before",
     )
     @classmethod
@@ -232,6 +238,27 @@ class Settings(files.FileSettings):
                 "a time zone is a name of the IANA database, such as Europe/Berlin"
             ) from None
         return value
+
+    @field_validator("cockpit_service_ui_url")
+    @classmethod
+    def _browser_address(cls, value: str | None) -> str | None:
+        """An address with http or https and a host, without a query, a
+        fragment or a name and password, read at the start. A slash at its
+        end is taken off, as the cockpit adds the path of a page."""
+        if value is None:
+            return None
+        parts = urlsplit(value)
+        if (
+            parts.scheme not in ("http", "https")
+            or not parts.hostname
+            or any(mark in value for mark in "?#")
+            or "@" in parts.netloc
+        ):
+            raise ValueError(
+                "the mailbox service for the browser is an address such as "
+                "https://mailbox.example.org, without a query or a fragment"
+            )
+        return value.rstrip("/")
 
     @field_validator("log_level", mode="before")
     @classmethod

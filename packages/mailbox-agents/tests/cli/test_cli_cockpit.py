@@ -161,6 +161,26 @@ def test_a_database_on_a_server_goes_before_a_file_of_its_name(
     assert kinds == [sources.Servers, sources.Files]
 
 
+def test_the_cockpit_takes_the_mailbox_service_for_the_browser(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv(f"{PREFIX}COCKPIT_SECRET", SECRET)
+    monkeypatch.setenv(f"{PREFIX}DATA_DIR", str(tmp_path))
+    monkeypatch.setenv(
+        f"{PREFIX}COCKPIT_SERVICE_UI_URL", "https://mailbox.example.org/"
+    )
+    served: list[Cockpit] = []
+
+    async def caught(application: Any, host: str, port: int, *, named: bool) -> None:
+        served.append(application.state.cockpit)
+
+    monkeypatch.setattr(commands, "serve", caught)
+
+    assert main(["cockpit"]) == 0
+
+    assert served[0].service_ui == "https://mailbox.example.org"
+
+
 def test_ctrl_c_ends_the_cockpit_without_a_traceback(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

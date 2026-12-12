@@ -262,6 +262,7 @@ def cockpit(args: argparse.Namespace, settings: Settings) -> int:
         mailbox=mailbox,
         now=now,
         zone=ZoneInfo(settings.cockpit_time_zone),
+        service_ui=settings.cockpit_service_ui_url,
     )
 
     async def serving() -> None:

@@ -378,3 +378,36 @@ def test_without_fields_there_is_no_column(client: TestClient) -> None:
     signed_in(client)
 
     assert "<th>Fields</th>" not in client.get("/agents/counting").text
+
+
+def test_the_message_page_links_to_the_mail_in_the_service_when_it_is_set(
+    tmp_path: Path,
+) -> None:
+    filled(tmp_path / "counting.db")
+    odd = MessageRef(account_id="acc 1", message_id="m/1?x")
+    with Store.open(tmp_path / "counting.db") as store:
+        store.enqueue(odd, NOW)
+    pages = {}
+    for service_ui in (None, "https://mailbox.example.org"):
+        cockpit = Cockpit(
+            places=(sources.Files(tmp_path),),
+            secret=SECRET,
+            mailbox=None,
+            now=lambda: NOW,
+            service_ui=service_ui,
+        )
+        with TestClient(make_app(cockpit), follow_redirects=False) as client:
+            signed_in(client)
+            pages[service_ui] = client.get(
+                "/agents/counting/messages/acc%201/m%2F1%3Fx"
+            )
+
+    linked = pages["https://mailbox.example.org"]
+    assert linked.status_code == 200
+    assert (
+        '<a class="btn small" href="https://mailbox.example.org/ui/accounts/acc%201'
+        '/mail/m%2F1%3Fx" rel="noreferrer">Open in the mailbox service</a>'
+    ) in linked.text
+    assert pages[None].status_code == 200
+    assert "Open in the mailbox service" not in pages[None].text
+    assert linked.headers["referrer-policy"] == "same-origin"

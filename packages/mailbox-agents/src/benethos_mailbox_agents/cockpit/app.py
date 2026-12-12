@@ -38,6 +38,8 @@ MAX_LIMIT = 200
 BY = {"baseline": "the rules", "model": "the model"}
 # Where the list of an instance starts on its page.
 RESULTS = "#results"
+# The page of a mail in the UI of the mailbox service.
+SERVICE_MAIL = "/ui/accounts/{account_id}/mail/{message_id}"
 SEE_OTHER = 303
 
 # What the sign-in page may say, by the key in its address.
@@ -63,8 +65,9 @@ class _SignInRequiredError(Exception):
 @dataclass
 class Cockpit:
     """What the pages read: the sources of the instances, the secret to
-    sign in with, the mailbox service when it is set, the clock, and the
-    owner's time zone, in which a day starts at midnight."""
+    sign in with, the mailbox service when it is set, the clock, the
+    owner's time zone, in which a day starts at midnight, and the address
+    of the mailbox service in the owner's browser, when it is set."""
 
     places: tuple[sources.Source, ...]
     secret: str
@@ -73,6 +76,7 @@ class Cockpit:
     sessions: security.Sessions = field(default_factory=security.Sessions)
     throttle: security.Throttle = field(default_factory=security.Throttle)
     zone: tzinfo = UTC
+    service_ui: str | None = None
 
 
 def _cockpit(request: Request) -> Cockpit:
@@ -311,8 +315,20 @@ async def message(
         row=row,
         detail=found,
         named=cockpit.mailbox is not None and not found.unanswered,
+        in_service=_in_service(cockpit.service_ui, ref),
         nav="agents",
         session=session,
+    )
+
+
+def _in_service(address: str | None, ref: MessageRef) -> str | None:
+    """The page of the mail of ``ref`` in the mailbox service at
+    ``address``, none without it."""
+    if address is None:
+        return None
+    return address + SERVICE_MAIL.format(
+        account_id=views.link_part(ref.account_id),
+        message_id=views.link_part(ref.message_id),
     )
 
 
