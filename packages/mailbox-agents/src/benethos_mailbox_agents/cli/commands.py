@@ -17,7 +17,8 @@ from contextlib import (
 )
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
+
+from benethos_mailbox_common.times import zones
 
 from .. import peers
 from ..cockpit.app import Cockpit, make_app
@@ -261,7 +262,7 @@ def cockpit(args: argparse.Namespace, settings: Settings) -> int:
         secret=given,
         mailbox=mailbox,
         now=now,
-        zone=ZoneInfo(settings.cockpit_time_zone),
+        zone=zones.zone_named(settings.cockpit_time_zone),
         service_ui=settings.cockpit_service_ui_url,
     )
 

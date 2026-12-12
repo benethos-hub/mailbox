@@ -15,9 +15,11 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 
 from pydantic import ValidationError
+
+from benethos_mailbox_common.times import shown
 
 from ..errors import MailboxAgentError
 from ..records import Decision, Headline, MessageRef
@@ -169,8 +171,8 @@ def card_of(decision: DayDecision, headline: Headline | None) -> Card | None:
 def span(day: date, zone: tzinfo) -> tuple[datetime, datetime]:
     """The day ``day`` in ``zone``, from its midnight up to the next, in
     UTC as the states keep their times."""
-    since = datetime.combine(day, time(), tzinfo=zone)
-    until = datetime.combine(day + ONE_DAY, time(), tzinfo=zone)
+    since = shown.midnight(day, zone)
+    until = shown.midnight(day + ONE_DAY, zone)
     return since.astimezone(UTC), until.astimezone(UTC)
 
 

@@ -54,10 +54,11 @@ dependencies = [
     # The REST client. Released with this package under the same version.
     "benethos-mailbox-client==0.15.2",
     # The lines of the log, the masking of secrets, text, settings, the
-    # folders of the system and the storage of the state on SQLite and
-    # PostgreSQL, as the other programs of Mailbox have them.
+    # folders of the system, the storage of the state on SQLite and
+    # PostgreSQL, and the cockpit's time zone with its zone data where the
+    # system has none, as the other programs of Mailbox have them.
     # Released with this package under the same version.
-    "benethos-mailbox-common[paths,settings,storage]==0.15.2",
+    "benethos-mailbox-common[paths,settings,storage,times]==0.15.2",
     # The entrance for peers over A2A, served only when a port is set.
     "a2a-sdk[http-server]>=1.4.0",
     "httpx>=0.28.1",
@@ -78,9 +79,6 @@ dependencies = [
     "jinja2>=3.1.6",
     # The form of the cockpit's sign-in.
     "python-multipart>=0.0.34",
-    # The zone data for the cockpit's time zone, where the system has
-    # none, as on Windows or in a slim image.
-    "tzdata>=2026.6",
 ]
 
 [project.optional-dependencies]

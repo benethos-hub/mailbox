@@ -71,12 +71,13 @@ top-level module.
 
 Of the other packages of the repository, the agents take the client,
 in `sources/mailbox/` alone, and `mailbox-common` with its extras
-`paths`, `settings` and `storage`: the lines of the log, the masking of
-secrets, the digest of a secret, text, pauses, the plain text and the
-addresses of a mail, settings from a file, the folders of the operating
-system for settings and state files, as the service and the MCP server
-have them, and the storage of the state, its lock among it, on SQLite
-and on PostgreSQL. The
+`paths`, `settings`, `storage` and `times`: the lines of the log, the
+masking of secrets, the digest of a secret, text, pauses, the plain
+text and the addresses of a mail, settings from a file, the folders of
+the operating system for settings and state files, as the service and
+the MCP server have them, the storage of the state, its lock among it,
+on SQLite and on PostgreSQL, and the cockpit's time zone, the forms its
+times are shown in and the zone data where the system has none. The
 table `CONFINED` of `test_layers.py` names the modules that import each.
 
 ## The rules of the repository

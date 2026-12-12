@@ -7,7 +7,8 @@ as safe. Formatting happens in the filters here, never in a template.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,8 @@ import jinja2
 from fastapi import Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+
+from benethos_mailbox_common.times import shown
 
 from .. import __version__
 from .words import decided_by, done_as, planned_as, step_named
@@ -40,28 +43,29 @@ templates.env.undefined = jinja2.StrictUndefined
 def when(context: Any, value: datetime | None) -> str:
     """A time to the minute in the cockpit's time zone, ``zone`` of the
     page, with the zone's short name, such as CET, or UTC."""
-    return _local(context, value, "%Y-%m-%d %H:%M %Z")
+    return _local(context, value, shown.to_minute)
 
 
 @jinja2.pass_context
 def day(context: Any, value: datetime | None) -> str:
     """The day of a time in the cockpit's time zone, the first of the two
     lines of :func:`when` in a narrow cell."""
-    return _local(context, value, "%Y-%m-%d")
+    return _local(context, value, shown.to_day)
 
 
 @jinja2.pass_context
 def clock(context: Any, value: datetime | None) -> str:
     """The time of day in the cockpit's time zone with the zone's short
     name, the second of the two lines of :func:`when`."""
-    return _local(context, value, "%H:%M %Z")
+    return _local(context, value, shown.to_clock)
 
 
-def _local(context: Any, value: datetime | None, form: str) -> str:
+def _local(
+    context: Any, value: datetime | None, form: Callable[[datetime, tzinfo], str]
+) -> str:
     if value is None:
         return MISSING
-    zone = context.get("zone") or UTC
-    return value.astimezone(zone).strftime(form)
+    return form(value, context.get("zone") or UTC)
 
 
 def short_id(value: str) -> str:

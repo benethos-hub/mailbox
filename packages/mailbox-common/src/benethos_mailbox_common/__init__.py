@@ -1,6 +1,6 @@
 """mailbox-common: what the service, the MCP server and the agents of
 Mailbox need alike, held once, in groups, one per concern: ``mail``,
-``log``, ``paths``, ``settings``, ``storage`` and ``values``. A module
+``log``, ``paths``, ``settings``, ``storage``, ``times`` and ``values``. A module
 imports only inside its group, so a group can be cut out as a package of
 its own. Callers import
 a module from its group, ``from benethos_mailbox_common.log import
