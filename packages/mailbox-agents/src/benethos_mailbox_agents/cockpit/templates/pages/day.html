@@ -8,8 +8,9 @@
   <header>
     <h2>Every instance</h2>
     <div class="right">
-      <a href="/days/{{ page.before }}">{{ page.before }}</a>
-      {% if page.after %}<a href="/days/{{ page.after }}">{{ page.after }}</a>{% endif %}
+      <a class="btn small" href="/days/{{ page.before }}">Earlier day</a>
+      {% if page.after %}<a class="btn small" href="/days/{{ page.after }}">Later day</a>
+      <a class="btn small" href="/days">Today</a>{% endif %}
     </div>
   </header>
   <div class="body tight">

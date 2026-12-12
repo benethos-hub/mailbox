@@ -217,3 +217,16 @@ def test_a_send_and_a_hand_over_show_how_they_ended(
 )
 def test_a_day_is_named_as_year_month_and_day(text: str, found: date | None) -> None:
     assert days.day_of(text) == found
+
+
+def test_the_ways_of_a_day_are_words(client: TestClient) -> None:
+    signed_in(client)
+
+    past = client.get("/days/2026-11-26").text
+    today = client.get("/days/2026-11-27").text
+
+    assert '<a class="btn small" href="/days/2026-11-25">Earlier day</a>' in past
+    assert '<a class="btn small" href="/days/2026-11-27">Later day</a>' in past
+    assert '<a class="btn small" href="/days">Today</a>' in past
+    assert '<a class="btn small" href="/days/2026-11-26">Earlier day</a>' in today
+    assert "Later day" not in today and ">Today<" not in today
