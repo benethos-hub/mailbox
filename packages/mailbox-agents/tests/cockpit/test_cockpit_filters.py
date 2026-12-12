@@ -1,0 +1,155 @@
+"""The result list of an instance narrowed by the address: each filter,
+every value checked, the count and the pages."""
+
+from __future__ import annotations
+
+import html
+import re
+from collections.abc import Iterator
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
+from benethos_mailbox_agents.records import MessageRef, StepResult
+from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.store import instances as sources
+
+from .cockpit_helpers import NOW, SECRET, filled, signed_in
+
+# A keyword that needs escaping in an address and on a page.
+ODD = 'agent-a&b <x> "y"'
+
+
+def _ref(number: int) -> MessageRef:
+    return MessageRef(account_id="acc1", message_id=f"m{number}")
+
+
+def _many(path: Path) -> Path:
+    """The state file of :func:`filled` (m1, done, invoice by the model,
+    agent-counted) with m2 to m6 taken up after it: m2 and m3 with the
+    keyword :data:`ODD`, decided by the rules as other, m4 decided
+    without a keyword, m5 failed, m6 pending."""
+    filled(path)
+    with Store.open(path) as store:
+        for number in range(2, 7):
+            store.enqueue(_ref(number), NOW - timedelta(minutes=4 - number / 10))
+        for number in (2, 3, 4):
+            store.add_step(
+                _ref(number),
+                StepResult(
+                    step="decision",
+                    result={"label": "other", "source": "baseline"},
+                    at=NOW,
+                ),
+                "alias",
+            )
+            store.set_state(_ref(number), "decided", NOW)
+        for number in (2, 3):
+            store.add_action(
+                _ref(number),
+                action="add_keyword",
+                argument=ODD,
+                before=[],
+                stage="shadow",
+                executed=False,
+                now=NOW,
+            )
+        store.set_state(_ref(5), "failed", NOW)
+    return path
+
+
+@pytest.fixture
+def lister(tmp_path: Path) -> Iterator[TestClient]:
+    _many(tmp_path / "counting.db")
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        yield client
+
+
+def _shown(page: str) -> list[str]:
+    """The message ids of the rows, in their order."""
+    return re.findall(r'/messages/acc1/(m\d+)"', page)
+
+
+@pytest.mark.parametrize(
+    ("query", "rows"),
+    [
+        ("", ["m6", "m5", "m4", "m3", "m2", "m1"]),
+        ("?state=decided", ["m4", "m3", "m2"]),
+        ("?keyword=agent-counted", ["m1"]),
+        ("?no_keyword=1", ["m4"]),
+        ("?label=invoice", ["m1"]),
+        ("?by=baseline", ["m4", "m3", "m2"]),
+        ("?by=model&label=invoice", ["m1"]),
+        ("?state=&keyword=&label=&by=", ["m6", "m5", "m4", "m3", "m2", "m1"]),
+    ],
+)
+def test_each_filter_narrows_the_list(
+    lister: TestClient, query: str, rows: list[str]
+) -> None:
+    page = lister.get(f"/agents/counting{query}")
+
+    assert page.status_code == 200
+    assert _shown(page.text) == rows
+    assert f">{len(rows)} match" in page.text
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "?keyword=agent-none",
+        "?label=none",
+        "?by=someone",
+        "?keyword=agent-counted&no_keyword=1",
+        "?no_keyword=yes",
+        "?before=not-a-position",
+        "?before=WyJ4Il0",
+    ],
+)
+def test_a_value_that_does_not_fit_is_refused(lister: TestClient, query: str) -> None:
+    answer = lister.get(f"/agents/counting{query}")
+
+    assert answer.status_code == 400
+    assert "agent-none" not in answer.text and "someone" not in answer.text
+
+
+def test_older_leads_to_the_next_rows_and_keeps_the_filter(lister: TestClient) -> None:
+    first = lister.get("/agents/counting?state=decided&limit=2").text
+    older = re.search(r'href="([^"]+)">Older<', first)
+    assert older is not None and "Newest<" not in first
+    link = html.unescape(older[1])
+    assert "state=decided" in link and "limit=2" in link
+
+    second = lister.get(link).text
+
+    assert _shown(first) == ["m4", "m3"]
+    assert _shown(second) == ["m2"]
+    assert "Older<" not in second
+    newest = re.search(r'href="([^"]+)">Newest<', second)
+    assert newest is not None
+    assert _shown(lister.get(html.unescape(newest[1])).text) == ["m4", "m3"]
+
+
+def test_a_keyword_that_needs_escaping_is_escaped(lister: TestClient) -> None:
+    page = lister.get("/agents/counting", params={"keyword": ODD, "limit": 1}).text
+
+    assert _shown(page) == ["m3"]
+    assert ODD not in page
+    assert "agent-a&amp;b &lt;x&gt; &#34;y&#34; (2)</option>" in page
+    older = re.search(r'href="([^"]+)">Older<', page)
+    assert older is not None
+    assert "keyword=agent-a%26b+%3Cx%3E+%22y%22" in html.unescape(older[1])
+    assert _shown(lister.get(html.unescape(older[1])).text) == ["m2"]
+
+
+def test_nothing_matching_is_named_so(lister: TestClient) -> None:
+    page = lister.get("/agents/counting?state=skipped").text
+
+    assert "Nothing matches these filters." in page
+    assert ">0 matches<" in page

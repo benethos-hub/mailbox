@@ -23,6 +23,23 @@ card of `summarizing`, the page of the instance shows a column of them,
 characters, escaped as every text of a mail (2026-12-03). It is the
 same for every agent and knows the field names of none.
 
+The results of an instance narrow and page (2026-12-12). A form with
+method GET above the table chooses:
+- the state,
+- a keyword the agent recorded for the message, carried out or not,
+  each with its number of messages,
+- "without a keyword": a message decided or done with none recorded,
+- the label of its newest decision, each with its number,
+- who made that decision, the rules or the model.
+The choices hold together. The header names how many messages match.
+"Older" below the table leads to the next rows from the position of
+the last one, and keeps the filters and the limit. "Newest" leads back
+to the first page. The position is one value in the address. Every
+value of the address is checked before it is used, and one that does
+not fit, such as a keyword the state does not hold, answers `400`.
+There is no filter by time, since `created` is when the agent took a
+message up. The command `report` keeps its state alone.
+
 A page of each day shows every instance with what it did that day
 (2026-12-03): how many messages it took up, decided and failed, and its
 actions by how they ended, a send and a hand-over as the other pages say
@@ -260,6 +277,8 @@ as HTML, and no template marks a text as safe.
 
 - One machine for the files: it reads the state files it can reach on
   its disk or its volumes, and the servers `COCKPIT_DATABASE_URLS` names.
-- No paging and no search: the newest results, 50 by default, 200 at
-  most. A day leads one day back and one day forth.
+- Paging by position, 50 rows by default, 200 at most, and filters by
+  state, keyword, label and who decided. No search by subject or
+  sender, since the state keeps neither. A day leads one day back and
+  one day forth.
 - Nothing to change: no stage, no list, no pause.

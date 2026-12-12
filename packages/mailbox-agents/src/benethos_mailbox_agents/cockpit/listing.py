@@ -1,0 +1,108 @@
+"""The result list of an instance: the messages narrowed by what the
+address asks for, a page at a time, with the count of matches and the
+choices to narrow by. The position of a page travels in the address as
+one value, checked like every other before it is used."""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import json
+from dataclasses import replace
+from datetime import datetime
+
+from ..errors import MailboxAgentError
+from ..runtime.review import Entry, collect
+from ..store import Instance, Narrowed, Position, Store
+from .views import Count, MailboxFactory, Results, _result
+
+__all__ = ["NotAChoiceError", "position_of", "results", "token_of"]
+
+
+class NotAChoiceError(ValueError):
+    """A keyword or a label the state of the instance does not hold."""
+
+
+def token_of(position: Position) -> str:
+    """``position`` as one value for an address."""
+    parts = [position.created.isoformat(), position.account_id, position.message_id]
+    return base64.urlsafe_b64encode(json.dumps(parts).encode()).decode().rstrip("=")
+
+
+def position_of(token: str) -> Position:
+    """The position of ``token``. One that is not a time and two ids
+    raises :class:`ValueError`."""
+    try:
+        raw = base64.urlsafe_b64decode(token + "=" * (-len(token) % 4))
+        parts = json.loads(raw.decode())
+    except (binascii.Error, UnicodeDecodeError, json.JSONDecodeError):
+        raise ValueError("not a position") from None
+    if not (
+        isinstance(parts, list)
+        and len(parts) == 3
+        and all(isinstance(part, str) and part for part in parts)
+    ):
+        raise ValueError("not a position")
+    created = datetime.fromisoformat(parts[0])
+    if created.tzinfo is None:
+        raise ValueError("not a position")
+    return Position(created, parts[1], parts[2])
+
+
+async def _entries(
+    store: Store, mailbox: MailboxFactory | None, *, limit: int, narrowed: Narrowed
+) -> tuple[list[Entry], bool]:
+    """The entries, and whether the mailbox service was asked and did
+    not answer: then they are read again with their ids alone."""
+    if mailbox is not None:
+        try:
+            async with mailbox() as reader:
+                found = await collect(store, reader, limit=limit, narrowed=narrowed)
+            return found, False
+        except MailboxAgentError:
+            pass
+    found = await collect(store, None, limit=limit, narrowed=narrowed)
+    return found, mailbox is not None
+
+
+def _counts(found: dict[str, int]) -> tuple[Count, ...]:
+    return tuple(Count(name, count) for name, count in found.items())
+
+
+async def results(
+    file: Instance,
+    mailbox: MailboxFactory | None,
+    *,
+    limit: int,
+    narrowed: Narrowed | None = None,
+) -> Results:
+    """The newest ``limit`` messages of ``file`` that match ``narrowed``,
+    with subject and sender only when ``mailbox`` is given and answers,
+    the count of matches, where the next page starts and the choices. A
+    keyword or a label the state does not hold raises
+    :class:`NotAChoiceError`."""
+    narrowed = narrowed or Narrowed()
+    with file.open() as store:
+        keywords, labels = store.keyword_counts(), store.label_counts()
+        if narrowed.keyword is not None and narrowed.keyword not in keywords:
+            raise NotAChoiceError("not a keyword of this instance")
+        if narrowed.label is not None and narrowed.label not in labels:
+            raise NotAChoiceError("not a label of this instance")
+        entries, unanswered = await _entries(
+            store, mailbox, limit=limit, narrowed=narrowed
+        )
+        older = None
+        if entries:
+            last = entries[-1].row
+            after = Position(last.created, last.ref.account_id, last.ref.message_id)
+            follows = replace(narrowed, before=after)
+            older = after if store.listed(follows, 1) else None
+        count = store.matching(narrowed)
+    return Results(
+        tuple(_result(entry) for entry in entries),
+        unanswered,
+        count=count,
+        older=older,
+        keywords=_counts(keywords),
+        labels=_counts(labels),
+    )

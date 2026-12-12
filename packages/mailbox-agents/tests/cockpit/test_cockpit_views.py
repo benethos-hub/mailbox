@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
-from benethos_mailbox_agents.cockpit import views
+from benethos_mailbox_agents.cockpit import listing, views
 from benethos_mailbox_agents.errors import ServiceVersionError
-from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.records import Headline, MessageRef
+from benethos_mailbox_agents.runtime.review import Headlines
+from benethos_mailbox_agents.store import Narrowed, Store
 from benethos_mailbox_agents.store import instances as sources
 
 from .cockpit_helpers import NOW, PROFILE, REF, filled, mailbox, newer, older
@@ -110,8 +114,8 @@ async def test_a_subject_is_escaped_and_without_a_service_only_ids_show(
 ) -> None:
     file = sources.StateFile("counting", filled(tmp_path / "counting.db"))
 
-    shown = (await views.results(file, mailbox, limit=10)).items
-    bare = (await views.results(file, None, limit=10)).items
+    shown = (await listing.results(file, mailbox, limit=10)).items
+    bare = (await listing.results(file, None, limit=10)).items
 
     assert shown[0].subject == "Your invoice\\x1b[2J <script>alert(1)</script>"
     assert shown[0].sender == "Billing\\u202e <billing@example.org>"
@@ -222,8 +226,8 @@ async def test_the_fields_of_a_row_are_cut_and_escaped(tmp_path: Path) -> None:
     file = sources.StateFile("x", filled(tmp_path / "x.db", fields=fields))
     plain = sources.StateFile("counting", filled(tmp_path / "counting.db"))
 
-    found = await views.results(file, None, limit=10)
-    none = await views.results(plain, None, limit=10)
+    found = await listing.results(file, None, limit=10)
+    none = await listing.results(plain, None, limit=10)
 
     shown = found.items[0].fields
     assert found.fields and not none.fields
@@ -231,3 +235,75 @@ async def test_the_fields_of_a_row_are_cut_and_escaped(tmp_path: Path) -> None:
     assert shown.endswith("x…")
     assert len(shown) == views.FIELDS_SHOWN
     assert none.items[0].fields == ""
+
+
+class _Asked:
+    """A mailbox service that keeps which messages it was asked for."""
+
+    def __init__(self) -> None:
+        self.refs: list[MessageRef] = []
+
+    async def headline(self, ref: MessageRef) -> Headline:
+        raise AssertionError("one by one is not how a list asks")
+
+    async def headlines(self, refs: list[MessageRef]) -> dict[MessageRef, Headline]:
+        self.refs += refs
+        return {}
+
+
+def _three(path: Path) -> Path:
+    """The state file of :func:`filled` with two more messages taken up
+    after it, m2 decided without a keyword, m3 pending."""
+    filled(path)
+    with Store.open(path) as store:
+        for number in (2, 3):
+            store.enqueue(
+                MessageRef(account_id="acc1", message_id=f"m{number}"),
+                NOW - timedelta(minutes=4 - number),
+            )
+        store.set_state(MessageRef(account_id="acc1", message_id="m2"), "decided", NOW)
+    return path
+
+
+async def test_a_filter_reaches_the_store_and_the_service_sees_the_page_alone(
+    tmp_path: Path,
+) -> None:
+    file = sources.StateFile("x", _three(tmp_path / "x.db"))
+    asked = _Asked()
+
+    @asynccontextmanager
+    async def service() -> AsyncIterator[Headlines]:
+        yield asked
+
+    first = await listing.results(file, service, limit=2)
+    last = await listing.results(
+        file, service, limit=2, narrowed=Narrowed(before=first.older)
+    )
+    kept = await listing.results(
+        file, None, limit=10, narrowed=Narrowed(keyword="agent-counted")
+    )
+    bare = await listing.results(
+        file, None, limit=10, narrowed=Narrowed(no_keyword=True)
+    )
+
+    assert [item.message_id for item in first.items] == ["m3", "m2"]
+    assert first.count == 3 and first.older is not None
+    assert [item.message_id for item in last.items] == ["m1"]
+    assert last.older is None
+    assert [ref.message_id for ref in asked.refs] == ["m3", "m2", "m1"]
+    assert [item.message_id for item in kept.items] == ["m1"] and kept.count == 1
+    assert [item.message_id for item in bare.items] == ["m2"]
+    assert [(c.name, c.count) for c in first.keywords] == [("agent-counted", 1)]
+    assert [(c.name, c.count) for c in first.labels] == [("invoice", 1)]
+
+
+@pytest.mark.parametrize(
+    "narrowed", [Narrowed(keyword="agent-none"), Narrowed(label="none")]
+)
+async def test_a_keyword_or_label_the_state_does_not_hold_is_refused(
+    tmp_path: Path, narrowed: Narrowed
+) -> None:
+    file = sources.StateFile("x", filled(tmp_path / "x.db"))
+
+    with pytest.raises(listing.NotAChoiceError):
+        await listing.results(file, None, limit=10, narrowed=narrowed)
