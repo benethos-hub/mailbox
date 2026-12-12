@@ -327,7 +327,8 @@ def test_the_message_page_says_how_a_send_ended(
     instance = client.get("/agents/counting")
 
     assert "<td>yes, sent</td>" in message.text
-    assert "send_forward" in instance.text and ", done, sent</span>" in instance.text
+    assert ">Forward sent inline:books@example.org, sent</span>" in instance.text
+    assert "<td>Forward sent</td>" in message.text
 
 
 def test_the_message_page_says_why_an_action_was_held(

@@ -23,6 +23,7 @@ from ..records import Headline, MessageRef
 from ..store import Day, DayDecision, Done, Instance, Unchecked
 from . import days, views
 from .views import link_part, safe_text, sender_of
+from .words import done_as
 
 __all__ = [
     "Changed",
@@ -51,16 +52,6 @@ NAMED = frozenset({"add_keyword", "remove_keyword", "move_to_folder", "create_fo
 # The actions that count as done only once they were sent: carried out,
 # they were given to the outbox.
 SENT_ONLY = frozenset({"send_forward"})
-# What each action carried out means, as the page says it.
-MEANS = {
-    "add_keyword": "Keyword set",
-    "remove_keyword": "Keyword taken off",
-    "move_to_folder": "Moved to the folder",
-    "create_folder": "Folder made",
-    "draft_forward": "Forward drafted",
-    "send_forward": "Forward sent",
-    "hand_over": "Handed over",
-}
 # How an action ended that wants a look.
 TROUBLE = frozenset({"failed", "unknown", "refused"})
 
@@ -309,7 +300,7 @@ def _changed(reads: list[_Read]) -> tuple[Changed, ...]:
             )
     return tuple(
         Changed(
-            safe_text(MEANS.get(action, action)),
+            safe_text(done_as(action)),
             safe_text(argument),
             counted[(action, argument)],
             tuple(sorted(by[(action, argument)].items())),

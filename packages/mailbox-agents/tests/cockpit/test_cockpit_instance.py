@@ -155,3 +155,33 @@ def test_a_filter_without_a_choice_is_left_out_unless_it_is_chosen(
         assert f'id="{field}"' not in plain
     assert 'id="f-keyword"' in chosen and 'id="f-by"' in chosen
     assert 'id="f-label"' not in chosen
+
+
+def test_an_action_reads_in_words(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db", profile=None)
+    with Store.open(tmp_path / "counting.db") as store:
+        ref = MessageRef(account_id="acc1", message_id="m2")
+        store.enqueue(ref, NOW)
+        for action, executed, held in (
+            ("add_keyword", True, None),
+            ("add_keyword", False, "stage"),
+            ("light_candle", False, None),
+        ):
+            store.add_action(
+                ref,
+                action=action,
+                argument="agent-bank",
+                before=[],
+                stage="shadow",
+                executed=executed,
+                now=NOW,
+                held=held,
+            )
+
+    row = _page(tmp_path, "counting").split('/messages/acc1/m2"', 1)[1]
+    acts = row.split("</tr>", 1)[0]
+
+    assert '<span class="tag ok">Keyword set agent-bank</span>' in acts
+    planned = "Set keyword agent-bank, not carried out, by the stage"
+    assert f'<span class="tag ">{planned}</span>' in acts
+    assert '<span class="tag ">light_candle agent-bank, not carried out</span>' in acts

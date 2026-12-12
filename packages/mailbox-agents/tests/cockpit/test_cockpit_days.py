@@ -41,7 +41,7 @@ def test_the_day_shows_the_counts_and_the_actions(client: TestClient) -> None:
 
     assert page.status_code == 200
     assert '<td class="num">1</td>' in page.text
-    assert "add_keyword, recorded 1" in page.text
+    assert "Set keyword, recorded 1" in page.text
     assert 'href="/days/2026-11-26"' in page.text
     assert "2026-11-28" not in page.text
     assert "Summaries of" not in page.text
@@ -53,7 +53,7 @@ def test_the_day_before_has_nothing_and_leads_forth(client: TestClient) -> None:
     page = client.get("/days/2026-11-26").text
 
     assert 'href="/days/2026-11-25"' in page and 'href="/days/2026-11-27"' in page
-    assert "add_keyword" not in page
+    assert "Set keyword" not in page
 
 
 def test_days_leads_to_today(client: TestClient) -> None:
@@ -184,7 +184,7 @@ def test_a_state_that_cannot_be_read_is_a_row_with_its_reason(
     page = client.get(TODAY)
 
     assert page.status_code == 200
-    assert "unreadable" in page.text and "add_keyword, recorded 1" in page.text
+    assert "unreadable" in page.text and "Set keyword, recorded 1" in page.text
 
 
 def test_a_send_and_a_hand_over_show_how_they_ended(
@@ -208,7 +208,7 @@ def test_a_send_and_a_hand_over_show_how_they_ended(
 
     page = client.get(TODAY).text
 
-    assert "send_forward, unclear 1" in page and "hand_over, accepted 1" in page
+    assert "Send forward, unclear 1" in page and "Hand over, accepted 1" in page
 
 
 @pytest.mark.parametrize(

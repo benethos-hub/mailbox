@@ -27,7 +27,7 @@
             <td class="num">{{ row.taken_up }}</td>
             <td class="num">{{ row.decided }}</td>
             <td class="num">{{ row.failed }}</td>
-            <td>{% for ended in row.ended %}<span class="tag">{{ ended.action }}, {{ ended.end }} {{ ended.count }}</span> {% else %}<span class="faint">none</span>{% endfor %}</td>
+            <td>{% for ended in row.ended %}<span class="tag">{{ ended.action | planned_as }}, {{ ended.end }} {{ ended.count }}</span> {% else %}<span class="faint">none</span>{% endfor %}</td>
             {% endif %}
           </tr>
           {% endfor %}

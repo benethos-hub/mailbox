@@ -233,7 +233,7 @@ def test_what_failed_and_an_unreadable_state_stand_under_needs_you(
     assert "What failed" in page
     assert "failed 1" in page
     assert 'href="/agents/summarizing/messages/acc1/m9"' in page
-    assert "send_forward, unclear 1" in page
+    assert "Send forward, unclear 1" in page
     assert "unreadable" in page
     assert "bookkeeping@example.org" not in page
     # Unclear is no forward sent: it stands under what failed alone.
