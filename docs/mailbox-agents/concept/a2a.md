@@ -150,7 +150,11 @@ and how a call without one is asked again:
 - `runtime/classify.py`: the decision on one message for a peer, its
   limits, the line of the log.
 - `peers/a2a.py`: the only module that imports a2a-sdk and Starlette.
-  The agent card, the token, the protocol. `serving/port.py` serves it
+  The agent card, the token, the protocol. It sets
+  `OTEL_INSTRUMENTATION_A2A_SDK_ENABLED` to `false` before the first
+  import, unless the operator set it: the legacy tracing of a2a-sdk is
+  deprecated and warns on import, and the agents' spans never came from
+  it. `serving/port.py` serves it
   on its port with uvicorn.
 - `cli/commands.py`: the worker starts it beside the loop and stops it
   with the loop.
