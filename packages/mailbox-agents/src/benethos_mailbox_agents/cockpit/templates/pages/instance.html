@@ -3,6 +3,17 @@
 {% block title %}{{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ row.name }}{% endblock %}
 {% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><span aria-current="page">{{ row.name }}</span></div>{% endblock %}
+{% macro pager() -%}
+{% if older or newest %}
+<div class="body toolbar">
+  {% if newest %}<a class="btn small" href="{{ newest }}">Newest</a>{% endif %}
+  <span class="grow"></span>
+  <span class="muted">{{ results | length }} of {{ count }} shown</span>
+  <span class="grow"></span>
+  {% if older %}<a class="btn small" href="{{ older }}">Older</a>{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
 {% block content %}
 {% if row.facts and not row.problem %}
 <details class="card">
@@ -99,6 +110,7 @@
     </form>
   </div>
   {% if unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
+  {{ pager() }}
   <div class="body tight">
     {% if results %}
     <div class="table-scroll">
@@ -121,13 +133,7 @@
     <p class="empty">{{ "Nothing matches these filters." if filtered else "Nothing recorded yet." }}</p>
     {% endif %}
   </div>
-  {% if older or newest %}
-  <div class="body toolbar">
-    {% if newest %}<a class="btn small" href="{{ newest }}">Newest</a>{% endif %}
-    <span class="grow"></span>
-    {% if older %}<a class="btn small" href="{{ older }}">Older</a>{% endif %}
-  </div>
-  {% endif %}
+  {{ pager() }}
 </section>
 {% endif %}
 {% endblock %}
