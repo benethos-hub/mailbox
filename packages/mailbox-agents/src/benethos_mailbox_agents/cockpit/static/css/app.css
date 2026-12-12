@@ -345,7 +345,13 @@ td.actions { text-align: right; white-space: nowrap; }
 td.date { white-space: nowrap; }
 td.tick, th.tick { width: 1%; }
 td .sub { display: block; color: var(--text-faint); font-size: 12px; font-weight: 400; }
-tr.unread td.name { font-weight: 650; }
+tr.unread td.name, tr.unread td.who { font-weight: 650; }
+/* Before the subject of an unread mail, the word "unread" beside it for
+   a screen reader. */
+.unread-dot {
+  display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+  border-radius: 50%; background: var(--accent); vertical-align: middle;
+}
 
 /* --- small parts ----------------------------------------------------------- */
 

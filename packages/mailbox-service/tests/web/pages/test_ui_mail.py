@@ -199,3 +199,18 @@ def test_the_pager_stands_above_and_below_the_mail_lists(
         ]
         assert len(older) == 2, url
         assert older[0] < page.index("<table>") < older[1], url
+
+
+def test_an_unread_mail_has_a_dot_and_a_heavy_sender(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    adapter = services.adapters.get(account_id)
+    unread = {m.id for m in adapter.messages if m.unread}
+    assert unread and len(unread) < len(adapter.messages)
+    page = ui.get(f"/ui/accounts/{account_id}/mail").text
+    rows = re.findall(r'<tr class="(unread)?">(.*?)</tr>', page, re.S)
+    for marked, row in rows:
+        dot = '<span class="unread-dot" aria-hidden="true"></span>' in row
+        assert dot == bool(marked) == ('<span class="sr">unread: </span>' in row)
+        assert '<td class="who">' in row
+    assert any(marked for marked, _ in rows) and not all(marked for marked, _ in rows)
