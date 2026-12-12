@@ -228,3 +228,44 @@ def test_signed_out_the_page_asks_for_the_sign_in(app_client: TestClient) -> Non
         "/ui/time-zone", data={"zone": "Europe/Berlin"}, follow_redirects=False
     )
     assert refused.status_code in (303, 403)
+
+
+# --- the short dates of the mail lists ------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("at", "shown"),
+    [
+        (datetime(2026, 12, 12, 9, 5, tzinfo=UTC), "10:05"),
+        (datetime(2026, 12, 11, 23, 30, tzinfo=UTC), "00:30"),
+        (datetime(2026, 3, 1, 12, 0, tzinfo=UTC), "1 Mar"),
+        (datetime(2025, 12, 31, 12, 0, tzinfo=UTC), "31 Dec 2025"),
+    ],
+)
+def test_a_mail_list_shows_a_short_date_in_the_zone(
+    monkeypatch: pytest.MonkeyPatch, at: datetime, shown: str
+) -> None:
+    """Today the time alone, this year day and month, older with the
+    year: in Berlin, where 23:30 UTC of the 11th is already the 12th."""
+    from benethos_mailbox_service.web.pages import templates
+
+    monkeypatch.setattr(
+        templates, "utc_now", lambda: datetime(2026, 12, 12, 15, 0, tzinfo=UTC)
+    )
+    zone = templates._ZONE.set(BERLIN)
+    try:
+        found = templates.short_date(at)
+    finally:
+        templates._ZONE.reset(zone)
+    assert found == shown
+
+
+def test_the_mail_list_shows_the_whole_time_as_the_title(
+    ui: TestClient, account_id: str
+) -> None:
+    page = ui.get(f"/ui/accounts/{account_id}/mail").text
+    cells = re.findall(r'<td class="date" title="([^"]+)">([^<]+)</td>', page)
+    assert cells
+    for title, short in cells:
+        assert re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d UTC", title)
+        assert len(short) < len(title)

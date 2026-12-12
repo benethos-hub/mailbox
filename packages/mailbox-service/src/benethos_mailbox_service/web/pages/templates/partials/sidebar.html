@@ -7,6 +7,11 @@
     <span class="brand-name">{{ APP_NAME }}</span>
     {% if me %}<button class="small icon-btn fold" type="button" data-fold title="Fold the sidebar" aria-label="Fold the sidebar" aria-controls="sidebar" aria-expanded="true">{{ icon("layout-sidebar") }}</button>{% endif %}
   </div>
+  {# On a narrow screen the entries open from a button as a list, a details
+     element as the account menu is, so it needs no script. On a wide
+     one the stylesheet shows them always. #}
+  <details class="nav-menu">
+  <summary class="nav-button">{{ icon("layout-sidebar") }} <span class="label">Menu</span></summary>
   <nav class="nav" aria-label="Main">
     {% for group in nav %}
     {% if group.title %}<div class="section">{{ group.title }}</div>{% endif %}
@@ -15,6 +20,7 @@
     {% endfor %}
     {% endfor %}
   </nav>
+  </details>
   <div class="spacer"></div>
   {% if me %}
   {# The account menu (docs/mailbox-service/UI.md 3): a details element opens it without

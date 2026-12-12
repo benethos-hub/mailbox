@@ -18,7 +18,7 @@
         <span class="label">Signs in to</span>
         <label class="check"><input type="radio" name="signs_in_to" value="api"{% if not to_ui %} checked{% endif %} /> the API only, with tokens</label>
         <label class="check"><input type="radio" name="signs_in_to" value="ui"{% if to_ui %} checked{% endif %} /> the UI and the API</label>
-        {% if can_set_password %}<label class="check"><input type="checkbox" name="one_time" value="1"{% if not typed or typed.one_time %} checked{% endif %} /> with the UI: make a one-time password, shown once, changed at the first sign-in</label>{% endif %}
+        {% if can_set_password %}<label class="check" data-show-for="signs_in_to:ui"><input type="checkbox" name="one_time" value="1"{% if not typed or typed.one_time %} checked{% endif %} /> with the UI: make a one-time password, shown once, changed at the first sign-in</label>{% endif %}
       </div>
     </div>
     {% if role_choices %}{{ role_checks(role_choices, typed.roles if typed else []) }}{% endif %}

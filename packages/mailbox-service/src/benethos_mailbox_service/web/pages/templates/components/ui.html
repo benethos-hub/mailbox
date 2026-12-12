@@ -153,16 +153,38 @@
    filters folded, the active ones as chips under it. A GET form, so a
    filtered list has its URL. ``focus``: the cursor starts in the search,
    for a page that is a search. #}
+{# A bar with a text field searches by it and folds its other fields
+   under More filters. A bar of fields alone shows them open, with a
+   button Show (docs/mailbox-service/ui/pages.md 4.5). #}
 {% macro filter_bar(bar, problem=None, focus=False) %}
 <form class="filter-bar" method="get" action="{{ bar.action }}" role="search">
   {% for name, value in bar.keep %}<input type="hidden" name="{{ name }}" value="{{ value }}" />{% endfor %}
+  {% if bar.search %}
   <div class="toolbar">
-    {% if bar.search %}<input class="grow" name="{{ bar.search.name }}" value="{{ bar.value(bar.search.name) }}" placeholder="{{ bar.search.label }}" aria-label="{{ bar.search.label }}"{% if focus %} autofocus{% endif %} />{% endif %}
+    <input class="grow" name="{{ bar.search.name }}" value="{{ bar.value(bar.search.name) }}" placeholder="{{ bar.search.label }}" aria-label="{{ bar.search.label }}"{% if focus %} autofocus{% endif %} />
     <button class="primary" type="submit">{{ _svg("search") }} Search</button>
   </div>
   {% if bar.fields %}
   <details class="fold"{% if not bar.folded %} open{% endif %}>
     <summary>More filters</summary>
+    {{ _filter_fields(bar) }}
+  </details>
+  {% endif %}
+  {% else %}
+  {{ _filter_fields(bar) }}
+  <div class="toolbar"><button class="primary" type="submit">Show</button></div>
+  {% endif %}
+  {% if bar.chips %}
+  <div class="chips" aria-label="Active filters">
+    {% for chip in bar.chips %}<a class="chip" href="{{ chip.remove }}" title="Remove this filter">{{ chip.label }} {{ _svg("x-lg") }}</a>{% endfor %}
+    <a class="btn small ghost" href="{{ bar.clear }}">Clear</a>
+  </div>
+  {% endif %}
+</form>
+{% if problem %}<div class="notice err" role="alert">{{ problem }}</div>{% endif %}
+{% endmacro %}
+
+{% macro _filter_fields(bar) %}
     <div class="form-grid">
       {% for f in bar.fields if f.kind in ("text", "date", "select") %}
       <div class="field">
@@ -188,16 +210,6 @@
     {% if flags %}
     <div class="checks">{% for f in flags %}<label class="check"><input type="checkbox" name="{{ f.name }}" value="1"{% if f.name in bar.values %} checked{% endif %} /> {{ f.label }}</label>{% endfor %}</div>
     {% endif %}
-  </details>
-  {% endif %}
-  {% if bar.chips %}
-  <div class="chips" aria-label="Active filters">
-    {% for chip in bar.chips %}<a class="chip" href="{{ chip.remove }}" title="Remove this filter">{{ chip.label }} {{ _svg("x-lg") }}</a>{% endfor %}
-    <a class="btn small ghost" href="{{ bar.clear }}">Clear</a>
-  </div>
-  {% endif %}
-</form>
-{% if problem %}<div class="notice err" role="alert">{{ problem }}</div>{% endif %}
 {% endmacro %}
 
 {# The links below a list: to the next page, and from a later page back to

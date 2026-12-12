@@ -126,3 +126,20 @@ def test_the_editor_offers_audit_in_both_lists(
     assert 'name="g0_allow" value="audit"' in page
     assert 'title="list_activity"' in page
     assert 'title="list_sends, list_all_sends"' in page
+
+
+def test_a_row_shows_no_whole_id_as_text(
+    app_client: TestClient, services: Services
+) -> None:
+    sign_in(app_client, *browser_admin(services))
+    anna = services.users.create_user(ADMIN, "Anna", [], [READER])
+    page = app_client.get("/ui/audit").text
+    # The whole id stands only in attributes: a title and the link's query.
+    assert anna.id in page
+    assert anna.id not in re.sub(r'"[^"]*"', '""', page)
+    assert ">Everything about this record</a>" in page
+    assert f'<span class="mono" title="{anna.id}">{anna.id[:12]}…</span>' in page
+    narrowed = app_client.get("/ui/audit", params={"record": anna.id}).text
+    assert '<span class="mono">users.created</span>' in narrowed
+    assert '<span class="mono">auth.signed_in</span>' not in narrowed
+    assert '<td class="date">' in page

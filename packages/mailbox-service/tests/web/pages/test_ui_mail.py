@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Attachment, Folder, Grant
+from benethos_mailbox_service.data.models import Address, Attachment, Folder, Grant
 
 from ...conftest import browser_user
 from ...ui_helpers import sign_in
@@ -63,7 +63,7 @@ def test_the_mail_of_every_account_filters_by_account_and_folder(
 def test_a_message_leads_back_to_its_list(ui: TestClient, account_id: str) -> None:
     page = ui.get(f"/ui/accounts/{account_id}/mail/m1").text
     # The breadcrumb is the way back, to the folder the message is in.
-    assert '<a href="/ui/mail">Mail search</a>' in page
+    assert '<a href="/ui/accounts">Accounts</a>' in page
     assert f'href="/ui/accounts/{account_id}/mail?folder=inbox">' in page
     assert "Back to the list" not in page
 
@@ -184,3 +184,148 @@ def test_the_account_page_links_its_mail(ui: TestClient, account_id: str) -> Non
     page = ui.get(f"/ui/accounts/{account_id}").text
     assert f'href="/ui/accounts/{account_id}/mail"' in page
     assert 'href="/ui/mail"' in page  # the sidebar
+
+
+def test_the_pager_stands_above_and_below_the_mail_lists(
+    ui: TestClient, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from benethos_mailbox_service.web.pages.routes import mail
+
+    monkeypatch.setattr(mail, "PAGE_SIZE", 2)
+    for url in (f"/ui/accounts/{account_id}/mail", "/ui/mail"):
+        page = ui.get(url).text
+        older = [
+            m.start() for m in re.finditer(r'href="[^"]*cursor=[^"]*">Older</a>', page)
+        ]
+        assert len(older) == 2, url
+        assert older[0] < page.index('<table class="mail-table">') < older[1], url
+
+
+def test_an_unread_mail_has_a_dot_and_a_heavy_sender(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    adapter = services.adapters.get(account_id)
+    unread = {m.id for m in adapter.messages if m.unread}
+    assert unread and len(unread) < len(adapter.messages)
+    page = ui.get(f"/ui/accounts/{account_id}/mail").text
+    rows = re.findall(r'<tr class="(unread)?">(.*?)</tr>', page, re.S)
+    for marked, row in rows:
+        dot = '<span class="unread-dot" aria-hidden="true"></span>' in row
+        assert dot == bool(marked) == ('<span class="sr">unread: </span>' in row)
+        assert '<td class="who" title=' in row
+    assert any(marked for marked, _ in rows) and not all(marked for marked, _ in rows)
+
+
+def test_a_mail_row_names_the_sender_and_keeps_to_two_lines(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    adapter = services.adapters.get(account_id)
+    adapter.messages[0].sender = Address(email="bob@example.org")
+    adapter.messages[1].snippet = "a long first line of the text " * 8
+    page = ui.get(f"/ui/accounts/{account_id}/mail").text
+    named = 'title="Alice &lt;alice@example.com&gt;"><span class="line">Alice</span>'
+    assert f'<td class="who" {named}' in page
+    bare = 'title="bob@example.org"><span class="line">bob@example.org</span>'
+    assert f'<td class="who" {bare}' in page
+    assert '<span class="sub line">' in page
+    assert '<td class="date" title=' in page
+
+
+MARKED = 'class="active" aria-current="page">'
+
+
+@pytest.mark.parametrize("below", ["mail", "mail/m1", "compose", "drafts", "outbox"])
+def test_the_pages_of_one_account_belong_to_accounts(
+    ui: TestClient, account_id: str, below: str
+) -> None:
+    response = ui.get(f"/ui/accounts/{account_id}/{below}")
+    assert response.status_code == 200
+    page = response.text
+    assert f'<a href="/ui/accounts" {MARKED}' in page
+    assert f'<a href="/ui/mail" {MARKED}' not in page
+    crumbs = page.index('<a href="/ui/accounts">Accounts</a>')
+    assert page.index("me@example.com", crumbs) > crumbs
+
+
+def test_mail_search_keeps_its_own_entry(ui: TestClient) -> None:
+    page = ui.get("/ui/mail").text
+    assert f'<a href="/ui/mail" {MARKED}' in page
+    assert f'<a href="/ui/accounts" {MARKED}' not in page
+
+
+def _neighbours(page: str) -> dict[str, str]:
+    """The links Newer and Older of a message's page, by their word."""
+    card = page.split('<section class="card">', 1)[1].split("<dl", 1)[0]
+    found = re.findall(r'<a class="btn small" href="([^"]+)">(Newer|Older)</a>', card)
+    return {word: html.unescape(href) for href, word in found}
+
+
+def _listed(ui: TestClient, list_url: str) -> dict[str, str]:
+    """The message links of a list page, by message id."""
+    page = ui.get(list_url).text
+    links = re.findall(r'href="(/ui/accounts/[^"/]+/mail/(m\d)\?list=[^"]+)"', page)
+    return {message: html.unescape(href) for href, message in links}
+
+
+def test_a_message_opened_from_its_list_links_its_neighbours(
+    ui: TestClient, account_id: str
+) -> None:
+    links = _listed(ui, f"/ui/accounts/{account_id}/mail?folder=inbox")
+    order = list(links)
+    assert len(order) == 5
+    middle = _neighbours(ui.get(links[order[2]]).text)
+    assert set(middle) == {"Newer", "Older"}
+    assert f"/mail/{order[1]}?list=" in middle["Newer"]
+    assert f"/mail/{order[3]}?list=" in middle["Older"]
+    first = _neighbours(ui.get(links[order[0]]).text)
+    assert set(first) == {"Older"} and f"/mail/{order[1]}?list=" in first["Older"]
+    assert set(_neighbours(ui.get(links[order[-1]]).text)) == {"Newer"}
+    alone = ui.get(f"/ui/accounts/{account_id}/mail/{order[2]}").text
+    assert _neighbours(alone) == {}
+
+
+def test_older_at_the_end_of_a_page_is_the_lists_next_page(
+    ui: TestClient, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from benethos_mailbox_service.web.pages.routes import mail
+
+    monkeypatch.setattr(mail, "PAGE_SIZE", 2)
+    # The search goes along: only the two unread, on one page.
+    unread = list(_listed(ui, f"/ui/accounts/{account_id}/mail?unread=1").items())
+    assert len(unread) == 2
+    assert set(_neighbours(ui.get(unread[-1][1]).text)) == {"Newer"}
+    links = _listed(ui, f"/ui/accounts/{account_id}/mail?folder=inbox")
+    [_, (_, second)] = links.items()
+    edge = _neighbours(ui.get(second).text)
+    assert edge["Older"].startswith(f"/ui/accounts/{account_id}/mail?folder=inbox")
+    assert "cursor=" in edge["Older"]
+    following = _listed(ui, edge["Older"])
+    assert len(following) == 2 and not set(following) & set(links)
+
+
+def test_the_neighbours_cost_one_call_of_the_list(
+    ui: TestClient, services: Services, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    links = _listed(ui, f"/ui/accounts/{account_id}/mail?folder=inbox")
+    calls: list[str | None] = []
+    original = services.mailbox.list_messages
+
+    async def counted(*args: object, **kwargs: object) -> object:
+        calls.append(str(kwargs.get("cursor")))
+        return await original(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(services.mailbox, "list_messages", counted)
+    ui.get(next(iter(links.values())))
+    assert len(calls) == 1
+    calls.clear()
+    ui.get(f"/ui/accounts/{account_id}/mail/m1")
+    assert calls == []
+
+
+def test_the_two_mail_lists_alone_stack_on_a_phone(
+    ui: TestClient, account_id: str
+) -> None:
+    mail = ui.get(f"/ui/accounts/{account_id}/mail").text
+    assert mail.count('<table class="mail-table">') == 1
+    assert '<td class="who"' in mail and '<td class="date"' in mail
+    assert "mail-table" not in ui.get("/ui/users").text

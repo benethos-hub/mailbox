@@ -37,7 +37,12 @@ Part of [UI.md](../UI.md): section 7.
 
 - **Density**: row height 40 px, card
   padding 20 px, one type size for text and one for the small line under
-  a name.
+  a name. A row of a mail list is two lines (2026-12-12): the sender by
+  its name, or its address when it has none, the subject and the date on
+  the first, the start of the text on the second. A line too long ends
+  in an ellipsis, the whole stands in its title, and the date never
+  breaks. At 1280 px such a row stays within 64 px, which the browser
+  suite measures.
 - **Icon and logo**: the project's 3D icon from `assets/brand/` heads
   the sidebar and is the favicon. The 3D logo with its word mark
   stands above the card of the sign-in page and of the page a
@@ -46,6 +51,11 @@ Part of [UI.md](../UI.md): section 7.
   `static/img/`.
 - **Sidebar**: light, not dark, with the accent on the active entry.
   Collapses to a top bar under 860 px.
+- **Phone**: under 560 px the head of a page puts the heading, the
+  trail and the actions each on a line of their own, the trail cut at
+  its end, and a row of a mail list is a block: the sender and the date
+  on a line, the subject and its snippet, then the rest (2026-12-12).
+  Other tables keep their columns.
 - **Components**: the parts pages share are macros in
   `components/ui.html`, the grant editor in `components/grants.html`, the
   connection fields in `components/connection.html`, the rows of the

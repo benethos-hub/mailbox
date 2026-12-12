@@ -254,3 +254,11 @@ def test_an_expired_grant_asks_nothing_of_a_manager() -> None:
     manager = Access("u", "u", [], now=NOW)
     expired = Grant(accounts=["*"], allow=["send"], expires_at=NOW)
     assert manager.covers([expired])
+
+
+def test_a_grant_on_every_account_is_named() -> None:
+    some = Access("usr_a", "a", [Grant(accounts=["acc_1"], allow=["mail.read"])])
+    every = Access("usr_a", "a", [Grant(accounts=["*"], allow=["mail.read"])])
+    assert not some.on_every_account()
+    assert every.on_every_account()
+    assert admin_access("usr_b", "b").on_every_account()

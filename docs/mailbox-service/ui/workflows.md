@@ -42,7 +42,9 @@ next step appears under the last one:
 After connecting, the account page's **Change** card edits the servers,
 the display name, the password and the name of the receiving server,
 for IMAP, POP3 and JMAP accounts.
-There **Look in the mailbox** reloads the page with the names receiving
+The servers stand in a fold **Servers**, open after a refused change
+and after a look into the mailbox. There **Look in the mailbox**, under
+the field of the receiving server's name, reloads the page with the names receiving
 servers wrote into the newest ten mails, each with a copy button, how
 many mails carry it and in how many it is on top, for the field of the
 receiving server's name. It shows for whoever holds
@@ -74,7 +76,10 @@ grant editor. **Signs in to** is "the API only" by default, or "the UI
 and the API" (CONCEPT 7.5, the UI sign-in switch). With the UI, a
 tick box, set at first, has the service make a one-time password and
 show it once, as a token. The box shows for a caller with
-`set_password`.
+`set_password`, and only while "the UI and the API" is chosen: hidden,
+it is not sent (2026-12-12). The Users list names a user by its name
+and roles, without its id. A list of accounts, users, roles or webhooks
+names its count once, in the head of its card.
 
 A user that signs in to the API only has the tag **API only** in the
 list and on its page, and the list filters by it. Its page has no
@@ -96,7 +101,9 @@ The user page has three tabs, each an address of its own (`?tab=`),
 drawn by the service: **Rights** with the facts, the effective rights
 and the Change card, **Access** with the sign-in (to the UI, the second
 factor, the last sign-in, and for the person's own page the links to
-Password and Second factor). The page Password asks for the current
+Password and Second factor). In the effective rights, accounts with the
+same rights and the same sending share a row that names them, "every
+account" when a grant reaches every account (2026-12-12). The page Password asks for the current
 password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its
@@ -112,7 +119,10 @@ per grant as it reads. Its pencil unfolds the grant's fields under it,
 its bin marks it removed, struck through, a tick box under the icon.
 The plus at the top unfolds an empty grant. Nothing is stored before
 the one Save of the Change card. Service rights and grants fold alike
-on both pages.
+on both pages. In a grant's fields the accounts and the rights stand
+open, its limits (single rights, sends per day, folders, valid until
+and send only to) in a fold **Limits**, open when one of them holds a
+value, also after the form came back refused (2026-12-12).
 
 The second factor ([AUTHENTICATION.md](../AUTHENTICATION.md)) has a page of
 its own, **Second factor**, reached from the foot of the sidebar and the
@@ -208,8 +218,11 @@ The Audit page lists the audit of administration of
 [AUDIT.md](../AUDIT.md), newest first, to a user with `audit` in
 `service`: sign-ins, failed ones and refused tokens, and who changed
 users, tokens, roles, accounts and webhooks. Each row has the time, who
-and how they came, the activity and what was done, and the outcome. A
-record's id narrows the list to that record. Unlike the log it outlives
+and how they came, the activity and what was done, and the outcome. An
+id inside what was done shows its start, the whole as its title, and
+the time does not break. The link **Everything about this record**
+narrows the list to the record of the row (2026-12-12). What is stored
+and what the API answers stay whole. Unlike the log it outlives
 a restart, for `MAILBOX_SERVICE_AUDIT_DAYS` days.
 
 The log page lists the newest lines of the service log, newest first,
@@ -237,7 +250,9 @@ files.
 **Put in outbox** asks first and puts the message, or the draft, into
 the account's outbox: it is kept as a draft and goes out in the
 background, also while the mail server is away. **Send at** names when,
-in the person's zone (3), at most 30 days ahead. The person lands on **Outbox**, reached
+in the person's zone (3), at most 30 days ahead. It stands in a fold
+**Send later**, open when it holds a time. Cc and Bcc share one row, and
+one line under the buttons says what each does (2026-12-12). The person lands on **Outbox**, reached
 from the mail page and from Drafts too, and from a count of the
 overview's service card for whoever may open it: each send with its recipients, when it is due, its
 state and its tries, filtered by state. A send that waits has **Cancel

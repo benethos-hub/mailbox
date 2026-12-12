@@ -37,9 +37,16 @@ function ask(source) {
 }
 
 // A form with data-confirm-when="moved" asks only when its select with
-// data-was holds another value than it had: a new name alone saves.
+// data-was holds another value than it had: a new name alone saves. One
+// with data-confirm-when="chosen:id:value" asks only while the select
+// of that id holds the value, e.g. delete for good among the actions.
 function unchanged(form) {
-  if (form.dataset.confirmWhen !== "moved") return false;
+  const when = form.dataset.confirmWhen || "";
+  if (when.startsWith("chosen:")) {
+    const [, id, value] = when.split(":");
+    return document.getElementById(id)?.value !== value;
+  }
+  if (when !== "moved") return false;
   const select = form.querySelector("[data-was]");
   return !select || select.value === select.dataset.was;
 }
@@ -134,22 +141,36 @@ document.addEventListener("change", (event) => {
   for (const box of boxes) box.checked = all.checked;
 });
 
-// <select data-show-for="id:value other"> shows only while the select
-// with that id holds one of the values, e.g. the role of a batch that
-// gives one. Without the script it always shows.
+// <select data-show-for="key:value other"> shows only while the chooser
+// holds one of the values, e.g. the role of a batch that gives one. The
+// key names a select by its id, or a pair of radio buttons by their
+// name. A field it hides is not sent. Without the script it always
+// shows.
+function chosen(key) {
+  const select = document.getElementById(key);
+  if (select) return select.value;
+  const radio = document.querySelector(`input[type="radio"][name="${CSS.escape(key)}"]:checked`);
+  return radio ? radio.value : null;
+}
+
 function showFor() {
   for (const field of document.querySelectorAll("[data-show-for]")) {
-    const [id, values] = field.dataset.showFor.split(":");
-    const chooser = document.getElementById(id);
-    if (!chooser) continue;
-    const shown = values.split(" ").includes(chooser.value);
+    const [key, values] = field.dataset.showFor.split(":");
+    const value = chosen(key);
+    if (value === null) continue;
+    const shown = values.split(" ").includes(value);
     field.hidden = !shown;
-    field.disabled = !shown;
+    for (const input of [field, ...field.querySelectorAll("input, select")]) {
+      input.disabled = !shown;
+    }
   }
 }
 
 document.addEventListener("change", (event) => {
-  if (event.target instanceof HTMLSelectElement) showFor();
+  const target = event.target;
+  if (target instanceof HTMLSelectElement || (target instanceof HTMLInputElement && target.type === "radio")) {
+    showFor();
+  }
 });
 showFor();
 
@@ -205,16 +226,19 @@ document.addEventListener("click", (event) => {
 
 // --- the account menu and the folded sidebar (docs/mailbox-service/UI.md 3) ---------------------
 
-// The menu is a <details>: it opens without a script, and closes here on
-// a click elsewhere and on Escape.
+// The menus are a <details>: they open without a script, and close here on
+// a click elsewhere and on Escape. The entries of a narrow screen as well.
+const MENUS = "details.account-menu, details.nav-menu";
+const OPEN_MENUS = "details.account-menu[open], details.nav-menu[open]";
+
 function closeMenus(except) {
-  for (const menu of document.querySelectorAll("details.account-menu[open]")) {
+  for (const menu of document.querySelectorAll(OPEN_MENUS)) {
     if (menu !== except) menu.open = false;
   }
 }
 
 document.addEventListener("click", (event) => {
-  closeMenus(event.target.closest?.("details.account-menu"));
+  closeMenus(event.target.closest?.(MENUS));
 });
 
 // Folded, the sidebar shows its icons alone: each entry's word becomes its
@@ -250,10 +274,10 @@ if (document.documentElement.classList.contains("nav-folded")) fold(true);
 
 // --- keys ------------------------------------------------------------------------
 
-// Escape closes the account menu. The dialog closes by itself.
+// Escape closes an open menu. The dialog closes by itself.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
-  const open = document.querySelector("details.account-menu[open]");
+  const open = document.querySelector(OPEN_MENUS);
   if (!open) return;
   open.open = false;
   open.querySelector("summary")?.focus();

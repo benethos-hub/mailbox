@@ -7,6 +7,7 @@ value shows as ``—``.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from contextvars import ContextVar
 from datetime import UTC, datetime, tzinfo
@@ -70,6 +71,26 @@ def when(value: datetime | None) -> str:
     return shown.to_minute(value, _ZONE.get())
 
 
+def short_date(value: datetime | None) -> str:
+    """A time in a mail list, in the page's zone: today the time of day
+    alone, this year the day and the month, older the day with its year.
+    ``when`` is its title."""
+    if value is None:
+        return MISSING
+    zone = _ZONE.get()
+    shown_at, today = value.astimezone(zone), utc_now().astimezone(zone)
+    if shown_at.date() == today.date():
+        return shown_at.strftime("%H:%M")
+    month = _MONTHS[shown_at.month - 1]
+    if shown_at.year == today.year:
+        return f"{shown_at.day} {month}"
+    return f"{shown_at.day} {month} {shown_at.year}"
+
+
+# In English whatever the locale of the machine, as every word of the UI.
+_MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
 def ago(value: datetime | None) -> str:
     """A time in a list: under a day ago "3 minutes ago", older as
     ``when``. A time to come is ``when`` as well."""
@@ -115,6 +136,33 @@ def address(value: Address | None) -> str:
     if value is None:
         return MISSING
     return readable_addresses.readable(value.name, value.email)
+
+
+# An id the service makes: a prefix, an underscore and 64 hex digits.
+_ID = re.compile(r"\b([a-z]{2,12}_)([0-9a-f]{64})\b")
+
+
+def id_parts(value: str) -> list[tuple[str, str | None]]:
+    """A sentence in parts, each id cut to its start with the whole beside
+    it: (shown, whole), whole None for the text between."""
+    parts: list[tuple[str, str | None]] = []
+    at = 0
+    for found in _ID.finditer(value):
+        if found.start() > at:
+            parts.append((value[at : found.start()], None))
+        parts.append((f"{found.group(1)}{found.group(2)[:8]}…", found.group(0)))
+        at = found.end()
+    if at < len(value):
+        parts.append((value[at:], None))
+    return parts
+
+
+def sender_name(value: Address | None) -> str:
+    """The name alone, the email when there is no name: one line of a
+    mail list, with :func:`address` as its title."""
+    if value is None:
+        return MISSING
+    return (value.name or "").strip() or value.email
 
 
 def addresses(values: Iterable[Address] | None) -> str:
@@ -182,10 +230,13 @@ def segment(value: str) -> str:
 templates.env.filters.update(
     when=when,
     ago=ago,
+    short_date=short_date,
     past=past,
     moment=moment,
     size=size,
     address=address,
+    sender_name=sender_name,
+    id_parts=id_parts,
     addresses=addresses,
     or_missing=or_missing,
     own_keywords=own_keywords,
@@ -193,6 +244,8 @@ templates.env.filters.update(
     replied=replied,
     mark_icon=mark_icon,
     segment=segment,
+    # 3 accounts, 1 role: the count a list's card names.
+    plural=text.plural,
     signs_in_at=signs_in_at,
     sender_tag=sender_tag,
 )

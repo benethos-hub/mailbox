@@ -84,7 +84,7 @@
     {% endif %}
     {% if can.search and view == "messages" %}<div class="body">{{ filter_bar(bar, problem) }}</div>{% endif %}
     {% if selectable and messages %}
-    <form id="batch" class="batch-bar" method="post" action="/ui/accounts/{{ account.id }}/mail/batch">
+    <form id="batch" class="batch-bar" method="post" action="/ui/accounts/{{ account.id }}/mail/batch"{% if can.purge %} data-confirm-when="chosen:f-batch-action:delete" data-confirm="Delete the ticked messages for good? This cannot be undone." data-confirm-label="Delete for good" data-confirm-danger{% endif %}>
       {{ csrf_field() }}
       <input type="hidden" name="back" value="{{ here }}" />
       <label class="label" for="f-batch-action">Ticked messages</label>
@@ -99,6 +99,7 @@
         {% endif %}
         {% if can.move %}<option value="move">move to …</option>{% endif %}
         {% if can.trash and current.role != "trash" %}<option value="trash">move to the trash</option>{% endif %}
+        {% if can.purge %}<option value="delete">delete for good</option>{% endif %}
       </select>
       {% if can.move %}
       <select name="folder" aria-label="Folder to move to" data-show-for="f-batch-action:move">
@@ -107,7 +108,6 @@
       </select>
       {% endif %}
       <button type="submit">{{ icon("check-lg") }} Apply</button>
-      {% if can.purge %}<button class="danger" type="submit" name="purge" value="1" data-confirm="Delete the ticked messages for good? This cannot be undone." data-confirm-label="Delete for good" data-confirm-danger>{{ icon("x-octagon") }} Delete for good</button>{% endif %}
     </form>
     {% endif %}
     {% if view == "threads" %}

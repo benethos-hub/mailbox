@@ -159,3 +159,14 @@ These rules bind every page.
   else in the browser's, else in UTC, where they were in the zone of
   the machine. The page Time zone, from the account menu and the
   foot (3).
+- 2026-12-12: a mail row of two lines with unread mail marked and a
+  short date, the pager above the mail lists as well, Delete for good
+  among the batch's actions, the keywords as a fact, Newer and Older on
+  a message, the pages of one account under Accounts (3, 4.4, 4.6).
+- 2026-12-12: a filter bar without a search field open, the limits of
+  a grant and Send later folded, Cc and Bcc in one row, the servers of
+  an account folded, the one-time password box only with the UI, the
+  same rights once on the user page and the overview, ids cut in the
+  audit's rows (4.5, 5, 6.1, 6.3, 6.5, 6.6).
+- 2026-12-12: on a phone the entries behind a button, the head of a
+  page on three lines, the mail lists stacked (3, 7).

@@ -51,6 +51,31 @@ adheres to [Semantic Versioning](https://semver.org/).
   the foot of every page names the zone, and a day of a filter starts at
   midnight in it. A "Send at" or "Valid until" the zone skips at a clock
   change is refused.
+- `benethos-mailbox-service`: the mail lists of the configuration UI are
+  quicker to read. A row is two lines, the sender by its name and the
+  start of the text cut to one line. An unread mail has a dot before its
+  subject and its sender in bold. The date is short, the whole time as
+  its title. The pager stands above the list as well, and "delete for
+  good" is the last of the list's actions, asked first.
+- `benethos-mailbox-service`: a message in the configuration UI links
+  the newer and the older message of the list it was opened from, and
+  shows its keywords as a row of its facts. The pages of one account's
+  mail belong to Accounts in the sidebar and in their trail.
+- `benethos-mailbox-service`: the forms of the configuration UI ask for
+  less at once. The limits of a grant and "Send at" of Compose are
+  folded until they hold a value, Cc and Bcc share a row, the servers of
+  an account are folded, the one-time password box of a new user shows
+  only with the UI sign-in, and a list without a search field shows its
+  filters open.
+- `benethos-mailbox-service`: the configuration UI says the same thing
+  once. The same rights on several accounts share a row on a user's
+  page and stand once on the overview, a list names its count in the
+  head of its card, the list of users shows no ids, and the audit cuts
+  an id in its sentence to its start, the whole as its title.
+- `benethos-mailbox-service`: on a phone the configuration UI opens its
+  entries from a button, puts the heading, the trail and the actions of
+  a page on lines of their own, and shows a row of a mail list as a
+  block.
 - `benethos-mailbox-agents`: the page of an instance in the cockpit
   leads its form and its pages to the results, folds the profile to one
   line, links each count of the messages' states to the results in that

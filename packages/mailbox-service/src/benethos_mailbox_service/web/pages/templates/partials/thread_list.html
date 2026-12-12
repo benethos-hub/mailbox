@@ -3,20 +3,22 @@
    from the folder ``current``, and names the folders of its messages by
    ``tag_names``. #}
 {% if threads %}
+{{ pager(pages) }}
 <div class="table-scroll">
-  <table>
+  <table class="mail-table">
     <thead>
       <tr><th>With</th><th>Subject</th><th>Date</th><th></th></tr>
     </thead>
     <tbody>
       {% for t in threads %}
       <tr class="{{ 'unread' if t.unread_count }}">
-        <td>{{ t.participants[:3] | addresses }}{% if t.participants | length > 3 %} and {{ t.participants | length - 3 }} more{% endif %}</td>
+        {% set others = (t.participants | length) - 3 %}
+        <td class="with">{{ t.participants[:3] | addresses }}{% if others > 0 %} and {{ others }} more{% endif %}</td>
         <td class="name">
           <a href="/ui/accounts/{{ account.id }}/threads/{{ t.id | segment }}?{{ [('folder', current.id)] | urlencode }}">{{ t.subject | or_missing }}</a>
           {% if t.snippet %}<span class="sub">{{ t.snippet }}</span>{% endif %}
         </td>
-        <td>{{ t.date | when }}</td>
+        <td class="date" title="{{ t.date | when }}">{{ t.date | short_date }}</td>
         <td>
           {% if t.message_count > 1 %}<span class="tag">{{ t.message_count }} messages</span>{% endif %}
           {% if t.folder_ids | length > 1 %}{% for f in t.folder_ids %}<span class="tag">{{ tag_names.get(f, f) }}</span>{% endfor %}{% endif %}

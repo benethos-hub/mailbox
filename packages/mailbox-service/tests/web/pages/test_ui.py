@@ -489,3 +489,11 @@ def test_idle_sessions_are_swept_on_sign_in() -> None:
     assert len(store) == 1
     assert store.get(fresh) is not None
     assert store.get(forgotten) is None
+
+
+def test_the_overview_names_the_service_rights_as_the_user_page_does(
+    ui: TestClient,
+) -> None:
+    page = ui.get("/ui").text
+    assert ">Service rights<" in page
+    assert "Beyond one account" not in page

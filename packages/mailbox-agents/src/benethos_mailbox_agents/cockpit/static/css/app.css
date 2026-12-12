@@ -108,6 +108,25 @@ a:hover { text-decoration: underline; }
 /* The project's icon in the sidebar. */
 .mark { display: block; flex: 0 0 auto; }
 
+/* The entries in a details element: a button on a narrow screen, always
+   open on a wide one where the browser can style what it holds. A browser
+   that cannot shows the button there too. */
+.nav-menu { min-width: 0; }
+.nav-menu > summary { list-style: none; }
+.nav-menu > summary::-webkit-details-marker { display: none; }
+.nav-button {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); cursor: pointer;
+  color: var(--text-muted); font-size: 14px;
+}
+.nav-button:hover, .nav-menu[open] > .nav-button { background: var(--surface-2); color: var(--text); }
+@supports selector(::details-content) {
+  @media (min-width: 861px) {
+    .nav-menu > summary { display: none; }
+    .nav-menu::details-content { display: block; content-visibility: visible; }
+  }
+}
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav a {
   display: flex; align-items: center; gap: 10px;
@@ -341,9 +360,26 @@ tbody tr:hover { background: var(--surface-2); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.name { font-weight: 500; }
 td.actions { text-align: right; white-space: nowrap; }
+/* A mail row is two lines: the sender and the subject on the first,
+   the snippet on the second. A line too long ends in an ellipsis, the
+   date never breaks. */
+td.date, td.who { white-space: nowrap; }
+.line {
+  display: block; max-width: 60ch;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+td.who .line { display: inline-block; max-width: 24ch; vertical-align: top; }
 td.tick, th.tick { width: 1%; }
 td .sub { display: block; color: var(--text-faint); font-size: 12px; font-weight: 400; }
-tr.unread td.name { font-weight: 650; }
+/* One account of a row that names several. */
+.account-line { display: block; }
+tr.unread td.name, tr.unread td.who { font-weight: 650; }
+/* Before the subject of an unread mail, the word "unread" beside it for
+   a screen reader. */
+.unread-dot {
+  display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+  border-radius: 50%; background: var(--accent); vertical-align: middle;
+}
 
 /* --- small parts ----------------------------------------------------------- */
 
@@ -533,6 +569,13 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .field .field-error { font-size: 13px; color: var(--bad); }
 .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--bad); }
 .form-actions { display: flex; gap: 8px; align-items: center; margin-top: var(--gap); }
+/* Two fields that share one row of a form's width, such as Cc and Bcc. */
+.form-grid .pair {
+  display: grid; gap: 12px var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+/* The line under a form's buttons that says what each does. */
+.actions-note { margin: 8px 0 0; font-size: 12px; color: var(--text-faint); }
 
 /* The second step of a form: one method at a time, the others listed
    after "Try another way" (components/factor.html). */
@@ -629,7 +672,7 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 }
 .chip:hover { text-decoration: none; filter: brightness(.97); }
 /* The keywords of a message: chips, each with its x, and the field to add. */
-.body.keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chip button.icon-btn { padding: 0 2px; color: inherit; }
 .chip button.icon-btn:hover { background: none; border-color: transparent; }
 a.btn.ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
@@ -686,10 +729,19 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
     border-right: 0; border-bottom: 1px solid var(--border);
     padding: 10px 12px;
   }
-  .sidebar .spacer, .nav .section, .brand .fold { display: none; }
-  /* The entries scroll, the brand and the account menu stay in place. */
-  .nav { flex-direction: row; flex: 1; min-width: 0; overflow-x: auto; }
-  .nav a { white-space: nowrap; }
+  .sidebar .spacer, .brand .fold { display: none; }
+  /* The button of the entries fills the bar between the brand and the
+     account menu, the list opens under the bar with the groups' titles. */
+  .nav-menu { flex: 1; }
+  .nav-menu > .nav-button { display: inline-flex; }
+  .nav-menu[open] > .nav {
+    position: fixed; left: 12px; right: 12px; top: 56px; z-index: 30;
+    max-height: calc(100vh - 70px); overflow-y: auto;
+    padding: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong); border-radius: var(--radius);
+    box-shadow: 0 6px 18px rgba(20, 33, 61, .14);
+  }
   /* The account menu sits at the end of the bar, as its avatar alone. */
   .account-menu { padding-top: 0; border-top: 0; flex: 0 0 auto; }
   .account .who, .account > .i { display: none; }
@@ -697,6 +749,7 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   /* A bar folds no further. */
   .nav-folded .brand { flex-direction: row; }
   .nav-folded .brand-name, .nav-folded .nav .label { display: inline; }
+  .nav-folded .nav .section { display: block; }
   .nav-folded .nav a { padding: 8px 10px; }
 }
 
@@ -706,6 +759,24 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .card > header { flex-wrap: wrap; }
   .card > header .right { order: 1; }
   .card > header .meta:not(.count) { order: 2; flex-basis: 100%; }
+  /* The head of a page: the heading, the trail and the actions each on
+     a line of their own, the trail cut at its end. */
+  .topbar { flex-wrap: wrap; }
+  .topbar > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .topbar .crumbs { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+  .topbar .crumbs [aria-current] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .right { margin-left: 0; flex-wrap: wrap; }
+  /* A row of a mail list is a block: the sender and the date on a line,
+     the subject and its snippet, then the rest, each on a line. */
+  .mail-table, .mail-table tbody, .mail-table thead { display: block; }
+  .mail-table tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .mail-table thead th:not(.tick) { display: none; }
+  .mail-table td, .mail-table th { display: block; height: auto; padding: 0; border: 0; flex: 1 1 100%; order: 4; }
+  .mail-table td.tick, .mail-table th.tick { flex: 0 0 auto; order: 0; }
+  .mail-table td.who, .mail-table td.with { flex: 1 1 0; min-width: 0; order: 1; }
+  .mail-table td.date { flex: 0 0 auto; order: 2; }
+  .mail-table td.name { order: 3; min-width: 0; }
+  .mail-table td.who .line { max-width: 100%; }
 }
 
 /* Where no tooltip shows, an icon that is not plain on its own gets its

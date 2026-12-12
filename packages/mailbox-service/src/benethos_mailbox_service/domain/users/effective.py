@@ -58,6 +58,8 @@ class EffectiveRights:
     accounts: list[AccountRights]
     operations: list[str]
     roles: list[str] = field(default_factory=list)
+    # Whether a grant reaches every account, also later ones.
+    every_account: bool = False
 
 
 class Effective:
@@ -110,6 +112,7 @@ class Effective:
             accounts=accounts,
             operations=sorted(access.general_operations()),
             roles=list(roles),
+            every_account=access.on_every_account(),
         )
 
     def _sending(self, access: Access, account_id: str) -> list[Sending]:

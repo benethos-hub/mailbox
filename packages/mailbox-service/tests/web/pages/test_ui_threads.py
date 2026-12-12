@@ -5,11 +5,13 @@ account, which keeps its threads."""
 from __future__ import annotations
 
 import re
+from types import SimpleNamespace
 
 import pytest
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.data.models import Address, Grant, ThreadSummary
+from benethos_mailbox_service.web.pages.templates import templates
 
 from ...imap_fake import make_message
 from ...jmap_fake import FakeJmap
@@ -43,6 +45,7 @@ def test_a_folder_listed_by_conversations(
     assert listed.status_code == 200, listed.text
     page = listed.text
     assert 'aria-current="page">Conversations' in page
+    assert '<table class="mail-table">' in page and '<td class="with">' in page
     assert f'/ui/accounts/{jmap_account_id}/threads/T1?folder=inbox"' in page
     assert "2 messages" in page
     # The folders of its messages, by name.
@@ -62,8 +65,11 @@ def test_the_page_of_a_conversation(
     first, second = conversation
     assert page.index(f"/mail/{first}") < page.index(f"/mail/{second}")
     assert "<th>Folder</th>" in page and "Sent" in page
-    # The way back is the folder it was opened from.
+    # The way back is the folder it was opened from, below Accounts,
+    # which the sidebar marks.
     assert f"/ui/accounts/{jmap_account_id}/mail?folder=inbox" in page
+    assert '<a href="/ui/accounts">Accounts</a>' in page
+    assert '<a href="/ui/accounts" class="active" aria-current="page">' in page
     assert client.get(f"/ui/accounts/{jmap_account_id}/threads/T9").status_code == 404
 
 
@@ -106,3 +112,26 @@ def test_without_the_rights_no_conversations_show(
         not in client.get(f"/ui/accounts/{jmap_account_id}/mail/{first}").text
     )
     assert client.get(f"/ui/accounts/{jmap_account_id}/threads/T1").status_code == 403
+
+
+@pytest.mark.parametrize(("people", "more"), [(3, None), (5, "and 2 more")])
+def test_a_conversation_names_three_and_counts_the_rest(
+    people: int, more: str | None
+) -> None:
+    thread = ThreadSummary(
+        id="T1",
+        account_id="acc_1",
+        participants=[Address(email=f"p{i}@example.org") for i in range(people)],
+        message_count=1,
+        unread_count=0,
+    )
+    row = templates.env.get_template("partials/thread_list.html").render(
+        threads=[thread],
+        pages=(None, None),
+        account=SimpleNamespace(id="acc_1"),
+        current=SimpleNamespace(id="inbox"),
+        tag_names={},
+    )
+    cell = row.split('<td class="with">', 1)[1].split("</td>", 1)[0]
+    assert "p2@example.org" in cell and "p3@example.org" not in cell
+    assert (more in cell) if more else ("more" not in cell)

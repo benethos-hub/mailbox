@@ -417,6 +417,9 @@ def test_a_new_user_is_an_api_user_by_default(
 ) -> None:
     form = ui.get("/ui/users/new").text
     assert 'name="signs_in_to" value="api" checked' in form
+    # The page's script shows the box only beside "the UI and the API".
+    assert '<label class="check" data-show-for="signs_in_to:ui"><input' in form
+    assert 'name="one_time"' in form.split('data-show-for="signs_in_to:ui"')[1][:80]
     created = post(ui, "/ui/users", {"name": "script", "grants": "0", "one_time": "1"})
     assert "script created." in created.text
     # No one-time password for an API user, though the box was ticked.
@@ -445,3 +448,11 @@ def test_users_page_by_name_with_the_filter(
     second = ui.get(html.unescape(on.group(1))).text
     assert ">page-c</a>" in second and ">Page-a</a>" not in second
     assert ">First</a>" in second and ">Next</a>" not in second
+
+
+def test_the_list_of_users_shows_no_id(ui: TestClient, services: Services) -> None:
+    """The user's page keeps the id, the list names the user alone."""
+    page = ui.get("/ui/users").text
+    ids = [u.id for u in services.repositories.users.list()]
+    assert ids and not any(f">{user_id[:16]}" in page for user_id in ids)
+    assert 'class="sub mono">usr_' not in page

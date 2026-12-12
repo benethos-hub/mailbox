@@ -66,9 +66,12 @@ def test_the_message_header_holds_its_actions(
     ):
         assert f'title="{label}"' in header, label
     assert "</svg> Reply</a>" in header
-    # Move asks for the folder in a dialog, the keywords have a card.
+    # Move asks for the folder in a dialog. The keywords are a row of the
+    # facts, with the field to add one also when the message has none.
     assert '<dialog class="ask form-dialog" id="move-message"' in page
-    assert "<h2>Keywords</h2>" in page
+    assert "<h2>Keywords</h2>" not in page
+    row = page[page.index("<dt>Keywords</dt>") : page.index("<dt>Id</dt>")]
+    assert 'name="add"' in row and "/keywords" in row
     moved = post(ui, f"/ui/accounts/{account_id}/mail/m1/move", {"folder": "old"})
     assert moved.status_code == 200
 
