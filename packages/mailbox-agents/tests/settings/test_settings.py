@@ -239,6 +239,39 @@ def test_a_time_zone_the_zone_data_does_not_know_is_refused(
     assert zone not in str(raised.value)
 
 
+def test_the_mailbox_service_for_the_browser_reads_without_a_closing_slash(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert load_settings().cockpit_service_ui_url is None
+    monkeypatch.setenv("MAILBOX_AGENTS_COCKPIT_SERVICE_UI_URL", "")
+    assert load_settings().cockpit_service_ui_url is None
+    monkeypatch.setenv(
+        "MAILBOX_AGENTS_COCKPIT_SERVICE_UI_URL", "https://mailbox.example.org/"
+    )
+    assert load_settings().cockpit_service_ui_url == "https://mailbox.example.org"
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "mailbox.example.org",
+        "ftp://mailbox.example.org",
+        "https://mailbox.example.org/?a=b",
+        "https://mailbox.example.org/#top",
+        "https://mailbox.example.org/?",
+        "https://user:word@mailbox.example.org",
+        "https://",
+    ],
+)
+def test_a_mailbox_service_for_the_browser_that_is_no_address_is_refused(
+    monkeypatch: pytest.MonkeyPatch, address: str
+) -> None:
+    monkeypatch.setenv("MAILBOX_AGENTS_COCKPIT_SERVICE_UI_URL", address)
+
+    with pytest.raises(errors.ConfigError, match="COCKPIT_SERVICE_UI_URL"):
+        load_settings()
+
+
 def test_earlier_decisions_alike_have_their_defaults() -> None:
     found = load_settings()
 

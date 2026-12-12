@@ -28,3 +28,18 @@ def test_the_sign_in_of_the_cockpit_counts_like_the_services() -> None:
     assert [getattr(cockpit, name) for name in names] == [
         getattr(throttle, name) for name in names
     ]
+
+
+def test_the_cockpit_links_to_a_page_the_service_serves() -> None:
+    """The page of a message in the cockpit links to the mail in the UI of
+    the service. A renamed page of the service turns this red, not a link
+    dead."""
+    cockpit = importlib.import_module("benethos_mailbox_agents.cockpit.app")
+    session = importlib.import_module("benethos_mailbox_service.web.pages.session")
+    mail = importlib.import_module("benethos_mailbox_service.web.pages.routes.mail")
+    served = {
+        session.PATH + route.path
+        for route in mail.router.routes
+        if "GET" in getattr(route, "methods", ())
+    }
+    assert cockpit.SERVICE_MAIL in served

@@ -50,6 +50,7 @@ may be given as a file with the suffix `_FILE`. An empty line, such as
 | `COCKPIT_DATABASE_URLS` | the PostgreSQL servers whose states the cockpit reads, comma separated, each as `postgresql://<role>@<host>:<port>/<database>`: the role of the cockpit and the database it signs in to first. TLS as `DATABASE_TLS` and `DATABASE_CA_FILE` say. Empty when unset: the state files alone ([cockpit](cockpit.md)) |
 | `COCKPIT_DATABASE_PASSWORD_FILE` | the file holding the password of the role of the cockpit, never logged. Needed with `COCKPIT_DATABASE_URLS` |
 | `COCKPIT_TIME_ZONE` | the time zone of the owner, a name of the IANA database such as `Europe/Berlin`: a day of the cockpit starts at midnight there, and its times are shown in it. UTC when unset. A name the zone data does not know stops the start (2026-12-06, [cockpit](cockpit.md)) |
+| `COCKPIT_SERVICE_UI_URL` | the address of the mailbox service as the owner's browser reaches it, such as `https://mailbox.example.org`: the page of a message in the cockpit links to the mail there. `http` or `https` with a host, no query, no fragment, a slash at the end taken off. No link when unset. It may differ from `SERVICE_URL`, the address the agents reach the API at (2026-12-12, [cockpit](cockpit.md)) |
 | `LOG_LEVEL` | `DEBUG`, `INFO`, `WARNING` or `ERROR`, `INFO` when unset |
 
 `SERVICE_TOKEN_FILE`, `GATEWAY_KEY_FILE`, `A2A_TOKEN_FILE` and
