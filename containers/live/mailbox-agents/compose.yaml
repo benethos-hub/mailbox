@@ -97,7 +97,7 @@ services:
   # the volume, the gateway sets its tables up anew, and the agents get a
   # new key.
   gateway-db:
-    image: postgres:19.0-alpine@sha256:5486f5ec5895b1865a92723024e364ed90d09f3def5380251a0523df50608baa
+    image: postgres:19.0-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     restart: unless-stopped
     env_file: ./secrets/gateway-db.env
     networks:
@@ -121,7 +121,7 @@ services:
   # Toolkit and its CDI spec on the host (README.md).
   llama-gpu:
     profiles: ["gpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13151@sha256:9dcc280118c4cf888cf9cdcf9c6ddfbcab19ef53593d5da451ee5f83c3b2437a
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13209@sha256:1bee19406ea656879348cc0ac02cc5292d76a25e9d73afcc8c26e15871cca979
     restart: unless-stopped
     command: &llama-command
       - --models-preset
@@ -149,7 +149,7 @@ services:
   # On the CPU, with the profile cpu: what a server without a card would do.
   llama-cpu:
     profiles: ["cpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-b13151@sha256:a43fd2e2f8bb0caf7cf5ba80cbd017e4ba350ee72cfa91dcde8777b6950b444b
+    image: ghcr.io/ggml-org/llama.cpp:server-b13209@sha256:1eef6a3a759a0c400eb31cd67ce1a2b881be9fb5f0e1d35368909d2f14fd3316
     restart: unless-stopped
     command: *llama-command
     networks:
@@ -166,7 +166,7 @@ services:
   # fetches with the word embeddings. No port and no way out, as above.
   llama-embed-gpu:
     profiles: ["embed-gpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13151@sha256:9dcc280118c4cf888cf9cdcf9c6ddfbcab19ef53593d5da451ee5f83c3b2437a
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13209@sha256:1bee19406ea656879348cc0ac02cc5292d76a25e9d73afcc8c26e15871cca979
     restart: unless-stopped
     command: &llama-embed-command
       - --models-preset
@@ -189,7 +189,7 @@ services:
 
   llama-embed-cpu:
     profiles: ["embed-cpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-b13151@sha256:a43fd2e2f8bb0caf7cf5ba80cbd017e4ba350ee72cfa91dcde8777b6950b444b
+    image: ghcr.io/ggml-org/llama.cpp:server-b13209@sha256:1eef6a3a759a0c400eb31cd67ce1a2b881be9fb5f0e1d35368909d2f14fd3316
     restart: unless-stopped
     command: *llama-embed-command
     networks:
@@ -216,7 +216,7 @@ services:
   # metrics-targets.sh names its address, every 15 seconds. Its data
   # lies in the container, so a new container starts empty.
   prometheus:
-    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
+    image: prom/prometheus:v3.17.0@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
     restart: unless-stopped
     networks:
       - observability
