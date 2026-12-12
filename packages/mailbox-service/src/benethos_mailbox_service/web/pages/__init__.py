@@ -87,6 +87,16 @@ def owns(request: Request) -> bool:
     return request.url.path.startswith(PATH)
 
 
+def signs_in(request: Request) -> bool:
+    """Whether the request is a step of a sign-in: the password, the
+    second factor, or the provider's way back to connect an account. None
+    of them reads the session, so none counts against one."""
+    path = request.url.path
+    return path.startswith(f"{PATH}/login") or (
+        path.startswith(f"{PATH}/oauth/") and path.endswith("/callback")
+    )
+
+
 def install(app: FastAPI) -> None:
     settings = app_settings(app)
     app.state.ui_sessions = SessionStore(
