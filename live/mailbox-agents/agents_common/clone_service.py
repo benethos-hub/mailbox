@@ -29,14 +29,14 @@ T = TypeVar("T")
 
 def read_only(client: SyncMailboxClient, account_id: str) -> None:
     """Stops unless the token reaches ``account_id`` with no right beyond
-    ``mail.read`` and none of the service: the copy only reads, and a token
-    that could do more is not handed to it."""
+    ``mail.read``, on that account and on every other it reaches, and none
+    of the service: the copy only reads, and a token that could do more is
+    not handed to it."""
     me = client.get_me()
-    account = next((a for a in me.accounts if a.id == account_id), None)
-    if account is None:
+    if not any(a.id == account_id for a in me.accounts):
         raise RefusedError("the token does not reach the account of the source")
     reading = set(client.list_permissions().groups.get("mail.read", ()))
-    if me.operations or not account.operations <= reading:
+    if me.operations or any(not a.operations <= reading for a in me.accounts):
         raise RefusedError(
             "the token may do more than read the source: give it a user"
             " with mail.read on that account alone"

@@ -15,6 +15,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `/ui/login/code` and `/ui/oauth/{provider}/callback`, count against
   the client address whatever session the browser carries, so a
   signed-in browser can no longer sign in again without a limit.
+- The live setup of the agents: `clone.py` refuses a token of the
+  source that may do more than read on any account it reaches, where it
+  looked at the account of the source alone.
 
 ### Fixed
 - `benethos-mailbox-service`: the UI page of a user opens for a caller

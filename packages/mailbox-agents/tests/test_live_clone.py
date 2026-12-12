@@ -117,15 +117,21 @@ def test_a_message_keeps_read_flagged_and_answered_alone(
 class Rights:
     """A service that names the token's rights."""
 
-    def __init__(self, account: set[str], service: set[str] = frozenset()) -> None:
+    def __init__(
+        self,
+        account: set[str],
+        service: set[str] = frozenset(),
+        other: set[str] | None = None,
+    ) -> None:
         self.account = account
         self.service = service
+        self.other = other
 
     def get_me(self) -> SimpleNamespace:
-        return SimpleNamespace(
-            operations=frozenset(self.service),
-            accounts=[SimpleNamespace(id="acc", operations=frozenset(self.account))],
-        )
+        accounts = [SimpleNamespace(id="acc", operations=frozenset(self.account))]
+        if self.other is not None:
+            accounts.append(SimpleNamespace(id="other", operations=self.other))
+        return SimpleNamespace(operations=frozenset(self.service), accounts=accounts)
 
     def list_permissions(self) -> SimpleNamespace:
         groups = {"mail.read": ("list_messages", "get_message_raw", "list_folders")}
@@ -136,6 +142,8 @@ def test_a_token_that_only_reads_the_account_is_taken(
     clone_service: ModuleType,
 ) -> None:
     clone_service.read_only(Rights({"list_messages", "get_message_raw"}), "acc")
+    reading = Rights({"list_messages"}, other={"list_folders"})
+    clone_service.read_only(reading, "acc")
 
 
 @pytest.mark.parametrize(
@@ -144,8 +152,9 @@ def test_a_token_that_only_reads_the_account_is_taken(
         (Rights({"list_messages", "delete_message"}), "acc"),
         (Rights({"list_messages"}, {"manage_users"}), "acc"),
         (Rights({"list_messages"}), "another"),
+        (Rights({"list_messages"}, other={"send_message", "delete_message"}), "acc"),
     ],
-    ids=["writes", "a right of the service", "another account"],
+    ids=["writes", "a right of the service", "another account", "writes elsewhere"],
 )
 def test_a_token_that_may_do_more_or_misses_the_account_is_refused(
     clone_source: ModuleType, clone_service: ModuleType, rights: Rights, account_id: str
