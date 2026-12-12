@@ -23,7 +23,9 @@ def test_none_and_utc_are_utc(name: str) -> None:
     assert zones.zone_named(name) == ZoneInfo("UTC")
 
 
-@pytest.mark.parametrize("name", ["Europe/Nowhere", "../etc/passwd", "Berlin"])
+@pytest.mark.parametrize(
+    "name", ["Europe/Nowhere", "../etc/passwd", "Berlin", "Europe/Berlin\n"]
+)
 def test_an_unknown_name_is_refused(name: str) -> None:
     with pytest.raises(ValueError) as refused:
         zones.zone_named(name)
