@@ -120,6 +120,27 @@ def test_an_unknown_provider_is_refused(ui: TestClient) -> None:
     assert "Unknown provider." in answer.text
 
 
+@pytest.mark.usefixtures("master_key")
+@pytest.mark.parametrize("port", ["\u00b2", "9" * 5000])
+def test_a_port_in_odd_digits_is_refused_by_the_form(
+    ui: TestClient, services: Services, port: str
+) -> None:
+    services.vault.initialize()
+    answer = post(
+        ui,
+        "/ui/accounts",
+        {
+            "email": "odd@example.org",
+            "provider": "imap",
+            "host": "imap.example.org",
+            "port": port,
+            "password": "pw",
+        },
+    )
+    assert answer.status_code == 400
+    assert 'value="odd@example.org"' in answer.text
+
+
 def test_change_verify_and_remove(ui: TestClient, account_id: str) -> None:
     url = f"/ui/accounts/{account_id}"
     page = ui.get(url).text

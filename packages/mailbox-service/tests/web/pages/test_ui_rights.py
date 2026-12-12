@@ -251,6 +251,46 @@ def test_users_read_opens_the_pages_and_changes_nothing(
     assert "missing right: update_user" in refused.text
 
 
+def test_a_reader_opens_the_page_of_a_user_with_more_rights(
+    app_client: TestClient, services: Services
+) -> None:
+    """Listing a user's tokens asks for holding that user's rights: a
+    reader who does not sees the page without them, not a refusal."""
+    target = services.users.create_user(
+        ADMIN, "target", [], [Grant(accounts=["*"], allow=["mail.read"])]
+    )
+    sign_in(app_client, *browser_user(services, service=["users.read"]))
+    page = app_client.get(f"/ui/users/{target.id}")
+    assert page.status_code == 200
+    assert "Effective rights" in page.text
+    access = app_client.get(f"/ui/users/{target.id}?tab=access")
+    assert access.status_code == 200
+    assert "New token" not in access.text
+
+
+def test_no_button_for_a_user_the_caller_does_not_cover(
+    app_client: TestClient, services: Services
+) -> None:
+    """Each change of a user asks for holding its rights: without them the
+    page offers none, rather than buttons that all answer 403."""
+    target = services.users.create_user(
+        ADMIN, "target", [], [Grant(accounts=["*"], allow=["mail.read"])]
+    )
+    sign_in(app_client, *browser_user(services, service=["users.manage"]))
+    answer = app_client.get(f"/ui/users/{target.id}")
+    assert answer.status_code == 200
+    page = answer.text
+    assert f'action="/ui/users/{target.id}"' not in page
+    assert f"/ui/users/{target.id}/delete" not in page
+    access = app_client.get(f"/ui/users/{target.id}?tab=access").text
+    assert "New token" not in access
+    assert f"/ui/users/{target.id}/password" not in access
+    # A user it covers keeps every button.
+    plain = services.users.create_user(ADMIN, "plain", [], [])
+    page = app_client.get(f"/ui/users/{plain.id}").text
+    assert f"/ui/users/{plain.id}/delete" in page
+
+
 def test_the_editor_sets_and_shows_an_expiry(
     ui: TestClient, services: Services
 ) -> None:

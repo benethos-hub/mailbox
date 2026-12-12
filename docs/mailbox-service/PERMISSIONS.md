@@ -154,6 +154,9 @@ from becoming a way up:
   a password to a user needs the giver to cover that user's effective
   rights. A token or a password for another user means signing in as
   that user, so it is bound by the same rule.
+  Listing a user's tokens is bound by it as well. A caller that does
+  not cover a user sees the user's page without its tokens and
+  without a button to change it.
 - **A role is changed only by someone who covers it** and every user
   who holds it, since every holder gains what is added and loses what is
   taken. A role in use cannot be deleted.
@@ -258,7 +261,8 @@ A user and a role have two lists.
 
 Reading who exists and giving someone a token are far apart. A support
 person, a dashboard or an audit script should see users, roles and
-tokens without being able to create any.
+tokens without being able to create any. The tokens of a user it sees
+only where it covers that user (section 5).
 
 | Group | Rights |
 |---|---|

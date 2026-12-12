@@ -34,9 +34,15 @@ class UserRules:
         return user
 
     def require_covers_user(self, access: Access, user: User) -> None:
+        if not self.covers_user(access, user):
+            raise ForbiddenError("cannot grant or manage rights the caller lacks")
+
+    def covers_user(self, access: Access, user: User) -> bool:
+        """Whether the caller holds every right ``user`` has, directly and
+        through its roles: what managing that user asks for."""
         roles = [role for role in user.roles if self._exists(role)]
         grants, service = self.role_rights(roles)
-        require_covers(access, [*user.grants, *grants], [*user.service, *service])
+        return access.covers([*user.grants, *grants], [*user.service, *service])
 
     def check_grantable(
         self,

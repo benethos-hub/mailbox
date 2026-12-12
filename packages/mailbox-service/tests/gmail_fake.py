@@ -417,6 +417,8 @@ def _matches(message: dict[str, Any], term: str) -> bool:
     if term.startswith("rfc822msgid:"):
         wanted = term.removeprefix("rfc822msgid:").strip("<>").lower()
         hit = f"<{wanted}>" in _header(text, "message-id")
+    elif term.startswith("in:"):
+        hit = term.removeprefix("in:").upper() in labels
     elif term == "is:unread":
         hit = "UNREAD" in labels
     elif term == "is:starred":

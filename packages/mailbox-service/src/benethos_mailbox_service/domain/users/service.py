@@ -87,6 +87,11 @@ class UserService:
     def me(self, access: Access) -> EffectiveRights:
         return self._effective.rights(access, visible_to=None, roles=list(access.roles))
 
+    def covers(self, access: Access, user: User) -> bool:
+        """Whether the caller holds every right of ``user``, which managing
+        that user asks for beside the operation's own right."""
+        return self._rules.covers_user(access, user)
+
     def rights_of(self, access: Access, user_id: str) -> EffectiveRights:
         """What a user may do, its direct grants and those of its roles
         together. Only accounts the caller can see are listed."""

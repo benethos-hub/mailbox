@@ -28,6 +28,31 @@ def test_a_name_with_a_line_break_or_a_control_character_is_refused(
     assert client.get(f"/v1/users/{user['id']}").json()["name"] == "script"
 
 
+@pytest.mark.parametrize("surrogate", ["\\ud800", "\\udc00"])
+def test_a_name_with_a_lone_surrogate_is_refused(
+    client: TestClient, account_id: str, surrogate: str
+) -> None:
+    """JSON can carry a lone surrogate, which no store can write: it is a
+    refusal of the name, never a failure of the service."""
+    user = client.post("/v1/users", json={"name": "script"}).json()
+    name = f'"in{surrogate}side"'
+
+    def sent(method: str, path: str, body: str) -> int:
+        return client.request(
+            method, path, content=body, headers={"Content-Type": "application/json"}
+        ).status_code
+
+    assert [
+        sent("POST", "/v1/users", f'{{"name": {name}}}'),
+        sent("POST", "/v1/roles", f'{{"id": {name}, "grants": []}}'),
+        sent("POST", f"/v1/users/{user['id']}/tokens", f'{{"name": {name}}}'),
+        sent("PATCH", f"/v1/users/{user['id']}", f'{{"name": {name}}}'),
+        sent("PATCH", f"/v1/accounts/{account_id}", f'{{"display_name": {name}}}'),
+    ] == [400] * 5
+    assert client.get("/v1/users").status_code == 200
+    assert client.get("/v1/roles").status_code == 200
+
+
 @pytest.mark.parametrize("role_id", ["team/a", ".", "..", "new"])
 def test_a_role_id_stays_a_path_segment(client: TestClient, role_id: str) -> None:
     """The id stands in the path of the role's own routes and pages."""

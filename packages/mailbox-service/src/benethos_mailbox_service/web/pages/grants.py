@@ -25,7 +25,7 @@ from starlette.datastructures import FormData
 from ...common import clock
 from ...data.models import Account, Grant
 from ...domain.rights import permissions
-from .forms import FormError, first_problem, text_of, texts_of
+from .forms import FormError, first_problem, text_of, texts_of, whole_number
 
 # The groups a grant names, and the rights of the service.
 GROUP_NAMES = tuple(
@@ -294,7 +294,8 @@ def read_grants(form: FormData) -> list[Grant]:
             continue
         recipients = [v for v in _SPLIT.split(row.recipients) if v]
         limit = row.max_per_day
-        if limit and not limit.isdigit():
+        per_day = whole_number(limit) if limit else None
+        if limit and per_day is None:
             raise GrantFormError(f"grant {index + 1}: sends per day must be a number")
         # A folder's name may hold spaces: one per line.
         folders = [line.strip() for line in row.folders.splitlines() if line.strip()]
@@ -310,7 +311,7 @@ def read_grants(form: FormData) -> list[Grant]:
                     accounts=accounts,
                     allow=allow,
                     recipients=recipients or None,
-                    max_sends_per_day=int(limit) if limit else None,
+                    max_sends_per_day=per_day,
                     folders=folders or None,
                     expires_at=expires_at,
                 )

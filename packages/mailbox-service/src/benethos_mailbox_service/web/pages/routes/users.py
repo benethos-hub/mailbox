@@ -229,8 +229,14 @@ def user_page(
     found = users.get_user(caller, user_id)
     typed = UserForm.of(form) if form is not None else None
     held = get_tokens(request)
-    tokens = if_allowed(
-        caller, "list_tokens", lambda: held.list_tokens(caller, user_id), None
+    # Managing a user, its tokens too, asks for holding all its rights.
+    covers = users.covers(caller, found)
+    tokens = (
+        if_allowed(
+            caller, "list_tokens", lambda: held.list_tokens(caller, user_id), None
+        )
+        if covers
+        else None
     )
     return render(
         request,
@@ -252,14 +258,16 @@ def user_page(
         ),
         names=account_names(request, caller),
         is_me=found.id == caller.user_id,
-        can_update=caller.allows("update_user"),
-        can_delete=caller.allows("delete_user") and found.id != caller.user_id,
-        can_create_token=caller.allows("create_token"),
-        can_revoke=caller.allows("revoke_token"),
-        can_set_password=caller.allows("set_password"),
-        can_remove_factor=caller.allows("remove_second_factor"),
-        can_remove_device=caller.allows("remove_totp_device"),
-        can_remove_passkey=caller.allows("remove_passkey"),
+        can_update=covers and caller.allows("update_user"),
+        can_delete=covers
+        and caller.allows("delete_user")
+        and found.id != caller.user_id,
+        can_create_token=covers and caller.allows("create_token"),
+        can_revoke=covers and caller.allows("revoke_token"),
+        can_set_password=covers and caller.allows("set_password"),
+        can_remove_factor=covers and caller.allows("remove_second_factor"),
+        can_remove_device=covers and caller.allows("remove_totp_device"),
+        can_remove_passkey=covers and caller.allows("remove_passkey"),
         factor=if_allowed(
             caller,
             "get_second_factor",

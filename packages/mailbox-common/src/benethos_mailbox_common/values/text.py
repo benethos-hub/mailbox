@@ -17,8 +17,9 @@ import re
 _BREAKS = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]")
 _RUNS = re.compile(_BREAKS.pattern + "+")
 # What a name must not hold: every control character of C0 and C1, which
-# a terminal reads as a command, and the line and paragraph separators.
-_CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+# a terminal reads as a command, the line and paragraph separators, and
+# a lone surrogate, which no encoding can write.
+_CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]")
 # What a line of the log must not hold as it is: every control character,
 # C1 among them, which a terminal reads as a command, the line and
 # paragraph separators, the marks that turn the direction of the text
@@ -52,8 +53,9 @@ def has_break(text: str) -> bool:
 
 
 def has_control(text: str) -> bool:
-    """Whether ``text`` holds a line break or a control character of
-    either block, C1 among them. For a name a person reads on one line."""
+    """Whether ``text`` holds a line break, a control character of either
+    block, C1 among them, or a lone surrogate. For a name a person reads
+    on one line, and a store writes."""
     return _CONTROLS.search(text) is not None
 
 

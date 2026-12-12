@@ -16,6 +16,25 @@ adheres to [Semantic Versioning](https://semver.org/).
   the client address whatever session the browser carries, so a
   signed-in browser can no longer sign in again without a limit.
 
+### Fixed
+- `benethos-mailbox-service`: the UI page of a user opens for a caller
+  who may read users but does not hold every right of that user. It
+  shows the user without its tokens and offers no button to change it,
+  where it answered `403` as a whole before.
+- `benethos-mailbox-service`: a user name, a role id, a token name or an
+  account's display name with a lone surrogate is refused with `400`,
+  where the API failed with `500`. `has_control` of
+  `benethos-mailbox-common` counts a lone surrogate.
+- `benethos-mailbox-service`: a number in a UI form, the days of a
+  token, the sends per day of a grant or the port of an account, written
+  with a digit such as `²` or with thousands of digits is refused with
+  the form's message, where the page answered `500`.
+- `benethos-mailbox-service`: on a Gmail account, a Message-ID that a
+  Gmail search cannot take as it is, such as an empty one or one with a
+  space, is no longer put into a search. A send whose outcome was
+  unclear then ends as `unknown`, as on an account that cannot look,
+  and a reply to such a mail starts a thread of its own.
+
 ## [0.15.2] - 2026-12-12
 
 ### Changed
