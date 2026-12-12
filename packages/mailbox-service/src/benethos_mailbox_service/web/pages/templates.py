@@ -7,6 +7,7 @@ value shows as ``—``.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from contextvars import ContextVar
 from datetime import UTC, datetime, tzinfo
@@ -137,6 +138,25 @@ def address(value: Address | None) -> str:
     return readable_addresses.readable(value.name, value.email)
 
 
+# An id the service makes: a prefix, an underscore and 64 hex digits.
+_ID = re.compile(r"\b([a-z]{2,12}_)([0-9a-f]{64})\b")
+
+
+def id_parts(value: str) -> list[tuple[str, str | None]]:
+    """A sentence in parts, each id cut to its start with the whole beside
+    it: (shown, whole), whole None for the text between."""
+    parts: list[tuple[str, str | None]] = []
+    at = 0
+    for found in _ID.finditer(value):
+        if found.start() > at:
+            parts.append((value[at : found.start()], None))
+        parts.append((f"{found.group(1)}{found.group(2)[:8]}…", found.group(0)))
+        at = found.end()
+    if at < len(value):
+        parts.append((value[at:], None))
+    return parts
+
+
 def sender_name(value: Address | None) -> str:
     """The name alone, the email when there is no name: one line of a
     mail list, with :func:`address` as its title."""
@@ -216,6 +236,7 @@ templates.env.filters.update(
     size=size,
     address=address,
     sender_name=sender_name,
+    id_parts=id_parts,
     addresses=addresses,
     or_missing=or_missing,
     own_keywords=own_keywords,

@@ -12,7 +12,7 @@
     <tbody>
       {% for r in records %}
       <tr>
-        <td>{{ r.at | when }}</td>
+        <td class="date">{{ r.at | when }}</td>
         {% if who %}
         <td class="name">
           {% if r.user_id and user_pages %}<a href="/ui/users/{{ r.user_id }}">{{ r.user_name }}</a>{% else %}{{ r.user_name }}{% endif %}
@@ -21,8 +21,9 @@
         {% endif %}
         <td>
           <span class="mono">{{ r.activity }}</span>
-          <span class="sub">{{ r.detail }}</span>
-          {% if r.record %}<span class="sub"><a class="mono" href="/ui/audit?record={{ r.record | urlencode }}" title="Everything about this record">{{ r.record[:20] }}{% if r.record | length > 20 %}…{% endif %}</a></span>{% endif %}
+          {# An id inside the sentence shows its start, the whole as its title. #}
+          <span class="sub">{% for shown, whole in r.detail | id_parts %}{% if whole %}<span class="mono" title="{{ whole }}">{{ shown }}</span>{% else %}{{ shown }}{% endif %}{% endfor %}</span>
+          {% if r.record %}<span class="sub"><a href="/ui/audit?record={{ r.record | urlencode }}" title="{{ r.record }}">Everything about this record</a></span>{% endif %}
         </td>
         <td><span class="tag {{ outcomes[r.outcome] }}">{{ r.outcome }}</span></td>
       </tr>

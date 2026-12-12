@@ -213,8 +213,11 @@ The Audit page lists the audit of administration of
 [AUDIT.md](../AUDIT.md), newest first, to a user with `audit` in
 `service`: sign-ins, failed ones and refused tokens, and who changed
 users, tokens, roles, accounts and webhooks. Each row has the time, who
-and how they came, the activity and what was done, and the outcome. A
-record's id narrows the list to that record. Unlike the log it outlives
+and how they came, the activity and what was done, and the outcome. An
+id inside what was done shows its start, the whole as its title, and
+the time does not break. The link **Everything about this record**
+narrows the list to the record of the row (2026-12-12). What is stored
+and what the API answers stay whole. Unlike the log it outlives
 a restart, for `MAILBOX_SERVICE_AUDIT_DAYS` days.
 
 The log page lists the newest lines of the service log, newest first,
