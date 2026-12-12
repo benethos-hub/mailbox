@@ -10,7 +10,7 @@
   {% call fact("Roles") %}{{ role_tags(rights.roles) }}{% endcall %}
   {% call fact("Accounts") %}{{ rows | length }} you may use{% endcall %}
   {% if view.groups or view.operations %}
-  {% call fact("Beyond one account") %}{{ rights_tags(view.groups, view.operations) }}{% endcall %}
+  {% call fact("Service rights") %}{{ rights_tags(view.groups, view.operations) }}{% endcall %}
   {% endif %}
   {% call fact("Last sign-in") %}{% if previous_sign_in %}{{ previous_sign_in | when }}, before this one{% else %}this is the first{% endif %}{% endcall %}
 {% endcall %}
