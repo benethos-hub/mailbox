@@ -28,7 +28,8 @@ method GET above the table chooses:
 - the state,
 - a keyword the agent recorded for the message, carried out or not,
   each with its number of messages,
-- "without a keyword": a message decided or done with none recorded,
+- in the same field "without a keyword": a message decided or done with
+  none recorded, `keyword=-` in the address, with its number as well,
 - the label of its newest decision, each with its number,
 - who made that decision, the rules or the model.
 The choices hold together. The header names how many messages match.
@@ -39,6 +40,18 @@ value of the address is checked before it is used, and one that does
 not fit, such as a keyword the state does not hold, answers `400`.
 There is no filter by time, since `created` is when the agent took a
 message up. The command `report` keeps its state alone.
+
+The page of an instance is built around that list (2026-12-12). The
+form, "Older", "Newest" and "all" lead to the list itself, below the
+profile and the counts, so a step does not start at the top of the
+page. The profile is folded to one line with the agent, the stage and
+the state. A notice stays open. Each count of the messages' states is
+a link to the list narrowed to that state. The decisions of the last
+24 hours stay plain, as their number counts only one day and the
+filter by label does not. A row of the list is two lines: the day and
+the clock, the message, the decision with its state where that is not
+`done` and its baseline where that differs, the fields where there are
+any, and the actions. The page of a message still shows all of it.
 
 A page of each day shows every instance with what it did that day
 (2026-12-03): how many messages it took up, decided and failed, and its
