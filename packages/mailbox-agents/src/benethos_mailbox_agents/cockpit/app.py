@@ -36,6 +36,8 @@ LIMIT = 50
 MAX_LIMIT = 200
 # Who made a decision, as the filter of a list names it.
 BY = {"baseline": "the rules", "model": "the model"}
+# Where the list of an instance starts on its page.
+RESULTS = "#results"
 SEE_OTHER = 303
 
 # What the sign-in page may say, by the key in its address.
@@ -206,7 +208,8 @@ def _narrowed(
 
 def _address(name: str, narrowed: Narrowed, limit: int, before: Position | None) -> str:
     """The address of the list of ``name`` with the filters of ``narrowed``,
-    the limit when it is not the default, and the position ``before``."""
+    the limit when it is not the default, and the position ``before``. It
+    leads to the results, below the profile and the counts."""
     given = (
         ("state", narrowed.state),
         ("keyword", narrowed.keyword),
@@ -217,7 +220,8 @@ def _address(name: str, narrowed: Narrowed, limit: int, before: Position | None)
         ("before", listing.token_of(before) if before is not None else None),
     )
     pairs = [(key, value) for key, value in given if value is not None]
-    return f"/agents/{name}" + (f"?{urlencode(pairs)}" if pairs else "")
+    query = f"?{urlencode(pairs)}" if pairs else ""
+    return f"/agents/{name}{query}{RESULTS}"
 
 
 async def instance(  # noqa: PLR0913
@@ -283,6 +287,7 @@ def _instance_page(  # noqa: PLR0913
         default_limit=LIMIT,
         older=_address(row.link, narrowed, limit, older) if older else None,
         newest=_address(row.link, narrowed, limit, None) if narrowed.before else None,
+        every=_address(row.link, Narrowed(), LIMIT, None),
         named=_cockpit(request).mailbox is not None and not found.unanswered,
         unanswered=found.unanswered,
         nav="agents",

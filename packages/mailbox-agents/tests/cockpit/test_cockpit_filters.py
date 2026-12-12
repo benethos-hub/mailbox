@@ -153,3 +153,21 @@ def test_nothing_matching_is_named_so(lister: TestClient) -> None:
 
     assert "Nothing matches these filters." in page
     assert ">0 matches<" in page
+
+
+def test_the_form_and_the_pages_lead_to_the_results(lister: TestClient) -> None:
+    first = lister.get("/agents/counting?state=decided&limit=2").text
+    older = re.search(r'href="([^"]+)">Older<', first)
+    assert older is not None
+    link = html.unescape(older[1])
+    second = lister.get(link).text
+    newest = re.search(r'href="([^"]+)">Newest<', second)
+    assert newest is not None
+
+    assert '<section class="card" id="results">' in first
+    assert 'action="/agents/counting#results"' in first
+    assert 'href="/agents/counting#results">all<' in first
+    for address in (link, html.unescape(newest[1])):
+        query, _, fragment = address.partition("#")
+        assert fragment == "results"
+        assert "state=decided" in query and "limit=2" in query
