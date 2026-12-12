@@ -16,6 +16,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   the client address whatever session the browser carries, so a
   signed-in browser can no longer sign in again without a limit.
 
+### Fixed
+- `benethos-mailbox-service`: the UI page of a user opens for a caller
+  who may read users but does not hold every right of that user. It
+  shows the user without its tokens and offers no button to change it,
+  where it answered `403` as a whole before.
+
 ## [0.15.2] - 2026-12-12
 
 ### Changed
