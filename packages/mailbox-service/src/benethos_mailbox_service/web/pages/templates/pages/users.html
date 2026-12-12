@@ -8,7 +8,7 @@
 {% if can_create %}{{ link_button("/ui/users/new", "New user", "plus-lg", cls="primary") }}{% endif %}
 {% endblock %}
 {% block content %}
-{% call card("Users", meta=none if pages[0] or pages[1] else users | length, tight=True) %}
+{% call card(none if pages[0] or pages[1] else users | length | plural("user"), tight=True) %}
 <div class="body list-bar">{{ filter_bar(bar) }}</div>
 {% if users %}
 {% if can_batch %}

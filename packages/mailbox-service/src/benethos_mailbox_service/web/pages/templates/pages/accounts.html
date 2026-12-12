@@ -7,7 +7,7 @@
 {% if can_create %}{{ link_button("/ui/accounts/new", "Connect an account", "plus-lg", cls="primary") }}{% endif %}
 {% endblock %}
 {% block content %}
-{% call card("Accounts", meta=none if pages[0] or pages[1] else accounts | length, tight=True) %}
+{% call card(none if pages[0] or pages[1] else accounts | length | plural("account"), tight=True) %}
 <div class="body list-bar">{{ filter_bar(bar, problem) }}</div>
 {% if accounts %}
 <div class="table-scroll">

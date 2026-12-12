@@ -17,7 +17,7 @@
 
 {% set status_tag %}{% include "partials/account_status.html" %}{% endset %}
 {% call facts("Account", tags=status_tag) %}
-  {{ fact("Display name", account.display_name) }}
+  {% if account.display_name %}{{ fact("Display name", account.display_name) }}{% endif %}
   {{ fact("Provider", account.provider.value) }}
   {% if not signs_in_with_oauth %}
   {% for server in connection.summary %}

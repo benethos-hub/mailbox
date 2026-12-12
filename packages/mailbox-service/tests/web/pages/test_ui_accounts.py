@@ -359,3 +359,19 @@ def test_a_refused_connect_shows_no_secret(
     )
     assert "login failed for" in answer.text
     assert "s3cret-pw" not in answer.text
+
+
+def test_a_list_names_itself_once_and_its_count_in_the_card(
+    ui: TestClient, account_id: str
+) -> None:
+    page = ui.get("/ui/accounts").text
+    assert "<h1>Accounts</h1>" in page
+    assert "<h2>Accounts</h2>" not in page
+    assert "<h2>1 account</h2>" in page
+    assert "<h2>1 user</h2>" in ui.get("/ui/users").text
+
+
+def test_an_empty_display_name_is_left_out(ui: TestClient, account_id: str) -> None:
+    page = ui.get(f"/ui/accounts/{account_id}").text
+    facts = page[: page.index('<label for="f-display_name"')]
+    assert "Display name" not in facts
