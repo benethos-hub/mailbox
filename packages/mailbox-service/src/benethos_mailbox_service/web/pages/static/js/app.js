@@ -226,16 +226,19 @@ document.addEventListener("click", (event) => {
 
 // --- the account menu and the folded sidebar (docs/mailbox-service/UI.md 3) ---------------------
 
-// The menu is a <details>: it opens without a script, and closes here on
-// a click elsewhere and on Escape.
+// The menus are a <details>: they open without a script, and close here on
+// a click elsewhere and on Escape. The entries of a narrow screen as well.
+const MENUS = "details.account-menu, details.nav-menu";
+const OPEN_MENUS = "details.account-menu[open], details.nav-menu[open]";
+
 function closeMenus(except) {
-  for (const menu of document.querySelectorAll("details.account-menu[open]")) {
+  for (const menu of document.querySelectorAll(OPEN_MENUS)) {
     if (menu !== except) menu.open = false;
   }
 }
 
 document.addEventListener("click", (event) => {
-  closeMenus(event.target.closest?.("details.account-menu"));
+  closeMenus(event.target.closest?.(MENUS));
 });
 
 // Folded, the sidebar shows its icons alone: each entry's word becomes its
@@ -271,10 +274,10 @@ if (document.documentElement.classList.contains("nav-folded")) fold(true);
 
 // --- keys ------------------------------------------------------------------------
 
-// Escape closes the account menu. The dialog closes by itself.
+// Escape closes an open menu. The dialog closes by itself.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
-  const open = document.querySelector("details.account-menu[open]");
+  const open = document.querySelector(OPEN_MENUS);
   if (!open) return;
   open.open = false;
   open.querySelector("summary")?.focus();

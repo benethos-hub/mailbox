@@ -33,6 +33,14 @@ def test_the_sidebar_shows_what_the_user_may_open(
     assert "Signed in as <strong>browser-" in page and "Your page" not in page
 
 
+def test_the_entries_open_from_a_button_without_a_script(ui: TestClient) -> None:
+    page = ui.get("/ui").text
+    menu = page.split('<details class="nav-menu">', 1)[1].split("</details>", 1)[0]
+    assert '<summary class="nav-button">' in menu
+    assert '<nav class="nav" aria-label="Main">' in menu
+    assert 'href="/ui/accounts"' in menu
+
+
 def test_the_admin_sees_every_entry_and_its_own_page(ui: TestClient) -> None:
     page = ui.get("/ui/users").text
     for entry in ("/ui/accounts", "/ui/sends", "/ui/users", "/ui/roles"):

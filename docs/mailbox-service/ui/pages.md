@@ -41,7 +41,9 @@ A button beside the brand **folds the sidebar** to a narrow bar of
 icons, each word its tooltip, the account menu its avatar alone. The
 choice is the viewer's own, kept in the browser (`localStorage`). Under
 860 px the sidebar is a bar along the top: it does not fold, and the
-account menu is the avatar at its end.
+account menu is the avatar at its end. Between them a button **Menu**
+opens the entries as a list with their groups, a `details` element as
+the account menu is, so it works without a script (2026-12-12).
 
 A **dot** beside Accounts says an account the person may see the
 status of needs a new sign-in, cannot be reached, fails to sync or has
