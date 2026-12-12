@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, breadcrumb, csrf_field, dialog_button, dialog_buttons, folder_options, form_dialog, icon, link_button, sender_check with context %}
+{% from "components/ui.html" import action, breadcrumb, csrf_field, dialog_button, dialog_buttons, folder_options, form_dialog, icon, link_button, pager, sender_check with context %}
 {% block title %}{{ message.subject | or_missing }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ message.subject | or_missing }}{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
@@ -29,6 +29,8 @@
 {% block content %}
 {% set url = "/ui/accounts/" ~ account.id ~ "/mail/" ~ message.id %}
 <section class="card">
+  {# The messages beside this one in the list it was opened from. #}
+  {{ pager(neighbours, back="Newer", on="Older") }}
   <div class="body">
     <dl class="facts">
       <dt>From</dt><dd>{{ message.sender | address }} {{ sender_check(message.sender_check) }}</dd>

@@ -251,3 +251,72 @@ def test_mail_search_keeps_its_own_entry(ui: TestClient) -> None:
     page = ui.get("/ui/mail").text
     assert f'<a href="/ui/mail" {MARKED}' in page
     assert f'<a href="/ui/accounts" {MARKED}' not in page
+
+
+def _neighbours(page: str) -> dict[str, str]:
+    """The links Newer and Older of a message's page, by their word."""
+    card = page.split('<section class="card">', 1)[1].split("<dl", 1)[0]
+    found = re.findall(r'<a class="btn small" href="([^"]+)">(Newer|Older)</a>', card)
+    return {word: html.unescape(href) for href, word in found}
+
+
+def _listed(ui: TestClient, list_url: str) -> dict[str, str]:
+    """The message links of a list page, by message id."""
+    page = ui.get(list_url).text
+    links = re.findall(r'href="(/ui/accounts/[^"/]+/mail/(m\d)\?list=[^"]+)"', page)
+    return {message: html.unescape(href) for href, message in links}
+
+
+def test_a_message_opened_from_its_list_links_its_neighbours(
+    ui: TestClient, account_id: str
+) -> None:
+    links = _listed(ui, f"/ui/accounts/{account_id}/mail?folder=inbox")
+    order = list(links)
+    assert len(order) == 5
+    middle = _neighbours(ui.get(links[order[2]]).text)
+    assert set(middle) == {"Newer", "Older"}
+    assert f"/mail/{order[1]}?list=" in middle["Newer"]
+    assert f"/mail/{order[3]}?list=" in middle["Older"]
+    first = _neighbours(ui.get(links[order[0]]).text)
+    assert set(first) == {"Older"} and f"/mail/{order[1]}?list=" in first["Older"]
+    assert set(_neighbours(ui.get(links[order[-1]]).text)) == {"Newer"}
+    alone = ui.get(f"/ui/accounts/{account_id}/mail/{order[2]}").text
+    assert _neighbours(alone) == {}
+
+
+def test_older_at_the_end_of_a_page_is_the_lists_next_page(
+    ui: TestClient, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from benethos_mailbox_service.web.pages.routes import mail
+
+    monkeypatch.setattr(mail, "PAGE_SIZE", 2)
+    # The search goes along: only the two unread, on one page.
+    unread = list(_listed(ui, f"/ui/accounts/{account_id}/mail?unread=1").items())
+    assert len(unread) == 2
+    assert set(_neighbours(ui.get(unread[-1][1]).text)) == {"Newer"}
+    links = _listed(ui, f"/ui/accounts/{account_id}/mail?folder=inbox")
+    [_, (_, second)] = links.items()
+    edge = _neighbours(ui.get(second).text)
+    assert edge["Older"].startswith(f"/ui/accounts/{account_id}/mail?folder=inbox")
+    assert "cursor=" in edge["Older"]
+    following = _listed(ui, edge["Older"])
+    assert len(following) == 2 and not set(following) & set(links)
+
+
+def test_the_neighbours_cost_one_call_of_the_list(
+    ui: TestClient, services: Services, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    links = _listed(ui, f"/ui/accounts/{account_id}/mail?folder=inbox")
+    calls: list[str | None] = []
+    original = services.mailbox.list_messages
+
+    async def counted(*args: object, **kwargs: object) -> object:
+        calls.append(str(kwargs.get("cursor")))
+        return await original(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(services.mailbox, "list_messages", counted)
+    ui.get(next(iter(links.values())))
+    assert len(calls) == 1
+    calls.clear()
+    ui.get(f"/ui/accounts/{account_id}/mail/m1")
+    assert calls == []

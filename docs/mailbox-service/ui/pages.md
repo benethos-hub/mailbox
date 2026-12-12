@@ -154,7 +154,13 @@ opens in Compose, its **Delete draft** among the form's buttons.
 
 The mail page of an account: folders on the left, the list beside
 them. A message opens on a page of its own, the breadcrumb the way back
-to its folder. Not a three-pane client. It has
+to its folder. Opened from the list of a folder, it links **Newer** and
+**Older**, the messages beside it in that list with its search and its
+page, and at the page's end Older leads to the list's next page. The
+page reads that page of the list once more for it, one call of the
+list, which an IMAP account's pace counts ([LIMITS.md](../LIMITS.md)).
+Opened by its address alone it shows neither (2026-12-12). Not a
+three-pane client. It has
 the filter bar and the pager of every other list. The batch bar above the list asks for a folder only
 while "move to" is chosen, and the head of the list ticks every row.
 
