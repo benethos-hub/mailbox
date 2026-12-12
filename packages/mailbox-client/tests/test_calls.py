@@ -68,3 +68,43 @@ def test_the_repr_of_a_call_leaves_out_its_body_and_headers() -> None:
     assert "pw_SECRET" not in repr(made)
     sent = endpoints.send_draft("acc_1", "drf_1", "key_SECRET")
     assert "key_SECRET" not in repr(sent)
+
+
+@pytest.mark.parametrize(
+    ("method", "args"),
+    [
+        ("delete_draft", ("acc_1", "..")),
+        ("delete_draft", ("acc_1", ".")),
+        ("delete_draft", ("acc_1", "")),
+        ("cancel_send", ("acc_1", "..")),
+        ("cancel_send", ("acc_1", ".")),
+        ("get_message", ("..", "msg_1")),
+    ],
+)
+async def test_an_id_that_names_another_path_is_refused(
+    make_client: Callable, method: str, args: tuple[str, ...]
+) -> None:
+    """Quoting leaves ``.`` and ``..`` as they are and the URL drops them,
+    so ``..`` as a draft's id would name the account: no request at all."""
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(204)
+
+    client = make_client(handler)
+    with pytest.raises(ValueError, match="an id is never empty"):
+        await getattr(client, method)(*args)
+    assert seen == []
+
+
+async def test_a_folder_named_dot_dot_is_refused_too(make_client: Callable) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    with pytest.raises(ValueError):
+        await make_client(handler).update_folder("acc_1", "..", name="x")
+    assert seen == []

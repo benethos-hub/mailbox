@@ -404,3 +404,21 @@ async def test_what_the_model_reads_of_an_error(
         await logged("acc_1")
     assert str(caught.value) == said
     assert held.running.seen.token_valid == valid
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments"),
+    [
+        ("delete_draft", {"account_id": "acc_1", "draft_id": ".."}),
+        ("cancel_send", {"account_id": "acc_1", "job_id": "."}),
+    ],
+)
+async def test_an_id_that_names_another_path_reaches_nothing(
+    api: Callable, tool: str, arguments: dict[str, object]
+) -> None:
+    """The client refuses an id of ``.`` or ``..`` before any request: the
+    URL would drop it and name the account instead of a draft or a send."""
+    fake = api(None)
+    with pytest.raises(SdkToolError, match=f"Error executing tool {tool}"):
+        await server.build_server(EVERY_OPERATION).call_tool(tool, arguments)
+    assert fake.calls == []

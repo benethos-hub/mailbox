@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- `benethos-mailbox-client`: an id that is empty, `.` or `..` is refused
+  with a `ValueError` before any request is sent. Quoting leaves such an
+  id as it is, so the address would name another path. The MCP server
+  and the agents take ids through the client and refuse them alike.
+
 ## [0.15.2] - 2026-12-12
 
 ### Changed
