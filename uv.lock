@@ -205,7 +205,7 @@ wheels = [
 
 [[package]]
 name = "benethos-mailbox-agents"
-version = "0.15.1"
+version = "0.15.2"
 source = { editable = "packages/mailbox-agents" }
 dependencies = [
     { name = "a2a-sdk", extra = ["http-server"] },
@@ -253,7 +253,7 @@ provides-extras = ["postgres"]
 
 [[package]]
 name = "benethos-mailbox-client"
-version = "0.15.1"
+version = "0.15.2"
 source = { editable = "packages/mailbox-client" }
 dependencies = [
     { name = "httpx" },
@@ -264,7 +264,7 @@ requires-dist = [{ name = "httpx", specifier = ">=0.28" }]
 
 [[package]]
 name = "benethos-mailbox-common"
-version = "0.15.1"
+version = "0.15.2"
 source = { editable = "packages/mailbox-common" }
 
 [package.optional-dependencies]
@@ -302,7 +302,7 @@ provides-extras = ["paths", "settings", "storage", "postgres", "all"]
 
 [[package]]
 name = "benethos-mailbox-mcp"
-version = "0.15.1"
+version = "0.15.2"
 source = { editable = "packages/mailbox-mcp" }
 dependencies = [
     { name = "anyio" },
@@ -333,7 +333,7 @@ requires-dist = [
 
 [[package]]
 name = "benethos-mailbox-service"
-version = "0.15.1"
+version = "0.15.2"
 source = { editable = "packages/mailbox-service" }
 dependencies = [
     { name = "alembic" },
