@@ -244,11 +244,11 @@ def test_remove_destroys_the_account_the_script_made(
 
 
 class FakeAdmin:
-    """The administrator of the service: makes an account, deletes what it
-    is told, and records it."""
+    """The administrator of the service: makes an account and a token,
+    deletes what it is told, and records each in ``done``."""
 
     def __init__(self) -> None:
-        self.deleted: list[tuple[str, str]] = []
+        self.done: list[tuple[str, str]] = []
 
     def __enter__(self) -> FakeAdmin:
         return self
@@ -257,13 +257,18 @@ class FakeAdmin:
         pass
 
     def create_account(self, *_: object, **__: object) -> SimpleNamespace:
+        self.done.append(("made", "account-1"))
         return SimpleNamespace(id="account-1")
 
+    def create_token(self, user_id: str, name: str) -> SimpleNamespace:
+        self.done.append(("token", user_id))
+        return SimpleNamespace(secret=SimpleNamespace(get_secret_value=lambda: "new"))
+
     def delete_user(self, made_id: str) -> None:
-        self.deleted.append(("user", made_id))
+        self.done.append(("user", made_id))
 
     def delete_account(self, made_id: str) -> None:
-        self.deleted.append(("account", made_id))
+        self.done.append(("account", made_id))
 
 
 def test_an_account_whose_user_failed_is_removed_with_remove(
@@ -286,8 +291,47 @@ def test_an_account_whose_user_failed_is_removed_with_remove(
     assert parts.target.made_of(copy) == {"account": "account-1"}
 
     parts.target.remove(target, copy)
-    assert admin.deleted == [("account", "account-1")]
+    assert admin.done == [("made", "account-1"), ("account", "account-1")]
     assert not (tmp_path / "copies").exists()
+
+
+@pytest.mark.parametrize(
+    ("made", "calls", "token"),
+    [
+        ({"account": "acc-old"}, [("user", "acc-old")], "user-token"),
+        ({"account": "acc-old", "user": "usr-old"}, [("token", "usr-old")], "new"),
+    ],
+    ids=["the user missing", "the settings missing"],
+)
+def test_a_connect_cut_off_is_taken_up_where_it_stopped(
+    parts: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    made: dict[str, str],
+    calls: list[tuple[str, str]],
+    token: str,
+) -> None:
+    admin = FakeAdmin()
+
+    def user(_: object, accounts: list[str], *__: object, **___: object) -> object:
+        admin.done.append(("user", accounts[0]))
+        return SimpleNamespace(user_id="usr-new", token="user-token")
+
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("mirror", tmp_path / "mirror")
+    copy.folder.mkdir()
+    parts.target.note_made(copy, **made)
+    monkeypatch.setattr(parts.target, "Admin", lambda *_: admin)
+    monkeypatch.setattr(parts.target, "made_user", user)
+    assert not parts.target.connected(copy)
+
+    parts.target.connect(target, copy, "a password")
+
+    assert admin.done == calls
+    settings = copy.settings.read_text("utf-8")
+    assert f"MAILBOX_AGENTS_SERVICE_TOKEN={token}" in settings
+    assert "MAILBOX_AGENTS_ACCOUNTS=acc-old" in settings
+    assert parts.target.connected(copy)
 
 
 def test_the_folder_of_the_copies_stays_while_another_copy_is_in_it(

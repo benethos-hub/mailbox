@@ -94,6 +94,7 @@ from agents_common.clone_target import (
     Copy,
     Target,
     connect,
+    connected,
     load_target,
     made_of,
     make_stalwart_account,
@@ -260,7 +261,7 @@ def run(target: Target, copy: Copy, args: argparse.Namespace) -> None:
         f"clone: {counts.copied} messages copied, {counts.missed} the source"
         " could not give"
     )
-    if "account" not in made_of(copy):
+    if not connected(copy):
         connect(target, copy, password)
     print(f"clone: the settings of the agents in {copy.settings.name} of the copy")
 

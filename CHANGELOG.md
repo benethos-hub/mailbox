@@ -56,6 +56,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   only the account the script made for the copy, noted by its id, where
   it deleted any account of the copy's name. A name taken by an account
   the script did not make is refused with a hint to choose another.
+- The live setup of the agents: a run of `clone.py` after one cut off
+  while it connected the copy makes what is missing, the user and
+  `clone.env`, where it said it was done without them.
 
 ## [0.15.2] - 2026-12-12
 

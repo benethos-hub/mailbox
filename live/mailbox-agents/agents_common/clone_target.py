@@ -244,26 +244,37 @@ class Admin:
 
 def connect(target: Target, copy: Copy, password: str) -> None:
     """The copy in the target's service, its user and the settings of the
-    agents for it."""
+    agents for it. A run cut off half way is taken up: the account and the
+    user are made where ``made.json`` lacks them, and a user made before
+    gets a new token, as the first was shown once."""
     address = f"{copy.name}@{target.domain}"
+    made = made_of(copy)
     with Admin(target, copy) as admin:
-        account = admin.create_account(
-            "imap",
-            address,
-            display_name=f"A copy of a mailbox: {copy.name}",
-            settings={
-                "host": target.mail_host,
-                "port": target.imap_port,
-                "security": "tls",
-                "smtp_host": target.mail_host,
-                "smtp_port": target.smtp_port,
-                "smtp_security": "tls",
-            },
-            credentials={"password": password},
-        )
-        note_made(copy, account=account.id)
-        user = made_user(admin, [account.id], RIGHTS, name=copy.name)
-    note_made(copy, user=user.user_id)
+        account_id = made.get("account")
+        if account_id is None:
+            account = admin.create_account(
+                "imap",
+                address,
+                display_name=f"A copy of a mailbox: {copy.name}",
+                settings={
+                    "host": target.mail_host,
+                    "port": target.imap_port,
+                    "security": "tls",
+                    "smtp_host": target.mail_host,
+                    "smtp_port": target.smtp_port,
+                    "smtp_security": "tls",
+                },
+                credentials={"password": password},
+            )
+            account_id = account.id
+            note_made(copy, account=account_id)
+        if "user" in made:
+            created = admin.create_token(made["user"], "live")
+            token = created.secret.get_secret_value()
+        else:
+            user = made_user(admin, [account_id], RIGHTS, name=copy.name)
+            note_made(copy, user=user.user_id)
+            token = user.token
     shared = (
         read_env_file(target.agent_env)
         if target.agent_env and target.agent_env.is_file()
@@ -272,8 +283,8 @@ def connect(target: Target, copy: Copy, password: str) -> None:
     lines = [
         "# Made by live/mailbox-agents/clone.py: a copy of real mail.",
         f"MAILBOX_AGENTS_SERVICE_URL={target.service_url}",
-        f"MAILBOX_AGENTS_SERVICE_TOKEN={user.token}",
-        f"MAILBOX_AGENTS_ACCOUNTS={account.id}",
+        f"MAILBOX_AGENTS_SERVICE_TOKEN={token}",
+        f"MAILBOX_AGENTS_ACCOUNTS={account_id}",
         f"MAILBOX_AGENTS_INSTANCE={copy.name}",
         "MAILBOX_AGENTS_STAGE=shadow",
         f"MAILBOX_AGENTS_DATA_DIR={copy.folder / 'data'}",
@@ -282,6 +293,12 @@ def connect(target: Target, copy: Copy, password: str) -> None:
     ]
     copy.settings.write_text("\n".join(lines), encoding="utf-8")
     (copy.folder / "data").mkdir(exist_ok=True)
+
+
+def connected(copy: Copy) -> bool:
+    """Whether :func:`connect` finished for ``copy``: its user is made and
+    the settings of the agents are written."""
+    return "user" in made_of(copy) and copy.settings.exists()
 
 
 def gone(delete: Any, made_id: str) -> None:
