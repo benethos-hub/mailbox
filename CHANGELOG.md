@@ -16,6 +16,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
+- `benethos-mailbox-service`: a message's `date` and `received` and a
+  conversation's `date` are returned in UTC on every provider. `date`
+  kept the offset of the Date header before, and `received` on IMAP the
+  offset of the machine the service runs on. The instant is the same.
+  The line "On …, … wrote" of a reply and the "Date:" line of a forward
+  show the time in UTC as well.
 - `benethos-mailbox-agents`: the page of an instance in the cockpit
   leads its form and its pages to the results, folds the profile to one
   line, links each count of the messages' states to the results in that

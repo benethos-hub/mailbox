@@ -13653,7 +13653,7 @@
               }
             ],
             "title": "Date",
-            "description": "The Date header: when the sender wrote the message, as every mail program shows it. Null without one."
+            "description": "The Date header: when the sender wrote the message, as every mail program shows it, in UTC. Null without one."
           },
           "received": {
             "anyOf": [
@@ -13666,7 +13666,7 @@
               }
             ],
             "title": "Received",
-            "description": "When the account received the message. Lists sort by it, and `after` and `before` compare it. On POP3 it is read from the topmost `Received` header, and null without one."
+            "description": "When the account received the message, in UTC. Lists sort by it, and `after` and `before` compare it. On POP3 it is read from the topmost `Received` header, and null without one."
           },
           "snippet": {
             "anyOf": [
@@ -14027,7 +14027,7 @@
               }
             ],
             "title": "Date",
-            "description": "The Date header: when the sender wrote the message, as every mail program shows it. Null without one."
+            "description": "The Date header: when the sender wrote the message, as every mail program shows it, in UTC. Null without one."
           },
           "received": {
             "anyOf": [
@@ -14040,7 +14040,7 @@
               }
             ],
             "title": "Received",
-            "description": "When the account received the message. Lists sort by it, and `after` and `before` compare it. On POP3 it is read from the topmost `Received` header, and null without one."
+            "description": "When the account received the message, in UTC. Lists sort by it, and `after` and `before` compare it. On POP3 it is read from the topmost `Received` header, and null without one."
           },
           "snippet": {
             "anyOf": [
@@ -15367,7 +15367,7 @@
               }
             ],
             "title": "Date",
-            "description": "Of the newest message. In the threads of a folder, of the newest one in that folder, which places the thread in the list."
+            "description": "Of the newest message, in UTC. In the threads of a folder, of the newest one in that folder, which places the thread in the list."
           },
           "snippet": {
             "anyOf": [
@@ -15464,7 +15464,7 @@
               }
             ],
             "title": "Date",
-            "description": "Of the newest message. In the threads of a folder, of the newest one in that folder, which places the thread in the list."
+            "description": "Of the newest message, in UTC. In the threads of a folder, of the newest one in that folder, which places the thread in the list."
           },
           "snippet": {
             "anyOf": [

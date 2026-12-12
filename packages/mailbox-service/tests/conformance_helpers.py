@@ -11,6 +11,7 @@ from __future__ import annotations
 import itertools
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC
 from email.message import EmailMessage
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -90,6 +91,7 @@ def mail(
     file: bytes | None = None,
     headers: Sequence[tuple[str, str]] = (),
     sender: str = "Alice <alice@example.com>",
+    date: str = "Tue, 01 Sep 2026 10:00:00 +0000",
 ) -> bytes:
     """A mail to the mailbox, with a file where ``file`` is given, and
     ``headers`` on top, a name as often as it is given."""
@@ -99,7 +101,7 @@ def mail(
     found["From"] = sender
     found["To"] = ADDRESS
     found["Subject"] = subject
-    found["Date"] = "Tue, 01 Sep 2026 10:00:00 +0000"
+    found["Date"] = date
     found["Message-ID"] = f"<{subject.replace(' ', '.')}@example.com>"
     found.set_content(text)
     if file is not None:
@@ -306,6 +308,10 @@ def _microsoft() -> Box:
             # Graph counts no inline part as an attachment.
             hasAttachments=any(a.attached for a in parsed.attachments),
             internetMessageId=parsed.message_id,
+            # Graph writes every time in UTC.
+            **{"sentDateTime": f"{parsed.date.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}"}
+            if parsed.date
+            else {},
             internetMessageHeaders=[
                 {"name": name, "value": value}
                 for name in ("From", "Authentication-Results")
