@@ -163,6 +163,12 @@ def test_the_page_reads_the_mailbox_only_when_asked(
     assert 'data-copy="seen-1"' in shown
     assert "9 of 10, on top in 9" in shown
     assert "A mail can carry any name. A server writes its own on top." in shown
+    # Beside the field the names fill, before Save, in the fold opened.
+    field = page.index('id="f-authserv_id"')
+    assert field < page.index("?suggest=1") < page.index("Save</button>")
+    assert field < shown.index("Seen in the newest") < shown.index("Save</button>")
+    assert '<details class="fold" open>\n    <summary>Servers</summary>' in shown
+    assert '<details class="fold">\n    <summary>Servers</summary>' in page
 
 
 def test_no_mail_to_look_at(ui: TestClient, account_id: str) -> None:

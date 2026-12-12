@@ -1,7 +1,8 @@
 {# The settings of a connection as its kind describes them (UNIFORM U6),
    filled in from ``values``. ``editing``: the account exists, an emptied
    field removes that setting. ``suffix`` keeps ids apart. #}
-{% macro connection_fields(connection, values, editing=False, suffix="") %}
+{# ``beside`` holds markup to show under a field, by the field's name. #}
+{% macro connection_fields(connection, values, editing=False, suffix="", beside={}) %}
 {% set ids = "-" ~ suffix if suffix else "" %}
 <div class="form-grid">
   {% for field in connection.fields %}
@@ -15,6 +16,7 @@
     <input id="f-{{ field.name }}{{ ids }}" name="{{ field.name }}" value="{{ values.get(field.name, '') }}"{% if field.number %} inputmode="numeric"{% endif %}{% if field.login %} autocomplete="off"{% endif %}{% if field.required and not editing %} required{% endif %} />
     {% endif %}
     {% if field.hint %}<span class="hint">{{ field.hint }}</span>{% endif %}
+    {% if field.name in beside %}{{ beside[field.name] }}{% endif %}
   </div>
   {% endfor %}
 </div>

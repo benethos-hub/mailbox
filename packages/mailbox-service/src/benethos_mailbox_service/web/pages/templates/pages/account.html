@@ -51,21 +51,15 @@
     {% endif %}
   </div>
   {% if not signs_in_with_oauth %}
-  <details class="fold"{% if typed %} open{% endif %}>
-    <summary>Servers</summary>
-    {{ connection_fields(connection, typed.settings if typed else account.settings, editing=True) }}
-  </details>
-  {% endif %}
-  <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
-</form>
-{% if takes_server_name and can_list_names %}
+  {# Under the field of the receiving server's name: where to find it. #}
+  {% set server_names %}{% if takes_server_name and can_list_names %}
 {% if names is none %}
-<div class="fold toolbar">
+<div class="toolbar">
   <span class="muted grow">The receiving server's name, for the sender check, stands at the start of Authentication-Results in a mail it received.</span>
   {{ link_button("/ui/accounts/" ~ account.id ~ "?suggest=1", "Look in the mailbox", "search", cls="") }}
 </div>
 {% elif names.names %}
-<div class="fold">
+<div>
   <p>Seen in the newest {{ names.mails }} mails:</p>
   <ul class="lines">
     {% for name in names.names %}<li><span class="secret-line"><code id="seen-{{ loop.index }}">{{ name.id }}</code>{{ copy_button("seen-" ~ loop.index, "Copy " ~ name.id) }}<span class="muted">{{ name.count }} of {{ names.mails }}, on top in {{ name.top }}</span></span></li>{% endfor %}
@@ -73,11 +67,20 @@
   <p class="muted">A mail can carry any name. A server writes its own on top. Take the name that is on top of every mail, and only when you know it as your server's.</p>
 </div>
 {% elif names.mails %}
-<div class="fold"><p class="muted">No Authentication-Results in the newest mails of the inbox. This server may write none.</p></div>
+<div><p class="muted">No Authentication-Results in the newest mails of the inbox. This server may write none.</p></div>
 {% else %}
-<div class="fold"><p class="muted">No mail in the inbox to look at.</p></div>
+<div><p class="muted">No mail in the inbox to look at.</p></div>
 {% endif %}
-{% endif %}
+{% endif %}{% endset %}
+  {# Look in the mailbox opens the fold, so its names show beside the field. #}
+  <details class="fold"{% if typed or names is not none %} open{% endif %}>
+    <summary>Servers</summary>
+    {{ connection_fields(connection, typed.settings if typed else account.settings, editing=True, beside={"authserv_id": server_names}) }}
+  </details>
+  {% endif %}
+  <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
+</form>
+
 {% if signs_in_with_oauth %}
 <div class="fold toolbar">
   <span class="muted grow">Signed in with {{ account.provider.value | signs_in_at }}. Sign in again after a password change or when access was revoked.</span>
