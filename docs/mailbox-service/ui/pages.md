@@ -271,7 +271,9 @@ The first page after signing in. Its cards, in order:
    anywhere, the warning the API and the MCP server also give.
 2. **Your accounts**: one row per account with its address, status
    and what you may do there. Its Mail button opens the account's mail,
-   the address opens the account.
+   the address opens the account. When every account holds the same
+   rights, they stand once above the table and the column is left out
+   (2026-12-12). The warning tag stays with each account it applies to.
 3. **Service**: only for those with `accounts.read`: accounts that need
    attention (needs_reauth, unreachable, sync failing, a send of the
    last day failed or of unknown outcome), webhooks failing.

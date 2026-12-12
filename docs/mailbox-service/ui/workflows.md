@@ -96,7 +96,9 @@ The user page has three tabs, each an address of its own (`?tab=`),
 drawn by the service: **Rights** with the facts, the effective rights
 and the Change card, **Access** with the sign-in (to the UI, the second
 factor, the last sign-in, and for the person's own page the links to
-Password and Second factor). The page Password asks for the current
+Password and Second factor). In the effective rights, accounts with the
+same rights and the same sending share a row that names them, "every
+account" when a grant reaches every account (2026-12-12). The page Password asks for the current
 password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its

@@ -288,6 +288,11 @@ class Access:
             op for op in permissions.ON_AN_ACCOUNT if self.allows(op, account_id)
         )
 
+    def on_every_account(self) -> bool:
+        """Whether a grant reaches every account, also later ones: one on
+        ``*``, or the right admin."""
+        return any(rule.accounts is None for rule in self._rules)
+
     def general_operations(self) -> frozenset[str]:
         """Operations of the service: bound to no existing account."""
         return self._service

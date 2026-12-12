@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.data.models import Grant, ProviderType
 from benethos_mailbox_service.domain.rights import permissions
 from benethos_mailbox_service.domain.rights.access import Access
 from benethos_mailbox_service.web.pages.grants import (
@@ -20,7 +20,7 @@ from benethos_mailbox_service.web.pages.grants import (
     group_hint,
 )
 
-from ...conftest import ADMIN, browser_user
+from ...conftest import ADMIN, browser_user, create_account
 from ...source_helpers import REPOSITORY
 from ...ui_helpers import post, sign_in
 
@@ -400,3 +400,60 @@ def test_the_limits_of_a_grant_fold_away_unless_one_is_set(
     )
     assert refused.status_code == 400
     assert [m.group(1) for m in LIMITS.finditer(refused.text)][0] == " open"
+
+
+def _effective_rows(page: str) -> list[str]:
+    card = page.split("Effective rights", 1)[1].split("</table>", 1)[0]
+    return re.findall(r'<td class="name">(.*?)</td>', card, re.S)
+
+
+def test_accounts_with_the_same_rights_share_a_row(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    second = create_account(services.accounts, ProviderType.MEMORY, "two@example.com")
+    third = create_account(services.accounts, ProviderType.MEMORY, "three@example.com")
+    user = services.users.create_user(
+        ADMIN,
+        "reader of two",
+        [],
+        [
+            Grant(accounts=[account_id, second.id], allow=["mail.read"]),
+            Grant(accounts=[third.id], allow=["accounts.read"]),
+        ],
+    )
+    rows = _effective_rows(ui.get(f"/ui/users/{user.id}").text)
+    assert len(rows) == 2
+    assert "me@example.com" in rows[0] and "two@example.com" in rows[0]
+    assert "three@example.com" in rows[1] and "me@example.com" not in rows[1]
+
+
+def test_a_grant_on_every_account_reads_so(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    create_account(services.accounts, ProviderType.MEMORY, "two@example.com")
+    user = services.users.create_user(
+        ADMIN, "reader of all", [], [Grant(accounts=["*"], allow=["accounts.read"])]
+    )
+    assert _effective_rows(ui.get(f"/ui/users/{user.id}").text) == ["every account"]
+
+
+def _your_accounts(page: str) -> str:
+    return page.split("<h2>Your accounts</h2>", 1)[1].split("</section>", 1)[0]
+
+
+def test_the_overview_names_the_same_rights_once(
+    app_client: TestClient, services: Services, account_id: str
+) -> None:
+    second = create_account(services.accounts, ProviderType.MEMORY, "two@example.com")
+    third = create_account(services.accounts, ProviderType.MEMORY, "three@example.com")
+    alike = Grant(accounts=[account_id, second.id], allow=["mail.read"])
+    sign_in(app_client, *browser_user(services, alike, name="two alike"))
+    card = _your_accounts(app_client.get("/ui").text)
+    assert "On each you may" in card and "<th>You may</th>" not in card
+    assert card.count('<span class="tag accent">mail.read</span>') == 1
+    other = Grant(accounts=[third.id], allow=["accounts.read"])
+    app_client.cookies.clear()
+    sign_in(app_client, *browser_user(services, alike, other, name="one other"))
+    card = _your_accounts(app_client.get("/ui").text)
+    assert "On each you may" not in card and "<th>You may</th>" in card
+    assert card.count('<span class="tag accent">mail.read</span>') == 2

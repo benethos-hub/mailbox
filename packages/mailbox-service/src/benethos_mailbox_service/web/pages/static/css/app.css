@@ -352,6 +352,8 @@ td.date, td.who { white-space: nowrap; }
 td.who .line { display: inline-block; max-width: 24ch; vertical-align: top; }
 td.tick, th.tick { width: 1%; }
 td .sub { display: block; color: var(--text-faint); font-size: 12px; font-weight: 400; }
+/* One account of a row that names several. */
+.account-line { display: block; }
 tr.unread td.name, tr.unread td.who { font-weight: 650; }
 /* Before the subject of an unread mail, the word "unread" beside it for
    a screen reader. */

@@ -18,11 +18,14 @@
 <div class="notice warn">You may read mail and send it to any address on at least one account. A mail with injected instructions could use that to carry data out. A grant with recipients narrows sending.</div>
 {% endif %}
 
+{# The same rights on every account stand once, above the table. #}
+{% set once = rows | length > 1 and view.same %}
 {% call card("Your accounts", meta=rows | length if rows else none, tight=True) %}
 {% if rows %}
+{% if once %}<div class="body"><span class="muted">On each you may</span> {{ rights_tags(rows[0].view.groups, rows[0].view.operations) }}</div>{% endif %}
 <div class="table-scroll">
   <table>
-    <thead><tr><th>Account</th><th>Status</th><th>You may</th><th>Sending</th><th></th></tr></thead>
+    <thead><tr><th>Account</th><th>Status</th>{% if not once %}<th>You may</th>{% endif %}<th>Sending</th><th></th></tr></thead>
     <tbody>
       {% for row in rows %}
       {% set account = row.rights %}
@@ -30,12 +33,15 @@
         <td class="name">
           {% if row.page %}<a href="{{ row.page }}">{{ account.email }}</a>{% else %}{{ account.email }}{% endif %}
           {% if account.display_name %}<span class="sub">{{ account.display_name }}</span>{% endif %}
+          {% if once and "read_and_send_anywhere" in account.warnings %}<span class="sub">{{ anywhere_tag() }}</span>{% endif %}
         </td>
         <td>{% include "partials/account_status.html" %}</td>
+        {% if not once %}
         <td>
           {{ rights_tags(row.view.groups, row.view.operations) }}
           {% if "read_and_send_anywhere" in account.warnings %}{{ anywhere_tag() }}{% endif %}
         </td>
+        {% endif %}
         <td>{{ sending_of(account.sending) }}</td>
         <td class="actions">{% if row.mail %}{{ link_button(row.mail, "Mail", "envelope", alone=True, name="Mail of " ~ account.email) }}{% endif %}</td>
       </tr>

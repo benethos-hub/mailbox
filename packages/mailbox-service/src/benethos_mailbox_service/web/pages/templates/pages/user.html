@@ -31,9 +31,10 @@
     <table>
       <thead><tr><th>Account</th><th>May</th><th>Sending</th></tr></thead>
       <tbody>
-        {% for row in effective.accounts %}
+        {# Accounts with the same rights and sending share a row. #}
+        {% for row in effective.shared %}
         <tr>
-          <td class="name">{{ row.email }}{% for warning in row.warnings %}<span class="sub">{{ anywhere_tag() }}</span>{% endfor %}</td>
+          <td class="name">{% if row.every %}every account{% else %}{% for email in row.emails %}<span class="account-line">{{ email }}</span>{% endfor %}{% endif %}{% for warning in row.warnings %}<span class="sub">{{ anywhere_tag() }}</span>{% endfor %}</td>
           <td>{{ rights_tags(row.groups, row.operations) }}</td>
           <td>{{ sending_of(row.sending) }}</td>
         </tr>
