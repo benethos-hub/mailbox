@@ -79,7 +79,11 @@ from benethos_mailbox_agents.agents.categorization.agent import Categorization
 from benethos_mailbox_agents.agents.handover.agent import Handover
 from benethos_mailbox_agents.agents.summarizing.agent import Summarizing
 from benethos_mailbox_agents.contract import chain_problems
-from benethos_mailbox_agents.errors import GatewayUnavailableError, SendGrantError
+from benethos_mailbox_agents.errors import (
+    GatewayUnavailableError,
+    MailboxAgentError,
+    SendGrantError,
+)
 from benethos_mailbox_agents.llm.gateway import Gateway
 from benethos_mailbox_agents.peers import Server
 from benethos_mailbox_agents.records import MessageRef
@@ -396,11 +400,16 @@ def _revoke(live: Live) -> None:
 
 async def clean(live: Live) -> str:
     """Put the inbox back, remove the agents entered and the users made,
-    each on its own, and revoke the token whatever a removal met."""
+    each on its own, whatever putting back met, and revoke the token
+    last."""
     left: list[str] = []
+    moved = 0
     try:
-        moved = await put_back(live.mailbox, live.before, *live.keywords())
-        live.put_back_done = True
+        try:
+            moved = await put_back(live.mailbox, live.before, *live.keywords())
+            live.put_back_done = True
+        except (MailboxAgentError, httpx.HTTPError) as exc:
+            left.append(f"the inbox not put back ({type(exc).__name__})")
         for name, agent_id in list(live.entered.items()):
             try:
                 gone = await live.gateway.delete(
@@ -420,7 +429,7 @@ async def clean(live: Live) -> str:
     finally:
         _revoke(live)
     if left:
-        raise AssertionError(f"not removed: {', '.join(left)}")
+        raise AssertionError(f"left behind: {', '.join(left)}")
     after = await snapshot(live.mailbox, live.before)
     if after != live.before:
         raise AssertionError("the inbox is not as it was")
