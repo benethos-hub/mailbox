@@ -51,6 +51,9 @@ Part of [UI.md](../UI.md): section 7.
   `static/img/`.
 - **Sidebar**: light, not dark, with the accent on the active entry.
   Collapses to a top bar under 860 px.
+- **Phone**: under 560 px the head of a page puts the heading, the
+  trail and the actions each on a line of their own, the trail cut at
+  its end (2026-12-12).
 - **Components**: the parts pages share are macros in
   `components/ui.html`, the grant editor in `components/grants.html`, the
   connection fields in `components/connection.html`, the rows of the

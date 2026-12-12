@@ -67,3 +67,18 @@ def test_the_entries_stand_open_on_a_wide_screen(
         page.goto(f"{base}/ui")
         expect(page.locator('.nav a[href="/ui/accounts"]')).to_be_visible()
         expect(page.locator(".nav-button")).to_be_hidden()
+
+
+def test_the_head_of_a_message_takes_three_lines_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}/mail/m1")
+        heading = _box(page, ".topbar h1")
+        trail = _box(page, ".topbar .crumbs")
+        actions = _box(page, ".topbar .right")
+        assert heading["y"] + heading["height"] <= trail["y"] + 1
+        assert trail["height"] < 30
+        assert trail["y"] + trail["height"] <= actions["y"] + 1
+        assert actions["x"] + actions["width"] <= PHONE["width"]
+        assert violations(page) == []

@@ -759,6 +759,13 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .card > header { flex-wrap: wrap; }
   .card > header .right { order: 1; }
   .card > header .meta:not(.count) { order: 2; flex-basis: 100%; }
+  /* The head of a page: the heading, the trail and the actions each on
+     a line of their own, the trail cut at its end. */
+  .topbar { flex-wrap: wrap; }
+  .topbar > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .topbar .crumbs { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+  .topbar .crumbs [aria-current] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .right { margin-left: 0; flex-wrap: wrap; }
 }
 
 /* Where no tooltip shows, an icon that is not plain on its own gets its
