@@ -16,6 +16,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from common.admin import made_user, ui_sign_in, ui_token
@@ -23,7 +24,7 @@ from common.envfile import read_env_file
 
 from benethos_mailbox_client import ApiError, SyncMailboxClient
 
-from .settings import LIVE, LIVE_PORT
+from .settings import LIVE, LIVE_PORT, LOOPBACK
 from .stalwart import test_ca_context
 
 # The keys of a target file, and their values for the live setup. A path
@@ -113,6 +114,14 @@ def load_target(path: Path | None) -> Target:
     def at(key: str) -> Path | None:
         return base / values[key] if values[key] else None
 
+    for key in ("SERVICE_URL", "STALWART_URL"):
+        url = urlsplit(values[key])
+        if url.scheme != "https" and url.hostname not in LOOPBACK:
+            sys.exit(
+                f"clone: {key} names a host elsewhere over http: the password and"
+                " the token would go in plain text, give it https"
+            )
+
     def needed(key: str) -> Path:
         found = at(key)
         if found is None:
@@ -184,7 +193,8 @@ def stalwart_account(target: Target, name: str) -> str | None:
     return next((a["id"] for a in result["list"] if a.get("name") == name), None)
 
 
-def make_stalwart_account(target: Target, name: str, password: str) -> None:
+def make_stalwart_account(target: Target, name: str, password: str) -> str:
+    """The account ``name`` made in Stalwart, answered with its id."""
     ((_, result, _),) = jmap(target, ["x:Domain/get", {"ids": None}, "d"])
     domain = next((d["id"] for d in result["list"] if d["name"] == target.domain), None)
     if domain is None:
@@ -200,7 +210,8 @@ def make_stalwart_account(target: Target, name: str, password: str) -> None:
         "quotas": {},
         "aliases": {},
     }
-    jmap(target, ["x:Account/set", {"create": {name: account}}, "a"])
+    ((_, made, _),) = jmap(target, ["x:Account/set", {"create": {name: account}}, "a"])
+    return str(made["created"][name]["id"])
 
 
 def open_copy(target: Target, copy: Copy, password: str) -> imaplib.IMAP4_SSL:
@@ -242,26 +253,37 @@ class Admin:
 
 def connect(target: Target, copy: Copy, password: str) -> None:
     """The copy in the target's service, its user and the settings of the
-    agents for it."""
+    agents for it. A run cut off half way is taken up: the account and the
+    user are made where ``made.json`` lacks them, and a user made before
+    gets a new token, as the first was shown once."""
     address = f"{copy.name}@{target.domain}"
+    made = made_of(copy)
     with Admin(target, copy) as admin:
-        account = admin.create_account(
-            "imap",
-            address,
-            display_name=f"A copy of a mailbox: {copy.name}",
-            settings={
-                "host": target.mail_host,
-                "port": target.imap_port,
-                "security": "tls",
-                "smtp_host": target.mail_host,
-                "smtp_port": target.smtp_port,
-                "smtp_security": "tls",
-            },
-            credentials={"password": password},
-        )
-        note_made(copy, account=account.id)
-        user = made_user(admin, [account.id], RIGHTS, name=copy.name)
-    note_made(copy, user=user.user_id)
+        account_id = made.get("account")
+        if account_id is None:
+            account = admin.create_account(
+                "imap",
+                address,
+                display_name=f"A copy of a mailbox: {copy.name}",
+                settings={
+                    "host": target.mail_host,
+                    "port": target.imap_port,
+                    "security": "tls",
+                    "smtp_host": target.mail_host,
+                    "smtp_port": target.smtp_port,
+                    "smtp_security": "tls",
+                },
+                credentials={"password": password},
+            )
+            account_id = account.id
+            note_made(copy, account=account_id)
+        if "user" in made:
+            created = admin.create_token(made["user"], "live")
+            token = created.secret.get_secret_value()
+        else:
+            user = made_user(admin, [account_id], RIGHTS, name=copy.name)
+            note_made(copy, user=user.user_id)
+            token = user.token
     shared = (
         read_env_file(target.agent_env)
         if target.agent_env and target.agent_env.is_file()
@@ -270,8 +292,8 @@ def connect(target: Target, copy: Copy, password: str) -> None:
     lines = [
         "# Made by live/mailbox-agents/clone.py: a copy of real mail.",
         f"MAILBOX_AGENTS_SERVICE_URL={target.service_url}",
-        f"MAILBOX_AGENTS_SERVICE_TOKEN={user.token}",
-        f"MAILBOX_AGENTS_ACCOUNTS={account.id}",
+        f"MAILBOX_AGENTS_SERVICE_TOKEN={token}",
+        f"MAILBOX_AGENTS_ACCOUNTS={account_id}",
         f"MAILBOX_AGENTS_INSTANCE={copy.name}",
         "MAILBOX_AGENTS_STAGE=shadow",
         f"MAILBOX_AGENTS_DATA_DIR={copy.folder / 'data'}",
@@ -280,6 +302,12 @@ def connect(target: Target, copy: Copy, password: str) -> None:
     ]
     copy.settings.write_text("\n".join(lines), encoding="utf-8")
     (copy.folder / "data").mkdir(exist_ok=True)
+
+
+def connected(copy: Copy) -> bool:
+    """Whether :func:`connect` finished for ``copy``: its user is made and
+    the settings of the agents are written."""
+    return "user" in made_of(copy) and copy.settings.exists()
 
 
 def gone(delete: Any, made_id: str) -> None:
@@ -291,10 +319,20 @@ def gone(delete: Any, made_id: str) -> None:
             raise
 
 
+def made_in_stalwart(target: Target, made: dict[str, str], name: str) -> str | None:
+    """The id of the account the script made in Stalwart for a copy, None
+    where it made none. A copy made before the id was noted has its
+    password noted alone, which the script notes only for an account it
+    makes, so its account is the one of its name."""
+    if "stalwart" in made:
+        return made["stalwart"]
+    return stalwart_account(target, name) if "password" in made else None
+
+
 def remove(target: Target, copy: Copy) -> None:
     """The user and the account of ``copy`` in the service, its account in
-    Stalwart, and its folder with everything in it. The folder of the
-    copies goes too when it is empty then."""
+    Stalwart where the script made it, and its folder with everything in
+    it. The folder of the copies goes too when it is empty then."""
     made = made_of(copy)
     if "account" in made or "user" in made:
         with Admin(target, copy) as admin:
@@ -303,7 +341,7 @@ def remove(target: Target, copy: Copy) -> None:
             if "account" in made:
                 gone(admin.delete_account, made["account"])
         print("clone: the user and the account deleted in the service")
-    found = stalwart_account(target, copy.name)
+    found = made_in_stalwart(target, made, copy.name)
     if found:
         jmap(target, ["x:Account/set", {"destroy": [found]}, "a"])
         print("clone: the account deleted in Stalwart")

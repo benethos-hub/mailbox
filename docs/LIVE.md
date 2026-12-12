@@ -358,7 +358,8 @@ The account it copies counts as no test account: it is only read.
 
 `--list-folders` reads the folders of the source alone and writes their
 list into the copy's folder. `--remove` deletes the user, both accounts
-and `secrets/clone/<name>/`. The copy is real mail: the script prints
+and `secrets/clone/<name>/`, in Stalwart only the account the script
+made. The copy is real mail: the script prints
 counts alone.
 
 ## The security test

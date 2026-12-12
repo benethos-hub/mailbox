@@ -117,23 +117,55 @@ def test_the_copy_goes_over_several_connections_and_counts_what_it_missed(
     ]
 
 
-def test_a_failed_append_stops_every_connection(
+def test_a_message_the_copy_refuses_is_counted_and_the_rest_copied(
+    parts: SimpleNamespace, tmp_path: Path
+) -> None:
+    box = parts.source.SourceFolder("f", "F", None, None)
+    todo = [(parts.source.Found(box, f"m{n}", None, ()), "F") for n in range(50)]
+    source = SimpleNamespace(raw=lambda found: found.id.encode(), close=lambda: None)
+
+    def append(*given: object) -> tuple[str, list[bytes]]:
+        return ("NO" if given[-1] == b"m7" else "OK"), [b""]
+
+    target = SimpleNamespace(append=append, logout=lambda: None)
+
+    counts = parts.copy.copy_all(
+        todo,
+        source=lambda: source,
+        target=lambda: target,
+        record=parts.copy.Record(tmp_path / "copied.txt"),
+        connections=2,
+    )
+
+    assert (counts.copied, counts.refused, counts.missed) == (49, 1, 0)
+    recorded = (tmp_path / "copied.txt").read_text("utf-8").splitlines()
+    assert len(recorded) == 49 and "f m7" not in recorded
+
+
+def test_a_copy_that_refuses_everything_stops_every_connection(
     parts: SimpleNamespace, tmp_path: Path
 ) -> None:
     box = parts.source.SourceFolder("f", "F", None, None)
     todo = [(parts.source.Found(box, f"m{n}", None, ()), "F") for n in range(50)]
     source = SimpleNamespace(raw=lambda _: b"mail", close=lambda: None)
-    refusing = SimpleNamespace(append=lambda *_: ("NO", [b""]), logout=lambda: None)
+    asked: list[object] = []
 
-    with pytest.raises(RuntimeError, match="APPEND"):
+    def refuse(*given: object) -> tuple[str, list[bytes]]:
+        asked.append(given)
+        return "NO", [b""]
+
+    refusing = SimpleNamespace(append=refuse, logout=lambda: None)
+
+    with pytest.raises(RuntimeError, match="refused 20 messages in a row"):
         parts.copy.copy_all(
             todo,
             source=lambda: source,
             target=lambda: refusing,
             record=parts.copy.Record(tmp_path / "copied.txt"),
-            connections=2,
+            connections=1,
         )
     assert not (tmp_path / "copied.txt").exists()
+    assert len(asked) == 20
 
 
 def test_without_a_target_file_the_copy_goes_to_the_live_setup(
@@ -164,6 +196,18 @@ def test_a_target_file_counts_its_paths_from_its_folder(
         parts.target.load_target(tmp_path / "wrong.env")
 
 
+@pytest.mark.parametrize("key", ["SERVICE_URL", "STALWART_URL"])
+def test_a_target_elsewhere_over_plain_http_is_refused(
+    parts: SimpleNamespace, tmp_path: Path, key: str
+) -> None:
+    path = tmp_path / "target.env"
+    path.write_text(f"{key}=http://192.0.2.1:8080\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match=f"{key} names a host elsewhere over http"):
+        parts.target.load_target(path)
+    path.write_text(f"{key}=https://192.0.2.1:8080\n", encoding="utf-8")
+    assert parts.target.load_target(path)
+
+
 def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
     parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -171,23 +215,84 @@ def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
     target = parts.target.load_target(None)
     copy = parts.target.Copy("mirror", tmp_path)
     monkeypatch.setattr(script, "stalwart_account", lambda *_: "id-1")
-    with pytest.raises(SystemExit, match="run --remove"):
+    with pytest.raises(SystemExit, match="did not make, choose another --name"):
         script.ensure_account(target, copy)
 
     made: list[str] = []
+
+    def make(*given: str) -> str:
+        made.append(given[2])
+        return "id-2"
+
     parts.target.note_made(copy, password="kept")
     monkeypatch.setattr(script, "stalwart_account", lambda *_: None)
-    monkeypatch.setattr(script, "make_stalwart_account", lambda *a: made.append(a[2]))
+    monkeypatch.setattr(script, "make_stalwart_account", make)
     assert script.ensure_account(target, copy) == "kept"
     assert made == ["kept"]
+    assert parts.target.made_of(copy)["stalwart"] == "id-2"
+
+
+def _destroyed(parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The ids Stalwart is told to destroy, where it lists ``acc-agents``
+    by the name ``agents``."""
+    destroyed: list[str] = []
+
+    def jmap(_: object, *calls: list[object]) -> list[object]:
+        destroyed.extend(calls[0][1]["destroy"])  # type: ignore[index]
+        return []
+
+    monkeypatch.setattr(parts.target, "jmap", jmap)
+    monkeypatch.setattr(
+        parts.target,
+        "stalwart_account",
+        lambda _, name: "acc-agents" if name == "agents" else None,
+    )
+    return destroyed
+
+
+def test_remove_destroys_no_account_of_the_name_the_script_did_not_make(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    destroyed = _destroyed(parts, monkeypatch)
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("agents", tmp_path / "copies" / "agents")
+    copy.folder.mkdir(parents=True)
+
+    parts.target.remove(target, copy)
+
+    assert destroyed == []
+    assert not copy.folder.exists()
+
+
+@pytest.mark.parametrize(
+    ("made", "gone"),
+    [({"stalwart": "acc-noted"}, ["acc-noted"]), ({"password": "p"}, ["acc-agents"])],
+    ids=["the id noted", "a copy noted before the id"],
+)
+def test_remove_destroys_the_account_the_script_made(
+    parts: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    made: dict[str, str],
+    gone: list[str],
+) -> None:
+    destroyed = _destroyed(parts, monkeypatch)
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("agents", tmp_path / "copies" / "agents")
+    copy.folder.mkdir(parents=True)
+    parts.target.note_made(copy, **made)
+
+    parts.target.remove(target, copy)
+
+    assert destroyed == gone
 
 
 class FakeAdmin:
-    """The administrator of the service: makes an account, deletes what it
-    is told, and records it."""
+    """The administrator of the service: makes an account and a token,
+    deletes what it is told, and records each in ``done``."""
 
     def __init__(self) -> None:
-        self.deleted: list[tuple[str, str]] = []
+        self.done: list[tuple[str, str]] = []
 
     def __enter__(self) -> FakeAdmin:
         return self
@@ -196,13 +301,18 @@ class FakeAdmin:
         pass
 
     def create_account(self, *_: object, **__: object) -> SimpleNamespace:
+        self.done.append(("made", "account-1"))
         return SimpleNamespace(id="account-1")
 
+    def create_token(self, user_id: str, name: str) -> SimpleNamespace:
+        self.done.append(("token", user_id))
+        return SimpleNamespace(secret=SimpleNamespace(get_secret_value=lambda: "new"))
+
     def delete_user(self, made_id: str) -> None:
-        self.deleted.append(("user", made_id))
+        self.done.append(("user", made_id))
 
     def delete_account(self, made_id: str) -> None:
-        self.deleted.append(("account", made_id))
+        self.done.append(("account", made_id))
 
 
 def test_an_account_whose_user_failed_is_removed_with_remove(
@@ -225,8 +335,47 @@ def test_an_account_whose_user_failed_is_removed_with_remove(
     assert parts.target.made_of(copy) == {"account": "account-1"}
 
     parts.target.remove(target, copy)
-    assert admin.deleted == [("account", "account-1")]
+    assert admin.done == [("made", "account-1"), ("account", "account-1")]
     assert not (tmp_path / "copies").exists()
+
+
+@pytest.mark.parametrize(
+    ("made", "calls", "token"),
+    [
+        ({"account": "acc-old"}, [("user", "acc-old")], "user-token"),
+        ({"account": "acc-old", "user": "usr-old"}, [("token", "usr-old")], "new"),
+    ],
+    ids=["the user missing", "the settings missing"],
+)
+def test_a_connect_cut_off_is_taken_up_where_it_stopped(
+    parts: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    made: dict[str, str],
+    calls: list[tuple[str, str]],
+    token: str,
+) -> None:
+    admin = FakeAdmin()
+
+    def user(_: object, accounts: list[str], *__: object, **___: object) -> object:
+        admin.done.append(("user", accounts[0]))
+        return SimpleNamespace(user_id="usr-new", token="user-token")
+
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("mirror", tmp_path / "mirror")
+    copy.folder.mkdir()
+    parts.target.note_made(copy, **made)
+    monkeypatch.setattr(parts.target, "Admin", lambda *_: admin)
+    monkeypatch.setattr(parts.target, "made_user", user)
+    assert not parts.target.connected(copy)
+
+    parts.target.connect(target, copy, "a password")
+
+    assert admin.done == calls
+    settings = copy.settings.read_text("utf-8")
+    assert f"MAILBOX_AGENTS_SERVICE_TOKEN={token}" in settings
+    assert "MAILBOX_AGENTS_ACCOUNTS=acc-old" in settings
+    assert parts.target.connected(copy)
 
 
 def test_the_folder_of_the_copies_stays_while_another_copy_is_in_it(

@@ -15,6 +15,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `/ui/login/code` and `/ui/oauth/{provider}/callback`, count against
   the client address whatever session the browser carries, so a
   signed-in browser can no longer sign in again without a limit.
+- The live setup of the agents: `clone.py` refuses a token of the
+  source that reaches another account besides the source, where it
+  looked at the rights on the account of the source alone.
+- The live setup of the agents: `clone.py --target` refuses a
+  `SERVICE_URL` or `STALWART_URL` over plain `http` to a host that is
+  not this machine, where it sent the passwords and the token to it.
 
 ### Fixed
 - `benethos-mailbox-service`: the UI page of a user opens for a caller
@@ -52,6 +58,23 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a deadline of `29.2.` without a year,
   decided in a year without that day, reads as 29 February of the next
   year in the cockpit, where it read as no day.
+- The live setup of the agents: `clone.py --remove` deletes in Stalwart
+  only the account the script made for the copy, noted by its id, where
+  it deleted any account of the copy's name. A name taken by an account
+  the script did not make is refused with a hint to choose another.
+- The live setup of the agents: a run of `clone.py` after one cut off
+  while it connected the copy makes what is missing, the user and
+  `clone.env`, where it said it was done without them.
+- The live setup of the agents: a message the copy refuses, such as
+  one over its size limit, no longer stops `clone.py`. It is counted and
+  the copy goes on, and twenty refusals in a row stop the run.
+- The live setup of the agents: over IMAP, `clone.py` gives a folder a
+  role by its name only at the top, and only a role no folder carries
+  by its flag. `Clients/Sent` no longer merges into the sent mail of
+  the copy, and `Projects/Archive` is no longer left out.
+- The live setup of the agents: when `handover.py` cannot put the inbox
+  back at its end, it still removes the users and the agents it made
+  and revokes its token last, where it left the users with their tokens.
 
 ## [0.15.2] - 2026-12-12
 

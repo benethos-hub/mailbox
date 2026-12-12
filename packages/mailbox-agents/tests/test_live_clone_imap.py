@@ -84,13 +84,53 @@ def test_the_folders_below_trash_junk_and_the_archive_stay_out(
         r'(\HasNoChildren) "/" "Projects/Archive-notes"',
         r'(\HasNoChildren) "/" "Trashcan"',
     )
+    # The trash is the folder flagged as such: Papierkorb is one of its own.
     assert chosen(imap_parts, server) == {
         "INBOX": "inbox",
+        "Papierkorb": None,
+        "Papierkorb/Alt": None,
         "Projects": None,
         "Projects/Archive-notes": None,
         "Sent": "sent",
         "Trashcan": None,
     }
+
+
+def roles(imap_parts: SimpleNamespace, *lines: str) -> dict[str, str | None]:
+    folders = imap_parts.imap.ImapSource(Listing(*lines)).folders()
+    return {f.path: f.role for f in folders}
+
+
+def test_a_name_gives_a_role_at_the_top_alone(imap_parts: SimpleNamespace) -> None:
+    assert roles(
+        imap_parts,
+        r'(\HasNoChildren) "/" "INBOX"',
+        r'(\HasNoChildren \Sent) "/" "Sent Items"',
+        r'(\HasChildren) "/" "Clients"',
+        r'(\HasNoChildren) "/" "Clients/Sent"',
+        r'(\HasNoChildren) "/" "Clients/Archive"',
+    ) == {
+        "Clients": None,
+        "Clients/Archive": None,
+        "Clients/Sent": None,
+        "INBOX": "inbox",
+        "Sent Items": "sent",
+    }
+
+
+def test_a_name_gives_only_a_role_no_flag_carries(imap_parts: SimpleNamespace) -> None:
+    flagged = roles(
+        imap_parts,
+        r'(\HasNoChildren \Sent) "/" "Sent"',
+        r'(\HasNoChildren \Trash) "/" "Trash"',
+        r'(\HasNoChildren) "/" "Archive"',
+    )
+    assert flagged["Archive"] == "archive"
+    assert roles(
+        imap_parts,
+        r'(\HasNoChildren \Sent) "/" "Sent Items"',
+        r'(\HasNoChildren) "/" "Sent"',
+    ) == {"Sent": None, "Sent Items": "sent"}
 
 
 def test_the_folders_below_one_that_cannot_be_opened_are_listed(

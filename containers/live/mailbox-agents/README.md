@@ -531,9 +531,11 @@ Without `--folder` the copy takes the inbox, sent mail and the folders
 without a role. Trash, junk, drafts, the archive and the folder of all
 mail stay out, with the folders below them. A message keeps its date
 and whether it was read, answered or flagged, no other keyword. Over
-IMAP the roles come from the flags of the folders, or from their names
-where a server names none, and the views of a provider such as starred
-mail stay out as well. Through a service the script reads each message
+IMAP the roles come from the flags of the folders. A name such as
+`Sent` or `Papierkorb` gives a role only to a folder at the top, and
+only one no folder carries by its flag, so `Clients/Sent` is a folder
+of its own. The views of a provider such as starred mail stay out as
+well. Through a service the script reads each message
 as it came with `GET .../raw`. A message the source cannot give, one
 larger than the service reads say, is counted and left out.
 
@@ -561,7 +563,9 @@ goes faster with a higher `max_requests_per_minute` on the source's
 account, or over IMAP directly. Where the service answers that it or
 the mail server is busy, the script waits and asks again. Over IMAP a
 connection that breaks ends the run, and the next run goes on where it
-stopped.
+stopped. A message the copy refuses, such as one over Stalwart's size
+limit, is counted and left out, and the last line names how many. Twenty
+refusals in a row end the run, as for a copy that is full.
 
 The copy and the state files are real mail. The script prints counts
 alone, never a folder name, a sender or a subject. It counts the mail
@@ -569,7 +573,9 @@ of each folder first, then names every 100 messages copied the share
 done, the pace and the minutes left. `setup.sh` stops while
 `secrets/clone/` exists. `--remove` deletes the user, both accounts and
 the copy's folder with the copy, the record, the state files and the
-token of the source. A copied mail carries the results of the source's
+token of the source. In Stalwart it deletes only the account the script
+made, never one of the same name it did not make, such as the live
+setup's own `agents`. A copied mail carries the results of the source's
 receiving servers in its header, not those of this Stalwart. The
 service reads them once the copy's account names those servers in its
 setting `authserv_id`, such as `.example.org` for every host below that
@@ -582,7 +588,9 @@ Without it the sender check of every copied mail is `unknown`, and
 `--target FILE` names another Stalwart and service for the copy, such
 as a setup of the published images elsewhere. The file holds the keys
 below. A key left out keeps the value of this setup, and a path counts
-from the folder of the file.
+from the folder of the file. `STALWART_URL` and `SERVICE_URL` of a host
+elsewhere take `https`: the script stops for one over plain `http`,
+which would carry the passwords and the token in plain text.
 
 | Key | This setup's value | What it names |
 |---|---|---|

@@ -136,10 +136,17 @@ def personal_prefix(imap: imaplib.IMAP4) -> str:
     return found.group(1).decode() if found else ""
 
 
-def folder_of(entry: Listed, prefix: str, total: int | None) -> SourceFolder:
+def folder_of(
+    entry: Listed,
+    prefix: str,
+    total: int | None,
+    flagged: frozenset[str] = frozenset(),
+) -> SourceFolder:
     """The folder ``entry``: its path of names without the personal
     prefix, a ``/`` inside a name written as ``-``, and its role by its
-    flag or else by its name."""
+    flag, or else by its name. A name gives a role only to a folder at the
+    top, and only one of the roles no folder of the listing carries by its
+    flag, ``flagged``: ``Clients/Sent`` is a folder of its own."""
     if entry.name.upper() == "INBOX":
         return SourceFolder(entry.name, "INBOX", "inbox", total)
     inner = entry.name.removeprefix(prefix) if prefix else entry.name
@@ -148,7 +155,9 @@ def folder_of(entry: Listed, prefix: str, total: int | None) -> SourceFolder:
         for p in (inner.split(entry.delimiter) if entry.delimiter else [inner])
     ]
     role = next((ROLE_FLAGS[f] for f in sorted(entry.flags) if f in ROLE_FLAGS), None)
-    role = role or NAMED_ROLES.get(parts[-1].lower())
+    if role is None and len(parts) == 1:
+        named = NAMED_ROLES.get(parts[0].lower())
+        role = None if named in flagged else named
     path = "/".join(p.replace("/", "-") for p in parts)
     return SourceFolder(entry.name, path, role, total)
 
@@ -198,9 +207,13 @@ class ImapSource(Source):
 
     def folders(self) -> list[SourceFolder]:
         prefix = personal_prefix(self.imap)
+        entries = listed(self.imap)
+        flagged = frozenset(
+            ROLE_FLAGS[flag] for e in entries for flag in e.flags if flag in ROLE_FLAGS
+        )
         found = [
-            folder_of(entry, prefix, self.total(entry.name))
-            for entry in listed(self.imap)
+            folder_of(entry, prefix, self.total(entry.name), flagged)
+            for entry in entries
             if not entry.flags & CLOSED
         ]
         return sorted(found, key=lambda f: f.path.lower())
