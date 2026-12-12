@@ -174,7 +174,8 @@ class Results:
     """A page of the messages of an instance. ``unanswered``: the mailbox
     service was asked and did not answer, so they show their ids alone.
     ``count``: how many match, ``older``: where the next page starts, when
-    one follows. ``keywords`` and ``labels``: the choices to narrow by."""
+    one follows. ``keywords`` and ``labels``: the choices to narrow by,
+    ``without``: how many were decided or done without a keyword."""
 
     items: tuple[Result, ...]
     unanswered: bool = False
@@ -182,6 +183,7 @@ class Results:
     older: Position | None = None
     keywords: tuple[Count, ...] = ()
     labels: tuple[Count, ...] = ()
+    without: int = 0
 
     @property
     def fields(self) -> bool:

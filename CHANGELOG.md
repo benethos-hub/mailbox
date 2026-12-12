@@ -8,10 +8,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `benethos-mailbox-agents`: the cockpit narrows the results of an
-  instance by state, keyword, label and who decided, names how many
-  match, and pages them with "Older" and "Newest".
+  instance by state, keyword or none, label and who decided, names how
+  many match, and pages them with "Older" and "Newest".
 
 ### Changed
+- `benethos-mailbox-agents`: the page of an instance in the cockpit
+  leads its form and its pages to the results, folds the profile to one
+  line, links each count of the messages' states to the results in that
+  state, and shows a result in two lines, without the columns "State"
+  and "Baseline": a state other than done and a baseline that differs
+  stand with the decision.
 - `benethos-mailbox-agents`: the legacy tracing of a2a-sdk is off
   unless `OTEL_INSTRUMENTATION_A2A_SDK_ENABLED` is set, so its
   deprecation warning no longer shows. The agents' spans never came

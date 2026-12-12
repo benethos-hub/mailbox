@@ -34,10 +34,28 @@ templates.env.undefined = jinja2.StrictUndefined
 def when(context: Any, value: datetime | None) -> str:
     """A time to the minute in the cockpit's time zone, ``zone`` of the
     page, with the zone's short name, such as CET, or UTC."""
+    return _local(context, value, "%Y-%m-%d %H:%M %Z")
+
+
+@jinja2.pass_context
+def day(context: Any, value: datetime | None) -> str:
+    """The day of a time in the cockpit's time zone, the first of the two
+    lines of :func:`when` in a narrow cell."""
+    return _local(context, value, "%Y-%m-%d")
+
+
+@jinja2.pass_context
+def clock(context: Any, value: datetime | None) -> str:
+    """The time of day in the cockpit's time zone with the zone's short
+    name, the second of the two lines of :func:`when`."""
+    return _local(context, value, "%H:%M %Z")
+
+
+def _local(context: Any, value: datetime | None, form: str) -> str:
     if value is None:
         return MISSING
     zone = context.get("zone") or UTC
-    return value.astimezone(zone).strftime("%Y-%m-%d %H:%M %Z")
+    return value.astimezone(zone).strftime(form)
 
 
 def or_missing(value: Any) -> Any:
@@ -52,7 +70,9 @@ def found(value: bool | None) -> str:
     return "found" if value else "not found"
 
 
-templates.env.filters.update(when=when, or_missing=or_missing, found=found)
+templates.env.filters.update(
+    when=when, day=day, clock=clock, or_missing=or_missing, found=found
+)
 templates.env.globals.update(APP_NAME="Mailbox agents", VERSION=__version__)
 
 

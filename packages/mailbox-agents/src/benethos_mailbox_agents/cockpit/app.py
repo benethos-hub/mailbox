@@ -36,6 +36,8 @@ LIMIT = 50
 MAX_LIMIT = 200
 # Who made a decision, as the filter of a list names it.
 BY = {"baseline": "the rules", "model": "the model"}
+# Where the list of an instance starts on its page.
+RESULTS = "#results"
 SEE_OTHER = 303
 
 # What the sign-in page may say, by the key in its address.
@@ -175,20 +177,15 @@ def _given(value: str | None) -> str | None:
 def _narrowed(
     state: str | None,
     keyword: str | None,
-    no_keyword: str | None,
     label: str | None,
     by: str | None,
     before: str | None,
 ) -> Narrowed:
     """What the address narrows the list by, every value checked. One that
     does not fit answers 400. A keyword and a label are checked against the
-    state when it is read."""
-    if (
-        (state is not None and state not in STATES)
-        or (by is not None and by not in BY)
-        or no_keyword not in (None, "1")
-        or (keyword is not None and no_keyword is not None)
-    ):
+    state when it is read. The keyword :data:`listing.NO_KEYWORD` asks for
+    the messages without one."""
+    if (state is not None and state not in STATES) or (by is not None and by not in BY):
         raise HTTPException(400)
     try:
         position = None if before is None else listing.position_of(before)
@@ -196,8 +193,8 @@ def _narrowed(
         raise HTTPException(400) from None
     return Narrowed(
         state=state,
-        keyword=keyword,
-        no_keyword=no_keyword is not None,
+        keyword=None if keyword == listing.NO_KEYWORD else keyword,
+        no_keyword=keyword == listing.NO_KEYWORD,
         label=label,
         source="model" if by == "model" else "baseline" if by else None,
         before=position,
@@ -206,18 +203,19 @@ def _narrowed(
 
 def _address(name: str, narrowed: Narrowed, limit: int, before: Position | None) -> str:
     """The address of the list of ``name`` with the filters of ``narrowed``,
-    the limit when it is not the default, and the position ``before``."""
+    the limit when it is not the default, and the position ``before``. It
+    leads to the results, below the profile and the counts."""
     given = (
         ("state", narrowed.state),
-        ("keyword", narrowed.keyword),
-        ("no_keyword", "1" if narrowed.no_keyword else None),
+        ("keyword", listing.NO_KEYWORD if narrowed.no_keyword else narrowed.keyword),
         ("label", narrowed.label),
         ("by", narrowed.source),
         ("limit", str(limit) if limit != LIMIT else None),
         ("before", listing.token_of(before) if before is not None else None),
     )
     pairs = [(key, value) for key, value in given if value is not None]
-    return f"/agents/{name}" + (f"?{urlencode(pairs)}" if pairs else "")
+    query = f"?{urlencode(pairs)}" if pairs else ""
+    return f"/agents/{name}{query}{RESULTS}"
 
 
 async def instance(  # noqa: PLR0913
@@ -227,7 +225,6 @@ async def instance(  # noqa: PLR0913
     limit: int = LIMIT,
     state: str | None = None,
     keyword: str | None = None,
-    no_keyword: str | None = None,
     label: str | None = None,
     by: str | None = None,
     before: str | None = None,
@@ -235,7 +232,6 @@ async def instance(  # noqa: PLR0913
     narrowed = _narrowed(
         _given(state),
         _given(keyword),
-        _given(no_keyword),
         _given(label),
         _given(by),
         _given(before),
@@ -276,6 +272,8 @@ def _instance_page(  # noqa: PLR0913
         filtered=replace(narrowed, before=None) != Narrowed(),
         count=found.count,
         keywords=found.keywords,
+        without=found.without,
+        no_keyword=listing.NO_KEYWORD,
         labels=found.labels,
         states=STATES,
         by=BY,
@@ -283,6 +281,7 @@ def _instance_page(  # noqa: PLR0913
         default_limit=LIMIT,
         older=_address(row.link, narrowed, limit, older) if older else None,
         newest=_address(row.link, narrowed, limit, None) if narrowed.before else None,
+        every=_address(row.link, Narrowed(), LIMIT, None),
         named=_cockpit(request).mailbox is not None and not found.unanswered,
         unanswered=found.unanswered,
         nav="agents",

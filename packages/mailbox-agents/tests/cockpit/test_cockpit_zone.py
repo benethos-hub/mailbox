@@ -95,5 +95,5 @@ def test_today_and_the_times_are_the_zone_s(tmp_path: Path) -> None:
         instance = client.get("/agents/counting").text
 
     assert "The day 2026-11-27, Europe/Berlin" in page
-    assert "2026-11-27 00:30 CET" in instance
+    assert '2026-11-27<span class="sub">00:30 CET</span>' in instance
     assert "UTC" not in page

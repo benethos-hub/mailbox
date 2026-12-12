@@ -1,27 +1,34 @@
 {% extends "base.html" %}
-{% from "parts.html" import state_tag, counts, facts, acts %}
+{% from "parts.html" import state_tag, counts, state_links, facts, acts %}
 {% block title %}{{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ row.name }}{% endblock %}
 {% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><span aria-current="page">{{ row.name }}</span></div>{% endblock %}
 {% block content %}
+{% if row.facts and not row.problem %}
+<details class="card">
+  <summary class="card-summary"><h2>Profile</h2> <span class="muted">{{ row.agent }}, {{ row.stage }}</span> {{ state_tag(row.state) }}</summary>
+  <div class="body">
+    {{ facts(row.facts) }}
+  </div>
+</details>
+{% else %}
 <section class="card">
   <header><h2>Profile</h2><div class="right">{{ state_tag(row.state) }}</div></header>
   <div class="body">
     {% if row.problem %}
     <div class="notice err" role="alert">{{ row.problem }}</div>
-    {% elif row.facts %}
-    {{ facts(row.facts) }}
     {% else %}
     <p class="muted">No profile yet: the worker has not started since the update.</p>
     {% endif %}
   </div>
 </section>
+{% endif %}
 {% if not row.problem %}
 <section class="card">
   <header><h2>Counts</h2></header>
   <div class="body">
     <dl class="facts">
-      <dt>Messages</dt><dd>{{ counts(row.counts) }}</dd>
+      <dt>Messages</dt><dd>{{ state_links(row.counts, row.link) }}</dd>
       <dt>Decisions, last 24 hours</dt><dd>{{ counts(row.labels) }}</dd>
       <dt>Model calls since midnight UTC</dt><dd>{{ row.model_calls }}</dd>
       <dt>Last progress</dt><dd>{{ row.progress | when }}</dd>
@@ -45,13 +52,13 @@
   </div>
 </section>
 {% endif %}
-<section class="card">
+<section class="card" id="results">
   <header>
     <h2>Results</h2>
     <div class="right"><span class="tag">{{ count }} {{ "match" if count == 1 else "matches" }}</span></div>
   </header>
   <div class="body">
-    <form class="filter-bar" method="get" action="/agents/{{ row.link }}">
+    <form class="filter-bar" method="get" action="/agents/{{ row.link }}#results">
       {% if limit != default_limit %}<input type="hidden" name="limit" value="{{ limit }}" />{% endif %}
       <div class="form-grid">
         <div class="field">
@@ -65,6 +72,7 @@
           <label for="f-keyword">Keyword</label>
           <select id="f-keyword" name="keyword">
             <option value="">any keyword</option>
+            <option value="{{ no_keyword }}"{% if chosen.no_keyword %} selected{% endif %}>without a keyword ({{ without }})</option>
             {% for item in keywords %}<option value="{{ item.name }}"{% if chosen.keyword == item.name %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
           </select>
         </div>
@@ -84,9 +92,8 @@
         </div>
       </div>
       <div class="toolbar">
-        <label class="check"><input type="checkbox" name="no_keyword" value="1"{% if chosen.no_keyword %} checked{% endif %} /> without a keyword</label>
         <span class="grow"></span>
-        <a class="btn small ghost" href="/agents/{{ row.link }}">all</a>
+        <a class="btn small ghost" href="{{ every }}">all</a>
         <button class="primary" type="submit">Show</button>
       </div>
     </form>
@@ -96,16 +103,14 @@
     {% if results %}
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Taken up</th><th>Message</th><th>State</th><th>Decision</th>{% if with_fields %}<th>Fields</th>{% endif %}<th>Baseline</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Taken up</th><th>Message</th><th>Decision</th>{% if with_fields %}<th>Fields</th>{% endif %}<th>Actions</th></tr></thead>
         <tbody>
           {% for result in results %}
           <tr>
-            <td>{{ result.created | when }}</td>
+            <td>{{ result.created | day }}<span class="sub">{{ result.created | clock }}</span></td>
             <td class="name"><a href="/agents/{{ row.link }}/messages/{{ result.link }}">{{ result.subject if result.subject is not none else result.message_id }}</a><span class="sub">{{ result.sender if result.sender is not none else result.account_id }}</span></td>
-            <td>{{ result.state }}</td>
-            <td>{{ result.label | or_missing }}{% if result.label %}<span class="sub">{{ result.source }}{{ ", " ~ result.model if result.model else "" }}{{ ", refused: " ~ result.refused if result.refused else "" }}</span>{% endif %}</td>
+            <td>{% if result.label %}{{ result.label }}{% endif %}{% if result.state != "done" %}{{ " " if result.label else "" }}<span class="tag {{ 'bad' if result.state == 'failed' else '' }}">{{ result.state }}</span>{% elif not result.label %}{{ result.label | or_missing }}{% endif %}{% if result.label %}<span class="sub">{{ result.source }}{{ ", " ~ result.model if result.model else "" }}{{ ", refused: " ~ result.refused if result.refused else "" }}</span>{% endif %}{% if result.baseline and result.baseline != result.label %}<span class="sub">baseline: {{ result.baseline }}</span>{% endif %}</td>
             {% if with_fields %}<td>{{ result.fields | or_missing }}</td>{% endif %}
-            <td>{{ result.baseline | or_missing }}</td>
             <td>{{ acts(result.actions) }}</td>
           </tr>
           {% endfor %}

@@ -1,0 +1,136 @@
+"""The page of an instance: the folded profile, the counts that lead to
+the list and the rows of the list."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
+from benethos_mailbox_agents.records import MessageRef, StepResult
+from benethos_mailbox_agents.store import Store
+from benethos_mailbox_agents.store import instances as sources
+
+from .cockpit_helpers import NOW, PROFILE, SECRET, filled, newer, signed_in
+
+
+def _page(folder: Path, name: str) -> str:
+    cockpit = Cockpit(
+        places=(sources.Files(folder),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        answer = client.get(f"/agents/{name}")
+    assert answer.status_code == 200
+    return answer.text
+
+
+def test_the_profile_is_folded_and_its_summary_names_agent_stage_and_state(
+    tmp_path: Path,
+) -> None:
+    filled(tmp_path / "counting.db")
+
+    page = _page(tmp_path, "counting")
+
+    folded = re.search(
+        r"<details class=\"card\"( open)?>\s*<summary[^>]*>(.*?)</summary>", page, re.S
+    )
+    assert folded is not None and folded[1] is None
+    summary = folded[2]
+    assert "<h2>Profile</h2>" in summary
+    assert f"{PROFILE.agent}, {PROFILE.stage}" in summary
+    assert re.search(r'<span class="tag [a-z]*">stopped</span>', summary)
+    assert (
+        '<dl class="facts">' in page.split("</summary>", 1)[1].split("</details>", 1)[0]
+    )
+
+
+def test_a_notice_of_the_profile_is_never_folded(tmp_path: Path) -> None:
+    newer(tmp_path / "future.db")
+    filled(tmp_path / "fresh.db", profile=None)
+
+    future = _page(tmp_path, "future")
+    fresh = _page(tmp_path, "fresh")
+
+    assert "<details" not in future and "<details" not in fresh
+    assert 'class="notice err" role="alert"' in future
+    assert "No profile yet" in fresh
+
+
+def test_a_count_of_messages_leads_to_the_list_of_its_state(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db")
+    with Store.open(tmp_path / "counting.db") as store:
+        for number in (2, 3):
+            ref = MessageRef(account_id="acc1", message_id=f"m{number}")
+            store.enqueue(ref, NOW)
+            store.set_state(ref, "failed", NOW)
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        page = client.get("/agents/counting").text
+        listed = client.get("/agents/counting?state=failed").text
+
+    counts = page.split("<dt>Messages</dt>", 1)[1].split("</dd>", 1)[0]
+    assert (
+        '<a class="tag" href="/agents/counting?state=failed#results">failed 2</a>'
+        in counts
+    )
+    assert (
+        '<a class="tag" href="/agents/counting?state=done#results">done 1</a>' in counts
+    )
+    assert "pending" not in counts
+    assert ">2 matches<" in listed
+    labels = page.split("<dt>Decisions, last 24 hours</dt>", 1)[1].split("</dd>", 1)[0]
+    assert "<a " not in labels and 'class="tag"' in labels
+
+
+def _decided(
+    store: Store, number: int, label: str, state: str, baseline: str | None = None
+) -> None:
+    ref = MessageRef(account_id="acc1", message_id=f"m{number}")
+    store.enqueue(ref, NOW)
+    steps = [("decision", label)] + (
+        [] if baseline is None else [("baseline", baseline)]
+    )
+    for step, value in steps:
+        result = {"label": value, "source": "baseline"}
+        store.add_step(ref, StepResult(step=step, result=result, at=NOW), "alias")
+    store.set_state(ref, state, NOW)
+
+
+def _rows(page: str) -> dict[str, str]:
+    """The cell of the decision of each row, by message id."""
+    body = page.split("<tbody>")[-1].split("</tbody>", 1)[0]
+    found = {}
+    for row in body.split("<tr>")[1:]:
+        named = re.search(r"/messages/acc1/(m\d+)\"", row)
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        assert named is not None
+        found[named[1]] = cells[2]
+    return found
+
+
+def test_a_row_shows_the_state_and_the_baseline_only_where_they_differ(
+    tmp_path: Path,
+) -> None:
+    filled(tmp_path / "counting.db")
+    with Store.open(tmp_path / "counting.db") as store:
+        _decided(store, 2, "other", "done", baseline="other")
+        _decided(store, 3, "invoice", "done", baseline="other")
+        _decided(store, 4, "other", "failed")
+        _decided(store, 5, "other", "decided")
+
+    page = _page(tmp_path, "counting")
+    rows = _rows(page)
+
+    head = page.split("<thead>")[-1].split("</thead>", 1)[0]
+    assert ">State<" not in head and ">Baseline<" not in head
+    assert "<th>Taken up</th>" in head
+    assert '<span class="tag' not in rows["m2"] and "baseline:" not in rows["m2"]
+    assert '<span class="sub">baseline: other</span>' in rows["m3"]
+    assert '<span class="tag bad">failed</span>' in rows["m4"]
+    assert '<span class="tag ">decided</span>' in rows["m5"]
