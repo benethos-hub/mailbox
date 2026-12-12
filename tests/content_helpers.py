@@ -58,6 +58,8 @@ CREDENTIAL = re.compile(
     r"|[A-Za-z0-9_~.-]{3}[0-9]Q~[A-Za-z0-9_~.-]{30,}"
     r"|Bearer [A-Za-z0-9._-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}"
     r"|github_pat_[A-Za-z0-9_]{20,}"
+    # A cookie of the configuration UI: a session, a sign-in under way.
+    r"|mailbox_ui_(?:session|login|pending)=[A-Za-z0-9_-]{16,}"
     r"|BEGIN (?:RSA |OPENSSH |EC |DSA |PGP |ENCRYPTED )?PRIVATE KEY"
     # The recovery key keys init prints, a basic authorization, the secret
     # of a second factor as an otpauth link, and a URL with a password.
@@ -213,6 +215,7 @@ CREDENTIALS = {
     + "JBSWY3DPEHPK3PXP"
     + "&issuer=x",
     "url-password": "https://" + "admin:" + "Tr0ub4dor3x" + "@" + "host.example/",
+    "ui-cookie": "Cookie: " + "mailbox_ui_" + "session=" + "A1b2C3d4E5f6G7h8I9j0K1",
 }
 
 # A name that is given something else than a value.
