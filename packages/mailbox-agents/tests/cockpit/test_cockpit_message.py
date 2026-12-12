@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
 from benethos_mailbox_agents.cockpit.templates import short_id, short_subject
-from benethos_mailbox_agents.records import MessageRef
+from benethos_mailbox_agents.records import MessageRef, StepResult
 from benethos_mailbox_agents.store import Store
 from benethos_mailbox_agents.store import instances as sources
 
@@ -77,3 +77,36 @@ def test_a_long_subject_and_a_long_id_are_cut() -> None:
     assert len(short_subject("x" * 200)) == 60
     assert short_id("m" * 20) == "m" * 20
     assert short_id(LONG_ID) == "AAMkAGI2…abcdef"
+
+
+def _card(page: str, heading: str) -> str:
+    return page.split(f"<h2>{heading}</h2>", 1)[1].split("</section>", 1)[0]
+
+
+def test_a_decision_of_the_rules_has_no_empty_rows(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db")
+    ref = MessageRef(account_id="acc1", message_id="m2")
+    with Store.open(tmp_path / "counting.db") as store:
+        store.enqueue(ref, NOW)
+        result = {"label": "other", "source": "baseline"}
+        store.add_step(ref, StepResult(step="decision", result=result, at=NOW), "")
+        store.set_state(ref, "done", NOW)
+    with _client(tmp_path, named=False) as client:
+        signed_in(client)
+        page = client.get("/agents/counting/messages/acc1/m2").text
+
+    names = re.findall(r"<dt>([^<]+)</dt>", _card(page, "Decision"))
+    assert names == ["Label", "Decided by"]
+
+
+def test_fields_and_evidence_stand_in_the_card_of_the_decision(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db", fields={"amount": "12.50"})
+    with _client(tmp_path, named=False) as client:
+        signed_in(client)
+        page = client.get("/agents/counting/messages/acc1/m1").text
+
+    decision = _card(page, "Decision")
+    assert "<dt>amount</dt><dd>12.50</dd>" in decision
+    assert "<th>Found in the mail</th>" in decision
+    assert "<h2>Fields and details</h2>" not in page and "<h2>Evidence</h2>" not in page
+    assert "<h2>Steps</h2>" in page and "<h2>Actions</h2>" in page

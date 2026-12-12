@@ -26,24 +26,18 @@
     <dl class="facts">
       <dt>Label</dt><dd>{{ result.label }}</dd>
       <dt>Decided by</dt><dd>{{ result.source | decided_by }}</dd>
-      <dt>Model</dt><dd>{{ result.model | or_missing }}</dd>
-      <dt>Refused</dt><dd>{{ result.refused | or_missing }}</dd>
-      <dt>The rules alone</dt><dd>{{ result.baseline | or_missing }}</dd>
+      {% if result.model %}<dt>Model</dt><dd>{{ result.model }}</dd>{% endif %}
+      {% if result.refused %}<dt>Refused</dt><dd>{{ result.refused }}</dd>{% endif %}
+      {% if result.baseline %}<dt>The rules alone</dt><dd>{{ result.baseline }}</dd>{% endif %}
     </dl>
     {% else %}
     <p class="muted">No decision recorded.</p>
     {% endif %}
   </div>
-</section>
-{% if detail.fields or detail.details %}
-<section class="card">
-  <header><h2>Fields and details</h2></header>
+  {% if detail.fields or detail.details %}
   <div class="body">{{ facts(detail.fields + detail.details) }}</div>
-</section>
-{% endif %}
-{% if detail.evidence %}
-<section class="card">
-  <header><h2>Evidence</h2></header>
+  {% endif %}
+  {% if detail.evidence %}
   <div class="body tight">
     <div class="table-scroll">
       <table>
@@ -56,8 +50,8 @@
       </table>
     </div>
   </div>
+  {% endif %}
 </section>
-{% endif %}
 <section class="card">
   <header><h2>Steps</h2></header>
   <div class="body tight">
