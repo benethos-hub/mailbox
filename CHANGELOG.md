@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   and the agents also install fastapi 0.168.0, the agents' image
   google-api-core 2.46.1, which checks the host of an endpoint more
   strictly, and google-auth 2.63.5.
+- The images build with uv 0.13.14.
 
 ## [0.15.1] - 2026-12-10
 
