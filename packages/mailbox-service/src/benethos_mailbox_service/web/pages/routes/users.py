@@ -35,6 +35,7 @@ from ..grants import (
 )
 from ..session import show_once, take_once
 from ..templates import PAGE_SIZE, back, local_path, page_links, render
+from ..zone import zone_of
 from . import audit as audit_routes
 
 router = APIRouter()
@@ -193,7 +194,7 @@ async def create_user(
             caller,
             typed.name,
             typed.roles,
-            read_grants(form),
+            read_grants(form, zone_of(request)),
             service=read_service(form),
             ui_sign_in=ui_sign_in,
         )
@@ -348,7 +349,7 @@ async def update_user(
             name=typed.name or None,
             roles=typed.roles,
             service=read_service(form),
-            grants=read_grants(form),
+            grants=read_grants(form, zone_of(request)),
             disabled=typed.disabled,
             ui_sign_in=ui_sign_in,
         )

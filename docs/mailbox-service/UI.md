@@ -155,3 +155,7 @@ These rules bind every page.
   times in lists (7).
 - 2026-10-09: the Service card of the overview to everyone with
   `accounts.read` (5).
+- 2026-12-12: the times of the UI in the zone each person chooses,
+  else in the browser's, else in UTC, where they were in the zone of
+  the machine. The page Time zone, from the account menu and the
+  foot (3).

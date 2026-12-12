@@ -34,11 +34,11 @@ from benethos_mailbox_service.data.secrets import (
     cipher,
 )
 from benethos_mailbox_service.data.storage import (
+    SCHEMA_VERSION,
     Database,
     Records,
     inspect_file,
 )
-from benethos_mailbox_service.data.storage.sqlite import SCHEMA_VERSION
 
 from ..schema_helpers import at_schema, seed_25
 

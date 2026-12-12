@@ -8,6 +8,7 @@ import io
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -17,7 +18,12 @@ from benethos_mailbox_common.storage.export import (
     import_records,
 )
 from benethos_mailbox_service.data.models import ChangeRecord
-from benethos_mailbox_service.data.storage import Database, repositories_on
+from benethos_mailbox_service.data.storage import (
+    SCHEMA_VERSION,
+    Database,
+    file_store,
+    repositories_on,
+)
 
 from ..schema_helpers import SEED, at_schema, exported, run
 
@@ -53,9 +59,9 @@ def test_an_export_is_read_back_table_for_table(source: Database) -> None:
     target.close()
 
 
-def _by_table(data: bytes) -> dict[str, list[object]]:
-    tables: dict[str, list[object]] = {}
-    rows: list[object] = []
+def _by_table(data: bytes) -> dict[str, list[Any]]:
+    tables: dict[str, list[Any]] = {}
+    rows: list[Any] = []
     for line in data.splitlines():
         value = json.loads(line)
         if isinstance(value, dict) and "table" in value:
@@ -65,16 +71,28 @@ def _by_table(data: bytes) -> dict[str, list[object]]:
     return tables
 
 
-def test_an_export_of_the_version_before_is_read_back() -> None:
+def test_an_export_of_the_version_before_is_read_back(tmp_path: Path) -> None:
+    """Into a database at its schema, as a restore reads it, then brought
+    on to this version: every row as it was, a column added since empty."""
     data = EXPORTED.read_bytes()
-    target = Database()
+    target = file_store(tmp_path / "old.db", schema=26)
     counts = import_records(io.BytesIO(data), target, "service")
     assert all(counts.values()), "a table left empty"
+    target.close()
+    target = Database(tmp_path / "old.db")
     written = _by_table(data)
     again = _by_table(exported(target))
     assert again.keys() == written.keys()
-    for table, rows in written.items():
-        assert again[table] == rows, table
+    meta = {row[0]: row[1] for row in again.pop("meta")[1:]}
+    assert meta.pop("schema_version") == str(SCHEMA_VERSION)
+    before = {row[0]: row[1] for row in written.pop("meta")[1:]}
+    assert before.pop("schema_version") == "26"
+    assert meta == before
+    for table, (columns, *rows) in written.items():
+        now, *kept = again[table]
+        assert [[row[now.index(c)] for c in columns] for row in kept] == rows, table
+        added = [now.index(c) for c in now if c not in columns]
+        assert all(row[i] is None for row in kept for i in added), table
     target.close()
 
 
@@ -174,3 +192,14 @@ def test_an_export_of_a_view_is_the_one_of_the_database(source: Database) -> Non
     assert out.getvalue() == before
     assert exported(source) != before
     source.close()
+
+
+def test_an_export_carries_the_zone_of_a_user(source: Database) -> None:
+    users = repositories_on(source).users
+    user = users.list()[0]
+    users.set_zone(user.id, "Pacific/Chatham")
+    target = Database()
+    import_records(io.BytesIO(exported(source)), target, "service")
+    assert repositories_on(target).users.zone_of(user.id) == "Pacific/Chatham"
+    source.close()
+    target.close()

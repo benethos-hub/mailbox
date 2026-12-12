@@ -1,0 +1,47 @@
+"""The times of the UI in the zone of the browser, which the page's own
+script names in a cookie, and in the zone a person chooses on the page
+Time zone."""
+
+from __future__ import annotations
+
+import re
+
+from playwright.sync_api import Browser, expect
+
+from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.config import Settings
+
+from ..conftest import browser_admin
+from .conftest import apart, recording, served, sign_in, violations
+
+
+def test_times_follow_the_browser_and_then_the_choice(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    context = recording(browser, timezone_id="Asia/Tokyo")
+    page = context.new_page()
+    try:
+        with served(settings, services) as base:
+            sign_in(page, base, *apart(browser_admin, services))
+            own = page.locator('a.item:has-text("Your page")').get_attribute("href")
+            page.goto(f"{base}{own}?tab=access")
+            expect(page.locator("footer")).to_contain_text("Times in Asia/Tokyo")
+            assert re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d JST", page.content())
+
+            page.goto(f"{base}/ui/time-zone")
+            expect(page.locator("#f-zone option").first).to_have_text(
+                "As this browser (Asia/Tokyo)"
+            )
+            page.select_option("#f-zone", "America/St_Johns")
+            page.click('form[action="/ui/time-zone"] button[type="submit"]')
+            expect(
+                page.get_by_text("Times are now in America/St_Johns.")
+            ).to_be_visible()
+            assert violations(page) == []
+
+            page.goto(f"{base}{own}?tab=access")
+            expect(page.locator("footer")).to_contain_text("Times in America/St_Johns")
+            assert re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d N[SD]T", page.content())
+            assert "JST" not in page.content()
+    finally:
+        context.close()

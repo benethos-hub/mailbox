@@ -13,6 +13,7 @@ from ...services import Activities
 from ..deps import Viewer
 from ..filters import Field, filter_bar, records_filter, user_names
 from ..templates import PAGE_SIZE, page_links, render
+from ..zone import zone_of
 
 router = APIRouter()
 
@@ -43,7 +44,9 @@ async def audit_page(
     )
     problem = ""
     try:
-        matching = records_filter(ActivityFilter, bar, "activity", "record")
+        matching = records_filter(
+            ActivityFilter, bar, "activity", "record", zone=zone_of(request)
+        )
     except ValueError as exc:
         matching, problem = None, f"Filter: {exc}"
     page = audit.list_activity(

@@ -18,7 +18,13 @@ from typing import Any, TypeVar
 
 import pytest
 import uvicorn
-from playwright.sync_api import Browser, Page, Playwright, sync_playwright
+from playwright.sync_api import (
+    Browser,
+    BrowserContext,
+    Page,
+    Playwright,
+    sync_playwright,
+)
 
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
@@ -61,12 +67,19 @@ def browser(
     launched.close()
 
 
+def recording(browser: Browser, **options: Any) -> BrowserContext:
+    """A fresh context, made with ``options``, whose pages record
+    violations of the content security policy: no cookies of another
+    test."""
+    context = browser.new_context(**options)
+    context.add_init_script(_RECORD)
+    return context
+
+
 @pytest.fixture
 def page(browser: Browser) -> Iterator[Page]:
-    """A fresh page that records violations of the content security
-    policy: no cookies of another test."""
-    context = browser.new_context()
-    context.add_init_script(_RECORD)
+    """A fresh page of ``recording``."""
+    context = recording(browser)
     opened = context.new_page()
     yield opened
     context.close()

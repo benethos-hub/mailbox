@@ -13,6 +13,19 @@ adheres to [Semantic Versioning](https://semver.org/).
   `benethos-mailbox-agents` takes its zone data through it, in place of
   a tzdata of its own, and reads the cockpit's zone and shows its times
   through the group.
+- `benethos-mailbox-common`: `times.typed` reads a time and a day a
+  person typed in their zone, as the instant in UTC. A time the zone
+  skips at a clock change is refused, one it passes twice is the first.
+- `benethos-mailbox-service`: the page Time zone of the configuration
+  UI, from the account menu and from the zone's name in the foot of
+  every page. Each person chooses the zone of their times there, or
+  keeps the one of the browser.
+- `benethos-mailbox-common`: `times.zones.zone_names`, the names of the
+  zone data, sorted.
+- `benethos-mailbox-service`: schema 27 keeps the time zone each user
+  chooses for the configuration UI, empty until one is chosen. A
+  database is brought to it when the service starts, and an export or a
+  backup of schema 26 is still read back.
 - `benethos-mailbox-agents`: the cockpit narrows the results of an
   instance by state, keyword or none, label and who decided, names how
   many match, and pages them with "Older" and "Newest".
@@ -31,6 +44,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the Date header of a mail the service sends
   or saves as a draft is in UTC, where it was in the zone of the machine
   the service runs on.
+- `benethos-mailbox-service`: the configuration UI shows and reads its
+  times in the zone of the browser, where it used the zone of the
+  machine the service runs on, and UTC for "Send at". Without the page's
+  script the times are in UTC. Each time carries the zone's short name,
+  the foot of every page names the zone, and a day of a filter starts at
+  midnight in it. A "Send at" or "Valid until" the zone skips at a clock
+  change is refused.
 - `benethos-mailbox-agents`: the page of an instance in the cockpit
   leads its form and its pages to the results, folds the profile to one
   line, links each count of the messages' states to the results in that

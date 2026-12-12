@@ -10,6 +10,7 @@ import pytest
 
 from benethos_mailbox_common.storage.server_lock import lock_key
 from benethos_mailbox_service.data.storage import ServerPlace
+from benethos_mailbox_service.data.storage.sql import revisions
 from benethos_mailbox_service.errors import StorageError
 
 from ..postgres_helpers import connect, database, schema, server
@@ -60,7 +61,7 @@ def test_a_database_serving_still_reads_and_writes() -> None:
         db = database(name)
         try:
             with db.serving():
-                assert db.schema_version() == 26
+                assert db.schema_version() == revisions.SCHEMA_VERSION
                 with db.transaction():
                     pass
         finally:

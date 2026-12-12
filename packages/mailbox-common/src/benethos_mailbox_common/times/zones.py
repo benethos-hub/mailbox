@@ -15,11 +15,17 @@ NO_DATA = "the zone data is missing: pip install 'benethos-mailbox-common[times]
 
 def zone_named(name: str) -> ZoneInfo:
     """The zone of ``name``, UTC for an empty one. A name the zone data
-    does not know raises ``ValueError``, and so does a system without
-    zone data, saying so."""
+    does not know, or one the system cannot open as a file, raises
+    ``ValueError``, and so does a system without zone data, saying so."""
     try:
         return ZoneInfo(name or "UTC")
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         if not available_timezones():
             raise ValueError(NO_DATA) from None
         raise ValueError(UNKNOWN) from None
+
+
+def zone_names() -> list[str]:
+    """Every name the zone data knows, sorted, for a person to choose
+    from. Empty without zone data."""
+    return sorted(available_timezones())

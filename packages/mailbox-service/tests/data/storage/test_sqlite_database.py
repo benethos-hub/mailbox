@@ -20,12 +20,10 @@ from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ApiToken, ProviderType, User
 from benethos_mailbox_service.data.secrets import totp
 from benethos_mailbox_service.data.storage import (
+    SCHEMA_VERSION,
     Database,
     WrappedKey,
     repositories_on,
-)
-from benethos_mailbox_service.data.storage.sqlite import (
-    SCHEMA_VERSION,
 )
 from benethos_mailbox_service.errors import (
     ConflictError,

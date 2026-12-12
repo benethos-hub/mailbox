@@ -175,6 +175,11 @@ the items name.
   the service serves itself, and `/redoc` is gone. No page of the
   service loads a script, a stylesheet, a font or an image from
   elsewhere, held by `tests/test_no_other_host.py`
+- **The times of the UI in the person's zone (UI 3)**, done 2026-12-12:
+  every page shows and reads its times in the zone the person chose on
+  the page Time zone, else in the browser's, else in UTC, the zone kept
+  with the user by schema 27. Checked in the browser suite with a
+  browser of a zone of its own
 
 ## Open
 

@@ -8,7 +8,8 @@ value shows as ``—``.
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from contextvars import ContextVar
+from datetime import UTC, datetime, tzinfo
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote, urlencode, urlsplit
@@ -18,9 +19,9 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 
-from benethos_mailbox_common.log import lines
 from benethos_mailbox_common.mail import addresses as readable_addresses
 from benethos_mailbox_common.mail import marks
+from benethos_mailbox_common.times import shown
 from benethos_mailbox_common.values import text
 
 from ... import __version__
@@ -36,6 +37,7 @@ from ..services import get_status
 from .navigation import navigation, own_page
 from .sender import sender_tag
 from .session import PATH, SignInRequiredError, found_for, show_once, store_of
+from .zone import zone_of
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE_DIR = HERE / "templates"
@@ -49,11 +51,23 @@ templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 templates.env.undefined = jinja2.StrictUndefined
 
 
+# The zone of the page being rendered, set by ``render``. A macro a
+# template imports sees no context of the page, so the filters read it
+# here.
+_ZONE: ContextVar[tzinfo] = ContextVar("ui_zone", default=UTC)
+
+
+def time_zone() -> str:
+    """The name of the zone the page's times are in."""
+    return str(_ZONE.get())
+
+
 def when(value: datetime | None) -> str:
-    """Local date and time to the minute."""
+    """Date and time to the minute in the page's zone, with the zone's
+    short name."""
     if value is None:
         return MISSING
-    return value.astimezone().strftime("%Y-%m-%d %H:%M")
+    return shown.to_minute(value, _ZONE.get())
 
 
 def ago(value: datetime | None) -> str:
@@ -72,6 +86,12 @@ def ago(value: datetime | None) -> str:
 
 
 _MINUTE, _HOUR, _DAY = 60, 3600, 86400
+
+
+def moment(value: datetime) -> str:
+    """A time of the log as its lines write it, ISO 8601 to the
+    millisecond with the offset, in the page's zone."""
+    return value.astimezone(_ZONE.get()).isoformat(timespec="milliseconds")
 
 
 def past(value: datetime | None) -> bool:
@@ -163,7 +183,7 @@ templates.env.filters.update(
     when=when,
     ago=ago,
     past=past,
-    moment=lines.log_time,
+    moment=moment,
     size=size,
     address=address,
     addresses=addresses,
@@ -183,6 +203,7 @@ templates.env.globals.update(
     MAX_CODE=MAX_CODE,
     MIN_PASSWORD=MIN_PASSWORD,
     MAX_PASSWORD=MAX_PASSWORD,
+    time_zone=time_zone,
 )
 
 
@@ -196,9 +217,10 @@ def render(
 ) -> HTMLResponse:
     """A page, with what the layout needs: the active navigation entry, the
     entries the caller may open and their dots, the session's CSRF token,
-    who is signed in, and the message the form before left in the
-    session, with the dialog to open again as ``open_dialog`` and the
-    method of the second factor to show first as ``open_first``."""
+    who is signed in, the zone its times are in, and the message the
+    form before left in the session, with the dialog to open again as
+    ``open_dialog`` and the method of the second factor to show first as
+    ``open_first``."""
     found = found_for(request)
     session = found.session if found is not None else None
     access = found.access if found is not None else None
@@ -211,6 +233,7 @@ def render(
         own_page=own_page(access) if access is not None else None,
         # For the account menu: whether a code follows the password.
         factor_on=session is not None and session.factor is not None,
+        zone=zone_of(request),
     )
     for key in ("msg", "err", "dialog", "first"):
         kept = (
@@ -219,9 +242,14 @@ def render(
         name = _OPEN.get(key, key)
         if context.get(name) is None:
             context[name] = kept
-    response: HTMLResponse = templates.TemplateResponse(
-        request, template, context, status_code=status_code
-    )
+    zone = _ZONE.set(context["zone"])
+    try:
+        # Rendered here, while the zone is set.
+        response: HTMLResponse = templates.TemplateResponse(
+            request, template, context, status_code=status_code
+        )
+    finally:
+        _ZONE.reset(zone)
     return response
 
 

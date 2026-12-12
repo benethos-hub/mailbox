@@ -26,6 +26,7 @@ from ..domain.users import (
     TokenService,
     TotpService,
     UserService,
+    ZoneService,
 )
 from ..domain.webhooks import WebhookDispatcher, WebhookService
 
@@ -37,6 +38,7 @@ class Services:
     auth: AuthService
     users: UserService
     roles: RoleService
+    zones: ZoneService
     tokens: TokenService
     passwords: PasswordService
     factors: SecondFactorService

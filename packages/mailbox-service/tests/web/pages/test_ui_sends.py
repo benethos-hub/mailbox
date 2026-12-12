@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -73,8 +75,9 @@ def test_paging(
     _send(ui, account_id, "second@example.org")
     page = ui.get(f"/ui/sends?account={account_id}").text
     assert "second@example.org" in page and "first@example.org" not in page
-    older = page.split('href="')[-1].split('"')[0].replace("&amp;", "&")
-    assert "cursor=" in older
+    links = re.findall(r'href="([^"]*cursor=[^"]*)"', page)
+    assert links
+    older = links[-1].replace("&amp;", "&")
     assert "first@example.org" in ui.get(older).text
 
 

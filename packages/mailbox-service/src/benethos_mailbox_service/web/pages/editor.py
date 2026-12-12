@@ -24,6 +24,7 @@ from .grants import (
     typed_rows,
     typed_service,
 )
+from .zone import zone_of
 
 
 def editor(
@@ -36,7 +37,9 @@ def editor(
     """What the editor of rights needs: the service rights and the grant
     rows, as ``form`` held them, else those of ``service`` and ``grants``."""
     accounts = get_accounts(request)
-    rows: list[GrantRow] = typed_rows(form) if form is not None else rows_of(grants)
+    rows: list[GrantRow] = (
+        typed_rows(form) if form is not None else rows_of(grants, zone_of(request))
+    )
     held: ServiceRow = typed_service(form) if form is not None else service_of(service)
     return {
         "service": held,

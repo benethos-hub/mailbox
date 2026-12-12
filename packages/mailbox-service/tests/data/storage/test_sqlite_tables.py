@@ -13,11 +13,11 @@ import pytest
 from benethos_mailbox_common.storage.tables import BOOKKEEPING
 from benethos_mailbox_service.data.models import ChangeRecord
 from benethos_mailbox_service.data.storage import (
+    SCHEMA_VERSION,
     Database,
     repositories_on,
 )
 from benethos_mailbox_service.data.storage.sql.schema import METADATA
-from benethos_mailbox_service.data.storage.sqlite import SCHEMA_VERSION
 from benethos_mailbox_service.errors import StorageError
 
 from ...schema_helpers import run, select

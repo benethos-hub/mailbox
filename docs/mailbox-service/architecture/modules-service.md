@@ -138,6 +138,8 @@ packages/mailbox-service/
         errors.py       # errors as a page
         security.py     # the security headers of every answer under
                         #   /ui, the content security policy
+        zone.py         # the time zone of a request: the user's,
+                        #   the browser's cookie, else UTC
         handlers.py     # what the UI answers to the sign-in required,
                         #   a password to change, a failed form, CSRF
         routes/         # one module per area
@@ -166,8 +168,9 @@ packages/mailbox-service/
                         #   answers (signin.py)
       users/            # UserService, RoleService, TokenService,
                         #   PasswordService, SecondFactorService,
-                        #   TotpService, PasskeyService, one
-                        #   module each, the
+                        #   TotpService, PasskeyService,
+                        #   ZoneService (the zone a user chose for
+                        #   the UI), one module each, the
                         #   rules they share in rules.py, effective
                         #   rights in effective.py
       accounts/         # AccountService, Adapters (the live adapter per

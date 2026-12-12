@@ -19,11 +19,23 @@ search field. The mail of one account is on the account's page.
 The foot of the sidebar is the **account menu**: one button with the
 initial in a circle, the name and the roles. It opens a menu upwards:
 "Signed in as" the name, then Your page (with `users.read`), Password,
-Second factor with its state (on or off), and Sign out in red, still a
-form that posts. A click elsewhere or Escape closes it. It is the one
+Time zone with the zone that holds, Second factor with its state (on or
+off), and Sign out in red, still a form that posts. A click elsewhere or Escape closes it. It is the one
 place for what is the person's own: the overview does not repeat its
 links, and the own page's Access tab links them beside the facts they
 belong to.
+
+**Times** are shown and read in one zone per person: the one the
+person chose on the page Time zone, else the one the browser names in
+the cookie `mailbox_ui_zone`, which the page's own script writes, else
+UTC. Without the script the times are in UTC. The server alone formats
+and reads a time. Each time carries the zone's short name, and the foot
+of every page names the zone and links to the page Time zone. "Send at"
+and "Valid until" are read in that zone, a time it skips at a clock
+change is refused, and a day of a filter starts at midnight in it. The
+page Time zone offers "As this browser" with the zone the browser named
+first, then every name of the zone data. The choice is the person's
+own, for no one else, and kept with the user, not in the API.
 
 A button beside the brand **folds the sidebar** to a narrow bar of
 icons, each word its tooltip, the account menu its avatar alone. The
@@ -63,6 +75,7 @@ The click budget, counted from the overview after signing in:
 | See which account is not syncing | 1 | Overview, or Accounts (its dot shows on every page) |
 | Show the recovery key | 3 | Recovery key, Show, Show in the dialog |
 | Read the service log | 1 | Log |
+| Show the times in another zone | 3 | the account menu, Time zone, Save |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |
 
 A task that needs more than five clicks is a bug of the navigation, not

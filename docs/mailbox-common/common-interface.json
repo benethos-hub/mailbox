@@ -1531,6 +1531,7 @@
   "benethos_mailbox_common.times": {
     "__all__": [
       "shown",
+      "typed",
       "zones"
     ]
   },
@@ -1548,6 +1549,14 @@
       "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
     }
   },
+  "benethos_mailbox_common.times.typed": {
+    "typed_day": {
+      "signature": "(value: 'str', zone: 'tzinfo') -> 'datetime | None'"
+    },
+    "typed_time": {
+      "signature": "(value: 'str', zone: 'tzinfo') -> 'datetime | None'"
+    }
+  },
   "benethos_mailbox_common.times.zones": {
     "NO_DATA": {
       "value": "the zone data is missing: pip install 'benethos-mailbox-common[times]'"
@@ -1557,6 +1566,9 @@
     },
     "zone_named": {
       "signature": "(name: 'str') -> 'ZoneInfo'"
+    },
+    "zone_names": {
+      "signature": "() -> 'list[str]'"
     }
   },
   "benethos_mailbox_common.values": {

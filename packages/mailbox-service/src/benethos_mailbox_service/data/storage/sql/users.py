@@ -61,6 +61,21 @@ class SqlUserRepository(table_rows.SqlRows[User]):
             ).scalar_one()
             return counted
 
+    def zone_of(self, user_id: str) -> str | None:
+        with self._db.connected() as conn:
+            zone: str | None = conn.execute(
+                sa.select(users.c.time_zone).where(users.c.id == user_id)
+            ).scalar_one_or_none()
+            return zone
+
+    def set_zone(self, user_id: str, zone: str | None) -> None:
+        changed = table_rows.rows_changed(
+            self._db,
+            sa.update(users).where(users.c.id == user_id).values(time_zone=zone),
+        )
+        if not changed:
+            self.get(user_id)
+
 
 _ASCII_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 

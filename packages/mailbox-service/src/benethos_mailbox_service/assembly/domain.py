@@ -50,6 +50,7 @@ from ..domain.users import (
     TotpService,
     UserRules,
     UserService,
+    ZoneService,
 )
 from ..domain.webhooks import Retries, WebhookDispatcher, WebhookService
 from . import providers, secrets
@@ -113,6 +114,7 @@ def build_services(
             auth=services.auth,
             users=services.users,
             roles=services.roles,
+            zones=services.zones,
             tokens=services.tokens,
             passwords=services.passwords,
             factors=services.factors,
@@ -238,6 +240,7 @@ class _Domain:
         )
         self.tokens = TokenService(repositories.tokens, self.auth, rules, activity)
         self.roles = RoleService(repositories.roles, rules, activity)
+        self.zones = ZoneService(repositories.users)
         self.users = UserService(
             repositories.users,
             repositories.roles,

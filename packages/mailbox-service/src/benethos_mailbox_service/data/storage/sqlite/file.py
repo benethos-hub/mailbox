@@ -68,7 +68,8 @@ class OldSteps:
         if rewritten:
             notes.append(sqlite_file.REWRITTEN)
         if current < upto or rewritten:
-            return migrated.Migrated(current, upto, tuple(notes))
+            # A file beyond the old steps, only rewritten, stays where it is.
+            return migrated.Migrated(current, max(current, upto), tuple(notes))
         return None
 
 

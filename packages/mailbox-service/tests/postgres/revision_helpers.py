@@ -29,7 +29,7 @@ FIRST = """
     revision, down_revision, upgrade = R0026Items.alembic()
 """
 
-# The second: its class body after the line ``version = 27``.
+# The second: its class body after the line ``version = {version}``.
 SECOND = """
     import sqlalchemy as sa
     from alembic import op
@@ -37,18 +37,19 @@ SECOND = """
 
     ITEMS = sa.table("items", sa.column("id"), sa.column("name"))
 
-    class R0027Step(Revision):
-        version = 27
+    class R{version:04d}Step(Revision):
+        version = {version}
 {body}
 
-    revision, down_revision, upgrade = R0027Step.alembic()
+    revision, down_revision, upgrade = R{version:04d}Step.alembic()
 """
 
 
-def second(body: str) -> str:
-    """The second revision with ``body`` as its class body."""
+def second(body: str, version: int = 27) -> str:
+    """The second revision with ``body`` as its class body, of
+    ``version``, 27 after the first of a folder."""
     inner = textwrap.indent(textwrap.dedent(body).strip("\n"), " " * 8)
-    return textwrap.dedent(SECOND.format(body=inner))
+    return textwrap.dedent(SECOND.format(body=inner, version=version))
 
 
 def steps_in(folder: Path, body: str) -> Path:
