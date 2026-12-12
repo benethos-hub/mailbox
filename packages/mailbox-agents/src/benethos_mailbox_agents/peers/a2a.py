@@ -5,17 +5,24 @@ One skill, ``classify``: a peer sends a message with a data part that
 names ``account_id`` and ``message_id``, and gets a message with a data
 part back, what :class:`Classified` or :class:`NotClassified` holds.
 Every request carries the bearer token of the settings, the agent card
-too. The protocol of A2A 1.0 and 0.3 on one endpoint. See
+too. The protocol of A2A 1.0 and 0.3 on one endpoint. The legacy
+tracing of a2a-sdk is off unless the operator sets it. See
 docs/mailbox-agents/concept/a2a.md.
 """
 
 from __future__ import annotations
 
 import hmac
+import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Any
+
+# a2a-sdk warns on import of its legacy tracing, which the agents never
+# used: their spans have a tracer provider of their own, not the global
+# one. A value the operator set stays.
+os.environ.setdefault("OTEL_INSTRUMENTATION_A2A_SDK_ENABLED", "false")
 
 from a2a.helpers.proto_helpers import get_data_parts, new_data_message
 from a2a.server.agent_execution import AgentExecutor, RequestContext

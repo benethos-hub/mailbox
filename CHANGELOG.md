@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- `benethos-mailbox-agents`: the legacy tracing of a2a-sdk is off
+  unless `OTEL_INSTRUMENTATION_A2A_SDK_ENABLED` is set, so its
+  deprecation warning no longer shows. The agents' spans never came
+  from it and stay as they were.
+
 ### Security
 - `benethos-mailbox-client`: an id that is empty, `.` or `..` is refused
   with a `ValueError` before any request is sent. Quoting leaves such an

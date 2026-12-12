@@ -4,6 +4,9 @@ the classifier answers: docs/mailbox-agents/concept/a2a.md."""
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from typing import Any
 
 import httpx
@@ -159,3 +162,29 @@ async def test_anything_but_the_two_ids_is_refused_unasked(data: Any) -> None:
     answer = sent.json()["result"]["message"]["parts"][0]["data"]
     assert answer == {"error": "one data part with account_id and message_id"}
     assert answers.asked == []
+
+
+# The import of the module in a process of its own, with the warning of
+# a2a-sdk's legacy tracing as an error.
+_IMPORT = [
+    sys.executable,
+    "-W",
+    "error:Legacy A2A tracing:DeprecationWarning",
+    "-c",
+    "import benethos_mailbox_agents.peers.a2a",
+]
+_SWITCH = "OTEL_INSTRUMENTATION_A2A_SDK_ENABLED"
+
+
+@pytest.mark.parametrize(("operator", "exit_code"), [(None, 0), ("true", 1)])
+def test_the_legacy_tracing_of_a2a_sdk_is_off_unless_the_operator_sets_it(
+    operator: str | None, exit_code: int
+) -> None:
+    """The agents never used it, and a2a-sdk warns on its import. A
+    value the operator set stays."""
+    env = {name: value for name, value in os.environ.items() if name != _SWITCH}
+    if operator is not None:
+        env[_SWITCH] = operator
+    done = subprocess.run(_IMPORT, env=env, capture_output=True, text=True)
+
+    assert done.returncode == exit_code, done.stderr[-500:]

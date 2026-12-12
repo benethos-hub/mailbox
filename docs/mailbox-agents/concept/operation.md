@@ -84,7 +84,9 @@ Part of the [concept](../CONCEPT.md).
   No span holds anything of a mail, a quote among it, nor the name of a
   category, a keyword or a folder of a list, which are the owner's text
   and often name a person. Several agents on one message meet by the
-  message id, not by a trace handed on. A target such as Langfuse that
+  message id, not by a trace handed on. The tracing of a2a-sdk is off
+  ([a2a.md](a2a.md#the-pieces)): its spans would go to the global tracer
+  provider, which the agents never set. A target such as Langfuse that
   shows a prompt and an answer gets neither: the spans do not carry them.
 - **Cost:** read at the gateway, per key.
 - **Logs:** stderr, through `logbook/` only. [docs/mailbox-agents/LOGGING.md](../LOGGING.md)
