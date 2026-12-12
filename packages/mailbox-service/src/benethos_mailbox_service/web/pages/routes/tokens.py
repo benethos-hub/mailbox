@@ -14,7 +14,7 @@ from benethos_mailbox_common.values import text
 from ....common.clock import utc_now
 from ...services import Tokens, Users
 from ..deps import Actor
-from ..forms import FormError, failing
+from ..forms import FormError, failing, whole_number
 from ..session import show_once
 from ..templates import back
 from .users import TokenForm, access_tab, user_page
@@ -36,9 +36,10 @@ async def create_token(
             request, caller, user_id, users, token_form=form, err=err
         ),
     ):
-        if days and not days.isdigit():
+        number = whole_number(days) if days else None
+        if days and number is None:
             raise FormError("Days valid must be a whole number.")
-        expires_at = _after(int(days)) if days else None
+        expires_at = _after(number) if number is not None else None
         plain = tokens.create_token(caller, user_id, name, expires_at).plain
     # Shown on the next page, once, and never in the URL.
     show_once(request, f"token:{user_id}", plain)

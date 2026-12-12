@@ -93,9 +93,30 @@ def test_the_row_count_is_capped_before_the_rows_are_read() -> None:
     assert read_grants(_form(grants="100")) == []
 
 
-def test_sends_per_day_must_be_a_number() -> None:
+@pytest.mark.parametrize("limit", ["x", "\u00b2", "9" * 5000])
+def test_sends_per_day_must_be_a_number(limit: str) -> None:
     with pytest.raises(GrantFormError, match="must be a number"):
-        read_grants(_form(grants="1", g0_accounts="*", g0_allow="send", g0_max="x"))
+        read_grants(_form(grants="1", g0_accounts="*", g0_allow="send", g0_max=limit))
+
+
+@pytest.mark.parametrize("limit", ["\u00b2", "9" * 5000])
+def test_a_user_form_with_an_odd_number_comes_back(
+    ui: TestClient, services: Services, limit: str
+) -> None:
+    answer = post(
+        ui,
+        "/ui/users",
+        {
+            "name": "odd",
+            "grants": "1",
+            "g0_accounts": "*",
+            "g0_allow": "send",
+            "g0_max": limit,
+        },
+    )
+    assert answer.status_code != 500
+    assert "sends per day must be a number" in answer.text
+    assert [u for u in services.users.list_users(ADMIN) if u.name == "odd"] == []
 
 
 # --- users ----------------------------------------------------------------------------
@@ -324,6 +345,17 @@ def test_token_days_must_be_a_number(ui: TestClient, services: Services) -> None
         {"name": "t", "days": "99999999999"},
     )
     assert "at most 3650 days" in answer.text
+    assert services.tokens.list_tokens(ADMIN, user.id) == []
+
+
+@pytest.mark.parametrize("days", ["\u00b2", "9" * 5000])
+def test_token_days_in_odd_digits_come_back(
+    ui: TestClient, services: Services, days: str
+) -> None:
+    user = services.users.create_user(ADMIN, "bot", [], [])
+    answer = post(ui, f"/ui/users/{user.id}/tokens", {"name": "t", "days": days})
+    assert answer.status_code != 500
+    assert "Days valid must be a whole number." in answer.text
     assert services.tokens.list_tokens(ADMIN, user.id) == []
 
 

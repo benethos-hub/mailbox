@@ -32,7 +32,7 @@ from ...services import Accounts, Discoverer, Status, get_accounts, get_oauth
 from ...urls import oauth_callback
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
-from ..forms import REFUSED, failing, text_of
+from ..forms import REFUSED, failing, text_of, whole_number
 from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
@@ -79,7 +79,8 @@ def _settings(form: FormData) -> dict[str, str | int | bool]:
         value = text_of(form, key)
         if not value:
             continue
-        found[key] = int(value) if key in NUMBERS and value.isdigit() else value
+        number = whole_number(value) if key in NUMBERS else None
+        found[key] = value if number is None else number
     return found
 
 

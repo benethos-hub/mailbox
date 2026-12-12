@@ -25,6 +25,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   account's display name with a lone surrogate is refused with `400`,
   where the API failed with `500`. `has_control` of
   `benethos-mailbox-common` counts a lone surrogate.
+- `benethos-mailbox-service`: a number in a UI form, the days of a
+  token, the sends per day of a grant or the port of an account, written
+  with a digit such as `²` or with thousands of digits is refused with
+  the form's message, where the page answered `500`.
 
 ## [0.15.2] - 2026-12-12
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Awaitable, Callable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any, TypeVar
@@ -25,6 +26,17 @@ class FormError(ValueError):
     @property
     def message(self) -> str:
         return str(self)
+
+
+# A whole number as a form takes it: the digits 0 to 9, no more than eighteen.
+_WHOLE = re.compile(r"[0-9]{1,18}")
+
+
+def whole_number(text: str) -> int | None:
+    """``text`` as a whole number, or ``None`` when it is not one.
+    ``str.isdigit`` also takes a digit such as ``²``, which ``int``
+    refuses, and ``int`` refuses a number of thousands of digits too."""
+    return int(text) if _WHOLE.fullmatch(text) else None
 
 
 def first_problem(exc: ValidationError) -> str:

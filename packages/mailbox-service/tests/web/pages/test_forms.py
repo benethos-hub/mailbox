@@ -5,7 +5,12 @@ from __future__ import annotations
 import pytest
 
 from benethos_mailbox_service.data.models import FolderCreate
-from benethos_mailbox_service.web.pages.forms import FormError, model_of, text_of
+from benethos_mailbox_service.web.pages.forms import (
+    FormError,
+    model_of,
+    text_of,
+    whole_number,
+)
 
 
 class _NamedError(FormError):
@@ -28,3 +33,11 @@ def test_a_field_as_text() -> None:
     assert text_of(form, "name") == "Anna"
     assert text_of(form, "name", strip=False) == "  Anna "
     assert text_of(form, "empty") == "" and text_of(form, "missing") == ""
+
+
+def test_a_whole_number_is_written_in_the_digits_0_to_9() -> None:
+    assert whole_number("30") == 30 and whole_number("007") == 7
+    assert whole_number("9" * 18) == int("9" * 18)
+    # isdigit takes each of these, int refuses them or should not be asked.
+    for text in ("", "\u00b2", "\u0663", "9" * 19, "9" * 5000, " 3", "-1", "+1"):
+        assert whole_number(text) is None, text
