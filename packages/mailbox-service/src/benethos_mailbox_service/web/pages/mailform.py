@@ -180,7 +180,7 @@ def show(
     return render(
         request,
         "pages/compose.html",
-        page="mail",
+        page="accounts",
         status_code=status_code,
         account=account,
         verb=verb,

@@ -62,8 +62,11 @@ def test_the_page_of_a_conversation(
     first, second = conversation
     assert page.index(f"/mail/{first}") < page.index(f"/mail/{second}")
     assert "<th>Folder</th>" in page and "Sent" in page
-    # The way back is the folder it was opened from.
+    # The way back is the folder it was opened from, below Accounts,
+    # which the sidebar marks.
     assert f"/ui/accounts/{jmap_account_id}/mail?folder=inbox" in page
+    assert '<a href="/ui/accounts">Accounts</a>' in page
+    assert '<a href="/ui/accounts" class="active" aria-current="page">' in page
     assert client.get(f"/ui/accounts/{jmap_account_id}/threads/T9").status_code == 404
 
 

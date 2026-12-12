@@ -63,7 +63,7 @@ def test_the_mail_of_every_account_filters_by_account_and_folder(
 def test_a_message_leads_back_to_its_list(ui: TestClient, account_id: str) -> None:
     page = ui.get(f"/ui/accounts/{account_id}/mail/m1").text
     # The breadcrumb is the way back, to the folder the message is in.
-    assert '<a href="/ui/mail">Mail search</a>' in page
+    assert '<a href="/ui/accounts">Accounts</a>' in page
     assert f'href="/ui/accounts/{account_id}/mail?folder=inbox">' in page
     assert "Back to the list" not in page
 
@@ -229,3 +229,25 @@ def test_a_mail_row_names_the_sender_and_keeps_to_two_lines(
     assert f'<td class="who" {bare}' in page
     assert '<span class="sub line">' in page
     assert '<td class="date" title=' in page
+
+
+MARKED = 'class="active" aria-current="page">'
+
+
+@pytest.mark.parametrize("below", ["mail", "mail/m1", "compose", "drafts", "outbox"])
+def test_the_pages_of_one_account_belong_to_accounts(
+    ui: TestClient, account_id: str, below: str
+) -> None:
+    response = ui.get(f"/ui/accounts/{account_id}/{below}")
+    assert response.status_code == 200
+    page = response.text
+    assert f'<a href="/ui/accounts" {MARKED}' in page
+    assert f'<a href="/ui/mail" {MARKED}' not in page
+    crumbs = page.index('<a href="/ui/accounts">Accounts</a>')
+    assert page.index("me@example.com", crumbs) > crumbs
+
+
+def test_mail_search_keeps_its_own_entry(ui: TestClient) -> None:
+    page = ui.get("/ui/mail").text
+    assert f'<a href="/ui/mail" {MARKED}' in page
+    assert f'<a href="/ui/accounts" {MARKED}' not in page

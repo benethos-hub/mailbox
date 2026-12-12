@@ -227,7 +227,7 @@ async def account_mail_page(
     return render(
         request,
         "pages/account_mail.html",
-        page="mail",
+        page="accounts",
         status_code=REFUSED if err else 200,
         err=err,
         typed={**FOLDER_FORMS, **(typed or {})},
@@ -275,7 +275,7 @@ async def message(
     return render(
         request,
         "pages/message.html",
-        page="mail",
+        page="accounts",
         account=account,
         trail=[*trail, (found.subject or "(no subject)", None)],
         message=found,
@@ -309,7 +309,7 @@ async def thread(
     return render(
         request,
         "pages/thread.html",
-        page="mail",
+        page="accounts",
         account=account,
         trail=[*trail, (found.subject or "(no subject)", None)],
         thread=found,

@@ -50,7 +50,7 @@ async def drafts(
     return render(
         request,
         "pages/drafts.html",
-        page="mail",
+        page="accounts",
         account=account,
         trail=[*mail_trail(account), ("Drafts", None)],
         messages=page.items,

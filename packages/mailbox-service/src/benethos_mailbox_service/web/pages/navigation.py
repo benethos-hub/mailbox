@@ -102,10 +102,10 @@ def outbox_url(account_id: str) -> str:
 
 
 def mail_trail(account: Account, folder: tuple[str, str] | None = None) -> Trail:
-    """Mail search › the account's mail › a folder, for the pages below them.
-    ``folder``: its id and name."""
+    """Accounts › the account's mail › a folder, for the pages of one
+    account's mail. ``folder``: its id and name."""
     trail: Trail = [
-        ("Mail search", "/ui/mail"),
+        ("Accounts", "/ui/accounts"),
         (account.email, mail_url(account.id)),
     ]
     if folder is not None:

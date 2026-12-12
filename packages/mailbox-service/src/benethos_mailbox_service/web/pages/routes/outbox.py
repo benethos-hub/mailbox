@@ -45,7 +45,7 @@ async def outbox(
     return render(
         request,
         "pages/outbox.html",
-        page="mail",
+        page="accounts",
         account=account,
         trail=[*mail_trail(account), ("Outbox", None)],
         jobs=page.items,

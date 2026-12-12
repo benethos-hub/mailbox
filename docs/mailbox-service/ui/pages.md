@@ -52,9 +52,12 @@ page, not a sidebar entry.
 
 Every page has a **top bar** with its heading, one line under it that
 says where the person is, and the page's **primary action** at the right.
-Detail pages carry a **breadcrumb** in that line: Mail search ›
+Detail pages carry a **breadcrumb** in that line: Accounts ›
 name@example.org › Inbox. A person always sees a way back without the
-browser.
+browser. The pages of one account's mail (its folders, a message, a
+conversation, Compose, Drafts and Outbox) belong to Accounts, which the
+sidebar marks there, and their breadcrumb starts with it (2026-12-12).
+Mail search keeps its own entry for the list across every account.
 
 The click budget, counted from the overview after signing in:
 
