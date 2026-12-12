@@ -445,3 +445,11 @@ def test_users_page_by_name_with_the_filter(
     second = ui.get(html.unescape(on.group(1))).text
     assert ">page-c</a>" in second and ">Page-a</a>" not in second
     assert ">First</a>" in second and ">Next</a>" not in second
+
+
+def test_the_list_of_users_shows_no_id(ui: TestClient, services: Services) -> None:
+    """The user's page keeps the id, the list names the user alone."""
+    page = ui.get("/ui/users").text
+    ids = [u.id for u in services.repositories.users.list()]
+    assert ids and not any(f">{user_id[:16]}" in page for user_id in ids)
+    assert 'class="sub mono">usr_' not in page
