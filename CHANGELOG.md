@@ -46,6 +46,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   counts a forward once it was sent. One that failed, was cancelled or
   is unclear stands under what failed alone, where it was counted as
   sent too.
+- `benethos-mailbox-agents`: "For your information" on the overview of
+  the cockpit stays, with its count and a line, when the cards that
+  need the owner fill the page, where it was left out without a word.
 
 ## [0.15.2] - 2026-12-12
 

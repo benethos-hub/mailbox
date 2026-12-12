@@ -419,6 +419,24 @@ def test_a_message_decided_again_is_one_card(tmp_path: Path) -> None:
     assert "m1<" not in needs_you
 
 
+def test_informs_left_without_cards_are_still_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(overview, "CARDS", 2)
+    _summarized(
+        tmp_path,
+        [(n, "asks", None, NOW - timedelta(hours=n)) for n in range(1, 4)]
+        + [(4, "informs", None, NOW - timedelta(hours=4))],
+    )
+    page = _client(tmp_path).get("/").text
+
+    assert "For your information" in page
+    assert (
+        "None of the 1 is shown: the cards of this page went to what needs you." in page
+    )
+    assert "m4<" not in page
+
+
 def test_the_overview_needs_the_sign_in(client: TestClient) -> None:
     answer = client.get("/")
 

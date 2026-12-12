@@ -91,12 +91,16 @@
     {% endif %}
   </div>
 </section>
-{% if page.informs %}
+{% if page.informs_of %}
 <details class="card">
   <summary class="card-summary"><h2>For your information</h2><span class="tag">{{ page.informs_of }}</span></summary>
+  {% if page.informs %}
   {{ named_notice() }}
   {% if page.informs_of > page.informs | length %}<div class="body"><p>The newest {{ page.informs | length }} of {{ page.informs_of }}.</p></div>{% endif %}
   <div class="body tight">{{ cards(page.informs) }}</div>
+  {% else %}
+  <div class="body"><p>None of the {{ page.informs_of }} is shown: the cards of this page went to what needs you.</p></div>
+  {% endif %}
 </details>
 {% endif %}
 <section class="card">
