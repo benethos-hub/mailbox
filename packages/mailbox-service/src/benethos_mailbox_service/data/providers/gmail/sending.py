@@ -10,12 +10,19 @@ Gmail puts a reply into the thread of the mail it answers only when it
 is told the thread, besides ``In-Reply-To``, ``References`` and a
 matching subject. A reply and its draft name it, found by the answered
 mail's ``Message-ID``.
+
+A ``Message-ID`` goes into a Gmail search only when it is written in the
+characters of ``_SEARCHABLE``, none of which ends the term or starts
+another one. Another one is not looked for: the outbox then cannot tell
+whether the mail went out, and a reply starts a thread of its own.
 """
 
 from __future__ import annotations
 
+import re
+
 from ....common.opaque import to_base64
-from ....errors import MailboxServiceError, missing
+from ....errors import MailboxServiceError, NotSupportedError, missing
 from ...mail import compose, parse
 from ...models import MessageSummary, Page, SentMessage
 from ...protocols import path_part
@@ -71,11 +78,27 @@ async def delete_draft(api: GmailApi, draft_id: str) -> None:
         await api.call("DELETE", f"/drafts/{path_part(gmail_id)}")
 
 
+# The characters RFC 5322 allows in an atom, the dot and the at sign
+# between atoms, but not the braces, which Gmail reads as a group of terms.
+_SEARCHABLE = re.compile(r"[A-Za-z0-9!#$%&'*+/=?^_`|~.@-]+")
+
+
+def _searchable(message_id_header: str) -> str | None:
+    """The Message-ID without its brackets, ``None`` when a search could
+    not take it as it is."""
+    bare = message_id_header.strip("<>")
+    return bare if _SEARCHABLE.fullmatch(bare) else None
+
+
 async def find_sent(api: GmailApi, message_id_header: str) -> bool:
     """Whether the sent mail holds a message with this Message-ID. A draft
-    with it is not sent mail."""
+    with it is not sent mail. A Message-ID a search cannot take is not
+    looked for: neither yes nor no would be true."""
+    bare = _searchable(message_id_header)
+    if bare is None:
+        raise NotSupportedError("this Message-ID cannot be looked for in Gmail")
     params = [
-        ("q", f"rfc822msgid:{message_id_header.strip('<>')} in:sent"),
+        ("q", f"rfc822msgid:{bare} in:sent"),
         ("maxResults", "1"),
     ]
     found = await api.read(Messages, "GET", "/messages", params=params)
@@ -87,11 +110,11 @@ async def _in_thread(
 ) -> dict[str, str]:
     """``message`` with the thread of the mail ``raw`` answers, where
     Gmail has that mail."""
-    answered = parse.ParsedMessage(raw).in_reply_to
-    if not answered:
+    answered = _searchable(parse.ParsedMessage(raw).in_reply_to or "")
+    if answered is None:
         return message
     params = [
-        ("q", f"rfc822msgid:{answered.strip('<>')}"),
+        ("q", f"rfc822msgid:{answered}"),
         ("maxResults", "1"),
         ("includeSpamTrash", "true"),
     ]

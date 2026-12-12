@@ -29,6 +29,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   token, the sends per day of a grant or the port of an account, written
   with a digit such as `²` or with thousands of digits is refused with
   the form's message, where the page answered `500`.
+- `benethos-mailbox-service`: on a Gmail account, a Message-ID that a
+  Gmail search cannot take as it is, such as an empty one or one with a
+  space, is no longer put into a search. A send whose outcome was
+  unclear then ends as `unknown`, as on an account that cannot look,
+  and a reply to such a mail starts a thread of its own.
 
 ## [0.15.2] - 2026-12-12
 
