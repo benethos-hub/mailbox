@@ -417,6 +417,9 @@ def test_a_new_user_is_an_api_user_by_default(
 ) -> None:
     form = ui.get("/ui/users/new").text
     assert 'name="signs_in_to" value="api" checked' in form
+    # The page's script shows the box only beside "the UI and the API".
+    assert '<label class="check" data-show-for="signs_in_to:ui"><input' in form
+    assert 'name="one_time"' in form.split('data-show-for="signs_in_to:ui"')[1][:80]
     created = post(ui, "/ui/users", {"name": "script", "grants": "0", "one_time": "1"})
     assert "script created." in created.text
     # No one-time password for an API user, though the box was ticked.
