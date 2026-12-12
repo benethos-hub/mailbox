@@ -245,7 +245,7 @@ templates.env.filters.update(
     mark_icon=mark_icon,
     segment=segment,
     # 3 accounts, 1 role: the count a list's card names.
-    plural=lambda count, word: text.plural(count, word),
+    plural=text.plural,
     signs_in_at=signs_in_at,
     sender_tag=sender_tag,
 )
