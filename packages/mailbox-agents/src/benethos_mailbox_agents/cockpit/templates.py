@@ -25,6 +25,11 @@ HERE = Path(__file__).resolve().parent
 TEMPLATE_DIR = HERE / "templates"
 STATIC_DIR = HERE / "static"
 MISSING = "—"
+# An id longer than LONG shows as its first HEAD and last TAIL characters
+# where it is the text of a link or a line, the whole id in its title.
+LONG, HEAD, TAIL = 20, 8, 6
+# The characters of a subject in the title of a page and its crumbs.
+SUBJECT_SHOWN = 60
 
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 # A typo in a template raises instead of rendering an empty cell.
@@ -59,6 +64,20 @@ def _local(context: Any, value: datetime | None, form: str) -> str:
     return value.astimezone(zone).strftime(form)
 
 
+def short_id(value: str) -> str:
+    """``value`` shortened when it is longer than :data:`LONG`."""
+    if len(value) <= LONG:
+        return value
+    return f"{value[:HEAD]}…{value[-TAIL:]}"
+
+
+def short_subject(value: str) -> str:
+    """A subject cut to :data:`SUBJECT_SHOWN` characters."""
+    if len(value) <= SUBJECT_SHOWN:
+        return value
+    return value[: SUBJECT_SHOWN - 1].rstrip() + "…"
+
+
 def or_missing(value: Any) -> Any:
     return MISSING if value is None or value == "" else value
 
@@ -81,6 +100,8 @@ templates.env.filters.update(
     done_as=done_as,
     planned_as=planned_as,
     step_named=step_named,
+    short_id=short_id,
+    short_subject=short_subject,
 )
 templates.env.globals.update(APP_NAME="Mailbox agents", VERSION=__version__)
 

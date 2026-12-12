@@ -1,20 +1,21 @@
 {% extends "base.html" %}
 {% from "parts.html" import facts %}
 {% set result = detail.result %}
-{% block title %}{{ result.message_id }} · {{ row.name }} · {{ APP_NAME }}{% endblock %}
+{% set called = result.subject | short_subject if result.subject else result.message_id | short_id %}
+{% block title %}{{ called }} · {{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ result.subject if result.subject is not none else result.message_id }}{% endblock %}
-{% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><a href="/agents/{{ row.link }}">{{ row.name }}</a><span class="sep">/</span><span aria-current="page">{{ result.message_id }}</span></div>{% endblock %}
+{% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><a href="/agents/{{ row.link }}">{{ row.name }}</a><span class="sep">/</span><span aria-current="page" title="{{ result.subject if result.subject else result.message_id }}">{{ called }}</span></div>{% endblock %}
 {% block content %}
 <section class="card">
   <header><h2>Message</h2>{% if in_service %}<div class="right"><a class="btn small" href="{{ in_service }}" rel="noreferrer">Open in the mailbox service</a></div>{% endif %}</header>
   <div class="body">
     {% if detail.unanswered %}<div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div>{% endif %}
     <dl class="facts">
-      <dt>Account</dt><dd class="mono">{{ result.account_id }}</dd>
-      <dt>Message</dt><dd class="mono">{{ result.message_id }}</dd>
       {% if named %}<dt>From</dt><dd>{{ result.sender | or_missing }}</dd><dt>Subject</dt><dd>{{ result.subject | or_missing }}</dd>{% endif %}
       <dt>Taken up</dt><dd>{{ result.created | when }}</dd>
       <dt>State</dt><dd>{{ result.state }}</dd>
+      <dt>Account</dt><dd class="mono">{{ result.account_id }}</dd>
+      <dt>Message</dt><dd class="mono">{{ result.message_id }}</dd>
     </dl>
   </div>
 </section>
