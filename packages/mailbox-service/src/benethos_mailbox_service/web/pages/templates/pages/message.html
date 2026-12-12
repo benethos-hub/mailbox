@@ -46,26 +46,23 @@
         {% for flag in message.keywords | protocol_flags %}<span class="tag">{{ flag }}</span> {% endfor %}
       </dd>
       {% endif %}
+      {% if can.shows_keywords and (own or can.keywords) %}
+      <dt>Keywords</dt>
+      <dd class="keywords">
+        {% for keyword in own %}<span class="chip">{{ keyword }}{% if can.keywords %}{{ action(url ~ "/keywords", "Remove", fields={"remove": keyword}, cls="small", icon="x-lg", alone=True, name="Remove the keyword " ~ keyword) }}{% endif %}</span> {% endfor %}
+        {% if can.keywords %}
+        <form class="inline toolbar" method="post" action="{{ url }}/keywords">
+          {{ csrf_field() }}
+          <input name="add" aria-label="New keyword" placeholder="New keyword" maxlength="100" />
+          <button class="small" type="submit">{{ icon("plus-lg") }} Add</button>
+        </form>
+        {% endif %}
+      </dd>
+      {% endif %}
       <dt>Id</dt><dd class="mono">{{ message.id }}</dd>
     </dl>
   </div>
 </section>
-
-{% if can.shows_keywords and (own or can.keywords) %}
-<section class="card">
-  <header><h2>Keywords</h2></header>
-  <div class="body keywords">
-    {% for keyword in own %}<span class="chip">{{ keyword }}{% if can.keywords %}{{ action(url ~ "/keywords", "Remove", fields={"remove": keyword}, cls="small", icon="x-lg", alone=True, name="Remove the keyword " ~ keyword) }}{% endif %}</span>{% else %}{% if not can.keywords %}—{% endif %}{% endfor %}
-    {% if can.keywords %}
-    <form class="inline toolbar" method="post" action="{{ url }}/keywords">
-      {{ csrf_field() }}
-      <input name="add" aria-label="New keyword" placeholder="New keyword" maxlength="100" />
-      <button class="small" type="submit">{{ icon("plus-lg") }} Add</button>
-    </form>
-    {% endif %}
-  </div>
-</section>
-{% endif %}
 
 {% if can.move and tree %}
 {% call form_dialog("move-message", "Move the message?", "It goes to the folder you choose and leaves this one.") %}

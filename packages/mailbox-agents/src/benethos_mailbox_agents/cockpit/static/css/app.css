@@ -629,7 +629,7 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 }
 .chip:hover { text-decoration: none; filter: brightness(.97); }
 /* The keywords of a message: chips, each with its x, and the field to add. */
-.body.keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.keywords { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chip button.icon-btn { padding: 0 2px; color: inherit; }
 .chip button.icon-btn:hover { background: none; border-color: transparent; }
 a.btn.ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
