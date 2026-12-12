@@ -588,7 +588,9 @@ Without it the sender check of every copied mail is `unknown`, and
 `--target FILE` names another Stalwart and service for the copy, such
 as a setup of the published images elsewhere. The file holds the keys
 below. A key left out keeps the value of this setup, and a path counts
-from the folder of the file.
+from the folder of the file. `STALWART_URL` and `SERVICE_URL` of a host
+elsewhere take `https`: the script stops for one over plain `http`,
+which would carry the passwords and the token in plain text.
 
 | Key | This setup's value | What it names |
 |---|---|---|

@@ -196,6 +196,18 @@ def test_a_target_file_counts_its_paths_from_its_folder(
         parts.target.load_target(tmp_path / "wrong.env")
 
 
+@pytest.mark.parametrize("key", ["SERVICE_URL", "STALWART_URL"])
+def test_a_target_elsewhere_over_plain_http_is_refused(
+    parts: SimpleNamespace, tmp_path: Path, key: str
+) -> None:
+    path = tmp_path / "target.env"
+    path.write_text(f"{key}=http://192.0.2.1:8080\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match=f"{key} names a host elsewhere over http"):
+        parts.target.load_target(path)
+    path.write_text(f"{key}=https://192.0.2.1:8080\n", encoding="utf-8")
+    assert parts.target.load_target(path)
+
+
 def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
     parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

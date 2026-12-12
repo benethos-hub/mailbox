@@ -16,6 +16,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from common.admin import made_user, ui_sign_in, ui_token
@@ -23,7 +24,7 @@ from common.envfile import read_env_file
 
 from benethos_mailbox_client import ApiError, SyncMailboxClient
 
-from .settings import LIVE, LIVE_PORT
+from .settings import LIVE, LIVE_PORT, LOOPBACK
 from .stalwart import test_ca_context
 
 # The keys of a target file, and their values for the live setup. A path
@@ -112,6 +113,14 @@ def load_target(path: Path | None) -> Target:
 
     def at(key: str) -> Path | None:
         return base / values[key] if values[key] else None
+
+    for key in ("SERVICE_URL", "STALWART_URL"):
+        url = urlsplit(values[key])
+        if url.scheme != "https" and url.hostname not in LOOPBACK:
+            sys.exit(
+                f"clone: {key} names a host elsewhere over http: the password and"
+                " the token would go in plain text, give it https"
+            )
 
     def needed(key: str) -> Path:
         found = at(key)
