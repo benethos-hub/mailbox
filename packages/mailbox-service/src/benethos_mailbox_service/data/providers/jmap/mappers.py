@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from datetime import UTC, datetime
 from typing import Any
 
 from ....common import opaque
@@ -220,9 +219,9 @@ def query_filter(
         if value:
             conditions.append({name: value})
     if search.after is not None:
-        conditions.append({"after": utc_date(rules.day_start(search.after))})
+        conditions.append({"after": rules.utc_stamp(rules.day_start(search.after))})
     if search.before is not None:
-        conditions.append({"before": utc_date(rules.day_start(search.before))})
+        conditions.append({"before": rules.utc_stamp(rules.day_start(search.before))})
     if search.unread is not None:
         conditions.append({"notKeyword" if search.unread else "hasKeyword": SEEN})
     if search.starred is not None:
@@ -230,11 +229,6 @@ def query_filter(
     if search.has_attachments is not None:
         conditions.append({"hasAttachment": search.has_attachments})
     return {"operator": "AND", "conditions": conditions}
-
-
-def utc_date(moment: datetime) -> str:
-    """A moment as JMAP's ``UTCDate``."""
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 # Newest first, as every list of the API.

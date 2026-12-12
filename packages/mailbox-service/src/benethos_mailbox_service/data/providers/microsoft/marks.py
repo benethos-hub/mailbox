@@ -11,11 +11,12 @@ Outlook shows it.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from ....common.clock import utc_now
 from ...models import Mark
+from .. import rules
 from .shapes import Message as GraphMessage
 
 VERB = "Integer 0x1081"
@@ -51,11 +52,11 @@ def patch(mark: Mark | None, now: datetime | None = None) -> dict[str, Any]:
     if mark is None:
         values = [(VERB, "0"), (ICON, str(_OWN_ICON))]
     else:
-        when = (now or utc_now()).astimezone(UTC)
+        when = rules.utc_stamp(now or utc_now())
         values = [
             (VERB, str(_VERBS[mark])),
             (ICON, str(_ICONS[mark])),
-            (VERB_TIME, when.strftime("%Y-%m-%dT%H:%M:%SZ")),
+            (VERB_TIME, when),
         ]
     return {
         "singleValueExtendedProperties": [
