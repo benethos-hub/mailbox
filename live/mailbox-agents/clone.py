@@ -54,7 +54,8 @@ of containers/live/mailbox-agents/, or what ``--target`` names, keys of
 name copies only what is missing: it goes on after a run cut off, and
 takes the mail that came since. ``--connections`` copies over that many
 connections at once. ``--remove`` deletes the user, the account in the
-service and in Stalwart, and the copy's folder with everything in it:
+service and the account the script made in Stalwart, never one of the
+same name it did not make, and the copy's folder with everything in it:
 the record, the state of the agents and the source's token are gone.
 
 It prints counts, never a folder name, a sender or a subject: the copy is
@@ -195,15 +196,20 @@ def ensure_account(target: Target, copy: Copy) -> str:
     where it is missing."""
     made = made_of(copy)
     password = made.get("password")
-    exists = stalwart_account(target, copy.name) is not None
-    if exists and not password:
-        sys.exit(f"clone: Stalwart has an account {copy.name} already, run --remove")
+    found = stalwart_account(target, copy.name)
+    if found is not None and not password:
+        sys.exit(
+            f"clone: Stalwart has an account {copy.name} the script did not make,"
+            " choose another --name"
+        )
     if not password:
         password = secrets.token_urlsafe(24)
         note_made(copy, password=password)
-    if not exists:
-        make_stalwart_account(target, copy.name, password)
+    if found is None:
+        note_made(copy, stalwart=make_stalwart_account(target, copy.name, password))
     else:
+        if "stalwart" not in made:
+            note_made(copy, stalwart=found)
         print(f"clone: the copy {copy.name} exists, it takes what is missing")
     return password
 

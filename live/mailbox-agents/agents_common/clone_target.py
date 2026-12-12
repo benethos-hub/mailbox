@@ -184,7 +184,8 @@ def stalwart_account(target: Target, name: str) -> str | None:
     return next((a["id"] for a in result["list"] if a.get("name") == name), None)
 
 
-def make_stalwart_account(target: Target, name: str, password: str) -> None:
+def make_stalwart_account(target: Target, name: str, password: str) -> str:
+    """The account ``name`` made in Stalwart, answered with its id."""
     ((_, result, _),) = jmap(target, ["x:Domain/get", {"ids": None}, "d"])
     domain = next((d["id"] for d in result["list"] if d["name"] == target.domain), None)
     if domain is None:
@@ -200,7 +201,8 @@ def make_stalwart_account(target: Target, name: str, password: str) -> None:
         "quotas": {},
         "aliases": {},
     }
-    jmap(target, ["x:Account/set", {"create": {name: account}}, "a"])
+    ((_, made, _),) = jmap(target, ["x:Account/set", {"create": {name: account}}, "a"])
+    return str(made["created"][name]["id"])
 
 
 def open_copy(target: Target, copy: Copy, password: str) -> imaplib.IMAP4_SSL:
@@ -291,10 +293,20 @@ def gone(delete: Any, made_id: str) -> None:
             raise
 
 
+def made_in_stalwart(target: Target, made: dict[str, str], name: str) -> str | None:
+    """The id of the account the script made in Stalwart for a copy, None
+    where it made none. A copy made before the id was noted has its
+    password noted alone, which the script notes only for an account it
+    makes, so its account is the one of its name."""
+    if "stalwart" in made:
+        return made["stalwart"]
+    return stalwart_account(target, name) if "password" in made else None
+
+
 def remove(target: Target, copy: Copy) -> None:
     """The user and the account of ``copy`` in the service, its account in
-    Stalwart, and its folder with everything in it. The folder of the
-    copies goes too when it is empty then."""
+    Stalwart where the script made it, and its folder with everything in
+    it. The folder of the copies goes too when it is empty then."""
     made = made_of(copy)
     if "account" in made or "user" in made:
         with Admin(target, copy) as admin:
@@ -303,7 +315,7 @@ def remove(target: Target, copy: Copy) -> None:
             if "account" in made:
                 gone(admin.delete_account, made["account"])
         print("clone: the user and the account deleted in the service")
-    found = stalwart_account(target, copy.name)
+    found = made_in_stalwart(target, made, copy.name)
     if found:
         jmap(target, ["x:Account/set", {"destroy": [found]}, "a"])
         print("clone: the account deleted in Stalwart")

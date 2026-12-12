@@ -52,6 +52,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a deadline of `29.2.` without a year,
   decided in a year without that day, reads as 29 February of the next
   year in the cockpit, where it read as no day.
+- The live setup of the agents: `clone.py --remove` deletes in Stalwart
+  only the account the script made for the copy, noted by its id, where
+  it deleted any account of the copy's name. A name taken by an account
+  the script did not make is refused with a hint to choose another.
 
 ## [0.15.2] - 2026-12-12
 

@@ -171,15 +171,76 @@ def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
     target = parts.target.load_target(None)
     copy = parts.target.Copy("mirror", tmp_path)
     monkeypatch.setattr(script, "stalwart_account", lambda *_: "id-1")
-    with pytest.raises(SystemExit, match="run --remove"):
+    with pytest.raises(SystemExit, match="did not make, choose another --name"):
         script.ensure_account(target, copy)
 
     made: list[str] = []
+
+    def make(*given: str) -> str:
+        made.append(given[2])
+        return "id-2"
+
     parts.target.note_made(copy, password="kept")
     monkeypatch.setattr(script, "stalwart_account", lambda *_: None)
-    monkeypatch.setattr(script, "make_stalwart_account", lambda *a: made.append(a[2]))
+    monkeypatch.setattr(script, "make_stalwart_account", make)
     assert script.ensure_account(target, copy) == "kept"
     assert made == ["kept"]
+    assert parts.target.made_of(copy)["stalwart"] == "id-2"
+
+
+def _destroyed(parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The ids Stalwart is told to destroy, where it lists ``acc-agents``
+    by the name ``agents``."""
+    destroyed: list[str] = []
+
+    def jmap(_: object, *calls: list[object]) -> list[object]:
+        destroyed.extend(calls[0][1]["destroy"])  # type: ignore[index]
+        return []
+
+    monkeypatch.setattr(parts.target, "jmap", jmap)
+    monkeypatch.setattr(
+        parts.target,
+        "stalwart_account",
+        lambda _, name: "acc-agents" if name == "agents" else None,
+    )
+    return destroyed
+
+
+def test_remove_destroys_no_account_of_the_name_the_script_did_not_make(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    destroyed = _destroyed(parts, monkeypatch)
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("agents", tmp_path / "copies" / "agents")
+    copy.folder.mkdir(parents=True)
+
+    parts.target.remove(target, copy)
+
+    assert destroyed == []
+    assert not copy.folder.exists()
+
+
+@pytest.mark.parametrize(
+    ("made", "gone"),
+    [({"stalwart": "acc-noted"}, ["acc-noted"]), ({"password": "p"}, ["acc-agents"])],
+    ids=["the id noted", "a copy noted before the id"],
+)
+def test_remove_destroys_the_account_the_script_made(
+    parts: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    made: dict[str, str],
+    gone: list[str],
+) -> None:
+    destroyed = _destroyed(parts, monkeypatch)
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("agents", tmp_path / "copies" / "agents")
+    copy.folder.mkdir(parents=True)
+    parts.target.note_made(copy, **made)
+
+    parts.target.remove(target, copy)
+
+    assert destroyed == gone
 
 
 class FakeAdmin:

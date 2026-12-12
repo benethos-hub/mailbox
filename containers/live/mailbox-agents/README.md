@@ -569,7 +569,9 @@ of each folder first, then names every 100 messages copied the share
 done, the pace and the minutes left. `setup.sh` stops while
 `secrets/clone/` exists. `--remove` deletes the user, both accounts and
 the copy's folder with the copy, the record, the state files and the
-token of the source. A copied mail carries the results of the source's
+token of the source. In Stalwart it deletes only the account the script
+made, never one of the same name it did not make, such as the live
+setup's own `agents`. A copied mail carries the results of the source's
 receiving servers in its header, not those of this Stalwart. The
 service reads them once the copy's account names those servers in its
 setting `authserv_id`, such as `.example.org` for every host below that
