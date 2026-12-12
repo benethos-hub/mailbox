@@ -229,7 +229,8 @@ def test_what_failed_and_an_unreadable_state_stand_under_needs_you(
     assert "send_forward, unclear 1" in page
     assert "unreadable" in page
     assert "bookkeeping@example.org" not in page
-    assert "Forward sent" in page
+    # Unclear is no forward sent: it stands under what failed alone.
+    assert "Forward sent" not in page
 
 
 def test_done_counts_by_keyword_and_folder(tmp_path: Path) -> None:
@@ -257,6 +258,27 @@ def test_done_counts_by_keyword_and_folder(tmp_path: Path) -> None:
     assert '<td class="num">2</td>' in done
     assert "Archive/&lt;i&gt;2026&lt;/i&gt;" in done
     assert "agent-recorded-only" not in done
+
+
+@pytest.mark.parametrize(("ended", "shown"), [("sent", True), ("failed", False)])
+def test_a_forward_is_done_once_it_was_sent(
+    tmp_path: Path, ended: str, shown: bool
+) -> None:
+    path = _summarized(tmp_path, [(1, "asks", None, NOW - timedelta(hours=2))])
+    with Store.open(path) as store:
+        row = store.add_action(
+            _ref(1),
+            action="send_forward",
+            argument="bookkeeping@example.org",
+            before=[],
+            stage="full",
+            executed=True,
+            now=NOW - timedelta(hours=1),
+        )
+        store.end_action(row, ended)
+    done = _client(tmp_path).get("/").text.split("<h2>Done</h2>")[1]
+
+    assert ("Forward sent" in done) is shown
 
 
 def _held(folder: Path, cases: list[tuple[int, str, str, str | None]]) -> None:

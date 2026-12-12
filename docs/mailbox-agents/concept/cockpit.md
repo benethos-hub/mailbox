@@ -73,7 +73,8 @@ order:
    cannot be read.
 2. **Done.** What was carried out, counted by what it means and not by
    instance: a keyword set, a folder moved to, by its name, and a
-   forward or a hand-over by itself alone. An address is never shown
+   forward or a hand-over by itself alone. A forward counts once it was
+   sent, not when it was given to the outbox. An address is never shown
    there. Each row links the instances that did it.
 3. **For your information.** The other cards of those agents, folded,
    the newest first.

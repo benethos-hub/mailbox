@@ -42,6 +42,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a message decided twice, as by `backfill`
   after a change of its prompt, is one card on the overview and on the
   page of a day, with what it was decided last, where it was two.
+- `benethos-mailbox-agents`: "Done" on the overview of the cockpit
+  counts a forward once it was sent. One that failed, was cancelled or
+  is unclear stands under what failed alone, where it was counted as
+  sent too.
 
 ## [0.15.2] - 2026-12-12
 

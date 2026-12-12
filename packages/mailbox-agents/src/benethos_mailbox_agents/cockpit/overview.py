@@ -48,6 +48,9 @@ UNCHECKED = 20
 # folder, so the page counts them by it. Any other counts by itself
 # alone: the argument of a forward or a hand-over is an address.
 NAMED = frozenset({"add_keyword", "remove_keyword", "move_to_folder", "create_folder"})
+# The actions that count as done only once they were sent: carried out,
+# they were given to the outbox.
+SENT_ONLY = frozenset({"send_forward"})
 # What each action carried out means, as the page says it.
 MEANS = {
     "add_keyword": "Keyword set",
@@ -210,7 +213,7 @@ def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _
                 if wants
                 else ()
             )
-            done = store.done(since, until, named=NAMED)
+            done = store.done(since, until, named=NAMED, sent_only=SENT_ONLY)
             refs = store.failures(since, until, limit=FAILED)
             held = store.unchecked(since, until, named=NAMED, limit=UNCHECKED)
     except MailboxAgentError as exc:

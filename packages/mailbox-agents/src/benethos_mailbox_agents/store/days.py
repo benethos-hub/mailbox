@@ -151,12 +151,19 @@ class _Days(_Rows):
             return _decisions(conn, newest)
 
     def done(
-        self, since: datetime, until: datetime, *, named: frozenset[str]
+        self,
+        since: datetime,
+        until: datetime,
+        *,
+        named: frozenset[str],
+        sent_only: frozenset[str] = frozenset(),
     ) -> tuple[Done, ...]:
         """The actions carried out from ``since`` up to ``until``, by action
         and, for an action in ``named``, by its argument, such as a keyword
         or a folder. Any other action counts by itself alone, so an
-        argument such as an address never leaves the store here."""
+        argument such as an address never leaves the store here. An action
+        in ``sent_only`` counts only where it ended ``sent``: carried out
+        means given to the outbox, which may still fail to send it."""
         start, end = _text(since), _text(until)
         argument = sa.case(
             (_a.action.in_(sorted(named)), _a.argument), else_=sa.literal("")
@@ -164,6 +171,7 @@ class _Days(_Rows):
         carried = (
             sa.select(_a.action, argument, sa.func.count())
             .where(_a.executed == 1, _a.at >= start, _a.at < end)
+            .where(sa.or_(_a.action.not_in(sorted(sent_only)), _a.ended == "sent"))
             .group_by(_a.action, argument)
             .order_by(_a.action, argument)
         )

@@ -154,6 +154,16 @@ def test_a_span_counts_what_was_carried_out_by_its_argument(tmp_path: Path) -> N
     assert "example.org" not in repr(found)
 
 
+def test_a_send_counts_as_done_once_it_ended_sent(tmp_path: Path) -> None:
+    with _filled(tmp_path / "s.db") as store:
+        found = store.done(
+            DAY, NEXT, named=frozenset(), sent_only=frozenset({"send_forward"})
+        )
+
+    # Of the three forwards given to the outbox, two ended sent.
+    assert found == (Done("send_forward", "", 2),)
+
+
 def test_a_span_names_its_failed_messages_newest_first(tmp_path: Path) -> None:
     with _filled(tmp_path / "s.db") as store:
         store.enqueue(_ref(6), DAY)
