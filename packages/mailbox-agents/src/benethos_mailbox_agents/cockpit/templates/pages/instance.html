@@ -126,7 +126,7 @@
           {% for result in results %}
           <tr>
             <td>{{ result.created | day }}<span class="sub">{{ result.created | clock }}</span></td>
-            <td class="name">{{ message_link("/agents/" ~ row.link ~ "/messages/" ~ result.link, result.subject, result.message_id) }}{{ sender_line(result.sender, result.account_id) }}</td>
+            <td class="name">{{ message_link("/agents/" ~ row.link ~ "/messages/" ~ result.link ~ filters, result.subject, result.message_id) }}{{ sender_line(result.sender, result.account_id) }}</td>
             <td>{% if result.label %}{{ result.label }}{% endif %}{% if result.state != "done" %}{{ " " if result.label else "" }}<span class="tag {{ 'bad' if result.state == 'failed' else '' }}">{{ result.state }}</span>{% elif not result.label %}{{ result.label | or_missing }}{% endif %}{% if result.label %}<span class="sub">{{ result.source | decided_by }}{{ ", " ~ result.model if result.model else "" }}{{ ", refused: " ~ result.refused if result.refused else "" }}</span>{% endif %}{% if result.baseline and result.baseline != result.label %}<span class="sub">The rules alone: {{ result.baseline }}</span>{% endif %}</td>
             {% if with_fields %}<td>{{ result.fields | or_missing }}</td>{% endif %}
             <td>{{ acts(result.actions) }}</td>

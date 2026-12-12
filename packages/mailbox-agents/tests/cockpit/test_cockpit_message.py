@@ -3,7 +3,9 @@ card, and its neighbours within the list it was opened from."""
 
 from __future__ import annotations
 
+import html
 import re
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -110,3 +112,77 @@ def test_fields_and_evidence_stand_in_the_card_of_the_decision(tmp_path: Path) -
     assert "<th>Found in the mail</th>" in decision
     assert "<h2>Fields and details</h2>" not in page and "<h2>Evidence</h2>" not in page
     assert "<h2>Steps</h2>" in page and "<h2>Actions</h2>" in page
+
+
+def _three_others(folder: Path) -> TestClient:
+    """m1 of :func:`filled`, then m2 to m4 a minute apart, decided other by
+    the rules."""
+    filled(folder / "counting.db")
+    with Store.open(folder / "counting.db") as store:
+        for number in (2, 3, 4):
+            ref = MessageRef(account_id="acc1", message_id=f"m{number}")
+            store.enqueue(ref, NOW + timedelta(minutes=number))
+            result = {"label": "other", "source": "baseline"}
+            step = StepResult(step="decision", result=result, at=NOW)
+            store.add_step(ref, step, "")
+            store.set_state(ref, "decided", NOW)
+    client = _client(folder, named=False)
+    signed_in(client)
+    return client
+
+
+def _ways(page: str) -> dict[str, str]:
+    """The addresses of Newer, Older and the crumb of the instance."""
+    found = dict(
+        (name, html.unescape(href))
+        for href, name in re.findall(r'href="([^"]+)">(Newer|Older)</a>', page)
+    )
+    crumb = re.search(r'<a href="(/agents/counting[^"]*)">counting</a>', page)
+    assert crumb is not None
+    found["back"] = html.unescape(crumb[1])
+    return found
+
+
+def test_a_row_links_its_message_with_the_filters_of_the_list(tmp_path: Path) -> None:
+    with _three_others(tmp_path) as client:
+        page = client.get("/agents/counting?label=other&by=baseline").text
+
+    assert (
+        'href="/agents/counting/messages/acc1/m3?label=other&amp;by=baseline"' in page
+    )
+
+
+def test_the_page_of_a_message_leads_to_its_neighbours_in_the_list(
+    tmp_path: Path,
+) -> None:
+    with _three_others(tmp_path) as client:
+        middle = _ways(client.get("/agents/counting/messages/acc1/m3?label=other").text)
+        newest = _ways(client.get("/agents/counting/messages/acc1/m4?label=other").text)
+        gone = _ways(client.get("/agents/counting/messages/acc1/m1?label=other").text)
+        whole = _ways(client.get("/agents/counting/messages/acc1/m1").text)
+        listed = client.get(middle["back"]).text
+
+    assert middle["Newer"] == "/agents/counting/messages/acc1/m4?label=other"
+    assert middle["Older"] == "/agents/counting/messages/acc1/m2?label=other"
+    assert "Newer" not in newest
+    assert newest["Older"] == "/agents/counting/messages/acc1/m3?label=other"
+    assert newest["back"] == "/agents/counting?label=other#results"
+    # m1 is no longer other, so it has the neighbours of its place.
+    assert gone["Newer"] == "/agents/counting/messages/acc1/m2?label=other"
+    assert "Older" not in gone
+    assert whole["Newer"] == "/agents/counting/messages/acc1/m2"
+    assert middle["back"].startswith("/agents/counting?label=other&before=")
+    assert middle["back"].endswith("#results")
+    assert re.findall(r"/messages/acc1/(m\d+)\?", listed)[:1] == ["m3"]
+
+
+def test_a_filter_of_a_message_that_does_not_fit_is_refused(tmp_path: Path) -> None:
+    with _three_others(tmp_path) as client:
+        unknown = client.get("/agents/counting/messages/acc1/m3?keyword=agent-none")
+        wrong = client.get("/agents/counting/messages/acc1/m3?state=asleep")
+        missing = client.get("/agents/counting/messages/acc1/m9?label=other")
+        plain = client.get("/agents/counting/messages/acc1/m3")
+
+    assert unknown.status_code == wrong.status_code == 400
+    assert missing.status_code == 404
+    assert plain.status_code == 200

@@ -8,15 +8,24 @@ from __future__ import annotations
 import base64
 import binascii
 import json
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from ..errors import MailboxAgentError
+from ..records import MessageRef
 from ..runtime.review import Entry, collect
-from ..store import Instance, Narrowed, Position, Store
-from .views import Count, MailboxFactory, Results, _result
+from ..store import Instance, MessageRow, Narrowed, Position, Store
+from .views import Count, MailboxFactory, Results, _result, link_part
 
-__all__ = ["NO_KEYWORD", "NotAChoiceError", "position_of", "results", "token_of"]
+__all__ = [
+    "NO_KEYWORD",
+    "Neighbours",
+    "NotAChoiceError",
+    "neighbours",
+    "position_of",
+    "results",
+    "token_of",
+]
 
 # The keyword of the address for the messages without one. No keyword
 # can be it, as KEYWORD_FORM of the contract starts a keyword with a
@@ -26,6 +35,18 @@ NO_KEYWORD = "-"
 
 class NotAChoiceError(ValueError):
     """A keyword or a label the state of the instance does not hold."""
+
+
+@dataclass(frozen=True, slots=True)
+class Neighbours:
+    """The messages right before and after one in the order of a list,
+    each as the part of its address below the instance, and the position
+    of the newer one, after which the page of the list starts that holds
+    the message."""
+
+    newer: str | None
+    older: str | None
+    start: Position | None
 
 
 def token_of(position: Position) -> str:
@@ -70,6 +91,48 @@ async def _entries(
     return found, mailbox is not None
 
 
+def _choices(store: Store, narrowed: Narrowed) -> tuple[dict[str, int], dict[str, int]]:
+    """The keywords and the labels of the state with their counts. A
+    keyword or a label of ``narrowed`` they do not hold raises
+    :class:`NotAChoiceError`."""
+    keywords, labels = store.keyword_counts(), store.label_counts()
+    if narrowed.keyword is not None and narrowed.keyword not in keywords:
+        raise NotAChoiceError("not a keyword of this instance")
+    if narrowed.label is not None and narrowed.label not in labels:
+        raise NotAChoiceError("not a label of this instance")
+    return keywords, labels
+
+
+def _at(row: MessageRow) -> Position:
+    return Position(row.created, row.ref.account_id, row.ref.message_id)
+
+
+def _link(row: MessageRow | None) -> str | None:
+    if row is None:
+        return None
+    return f"{link_part(row.ref.account_id)}/{link_part(row.ref.message_id)}"
+
+
+def neighbours(file: Instance, ref: MessageRef, narrowed: Narrowed) -> Neighbours:
+    """The neighbours of the message of ``ref`` within the list that
+    ``narrowed`` asks for, its position left out. A message that no longer
+    matches has them by its place. A keyword or a label the state does not
+    hold raises :class:`NotAChoiceError`."""
+    with file.open() as store:
+        _choices(store, narrowed)
+        row = store.message(ref)
+        if row is None:
+            return Neighbours(None, None, None)
+        at = _at(row)
+        newer = store.newer(replace(narrowed, before=None), at)
+        older = store.listed(replace(narrowed, before=at), 1)
+    return Neighbours(
+        _link(newer),
+        _link(older[0] if older else None),
+        None if newer is None else _at(newer),
+    )
+
+
 def _counts(found: dict[str, int]) -> tuple[Count, ...]:
     return tuple(Count(name, count) for name, count in found.items())
 
@@ -89,11 +152,7 @@ async def results(
     :class:`NotAChoiceError`."""
     narrowed = narrowed or Narrowed()
     with file.open() as store:
-        keywords, labels = store.keyword_counts(), store.label_counts()
-        if narrowed.keyword is not None and narrowed.keyword not in keywords:
-            raise NotAChoiceError("not a keyword of this instance")
-        if narrowed.label is not None and narrowed.label not in labels:
-            raise NotAChoiceError("not a label of this instance")
+        keywords, labels = _choices(store, narrowed)
         entries, unanswered = await _entries(
             store, mailbox, limit=limit, narrowed=narrowed
         )

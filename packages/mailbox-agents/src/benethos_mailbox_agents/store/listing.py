@@ -1,7 +1,8 @@
 """The messages of the state file narrowed for a list: by state, by a
 keyword the agent recorded, by none, by the label of the newest decision
-and by who made it, a page at a time from a position. Read for the result
-list of an instance in the cockpit."""
+and by who made it, a page at a time from a position, and the neighbours
+of one message in that order. Read for the result list of an instance in
+the cockpit and the page of a message."""
 
 from __future__ import annotations
 
@@ -116,6 +117,25 @@ def _after(position: Position) -> sa.ColumnElement[bool]:
     )
 
 
+def _before(position: Position) -> sa.ColumnElement[bool]:
+    """The rows that come before ``position`` in the order of a list, the
+    mirror of :func:`_after`."""
+    created = _text(position.created)
+    return sa.or_(
+        _m.created > created,
+        sa.and_(
+            _m.created == created,
+            sa.or_(
+                _m.account_id > position.account_id,
+                sa.and_(
+                    _m.account_id == position.account_id,
+                    _m.message_id > position.message_id,
+                ),
+            ),
+        ),
+    )
+
+
 class _Listing(_Rows):
     """The messages narrowed for a list, and the choices to narrow by."""
 
@@ -130,6 +150,20 @@ class _Listing(_Rows):
         ).limit(limit)
         with self._conn() as conn:
             return [_message_row(row) for row in conn.execute(query)]
+
+    def newer(self, narrowed: Narrowed, position: Position) -> MessageRow | None:
+        """The message that matches ``narrowed`` and comes right before
+        ``position`` in the order of a list, none for the newest. The row
+        right after it is ``listed`` with ``position`` as ``before``."""
+        query = (
+            _narrowed(_select().select_from(messages), narrowed)
+            .where(_before(position))
+            .order_by(_m.created, _m.account_id, _m.message_id)
+            .limit(1)
+        )
+        with self._conn() as conn:
+            row = conn.execute(query).first()
+        return None if row is None else _message_row(row)
 
     def matching(self, narrowed: Narrowed) -> int:
         """How many messages match ``narrowed``, its position left out."""

@@ -171,3 +171,48 @@ def test_the_list_of_old_keeps_its_order(tmp_path: Path) -> None:
         assert _numbers(store.messages(None, 50)) == _numbers(
             store.listed(Narrowed(), 50)
         )
+
+
+def _at(row: MessageRow) -> Position:
+    return Position(row.created, row.ref.account_id, row.ref.message_id)
+
+
+def _newer(store: Store, narrowed: Narrowed, number: int) -> int | None:
+    row = store.message(_ref(number))
+    assert row is not None
+    found = store.newer(narrowed, _at(row))
+    return None if found is None else int(found.ref.message_id[1:])
+
+
+def test_the_newer_neighbour_is_the_mirror_of_the_next_row(tmp_path: Path) -> None:
+    with _filled(tmp_path / "s.db") as store:
+        assert _newer(store, Narrowed(), 3) == 4
+        assert _newer(store, Narrowed(), 7) is None
+        assert _newer(store, Narrowed(state="decided"), 2) == 4
+        assert _newer(store, Narrowed(keyword="agent-a"), 1) == 3
+        assert _newer(store, Narrowed(no_keyword=True), 4) is None
+        assert _newer(store, Narrowed(label="other"), 3) == 4
+        assert _newer(store, Narrowed(source="model"), 3) == 7
+        # A message the filter no longer holds has neighbours by its place.
+        assert _newer(store, Narrowed(label="invoice"), 5) is None
+        assert _newer(store, Narrowed(label="invoice"), 6) is None
+        assert _newer(store, Narrowed(source="baseline"), 3) == 4
+
+
+def test_the_newer_neighbour_of_the_same_time_is_split_by_the_ids(
+    tmp_path: Path,
+) -> None:
+    with Store.open(tmp_path / "s.db") as store:
+        refs = [_ref(1, "acc1"), _ref(2, "acc1"), _ref(1, "acc2"), _ref(2, "acc2")]
+        for ref in refs:
+            store.enqueue(ref, START)
+        order = [row.ref for row in store.listed(Narrowed(), 10)]
+        newer = []
+        for ref in order:
+            row = store.message(ref)
+            assert row is not None
+            found = store.newer(Narrowed(), _at(row))
+            newer.append(None if found is None else found.ref)
+
+    assert order == [refs[3], refs[2], refs[1], refs[0]]
+    assert newer == [None, *order[:-1]]

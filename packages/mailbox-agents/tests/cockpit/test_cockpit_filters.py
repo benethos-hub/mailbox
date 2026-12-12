@@ -76,7 +76,7 @@ def lister(tmp_path: Path) -> Iterator[TestClient]:
 
 def _shown(page: str) -> list[str]:
     """The message ids of the rows, in their order."""
-    return re.findall(r'/messages/acc1/(m\d+)"', page)
+    return re.findall(r'/messages/acc1/(m\d+)[?"]', page)
 
 
 @pytest.mark.parametrize(

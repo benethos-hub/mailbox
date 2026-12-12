@@ -4,10 +4,10 @@
 {% set called = result.subject | short_subject if result.subject else result.message_id | short_id %}
 {% block title %}{{ called }} · {{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ result.subject if result.subject is not none else result.message_id }}{% endblock %}
-{% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><a href="/agents/{{ row.link }}">{{ row.name }}</a><span class="sep">/</span><span aria-current="page" title="{{ result.subject if result.subject else result.message_id }}">{{ called }}</span></div>{% endblock %}
+{% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><a href="{{ back }}">{{ row.name }}</a><span class="sep">/</span><span aria-current="page" title="{{ result.subject if result.subject else result.message_id }}">{{ called }}</span></div>{% endblock %}
 {% block content %}
 <section class="card">
-  <header><h2>Message</h2>{% if in_service %}<div class="right"><a class="btn small" href="{{ in_service }}" rel="noreferrer">Open in the mailbox service</a></div>{% endif %}</header>
+  <header><h2>Message</h2>{% if in_service or newer or older %}<div class="right">{% if newer %}<a class="btn small" href="{{ newer }}">Newer</a> {% endif %}{% if older %}<a class="btn small" href="{{ older }}">Older</a> {% endif %}{% if in_service %}<a class="btn small" href="{{ in_service }}" rel="noreferrer">Open in the mailbox service</a>{% endif %}</div>{% endif %}</header>
   <div class="body">
     {% if detail.unanswered %}<div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div>{% endif %}
     <dl class="facts">
