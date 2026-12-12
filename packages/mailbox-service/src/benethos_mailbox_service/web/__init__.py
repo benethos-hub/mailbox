@@ -109,8 +109,9 @@ def _credential(request: Request) -> Credential:
     """What a request carries: a session of the UI the service knows, or
     any Authorization header under the API's prefix, where every route
     checks it and counts it where it is valid. The route of a link checks
-    none, so a request there counts against its address at once."""
-    if request.url.path.startswith(LINKS):
+    none, so a request there counts against its address at once, and so
+    does a step of a sign-in, which never reads the session it carries."""
+    if request.url.path.startswith(LINKS) or pages.signs_in(request):
         return Credential.NONE
     if pages.owns(request):
         return Credential.KNOWN if carries_session(request) else Credential.NONE

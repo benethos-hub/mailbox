@@ -86,6 +86,9 @@ The limits apply in this order. The first that refuses answers.
    and is answered `429` when none is left. `/health` is never counted.
    A request to a link, `/v1/links/...`, counts against its address at
    once, whatever it carries, and is answered `404` when none is left.
+   So does a step of a sign-in, `/ui/login`, `/ui/login/code` and the
+   way back from a provider, `/ui/oauth/{provider}/callback`, even
+   with a session, since none of them reads it.
 2. **While the body is read.** A body above 40 MiB is refused as soon as
    it grows past the limit.
 3. **The credential.**
@@ -99,7 +102,8 @@ The limits apply in this order. The first that refuses answers.
    - A link to an attachment: an address locked out gets `404`, for a
      valid link too. A link that does not hold counts a failure for the
      address and answers the same `404`.
-   - UI with a session: the request counts against the session.
+   - UI with a session: the request counts against the session, a
+     step of a sign-in against its address (step 1).
    - The UI's sign-in form: the address's lockout and the name's wait
      first, then the password is hashed, two at a time.
 4. **The domain.** Rights first (`403`, or `404` for an account the

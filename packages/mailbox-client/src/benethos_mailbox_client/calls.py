@@ -56,7 +56,13 @@ def given(values: Mapping[str, Any] | None) -> dict[str, Any]:
 
 
 def path(*parts: str) -> str:
-    """A path below ``/v1``, each part quoted: an id may come from anyone."""
+    """A path below ``/v1``, each part quoted: an id may come from anyone.
+    A part that is empty, ``.`` or ``..`` is refused before any request,
+    since quoting leaves it as it is and the URL would then name another
+    path."""
+    for part in parts:
+        if part in ("", ".", ".."):
+            raise ValueError(f"an id is never empty, . or ..: {part!r}")
     return "/v1/" + "/".join(quote(part, safe="") for part in parts)
 
 

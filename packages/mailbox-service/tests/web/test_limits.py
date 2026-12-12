@@ -233,6 +233,31 @@ def test_a_ui_session_counts_as_signed_in(
     assert client.get("/ui/static/css/app.css").status_code == 200
 
 
+def test_a_sign_in_counts_by_its_address_whatever_session_it_carries(
+    settings: Settings, services: Services
+) -> None:
+    """A step of a sign-in never reads the session it carries: with one,
+    it would count nowhere, and each post runs a password hash."""
+    client, clock = limited(settings, services, signed_in=0, anonymous=4)
+    name, password = browser_admin(services)
+    sign_in(client, name, password)
+    clock.now += 60
+    nonce = "n" * 20
+    answers = []
+    for _ in range(4):
+        client.cookies.set("mailbox_ui_login", nonce, path="/ui")
+        answers.append(
+            client.post(
+                "/ui/login",
+                data={"name": name, "password": password, "nonce": nonce},
+                follow_redirects=False,
+            ).status_code
+        )
+    assert answers == [303, 303, 429, 429]
+    assert client.get("/ui/login/code").status_code == 429
+    assert client.get("/ui/oauth/microsoft/callback").status_code == 429
+
+
 def test_every_operation_of_the_api_checks_the_credential() -> None:
     """The limit leaves a bearer token under /v1 to the route, so every
     route there must check it."""
