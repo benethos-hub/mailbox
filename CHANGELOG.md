@@ -88,6 +88,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   check of no way out counts a public name that resolves, though every
   connection fails, as a lookup that leaves the network is a way out
   of its own.
+- The security test in `containers/pentest/mailbox-service/`:
+  `summary.txt` reads the failures of schemathesis's stateful phase and
+  judges each failure on its own, so a record the invented ids hid is
+  counted apart there as well.
 - The live setup of the agents: when `handover.py` cannot put the inbox
   back at its end, it still removes the users and the agents it made
   and revokes its token last, where it left the users with their tokens.
