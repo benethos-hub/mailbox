@@ -274,6 +274,7 @@ all = [
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic-settings" },
     { name = "sqlalchemy" },
+    { name = "tzdata" },
 ]
 paths = [
     { name = "platformdirs" },
@@ -288,17 +289,21 @@ storage = [
     { name = "alembic" },
     { name = "sqlalchemy" },
 ]
+times = [
+    { name = "tzdata" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "alembic", marker = "extra == 'storage'", specifier = ">=1.14" },
-    { name = "benethos-mailbox-common", extras = ["paths", "settings", "storage", "postgres"], marker = "extra == 'all'", editable = "packages/mailbox-common" },
+    { name = "benethos-mailbox-common", extras = ["paths", "settings", "storage", "postgres", "times"], marker = "extra == 'all'", editable = "packages/mailbox-common" },
     { name = "platformdirs", marker = "extra == 'paths'", specifier = ">=4.3" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.3.9" },
     { name = "pydantic-settings", marker = "extra == 'settings'", specifier = ">=2.10" },
     { name = "sqlalchemy", marker = "extra == 'storage'", specifier = ">=2.1" },
+    { name = "tzdata", marker = "extra == 'times'", specifier = ">=2026.6" },
 ]
-provides-extras = ["paths", "settings", "storage", "postgres", "all"]
+provides-extras = ["paths", "settings", "storage", "postgres", "times", "all"]
 
 [[package]]
 name = "benethos-mailbox-mcp"

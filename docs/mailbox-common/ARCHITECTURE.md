@@ -102,6 +102,12 @@ packages/mailbox-common/
                         #   in UTC, as a database keeps it
       names.py          # is_plain_name: a role or schema a server takes
                         #   without quoting, is_loopback_host
+    times/              # time zones and the forms of a time (tzdata
+                        #   where the system has no zone data)
+      zones.py          # zone_named: a zone of the IANA database by
+                        #   its name, UTC for none
+      shown.py          # to_minute, to_day, to_clock: a time in a zone,
+                        #   midnight: the start of a day in a zone
     values/             # values written one way
       canonical.py      # JSON: compact to send, canonical to hash
       pauses.py         # doubled: a pause that doubles up to a ceiling
@@ -126,7 +132,7 @@ packages/mailbox-common/
 - **Libraries.** The standard library alone, but for a group that names
   a library. That library is an extra named after the group, never
   after the library: `paths` brings platformdirs, `settings`
-  pydantic-settings. A group's module
+  pydantic-settings, `times` tzdata. A group's module
   that misses its extra says which one. `all` names every extra. An
   extra is worth it when a user of the package does not need the group,
   or the library is heavy. Tests and CI install every extra, and CI

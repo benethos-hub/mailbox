@@ -1528,6 +1528,37 @@
       "signature": "(tables: 'Iterable[Table]', name: 'str', shape: 'Shape') -> 'Table'"
     }
   },
+  "benethos_mailbox_common.times": {
+    "__all__": [
+      "shown",
+      "zones"
+    ]
+  },
+  "benethos_mailbox_common.times.shown": {
+    "midnight": {
+      "signature": "(day: 'date', zone: 'tzinfo') -> 'datetime'"
+    },
+    "to_clock": {
+      "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    },
+    "to_day": {
+      "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    },
+    "to_minute": {
+      "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    }
+  },
+  "benethos_mailbox_common.times.zones": {
+    "NO_DATA": {
+      "value": "the zone data is missing: pip install 'benethos-mailbox-common[times]'"
+    },
+    "UNKNOWN": {
+      "value": "a time zone is a name of the IANA database, such as Europe/Berlin"
+    },
+    "zone_named": {
+      "signature": "(name: 'str') -> 'ZoneInfo'"
+    }
+  },
   "benethos_mailbox_common.values": {
     "__all__": [
       "canonical",
