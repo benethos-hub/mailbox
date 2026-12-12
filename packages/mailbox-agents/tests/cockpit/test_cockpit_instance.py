@@ -130,8 +130,8 @@ def test_a_row_shows_the_state_and_the_baseline_only_where_they_differ(
     head = page.split("<thead>")[-1].split("</thead>", 1)[0]
     assert ">State<" not in head and ">Baseline<" not in head
     assert "<th>Taken up</th>" in head
-    assert '<span class="tag' not in rows["m2"] and "baseline:" not in rows["m2"]
-    assert '<span class="sub">baseline: other</span>' in rows["m3"]
+    assert '<span class="tag' not in rows["m2"] and "The rules alone" not in rows["m2"]
+    assert '<span class="sub">The rules alone: other</span>' in rows["m3"]
     assert '<span class="tag bad">failed</span>' in rows["m4"]
     assert '<span class="tag ">decided</span>' in rows["m5"]
 
@@ -185,3 +185,32 @@ def test_an_action_reads_in_words(tmp_path: Path) -> None:
     planned = "Set keyword agent-bank, not carried out, by the stage"
     assert f'<span class="tag ">{planned}</span>' in acts
     assert '<span class="tag ">light_candle agent-bank, not carried out</span>' in acts
+
+
+def test_no_page_shows_the_word_baseline_to_the_reader(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db")
+    with Store.open(tmp_path / "counting.db") as store:
+        _decided(store, 2, "invoice", "done", baseline="other")
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        pages = [
+            client.get(path).text
+            for path in (
+                "/",
+                "/agents",
+                "/agents/counting",
+                "/agents/counting?by=baseline",
+                "/agents/counting/messages/acc1/m2",
+                "/days/2026-11-27",
+            )
+        ]
+
+    for page in pages:
+        shown = re.sub(r"<[^>]*>", " ", page)
+        assert "baseline" not in shown.lower()
+    assert "<dt>Decided by</dt><dd>the rules</dd>" in pages[4]
+    assert "<dt>The rules alone</dt><dd>other</dd>" in pages[4]
+    assert '<option value="baseline" selected>the rules</option>' in pages[3]

@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .. import __version__
-from .words import done_as, planned_as
+from .words import decided_by, done_as, planned_as, step_named
 
 __all__ = ["STATIC_DIR", "TEMPLATE_DIR", "render"]
 
@@ -77,8 +77,10 @@ templates.env.filters.update(
     clock=clock,
     or_missing=or_missing,
     found=found,
+    decided_by=decided_by,
     done_as=done_as,
     planned_as=planned_as,
+    step_named=step_named,
 )
 templates.env.globals.update(APP_NAME="Mailbox agents", VERSION=__version__)
 

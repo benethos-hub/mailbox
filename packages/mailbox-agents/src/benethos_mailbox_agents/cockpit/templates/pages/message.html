@@ -24,10 +24,10 @@
     {% if result.label %}
     <dl class="facts">
       <dt>Label</dt><dd>{{ result.label }}</dd>
-      <dt>Source</dt><dd>{{ result.source }}</dd>
+      <dt>Decided by</dt><dd>{{ result.source | decided_by }}</dd>
       <dt>Model</dt><dd>{{ result.model | or_missing }}</dd>
       <dt>Refused</dt><dd>{{ result.refused | or_missing }}</dd>
-      <dt>Baseline</dt><dd>{{ result.baseline | or_missing }}</dd>
+      <dt>The rules alone</dt><dd>{{ result.baseline | or_missing }}</dd>
     </dl>
     {% else %}
     <p class="muted">No decision recorded.</p>
@@ -65,7 +65,7 @@
         <thead><tr><th>Step</th><th>Prompt version</th><th>Model</th><th class="num">Tokens in</th><th class="num">Tokens out</th><th class="num">Milliseconds</th><th>At</th></tr></thead>
         <tbody>
           {% for step in detail.steps %}
-          <tr><td>{{ step.step }}</td><td>{{ step.prompt_version | or_missing }}</td><td>{{ step.model | or_missing }}</td><td class="num">{{ step.tokens_in }}</td><td class="num">{{ step.tokens_out }}</td><td class="num">{{ step.duration_ms }}</td><td>{{ step.at | when }}</td></tr>
+          <tr><td>{{ step.step | step_named }}</td><td>{{ step.prompt_version | or_missing }}</td><td>{{ step.model | or_missing }}</td><td class="num">{{ step.tokens_in }}</td><td class="num">{{ step.tokens_out }}</td><td class="num">{{ step.duration_ms }}</td><td>{{ step.at | when }}</td></tr>
           {% endfor %}
         </tbody>
       </table>

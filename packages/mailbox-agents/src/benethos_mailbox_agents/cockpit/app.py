@@ -25,7 +25,7 @@ from ..logbook import process, record
 from ..records import MessageRef
 from ..store import STATES, Narrowed, Position
 from ..store import instances as sources
-from . import days, listing, overview, security, views
+from . import days, listing, overview, security, views, words
 from .templates import STATIC_DIR, render
 
 __all__ = ["Cockpit", "make_app"]
@@ -35,7 +35,7 @@ STATIC = "/static"
 LIMIT = 50
 MAX_LIMIT = 200
 # Who made a decision, as the filter of a list names it.
-BY = {"baseline": "the rules", "model": "the model"}
+BY = words.DECIDERS
 # Where the list of an instance starts on its page.
 RESULTS = "#results"
 # The page of a mail in the UI of the mailbox service.
