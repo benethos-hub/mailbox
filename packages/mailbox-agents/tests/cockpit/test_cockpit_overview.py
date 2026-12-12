@@ -341,8 +341,11 @@ def test_without_the_service_a_held_row_shows_the_ids(tmp_path: Path) -> None:
     _held(tmp_path, [(1, "hand_over", "bookkeeper", "sender_check")])
     page = _client(tmp_path).get("/").text
 
-    assert "sender check not passed</span>\n        acc1," in page
-    assert ">m1</a>" in page
+    assert (
+        'sender check not passed</span>\n        <span title="acc1">acc1</span>,'
+        in page
+    )
+    assert 'title="m1">m1</a>' in page
     assert '<span class="mono">hand_over</span>' in page
     assert "bookkeeper" not in page
     assert "Subject and sender are shown with a token" in page

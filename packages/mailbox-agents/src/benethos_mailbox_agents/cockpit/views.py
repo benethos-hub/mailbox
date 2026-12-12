@@ -79,7 +79,7 @@ def link_part(value: str) -> str:
 @dataclass(frozen=True, slots=True)
 class Fact:
     name: str
-    value: str
+    value: str | datetime
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,6 +97,7 @@ class Item:
     opened: datetime
     due: datetime
     keyword_set: bool
+    link: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -265,9 +266,9 @@ def _facts(profile: Profile, description: str) -> tuple[Fact, ...]:
         ("Seconds a model call may take", f"{profile.gateway_timeout_seconds:g}"),
         ("Model alias", profile.model_alias or "none"),
         ("Prompt version", profile.prompt_version or "none"),
-        ("Started", profile.started.isoformat(timespec="seconds")),
     )
-    return tuple(Fact(name, safe_text(value)) for name, value in found)
+    facts = tuple(Fact(name, safe_text(value)) for name, value in found)
+    return (*facts, Fact("Started", profile.started))
 
 
 def _state(
@@ -290,6 +291,7 @@ def _item(item: OpenItem) -> Item:
         item.opened,
         item.due,
         item.keyword_set,
+        f"{link_part(item.ref.account_id)}/{link_part(item.ref.message_id)}",
     )
 
 

@@ -4,6 +4,7 @@ the list and the rows of the list."""
 from __future__ import annotations
 
 import re
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -214,3 +215,22 @@ def test_no_page_shows_the_word_baseline_to_the_reader(tmp_path: Path) -> None:
     assert "<dt>Decided by</dt><dd>the rules</dd>" in pages[4]
     assert "<dt>The rules alone</dt><dd>other</dd>" in pages[4]
     assert '<option value="baseline" selected>the rules</option>' in pages[3]
+
+
+def test_an_open_item_and_a_long_id_link_their_message(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db")
+    long_id = "AAMkAGI2THVSAAA=0123456789abcdef"
+    ref = MessageRef(account_id="acc1", message_id=long_id)
+    with Store.open(tmp_path / "counting.db") as store:
+        store.enqueue(ref, NOW)
+        store.open_item(ref, None, NOW + timedelta(days=1), NOW)
+
+    page = _page(tmp_path, "counting")
+
+    items = page.split("<h2>Open items</h2>", 1)[1].split("</table>", 1)[0]
+    address = "/agents/counting/messages/acc1/AAMkAGI2THVSAAA%3D0123456789abcdef"
+    assert f'<a href="{address}" title="acc1 · {long_id}">' in items
+    assert "acc1 · AAMkAGI2…abcdef</a>" in items
+    rows = page.split("<tbody>")[-1]
+    assert f'<a href="{address}" title="{long_id}">AAMkAGI2…abcdef</a>' in rows
+    assert '<span class="sub" title="acc1">acc1</span>' in rows

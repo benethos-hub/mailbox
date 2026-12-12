@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "parts.html" import facts %}
+{% from "parts.html" import facts, message_link, sender_line, short %}
 {% block title %}Overview · {{ APP_NAME }}{% endblock %}
 {% block heading %}Overview{% endblock %}
 {% block subheading %}<div class="sub">The last 7 days, from {{ page.since }} until now, {{ zone }}. Read now from every state file.</div>{% endblock %}
@@ -15,7 +15,7 @@
       {% for wanted in found %}
       <tr>
         <td>{% if wanted.due %}{{ wanted.due }}{% if wanted.overdue %} <span class="tag bad">overdue</span>{% endif %}{% elif wanted.due_text %}<span class="faint">no day read</span>{% else %}<span class="faint">none</span>{% endif %}<span class="sub">decided {{ wanted.card.at | when }}</span></td>
-        <td class="name"><a href="/agents/{{ wanted.link }}/messages/{{ wanted.card.link }}">{{ wanted.card.subject if wanted.card.subject is not none else wanted.card.message_id }}</a><span class="sub">{{ wanted.card.sender if wanted.card.sender is not none else wanted.card.account_id }}</span><span class="sub"><a href="/agents/{{ wanted.link }}">{{ wanted.name }}</a>, {{ wanted.card.label }}</span>{% if wanted.card.fields %}{{ facts(wanted.card.fields) }}{% endif %}</td>
+        <td class="name">{{ message_link("/agents/" ~ wanted.link ~ "/messages/" ~ wanted.card.link, wanted.card.subject, wanted.card.message_id) }}{{ sender_line(wanted.card.sender, wanted.card.account_id) }}<span class="sub"><a href="/agents/{{ wanted.link }}">{{ wanted.name }}</a>, {{ wanted.card.label }}</span>{% if wanted.card.fields %}{{ facts(wanted.card.fields) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -40,8 +40,8 @@
       {% for held in page.unchecked %}
       <li>
         <span class="tag warn">sender check not passed</span>
-        {{ held.sender if held.sender is not none else held.account_id }},
-        <a href="/agents/{{ held.link }}/messages/{{ held.message_link }}">{{ held.subject if held.subject is not none else held.message_id }}</a>
+        {% if held.sender is not none %}{{ held.sender }}{% else %}{{ short(held.account_id) }}{% endif %},
+        {{ message_link("/agents/" ~ held.link ~ "/messages/" ~ held.message_link, held.subject, held.message_id) }}
         <span class="sub">Waits: <span class="mono">{{ held.keyword if held.keyword else held.action }}</span>, <a href="/agents/{{ held.link }}">{{ held.name }}</a>, recorded {{ held.at | when }}</span>
       </li>
       {% endfor %}

@@ -78,6 +78,14 @@ def short_subject(value: str) -> str:
     return value[: SUBJECT_SHOWN - 1].rstrip() + "…"
 
 
+@jinja2.pass_context
+def fact_value(context: Any, value: Any) -> Any:
+    """A fact as a page shows it: a time as :func:`when` does."""
+    if isinstance(value, datetime):
+        return when(context, value)
+    return or_missing(value)
+
+
 def or_missing(value: Any) -> Any:
     return MISSING if value is None or value == "" else value
 
@@ -95,6 +103,7 @@ templates.env.filters.update(
     day=day,
     clock=clock,
     or_missing=or_missing,
+    fact_value=fact_value,
     found=found,
     decided_by=decided_by,
     done_as=done_as,

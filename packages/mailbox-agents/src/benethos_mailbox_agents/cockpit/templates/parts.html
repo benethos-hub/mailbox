@@ -12,9 +12,21 @@
 {% for count in found if count.count %}<a class="tag" href="/agents/{{ link }}?state={{ count.name | urlencode }}#results">{{ count.name }} {{ count.count }}</a> {% else %}<span class="faint">none</span>{% endfor %}
 {%- endmacro %}
 
+{% macro short(value) -%}
+<span title="{{ value }}">{{ value | short_id }}</span>
+{%- endmacro %}
+
+{% macro message_link(href, subject, message_id) -%}
+{% if subject is not none %}<a href="{{ href }}">{{ subject }}</a>{% else %}<a href="{{ href }}" title="{{ message_id }}">{{ message_id | short_id }}</a>{% endif %}
+{%- endmacro %}
+
+{% macro sender_line(sender, account_id) -%}
+{% if sender is not none %}<span class="sub">{{ sender }}</span>{% else %}<span class="sub" title="{{ account_id }}">{{ account_id | short_id }}</span>{% endif %}
+{%- endmacro %}
+
 {% macro facts(found) -%}
 <dl class="facts">
-  {% for fact in found %}<dt>{{ fact.name }}</dt><dd>{{ fact.value | or_missing }}</dd>{% endfor %}
+  {% for fact in found %}<dt>{{ fact.name }}</dt><dd>{{ fact.value | fact_value }}</dd>{% endfor %}
 </dl>
 {%- endmacro %}
 
