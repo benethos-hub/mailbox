@@ -61,7 +61,7 @@ def test_the_right_secret_signs_in_and_the_pages_show(client: TestClient) -> Non
 
     assert overview.status_code == agents.status_code == 200
     assert instance.status_code == message.status_code == 200
-    assert 'href="/agents/counting"' in overview.text
+    assert '<a href="/agents">1 agent is stopped.</a>' in overview.text
     assert 'href="/agents/counting"' in agents.text
     assert "classifier" in agents.text
     assert "agent-counted" in instance.text

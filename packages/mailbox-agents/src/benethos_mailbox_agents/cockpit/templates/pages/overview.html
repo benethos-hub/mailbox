@@ -25,7 +25,7 @@
 <section class="card">
   <header><h2>Needs you</h2><div class="right"><span class="tag {{ 'warn' if page.wanted else '' }}">{{ page.wanted_of }}</span></div></header>
   {% if page.calm %}
-  <div class="body"><p class="empty">Nothing needs you in these 7 days, and nothing failed.</p></div>
+  <div class="body"><p class="empty">Nothing needs you in these 7 days, and nothing failed.{% if page.stopped %} <a href="/agents">{{ page.stopped }} {{ "agent is" if page.stopped == 1 else "agents are" }} stopped.</a>{% endif %}</p></div>
   {% else %}
   {% if page.wanted %}
   {{ named_notice() }}

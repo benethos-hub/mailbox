@@ -124,8 +124,9 @@ class Unverified:
 @dataclass(frozen=True, slots=True)
 class Failed:
     """An instance where something wants a look: how many messages ended
-    failed, its sends and hand-overs that ended badly, and a state stopped
-    or not readable."""
+    failed, its sends and hand-overs that ended badly, or a state that
+    cannot be read. A stopped instance alone is none: the calm sentence
+    of the page names it."""
 
     name: str
     link: str
@@ -269,11 +270,9 @@ def _failed(read: _Read) -> Failed | None:
         if a.ended is not None and a.ended in TROUBLE
     )
     failed = found.failed if found else 0
-    stopped = read.row.state == "stopped"
-    if not failed and not ended and not stopped:
+    if not failed and not ended:
         return None
-    state = "stopped" if stopped else ""
-    return Failed(name, link, failed, ended, state)
+    return Failed(name, link, failed, ended)
 
 
 def _changed(reads: list[_Read]) -> tuple[Changed, ...]:
