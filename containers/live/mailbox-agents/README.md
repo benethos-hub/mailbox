@@ -561,7 +561,9 @@ goes faster with a higher `max_requests_per_minute` on the source's
 account, or over IMAP directly. Where the service answers that it or
 the mail server is busy, the script waits and asks again. Over IMAP a
 connection that breaks ends the run, and the next run goes on where it
-stopped.
+stopped. A message the copy refuses, such as one over Stalwart's size
+limit, is counted and left out, and the last line names how many. Twenty
+refusals in a row end the run, as for a copy that is full.
 
 The copy and the state files are real mail. The script prints counts
 alone, never a folder name, a sender or a subject. It counts the mail

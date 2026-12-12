@@ -59,6 +59,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The live setup of the agents: a run of `clone.py` after one cut off
   while it connected the copy makes what is missing, the user and
   `clone.env`, where it said it was done without them.
+- The live setup of the agents: a message the copy refuses, such as
+  one over its size limit, no longer stops `clone.py`. It is counted and
+  the copy goes on, and twenty refusals in a row stop the run.
 
 ## [0.15.2] - 2026-12-12
 

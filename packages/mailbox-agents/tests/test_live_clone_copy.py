@@ -117,23 +117,55 @@ def test_the_copy_goes_over_several_connections_and_counts_what_it_missed(
     ]
 
 
-def test_a_failed_append_stops_every_connection(
+def test_a_message_the_copy_refuses_is_counted_and_the_rest_copied(
+    parts: SimpleNamespace, tmp_path: Path
+) -> None:
+    box = parts.source.SourceFolder("f", "F", None, None)
+    todo = [(parts.source.Found(box, f"m{n}", None, ()), "F") for n in range(50)]
+    source = SimpleNamespace(raw=lambda found: found.id.encode(), close=lambda: None)
+
+    def append(*given: object) -> tuple[str, list[bytes]]:
+        return ("NO" if given[-1] == b"m7" else "OK"), [b""]
+
+    target = SimpleNamespace(append=append, logout=lambda: None)
+
+    counts = parts.copy.copy_all(
+        todo,
+        source=lambda: source,
+        target=lambda: target,
+        record=parts.copy.Record(tmp_path / "copied.txt"),
+        connections=2,
+    )
+
+    assert (counts.copied, counts.refused, counts.missed) == (49, 1, 0)
+    recorded = (tmp_path / "copied.txt").read_text("utf-8").splitlines()
+    assert len(recorded) == 49 and "f m7" not in recorded
+
+
+def test_a_copy_that_refuses_everything_stops_every_connection(
     parts: SimpleNamespace, tmp_path: Path
 ) -> None:
     box = parts.source.SourceFolder("f", "F", None, None)
     todo = [(parts.source.Found(box, f"m{n}", None, ()), "F") for n in range(50)]
     source = SimpleNamespace(raw=lambda _: b"mail", close=lambda: None)
-    refusing = SimpleNamespace(append=lambda *_: ("NO", [b""]), logout=lambda: None)
+    asked: list[object] = []
 
-    with pytest.raises(RuntimeError, match="APPEND"):
+    def refuse(*given: object) -> tuple[str, list[bytes]]:
+        asked.append(given)
+        return "NO", [b""]
+
+    refusing = SimpleNamespace(append=refuse, logout=lambda: None)
+
+    with pytest.raises(RuntimeError, match="refused 20 messages in a row"):
         parts.copy.copy_all(
             todo,
             source=lambda: source,
             target=lambda: refusing,
             record=parts.copy.Record(tmp_path / "copied.txt"),
-            connections=2,
+            connections=1,
         )
     assert not (tmp_path / "copied.txt").exists()
+    assert len(asked) == 20
 
 
 def test_without_a_target_file_the_copy_goes_to_the_live_setup(

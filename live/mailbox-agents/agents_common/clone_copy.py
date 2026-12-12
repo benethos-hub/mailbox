@@ -19,6 +19,9 @@ from .clone_imap import decoded, encoded, listed, quoted
 from .clone_source import Found, Source
 
 EVERY = 100  # messages between two lines of progress
+# Refusals of the copy in a row after which a run stops: a copy that
+# refuses everything, such as one whose disk is full, is not read on.
+REFUSED_IN_A_ROW = 20
 FALLBACK_SENT = "Sent Items"
 
 
@@ -77,12 +80,14 @@ def progress(done: int, total: int, seconds: float) -> str:
 
 @dataclass
 class Counts:
-    """How far a copy is: of ``total``, the messages copied and those the
-    source could not give."""
+    """How far a copy is: of ``total``, the messages copied, those the
+    source could not give and those the copy refused."""
 
     total: int
     copied: int = 0
     missed: int = 0
+    refused: int = 0
+    in_a_row: int = 0
     started: float = field(default_factory=time.monotonic)
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -90,20 +95,54 @@ class Counts:
         with self.lock:
             if copied:
                 self.copied += 1
+                self.in_a_row = 0
             else:
                 self.missed += 1
-            done = self.copied + self.missed
-            if done % EVERY == 0 or done == self.total:
-                print(progress(done, self.total, time.monotonic() - self.started))
+            self._shown()
+
+    def refuse(self) -> bool:
+        """Counts a message the copy refused, and answers whether the copy
+        refused :data:`REFUSED_IN_A_ROW` in a row."""
+        with self.lock:
+            self.refused += 1
+            self.in_a_row += 1
+            self._shown()
+            return self.in_a_row >= REFUSED_IN_A_ROW
+
+    def _shown(self) -> None:
+        done = self.copied + self.missed + self.refused
+        if done % EVERY == 0 or done == self.total:
+            print(progress(done, self.total, time.monotonic() - self.started))
 
 
-def append(imap: imaplib.IMAP4, path: str, found: Found, message: bytes) -> None:
-    """``message`` into the copy's folder ``path``, with its date and flags."""
+def append(imap: imaplib.IMAP4, path: str, found: Found, message: bytes) -> bool:
+    """``message`` into the copy's folder ``path``, with its date and
+    flags. False where the copy answered ``NO``, as for a message over its
+    size limit. A broken connection raises."""
     flags = f"({' '.join(found.flags)})" if found.flags else None
     when = imaplib.Time2Internaldate(found.received) if found.received else None
     status, _ = imap.append(quoted(encoded(path)), flags, when, message)
-    if status != "OK":
-        raise RuntimeError("an APPEND to the copy failed")
+    return status == "OK"
+
+
+def copy_one(
+    reader: Source,
+    imap: imaplib.IMAP4,
+    item: tuple[Found, str],
+    record: Record,
+    counts: Counts,
+) -> None:
+    """One message of the source into its folder of the copy, recorded once
+    the copy holds it, and counted however it went."""
+    found, path = item
+    message = reader.raw(found)
+    if message is None:
+        counts.one(False)
+    elif append(imap, path, found, message):
+        record.add(found)
+        counts.one(True)
+    elif counts.refuse():
+        raise RuntimeError(f"the copy refused {REFUSED_IN_A_ROW} messages in a row")
 
 
 def copy_all(
@@ -131,11 +170,7 @@ def copy_all(
                     found, path = queue.get_nowait()
                 except Empty:
                     return
-                message = reader.raw(found)
-                if message is not None:
-                    append(imap, path, found, message)
-                    record.add(found)
-                counts.one(message is not None)
+                copy_one(reader, imap, (found, path), record, counts)
         except BaseException:
             stop.set()
             raise

@@ -259,7 +259,7 @@ def run(target: Target, copy: Copy, args: argparse.Namespace) -> None:
     )
     print(
         f"clone: {counts.copied} messages copied, {counts.missed} the source"
-        " could not give"
+        f" could not give, {counts.refused} the copy refused"
     )
     if not connected(copy):
         connect(target, copy, password)
