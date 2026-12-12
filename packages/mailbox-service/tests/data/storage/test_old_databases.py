@@ -15,6 +15,7 @@ import pytest
 
 from benethos_mailbox_service.data.models import SendFilter
 from benethos_mailbox_service.data.storage import (
+    SCHEMA_VERSION,
     Database,
     repositories_on,
 )
@@ -112,9 +113,9 @@ def test_every_seeded_row_survives_the_migrations(tmp_path: Path, schema: int) -
                 assert kept == row, (table, key)
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
-        # Marked at the baseline of the revisions.
+        # Marked at the baseline of the revisions, then brought on by them.
         [(mark,)] = conn.execute("SELECT version_num FROM alembic_version")
-        assert mark == "0026"
+        assert mark == f"{SCHEMA_VERSION:04d}"
     finally:
         conn.close()
         db.close()

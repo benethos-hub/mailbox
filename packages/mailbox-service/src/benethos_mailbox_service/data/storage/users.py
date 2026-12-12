@@ -22,6 +22,14 @@ class UserRepository(Protocol):
 
     def count(self) -> int: ...
 
+    def zone_of(self, user_id: str) -> str | None:
+        """The time zone the user chose for the UI, None for none."""
+        ...
+
+    def set_zone(self, user_id: str, zone: str | None) -> None:
+        """Set the zone alone. Nothing else of the user changes."""
+        ...
+
 
 class RoleRepository(Protocol):
     def list(self) -> list[Role]: ...
@@ -60,6 +68,7 @@ _NOCASE = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 class InMemoryUserRepository(TableRepository[User]):
     def __init__(self) -> None:
         super().__init__("user")
+        self._zones: dict[str, str] = {}
 
     def save(self, user: User) -> None:
         """A name is unique regardless of case, as the SQLite index keeps it."""
@@ -72,6 +81,20 @@ class InMemoryUserRepository(TableRepository[User]):
 
     def count(self) -> int:
         return len(self._rows)
+
+    def delete(self, user_id: str) -> None:
+        super().delete(user_id)
+        self._zones.pop(user_id, None)
+
+    def zone_of(self, user_id: str) -> str | None:
+        return self._zones.get(user_id)
+
+    def set_zone(self, user_id: str, zone: str | None) -> None:
+        self.get(user_id)
+        if zone is None:
+            self._zones.pop(user_id, None)
+        else:
+            self._zones[user_id] = zone
 
 
 class InMemoryRoleRepository(TableRepository[Role]):

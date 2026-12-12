@@ -62,10 +62,11 @@ def test_a_database_the_old_steps_made_is_marked_and_kept(tmp_path: Path) -> Non
     )
     raw.close()
     db = Database(path)
-    # The file is rewritten once to shrink: the schema stays.
+    # Marked at the baseline, then brought on by the revisions after it.
     assert db.migrated is not None
-    assert (db.migrated.before, db.migrated.after) == (26, 26)
-    assert value(db, "SELECT version_num FROM alembic_version") == "0026"
+    newest = revisions.SCHEMA_VERSION
+    assert (db.migrated.before, db.migrated.after) == (26, newest)
+    assert value(db, "SELECT version_num FROM alembic_version") == f"{newest:04d}"
     assert [r[0] for r in select(db, "SELECT id FROM roles")] == ["r"]
     db.close()
     again = Database(path)
@@ -87,7 +88,10 @@ def test_a_database_whose_two_numbers_disagree_is_refused(tmp_path: Path) -> Non
     db = Database(path)
     run(db, "UPDATE alembic_version SET version_num = '0025'")
     db.close()
-    with pytest.raises(StorageError, match="says schema 26 and its revisions 25"):
+    newest = revisions.SCHEMA_VERSION
+    with pytest.raises(
+        StorageError, match=f"says schema {newest} and its revisions 25"
+    ):
         Database(path)
 
 

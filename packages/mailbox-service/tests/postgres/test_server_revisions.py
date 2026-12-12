@@ -142,26 +142,30 @@ def test_a_revision_that_asks_for_a_copy_is_refused(
 ) -> None:
     """A server keeps no copy: the first such revision cannot pass
     unnoticed."""
+    newest = revisions.SCHEMA_VERSION
     folder = tmp_path / "versions"
     folder.mkdir()
-    for baseline in revisions.VERSIONS.glob("r0026_*.py"):
-        shutil.copy(baseline, folder / baseline.name)
-    (folder / "r0027_copied.py").write_text(
-        second("""
+    for released in revisions.VERSIONS.glob("r[0-9]*.py"):
+        shutil.copy(released, folder / released.name)
+    (folder / f"r{newest + 1:04d}_copied.py").write_text(
+        second(
+            """
             keeps_copy = True
 
             def steps(self):
                 op.add_column("roles", sa.Column("note", sa.Text))
-        """),
+            """,
+            newest + 1,
+        ),
         encoding="utf-8",
     )
     with schema() as name:
         database(name).close()
         with pytest.raises(StorageError, match="asks for a copy"):
-            _of(name, dataclasses.replace(SHAPE, versions=folder, newest=27))
-        again = _of(name, dataclasses.replace(SHAPE, versions=folder, newest=26))
+            _of(name, dataclasses.replace(SHAPE, versions=folder, newest=newest + 1))
+        again = _of(name, dataclasses.replace(SHAPE, versions=folder, newest=newest))
         try:
-            assert again.schema_version() == 26
+            assert again.schema_version() == newest
         finally:
             again.close()
 
@@ -169,20 +173,21 @@ def test_a_revision_that_asks_for_a_copy_is_refused(
 def test_a_database_of_a_newer_schema_is_refused() -> None:
     from psycopg import sql
 
+    newer = revisions.SCHEMA_VERSION + 1
     with schema() as name:
         database(name).close()
         with connect() as conn:
             conn.execute(
                 sql.SQL(
-                    "UPDATE {}.meta SET value = '27' WHERE key = 'schema_version'"
-                ).format(sql.Identifier(name))
+                    "UPDATE {}.meta SET value = {} WHERE key = 'schema_version'"
+                ).format(sql.Identifier(name), sql.Literal(str(newer)))
             )
             conn.execute(
-                sql.SQL("UPDATE {}.alembic_version SET version_num = '0027'").format(
-                    sql.Identifier(name)
+                sql.SQL("UPDATE {}.alembic_version SET version_num = {}").format(
+                    sql.Identifier(name), sql.Literal(f"{newer:04d}")
                 )
             )
-        with pytest.raises(StorageError, match="schema 27 is newer") as refused:
+        with pytest.raises(StorageError, match=f"schema {newer} is newer") as refused:
             database(name)
         assert f"({revisions.SCHEMA_VERSION})" in str(refused.value)
 
