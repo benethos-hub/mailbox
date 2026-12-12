@@ -13,6 +13,7 @@ asks no model. Every text from a state or a mail passes
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 
@@ -25,7 +26,7 @@ from ..store import Day, DayAction, DayDecision, Instance
 from . import views
 from .views import _e, _link, _sender
 
-__all__ = ["Card", "DayPage", "DayRow", "Ended", "day_of", "page"]
+__all__ = ["Card", "DayPage", "DayRow", "Ended", "day_of", "latest", "page"]
 
 ONE_DAY = timedelta(days=1)
 # The most cards of one instance the page shows. Cards show for an
@@ -125,6 +126,16 @@ def _ended(actions: tuple[DayAction, ...]) -> tuple[Ended, ...]:
     )
 
 
+def latest(decisions: Iterable[DayDecision]) -> list[DayDecision]:
+    """The newest decision of each message, the newest first. A message is
+    decided again after a change of its prompt, as by ``backfill``, and
+    shows as one card with what it was decided last."""
+    found: dict[MessageRef, DayDecision] = {}
+    for decision in sorted(decisions, key=lambda d: d.at, reverse=True):
+        found.setdefault(decision.ref, decision)
+    return list(found.values())
+
+
 def _card(decision: DayDecision, headline: Headline | None) -> Card | None:
     try:
         found = Decision.model_validate(decision.result)
@@ -201,7 +212,7 @@ async def page(
         if found is None:
             rows.append(DayRow(name, link, _e(agent), problem=problem))
             continue
-        cards = (_card(d, named.get(d.ref)) for d in found.decisions)
+        cards = (_card(d, named.get(d.ref)) for d in latest(found.decisions))
         rows.append(
             DayRow(
                 name,

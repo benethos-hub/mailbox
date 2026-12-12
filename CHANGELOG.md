@@ -39,6 +39,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   for the owner's information no longer push the older ones that need
   the owner out of its cap. A page that left decisions unread no longer
   says that nothing needs the owner.
+- `benethos-mailbox-agents`: a message decided twice, as by `backfill`
+  after a change of its prompt, is one card on the overview and on the
+  page of a day, with what it was decided last, where it was two.
 
 ## [0.15.2] - 2026-12-12
 

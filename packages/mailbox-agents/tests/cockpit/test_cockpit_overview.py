@@ -371,6 +371,32 @@ def test_a_cut_is_never_called_calm(
     assert "The newest 2 of 3 decisions of summarizing were read." in page
 
 
+def test_a_message_decided_again_is_one_card(tmp_path: Path) -> None:
+    path = _summarized(tmp_path, [(1, "asks", "2026-12-01", NOW - timedelta(days=2))])
+    with Store.open(path) as store:
+        store.add_step(
+            _ref(1),
+            StepResult(
+                step="decision",
+                prompt_version="v2",
+                model="m",
+                result={
+                    "label": "informs",
+                    "source": "model",
+                    "fields": {"gist": "v2"},
+                },
+                at=NOW - timedelta(days=1),
+            ),
+            "alias",
+        )
+    page = _client(tmp_path).get("/").text
+
+    assert page.count("m1<") == 1
+    assert "gist 1" not in page and ">v2<" in page
+    needs_you = page[page.index("<h2>Needs you</h2>") : page.index("<h2>Done</h2>")]
+    assert "m1<" not in needs_you
+
+
 def test_the_overview_needs_the_sign_in(client: TestClient) -> None:
     answer = client.get("/")
 

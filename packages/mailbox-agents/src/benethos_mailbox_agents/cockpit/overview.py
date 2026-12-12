@@ -322,11 +322,15 @@ async def page(
             continue
         if read.day.decided > len(read.day.decisions):
             cut.append((_e(read.file.name), len(read.day.decisions), read.day.decided))
-        picked += [(read, decision, True) for decision in read.asks]
-        picked += [
-            (read, decision, False)
+        labels = read.wants.labels
+        others = (
+            decision
             for decision in read.day.decisions
-            if decision.result.get("label") not in read.wants.labels
+            if decision.result.get("label") not in labels
+        )
+        picked += [
+            (read, decision, decision.result.get("label") in labels)
+            for decision in days.latest([*read.asks, *others])
         ]
     asked: list[MessageRef] = [decision.ref for _, decision, _ in picked]
     asked += [held.ref for read in reads for held in read.unchecked]
