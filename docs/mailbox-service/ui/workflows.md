@@ -86,7 +86,8 @@ through the domain as one change of that user would, recorded per
 user. All or nothing (4.1): where the caller may not change one of
 them, none changes and those are named with the reason. Nobody
 disables itself that way either. New role is an editor page too. It takes the path
-`/ui/roles/new`, so the UI cannot open a role named `new`. It offers four
+`/ui/roles/new`, so a new role cannot be named `new`. Only one stored
+before that rule can be, and the UI cannot open it. It offers four
 templates that fill the form, Reader, Agent, Sender and Operator
 ([PERMISSIONS.md](../PERMISSIONS.md) 8.7). Nothing is stored until the role
 is created, and Sender wants the recipients named.
