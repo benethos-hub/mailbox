@@ -36,6 +36,7 @@ from ..services import get_status
 from .navigation import navigation, own_page
 from .sender import sender_tag
 from .session import PATH, SignInRequiredError, found_for, show_once, store_of
+from .zone import zone_of
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE_DIR = HERE / "templates"
@@ -196,9 +197,10 @@ def render(
 ) -> HTMLResponse:
     """A page, with what the layout needs: the active navigation entry, the
     entries the caller may open and their dots, the session's CSRF token,
-    who is signed in, and the message the form before left in the
-    session, with the dialog to open again as ``open_dialog`` and the
-    method of the second factor to show first as ``open_first``."""
+    who is signed in, the zone its times are in, and the message the
+    form before left in the session, with the dialog to open again as
+    ``open_dialog`` and the method of the second factor to show first as
+    ``open_first``."""
     found = found_for(request)
     session = found.session if found is not None else None
     access = found.access if found is not None else None
@@ -211,6 +213,7 @@ def render(
         own_page=own_page(access) if access is not None else None,
         # For the account menu: whether a code follows the password.
         factor_on=session is not None and session.factor is not None,
+        zone=zone_of(request),
     )
     for key in ("msg", "err", "dialog", "first"):
         kept = (

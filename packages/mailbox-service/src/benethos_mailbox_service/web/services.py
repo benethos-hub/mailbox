@@ -25,6 +25,7 @@ from ..domain.users import (
     TokenService,
     TotpService,
     UserService,
+    ZoneService,
 )
 from ..domain.webhooks import WebhookService
 from .state import app_services
@@ -37,6 +38,7 @@ class Services(Protocol):
     auth: AuthService
     users: UserService
     roles: RoleService
+    zones: ZoneService
     tokens: TokenService
     passwords: PasswordService
     factors: SecondFactorService
@@ -80,6 +82,10 @@ def get_users(request: Request) -> UserService:
 
 def get_roles(request: Request) -> RoleService:
     return services_of(request).roles
+
+
+def get_zones(request: Request) -> ZoneService:
+    return services_of(request).zones
 
 
 def get_tokens(request: Request) -> TokenService:
