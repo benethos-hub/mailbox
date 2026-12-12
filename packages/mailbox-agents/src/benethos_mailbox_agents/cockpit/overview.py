@@ -36,7 +36,8 @@ __all__ = [
 
 # The days the page counts back, today among them.
 DAYS = 7
-# The newest decisions of one instance it reads, the most cards it shows,
+# The newest decisions of one instance it reads, those that want the owner
+# apart from the others with a cap of their own, the most cards it shows,
 # the newest failed messages of one instance it links, and the newest
 # actions of one instance held for a sender check that did not pass.
 DECISIONS = 200
@@ -154,7 +155,9 @@ class Overview:
     """The overview from ``since`` until ``now``. ``wanted_of`` and
     ``informs_of`` count the cards before the cap. ``cut`` names each
     instance whose decisions were more than :data:`DECISIONS`, with how
-    many were read and how many there were. ``unanswered``: the mailbox
+    many were read and how many there were: the decisions that want the
+    owner are read apart, so a cut leaves out cards for the owner's
+    information first. ``unanswered``: the mailbox
     service was asked and did not answer, so the cards show their ids
     alone."""
 
@@ -175,9 +178,11 @@ class Overview:
 
     @property
     def calm(self) -> bool:
-        """Nothing needs the owner, nothing waits for a sender check and
-        nothing failed."""
-        return not self.wanted and not self.unchecked and not self.failed
+        """Nothing needs the owner, nothing waits for a sender check,
+        nothing failed and no decision was left unread."""
+        return (
+            not self.wanted and not self.unchecked and not self.failed and not self.cut
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,6 +191,7 @@ class _Read:
     row: views.Row
     wants: views.Wants | None = None
     day: Day | None = None
+    asks: tuple[DayDecision, ...] = ()
     done: tuple[Done, ...] = ()
     failures: tuple[tuple[str, str, str], ...] = ()
     unchecked: tuple[Unchecked, ...] = ()
@@ -199,6 +205,11 @@ def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _
             profile = store.profile()
             wants = views.wants("" if profile is None else profile.agent)
             day = store.day(since, until, decisions=DECISIONS if wants else 0)
+            asks = (
+                store.labelled(since, until, labels=wants.labels, limit=DECISIONS)
+                if wants
+                else ()
+            )
             done = store.done(since, until, named=NAMED)
             refs = store.failures(since, until, limit=FAILED)
             held = store.unchecked(since, until, named=NAMED, limit=UNCHECKED)
@@ -208,7 +219,7 @@ def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _
         (_e(ref.message_id), _link(ref.account_id), _link(ref.message_id))
         for ref in refs
     )
-    return _Read(file, row, wants, day, done, failures, held)
+    return _Read(file, row, wants, day, asks, done, failures, held)
 
 
 def _unverified(
@@ -311,9 +322,12 @@ async def page(
             continue
         if read.day.decided > len(read.day.decisions):
             cut.append((_e(read.file.name), len(read.day.decisions), read.day.decided))
-        for decision in read.day.decisions:
-            label = decision.result.get("label")
-            picked.append((read, decision, label in read.wants.labels))
+        picked += [(read, decision, True) for decision in read.asks]
+        picked += [
+            (read, decision, False)
+            for decision in read.day.decisions
+            if decision.result.get("label") not in read.wants.labels
+        ]
     asked: list[MessageRef] = [decision.ref for _, decision, _ in picked]
     asked += [held.ref for read in reads for held in read.unchecked]
     named, unanswered = await days._named(mailbox, list(dict.fromkeys(asked)))

@@ -78,8 +78,12 @@ order:
 4. **The agents.** One line: how many run, how many are stopped or
    cannot be read, linking the table of the instances at `/agents`.
 
-It reads at most the newest 200 decisions of an instance and shows at
-most 100 cards, and it says so when it cut. Every page names Overview,
+It reads at most the newest 200 decisions of an instance that want the
+owner, and apart from them the newest 200 of all its decisions, so a
+day of many cards for the owner's information never pushes out what
+needs the owner. It shows at most 100 cards and says so when it cut,
+and a page that cut never says that nothing needs the owner. Every
+page names Overview,
 Days and Agents at its top. Like the page of a day, the overview only
 reads, asks no model, and reaches no one by itself. Nothing on it can be
 ticked off.

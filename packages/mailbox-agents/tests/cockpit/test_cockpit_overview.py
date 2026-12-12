@@ -334,6 +334,43 @@ def test_the_caps_say_what_they_cut(
     assert "m1<" in page and "m3<" not in page
 
 
+def test_many_newer_informs_never_push_out_what_needs_you(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(overview, "DECISIONS", 4)
+    _summarized(
+        tmp_path,
+        [(1, "asks", "2026-12-01", NOW - timedelta(days=3))]
+        + [(n, "informs", None, NOW - timedelta(hours=n)) for n in range(2, 7)],
+    )
+    page = _client(tmp_path).get("/").text
+    needs_you = page[
+        page.index("<h2>Needs you</h2>") : page.index("For your information")
+    ]
+
+    assert "m1<" in needs_you
+    assert "Nothing needs you" not in page
+    assert "The newest 4 of 6 decisions of summarizing were read." in page
+
+
+def test_a_cut_is_never_called_calm(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(overview, "DECISIONS", 2)
+    path = _summarized(
+        tmp_path,
+        [(n, "informs", None, NOW - timedelta(hours=n)) for n in range(1, 4)],
+    )
+    # Held open as its writer holds it, the instance runs.
+    with Store.open(path) as store:
+        store.set_progress(NOW - timedelta(minutes=1))
+        page = _client(tmp_path).get("/").text
+
+    assert "What failed" not in page
+    assert "Nothing needs you" not in page
+    assert "The newest 2 of 3 decisions of summarizing were read." in page
+
+
 def test_the_overview_needs_the_sign_in(client: TestClient) -> None:
     answer = client.get("/")
 

@@ -19,6 +19,9 @@ from .rows import _Rows, _text, _time
 from .schema import actions, messages, steps
 
 _m, _s, _a = messages.c, steps.c, actions.c
+# The text of a result read as JSON: PostgreSQL casts it, SQLite reads
+# its text as it is, since a cast to JSON there would make it a number.
+_JSON = sa.JSON().with_variant(sa.Text(), "sqlite")
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +80,28 @@ class Unchecked:
     at: datetime
 
 
+def _newest(start: str, end: str, limit: int) -> sa.Select[Any]:
+    """The newest ``limit`` decisions from ``start`` up to ``end``."""
+    return (
+        sa.select(_s.account_id, _s.message_id, _s.prompt_version, _s.result, _s.at)
+        .where(_s.step == "decision", _s.at >= start, _s.at < end)
+        .order_by(_s.at.desc(), _s.id.desc())
+        .limit(limit)
+    )
+
+
+def _decisions(conn: sa.Connection, query: sa.Select[Any]) -> tuple[DayDecision, ...]:
+    return tuple(
+        DayDecision(
+            MessageRef(account_id=account, message_id=message),
+            str(version),
+            json.loads(result),
+            _time(at),
+        )
+        for account, message, version, result, at in conn.execute(query)
+    )
+
+
 class _Days(_Rows):
     """One day of the state, from ``since`` up to ``until``."""
 
@@ -97,12 +122,7 @@ class _Days(_Rows):
             .group_by(_a.action, _a.executed, _a.ended)
             .order_by(_a.action, _a.executed.desc(), _a.ended)
         )
-        newest = (
-            sa.select(_s.account_id, _s.message_id, _s.prompt_version, _s.result, _s.at)
-            .where(_s.step == "decision", _s.at >= start, _s.at < end)
-            .order_by(_s.at.desc(), _s.id.desc())
-            .limit(decisions)
-        )
+        newest = _newest(start, end, decisions)
         with self._conn() as conn:
             found = Day(
                 taken_up=int(conn.execute(taken).scalar_one()),
@@ -112,19 +132,23 @@ class _Days(_Rows):
                     DayAction(str(action), bool(executed), ended, int(count))
                     for action, executed, ended, count in conn.execute(acted)
                 ),
-                decisions=tuple(
-                    DayDecision(
-                        MessageRef(account_id=account, message_id=message),
-                        str(version),
-                        json.loads(result),
-                        _time(at),
-                    )
-                    for account, message, version, result, at in (
-                        conn.execute(newest) if decisions else ()
-                    )
-                ),
+                decisions=_decisions(conn, newest) if decisions else (),
             )
         return found
+
+    def labelled(
+        self, since: datetime, until: datetime, *, labels: frozenset[str], limit: int
+    ) -> tuple[DayDecision, ...]:
+        """The newest ``limit`` decisions from ``since`` up to ``until``
+        whose label is one of ``labels``, read apart from the others, so
+        many decisions of other labels never push them out."""
+        if not labels:
+            return ()
+        start, end = _text(since), _text(until)
+        label = sa.cast(_s.result, _JSON)["label"].as_string()
+        newest = _newest(start, end, limit).where(label.in_(sorted(labels)))
+        with self._conn() as conn:
+            return _decisions(conn, newest)
 
     def done(
         self, since: datetime, until: datetime, *, named: frozenset[str]

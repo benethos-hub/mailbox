@@ -101,6 +101,22 @@ def test_a_day_names_its_newest_decisions_when_asked(tmp_path: Path) -> None:
     assert both.decisions[1].at == DAY
 
 
+def test_the_decisions_of_some_labels_are_read_apart(tmp_path: Path) -> None:
+    """Many decisions of other labels never push them out of the cap."""
+    with _filled(tmp_path / "s.db") as store:
+        older = store.labelled(DAY, NEXT, labels=frozenset({"label2"}), limit=1)
+        both = store.labelled(
+            DAY, NEXT, labels=frozenset({"label2", "label4"}), limit=5
+        )
+        none = store.labelled(DAY, NEXT, labels=frozenset(), limit=5)
+        newest = store.day(DAY, NEXT, decisions=1)
+
+    assert [d.ref for d in newest.decisions] == [_ref(4)]
+    assert [(d.ref, d.result["label"]) for d in older] == [(_ref(2), "label2")]
+    assert [d.ref for d in both] == [_ref(4), _ref(2)]
+    assert none == ()
+
+
 def test_an_empty_day_is_all_naught(tmp_path: Path) -> None:
     with Store.open(tmp_path / "s.db") as store:
         assert store.day(DAY, NEXT, decisions=5) == Day(0, 0, 0, ())

@@ -34,6 +34,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   space, is no longer put into a search. A send whose outcome was
   unclear then ends as `unknown`, as on an account that cannot look,
   and a reply to such a mail starts a thread of its own.
+- `benethos-mailbox-agents`: the overview of the cockpit reads the
+  decisions that want the owner apart from the others, so many cards
+  for the owner's information no longer push the older ones that need
+  the owner out of its cap. A page that left decisions unread no longer
+  says that nothing needs the owner.
 
 ## [0.15.2] - 2026-12-12
 
