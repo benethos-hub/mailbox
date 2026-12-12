@@ -284,7 +284,9 @@ tests/                    # what the repository holds, across the five
   test_releasing.py       # docs/RELEASING.md against the files it names,
                           #   every schema revision frozen after a release
   test_containers.py      # the folders of containers/: host ports that
-                          #   do not meet, the files a README downloads
+                          #   do not meet, the files a README downloads,
+                          #   the security test's way out, its mail and
+                          #   the order of its steps
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
   test_mcp_registry.py    # the MCP Registry entry held to the package

@@ -143,7 +143,8 @@ files = [
     "live",
     # The live setup of the agents: its invented mail and its provisioning.
     "containers/live/mailbox-agents",
-    # The security test: its preparation, its seed and its summary.
+    # The security test: its preparation, its seed, its checks of no way out,
+    # of mail inside and of the rights, the ids and its summary.
     "containers/pentest/mailbox-service",
 ]
 # The live checks of the agents import the invented mail of their setup as
