@@ -1,4 +1,5 @@
-"""The pages on a phone, 390 px wide."""
+"""The pages on a phone, 390 px wide: the navigation behind a button, the
+head of a message on three lines, the mail list stacked."""
 
 from __future__ import annotations
 
@@ -81,4 +82,24 @@ def test_the_head_of_a_message_takes_three_lines_on_a_phone(
         assert trail["height"] < 30
         assert trail["y"] + trail["height"] <= actions["y"] + 1
         assert actions["x"] + actions["width"] <= PHONE["width"]
+        assert violations(page) == []
+
+
+def test_the_mail_list_stacks_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}/mail")
+        scroll = page.locator(".table-scroll").first
+        assert scroll.evaluate("el => el.scrollWidth <= el.clientWidth")
+        heights = page.eval_on_selector_all(
+            ".mail-table tbody tr",
+            "rows => rows.map(r => r.getBoundingClientRect().height)",
+        )
+        assert heights and max(heights) < 150, heights
+        who = _box(page, ".mail-table tbody tr td.who")
+        date = _box(page, ".mail-table tbody tr td.date")
+        subject = _box(page, ".mail-table tbody tr td.name")
+        assert abs(who["y"] - date["y"]) < 8
+        assert subject["y"] >= who["y"] + who["height"] - 1
         assert violations(page) == []

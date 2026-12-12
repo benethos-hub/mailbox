@@ -198,7 +198,7 @@ def test_the_pager_stands_above_and_below_the_mail_lists(
             m.start() for m in re.finditer(r'href="[^"]*cursor=[^"]*">Older</a>', page)
         ]
         assert len(older) == 2, url
-        assert older[0] < page.index("<table>") < older[1], url
+        assert older[0] < page.index('<table class="mail-table">') < older[1], url
 
 
 def test_an_unread_mail_has_a_dot_and_a_heavy_sender(
@@ -320,3 +320,12 @@ def test_the_neighbours_cost_one_call_of_the_list(
     calls.clear()
     ui.get(f"/ui/accounts/{account_id}/mail/m1")
     assert calls == []
+
+
+def test_the_two_mail_lists_alone_stack_on_a_phone(
+    ui: TestClient, account_id: str
+) -> None:
+    mail = ui.get(f"/ui/accounts/{account_id}/mail").text
+    assert mail.count('<table class="mail-table">') == 1
+    assert '<td class="who"' in mail and '<td class="date"' in mail
+    assert "mail-table" not in ui.get("/ui/users").text

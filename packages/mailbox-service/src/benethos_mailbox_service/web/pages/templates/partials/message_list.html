@@ -12,7 +12,7 @@
 {# The pager above the rows as well, so a long page needs no scroll to go on. #}
 {{ pager(pages) }}
 <div class="table-scroll">
-  <table>
+  <table class="mail-table">
     <thead>
       <tr>
         {% if selectable %}<th class="tick">{{ tick_all("batch", "ids", "Tick every message") }}</th>{% endif %}

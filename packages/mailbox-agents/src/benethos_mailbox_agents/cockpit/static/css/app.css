@@ -766,6 +766,17 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .topbar .crumbs { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
   .topbar .crumbs [aria-current] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .topbar .right { margin-left: 0; flex-wrap: wrap; }
+  /* A row of a mail list is a block: the sender and the date on a line,
+     the subject and its snippet, then the rest, each on a line. */
+  .mail-table, .mail-table tbody, .mail-table thead { display: block; }
+  .mail-table tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  .mail-table thead th:not(.tick) { display: none; }
+  .mail-table td, .mail-table th { display: block; height: auto; padding: 0; border: 0; flex: 1 1 100%; order: 4; }
+  .mail-table td.tick, .mail-table th.tick { flex: 0 0 auto; order: 0; }
+  .mail-table td.who, .mail-table td.with { flex: 1 1 0; min-width: 0; order: 1; }
+  .mail-table td.date { flex: 0 0 auto; order: 2; }
+  .mail-table td.name { order: 3; min-width: 0; }
+  .mail-table td.who .line { max-width: 100%; }
 }
 
 /* Where no tooltip shows, an icon that is not plain on its own gets its

@@ -5,14 +5,14 @@
 {% if threads %}
 {{ pager(pages) }}
 <div class="table-scroll">
-  <table>
+  <table class="mail-table">
     <thead>
       <tr><th>With</th><th>Subject</th><th>Date</th><th></th></tr>
     </thead>
     <tbody>
       {% for t in threads %}
       <tr class="{{ 'unread' if t.unread_count }}">
-        <td>{{ t.participants[:3] | addresses }}{% if t.participants | length > 3 %} and {{ t.participants | length - 3 }} more{% endif %}</td>
+        <td class="with">{{ t.participants[:3] | addresses }}{% if t.participants | length > 3 %} and {{ t.participants | length - 3 }} more{% endif %}</td>
         <td class="name">
           <a href="/ui/accounts/{{ account.id }}/threads/{{ t.id | segment }}?{{ [('folder', current.id)] | urlencode }}">{{ t.subject | or_missing }}</a>
           {% if t.snippet %}<span class="sub">{{ t.snippet }}</span>{% endif %}

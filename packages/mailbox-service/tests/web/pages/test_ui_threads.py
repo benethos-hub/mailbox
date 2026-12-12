@@ -43,6 +43,7 @@ def test_a_folder_listed_by_conversations(
     assert listed.status_code == 200, listed.text
     page = listed.text
     assert 'aria-current="page">Conversations' in page
+    assert '<table class="mail-table">' in page and '<td class="with">' in page
     assert f'/ui/accounts/{jmap_account_id}/threads/T1?folder=inbox"' in page
     assert "2 messages" in page
     # The folders of its messages, by name.
