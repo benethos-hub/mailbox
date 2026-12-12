@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import base64
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from email import message_from_bytes
 from email.policy import default
 
@@ -43,6 +43,16 @@ MESSAGE = OutgoingMessage(
 SENDER = Recipient(email="me@example.com", name="Me")
 
 # --- composing ----------------------------------------------------------------------
+
+
+def test_the_date_header_is_written_in_utc() -> None:
+    """A time in another zone is the same instant at +0000, as a mail is
+    composed and as a draft goes out."""
+    two_hours_east = datetime(2026, 9, 24, 14, 0, tzinfo=timezone(timedelta(hours=2)))
+    raw = compose.message(MESSAGE, SENDER, two_hours_east, "<id@example.com>")
+    assert message_from_bytes(raw)["Date"] == "Thu, 24 Sep 2026 12:00:00 +0000"
+    sent = compose.outgoing(raw, two_hours_east, "<id@example.com>")
+    assert message_from_bytes(sent.raw)["Date"] == "Thu, 24 Sep 2026 12:00:00 +0000"
 
 
 def test_compose() -> None:

@@ -83,8 +83,8 @@ class Composer:
         return Composed(raw, message_id, message, original)
 
     def date(self) -> datetime:
-        """Now, in local time with its offset, as mail clients write it."""
-        return self._clock().astimezone()
+        """Now, by the service's clock. ``compose`` writes it in UTC."""
+        return self._clock()
 
     async def with_sources(self, access: Access, account_id: str, message: M) -> M:
         """``message`` with the attachments it names of other messages

@@ -22,6 +22,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   offset of the machine the service runs on. The instant is the same.
   The line "On …, … wrote" of a reply and the "Date:" line of a forward
   show the time in UTC as well.
+- `benethos-mailbox-service`: the Date header of a mail the service sends
+  or saves as a draft is in UTC, where it was in the zone of the machine
+  the service runs on.
 - `benethos-mailbox-agents`: the page of an instance in the cockpit
   leads its form and its pages to the results, folds the profile to one
   line, links each count of the messages' states to the results in that

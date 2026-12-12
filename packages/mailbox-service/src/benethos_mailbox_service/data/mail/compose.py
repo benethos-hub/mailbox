@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from email import message_from_bytes
 from email.headerregistry import Address as HeaderAddress
 from email.message import EmailMessage
@@ -60,6 +60,11 @@ def read_reference(value: str | None) -> MessageReference | None:
         return MessageReference(action=action, message_id=message_id.strip())
     except ValidationError:
         return None
+
+
+def _dated(date: datetime) -> str:
+    """``date`` as a Date header writes it, in UTC: +0000 on every machine."""
+    return format_datetime(date.astimezone(UTC))
 
 
 def new_message_id(sender_email: str) -> str:
@@ -136,7 +141,7 @@ def _headers(
         mail["Reply-To"] = ", ".join(_address(r) for r in message.reply_to)
     mail["Subject"] = text.joined(message.subject)
     # RFC 5322 requires both. Without Date clients show no date.
-    mail["Date"] = format_datetime(date)
+    mail["Date"] = _dated(date)
     mail["Message-ID"] = message_id
     if extras.in_reply_to:
         mail["In-Reply-To"] = extras.in_reply_to
@@ -190,7 +195,7 @@ def outgoing(draft: bytes, date: datetime, message_id: str) -> Outgoing:
     del mail["Bcc"]
     del mail[REFERENCE_HEADER]
     del mail["Date"]
-    mail["Date"] = format_datetime(date)
+    mail["Date"] = _dated(date)
     kept = one_message_id(mail.get("Message-ID"))
     if kept is None:
         mail["Message-ID"] = message_id
@@ -238,7 +243,7 @@ def prefixed(prefix: str, subject: str | None) -> str:
 
 def quoted(original: Message, text: str | None) -> str:
     """The reply's text above the original, quoted with ``> ``."""
-    when = format_datetime(original.date) if original.date else "an unknown date"
+    when = _dated(original.date) if original.date else "an unknown date"
     who = _who(original.sender)
     lines = (original.text_body or "").splitlines() or [""]
     quote = "\n".join(f"> {line}" if line else ">" for line in lines)
@@ -251,7 +256,7 @@ def forwarded(original: Message, text: str | None) -> str:
     block = [
         "---------- Forwarded message ----------",
         f"From: {_who(original.sender)}",
-        f"Date: {format_datetime(original.date) if original.date else '-'}",
+        f"Date: {_dated(original.date) if original.date else '-'}",
         f"Subject: {original.subject or ''}",
         f"To: {', '.join(_who(a) for a in original.to) or '-'}",
     ]
