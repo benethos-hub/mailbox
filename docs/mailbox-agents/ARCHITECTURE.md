@@ -187,10 +187,12 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # them, results.py the newest decision of another agent
                   # on a message, read through it, schema.py its tables, rows.py what its parts stand
                   # on, messages.py, steps.py, actions.py, items.py,
-                  # calls.py, profile.py, examples.py and days.py are a
-                  # part each, examples.py the examples a later mail is
-                  # compared with,
-                  # days.py one day of the state for the cockpit, file.py the
+                  # calls.py, profile.py, examples.py, days.py and
+                  # listing.py are a part each, examples.py the examples
+                  # a later mail is compared with,
+                  # days.py one day of the state for the cockpit,
+                  # listing.py the messages narrowed and paged for the
+                  # cockpit's list of an instance, file.py the
                   # old steps of the file up to schema 5 in migrations/,
                   # versions/ a module per step, revisions/ the steps
                   # from schema 5 on

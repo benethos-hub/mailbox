@@ -71,7 +71,7 @@ MAY_IMPORT: dict[str, frozenset[str]] = {
 _STORE = "store/{}.py".format
 # The parts of the state file that speak SQLAlchemy.
 _PARTS = (
-    *("actions", "calls", "days", "examples", "items", "messages"),
+    *("actions", "calls", "days", "examples", "items", "listing", "messages"),
     *("profile", "reader", "rows", "steps"),
 )
 # The revisions of the state file, each a module of its own.

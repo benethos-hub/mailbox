@@ -10,7 +10,14 @@ import pytest
 
 from benethos_mailbox_agents.errors import StateInUseError
 from benethos_mailbox_agents.records import MessageRef, StepResult
-from benethos_mailbox_agents.store import SCHEMA_VERSION, Done, Store, Unchecked
+from benethos_mailbox_agents.store import (
+    SCHEMA_VERSION,
+    Done,
+    Narrowed,
+    Position,
+    Store,
+    Unchecked,
+)
 
 from ..agents_helpers import profile
 from ..postgres_helpers import connect, instance
@@ -103,6 +110,55 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
                 ("agent-x", "stage"),
                 ("agent-y", None),
             ]
+
+
+def test_a_list_narrowed_on_a_server_reads_as_on_a_file() -> None:
+    """The keyword, the label and source of the newest decision, the
+    count, the choices and a page from a position, read with the cast of
+    a result as JSON that PostgreSQL needs."""
+    with instance() as server:
+        with Store.open_server(server) as store:
+            for ref in (REF, FAILED):
+                store.enqueue(ref, NOW)
+            for label in ("other", "invoice"):
+                store.add_step(
+                    REF,
+                    StepResult(
+                        step="decision",
+                        result={"label": label, "source": "model"},
+                        at=NOW,
+                    ),
+                    "alias",
+                )
+            store.set_state(REF, "decided", NOW)
+            store.set_state(FAILED, "failed", NOW)
+            for ref, keyword in (
+                (REF, "agent-x"),
+                (REF, "agent-x"),
+                (FAILED, "agent-z"),
+            ):
+                store.add_action(
+                    ref,
+                    action="add_keyword",
+                    argument=keyword,
+                    before=[],
+                    stage="full",
+                    executed=False,
+                    now=NOW,
+                )
+            assert store.keyword_counts() == {"agent-x": 1, "agent-z": 1}
+            assert store.label_counts() == {"invoice": 1}
+            assert [r.ref for r in store.listed(Narrowed(label="invoice"), 5)] == [REF]
+            assert store.listed(Narrowed(label="other"), 5) == []
+            assert [r.ref for r in store.listed(Narrowed(source="model"), 5)] == [REF]
+            assert [r.ref for r in store.listed(Narrowed(keyword="agent-z"), 5)] == [
+                FAILED
+            ]
+            assert store.matching(Narrowed(no_keyword=True)) == 0
+            first = store.listed(Narrowed(), 1)[0]
+            after = Position(first.created, first.ref.account_id, first.ref.message_id)
+            assert first.ref == FAILED
+            assert [r.ref for r in store.listed(Narrowed(before=after), 5)] == [REF]
 
 
 def test_one_writer_per_database() -> None:

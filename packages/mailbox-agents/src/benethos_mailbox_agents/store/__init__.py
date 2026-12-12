@@ -9,6 +9,7 @@ from .catalogue import LOGIN, READER, Found, Server, states_on
 from .days import Day, DayAction, DayDecision, Done, Unchecked
 from .examples import Example
 from .instances import Files, Instance, OnServer, Servers, Source, StateFile
+from .listing import Narrowed, Position
 from .messages import STATES, MessageRow, State
 from .migrations import MIGRATIONS
 from .results import NO_INSTANCE, NOT_DECIDED, Result, Results, result_of
@@ -37,7 +38,9 @@ __all__ = [
     "MessageRow",
     "OpenSend",
     "Migrated",
+    "Narrowed",
     "OnServer",
+    "Position",
     "Result",
     "Results",
     "Server",
