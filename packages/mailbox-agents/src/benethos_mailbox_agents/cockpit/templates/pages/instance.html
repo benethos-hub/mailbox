@@ -4,18 +4,25 @@
 {% block heading %}{{ row.name }}{% endblock %}
 {% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><span aria-current="page">{{ row.name }}</span></div>{% endblock %}
 {% block content %}
+{% if row.facts and not row.problem %}
+<details class="card">
+  <summary class="card-summary"><h2>Profile</h2> <span class="muted">{{ row.agent }}, {{ row.stage }}</span> {{ state_tag(row.state) }}</summary>
+  <div class="body">
+    {{ facts(row.facts) }}
+  </div>
+</details>
+{% else %}
 <section class="card">
   <header><h2>Profile</h2><div class="right">{{ state_tag(row.state) }}</div></header>
   <div class="body">
     {% if row.problem %}
     <div class="notice err" role="alert">{{ row.problem }}</div>
-    {% elif row.facts %}
-    {{ facts(row.facts) }}
     {% else %}
     <p class="muted">No profile yet: the worker has not started since the update.</p>
     {% endif %}
   </div>
 </section>
+{% endif %}
 {% if not row.problem %}
 <section class="card">
   <header><h2>Counts</h2></header>
