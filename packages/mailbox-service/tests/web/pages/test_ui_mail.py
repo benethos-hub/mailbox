@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Attachment, Folder, Grant
+from benethos_mailbox_service.data.models import Address, Attachment, Folder, Grant
 
 from ...conftest import browser_user
 from ...ui_helpers import sign_in
@@ -212,5 +212,20 @@ def test_an_unread_mail_has_a_dot_and_a_heavy_sender(
     for marked, row in rows:
         dot = '<span class="unread-dot" aria-hidden="true"></span>' in row
         assert dot == bool(marked) == ('<span class="sr">unread: </span>' in row)
-        assert '<td class="who">' in row
+        assert '<td class="who" title=' in row
     assert any(marked for marked, _ in rows) and not all(marked for marked, _ in rows)
+
+
+def test_a_mail_row_names_the_sender_and_keeps_to_two_lines(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    adapter = services.adapters.get(account_id)
+    adapter.messages[0].sender = Address(email="bob@example.org")
+    adapter.messages[1].snippet = "a long first line of the text " * 8
+    page = ui.get(f"/ui/accounts/{account_id}/mail").text
+    named = 'title="Alice &lt;alice@example.com&gt;"><span class="line">Alice</span>'
+    assert f'<td class="who" {named}' in page
+    bare = 'title="bob@example.org"><span class="line">bob@example.org</span>'
+    assert f'<td class="who" {bare}' in page
+    assert '<span class="sub line">' in page
+    assert '<td class="date" title=' in page

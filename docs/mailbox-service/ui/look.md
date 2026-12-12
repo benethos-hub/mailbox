@@ -37,7 +37,12 @@ Part of [UI.md](../UI.md): section 7.
 
 - **Density**: row height 40 px, card
   padding 20 px, one type size for text and one for the small line under
-  a name.
+  a name. A row of a mail list is two lines (2026-12-12): the sender by
+  its name, or its address when it has none, the subject and the date on
+  the first, the start of the text on the second. A line too long ends
+  in an ellipsis, the whole stands in its title, and the date never
+  breaks. At 1280 px such a row stays within 64 px, which the browser
+  suite measures.
 - **Icon and logo**: the project's 3D icon from `assets/brand/` heads
   the sidebar and is the favicon. The 3D logo with its word mark
   stands above the card of the sign-in page and of the page a

@@ -22,10 +22,10 @@
       <tr class="{{ 'unread' if m.unread }}">
         {% if selectable %}<td class="tick"><input type="checkbox" name="ids" value="{{ m.id }}" form="batch" aria-label="Select {{ m.subject | or_missing }}" /></td>{% endif %}
         {% if emails is not none %}<td class="muted">{{ emails.get(m.account_id, m.account_id) }}</td>{% endif %}
-        <td class="who">{{ m.sender | address }}{% if m.sender_check.result == "fail" %} {{ sender_check(m.sender_check) }}{% endif %}</td>
+        <td class="who" title="{{ m.sender | address }}"><span class="line">{{ m.sender | sender_name }}</span>{% if m.sender_check.result == "fail" %} {{ sender_check(m.sender_check) }}{% endif %}</td>
         <td class="name">
-          {% if m.unread %}<span class="unread-dot" aria-hidden="true"></span><span class="sr">unread: </span>{% endif %}<a href="/ui/accounts/{{ m.account_id }}/{{ open_as }}/{{ m.id }}">{{ m.subject | or_missing }}</a>
-          {% if m.snippet %}<span class="sub">{{ m.snippet }}</span>{% endif %}
+          <span class="line">{% if m.unread %}<span class="unread-dot" aria-hidden="true"></span><span class="sr">unread: </span>{% endif %}<a href="/ui/accounts/{{ m.account_id }}/{{ open_as }}/{{ m.id }}" title="{{ m.subject | or_missing }}">{{ m.subject | or_missing }}</a></span>
+          {% if m.snippet %}<span class="sub line">{{ m.snippet }}</span>{% endif %}
         </td>
         {% set at = m.date or m.received %}<td class="date" title="{{ at | when }}">{{ at | short_date }}</td>
         {% if names is not none %}<td class="muted">{% for f in m.folder_ids %}{{ names.get(f, f) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>{% endif %}

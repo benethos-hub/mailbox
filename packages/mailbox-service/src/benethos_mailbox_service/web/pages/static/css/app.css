@@ -341,8 +341,15 @@ tbody tr:hover { background: var(--surface-2); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 td.name { font-weight: 500; }
 td.actions { text-align: right; white-space: nowrap; }
-/* The date of a mail list, short, never broken. */
-td.date { white-space: nowrap; }
+/* A mail row is two lines: the sender and the subject on the first,
+   the snippet on the second. A line too long ends in an ellipsis, the
+   date never breaks. */
+td.date, td.who { white-space: nowrap; }
+.line {
+  display: block; max-width: 60ch;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+td.who .line { display: inline-block; max-width: 24ch; vertical-align: top; }
 td.tick, th.tick { width: 1%; }
 td .sub { display: block; color: var(--text-faint); font-size: 12px; font-weight: 400; }
 tr.unread td.name, tr.unread td.who { font-weight: 650; }

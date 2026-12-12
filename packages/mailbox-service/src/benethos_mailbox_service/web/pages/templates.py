@@ -137,6 +137,14 @@ def address(value: Address | None) -> str:
     return readable_addresses.readable(value.name, value.email)
 
 
+def sender_name(value: Address | None) -> str:
+    """The name alone, the email when there is no name: one line of a
+    mail list, with :func:`address` as its title."""
+    if value is None:
+        return MISSING
+    return (value.name or "").strip() or value.email
+
+
 def addresses(values: Iterable[Address] | None) -> str:
     return ", ".join(address(v) for v in values or []) or MISSING
 
@@ -207,6 +215,7 @@ templates.env.filters.update(
     moment=moment,
     size=size,
     address=address,
+    sender_name=sender_name,
     addresses=addresses,
     or_missing=or_missing,
     own_keywords=own_keywords,
