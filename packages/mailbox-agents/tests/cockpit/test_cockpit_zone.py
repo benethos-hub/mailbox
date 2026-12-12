@@ -97,3 +97,21 @@ def test_today_and_the_times_are_the_zone_s(tmp_path: Path) -> None:
     assert "The day 2026-11-27, Europe/Berlin" in page
     assert '2026-11-27<span class="sub">00:30 CET</span>' in instance
     assert "UTC" not in page
+
+
+def test_the_start_of_the_worker_is_shown_in_the_zone(tmp_path: Path) -> None:
+    _decided_at(tmp_path, LATE)
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),),
+        secret=SECRET,
+        mailbox=None,
+        now=lambda: LATE + timedelta(minutes=5),
+        zone=BERLIN,
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        page = client.get("/agents/counting").text
+
+    started = PROFILE.started.astimezone(BERLIN).strftime("%Y-%m-%d %H:%M %Z")
+    assert f"<dt>Started</dt><dd>{started}</dd>" in page
+    assert started.endswith(" CET")

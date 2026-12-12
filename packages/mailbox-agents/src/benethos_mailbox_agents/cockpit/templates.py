@@ -17,6 +17,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .. import __version__
+from .words import decided_by, done_as, planned_as, step_named
 
 __all__ = ["STATIC_DIR", "TEMPLATE_DIR", "render"]
 
@@ -24,6 +25,11 @@ HERE = Path(__file__).resolve().parent
 TEMPLATE_DIR = HERE / "templates"
 STATIC_DIR = HERE / "static"
 MISSING = "—"
+# An id longer than LONG shows as its first HEAD and last TAIL characters
+# where it is the text of a link or a line, the whole id in its title.
+LONG, HEAD, TAIL = 20, 8, 6
+# The characters of a subject in the title of a page and its crumbs.
+SUBJECT_SHOWN = 60
 
 templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 # A typo in a template raises instead of rendering an empty cell.
@@ -58,6 +64,28 @@ def _local(context: Any, value: datetime | None, form: str) -> str:
     return value.astimezone(zone).strftime(form)
 
 
+def short_id(value: str) -> str:
+    """``value`` shortened when it is longer than :data:`LONG`."""
+    if len(value) <= LONG:
+        return value
+    return f"{value[:HEAD]}…{value[-TAIL:]}"
+
+
+def short_subject(value: str) -> str:
+    """A subject cut to :data:`SUBJECT_SHOWN` characters."""
+    if len(value) <= SUBJECT_SHOWN:
+        return value
+    return value[: SUBJECT_SHOWN - 1].rstrip() + "…"
+
+
+@jinja2.pass_context
+def fact_value(context: Any, value: Any) -> Any:
+    """A fact as a page shows it: a time as :func:`when` does."""
+    if isinstance(value, datetime):
+        return when(context, value)
+    return or_missing(value)
+
+
 def or_missing(value: Any) -> Any:
     return MISSING if value is None or value == "" else value
 
@@ -71,7 +99,18 @@ def found(value: bool | None) -> str:
 
 
 templates.env.filters.update(
-    when=when, day=day, clock=clock, or_missing=or_missing, found=found
+    when=when,
+    day=day,
+    clock=clock,
+    or_missing=or_missing,
+    fact_value=fact_value,
+    found=found,
+    decided_by=decided_by,
+    done_as=done_as,
+    planned_as=planned_as,
+    step_named=step_named,
+    short_id=short_id,
+    short_subject=short_subject,
 )
 templates.env.globals.update(APP_NAME="Mailbox agents", VERSION=__version__)
 

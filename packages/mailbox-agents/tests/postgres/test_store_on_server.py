@@ -99,7 +99,6 @@ def test_the_store_on_a_server_keeps_what_a_file_keeps() -> None:
             assert reader.done(*span, named=frozenset({"add_keyword"})) == (
                 Done("add_keyword", "agent-y", 1),
             )
-            assert reader.failures(*span, limit=5) == (FAILED,)
             named = frozenset({"add_keyword"})
             assert reader.unchecked(*span, named=named, limit=5) == (
                 Unchecked(FAILED, "add_keyword", "agent-z", NOW),
@@ -159,6 +158,36 @@ def test_a_list_narrowed_on_a_server_reads_as_on_a_file() -> None:
             after = Position(first.created, first.ref.account_id, first.ref.message_id)
             assert first.ref == FAILED
             assert [r.ref for r in store.listed(Narrowed(before=after), 5)] == [REF]
+
+
+def test_the_newer_neighbour_on_a_server_reads_as_on_a_file() -> None:
+    """The mirror of a page from a position, the narrowed and the whole
+    list, with rows of the same time split by their ids."""
+    with instance() as server:
+        with Store.open_server(server) as store:
+            for ref in (REF, FAILED):
+                store.enqueue(ref, NOW)
+            store.add_step(
+                FAILED,
+                StepResult(
+                    step="decision",
+                    result={"label": "invoice", "source": "model"},
+                    at=NOW,
+                ),
+                "alias",
+            )
+            store.set_state(FAILED, "failed", NOW)
+            older = store.message(REF)
+            newest = store.message(FAILED)
+            assert older is not None and newest is not None
+            at_older = Position(older.created, REF.account_id, REF.message_id)
+            at_newest = Position(newest.created, FAILED.account_id, FAILED.message_id)
+            found = store.newer(Narrowed(), at_older)
+            assert found is not None and found.ref == FAILED
+            assert store.newer(Narrowed(), at_newest) is None
+            labelled = store.newer(Narrowed(label="invoice"), at_older)
+            assert labelled is not None and labelled.ref == FAILED
+            assert store.newer(Narrowed(label="other"), at_older) is None
 
 
 def test_one_writer_per_database() -> None:

@@ -181,24 +181,6 @@ class _Days(_Rows):
                 for action, found, count in conn.execute(carried)
             )
 
-    def failures(
-        self, since: datetime, until: datetime, *, limit: int
-    ) -> tuple[MessageRef, ...]:
-        """The messages that ended ``failed`` from ``since`` up to
-        ``until``, the newest first, at most ``limit``."""
-        start, end = _text(since), _text(until)
-        newest = (
-            sa.select(_m.account_id, _m.message_id)
-            .where(_m.state == "failed", _m.updated >= start, _m.updated < end)
-            .order_by(_m.updated.desc(), _m.account_id, _m.message_id)
-            .limit(limit)
-        )
-        with self._conn() as conn:
-            return tuple(
-                MessageRef(account_id=account, message_id=message)
-                for account, message in conn.execute(newest)
-            )
-
     def unchecked(
         self,
         since: datetime,

@@ -33,25 +33,49 @@ method GET above the table chooses:
 - the label of its newest decision, each with its number,
 - who made that decision, the rules or the model.
 The choices hold together. The header names how many messages match.
-"Older" below the table leads to the next rows from the position of
-the last one, and keeps the filters and the limit. "Newest" leads back
-to the first page. The position is one value in the address. Every
+"Older" leads to the next rows from the position of the last one, and
+keeps the filters and the limit. "Newest" leads back to the first page.
+Both stand above and below the table, with how many of the matches the
+page shows (2026-12-12). The position is one value in the address. Every
 value of the address is checked before it is used, and one that does
 not fit, such as a keyword the state does not hold, answers `400`.
 There is no filter by time, since `created` is when the agent took a
 message up. The command `report` keeps its state alone.
 
 The page of an instance is built around that list (2026-12-12). The
-form, "Older", "Newest" and "all" lead to the list itself, below the
-profile and the counts, so a step does not start at the top of the
-page. The profile is folded to one line with the agent, the stage and
+form, "Older", "Newest" and "Clear filters" lead to the list itself,
+below the profile and the counts, so a step does not start at the top
+of the page. "Clear filters" stands only while a filter is set. A field
+of the form without a choice is left out, a keyword where the instance
+recorded none, a label and who decided where it has no decision, unless
+the address chooses a value in it, so no filter works unseen. The profile is folded to one line with the agent, the stage and
 the state. A notice stays open. Each count of the messages' states is
 a link to the list narrowed to that state. The decisions of the last
 24 hours stay plain, as their number counts only one day and the
 filter by label does not. A row of the list is two lines: the day and
-the clock, the message, the decision with its state where that is not
-`done` and its baseline where that differs, the fields where there are
-any, and the actions. The page of a message still shows all of it.
+the clock, the message, the decision with who made it, its state where
+that is not `done` and the label of the rules alone where that differs,
+the fields where there are any, and the actions. The pages say who
+decided as "the rules" or "the model", and the label the rules gave
+beside a decision of the model as "The rules alone". An action carried
+out reads as the overview counts it, such as "Keyword set", one recorded
+only as a plan with the reason it was held, such as "Set keyword ...,
+not carried out, by the stage". An open item links its message. An id
+longer than 20 characters that is the text of a link or a line is
+shortened to its first 8 and last 6 characters, the whole of it in the
+element's title.
+
+The page of a message names it by its subject, or its id without one
+(2026-12-12). Its card "Message" shows the sender, the subject, when it
+was taken up and its state first, the two ids last and whole. The card
+"Decision" holds the facts of the decision, a row only where it has a
+value, the fields and details, and the evidence. Steps and actions are
+cards of their own. A row of the list links its message with the filters
+of the list, and the page of the message shows "Newer" and "Older"
+within that list, the whole list without a filter. Its crumb leads back
+to the page of the list that starts with the message. A message that no
+longer matches its filters has the neighbours of its place. Each page of
+a message reads two rows more for them, one in each direction.
 
 The page of a message links to the mail in the mailbox service when
 `COCKPIT_SERVICE_UI_URL` names the service as the owner's browser
@@ -80,7 +104,8 @@ Unset, it is a day in UTC. The states keep their times in UTC, and the
 pages show them in the zone. The model calls since midnight stay in UTC,
 as the runtime counts its daily limit there. A day is
 `/days/YYYY-MM-DD`, and `/days` leads to today. It links the day
-before and the day after, none after today. It is a page alone and
+before and the day after, none after today, as "Earlier day" and "Later
+day", and "Today" while it is not today's (2026-12-12). It is a page alone and
 reaches no one by itself.
 
 The first page, `/`, is an overview for the owner (2026-12-06). It
@@ -109,10 +134,14 @@ order:
    alone for a forward or a hand-over, and the instance. The page of a
    message names, beside an action recorded only, why it was held: by
    its group, by the sender check or by the stage. Then stands what
-   failed: per instance the messages that ended
-   `failed`, the newest ten linked, the sends and hand-overs that ended
-   failed, unclear or refused, and every instance that is stopped or
-   cannot be read.
+   failed: per instance how many messages ended `failed`, as one link to
+   the list of the instance narrowed to `failed`, which holds every failed
+   message, the newest first, the sends and hand-overs that ended failed,
+   unclear or refused, and every instance that cannot be read
+   (2026-12-12). An instance that is only stopped is no entry there, as
+   stopped means that no writer holds its state file, after a stop on
+   purpose as after a crash. While one is, the sentence that nothing
+   needs the owner says how many agents are stopped and links them.
 2. **Done.** What was carried out, counted by what it means and not by
    instance: a keyword set, a folder moved to, by its name, and a
    forward or a hand-over by itself alone. A forward counts once it was

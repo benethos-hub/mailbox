@@ -61,7 +61,7 @@ def test_the_right_secret_signs_in_and_the_pages_show(client: TestClient) -> Non
 
     assert overview.status_code == agents.status_code == 200
     assert instance.status_code == message.status_code == 200
-    assert 'href="/agents/counting"' in overview.text
+    assert '<a href="/agents">1 agent is stopped.</a>' in overview.text
     assert 'href="/agents/counting"' in agents.text
     assert "classifier" in agents.text
     assert "agent-counted" in instance.text
@@ -327,7 +327,8 @@ def test_the_message_page_says_how_a_send_ended(
     instance = client.get("/agents/counting")
 
     assert "<td>yes, sent</td>" in message.text
-    assert "send_forward" in instance.text and ", done, sent</span>" in instance.text
+    assert ">Forward sent inline:books@example.org, sent</span>" in instance.text
+    assert "<td>Forward sent</td>" in message.text
 
 
 def test_the_message_page_says_why_an_action_was_held(

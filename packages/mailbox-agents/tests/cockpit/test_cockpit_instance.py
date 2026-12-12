@@ -4,6 +4,7 @@ the list and the rows of the list."""
 from __future__ import annotations
 
 import re
+from datetime import timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -130,7 +131,106 @@ def test_a_row_shows_the_state_and_the_baseline_only_where_they_differ(
     head = page.split("<thead>")[-1].split("</thead>", 1)[0]
     assert ">State<" not in head and ">Baseline<" not in head
     assert "<th>Taken up</th>" in head
-    assert '<span class="tag' not in rows["m2"] and "baseline:" not in rows["m2"]
-    assert '<span class="sub">baseline: other</span>' in rows["m3"]
+    assert '<span class="tag' not in rows["m2"] and "The rules alone" not in rows["m2"]
+    assert '<span class="sub">The rules alone: other</span>' in rows["m3"]
     assert '<span class="tag bad">failed</span>' in rows["m4"]
     assert '<span class="tag ">decided</span>' in rows["m5"]
+
+
+def test_a_filter_without_a_choice_is_left_out_unless_it_is_chosen(
+    tmp_path: Path,
+) -> None:
+    with Store.open(tmp_path / "quiet.db") as store:
+        ref = MessageRef(account_id="acc1", message_id="m1")
+        store.enqueue(ref, NOW)
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        plain = client.get("/agents/quiet").text
+        chosen = client.get("/agents/quiet?keyword=-&by=model").text
+
+    assert 'id="f-state"' in plain
+    for field in ("f-keyword", "f-label", "f-by"):
+        assert f'id="{field}"' not in plain
+    assert 'id="f-keyword"' in chosen and 'id="f-by"' in chosen
+    assert 'id="f-label"' not in chosen
+
+
+def test_an_action_reads_in_words(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db", profile=None)
+    with Store.open(tmp_path / "counting.db") as store:
+        ref = MessageRef(account_id="acc1", message_id="m2")
+        store.enqueue(ref, NOW)
+        for action, executed, held in (
+            ("add_keyword", True, None),
+            ("add_keyword", False, "stage"),
+            ("light_candle", False, None),
+        ):
+            store.add_action(
+                ref,
+                action=action,
+                argument="agent-bank",
+                before=[],
+                stage="shadow",
+                executed=executed,
+                now=NOW,
+                held=held,
+            )
+
+    row = _page(tmp_path, "counting").split('/messages/acc1/m2"', 1)[1]
+    acts = row.split("</tr>", 1)[0]
+
+    assert '<span class="tag ok">Keyword set agent-bank</span>' in acts
+    planned = "Set keyword agent-bank, not carried out, by the stage"
+    assert f'<span class="tag ">{planned}</span>' in acts
+    assert '<span class="tag ">light_candle agent-bank, not carried out</span>' in acts
+
+
+def test_no_page_shows_the_word_baseline_to_the_reader(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db")
+    with Store.open(tmp_path / "counting.db") as store:
+        _decided(store, 2, "invoice", "done", baseline="other")
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        pages = [
+            client.get(path).text
+            for path in (
+                "/",
+                "/agents",
+                "/agents/counting",
+                "/agents/counting?by=baseline",
+                "/agents/counting/messages/acc1/m2",
+                "/days/2026-11-27",
+            )
+        ]
+
+    for page in pages:
+        shown = re.sub(r"<[^>]*>", " ", page)
+        assert "baseline" not in shown.lower()
+    assert "<dt>Decided by</dt><dd>the rules</dd>" in pages[4]
+    assert "<dt>The rules alone</dt><dd>other</dd>" in pages[4]
+    assert '<option value="baseline" selected>the rules</option>' in pages[3]
+
+
+def test_an_open_item_and_a_long_id_link_their_message(tmp_path: Path) -> None:
+    filled(tmp_path / "counting.db")
+    long_id = "AAMkAGI2THVSAAA=0123456789abcdef"
+    ref = MessageRef(account_id="acc1", message_id=long_id)
+    with Store.open(tmp_path / "counting.db") as store:
+        store.enqueue(ref, NOW)
+        store.open_item(ref, None, NOW + timedelta(days=1), NOW)
+
+    page = _page(tmp_path, "counting")
+
+    items = page.split("<h2>Open items</h2>", 1)[1].split("</table>", 1)[0]
+    address = "/agents/counting/messages/acc1/AAMkAGI2THVSAAA%3D0123456789abcdef"
+    assert f'<a href="{address}" title="acc1 · {long_id}">' in items
+    assert "acc1 · AAMkAGI2…abcdef</a>" in items
+    rows = page.split("<tbody>")[-1]
+    assert f'<a href="{address}" title="{long_id}">AAMkAGI2…abcdef</a>' in rows
+    assert '<span class="sub" title="acc1">acc1</span>' in rows

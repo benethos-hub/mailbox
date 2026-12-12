@@ -1,8 +1,19 @@
 {% extends "base.html" %}
-{% from "parts.html" import state_tag, counts, state_links, facts, acts %}
+{% from "parts.html" import state_tag, counts, state_links, facts, acts, message_link, sender_line with context %}
 {% block title %}{{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ row.name }}{% endblock %}
 {% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><span aria-current="page">{{ row.name }}</span></div>{% endblock %}
+{% macro pager() -%}
+{% if older or newest %}
+<div class="body toolbar">
+  {% if newest %}<a class="btn small" href="{{ newest }}">Newest</a>{% endif %}
+  <span class="grow"></span>
+  <span class="muted">{{ results | length }} of {{ count }} shown</span>
+  <span class="grow"></span>
+  {% if older %}<a class="btn small" href="{{ older }}">Older</a>{% endif %}
+</div>
+{% endif %}
+{%- endmacro %}
 {% block content %}
 {% if row.facts and not row.problem %}
 <details class="card">
@@ -44,7 +55,7 @@
         <thead><tr><th>Message</th><th>Opened</th><th>Due</th><th>Keyword set</th></tr></thead>
         <tbody>
           {% for item in row.items %}
-          <tr><td class="mono">{{ item.account_id }} · {{ item.message_id }}</td><td>{{ item.opened | when }}</td><td>{{ item.due | when }}</td><td>{{ "yes" if item.keyword_set else "no" }}</td></tr>
+          <tr><td class="mono"><a href="/agents/{{ row.link }}/messages/{{ item.link }}" title="{{ item.account_id }} · {{ item.message_id }}">{{ item.account_id | short_id }} · {{ item.message_id | short_id }}</a></td><td>{{ item.opened | when }}</td><td>{{ item.due | when }}</td><td>{{ "yes" if item.keyword_set else "no" }}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -68,6 +79,7 @@
             {% for name in states %}<option value="{{ name }}"{% if chosen.state == name %} selected{% endif %}>{{ name }}</option>{% endfor %}
           </select>
         </div>
+        {% if keywords or chosen.keyword or chosen.no_keyword %}
         <div class="field">
           <label for="f-keyword">Keyword</label>
           <select id="f-keyword" name="keyword">
@@ -76,6 +88,8 @@
             {% for item in keywords %}<option value="{{ item.name }}"{% if chosen.keyword == item.name %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
           </select>
         </div>
+        {% endif %}
+        {% if labels or chosen.label %}
         <div class="field">
           <label for="f-label">Label</label>
           <select id="f-label" name="label">
@@ -83,6 +97,8 @@
             {% for item in labels %}<option value="{{ item.name }}"{% if chosen.label == item.name %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
           </select>
         </div>
+        {% endif %}
+        {% if labels or chosen.source %}
         <div class="field">
           <label for="f-by">Decided by</label>
           <select id="f-by" name="by">
@@ -90,15 +106,17 @@
             {% for value, name in by.items() %}<option value="{{ value }}"{% if chosen.source == value %} selected{% endif %}>{{ name }}</option>{% endfor %}
           </select>
         </div>
+        {% endif %}
       </div>
       <div class="toolbar">
         <span class="grow"></span>
-        <a class="btn small ghost" href="{{ every }}">all</a>
+        {% if filtered %}<a class="btn small ghost" href="{{ every }}">Clear filters</a>{% endif %}
         <button class="primary" type="submit">Show</button>
       </div>
     </form>
   </div>
   {% if unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
+  {{ pager() }}
   <div class="body tight">
     {% if results %}
     <div class="table-scroll">
@@ -108,8 +126,8 @@
           {% for result in results %}
           <tr>
             <td>{{ result.created | day }}<span class="sub">{{ result.created | clock }}</span></td>
-            <td class="name"><a href="/agents/{{ row.link }}/messages/{{ result.link }}">{{ result.subject if result.subject is not none else result.message_id }}</a><span class="sub">{{ result.sender if result.sender is not none else result.account_id }}</span></td>
-            <td>{% if result.label %}{{ result.label }}{% endif %}{% if result.state != "done" %}{{ " " if result.label else "" }}<span class="tag {{ 'bad' if result.state == 'failed' else '' }}">{{ result.state }}</span>{% elif not result.label %}{{ result.label | or_missing }}{% endif %}{% if result.label %}<span class="sub">{{ result.source }}{{ ", " ~ result.model if result.model else "" }}{{ ", refused: " ~ result.refused if result.refused else "" }}</span>{% endif %}{% if result.baseline and result.baseline != result.label %}<span class="sub">baseline: {{ result.baseline }}</span>{% endif %}</td>
+            <td class="name">{{ message_link("/agents/" ~ row.link ~ "/messages/" ~ result.link ~ filters, result.subject, result.message_id) }}{{ sender_line(result.sender, result.account_id) }}</td>
+            <td>{% if result.label %}{{ result.label }}{% endif %}{% if result.state != "done" %}{{ " " if result.label else "" }}<span class="tag {{ 'bad' if result.state == 'failed' else '' }}">{{ result.state }}</span>{% elif not result.label %}{{ result.label | or_missing }}{% endif %}{% if result.label %}<span class="sub">{{ result.source | decided_by }}{{ ", " ~ result.model if result.model else "" }}{{ ", refused: " ~ result.refused if result.refused else "" }}</span>{% endif %}{% if result.baseline and result.baseline != result.label %}<span class="sub">The rules alone: {{ result.baseline }}</span>{% endif %}</td>
             {% if with_fields %}<td>{{ result.fields | or_missing }}</td>{% endif %}
             <td>{{ acts(result.actions) }}</td>
           </tr>
@@ -121,13 +139,7 @@
     <p class="empty">{{ "Nothing matches these filters." if filtered else "Nothing recorded yet." }}</p>
     {% endif %}
   </div>
-  {% if older or newest %}
-  <div class="body toolbar">
-    {% if newest %}<a class="btn small" href="{{ newest }}">Newest</a>{% endif %}
-    <span class="grow"></span>
-    {% if older %}<a class="btn small" href="{{ older }}">Older</a>{% endif %}
-  </div>
-  {% endif %}
+  {{ pager() }}
 </section>
 {% endif %}
 {% endblock %}

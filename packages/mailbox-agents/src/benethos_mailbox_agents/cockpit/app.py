@@ -12,7 +12,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, tzinfo
 from typing import Annotated, Any
-from urllib.parse import urlencode
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -23,21 +22,24 @@ from benethos_mailbox_common.values import secret
 
 from ..logbook import process, record
 from ..records import MessageRef
-from ..store import STATES, Narrowed, Position
+from ..store import STATES, Narrowed
 from ..store import instances as sources
 from . import days, listing, overview, security, views
+from .addresses import (
+    BY,
+    LIMIT,
+    MAX_LIMIT,
+    filters_of,
+    given,
+    list_address,
+    message_address,
+    narrowed_of,
+)
 from .templates import STATIC_DIR, render
 
 __all__ = ["Cockpit", "make_app"]
 
 STATIC = "/static"
-# The newest results an instance shows, and the most it shows.
-LIMIT = 50
-MAX_LIMIT = 200
-# Who made a decision, as the filter of a list names it.
-BY = {"baseline": "the rules", "model": "the model"}
-# Where the list of an instance starts on its page.
-RESULTS = "#results"
 # The page of a mail in the UI of the mailbox service.
 SERVICE_MAIL = "/ui/accounts/{account_id}/mail/{message_id}"
 SEE_OTHER = 303
@@ -172,56 +174,6 @@ async def today(request: Request, session: Viewer) -> Response:
     return _to(f"/days/{cockpit.now().astimezone(cockpit.zone).date()}")
 
 
-def _given(value: str | None) -> str | None:
-    """A value of the address, none when it is empty, as a form sends a
-    choice left open."""
-    return value or None
-
-
-def _narrowed(
-    state: str | None,
-    keyword: str | None,
-    label: str | None,
-    by: str | None,
-    before: str | None,
-) -> Narrowed:
-    """What the address narrows the list by, every value checked. One that
-    does not fit answers 400. A keyword and a label are checked against the
-    state when it is read. The keyword :data:`listing.NO_KEYWORD` asks for
-    the messages without one."""
-    if (state is not None and state not in STATES) or (by is not None and by not in BY):
-        raise HTTPException(400)
-    try:
-        position = None if before is None else listing.position_of(before)
-    except ValueError:
-        raise HTTPException(400) from None
-    return Narrowed(
-        state=state,
-        keyword=None if keyword == listing.NO_KEYWORD else keyword,
-        no_keyword=keyword == listing.NO_KEYWORD,
-        label=label,
-        source="model" if by == "model" else "baseline" if by else None,
-        before=position,
-    )
-
-
-def _address(name: str, narrowed: Narrowed, limit: int, before: Position | None) -> str:
-    """The address of the list of ``name`` with the filters of ``narrowed``,
-    the limit when it is not the default, and the position ``before``. It
-    leads to the results, below the profile and the counts."""
-    given = (
-        ("state", narrowed.state),
-        ("keyword", listing.NO_KEYWORD if narrowed.no_keyword else narrowed.keyword),
-        ("label", narrowed.label),
-        ("by", narrowed.source),
-        ("limit", str(limit) if limit != LIMIT else None),
-        ("before", listing.token_of(before) if before is not None else None),
-    )
-    pairs = [(key, value) for key, value in given if value is not None]
-    query = f"?{urlencode(pairs)}" if pairs else ""
-    return f"/agents/{name}{query}{RESULTS}"
-
-
 async def instance(  # noqa: PLR0913
     request: Request,
     session: Viewer,
@@ -233,13 +185,12 @@ async def instance(  # noqa: PLR0913
     by: str | None = None,
     before: str | None = None,
 ) -> HTMLResponse:
-    narrowed = _narrowed(
-        _given(state),
-        _given(keyword),
-        _given(label),
-        _given(by),
-        _given(before),
-    )
+    try:
+        narrowed = narrowed_of(
+            given(state), given(keyword), given(label), given(by), given(before)
+        )
+    except ValueError:
+        raise HTTPException(400) from None
     cockpit = _cockpit(request)
     file = _file(request, name)
     row = views.row(file, cockpit.now())
@@ -283,9 +234,12 @@ def _instance_page(  # noqa: PLR0913
         by=BY,
         limit=limit,
         default_limit=LIMIT,
-        older=_address(row.link, narrowed, limit, older) if older else None,
-        newest=_address(row.link, narrowed, limit, None) if narrowed.before else None,
-        every=_address(row.link, Narrowed(), LIMIT, None),
+        older=list_address(row.link, narrowed, limit, older) if older else None,
+        newest=(
+            list_address(row.link, narrowed, limit, None) if narrowed.before else None
+        ),
+        every=list_address(row.link, Narrowed(), LIMIT, None),
+        filters=filters_of(narrowed),
         named=_cockpit(request).mailbox is not None and not found.unanswered,
         unanswered=found.unanswered,
         nav="agents",
@@ -293,9 +247,23 @@ def _instance_page(  # noqa: PLR0913
     )
 
 
-async def message(
-    request: Request, session: Viewer, name: str, account_id: str, message_id: str
+async def message(  # noqa: PLR0913
+    request: Request,
+    session: Viewer,
+    name: str,
+    account_id: str,
+    message_id: str,
+    state: str | None = None,
+    keyword: str | None = None,
+    label: str | None = None,
+    by: str | None = None,
 ) -> HTMLResponse:
+    """The page of a message, with its neighbours within the list the
+    address narrows it to, the whole list without a filter."""
+    try:
+        narrowed = narrowed_of(given(state), given(keyword), given(label), given(by))
+    except ValueError:
+        raise HTTPException(400) from None
     cockpit = _cockpit(request)
     file = _file(request, name)
     row = views.row(file, cockpit.now())
@@ -304,10 +272,13 @@ async def message(
     ref = MessageRef(account_id=account_id, message_id=message_id)
     try:
         found = await views.message(file, ref, cockpit.mailbox)
+        near = listing.neighbours(file, ref, narrowed) if found else None
+    except listing.NotAChoiceError:
+        raise HTTPException(400) from None
     except views.UNREADABLE as exc:
         failed = views.unreadable(row, exc)
         return _instance_page(request, session, failed, views.Results(()), Narrowed())
-    if found is None:
+    if found is None or near is None:
         raise HTTPException(404)
     return render(
         request,
@@ -316,6 +287,9 @@ async def message(
         detail=found,
         named=cockpit.mailbox is not None and not found.unanswered,
         in_service=_in_service(cockpit.service_ui, ref),
+        newer=near.newer and message_address(row.link, near.newer, narrowed),
+        older=near.older and message_address(row.link, near.older, narrowed),
+        back=list_address(row.link, narrowed, LIMIT, near.start),
         nav="agents",
         session=session,
     )

@@ -12,12 +12,24 @@
 {% for count in found if count.count %}<a class="tag" href="/agents/{{ link }}?state={{ count.name | urlencode }}#results">{{ count.name }} {{ count.count }}</a> {% else %}<span class="faint">none</span>{% endfor %}
 {%- endmacro %}
 
+{% macro short(value) -%}
+<span title="{{ value }}">{{ value | short_id }}</span>
+{%- endmacro %}
+
+{% macro message_link(href, subject, message_id) -%}
+{% if subject is not none %}<a href="{{ href }}">{{ subject }}</a>{% else %}<a href="{{ href }}" title="{{ message_id }}">{{ message_id | short_id }}</a>{% endif %}
+{%- endmacro %}
+
+{% macro sender_line(sender, account_id) -%}
+{% if sender is not none %}<span class="sub">{{ sender }}</span>{% else %}<span class="sub" title="{{ account_id }}">{{ account_id | short_id }}</span>{% endif %}
+{%- endmacro %}
+
 {% macro facts(found) -%}
 <dl class="facts">
-  {% for fact in found %}<dt>{{ fact.name }}</dt><dd>{{ fact.value | or_missing }}</dd>{% endfor %}
+  {% for fact in found %}<dt>{{ fact.name }}</dt><dd>{{ fact.value | fact_value }}</dd>{% endfor %}
 </dl>
 {%- endmacro %}
 
 {% macro acts(found) -%}
-{% for act in found %}<span class="tag {{ 'ok' if act.executed else '' }}">{{ act.action }} {{ act.argument }} · {{ act.stage }}{{ ", done" if act.executed else ", recorded" }}{% if act.end %}, {{ act.end }}{% endif %}</span> {% else %}<span class="faint">none</span>{% endfor %}
+{% for act in found %}<span class="tag {{ 'ok' if act.executed else '' }}">{% if act.executed %}{{ act.action | done_as }} {{ act.argument }}{% else %}{{ act.action | planned_as }} {{ act.argument }}, not carried out{% if act.held %}, {{ act.held }}{% endif %}{% endif %}{% if act.end %}, {{ act.end }}{% endif %}</span> {% else %}<span class="faint">none</span>{% endfor %}
 {%- endmacro %}

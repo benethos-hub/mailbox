@@ -76,7 +76,7 @@ def lister(tmp_path: Path) -> Iterator[TestClient]:
 
 def _shown(page: str) -> list[str]:
     """The message ids of the rows, in their order."""
-    return re.findall(r'/messages/acc1/(m\d+)"', page)
+    return re.findall(r'/messages/acc1/(m\d+)[?"]', page)
 
 
 @pytest.mark.parametrize(
@@ -167,7 +167,7 @@ def test_the_form_and_the_pages_lead_to_the_results(lister: TestClient) -> None:
 
     assert '<section class="card" id="results">' in first
     assert 'action="/agents/counting#results"' in first
-    assert 'href="/agents/counting#results">all<' in first
+    assert 'href="/agents/counting#results">Clear filters<' in first
     for address in (link, html.unescape(newest[1])):
         query, _, fragment = address.partition("#")
         assert fragment == "results"
@@ -215,3 +215,26 @@ def test_the_old_parameter_no_longer_narrows(lister: TestClient) -> None:
 
     assert page.status_code == 200
     assert _shown(page.text) == ["m6", "m5", "m4", "m3", "m2", "m1"]
+
+
+def test_where_one_is_in_the_list_stands_above_and_below_it(
+    lister: TestClient,
+) -> None:
+    paged = lister.get("/agents/counting?limit=2").text
+    whole = lister.get("/agents/counting").text
+
+    assert paged.count(">2 of 6 shown<") == 2
+    assert paged.count(">Older</a>") == 2
+    assert paged.index(">Older</a>") < paged.index("<table>")
+    assert " shown<" not in whole and "Older<" not in whole
+
+
+def test_clear_filters_stands_only_while_a_filter_is_set(lister: TestClient) -> None:
+    plain = lister.get("/agents/counting?limit=2").text
+    narrowed = lister.get("/agents/counting?label=invoice").text
+
+    assert "Clear filters" not in plain and ">all<" not in plain
+    assert (
+        '<a class="btn small ghost" href="/agents/counting#results">Clear filters</a>'
+        in narrowed
+    )

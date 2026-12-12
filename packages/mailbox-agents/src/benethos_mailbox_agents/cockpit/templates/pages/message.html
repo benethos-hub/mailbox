@@ -1,20 +1,21 @@
 {% extends "base.html" %}
 {% from "parts.html" import facts %}
 {% set result = detail.result %}
-{% block title %}{{ result.message_id }} · {{ row.name }} · {{ APP_NAME }}{% endblock %}
+{% set called = result.subject | short_subject if result.subject else result.message_id | short_id %}
+{% block title %}{{ called }} · {{ row.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ result.subject if result.subject is not none else result.message_id }}{% endblock %}
-{% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><a href="/agents/{{ row.link }}">{{ row.name }}</a><span class="sep">/</span><span aria-current="page">{{ result.message_id }}</span></div>{% endblock %}
+{% block subheading %}<div class="sub crumbs"><a href="/agents">Agents</a><span class="sep">/</span><a href="{{ back }}">{{ row.name }}</a><span class="sep">/</span><span aria-current="page" title="{{ result.subject if result.subject else result.message_id }}">{{ called }}</span></div>{% endblock %}
 {% block content %}
 <section class="card">
-  <header><h2>Message</h2>{% if in_service %}<div class="right"><a class="btn small" href="{{ in_service }}" rel="noreferrer">Open in the mailbox service</a></div>{% endif %}</header>
+  <header><h2>Message</h2>{% if in_service or newer or older %}<div class="right">{% if newer %}<a class="btn small" href="{{ newer }}">Newer</a> {% endif %}{% if older %}<a class="btn small" href="{{ older }}">Older</a> {% endif %}{% if in_service %}<a class="btn small" href="{{ in_service }}" rel="noreferrer">Open in the mailbox service</a>{% endif %}</div>{% endif %}</header>
   <div class="body">
     {% if detail.unanswered %}<div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div>{% endif %}
     <dl class="facts">
-      <dt>Account</dt><dd class="mono">{{ result.account_id }}</dd>
-      <dt>Message</dt><dd class="mono">{{ result.message_id }}</dd>
       {% if named %}<dt>From</dt><dd>{{ result.sender | or_missing }}</dd><dt>Subject</dt><dd>{{ result.subject | or_missing }}</dd>{% endif %}
       <dt>Taken up</dt><dd>{{ result.created | when }}</dd>
       <dt>State</dt><dd>{{ result.state }}</dd>
+      <dt>Account</dt><dd class="mono">{{ result.account_id }}</dd>
+      <dt>Message</dt><dd class="mono">{{ result.message_id }}</dd>
     </dl>
   </div>
 </section>
@@ -24,25 +25,19 @@
     {% if result.label %}
     <dl class="facts">
       <dt>Label</dt><dd>{{ result.label }}</dd>
-      <dt>Source</dt><dd>{{ result.source }}</dd>
-      <dt>Model</dt><dd>{{ result.model | or_missing }}</dd>
-      <dt>Refused</dt><dd>{{ result.refused | or_missing }}</dd>
-      <dt>Baseline</dt><dd>{{ result.baseline | or_missing }}</dd>
+      <dt>Decided by</dt><dd>{{ result.source | decided_by }}</dd>
+      {% if result.model %}<dt>Model</dt><dd>{{ result.model }}</dd>{% endif %}
+      {% if result.refused %}<dt>Refused</dt><dd>{{ result.refused }}</dd>{% endif %}
+      {% if result.baseline %}<dt>The rules alone</dt><dd>{{ result.baseline }}</dd>{% endif %}
     </dl>
     {% else %}
     <p class="muted">No decision recorded.</p>
     {% endif %}
   </div>
-</section>
-{% if detail.fields or detail.details %}
-<section class="card">
-  <header><h2>Fields and details</h2></header>
+  {% if detail.fields or detail.details %}
   <div class="body">{{ facts(detail.fields + detail.details) }}</div>
-</section>
-{% endif %}
-{% if detail.evidence %}
-<section class="card">
-  <header><h2>Evidence</h2></header>
+  {% endif %}
+  {% if detail.evidence %}
   <div class="body tight">
     <div class="table-scroll">
       <table>
@@ -55,8 +50,8 @@
       </table>
     </div>
   </div>
+  {% endif %}
 </section>
-{% endif %}
 <section class="card">
   <header><h2>Steps</h2></header>
   <div class="body tight">
@@ -65,7 +60,7 @@
         <thead><tr><th>Step</th><th>Prompt version</th><th>Model</th><th class="num">Tokens in</th><th class="num">Tokens out</th><th class="num">Milliseconds</th><th>At</th></tr></thead>
         <tbody>
           {% for step in detail.steps %}
-          <tr><td>{{ step.step }}</td><td>{{ step.prompt_version | or_missing }}</td><td>{{ step.model | or_missing }}</td><td class="num">{{ step.tokens_in }}</td><td class="num">{{ step.tokens_out }}</td><td class="num">{{ step.duration_ms }}</td><td>{{ step.at | when }}</td></tr>
+          <tr><td>{{ step.step | step_named }}</td><td>{{ step.prompt_version | or_missing }}</td><td>{{ step.model | or_missing }}</td><td class="num">{{ step.tokens_in }}</td><td class="num">{{ step.tokens_out }}</td><td class="num">{{ step.duration_ms }}</td><td>{{ step.at | when }}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -80,7 +75,7 @@
         <thead><tr><th>Action</th><th>Argument</th><th>Stage</th><th>Carried out</th><th>At</th></tr></thead>
         <tbody>
           {% for act in result.actions %}
-          <tr><td>{{ act.action }}</td><td>{{ act.argument | or_missing }}</td><td>{{ act.stage }}</td><td>{{ "yes" if act.executed else "no, recorded" }}{% if act.held %}: {{ act.held }}{% endif %}{% if act.end %}, {{ act.end }}{% endif %}</td><td>{{ act.at | when }}</td></tr>
+          <tr><td>{{ act.action | done_as if act.executed else act.action | planned_as }}</td><td>{{ act.argument | or_missing }}</td><td>{{ act.stage }}</td><td>{{ "yes" if act.executed else "no, recorded" }}{% if act.held %}: {{ act.held }}{% endif %}{% if act.end %}, {{ act.end }}{% endif %}</td><td>{{ act.at | when }}</td></tr>
           {% else %}
           <tr><td colspan="5" class="faint">none</td></tr>
           {% endfor %}

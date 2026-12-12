@@ -20,8 +20,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   leads its form and its pages to the results, folds the profile to one
   line, links each count of the messages' states to the results in that
   state, and shows a result in two lines, without the columns "State"
-  and "Baseline": a state other than done and a baseline that differs
-  stand with the decision.
+  and "Baseline": a state other than done and the label of the rules
+  alone, where it differs, stand with the decision.
+- `benethos-mailbox-agents`: the cockpit is quicker to read. The list of
+  an instance pages above the table as well, leaves out a filter without
+  a choice, and clears its filters with "Clear filters". Actions read in
+  words, such as "Keyword set" or "Set keyword, not carried out, by the
+  stage", and who decided reads "the rules" or "the model". The page of
+  a message names it by its subject, shows its ids last and its decision
+  in one card without empty rows, and leads to the newer and the older
+  message within the list it was opened from. On the overview "failed N"
+  links the list narrowed to failed in place of message ids, and a
+  stopped agent is named in the sentence that nothing needs the owner
+  instead of under "What failed". The page of a day leads on with
+  "Earlier day", "Later day" and "Today". "Started" is shown in the
+  cockpit's time zone, an open item links its message, and a long id is
+  shortened with the whole of it in its title.
 - `benethos-mailbox-agents`: the legacy tracing of a2a-sdk is off
   unless `OTEL_INSTRUMENTATION_A2A_SDK_ENABLED` is set, so its
   deprecation warning no longer shows. The agents' spans never came

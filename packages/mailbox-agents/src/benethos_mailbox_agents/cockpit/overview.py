@@ -23,6 +23,7 @@ from ..records import Headline, MessageRef
 from ..store import Day, DayDecision, Done, Instance, Unchecked
 from . import days, views
 from .views import link_part, safe_text, sender_of
+from .words import done_as
 
 __all__ = [
     "Changed",
@@ -38,11 +39,10 @@ __all__ = [
 DAYS = 7
 # The newest decisions of one instance it reads, those that want the owner
 # apart from the others with a cap of their own, the most cards it shows,
-# the newest failed messages of one instance it links, and the newest
-# actions of one instance held for a sender check that did not pass.
+# and the newest actions of one instance held for a sender check that did
+# not pass.
 DECISIONS = 200
 CARDS = 100
-FAILED = 10
 UNCHECKED = 20
 # The actions whose argument is a name the owner chose, a keyword or a
 # folder, so the page counts them by it. Any other counts by itself
@@ -51,16 +51,6 @@ NAMED = frozenset({"add_keyword", "remove_keyword", "move_to_folder", "create_fo
 # The actions that count as done only once they were sent: carried out,
 # they were given to the outbox.
 SENT_ONLY = frozenset({"send_forward"})
-# What each action carried out means, as the page says it.
-MEANS = {
-    "add_keyword": "Keyword set",
-    "remove_keyword": "Keyword taken off",
-    "move_to_folder": "Moved to the folder",
-    "create_folder": "Folder made",
-    "draft_forward": "Forward drafted",
-    "send_forward": "Forward sent",
-    "hand_over": "Handed over",
-}
 # How an action ended that wants a look.
 TROUBLE = frozenset({"failed", "unknown", "refused"})
 
@@ -133,14 +123,14 @@ class Unverified:
 
 @dataclass(frozen=True, slots=True)
 class Failed:
-    """An instance where something wants a look: the messages that ended
-    failed, the newest linked, its sends and hand-overs that ended badly,
-    and a state stopped or not readable."""
+    """An instance where something wants a look: how many messages ended
+    failed, its sends and hand-overs that ended badly, or a state that
+    cannot be read. A stopped instance alone is none: the calm sentence
+    of the page names it."""
 
     name: str
     link: str
     failed: int = 0
-    refs: tuple[tuple[str, str, str], ...] = ()
     ended: tuple[days.Ended, ...] = ()
     state: str = ""
     problem: str | None = None
@@ -200,7 +190,6 @@ class _Read:
     day: Day | None = None
     asks: tuple[DayDecision, ...] = ()
     done: tuple[Done, ...] = ()
-    failures: tuple[tuple[str, str, str], ...] = ()
     unchecked: tuple[Unchecked, ...] = ()
 
 
@@ -218,19 +207,10 @@ def _read(file: Instance, row: views.Row, since: datetime, until: datetime) -> _
                 else ()
             )
             done = store.done(since, until, named=NAMED, sent_only=SENT_ONLY)
-            refs = store.failures(since, until, limit=FAILED)
             held = store.unchecked(since, until, named=NAMED, limit=UNCHECKED)
     except MailboxAgentError as exc:
         return _Read(file, views.unreadable(row, exc))
-    failures = tuple(
-        (
-            safe_text(ref.message_id),
-            link_part(ref.account_id),
-            link_part(ref.message_id),
-        )
-        for ref in refs
-    )
-    return _Read(file, row, wants, day, asks, done, failures, held)
+    return _Read(file, row, wants, day, asks, done, held)
 
 
 def _unverified(
@@ -290,11 +270,9 @@ def _failed(read: _Read) -> Failed | None:
         if a.ended is not None and a.ended in TROUBLE
     )
     failed = found.failed if found else 0
-    stopped = read.row.state == "stopped"
-    if not failed and not ended and not stopped:
+    if not failed and not ended:
         return None
-    state = "stopped" if stopped else ""
-    return Failed(name, link, failed, read.failures, ended, state)
+    return Failed(name, link, failed, ended)
 
 
 def _changed(reads: list[_Read]) -> tuple[Changed, ...]:
@@ -309,7 +287,7 @@ def _changed(reads: list[_Read]) -> tuple[Changed, ...]:
             )
     return tuple(
         Changed(
-            safe_text(MEANS.get(action, action)),
+            safe_text(done_as(action)),
             safe_text(argument),
             counted[(action, argument)],
             tuple(sorted(by[(action, argument)].items())),
