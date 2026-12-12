@@ -110,7 +110,7 @@
       </div>
       <div class="toolbar">
         <span class="grow"></span>
-        <a class="btn small ghost" href="{{ every }}">all</a>
+        {% if filtered %}<a class="btn small ghost" href="{{ every }}">Clear filters</a>{% endif %}
         <button class="primary" type="submit">Show</button>
       </div>
     </form>
