@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_agents.cockpit.app import Cockpit, make_app
-from benethos_mailbox_agents.records import MessageRef
+from benethos_mailbox_agents.records import MessageRef, StepResult
 from benethos_mailbox_agents.store import Store
 from benethos_mailbox_agents.store import instances as sources
 
@@ -86,3 +86,51 @@ def test_a_count_of_messages_leads_to_the_list_of_its_state(tmp_path: Path) -> N
     assert ">2 matches<" in listed
     labels = page.split("<dt>Decisions, last 24 hours</dt>", 1)[1].split("</dd>", 1)[0]
     assert "<a " not in labels and 'class="tag"' in labels
+
+
+def _decided(
+    store: Store, number: int, label: str, state: str, baseline: str | None = None
+) -> None:
+    ref = MessageRef(account_id="acc1", message_id=f"m{number}")
+    store.enqueue(ref, NOW)
+    steps = [("decision", label)] + (
+        [] if baseline is None else [("baseline", baseline)]
+    )
+    for step, value in steps:
+        result = {"label": value, "source": "baseline"}
+        store.add_step(ref, StepResult(step=step, result=result, at=NOW), "alias")
+    store.set_state(ref, state, NOW)
+
+
+def _rows(page: str) -> dict[str, str]:
+    """The cell of the decision of each row, by message id."""
+    body = page.split("<tbody>")[-1].split("</tbody>", 1)[0]
+    found = {}
+    for row in body.split("<tr>")[1:]:
+        named = re.search(r"/messages/acc1/(m\d+)\"", row)
+        cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+        assert named is not None
+        found[named[1]] = cells[2]
+    return found
+
+
+def test_a_row_shows_the_state_and_the_baseline_only_where_they_differ(
+    tmp_path: Path,
+) -> None:
+    filled(tmp_path / "counting.db")
+    with Store.open(tmp_path / "counting.db") as store:
+        _decided(store, 2, "other", "done", baseline="other")
+        _decided(store, 3, "invoice", "done", baseline="other")
+        _decided(store, 4, "other", "failed")
+        _decided(store, 5, "other", "decided")
+
+    page = _page(tmp_path, "counting")
+    rows = _rows(page)
+
+    head = page.split("<thead>")[-1].split("</thead>", 1)[0]
+    assert ">State<" not in head and ">Baseline<" not in head
+    assert "<th>Taken up</th>" in head
+    assert '<span class="tag' not in rows["m2"] and "baseline:" not in rows["m2"]
+    assert '<span class="sub">baseline: other</span>' in rows["m3"]
+    assert '<span class="tag bad">failed</span>' in rows["m4"]
+    assert '<span class="tag ">decided</span>' in rows["m5"]
