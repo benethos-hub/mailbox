@@ -165,6 +165,16 @@ Opened by its address alone it shows neither (2026-12-12). Not a
 three-pane client. It has
 the filter bar and the pager of every other list. The batch bar above the list asks for a folder only
 while "move to" is chosen, and the head of the list ticks every row.
+Delete for good is the last of the batch's actions, not a button of
+its own, and asks first (2026-12-12).
+
+A row of a mail list is two lines ([look](look.md)): the sender by its
+name and the subject, the start of the text under the subject. An
+unread mail has a dot before its subject, the word "unread" for a
+screen reader, and its sender in the heavy weight of its subject. No
+count of unread mail shows anywhere. The date is short: the time
+today, the day and month this year, the year as well before, the whole
+time as its title (2026-12-12).
 
 The header of a message holds what can be done with it, each as far as
 the caller may: **Reply** with its word, then as icons Reply to all,
@@ -194,8 +204,8 @@ or `not checked`, the reason as its title. A list shows only
 account can do, and the **Change** card of an IMAP, POP3 or JMAP
 account takes the server's name.
 
-A message shows its keywords in a card of their own, as chips, and the
-list shows them as tags. Whoever may change the message removes one
+A message shows its keywords as a row of its facts, as chips, and the
+list shows them as tags (2026-12-12). Whoever may change the message removes one
 with the x on its chip and adds one with the field beside them.
 Keywords starting with `$`, such as `$answered`, belong to the mail
 protocol: they show beside the flags, in words where they have one
@@ -209,6 +219,8 @@ One component above every list that filters. Always the same shape:
 
 - one text field **Search** with the button, first
 - **More filters**, folded, with the fields of that list in a grid
+- a list without a search field, such as Outbox, shows its fields open
+  with the button **Show**, no fold (2026-12-12)
 - the active filters as **chips** under the bar, each removable, and
   **Clear**
 - a filter is a `GET` query, so a filtered list has a URL to keep
@@ -242,7 +254,9 @@ one of its filters, paged with one cursor across the accounts.
 
 Every list that can grow beyond one page pages with the cursor of the
 domain and shows one pager under the table: **Newest** back to the first
-page, **Older** for the next. Accounts and Users, sorted by address and
+page, **Older** for the next. A mail list and a folder's conversations
+show it above the table as well, so a long page needs no scroll to go
+on (2026-12-12). Accounts and Users, sorted by address and
 by name, name them **First** and **Next**. The page size is one
 constant, `PAGE_SIZE` of `web/pages/templates.py`. The conversations of
 a folder and the Activity tab have one of their own in their route

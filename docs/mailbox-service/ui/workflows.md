@@ -42,7 +42,9 @@ next step appears under the last one:
 After connecting, the account page's **Change** card edits the servers,
 the display name, the password and the name of the receiving server,
 for IMAP, POP3 and JMAP accounts.
-There **Look in the mailbox** reloads the page with the names receiving
+The servers stand in a fold **Servers**, open after a refused change
+and after a look into the mailbox. There **Look in the mailbox**, under
+the field of the receiving server's name, reloads the page with the names receiving
 servers wrote into the newest ten mails, each with a copy button, how
 many mails carry it and in how many it is on top, for the field of the
 receiving server's name. It shows for whoever holds
@@ -74,7 +76,10 @@ grant editor. **Signs in to** is "the API only" by default, or "the UI
 and the API" (CONCEPT 7.5, the UI sign-in switch). With the UI, a
 tick box, set at first, has the service make a one-time password and
 show it once, as a token. The box shows for a caller with
-`set_password`.
+`set_password`, and only while "the UI and the API" is chosen: hidden,
+it is not sent (2026-12-12). The Users list names a user by its name
+and roles, without its id. A list of accounts, users, roles or webhooks
+names its count once, in the head of its card.
 
 A user that signs in to the API only has the tag **API only** in the
 list and on its page, and the list filters by it. Its page has no
