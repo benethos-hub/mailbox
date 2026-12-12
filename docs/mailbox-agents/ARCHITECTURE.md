@@ -170,7 +170,11 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
   cockpit/        # the pages of what every agent did, read-only, started
                   # by hand: views.py what a page shows of the
                   # instances, listing.py the result list of an
-                  # instance narrowed and a page at a time, days.py
+                  # instance narrowed and a page at a time, and the
+                  # neighbours of a message in it, addresses.py what an
+                  # address narrows a list by and the addresses built
+                  # from it, words.py the words for who decided, for
+                  # an action and for a step, days.py
                   # what the page of a day shows,
                   # overview.py what the first page shows, what needs
                   # the owner over seven days, app.py the pages
@@ -194,7 +198,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # a later mail is compared with,
                   # days.py one day of the state for the cockpit,
                   # listing.py the messages narrowed and paged for the
-                  # cockpit's list of an instance, file.py the
+                  # cockpit's list of an instance, and the neighbour
+                  # before a message, file.py the
                   # old steps of the file up to schema 5 in migrations/,
                   # versions/ a module per step, revisions/ the steps
                   # from schema 5 on
