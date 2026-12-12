@@ -21,6 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   who may read users but does not hold every right of that user. It
   shows the user without its tokens and offers no button to change it,
   where it answered `403` as a whole before.
+- `benethos-mailbox-service`: a user name, a role id, a token name or an
+  account's display name with a lone surrogate is refused with `400`,
+  where the API failed with `500`. `has_control` of
+  `benethos-mailbox-common` counts a lone surrogate.
 
 ## [0.15.2] - 2026-12-12
 

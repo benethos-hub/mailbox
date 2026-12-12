@@ -32,9 +32,11 @@ def test_a_reader_sees_every_break_and_control(value: str) -> None:
 
 # The controls of C1, which ``has_break`` leaves to the text it joins.
 C1 = ["\x80", "\x94", "\x9b", "\x9f"]
+# A lone surrogate, which a JSON body can carry and no encoding writes.
+SURROGATES = ["\ud800", "\udc00", "\udfff"]
 
 
-@pytest.mark.parametrize("value", READER_BREAKS + CONTROLS + C1)
+@pytest.mark.parametrize("value", READER_BREAKS + CONTROLS + C1 + SURROGATES)
 def test_a_name_holds_no_control_character_of_either_block(value: str) -> None:
     assert has_control(f"a{value}b")
 
