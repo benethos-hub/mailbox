@@ -6,6 +6,8 @@
    column with each message's folders, by id. #}
 {% set names = folder_names if folder_names is defined else none %}
 {% if messages %}
+{# The pager above the rows as well, so a long page needs no scroll to go on. #}
+{{ pager(pages) }}
 <div class="table-scroll">
   <table>
     <thead>

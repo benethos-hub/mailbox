@@ -184,3 +184,18 @@ def test_the_account_page_links_its_mail(ui: TestClient, account_id: str) -> Non
     page = ui.get(f"/ui/accounts/{account_id}").text
     assert f'href="/ui/accounts/{account_id}/mail"' in page
     assert 'href="/ui/mail"' in page  # the sidebar
+
+
+def test_the_pager_stands_above_and_below_the_mail_lists(
+    ui: TestClient, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from benethos_mailbox_service.web.pages.routes import mail
+
+    monkeypatch.setattr(mail, "PAGE_SIZE", 2)
+    for url in (f"/ui/accounts/{account_id}/mail", "/ui/mail"):
+        page = ui.get(url).text
+        older = [
+            m.start() for m in re.finditer(r'href="[^"]*cursor=[^"]*">Older</a>', page)
+        ]
+        assert len(older) == 2, url
+        assert older[0] < page.index("<table>") < older[1], url
