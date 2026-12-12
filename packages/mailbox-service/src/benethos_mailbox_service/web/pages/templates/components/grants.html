@@ -133,6 +133,10 @@
     </div>
     {% endfor %}
   </div>
+  {# The limits fold away. A grant that holds one, also one the form
+     came back refused for, shows them open. #}
+  <details class="fold"{% if row.more or row.max_per_day or row.folders or row.expires or row.recipients %} open{% endif %}>
+  <summary>Limits</summary>
   <div class="form-grid">
     <div class="field">
       <label for="f-g{{ i }}_more">Single rights</label>
@@ -160,4 +164,5 @@
       <span class="hint">One per line. Empty: to anyone.</span>
     </div>
   </div>
+  </details>
 {% endmacro %}

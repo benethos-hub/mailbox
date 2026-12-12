@@ -377,3 +377,26 @@ def test_the_editor_narrows_a_grant_to_folders(
     page = ui.get(f"/ui/users/{user.id}").text
     assert "in the folders</span> inbox, Invoices 2026" in page
     assert ">inbox\nInvoices 2026</textarea>" in page
+
+
+LIMITS = re.compile(r'<details class="fold"( open)?>\s*<summary>Limits</summary>')
+
+
+def test_the_limits_of_a_grant_fold_away_unless_one_is_set(
+    ui: TestClient, services: Services
+) -> None:
+    plain = Grant(accounts=["*"], allow=["mail.read"])
+    limited = Grant(accounts=["*"], allow=["mail.write"], max_sends_per_day=5)
+    user = services.users.create_user(ADMIN, "two grants", [], [plain, limited])
+    page = ui.get(f"/ui/users/{user.id}").text
+    assert [m.group(1) for m in LIMITS.finditer(page)][:2] == [None, " open"]
+    assert 'name="g1_max" inputmode="numeric" value="5"' in page
+    fresh = ui.get("/ui/users/new").text
+    assert {m.group(1) for m in LIMITS.finditer(fresh)} == {None}
+    refused = post(
+        ui,
+        "/ui/roles",
+        {"id": "helpers", "grants": "1", "g0_accounts": "*", "g0_max": "x"},
+    )
+    assert refused.status_code == 400
+    assert LIMITS.search(refused.text).group(1) == " open"

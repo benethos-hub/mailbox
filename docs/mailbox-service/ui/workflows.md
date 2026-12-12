@@ -112,7 +112,10 @@ per grant as it reads. Its pencil unfolds the grant's fields under it,
 its bin marks it removed, struck through, a tick box under the icon.
 The plus at the top unfolds an empty grant. Nothing is stored before
 the one Save of the Change card. Service rights and grants fold alike
-on both pages.
+on both pages. In a grant's fields the accounts and the rights stand
+open, its limits (single rights, sends per day, folders, valid until
+and send only to) in a fold **Limits**, open when one of them holds a
+value, also after the form came back refused (2026-12-12).
 
 The second factor ([AUTHENTICATION.md](../AUTHENTICATION.md)) has a page of
 its own, **Second factor**, reached from the foot of the sidebar and the
