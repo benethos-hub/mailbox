@@ -531,9 +531,11 @@ Without `--folder` the copy takes the inbox, sent mail and the folders
 without a role. Trash, junk, drafts, the archive and the folder of all
 mail stay out, with the folders below them. A message keeps its date
 and whether it was read, answered or flagged, no other keyword. Over
-IMAP the roles come from the flags of the folders, or from their names
-where a server names none, and the views of a provider such as starred
-mail stay out as well. Through a service the script reads each message
+IMAP the roles come from the flags of the folders. A name such as
+`Sent` or `Papierkorb` gives a role only to a folder at the top, and
+only one no folder carries by its flag, so `Clients/Sent` is a folder
+of its own. The views of a provider such as starred mail stay out as
+well. Through a service the script reads each message
 as it came with `GET .../raw`. A message the source cannot give, one
 larger than the service reads say, is counted and left out.
 

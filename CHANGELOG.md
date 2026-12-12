@@ -62,6 +62,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The live setup of the agents: a message the copy refuses, such as
   one over its size limit, no longer stops `clone.py`. It is counted and
   the copy goes on, and twenty refusals in a row stop the run.
+- The live setup of the agents: over IMAP, `clone.py` gives a folder a
+  role by its name only at the top, and only a role no folder carries
+  by its flag. `Clients/Sent` no longer merges into the sent mail of
+  the copy, and `Projects/Archive` is no longer left out.
 
 ## [0.15.2] - 2026-12-12
 
