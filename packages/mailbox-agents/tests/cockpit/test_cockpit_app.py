@@ -331,6 +331,34 @@ def test_the_message_page_says_how_a_send_ended(
     assert "<td>Forward sent</td>" in message.text
 
 
+@pytest.mark.parametrize("ended", ["failed", None])
+def test_a_forward_not_sent_does_not_read_sent(
+    client: TestClient, tmp_path: Path, ended: str | None
+) -> None:
+    """Carried out, a forward was given to the outbox: it reads as sent
+    once it was, as the overview counts it."""
+    with Store.open(tmp_path / "counting" / "counting.db") as store:
+        row = store.add_action(
+            REF,
+            action="send_forward",
+            argument="inline:books@example.org",
+            before={},
+            stage="full",
+            executed=False,
+            now=NOW,
+        )
+        store.mark_action_executed(row, made="job1")
+        if ended is not None:
+            store.end_action(row, ended)
+    signed_in(client)
+
+    message = client.get("/agents/counting/messages/acc1/m1").text
+    instance = client.get("/agents/counting").text
+
+    assert "Forward sent" not in message and "Forward sent" not in instance
+    assert "<td>Send forward</td>" in message
+
+
 def test_the_message_page_says_why_an_action_was_held(
     client: TestClient, tmp_path: Path
 ) -> None:

@@ -9,9 +9,11 @@ __all__ = [
     "DECIDERS",
     "MEANS",
     "PLANS",
+    "SENT_ONLY",
     "STEPS",
     "decided_by",
     "done_as",
+    "named_as",
     "planned_as",
     "step_named",
 ]
@@ -22,6 +24,10 @@ DECIDERS = {"baseline": "the rules", "model": "the model"}
 # The steps whose name the state keeps in a word of the code, as a page
 # names them. Any other step shows by its name.
 STEPS = {"baseline": "the rules alone"}
+
+# The actions that count as done only once they were sent: carried out,
+# they were given to the outbox.
+SENT_ONLY = frozenset({"send_forward"})
 
 # What each action carried out means, as the pages say it.
 MEANS = {
@@ -63,3 +69,12 @@ def done_as(action: str) -> str:
 def planned_as(action: str) -> str:
     """``action`` as a plan, in words."""
     return PLANS.get(action, action)
+
+
+def named_as(action: str, executed: bool, ended: str | None) -> str:
+    """``action`` in words as the overview counts it: carried out once it
+    ran, and one of :data:`SENT_ONLY` once it was sent. Before that it
+    reads as a plan."""
+    if executed and (action not in SENT_ONLY or ended == "sent"):
+        return done_as(action)
+    return planned_as(action)

@@ -32,6 +32,7 @@ from ..records import Decision, Headline, MessageRef, OpenItem, Profile
 from ..runtime.health import window_of
 from ..runtime.review import Entry, Headlines, entry
 from ..store import ActionRow, Instance, Position
+from .words import named_as
 
 __all__ = [
     "ENDS",
@@ -140,6 +141,9 @@ class Act:
     stage: str
     executed: bool
     at: datetime
+    # The action in words, as the overview counts it: carried out, or a
+    # plan while a forward is not sent yet.
+    named: str
     # How a forward sent stands: waiting, sent, failed, unclear, cancelled
     # or gone. None for every other action.
     end: str | None = None
@@ -371,6 +375,7 @@ def _act(row: ActionRow) -> Act:
         safe_text(row.stage),
         row.executed,
         row.at,
+        safe_text(named_as(row.action, row.executed, row.ended)),
         end,
         held,
     )

@@ -102,7 +102,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   an instance pages above the table as well, leaves out a filter without
   a choice, and clears its filters with "Clear filters". Actions read in
   words, such as "Keyword set" or "Set keyword, not carried out, by the
-  stage", and who decided reads "the rules" or "the model". The page of
+  stage", a forward "Forward sent" only once it was sent, and who
+  decided reads "the rules" or "the model". The page of
   a message names it by its subject, shows its ids last and its decision
   in one card without empty rows, and leads to the newer and the older
   message within the list it was opened from. On the overview "failed N"
