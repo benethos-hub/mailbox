@@ -209,7 +209,9 @@ defence, not the first: a line is written as if there were no masking.
    `2026-09-30T10:12:22.123+02:00`. That holds for the plain lines, the
    console, the JSON lines, the log page, the MCP server's log and a time inside a
    message, such as the end of a purge. `to_log` in `times/stamps.py` of
-   `mailbox-common` writes it. **Decided 2026-09-30.**
+   `mailbox-common` writes it. **Decided 2026-09-30.** The log page now
+   writes the same form in the zone of the person reading it: the one
+   they chose, else the browser's, else UTC (ui/pages.md).
 10. **An activity is one line.** A name or an address a caller chose may
     hold a line break. The recorder writes each break, each other
     control character, each mark that turns the direction of the text
