@@ -9,7 +9,7 @@ import base64
 import binascii
 import json
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import UTC, datetime
 
 from ..errors import MailboxAgentError
 from ..records import MessageRef
@@ -72,6 +72,11 @@ def position_of(token: str) -> Position:
     created = datetime.fromisoformat(parts[0])
     if created.tzinfo is None:
         raise ValueError("not a position")
+    try:
+        created = created.astimezone(UTC)
+    except OverflowError:
+        # A time UTC cannot write, at the ends of the calendar.
+        raise ValueError("not a position") from None
     return Position(created, parts[1], parts[2])
 
 

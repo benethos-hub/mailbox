@@ -3,7 +3,9 @@ every value checked, the count and the pages."""
 
 from __future__ import annotations
 
+import base64
 import html
+import json
 import re
 from collections.abc import Iterator
 from datetime import timedelta
@@ -102,6 +104,12 @@ def test_each_filter_narrows_the_list(
     assert f">{len(rows)} match" in page.text
 
 
+def _position(created: str) -> str:
+    """A position token as the cockpit writes one, for any time."""
+    raw = json.dumps([created, "a", "m"]).encode()
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
 @pytest.mark.parametrize(
     "query",
     [
@@ -111,6 +119,9 @@ def test_each_filter_narrows_the_list(
         "?keyword=--",
         "?before=not-a-position",
         "?before=WyJ4Il0",
+        # Times UTC cannot write once their offset is taken off.
+        f"?before={_position('0001-01-01T00:00:00+05:00')}",
+        f"?before={_position('9999-12-31T23:59:59-05:00')}",
     ],
 )
 def test_a_value_that_does_not_fit_is_refused(lister: TestClient, query: str) -> None:

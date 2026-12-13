@@ -31,7 +31,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   backup of schema 26 is still read back.
 - `benethos-mailbox-agents`: the cockpit narrows the results of an
   instance by state, keyword or none, label and who decided, names how
-  many match, and pages them with "Older" and "Newest".
+  many match, and pages them with "Older" and "Newest". A value of the
+  address that does not fit, a position at the ends of the calendar
+  among them, answers `400`.
 - `benethos-mailbox-agents`: `MAILBOX_AGENTS_COCKPIT_SERVICE_UI_URL`
   names the mailbox service as the owner's browser reaches it. The page
   of a message in the cockpit then links to the mail there. Without it
