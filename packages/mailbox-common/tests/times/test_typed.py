@@ -88,3 +88,26 @@ def test_a_time_written_into_the_field_reads_back(
 def test_a_time_without_a_zone_goes_into_no_field() -> None:
     with pytest.raises(ValueError, match="zone"):
         typed.to_field(datetime(2026, 1, 15, 14, 30), BERLIN)
+
+
+@pytest.mark.parametrize(
+    ("text", "zone"),
+    [
+        ("9999-12-31T23:59", ZoneInfo("America/New_York")),
+        ("0001-01-01T00:30", ZoneInfo("Asia/Tokyo")),
+        ("9999-12-31T23:59-05:00", UTC),
+    ],
+)
+def test_a_time_utc_cannot_write_is_not_a_time(text: str, zone: ZoneInfo) -> None:
+    with pytest.raises(typed.NotATimeError):
+        typed.typed_time(text, zone)
+
+
+def test_a_day_utc_cannot_write_is_not_a_day() -> None:
+    with pytest.raises(typed.NotATimeError):
+        typed.typed_day("0001-01-01", ZoneInfo("Europe/Berlin"))
+
+
+def test_a_field_the_zone_cannot_write_is_in_utc() -> None:
+    late = datetime(9999, 12, 31, 23, 30, tzinfo=UTC)
+    assert typed.to_field(late, ZoneInfo("Europe/Berlin")) == "9999-12-31T23:30"

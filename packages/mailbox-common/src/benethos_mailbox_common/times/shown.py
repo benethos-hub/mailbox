@@ -1,11 +1,13 @@
 """The forms a time is shown in, in a zone: to the minute with the
 zone's short name, the day, the time of day, short in a list and how
-long ago. A time without a zone is refused, it names no instant. The
-forms that depend on now take it, they never read the clock."""
+long ago. A time without a zone is refused, it names no instant. A
+time the zone cannot write, past the last or before the first day of
+the calendar on its clocks, is shown in UTC with that name. The forms
+that depend on now take it, they never read the clock."""
 
 from __future__ import annotations
 
-from datetime import datetime, tzinfo
+from datetime import UTC, datetime, tzinfo
 
 
 def to_minute(value: datetime, zone: tzinfo) -> str:
@@ -65,4 +67,7 @@ def _with_unit(count: int, word: str) -> str:
 def _in(value: datetime, zone: tzinfo) -> datetime:
     if value.tzinfo is None:
         raise ValueError("a time needs its zone")
-    return value.astimezone(zone)
+    try:
+        return value.astimezone(zone)
+    except OverflowError:
+        return value.astimezone(UTC)

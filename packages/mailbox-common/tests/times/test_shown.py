@@ -84,3 +84,11 @@ def test_a_short_time_turns_its_day_in_the_zone() -> None:
 def test_ago_at_its_bounds(seconds: int, said: str) -> None:
     value = NOW - timedelta(seconds=seconds)
     assert shown.to_ago(value, BERLIN, NOW) == said
+
+
+def test_a_time_the_zone_cannot_write_is_shown_in_utc() -> None:
+    late = datetime(9999, 12, 31, 23, 30, tzinfo=UTC)
+    early = datetime(1, 1, 1, 0, 30, tzinfo=UTC)
+    assert shown.to_minute(late, BERLIN) == "9999-12-31 23:30 UTC"
+    assert shown.to_day(late, BERLIN) == "9999-12-31"
+    assert shown.to_clock(early, ZoneInfo("America/New_York")) == "00:30 UTC"

@@ -9,13 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - `benethos-mailbox-common`: the group `times`, time zones by their
   names and the forms a time is shown in a zone, with the extra
-  `times`, which brings tzdata where the system has no zone data.
+  `times`, which brings tzdata where the system has no zone data. A
+  time the zone cannot write, at the ends of the calendar, is shown in
+  UTC.
   `benethos-mailbox-agents` takes its zone data through it, in place of
   a tzdata of its own, and reads the cockpit's zone and shows its times
   through the group.
 - `benethos-mailbox-common`: `times.typed` reads a time and a day a
   person typed in their zone, as the instant in UTC. A time the zone
-  skips at a clock change is refused, one it passes twice is the first.
+  skips at a clock change is refused, one it passes twice is the first,
+  and one UTC cannot write is no time.
 - `benethos-mailbox-service`: the page Time zone of the configuration
   UI, from the account menu and from the zone's name in the foot of
   every page. Each person chooses the zone of their times there, or
