@@ -14,6 +14,7 @@ from benethos_mailbox_common.storage import rows as table_rows
 
 from ....common.clock import iso, parse_iso
 from ...models import Before, SendFilter, SendOutcome, SendRecord
+from . import keyset
 from .schema import sends
 
 if TYPE_CHECKING:
@@ -76,20 +77,12 @@ class SqlSendLogRepository:
         matching: SendFilter | None = None,
     ) -> list[SendRecord]:
         where: list[sa.ColumnElement[bool]] = [_s.account_id == account_id]
-        if before is not None:
-            where.append(
-                sa.tuple_(_s.created_at, _s.id) < sa.tuple_(iso(before.at), before.id)
-            )
         if matching is not None:
             where += _matching(matching)
-        with self._db.connected() as conn:
-            rows = conn.execute(
-                sa.select(sends)
-                .where(*where)
-                .order_by(_s.created_at.desc(), _s.id.desc())
-                .limit(limit)
-            ).mappings()
-            return [_send(row) for row in rows]
+        rows = keyset.newest_first(
+            self._db, sends, _s.created_at, where, limit=limit, before=before
+        )
+        return [_send(row) for row in rows]
 
     def account_ids(self) -> builtins.list[str]:
         with self._db.connected() as conn:

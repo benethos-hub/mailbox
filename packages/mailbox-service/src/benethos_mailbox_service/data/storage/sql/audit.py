@@ -11,6 +11,7 @@ from benethos_mailbox_common.storage import rows as table_rows
 
 from ....common.clock import iso, parse_iso
 from ...models import ActivityFilter, ActivityRecord, Before
+from . import keyset
 from .schema import activity
 
 if TYPE_CHECKING:
@@ -47,19 +48,11 @@ class SqlAuditRepository:
         before: Before | None,
         matching: ActivityFilter | None = None,
     ) -> list[ActivityRecord]:
-        where: list[sa.ColumnElement[bool]] = []
-        if before is not None:
-            where.append(sa.tuple_(_a.at, _a.id) < sa.tuple_(iso(before.at), before.id))
-        if matching is not None:
-            where += _matching(matching)
-        with self._db.connected() as conn:
-            rows = conn.execute(
-                sa.select(activity)
-                .where(*where)
-                .order_by(_a.at.desc(), _a.id.desc())
-                .limit(limit)
-            ).mappings()
-            return [_activity(row) for row in rows]
+        where = _matching(matching) if matching is not None else []
+        rows = keyset.newest_first(
+            self._db, activity, _a.at, where, limit=limit, before=before
+        )
+        return [_activity(row) for row in rows]
 
     def purge(self, before: datetime) -> int:
         return self._db.purge(activity, "at", before)

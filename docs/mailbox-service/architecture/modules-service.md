@@ -342,8 +342,9 @@ packages/mailbox-service/
                         #   and the place on a server with it
                         #   (database.py), what of the export is the
                         #   service's own, the counter of the feed
-                        #   (tables.py), and the repositories, one
-                        #   module per subject,
+                        #   (tables.py), the rows of a list newest
+                        #   first before a cursor (keyset.py), and the
+                        #   repositories, one module per subject,
                         #   sql/revisions/ the steps of the schema from
                         #   schema 26 on, as revisions of Alembic, with
                         #   their base (revision.py). repositories.py

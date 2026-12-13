@@ -14,6 +14,7 @@ from benethos_mailbox_common.storage import rows as table_rows
 from ....common.clock import iso, parse_iso
 from ....errors import missing
 from ...models import OPEN_STATES, Before, OutboxJob, OutboxState
+from . import keyset
 from .schema import outbox
 
 if TYPE_CHECKING:
@@ -73,22 +74,14 @@ class SqlOutboxRepository:
         state: OutboxState | None = None,
     ) -> builtins.list[OutboxJob]:
         where: builtins.list[sa.ColumnElement[bool]] = [_o.account_id == account_id]
-        if before is not None:
-            where.append(
-                sa.tuple_(_o.created_at, _o.id) < sa.tuple_(iso(before.at), before.id)
-            )
         if user_id is not None:
             where.append(_o.user_id == user_id)
         if state is not None:
             where.append(_o.state == state)
-        with self._db.connected() as conn:
-            rows = conn.execute(
-                sa.select(outbox)
-                .where(*where)
-                .order_by(_o.created_at.desc(), _o.id.desc())
-                .limit(limit)
-            ).mappings()
-            return [_job(row) for row in rows]
+        rows = keyset.newest_first(
+            self._db, outbox, _o.created_at, where, limit=limit, before=before
+        )
+        return [_job(row) for row in rows]
 
     def count(
         self, account_id: str, state: OutboxState, *, since: datetime | None = None
