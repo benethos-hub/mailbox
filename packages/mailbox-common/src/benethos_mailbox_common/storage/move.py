@@ -25,8 +25,9 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from benethos_mailbox_common.times import clock, stamps
+
 from . import sqlite_file
-from .clock import iso, utc_now
 from .errors import SchemaNotEmptyError, StorageInUseError
 from .export import row_line
 from .server_place import Server
@@ -126,7 +127,7 @@ def move_records(shape: Shape, source: Path | Server, target: Path | Server) -> 
         if found:
             raise misfit_error(found)
         made = held.enter_context(_target_of_move(shape, target))
-        made.mark_move(iso(utc_now()))
+        made.mark_move(stamps.to_iso(clock.utc_now()))
         for table in records.tables():
             made.fill(table.name, table.columns, records.rows(table.name))
         sums = _sums(records)

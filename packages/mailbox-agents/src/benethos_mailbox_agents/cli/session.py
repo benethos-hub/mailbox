@@ -12,7 +12,7 @@ from contextlib import (
 from pathlib import Path
 from typing import Any
 
-from benethos_mailbox_common.storage import clock
+from benethos_mailbox_common.times import clock
 
 from .. import __version__
 from ..contract import Agent, state_name

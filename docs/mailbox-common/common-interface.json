@@ -301,7 +301,6 @@
   },
   "benethos_mailbox_common.storage": {
     "__all__": [
-      "clock",
       "database",
       "dialect",
       "errors",
@@ -330,17 +329,6 @@
       "stores",
       "tables"
     ]
-  },
-  "benethos_mailbox_common.storage.clock": {
-    "iso": {
-      "signature": "(value: 'datetime | None') -> 'str | None'"
-    },
-    "parse_iso": {
-      "signature": "(value: 'str | None') -> 'datetime | None'"
-    },
-    "utc_now": {
-      "signature": "() -> 'datetime'"
-    }
   },
   "benethos_mailbox_common.storage.database": {
     "Database": {
@@ -1530,10 +1518,17 @@
   },
   "benethos_mailbox_common.times": {
     "__all__": [
+      "clock",
       "shown",
+      "stamps",
       "typed",
       "zones"
     ]
+  },
+  "benethos_mailbox_common.times.clock": {
+    "utc_now": {
+      "signature": "() -> 'datetime'"
+    }
   },
   "benethos_mailbox_common.times.shown": {
     "midnight": {
@@ -1547,6 +1542,14 @@
     },
     "to_minute": {
       "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    }
+  },
+  "benethos_mailbox_common.times.stamps": {
+    "from_iso": {
+      "signature": "(value: 'str | None') -> 'datetime | None'"
+    },
+    "to_iso": {
+      "signature": "(value: 'datetime | None') -> 'str | None'"
     }
   },
   "benethos_mailbox_common.times.typed": {

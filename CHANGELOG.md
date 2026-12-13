@@ -35,6 +35,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
+- `benethos-mailbox-common`: the clock is `times.clock.utc_now`, a time
+  as a database keeps it `times.stamps.to_iso` and `from_iso`. The module
+  `storage.clock` is gone. The group `times` is the one other groups may
+  import.
 - `benethos-mailbox-service`: a message's `date` and `received` and a
   conversation's `date` are returned in UTC on every provider. `date`
   kept the offset of the Date header before, and `received` on IMAP the

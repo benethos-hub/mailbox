@@ -21,8 +21,9 @@ from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
+from benethos_mailbox_common.times import clock
+
 from . import files, locks, tables
-from .clock import utc_now
 from .errors import Errors, StorageError
 from .migrated import Migrated
 from .shape import Shape
@@ -184,7 +185,7 @@ def keep_copy(
     readable by its owner alone, before the step to schema ``before``
     changes it. It is never removed by the program. Answers its name.
     A failure when it cannot be written, and then nothing is migrated."""
-    stamp = utc_now().strftime("%Y%m%dT%H%M%SZ")
+    stamp = clock.utc_now().strftime("%Y%m%dT%H%M%SZ")
     kept = files.free_path(
         path.with_name(f"{path.name}.before-schema-{before}-{stamp}")
     )

@@ -58,9 +58,7 @@ packages/mailbox-service/
                         #   OAuth too
       clock.py          # utc_now, the default clock of the services,
                         #   iso and parse_iso: a time as text, in UTC,
-                        #   the three from storage of mailbox-common,
-                        #   start_of_day and parse_day: a day as the
-                        #   UI shows it, local
+                        #   the three from times of mailbox-common
       ratelimit.py      # pacing: a token bucket and a backoff
       hosts.py          # host names in one form: ASCII, Unicode, syntax,
                         #   is_loopback_host from storage of

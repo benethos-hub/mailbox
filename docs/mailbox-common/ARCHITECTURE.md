@@ -98,12 +98,15 @@ packages/mailbox-common/
                         #   owner alone (0600), never over another
       locks.py          # exclusive_lock, LockedError: one writer
                         #   at a time, the standard library alone
-      clock.py          # utc_now, iso and parse_iso: a time as text,
-                        #   in UTC, as a database keeps it
       names.py          # is_plain_name: a role or schema a server takes
                         #   without quoting, is_loopback_host
-    times/              # time zones and the forms of a time (tzdata
-                        #   where the system has no zone data)
+    times/              # everything about a time, one question per
+                        #   module (tzdata where the system has no
+                        #   zone data). The base group
+      clock.py          # utc_now: what time it is, the one function
+                        #   that reads the clock
+      stamps.py         # to_iso, from_iso: a time as text, in UTC, as
+                        #   a database keeps it
       zones.py          # zone_named: a zone of the IANA database by
                         #   its name, UTC for none
       shown.py          # to_minute, to_day, to_clock: a time in a zone,
@@ -121,11 +124,22 @@ packages/mailbox-common/
                         #   the wire, has_control for a name, plural
 ```
 
+- **The rules of `times`.** Every time has a zone, one without is
+  refused with a `ValueError`. The zone is an argument, no function reads
+  a setting or the machine's zone, but for the time of a log line
+  without a zone. Now is an argument, only `clock.utc_now` reads the
+  clock. A function takes a real time, the stored form alone passes
+  `None` through, as a column may be empty. `to_...` makes text of a
+  time, `from_...` and `typed_...` read text, in English words whatever
+  the machine's locale.
 - **What goes in.** What at least two packages need. A guide, not a
   rule, as for `common/` in section 2: what only the service needs
   stays in its `common/`, and a helper may move once a second package
   wants it. No test enforces it.
-- **A group stands alone.** A module imports only inside its group. A
+- **A group stands alone.** A module imports only inside its group,
+  and from `times`, the base group, which imports no other group itself
+  (2026-12-13). Another group imports it by its full name, as a caller
+  outside does: `from benethos_mailbox_common.times import stamps`. A
   group offers its modules in `__all__` (section 5, rules 3 and 4), and
   a caller imports a module from its group, never deeper:
   `from benethos_mailbox_common.log import lines`, then

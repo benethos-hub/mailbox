@@ -60,8 +60,9 @@ What the project is for: [the repository's README](https://github.com/benethos-h
 
 ## What it holds
 
-Six groups, one per concern. A group stands alone: a module imports
-only inside its group.
+Seven groups, one per concern. A group stands alone: a module imports
+only inside its group, and from `times`, the base group, which imports
+no other group itself.
 
 | Group | What it holds | Needs |
 |---|---|---|
@@ -70,7 +71,7 @@ only inside its group.
 | `paths` | Where a program keeps its files: the folders of the operating system for settings and data, and a settings file named on purpose. | the extra `paths`, which brings platformdirs |
 | `settings` | A program's settings, from the command line, the environment, a settings file and the defaults. | the extra `settings`, which brings pydantic-settings |
 | `storage` | The storage of a program: a file of SQLite or a schema on PostgreSQL, the steps of its schema, export and import, the move between the two, and an exclusive lock on a file. | the extra `storage`, which brings SQLAlchemy and Alembic, and `postgres` for the driver of PostgreSQL |
-| `times` | Time zones by their names in the IANA database, and the forms a time is shown in a zone: to the minute, the day, the time of day, and the start of a day. A time and a day a person typed, read in their zone. | the standard library, and the extra `times`, which brings tzdata where the system has no zone data |
+| `times` | Everything about a time. The clock, read in one place. A time as text in UTC, as a database keeps it. Time zones by their names in the IANA database, and the forms a time is shown in a zone: to the minute, the day, the time of day, and the start of a day. A time and a day a person typed, read in their zone. | the standard library, and the extra `times`, which brings tzdata where the system has no zone data |
 | `values` | Values written one way: JSON compact to send and canonical to hash, sizes, a pause that doubles up to a ceiling, ids, tokens and digests, and text on one line. | the standard library |
 
 So the service, the MCP server and the agents turn an HTML mail into
