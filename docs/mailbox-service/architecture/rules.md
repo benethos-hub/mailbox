@@ -257,9 +257,10 @@ fix that first, and say so.
   `log.info` in the domain.
 - The data layer logs at `DEBUG` at most. What it notices goes up as a
   result or an error.
-- The web layer records two activities of its own, a refused request
+- The web layer records three activities of its own: a refused request
   body and a caller out of requests, since the domain never sees those
-  requests. It logs nothing else.
+  requests, and a request that failed unexpectedly. It logs nothing
+  else.
 - Never in a line: a secret, the words of a mail, a recipient, a search
   term, a body.
 

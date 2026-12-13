@@ -179,7 +179,8 @@ defence, not the first: a line is written as if there were no masking.
    under `data/` calls `log.info`, `log.warning`, `log.error` or
    `log.exception`. The web layer logs nothing but what it refuses
    before the domain sees the request, the body limit and the limit on
-   requests, at `WARNING`.
+   requests, at `WARNING`, and a request that failed unexpectedly, at
+   `ERROR`.
 3. **After the change, not before.** A line says what happened, so it is
    written once the store took the change. A refusal is logged where it
    is refused.

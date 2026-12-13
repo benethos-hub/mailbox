@@ -34,7 +34,8 @@ domain/
       webhooks.py      created, changed, a new secret, removed, a post
                        failed, given up
       http.py          what the web layer refuses: a body too large,
-                         a caller out of requests
+                         a caller out of requests, and a request
+                         that failed unexpectedly
 ```
 
 - **`Activity`** is a frozen dataclass. Every activity carries who acted and
@@ -82,7 +83,7 @@ are part of the API. The code's names around them are `ChangeKind` and
   a package of the domain: `system`
   also holds what the assembly records, the start, the schema and the
   stop, and `http` holds what the web layer refuses before the domain
-  sees a request. The limits of section 5.9 are with the area that
+  sees a request, and a request that failed unexpectedly. The limits of section 5.9 are with the area that
   enforces them: the lockouts in `auth`, the send limit in `mailbox`.
 - **The name is set in the class, not taken from it**: `name =
   "token_revoked"`. A class renamed in the code keeps its name in the
