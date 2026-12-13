@@ -231,6 +231,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The live setup of the agents: `setup.sh` writes `secrets/grafana.env`
   with the user `admin` and one random password, the two lines it is
   meant to hold.
+- `benethos-mailbox-agents`: a classifier that declares `hand_over` is
+  refused when its definition is checked, as the contract says, like
+  one that declares a forward.
 
 ## [0.15.2] - 2026-12-12
 
