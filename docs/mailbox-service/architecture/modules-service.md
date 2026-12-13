@@ -229,7 +229,7 @@ packages/mailbox-service/
       activity/         # what was done, and by whom: the service log.
                         #   Activity (base.py), ActivityLog (recorder.py),
                         #   catalogue/ one module per area of the domain,
-                        #   and http for what the web layer refuses:
+                        #   and http for what the web layer refuses or fails:
                         #   activity.<area>.<name> (docs/mailbox-service/LOGGING.md 7.2),
                         #   Audit (audit.py): those marked audited kept
                         #   and read (docs/mailbox-service/AUDIT.md)

@@ -326,9 +326,10 @@ names the settings file it read and the database at start.
 the journal under systemd. There is no log file: whoever runs the service
 keeps the log and bounds it. The compose file keeps 5 files of 10 MB per
 container, the journal follows its own limits. Each line has the time,
-the level, where it comes from and the message. The time is the same in
-every line, on the log page and in the MCP server's log: ISO 8601, the
-local time of the machine, to the millisecond, with its offset from UTC.
+the level, where it comes from and the message. The time has the same
+form in every line and in the MCP server's log: ISO 8601 to the
+millisecond, with its offset from UTC. On stderr it is the local time of
+the machine. The log page shows it in the zone of the person reading it.
 
 ```
 2026-09-28T10:14:03.412+02:00 INFO     benethos_mailbox_service.activity.auth.signed_in: admin (usr_...) signed in to the UI from 127.0.0.1

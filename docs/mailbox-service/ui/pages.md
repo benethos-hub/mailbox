@@ -28,9 +28,12 @@ belong to.
 **Times** are shown and read in one zone per person: the one the
 person chose on the page Time zone, else the one the browser names in
 the cookie `mailbox_ui_zone`, which the page's own script writes, else
-UTC. Without the script the times are in UTC. The server alone formats
-and reads a time. Each time carries the zone's short name, and the foot
-of every page names the zone and links to the page Time zone. "Send at"
+UTC. Without the script and without a chosen zone the times are in
+UTC. The server alone formats and reads a time. A time to the minute
+carries the zone's short name, the short date of a list carries it in
+its title, and the log writes the offset. The foot of every page in the
+layout names the zone, and links to the page Time zone for whoever is
+signed in. "Send at"
 and "Valid until" are read in that zone, a time it skips at a clock
 change is refused, and a day of a filter starts at midnight in it. The
 page Time zone offers "As this browser" with the zone the browser named
@@ -46,8 +49,9 @@ opens the entries as a list with their groups, a `details` element as
 the account menu is, so it works without a script (2026-12-12).
 
 A **dot** beside Accounts says an account the person may see the
-status of needs a new sign-in, cannot be reached, fails to sync or has
-a send of the outbox whose outcome is unknown. One
+status of needs a new sign-in, cannot be reached, fails to sync, cannot
+be used, or has a send of the last day that failed or whose outcome is
+unknown. One
 beside Webhooks says a webhook of theirs fails. The page brings them
 along, nothing is polled. Changes, if built, is a tab of the account
 page, not a sidebar entry.
@@ -171,8 +175,10 @@ its own, and asks first (2026-12-12).
 A row of a mail list is two lines ([look](look.md)): the sender by its
 name and the subject, the start of the text under the subject. An
 unread mail has a dot before its subject, the word "unread" for a
-screen reader, and its sender in the heavy weight of its subject. No
-count of unread mail shows anywhere. The date is short: the time
+screen reader, and its sender in the heavy weight of its subject. A
+mail list and the sidebar show no count of unread mail. The folders and
+the breadcrumb of a folder show its count where the provider gives one.
+The date is short: the time
 today, the day and month this year, the year as well before, the whole
 time as its title (2026-12-12).
 
@@ -234,6 +240,7 @@ The options per list, with the same names where the field is the same:
 | Users | name | role, disabled, API only |
 | Accounts | address | provider, status |
 | Webhooks | url | account, failing |
+| Outbox | – | state |
 | Changes, if built | – | account, event, from day |
 | Log | text in the message or source | the least level |
 | Audit | record id | who, activity (an area or a name), from day, before day |

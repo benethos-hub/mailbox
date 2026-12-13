@@ -34,12 +34,13 @@ domain/
       webhooks.py      created, changed, a new secret, removed, a post
                        failed, given up
       http.py          what the web layer refuses: a body too large,
-                         a caller out of requests
+                         a caller out of requests, and a request
+                         that failed unexpectedly
 ```
 
 - **`Activity`** is a frozen dataclass. Every activity carries who acted and
   from where, taken from `Access` (the user, its token, `Access.source`),
-  or the worker, the dispatcher, the outbox or the host, and when. The class says
+  or the service, the worker, the dispatcher, the outbox or the host, and when. The class says
   its `level` and whether the audit keeps it (`audited`, AUDIT.md
   section 2). `line()` writes the sentence of section 3.
 - **An activity is one class** in the module of its area, named for what
@@ -78,11 +79,13 @@ are part of the API. The code's names around them are `ChangeKind` and
   section 4): `auth`, `users`, `accounts`, `discovery`, `mailbox`,
   `sync`, `changes`, `webhooks`, `system`. An activity belongs to the
   package whose code records it, so a reader finds the code of
-  `activity.mailbox.sent` in `domain/mailbox/`. Two areas are more than
+  `activity.mailbox.sent` in `domain/mailbox/`. One activity is recorded
+  elsewhere: `users.unknown_rights`, which `auth` records when it builds
+  a user's access. Two areas are more than
   a package of the domain: `system`
   also holds what the assembly records, the start, the schema and the
   stop, and `http` holds what the web layer refuses before the domain
-  sees a request. The limits of section 5.9 are with the area that
+  sees a request, and a request that failed unexpectedly. The limits of section 5.9 are with the area that
   enforces them: the lockouts in `auth`, the send limit in `mailbox`.
 - **The name is set in the class, not taken from it**: `name =
   "token_revoked"`. A class renamed in the code keeps its name in the

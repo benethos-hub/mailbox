@@ -95,8 +95,9 @@ past tense, in this order:
 
 - **who**: the user's name and id, `admin (usr_7f3a…)`. When the user
   came with a token, the token's name after it: `Claude Desktop
-  (usr_91c0…, token laptop)`. The service itself is `the worker`, `the
-  dispatcher`, `the outbox`, `the host` for a CLI command.
+  (usr_91c0…, token laptop)`. The service itself is `the service`, `the
+  worker`, `the dispatcher`, `the outbox`, or `the host` for a CLI
+  command. A caller not known yet is `someone`.
 - **did what**: the verb of the operation: signed in, connected,
   changed, removed, issued, revoked, sent.
 - **to which**: the record: a user by name and id, an account by address
@@ -178,7 +179,8 @@ defence, not the first: a line is written as if there were no masking.
    under `data/` calls `log.info`, `log.warning`, `log.error` or
    `log.exception`. The web layer logs nothing but what it refuses
    before the domain sees the request, the body limit and the limit on
-   requests, at `WARNING`.
+   requests, at `WARNING`, and a request that failed unexpectedly, at
+   `ERROR`.
 3. **After the change, not before.** A line says what happened, so it is
    written once the store took the change. A refusal is logged where it
    is refused.
@@ -209,7 +211,9 @@ defence, not the first: a line is written as if there were no masking.
    `2026-09-30T10:12:22.123+02:00`. That holds for the plain lines, the
    console, the JSON lines, the log page, the MCP server's log and a time inside a
    message, such as the end of a purge. `to_log` in `times/stamps.py` of
-   `mailbox-common` writes it. **Decided 2026-09-30.**
+   `mailbox-common` writes it. **Decided 2026-09-30.** The log page now
+   writes the same form in the zone of the person reading it: the one
+   they chose, else the browser's, else UTC (ui/pages.md).
 10. **An activity is one line.** A name or an address a caller chose may
     hold a line break. The recorder writes each break, each other
     control character, each mark that turns the direction of the text
