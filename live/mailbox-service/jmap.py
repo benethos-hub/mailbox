@@ -45,6 +45,7 @@ from service_common.test_server import (
     JMAP_PORT,
     connect,
     feed_names,
+    flagged_then_new_folder,
     in_all,
     test_server_accounts,
     trashed_then_gone,
@@ -154,20 +155,8 @@ def checks(
     check_read(run, client, base, message_id)
 
     mark = client.get(f"{base}/changes").json()["state"]
-    flagged = client.patch(
-        url, json={"unread": False, "starred": True, "keywords": ["live"]}
-    ).json()
-    run.check(
-        "read, starred, with a keyword",
-        not flagged.get("unread")
-        and flagged.get("starred")
-        and flagged.get("keywords") == ["live"],
-    )
-    folders_url = f"{base}/folders"
-    name = f"{TITLE} {secrets.token_hex(3)}"
-    made = client.post(folders_url, json={"name": name})
-    folder_id = made.json().get("id", "?")
-    run.check("a new folder", made.status_code == 201, str(made.status_code))
+    folder = flagged_then_new_folder(run, client, base, message_id, TITLE)
+    folders_url, folder_id, name = f"{base}/folders", folder.id, folder.name
     both = client.patch(url, json={"add_folder_ids": [folder_id]}).json()
     run.check(
         "added to the new folder, still in the inbox, the id stays",

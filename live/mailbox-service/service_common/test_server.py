@@ -5,8 +5,10 @@ it, and the steps ``imap.py`` and ``jmap.py`` share."""
 from __future__ import annotations
 
 import json
+import secrets
 import sys
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -122,6 +124,35 @@ def in_all(mailbox: SyncMailboxClient, account_id: str, subject: str) -> list[st
     """The ids of the messages with ``subject`` in the folder ``all``."""
     page = mailbox.list_messages(account_id, subject=subject, folder="all", limit=10)
     return [m.id for m in page.items]
+
+
+@dataclass(frozen=True)
+class NewFolder:
+    """A folder a check made: its id and its name."""
+
+    id: str
+    name: str
+
+
+def flagged_then_new_folder(
+    run: Run, client: httpx.Client, base: str, message_id: str, title: str
+) -> NewFolder:
+    """The mail marked read, starred and with the keyword ``live``, then a
+    folder of a new name made, its name starting with ``title``."""
+    url = f"{base}/messages/{message_id}"
+    flagged = client.patch(
+        url, json={"unread": False, "starred": True, "keywords": ["live"]}
+    ).json()
+    run.check(
+        "read, starred, with a keyword",
+        not flagged.get("unread")
+        and flagged.get("starred")
+        and flagged.get("keywords") == ["live"],
+    )
+    name = f"{title} {secrets.token_hex(3)}"
+    made = client.post(f"{base}/folders", json={"name": name})
+    run.check("a new folder", made.status_code == 201, str(made.status_code))
+    return NewFolder(made.json().get("id", "?"), name)
 
 
 def trashed_then_gone(

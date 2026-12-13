@@ -30,10 +30,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import html
-import subprocess
 import sys
 import tempfile
-import time
 from collections import Counter
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -44,8 +42,7 @@ import httpx
 from agents_common import (  # beside this script
     ENV,
     Snapshot,
-    agents_command,
-    clean_environment,
+    cockpit_process,
     connect_mailbox,
     inbox_snapshot,
     live_settings,
@@ -56,7 +53,6 @@ from agents_common import (  # beside this script
     snapshot,
     worker,
 )
-from common.processes import free_port
 
 from benethos_mailbox_agents.agents.summarizing.agent import Summarizing
 from benethos_mailbox_agents.agents.summarizing.schema import CARD, PASSAGES, TEXT
@@ -78,8 +74,7 @@ FORM_FIELDS = {
     "text": frozenset({TEXT, *PASSAGES[1:]}),
 }
 SECRET = "live-summarizing-secret-value"  # pragma: allowlist secret
-# How long the cockpit may take to open its port, and a page to answer.
-START_SECONDS = 30
+# How long a page of the cockpit may take to answer.
 PAGE = 120
 
 
@@ -211,37 +206,12 @@ def _signed_in(client: httpx.Client) -> None:
 def _instance_page(live: Live, data: Path) -> str:
     """The page of the instance summarizing in the cockpit, started as a
     process on the state files of ``data``."""
-    port = free_port()
-    secret = live.folder / "cockpit_secret"
-    secret.write_text(SECRET, encoding="utf-8")
-    process = subprocess.Popen(
-        agents_command(live.env_file, "cockpit"),
-        env=clean_environment(
-            data_dir=str(data),
-            cockpit_port=str(port),
-            cockpit_secret_file=str(secret),
-        ),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-    url = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(START_SECONDS * 10):
-            try:
-                httpx.get(f"{url}/login", timeout=1)
-                break
-            except httpx.TransportError:
-                if process.poll() is not None:
-                    said = process.stderr.read() if process.stderr else ""
-                    raise AssertionError(f"the cockpit ended: {said}") from None
-                time.sleep(0.1)
-        with httpx.Client(base_url=url, timeout=PAGE) as client:
-            _signed_in(client)
-            return client.get("/agents/summarizing").text
-    finally:
-        process.terminate()
-        process.wait(timeout=10)
+    with (
+        cockpit_process(live.env_file, live.folder, SECRET, data_dir=str(data)) as url,
+        httpx.Client(base_url=url, timeout=PAGE) as client,
+    ):
+        _signed_in(client)
+        return client.get("/agents/summarizing").text
 
 
 async def cockpit(live: Live) -> str:
