@@ -25,7 +25,7 @@ from ..records import Headline, MessageRef
 from ..store import Day, DayDecision, Done, Instance, Unchecked
 from . import days, views
 from .views import link_part, safe_text, sender_of
-from .words import done_as
+from .words import SENT_ONLY, done_as
 
 __all__ = [
     "Changed",
@@ -50,9 +50,6 @@ UNCHECKED = 20
 # folder, so the page counts them by it. Any other counts by itself
 # alone: the argument of a forward or a hand-over is an address.
 NAMED = frozenset({"add_keyword", "remove_keyword", "move_to_folder", "create_folder"})
-# The actions that count as done only once they were sent: carried out,
-# they were given to the outbox.
-SENT_ONLY = frozenset({"send_forward"})
 # How an action ended that wants a look.
 TROUBLE = frozenset({"failed", "unknown", "refused"})
 

@@ -3,7 +3,9 @@ every value checked, the count and the pages."""
 
 from __future__ import annotations
 
+import base64
 import html
+import json
 import re
 from collections.abc import Iterator
 from datetime import timedelta
@@ -102,6 +104,12 @@ def test_each_filter_narrows_the_list(
     assert f">{len(rows)} match" in page.text
 
 
+def _position(created: str) -> str:
+    """A position token as the cockpit writes one, for any time."""
+    raw = json.dumps([created, "a", "m"]).encode()
+    return base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
+
 @pytest.mark.parametrize(
     "query",
     [
@@ -111,6 +119,9 @@ def test_each_filter_narrows_the_list(
         "?keyword=--",
         "?before=not-a-position",
         "?before=WyJ4Il0",
+        # Times UTC cannot write once their offset is taken off.
+        f"?before={_position('0001-01-01T00:00:00+05:00')}",
+        f"?before={_position('9999-12-31T23:59:59-05:00')}",
     ],
 )
 def test_a_value_that_does_not_fit_is_refused(lister: TestClient, query: str) -> None:
@@ -118,6 +129,41 @@ def test_a_value_that_does_not_fit_is_refused(lister: TestClient, query: str) ->
 
     assert answer.status_code == 400
     assert "agent-none" not in answer.text and "someone" not in answer.text
+
+
+def test_the_choices_show_a_keyword_and_a_label_escaped(tmp_path: Path) -> None:
+    """A state on a server can hold anything: a choice reads as every
+    other value of a state, its value stays as the state keeps it."""
+    label = "lab\x1b[2J\u202eel"
+    keyword = "agent-\u202ekw\x07"
+    path = filled(tmp_path / "odd.db")
+    with Store.open(path) as store:
+        store.add_step(
+            _ref(1),
+            StepResult(step="decision", result={"label": label}, at=NOW),
+            "alias",
+        )
+        store.add_action(
+            _ref(1),
+            action="add_keyword",
+            argument=keyword,
+            before=[],
+            stage="shadow",
+            executed=False,
+            now=NOW,
+        )
+    cockpit = Cockpit(
+        places=(sources.Files(tmp_path),), secret=SECRET, mailbox=None, now=lambda: NOW
+    )
+    with TestClient(make_app(cockpit), follow_redirects=False) as client:
+        signed_in(client)
+        page = client.get("/agents/odd").text
+        chosen = client.get("/agents/odd", params={"label": label})
+
+    form = page.split('id="f-keyword"', 1)[1].split("</form>", 1)[0]
+    assert "lab\\x1b[2J\\u202eel (" in form and "agent-\\u202ekw\\x07 (" in form
+    assert label + " (" not in form and keyword + " (" not in form
+    assert chosen.status_code == 200 and _shown(chosen.text) == ["m1"]
 
 
 def test_older_leads_to_the_next_rows_and_keeps_the_filter(lister: TestClient) -> None:

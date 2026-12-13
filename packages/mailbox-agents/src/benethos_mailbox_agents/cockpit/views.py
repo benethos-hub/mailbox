@@ -30,12 +30,15 @@ from ..errors import (
 )
 from ..records import Decision, Headline, MessageRef, OpenItem, Profile
 from ..runtime.health import window_of
+from ..runtime.model import start_of_day
 from ..runtime.review import Entry, Headlines, entry
 from ..store import ActionRow, Instance, Position
+from .words import named_as
 
 __all__ = [
     "ENDS",
     "Act",
+    "Choice",
     "Count",
     "Detail",
     "Fact",
@@ -49,6 +52,7 @@ __all__ = [
     "StepLine",
     "link_part",
     "message",
+    "result_of",
     "row",
     "safe_text",
     "sender_of",
@@ -84,6 +88,16 @@ class Fact:
 
 @dataclass(frozen=True, slots=True)
 class Count:
+    name: str
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """One choice of a filter: ``value`` as the state keeps it, which the
+    address carries, ``name`` as a page shows it, and how many hold it."""
+
+    value: str
     name: str
     count: int
 
@@ -129,6 +143,9 @@ class Act:
     stage: str
     executed: bool
     at: datetime
+    # The action in words, as the overview counts it: carried out, or a
+    # plan while a forward is not sent yet.
+    named: str
     # How a forward sent stands: waiting, sent, failed, unclear, cancelled
     # or gone. None for every other action.
     end: str | None = None
@@ -182,8 +199,8 @@ class Results:
     unanswered: bool = False
     count: int = 0
     older: Position | None = None
-    keywords: tuple[Count, ...] = ()
-    labels: tuple[Count, ...] = ()
+    keywords: tuple[Choice, ...] = ()
+    labels: tuple[Choice, ...] = ()
     without: int = 0
 
     @property
@@ -303,8 +320,7 @@ def row(file: Instance, now: datetime) -> Row:
             progress = store.progress()
             counts = store.counts()
             labels = store.labels_since(now - LABELS_SINCE)
-            day = now.replace(hour=0, minute=0, second=0, microsecond=0)
-            calls = store.model_calls_since(day)
+            calls = store.model_calls_since(start_of_day(now))
             due = len(store.due_items(now))
             items = tuple(_item(item) for item in store.open_items())
     except MailboxAgentError as exc:
@@ -360,12 +376,13 @@ def _act(row: ActionRow) -> Act:
         safe_text(row.stage),
         row.executed,
         row.at,
+        safe_text(named_as(row.action, row.executed, row.ended)),
         end,
         held,
     )
 
 
-def _result(entry: Entry) -> Result:
+def result_of(entry: Entry) -> Result:
     decision: Decision | None = entry.decision
     return Result(
         account_id=safe_text(entry.row.ref.account_id),
@@ -433,7 +450,7 @@ def _detail(entry: Entry, steps: list[StepLine], unanswered: bool) -> Detail:
             for item in decision.evidence
         )
     )
-    return Detail(_result(entry), fields, details, evidence, tuple(steps), unanswered)
+    return Detail(result_of(entry), fields, details, evidence, tuple(steps), unanswered)
 
 
 async def message(

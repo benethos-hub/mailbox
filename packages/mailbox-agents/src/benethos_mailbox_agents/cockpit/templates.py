@@ -20,7 +20,7 @@ from fastapi.templating import Jinja2Templates
 from benethos_mailbox_common.times import shown
 
 from .. import __version__
-from .words import decided_by, done_as, planned_as, step_named
+from .words import decided_by, planned_as, step_named
 
 __all__ = ["STATIC_DIR", "TEMPLATE_DIR", "render"]
 
@@ -110,7 +110,6 @@ templates.env.filters.update(
     fact_value=fact_value,
     found=found,
     decided_by=decided_by,
-    done_as=done_as,
     planned_as=planned_as,
     step_named=step_named,
     short_id=short_id,

@@ -31,7 +31,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   backup of schema 26 is still read back.
 - `benethos-mailbox-agents`: the cockpit narrows the results of an
   instance by state, keyword or none, label and who decided, names how
-  many match, and pages them with "Older" and "Newest".
+  many match, and pages them with "Older" and "Newest". A value of the
+  address that does not fit, a position at the ends of the calendar
+  among them, answers `400`. The choices show a keyword or a label
+  escaped, as every value of a state.
 - `benethos-mailbox-agents`: `MAILBOX_AGENTS_COCKPIT_SERVICE_UI_URL`
   names the mailbox service as the owner's browser reaches it. The page
   of a message in the cockpit then links to the mail there. Without it
@@ -99,7 +102,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   an instance pages above the table as well, leaves out a filter without
   a choice, and clears its filters with "Clear filters". Actions read in
   words, such as "Keyword set" or "Set keyword, not carried out, by the
-  stage", and who decided reads "the rules" or "the model". The page of
+  stage", a forward "Forward sent" only once it was sent, and who
+  decided reads "the rules" or "the model". The page of
   a message names it by its subject, shows its ids last and its decision
   in one card without empty rows, and leads to the newer and the older
   message within the list it was opened from. On the overview "failed N"

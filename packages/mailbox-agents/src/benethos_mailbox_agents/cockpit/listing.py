@@ -9,13 +9,13 @@ import base64
 import binascii
 import json
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import UTC, datetime
 
 from ..errors import MailboxAgentError
 from ..records import MessageRef
 from ..runtime.review import Entry, collect
 from ..store import Instance, MessageRow, Narrowed, Position, Store
-from .views import Count, MailboxFactory, Results, _result, link_part
+from .views import Choice, MailboxFactory, Results, link_part, result_of, safe_text
 
 __all__ = [
     "NO_KEYWORD",
@@ -72,6 +72,11 @@ def position_of(token: str) -> Position:
     created = datetime.fromisoformat(parts[0])
     if created.tzinfo is None:
         raise ValueError("not a position")
+    try:
+        created = created.astimezone(UTC)
+    except OverflowError:
+        # A time UTC cannot write, at the ends of the calendar.
+        raise ValueError("not a position") from None
     return Position(created, parts[1], parts[2])
 
 
@@ -133,8 +138,10 @@ def neighbours(file: Instance, ref: MessageRef, narrowed: Narrowed) -> Neighbour
     )
 
 
-def _counts(found: dict[str, int]) -> tuple[Count, ...]:
-    return tuple(Count(name, count) for name, count in found.items())
+def _counts(found: dict[str, int]) -> tuple[Choice, ...]:
+    return tuple(
+        Choice(value, safe_text(value), count) for value, count in found.items()
+    )
 
 
 async def results(
@@ -165,7 +172,7 @@ async def results(
         count = store.matching(narrowed)
         without = store.matching(Narrowed(no_keyword=True))
     return Results(
-        tuple(_result(entry) for entry in entries),
+        tuple(result_of(entry) for entry in entries),
         unanswered,
         count=count,
         older=older,
