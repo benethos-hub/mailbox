@@ -18,8 +18,7 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager, suppress
 from typing import Any
 
-from benethos_mailbox_common.values import sizes
-
+from ...common import mail_sizes
 from ...errors import (
     NotSupportedError,
     ProviderAuthError,
@@ -33,8 +32,8 @@ ConnectionFactory = Callable[[Server, float], Any]
 
 DEFAULT_PORTS = {"tls": 995, "starttls": 110}
 
-# A whole message larger than this is refused, as IMAP does.
-MAX_MESSAGE_BYTES = 40 * sizes.MIB
+# A whole message larger than this is refused.
+MAX_MESSAGE_BYTES = mail_sizes.MESSAGE_BYTES
 
 # poplib refuses a line longer than 2048 bytes. Mail breaks that limit of
 # RFC 5322 often enough, e.g. HTML in one line, and IMAP reads it. A

@@ -12,6 +12,7 @@ from typing import Any, TypeVar
 from ....data.mail import compose
 from ....data.models import (
     DraftMessage,
+    Mark,
     Message,
     MessageReference,
     OutgoingAttachment,
@@ -79,7 +80,9 @@ def forward(
 
 def answered_keyword(reference: MessageReference) -> str:
     """The keyword the original gets, so other clients show it too."""
-    return "$forwarded" if reference.action == "forward" else "$answered"
+    if reference.action == "forward":
+        return Mark.FORWARDED.value
+    return Mark.ANSWERED.value
 
 
 def _recipients(

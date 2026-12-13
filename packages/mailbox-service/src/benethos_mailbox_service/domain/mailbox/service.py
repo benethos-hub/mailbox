@@ -26,6 +26,7 @@ from ...data.models import (
     FolderRole,
     FolderUpdate,
     ItemError,
+    Mark,
     Message,
     MessageBatch,
     MessageFilter,
@@ -52,8 +53,6 @@ from .reach import of_the_account, permitted, reach_of
 from .reading import Reading
 from .threads import THREAD_MESSAGES, Threads
 
-# The keyword of a draft, \Draft on IMAP.
-DRAFT_KEYWORD = "$draft"
 # What a link to an attachment needs, when it is made and when it is used.
 SHARING = ("get_attachment", "share_attachment")
 
@@ -182,7 +181,7 @@ class MailboxService:
         reach = await reach_of(self._calls, access, "get_message", account_id)
         if reach is not None and not reach.sees(message.folder_ids):
             raise missing_message(message_id)
-        if message.reference is not None and DRAFT_KEYWORD not in message.keywords:
+        if message.reference is not None and Mark.DRAFT not in message.keywords:
             # Only a draft of this service carries one. In a received mail
             # the header is the sender's.
             message = message.model_copy(update={"reference": None})

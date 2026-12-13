@@ -6,15 +6,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from benethos_mailbox_common.values import sizes
-
+from ....common import mail_sizes
 from ...mail import parse
 from ..transport import refuse_line_ends
 
 DEFAULT_PORTS = {"tls": 993, "starttls": 143}
 
-# A whole message larger than this is refused, as Graph answers are.
-MAX_MESSAGE_BYTES = 40 * sizes.MIB
+# A whole message larger than this is refused.
+MAX_MESSAGE_BYTES = mail_sizes.MESSAGE_BYTES
 # Headers beyond this are cut off: a list reads many at once.
 MAX_HEADER_BYTES = 256 * 1024
 

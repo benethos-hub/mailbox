@@ -29,8 +29,6 @@ from . import marks
 from .shapes import MailFolder, Recipient, Recipients
 from .shapes import Message as GraphMessage
 
-DRAFT_KEYWORD = "$draft"
-
 # Graph's well-known folder names, and the role each one has here.
 WELL_KNOWN: dict[str, FolderRole] = {
     "inbox": FolderRole.INBOX,
@@ -91,7 +89,7 @@ def keywords(item: GraphMessage) -> list[str]:
     if (mark := marks.read(item)) is not None:
         found.append(mark.value)
     if item.is_draft:
-        found.append(DRAFT_KEYWORD)
+        found.append(Mark.DRAFT.value)
     return found
 
 
