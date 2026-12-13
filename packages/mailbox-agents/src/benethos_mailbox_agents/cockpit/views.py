@@ -30,6 +30,7 @@ from ..errors import (
 )
 from ..records import Decision, Headline, MessageRef, OpenItem, Profile
 from ..runtime.health import window_of
+from ..runtime.model import start_of_day
 from ..runtime.review import Entry, Headlines, entry
 from ..store import ActionRow, Instance, Position
 from .words import named_as
@@ -319,8 +320,7 @@ def row(file: Instance, now: datetime) -> Row:
             progress = store.progress()
             counts = store.counts()
             labels = store.labels_since(now - LABELS_SINCE)
-            day = now.replace(hour=0, minute=0, second=0, microsecond=0)
-            calls = store.model_calls_since(day)
+            calls = store.model_calls_since(start_of_day(now))
             due = len(store.due_items(now))
             items = tuple(_item(item) for item in store.open_items())
     except MailboxAgentError as exc:
