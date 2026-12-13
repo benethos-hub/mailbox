@@ -80,9 +80,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   filters open.
 - `benethos-mailbox-service`: the configuration UI says the same thing
   once. The same rights on several accounts share a row on a user's
-  page and stand once on the overview, a list names its count in the
-  head of its card, the list of users shows no ids, and the audit cuts
-  an id in its sentence to its start, the whole as its title.
+  page, which reads "every account" when they are what the grants on
+  every account give, and stand once on the overview, a list names its
+  count in the head of its card, the list of users shows no ids, and
+  the audit cuts an id in its sentence to its start, the whole as its
+  title.
 - `benethos-mailbox-service`: on a phone the configuration UI opens its
   entries from a button, puts the heading, the trail and the actions of
   a page on lines of their own, and shows a row of a mail list as a
@@ -153,6 +155,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   space, is no longer put into a search. A send whose outcome was
   unclear then ends as `unknown`, as on an account that cannot look,
   and a reply to such a mail starts a thread of its own.
+- `benethos-mailbox-service`: an account id in a grant of a user or a
+  role, a role named for a user, and the address of a new account with
+  a lone surrogate are refused with `400`. The API answered `500`, and a
+  grant was stored all the same, after which the list of users or roles
+  answered `500` too.
+- `benethos-mailbox-service`: on a Gmail account, a mail with
+  attachments near the limit of 25 MiB can be read, its source and its
+  attachments. Gmail answers the source in base64 inside JSON, and the
+  answer was refused above 40 MiB with `502`. The source itself is
+  still held to 40 MiB.
 - `benethos-mailbox-service`: on an IMAP account, `received` keeps the
   zone the server wrote. On a service whose clock follows daylight
   saving time, a mail that arrived on the other side of a clock change

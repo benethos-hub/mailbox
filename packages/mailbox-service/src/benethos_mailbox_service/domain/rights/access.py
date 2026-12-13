@@ -239,9 +239,10 @@ class Access:
             rule.limit for rule in self._on(account_id) if operation in rule.operations
         ]
 
-    def sending_limits(self, account_id: str) -> list[SendLimit]:
+    def sending_limits(self, account_id: str | None) -> list[SendLimit]:
         """The limits of every grant that allows any kind of sending on the
-        account, each grant once."""
+        account, each grant once. None: those of the grants on every
+        account."""
         return [
             rule.limit
             for rule in self._on(account_id)
@@ -292,6 +293,16 @@ class Access:
         """Whether a grant reaches every account, also later ones: one on
         ``*``, or the right admin."""
         return any(rule.accounts is None for rule in self._rules)
+
+    def operations_everywhere(self) -> frozenset[str]:
+        """Every account-bound operation the grants on every account allow:
+        what an account added later gets."""
+        return frozenset(
+            op
+            for rule in self._on(None)
+            for op in rule.operations
+            if op in permissions.ON_AN_ACCOUNT
+        )
 
     def general_operations(self) -> frozenset[str]:
         """Operations of the service: bound to no existing account."""

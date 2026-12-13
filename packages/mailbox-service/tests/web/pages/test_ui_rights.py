@@ -437,6 +437,38 @@ def test_a_grant_on_every_account_reads_so(
     assert _effective_rows(ui.get(f"/ui/users/{user.id}").text) == ["every account"]
 
 
+def test_every_account_only_for_the_rights_a_later_account_gets(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    """A row reads "every account" only when it holds what the grants on
+    every account give: what an account added later would get."""
+    second = create_account(services.accounts, ProviderType.MEMORY, "two@example.com")
+    accounts = [account_id, second.id]
+    wider = services.users.create_user(
+        ADMIN,
+        "wider on two",
+        [],
+        [
+            Grant(accounts=["*"], allow=["mail.read"]),
+            Grant(accounts=accounts, allow=["mail.read", "mail.write"]),
+        ],
+    )
+    rows = _effective_rows(ui.get(f"/ui/users/{wider.id}").text)
+    assert len(rows) == 1
+    assert "me@example.com" in rows[0] and "two@example.com" in rows[0]
+    narrower = services.users.create_user(
+        ADMIN,
+        "sending narrowed on two",
+        [],
+        [
+            Grant(accounts=["*"], allow=["mail.read", "send"]),
+            Grant(accounts=accounts, allow=["send"], max_sends_per_day=3),
+        ],
+    )
+    rows = _effective_rows(ui.get(f"/ui/users/{narrower.id}").text)
+    assert len(rows) == 1 and "every account" not in rows[0]
+
+
 def _your_accounts(page: str) -> str:
     return page.split("<h2>Your accounts</h2>", 1)[1].split("</section>", 1)[0]
 

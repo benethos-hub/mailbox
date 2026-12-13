@@ -70,8 +70,9 @@ packages/mailbox-service/
       bounded.py        # trim: tables in memory with a cap
       locks.py          # KeyedLocks: one lock per key, for the services
       chunks.py         # batched: a sequence in slices
-      mail_sizes.py     # the two sizes of a mail: its attachments and
-                        #   the whole message, derived once
+      mail_sizes.py     # the sizes of a mail: its attachments, the
+                        #   whole message and an answer that carries it
+                        #   in base64, derived once
     web/                # PRESENTATION: HTTP only, FastAPI lives here
       __init__.py       # install: both front ends, errors to the right one
       services.py       # the domain services as dependencies, for both
