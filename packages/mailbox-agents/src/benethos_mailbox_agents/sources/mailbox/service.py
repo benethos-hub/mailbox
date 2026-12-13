@@ -4,11 +4,17 @@ else."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
 from datetime import date
 from types import TracebackType
 
-from benethos_mailbox_client import MailboxClient, Reference, message_body
+from benethos_mailbox_client import (
+    MailboxClient,
+    MessageSummary,
+    Page,
+    Reference,
+    message_body,
+)
 
 from ... import __version__
 from ...errors import MailboxRefusedError, ServiceVersionError
@@ -39,6 +45,23 @@ _SUMMARIES = 100
 
 # How each refusal of a service of another version ends.
 _RUN_MATCHING = ": run the agents of the same version as the service"
+
+
+async def _items(
+    read: Callable[[str | None], Awaitable[Page]],
+) -> AsyncIterator[MessageSummary]:
+    """The items of a list the service answers page by page: ``read``
+    asks for the page at a cursor, None for the first, and the next page
+    is read while one names a cursor. A caller that stops early reads no
+    further page."""
+    cursor: str | None = None
+    while True:
+        page = await call(read(cursor))
+        for item in page.items:
+            yield item
+        cursor = page.next_cursor
+        if not cursor:
+            return
 
 
 class Mailbox:
@@ -135,25 +158,20 @@ class Mailbox:
         no folder is named, so each role is asked for by itself."""
         refs: dict[MessageRef, None] = {}
         for role in roles:
-            cursor: str | None = None
-            while True:
-                page = await call(
-                    self._client.list_all_messages(
-                        accounts=accounts or None,
-                        folder=role,
-                        after=since.isoformat(),
-                        limit=_PAGE,
-                        cursor=cursor,
-                    )
+
+            def read(cursor: str | None, role: str = role) -> Awaitable[Page]:
+                return self._client.list_all_messages(
+                    accounts=accounts or None,
+                    folder=role,
+                    after=since.isoformat(),
+                    limit=_PAGE,
+                    cursor=cursor,
                 )
-                for item in page.items:
-                    if item.account_id:
-                        refs[
-                            MessageRef(account_id=item.account_id, message_id=item.id)
-                        ] = None
-                cursor = page.next_cursor
-                if not cursor:
-                    break
+
+            async for item in _items(read):
+                if item.account_id:
+                    ref = MessageRef(account_id=item.account_id, message_id=item.id)
+                    refs[ref] = None
         return list(refs)
 
     async def recent_in(
@@ -162,25 +180,20 @@ class Mailbox:
         """The messages from ``since`` on in one folder of one account, named
         by its id: the service lists a folder by its id per account, not by
         its path and not across accounts (measured 2026-11-18)."""
-        refs: list[MessageRef] = []
-        cursor: str | None = None
-        while True:
-            page = await call(
-                self._client.list_messages(
-                    account_id,
-                    folder=folder_id,
-                    after=since.isoformat(),
-                    limit=_PAGE,
-                    cursor=cursor,
-                )
+
+        def read(cursor: str | None) -> Awaitable[Page]:
+            return self._client.list_messages(
+                account_id,
+                folder=folder_id,
+                after=since.isoformat(),
+                limit=_PAGE,
+                cursor=cursor,
             )
-            refs += [
-                MessageRef(account_id=account_id, message_id=item.id)
-                for item in page.items
-            ]
-            cursor = page.next_cursor
-            if not cursor:
-                return refs
+
+        return [
+            MessageRef(account_id=account_id, message_id=item.id)
+            async for item in _items(read)
+        ]
 
     # -- reading ---------------------------------------------------------------------
 
@@ -381,15 +394,15 @@ class Mailbox:
         among the drafts of its account, page by page, or None."""
         wanted = sorted(address.casefold() for address in recipients)
         forwards = (ref.message_id, "forward")
-        cursor: str | None = None
-        while True:
-            found = await call(self._client.list_drafts(ref.account_id, cursor=cursor))
-            for draft in found.items:
-                if sorted(a.email.casefold() for a in draft.to) != wanted:
-                    continue
-                whole = await call(self._client.get_message(ref.account_id, draft.id))
-                named = whole.reference
-                if named and (named.message_id, named.action) == forwards:
-                    return draft.id
-            if not (cursor := found.next_cursor):
-                return None
+
+        def read(cursor: str | None) -> Awaitable[Page]:
+            return self._client.list_drafts(ref.account_id, cursor=cursor)
+
+        async for draft in _items(read):
+            if sorted(a.email.casefold() for a in draft.to) != wanted:
+                continue
+            whole = await call(self._client.get_message(ref.account_id, draft.id))
+            named = whole.reference
+            if named and (named.message_id, named.action) == forwards:
+                return draft.id
+        return None
