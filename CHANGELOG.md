@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-13
+
 ### Added
 - `benethos-mailbox-common`: the group `times`, time zones by their
   names and the forms a time is shown in a zone, with the extra
@@ -46,25 +48,27 @@ adheres to [Semantic Versioning](https://semver.org/).
   the trash writes none, as before.
 
 ### Changed
-- `benethos-mailbox-service`: a folder name with white space at its start
-  or its end, NBSP and the other spaces of Unicode among it, or a name of
-  white space alone, is refused with `422` when a folder is created or
-  renamed, on every provider. The service does not trim a name. Inside a
-  name a space stays a character like any other.
+- **Breaking:** `benethos-mailbox-service`: a folder name with white
+  space at its start or its end, NBSP and the other spaces of Unicode
+  among it, or a name of white space alone, is refused with `422` when a
+  folder is created or renamed, on every provider. The service does not
+  trim a name. Inside a name a space stays a character like any other.
 - `benethos-mailbox-common`: the group `times` holds everything about a
   time, and the other groups may import it. `times.clock` has the clock
   and the days of a zone, `times.stamps` a time for a database, the name
   of a file and the log, `times.shown` a time in a list as well, and
   `times.typed` a time written into a form field, its two errors
-  `NotATimeError` and `NoSuchTimeError` both a `ValueError`. The module
-  `storage.clock` and `log.lines.log_time` are gone.
-- `benethos-mailbox-service`: a message's `date` and `received` and a
-  conversation's `date` are returned in UTC on every provider. `date`
-  kept the offset of the Date header before, and `received` on IMAP the
-  offset of the machine the service runs on. The instant is the same.
-  A time UTC cannot write, past the year 9999 or before the year 1 once
-  its offset is taken off, is `null`. The line "On …, … wrote" of a reply and the "Date:" line of a forward
-  show the time in UTC as well.
+  `NotATimeError` and `NoSuchTimeError` both a `ValueError`.
+- **Breaking:** `benethos-mailbox-common`: the module `storage.clock` and
+  `log.lines.log_time` are gone. Their parts are in the group `times`.
+- **Breaking:** `benethos-mailbox-service`: a message's `date` and
+  `received` and a conversation's `date` are returned in UTC on every
+  provider. `date` kept the offset of the Date header before, and
+  `received` on IMAP the offset of the machine the service runs on. The
+  instant is the same. A time UTC cannot write, past the year 9999 or
+  before the year 1 once its offset is taken off, is `null`. The line
+  "On …, … wrote" of a reply and the "Date:" line of a forward show the
+  time in UTC as well.
 - `benethos-mailbox-service`: the Date header of a mail the service sends
   or saves as a draft is in UTC, where it was in the zone of the machine
   the service runs on.
@@ -131,9 +135,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The live setup of the agents runs LiteLLM 1.113.4 from its one image
   `ghcr.io/berriai/litellm`, which has the database client built in.
   LiteLLM builds no `litellm-database` image for its newer versions.
-- The service image installs publicsuffixlist 1.1.2.20261212 from the
+- The service image installs publicsuffixlist 1.1.2.20261213 from the
   lockfile, the images of the MCP server and the agents sse-starlette
-  3.7.2, which refuses an event id that holds a NUL.
+  3.8.0, which refuses an event id that holds a NUL and closes the
+  source of an event stream on every end of the stream.
 
 ### Security
 - `benethos-mailbox-client`: an id that is empty, `.` or `..` is refused
@@ -4048,7 +4053,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.15.2...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/benethos-hub/mailbox/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/benethos-hub/mailbox/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/benethos-hub/mailbox/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/benethos-hub/mailbox/compare/v0.14.0...v0.15.0

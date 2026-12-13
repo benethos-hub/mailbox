@@ -157,8 +157,9 @@ what was accepted. **Decided 2026-09-28:** all of it stays as built.
   where the helper does not belong.
 - `_loop` in `assembly/lifecycle.py` stays as the guard around a
   background loop that ends for good.
-- The time of a log line is `log_time`, as LOGGING.md 6.9 names it, in
-  `log/lines.py` of `mailbox-common`.
+- The time of a log line is one function, as LOGGING.md 6.9 names it:
+  `to_log` in `times/stamps.py` of `mailbox-common` since 2026-12-13,
+  `log_time` in `log/lines.py` before.
 - The `why()` of the activity catalogue stay, since their reasons
   are of different types.
 - The Microsoft adapter keeps its folder roles, which come from Graph's
