@@ -1,14 +1,21 @@
-"""The cursors the service hands out, and the page they continue."""
+"""The cursors the service hands out, and the page they continue, of a
+list held whole and of a list newest first."""
 
 from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from benethos_mailbox_service.domain.paging import (
     Order,
+    decode_before,
     decode_cursor,
+    encode_before,
     encode_cursor,
     page,
+    page_before,
     split_page,
 )
 from benethos_mailbox_service.errors import BadRequestError
@@ -76,3 +83,29 @@ def test_the_next_page_does_not_shift_when_the_list_changes() -> None:
 def test_a_cursor_of_another_list_is_a_bad_request(cursor: str) -> None:
     with pytest.raises(BadRequestError, match="invalid cursor"):
         page(ITEMS, BY_NAME, limit=2, cursor=cursor)
+
+
+@dataclass
+class _Dated:
+    id: str
+    at: datetime
+
+
+NOON = datetime(2026, 12, 13, 12, 0, tzinfo=UTC)
+NEWEST_FIRST = [_Dated(f"r{n}", NOON - timedelta(minutes=n)) for n in range(4)]
+
+
+def test_a_list_newest_first_shorter_than_the_page_has_no_cursor() -> None:
+    found = page_before(NEWEST_FIRST[:2], 3, "c_", lambda record: record.at)
+    assert found.items == NEWEST_FIRST[:2]
+    assert found.next_cursor is None
+
+
+def test_a_list_newest_first_continues_after_the_last_shown() -> None:
+    found = page_before(NEWEST_FIRST, 3, "c_", lambda record: record.at)
+    last = NEWEST_FIRST[2]
+    assert found.items == NEWEST_FIRST[:3]
+    assert found.next_cursor == encode_before("c_", last.at, last.id)
+    before = decode_before("c_", found.next_cursor)
+    assert before is not None
+    assert (before.at, before.id) == (last.at, last.id)

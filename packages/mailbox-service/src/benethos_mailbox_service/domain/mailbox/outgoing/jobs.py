@@ -68,12 +68,7 @@ class OutboxJobs:
             user_id=whose,
             state=state,
         )
-        items, more = paging.split_page(found, limit)
-        next_cursor = None
-        if more:
-            last = items[-1]
-            next_cursor = paging.encode_before(CURSOR, last.created_at, last.id)
-        return Page[OutboxJob](items=items, next_cursor=next_cursor)
+        return paging.page_before(found, limit, CURSOR, lambda job: job.created_at)
 
     def get_outbox_job(self, access: Access, account_id: str, job_id: str) -> OutboxJob:
         """One job, if the caller may see it."""

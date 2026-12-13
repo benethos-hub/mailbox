@@ -85,12 +85,7 @@ class Audit:
         access.require("list_activity")
         before = paging.decode_before(CURSOR, cursor)
         found = self._store.list(limit=limit + 1, before=before, matching=matching)
-        records, more = paging.split_page(found, limit)
-        next_cursor = None
-        if more:
-            last = records[-1]
-            next_cursor = paging.encode_before(CURSOR, last.at, last.id)
-        return Page[ActivityRecord](items=records, next_cursor=next_cursor)
+        return paging.page_before(found, limit, CURSOR, lambda record: record.at)
 
 
 def audited() -> list[str]:

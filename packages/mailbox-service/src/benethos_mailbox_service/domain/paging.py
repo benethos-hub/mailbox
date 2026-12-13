@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, Protocol, TypeVar
 
 from ..common import opaque
 from ..common.clock import iso, parse_iso
@@ -14,6 +14,13 @@ from ..data.models import Before, Page
 from ..errors import BadRequestError
 
 T = TypeVar("T")
+
+
+class _Record(Protocol):
+    id: str
+
+
+R = TypeVar("R", bound=_Record)
 
 INVALID = "invalid cursor"
 # The most items a page of the API lists, and a cursor may ask for.
@@ -96,6 +103,19 @@ def decode_before(prefix: str, value: str | None) -> Before | None:
 def _before_of(carried: Any) -> Before:
     at, record_id = carried
     return Before(parse_iso(str(at)), str(record_id))
+
+
+def page_before(
+    found: list[R], limit: int, prefix: str, at: Callable[[R], datetime]
+) -> Page[R]:
+    """The page of a list newest first, from the ``limit + 1`` records the
+    store found: the first ``limit``, and when there are more, the cursor
+    of the last shown, made of its time as ``at`` reads it and its id."""
+    shown, more = split_page(found, limit)
+    next_cursor = encode_before(prefix, at(shown[-1]), shown[-1].id) if more else None
+    # Pydantic makes no schema of the bound of R: the page is built as
+    # ``page`` builds its own, for any item.
+    return Page[Any](items=shown, next_cursor=next_cursor)
 
 
 def split_page(found: list[T], limit: int) -> tuple[list[T], bool]:
