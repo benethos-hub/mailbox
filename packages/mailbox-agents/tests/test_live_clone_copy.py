@@ -234,19 +234,18 @@ def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
 
 def _destroyed(parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The ids Stalwart is told to destroy, where it lists ``acc-agents``
-    by the name ``agents``."""
+    by the name ``agents`` and ``acc-noted`` by another."""
     destroyed: list[str] = []
+    listed = [{"id": "acc-agents", "name": "agents"}, {"id": "acc-noted", "name": "x"}]
 
     def jmap(_: object, *calls: list[object]) -> list[object]:
-        destroyed.extend(calls[0][1]["destroy"])  # type: ignore[index]
+        method, arguments, _tag = calls[0]
+        if method == "x:Account/get":
+            return [(method, {"list": listed}, "a")]
+        destroyed.extend(arguments["destroy"])  # type: ignore[index]
         return []
 
     monkeypatch.setattr(parts.target, "jmap", jmap)
-    monkeypatch.setattr(
-        parts.target,
-        "stalwart_account",
-        lambda _, name: "acc-agents" if name == "agents" else None,
-    )
     return destroyed
 
 
@@ -285,6 +284,22 @@ def test_remove_destroys_the_account_the_script_made(
     parts.target.remove(target, copy)
 
     assert destroyed == gone
+
+
+def test_remove_takes_an_account_gone_from_stalwart_as_removed(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A later --remove, after one cut off, or a Stalwart made anew."""
+    destroyed = _destroyed(parts, monkeypatch)
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("agents", tmp_path / "copies" / "agents")
+    copy.folder.mkdir(parents=True)
+    parts.target.note_made(copy, stalwart="acc-gone")
+
+    parts.target.remove(target, copy)
+
+    assert destroyed == []
+    assert not copy.folder.exists()
 
 
 class FakeAdmin:

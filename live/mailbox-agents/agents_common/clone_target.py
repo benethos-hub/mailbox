@@ -188,9 +188,16 @@ def jmap(target: Target, *calls: list[Any]) -> list[Any]:
     return found
 
 
-def stalwart_account(target: Target, name: str) -> str | None:
+def stalwart_accounts(target: Target) -> list[dict[str, Any]]:
+    """Every account Stalwart lists."""
     ((_, result, _),) = jmap(target, ["x:Account/get", {"ids": None}, "a"])
-    return next((a["id"] for a in result["list"] if a.get("name") == name), None)
+    found: list[dict[str, Any]] = result["list"]
+    return found
+
+
+def stalwart_account(target: Target, name: str) -> str | None:
+    accounts = stalwart_accounts(target)
+    return next((a["id"] for a in accounts if a.get("name") == name), None)
 
 
 def make_stalwart_account(target: Target, name: str, password: str) -> str:
@@ -323,9 +330,13 @@ def made_in_stalwart(target: Target, made: dict[str, str], name: str) -> str | N
     """The id of the account the script made in Stalwart for a copy, None
     where it made none. A copy made before the id was noted has its
     password noted alone, which the script notes only for an account it
-    makes, so its account is the one of its name."""
+    makes, so its account is the one of its name. An account Stalwart no
+    longer lists counts as removed: a later --remove, after one cut off,
+    or a Stalwart made anew, goes on."""
     if "stalwart" in made:
-        return made["stalwart"]
+        noted = made["stalwart"]
+        listed = any(a.get("id") == noted for a in stalwart_accounts(target))
+        return noted if listed else None
     return stalwart_account(target, name) if "password" in made else None
 
 
