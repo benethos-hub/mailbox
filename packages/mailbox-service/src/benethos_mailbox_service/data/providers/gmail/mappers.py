@@ -17,7 +17,14 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from ...mail import authentication, convert, parse
-from ...models import Folder, FolderRole, Message, MessageFilter, MessageSummary
+from ...models import (
+    Folder,
+    FolderRole,
+    Mark,
+    Message,
+    MessageFilter,
+    MessageSummary,
+)
 from .. import rules
 from . import keywords
 from .shapes import GmailMessage, Label, Part
@@ -31,10 +38,6 @@ UNREAD = "UNREAD"
 STARRED = "STARRED"
 # "All Mail": no label of Gmail's, so an id that is none either.
 ALL_MAIL = "ALL_MAIL"
-# The keyword of a draft, as JMAP names it: a draft carries the label
-# ``DRAFT``.
-DRAFT_KEYWORD = "$draft"
-
 # The system labels that are folders, with their role and name.
 SYSTEM = {
     INBOX: (FolderRole.INBOX, "Inbox"),
@@ -201,7 +204,7 @@ def message_keywords(label_ids: list[str], known: Known) -> list[str]:
     """The keywords of a message with these labels, and ``$draft`` for a
     draft."""
     found = [known.keywords[i] for i in label_ids if i in known.keywords]
-    return [*found, DRAFT_KEYWORD] if DRAFT in label_ids else found
+    return [*found, Mark.DRAFT.value] if DRAFT in label_ids else found
 
 
 def received(message: GmailMessage) -> datetime | None:

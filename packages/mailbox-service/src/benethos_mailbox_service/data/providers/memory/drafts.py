@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from ....errors import missing
 from ...mail import convert, parse
-from ...models import FolderRole, Message, MessageSummary, Page, SentMessage
+from ...models import FolderRole, Mark, Message, MessageSummary, Page, SentMessage
 from . import messages
 from .store import Store, role_folder
 
@@ -67,7 +67,7 @@ def save_draft(store: Store, raw: bytes, replaces: str | None) -> MessageSummary
             # Stable ids: a replaced draft keeps its id.
             "id": old.id if old else f"draft_{store.drafts_saved}",
             "folder_ids": [drafts],
-            "keywords": ["$draft"],
+            "keywords": [Mark.DRAFT.value],
         }
     )
     if old is not None:
