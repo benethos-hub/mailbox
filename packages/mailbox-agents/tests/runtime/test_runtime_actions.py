@@ -255,6 +255,19 @@ async def test_an_action_taken_while_the_answer_failed_counts_as_taken(
     assert (taken.action, taken.executed) == (request_.action.value, True)
 
 
+async def test_a_keyword_removed_while_the_answer_failed_counts_as_taken(
+    actions_world: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await executor(actions_world)([ADD])
+    taken_then_away(actions_world, monkeypatch)
+
+    with pytest.raises(MailboxUnavailableError):
+        await maker(actions_world)([REMOVE])
+
+    removed = actions_world.store.actions(REF)[-1]
+    assert (removed.action, removed.executed) == ("remove_keyword", True)
+
+
 async def test_an_action_the_service_cannot_tell_of_stays_not_taken(
     actions_world: Wired, monkeypatch: pytest.MonkeyPatch
 ) -> None:

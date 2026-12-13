@@ -38,7 +38,7 @@ from ..logbook import actions, record
 from ..records import MailMessage, MessageRef
 from ..store import Store
 from ..telemetry import NO_SPANS, Spans
-from . import handovers, moves, places, sends, writes
+from . import handovers, moves, places, sends
 from .kinds import KINDS, Ground, Kind
 from .metrics import Metrics
 from .outcomes import Outcome, Plan
@@ -195,7 +195,7 @@ class Executor:
         )
         if executed:
             return await self._take(request, kind, target, recorded, message)
-        if request.action is Action.CREATE_FOLDER:
+        if kind.records_folder:
             self._ground.recorded_folders.add((request.ref.account_id, argument))
         return self._counted(request, executed)
 
@@ -215,13 +215,15 @@ class Executor:
             if outcome is not Outcome.DONE:
                 return outcome
             return self._counted(request, executed=True)
+        if kind.write is None:  # never: a kind without its own take writes
+            raise ActionRefusedError("the action names no way to take it")
         try:
-            made = await writes.take(self._mailbox, self.agent, request, target)
+            made = await kind.write(self._ground, request, target)
         except MailboxRefusedError as exc:
             self._store.drop_action(recorded)
             return self._refused(request, await self._folder_gone(request, exc))
         except MailboxUnavailableError:
-            await self._settle(request, target, recorded)
+            await self._settle(request, kind, target, recorded)
             raise
         self._store.mark_action_executed(recorded, made)
         return self._counted(request, executed=True)
@@ -341,7 +343,7 @@ class Executor:
             return await self._drafting(request, kind)
         if not self._recorded_before(request, argument):
             return None
-        if request.action is Action.CREATE_FOLDER:
+        if kind.records_folder:
             self._ground.recorded_folders.add((request.ref.account_id, argument))
         return Outcome.RECORDED
 
@@ -373,15 +375,17 @@ class Executor:
             for row in self._store.actions(request.ref)
         )
 
-    async def _settle(self, request: ActionRequest, target: str, recorded: int) -> None:
+    async def _settle(
+        self, request: ActionRequest, kind: Kind, target: str, recorded: int
+    ) -> None:
         """After a write whose answer did not come: mark the action taken
         when its result is there, and drop it when not, so a move that
         went through counts as one. When the service cannot tell either,
         the action stays recorded and not taken, with what was before."""
+        if kind.reached is None:
+            return
         try:
-            made, reached = await writes.reached(
-                self._mailbox, self.agent, request, target
-            )
+            made, reached = await kind.reached(self._ground, request, target)
         except MailboxAgentError:
             return
         if reached:

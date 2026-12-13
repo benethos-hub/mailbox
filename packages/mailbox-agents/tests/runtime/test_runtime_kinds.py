@@ -24,3 +24,18 @@ def test_only_the_hand_over_is_taken_beside_the_mailbox_service() -> None:
     taking = {action for action, kind in KINDS.items() if kind.take is not None}
 
     assert taking == {Action.HAND_OVER}
+
+
+def test_every_other_action_is_written_and_looked_for_after_a_lost_answer() -> None:
+    for action, kind in KINDS.items():
+        if kind.take is None:
+            assert kind.write is not None, action
+            assert kind.reached is not None, action
+        else:
+            assert (kind.write, kind.reached) == (None, None), action
+
+
+def test_only_a_folder_recorded_stands_above_the_later_actions() -> None:
+    folders = {action for action, kind in KINDS.items() if kind.records_folder}
+
+    assert folders == {Action.CREATE_FOLDER}
