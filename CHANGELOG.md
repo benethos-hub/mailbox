@@ -9,13 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 - `benethos-mailbox-common`: the group `times`, time zones by their
   names and the forms a time is shown in a zone, with the extra
-  `times`, which brings tzdata where the system has no zone data.
+  `times`, which brings tzdata where the system has no zone data. A
+  time the zone cannot write, at the ends of the calendar, is shown in
+  UTC.
   `benethos-mailbox-agents` takes its zone data through it, in place of
   a tzdata of its own, and reads the cockpit's zone and shows its times
   through the group.
 - `benethos-mailbox-common`: `times.typed` reads a time and a day a
   person typed in their zone, as the instant in UTC. A time the zone
-  skips at a clock change is refused, one it passes twice is the first.
+  skips at a clock change is refused, one it passes twice is the first,
+  and one UTC cannot write is no time.
 - `benethos-mailbox-service`: the page Time zone of the configuration
   UI, from the account menu and from the zone's name in the foot of
   every page. Each person chooses the zone of their times there, or
@@ -46,7 +49,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   conversation's `date` are returned in UTC on every provider. `date`
   kept the offset of the Date header before, and `received` on IMAP the
   offset of the machine the service runs on. The instant is the same.
-  The line "On …, … wrote" of a reply and the "Date:" line of a forward
+  A time UTC cannot write, past the year 9999 or before the year 1 once
+  its offset is taken off, is `null`. The line "On …, … wrote" of a reply and the "Date:" line of a forward
   show the time in UTC as well.
 - `benethos-mailbox-service`: the Date header of a mail the service sends
   or saves as a draft is in UTC, where it was in the zone of the machine
@@ -149,6 +153,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   space, is no longer put into a search. A send whose outcome was
   unclear then ends as `unknown`, as on an account that cannot look,
   and a reply to such a mail starts a thread of its own.
+- `benethos-mailbox-service`: on an IMAP account, `received` keeps the
+  zone the server wrote. On a service whose clock follows daylight
+  saving time, a mail that arrived on the other side of a clock change
+  from today was an hour off.
 - `benethos-mailbox-agents`: the overview of the cockpit reads the
   decisions that want the owner apart from the others, so many cards
   for the owner's information no longer push the older ones that need

@@ -23,6 +23,7 @@ from benethos_mailbox_service.web.pages.mailform import (
 )
 from benethos_mailbox_service.web.pages.zone import COOKIE
 
+from ...conftest import memory_of
 from ...ui_helpers import post
 
 
@@ -174,6 +175,77 @@ def test_the_hints_name_the_zone(ui: TestClient, account_id: str) -> None:
         in ui.get(f"/ui/accounts/{account_id}/outbox").text
     )
     assert '<span class="hint">In Europe/Berlin. Empty' in ui.get("/ui/users/new").text
+
+
+# --- times at the ends of the calendar ------------------------------------------------
+
+
+def test_a_mail_at_the_end_of_the_calendar_shows_east_of_utc(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    """23:30 UTC on the last day is past the calendar in Berlin: the
+    lists and the page show it in UTC."""
+    memory = memory_of(services, account_id)
+    message = next(m for m in memory.messages if m.id == "m3")
+    message.date = datetime(9999, 12, 31, 23, 30, tzinfo=UTC)
+    ui.cookies.set(COOKIE, "Europe/Berlin", path="/ui")
+    for address in (
+        f"/ui/accounts/{account_id}/mail",
+        "/ui/mail",
+        f"/ui/accounts/{account_id}/mail/m3",
+    ):
+        answer = ui.get(address)
+        assert answer.status_code == 200, address
+    assert "9999-12-31 23:30 UTC" in ui.get(f"/ui/accounts/{account_id}/mail/m3").text
+
+
+def test_a_grant_valid_to_the_end_of_the_calendar_shows_east_of_utc(
+    ui: TestClient, services: Services
+) -> None:
+    post(
+        ui,
+        "/ui/users",
+        {
+            "name": "forever",
+            "grants": "1",
+            "g0_accounts": "*",
+            "g0_allow": "mail.read",
+            "g0_expires": "9999-12-31T23:59",
+        },
+    )
+    user = services.auth.user_named("forever")
+    assert user is not None
+    ui.cookies.set(COOKIE, "Europe/Berlin", path="/ui")
+    assert ui.get("/ui/users").status_code == 200
+    page = ui.get(f"/ui/users/{user.id}")
+    assert page.status_code == 200
+    assert "until</span> 9999-12-31 23:59 UTC" in page.text
+
+
+def test_a_time_typed_past_the_calendar_is_refused_on_the_form(ui: TestClient) -> None:
+    ui.cookies.set(COOKIE, "America/New_York", path="/ui")
+    page = post(
+        ui,
+        "/ui/users",
+        {
+            "name": "beyond",
+            "grants": "1",
+            "g0_accounts": "*",
+            "g0_allow": "mail.read",
+            "g0_expires": "9999-12-31T23:59",
+        },
+    )
+    assert page.status_code == 400
+    assert "grant 1: valid until must be a date and a time" in html.unescape(page.text)
+
+
+def test_a_filter_day_before_the_calendar_is_refused_on_the_page(
+    ui: TestClient,
+) -> None:
+    ui.cookies.set(COOKIE, "Asia/Tokyo", path="/ui")
+    answer = ui.get("/ui/audit", params={"after": "0001-01-01"})
+    assert answer.status_code == 200
+    assert "Filter: not a date and time" in html.unescape(answer.text)
 
 
 # --- the page where it is set ---------------------------------------------------------

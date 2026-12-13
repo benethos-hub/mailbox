@@ -84,3 +84,41 @@ def test_a_short_time_turns_its_day_in_the_zone() -> None:
 def test_ago_at_its_bounds(seconds: int, said: str) -> None:
     value = NOW - timedelta(seconds=seconds)
     assert shown.to_ago(value, BERLIN, NOW) == said
+
+
+@pytest.mark.parametrize(
+    ("value", "now", "said"),
+    [
+        # Autumn: the clocks go back, two real hours pass between the two.
+        (
+            datetime(2026, 10, 25, 0, 30, tzinfo=UTC),
+            datetime(2026, 10, 25, 2, 30, tzinfo=UTC),
+            "2 hours ago",
+        ),
+        # Spring: the clocks go forward, 45 real minutes pass.
+        (
+            datetime(2026, 3, 29, 0, 30, tzinfo=UTC),
+            datetime(2026, 3, 29, 1, 15, tzinfo=UTC),
+            "45 minutes ago",
+        ),
+    ],
+)
+def test_ago_counts_real_time_across_a_clock_change(
+    value: datetime, now: datetime, said: str
+) -> None:
+    assert shown.to_ago(value, BERLIN, now) == said
+
+
+def test_ago_refuses_a_time_without_a_zone() -> None:
+    with pytest.raises(ValueError, match="zone"):
+        shown.to_ago(datetime(2026, 12, 13, 13, 0), BERLIN, NOW)
+    with pytest.raises(ValueError, match="zone"):
+        shown.to_ago(NOW, BERLIN, datetime(2026, 12, 13, 14, 0))
+
+
+def test_a_time_the_zone_cannot_write_is_shown_in_utc() -> None:
+    late = datetime(9999, 12, 31, 23, 30, tzinfo=UTC)
+    early = datetime(1, 1, 1, 0, 30, tzinfo=UTC)
+    assert shown.to_minute(late, BERLIN) == "9999-12-31 23:30 UTC"
+    assert shown.to_day(late, BERLIN) == "9999-12-31"
+    assert shown.to_clock(early, ZoneInfo("America/New_York")) == "00:30 UTC"

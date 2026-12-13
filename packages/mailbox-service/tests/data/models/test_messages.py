@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta, timezone
+
 from benethos_mailbox_service.data.models import MessageFilter, MessageSummary
+from benethos_mailbox_service.data.models.messages import in_utc
 
 
 def summary(**flags: bool) -> MessageSummary:
@@ -32,3 +35,14 @@ def test_a_message_says_by_default_its_account_cannot_tell() -> None:
     }
     # Each summary holds a check of its own.
     assert summary.sender_check is not MessageSummary(id="m2").sender_check
+
+
+def test_a_time_utc_cannot_write_is_no_time() -> None:
+    late = datetime(9999, 12, 31, 23, tzinfo=timezone(timedelta(hours=-12)))
+    early = datetime(1, 1, 1, 1, tzinfo=timezone(timedelta(hours=5)))
+    assert in_utc(late) is None
+    assert in_utc(early) is None
+    assert MessageSummary(id="m1", date=late, received=early).date is None
+    assert in_utc(datetime(9999, 12, 31, 23, tzinfo=UTC)) == datetime(
+        9999, 12, 31, 23, tzinfo=UTC
+    )

@@ -1,11 +1,13 @@
 """The forms a time is shown in, in a zone: to the minute with the
 zone's short name, the day, the time of day, short in a list and how
-long ago. A time without a zone is refused, it names no instant. The
-forms that depend on now take it, they never read the clock."""
+long ago. A time without a zone is refused, it names no instant. A
+time the zone cannot write, past the last or before the first day of
+the calendar on its clocks, is shown in UTC with that name. The forms
+that depend on now take it, they never read the clock."""
 
 from __future__ import annotations
 
-from datetime import datetime, tzinfo
+from datetime import UTC, datetime, tzinfo
 
 
 def to_minute(value: datetime, zone: tzinfo) -> str:
@@ -43,8 +45,11 @@ _MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 def to_ago(value: datetime, zone: tzinfo, now: datetime) -> str:
     """How long before ``now``: under a day ``just now``, ``3 minutes
     ago``, ``2 hours ago``. A day and more ago, and a time to come, is
-    ``to_minute`` in ``zone``."""
-    seconds = (_in(now, zone) - _in(value, zone)).total_seconds()
+    ``to_minute`` in ``zone``. It counts real time, also across a clock
+    change."""
+    if now.tzinfo is None or value.tzinfo is None:
+        raise ValueError("a time needs its zone")
+    seconds = (now - value).total_seconds()
     if not 0 <= seconds < _DAY:
         return to_minute(value, zone)
     if seconds < _MINUTE:
@@ -65,4 +70,7 @@ def _with_unit(count: int, word: str) -> str:
 def _in(value: datetime, zone: tzinfo) -> datetime:
     if value.tzinfo is None:
         raise ValueError("a time needs its zone")
-    return value.astimezone(zone)
+    try:
+        return value.astimezone(zone)
+    except OverflowError:
+        return value.astimezone(UTC)

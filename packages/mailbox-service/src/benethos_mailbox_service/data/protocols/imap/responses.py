@@ -41,8 +41,9 @@ def flags(data: dict[bytes, Any]) -> tuple[str, ...]:
 
 
 def received(data: dict[bytes, Any]) -> datetime | None:
-    """INTERNALDATE: when the server received the message. IMAPClient
-    answers it in local time without a zone."""
+    """INTERNALDATE: when the server received the message. The client
+    keeps the zone the server wrote. A time without one counts as local
+    time."""
     value = data.get(b"INTERNALDATE")
     if not isinstance(value, datetime):
         return None

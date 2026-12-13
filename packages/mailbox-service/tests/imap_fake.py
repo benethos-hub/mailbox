@@ -456,15 +456,24 @@ def _matches(
 
 def _received(head: bytes) -> datetime:
     """When the fake server received a message: at its Date header, or at
-    a fixed time without one."""
+    a fixed time without one, or with one no server could have received
+    it at, a time UTC cannot write."""
     mail = BytesParser(policy=default).parsebytes(head)
     sent = mail["Date"].datetime if mail["Date"] else None
-    return sent if sent else datetime(2026, 1, 1, tzinfo=UTC)
+    fixed = datetime(2026, 1, 1, tzinfo=UTC)
+    if sent is None:
+        return fixed
+    try:
+        sent.astimezone(UTC)
+    except OverflowError:
+        return fixed
+    return sent
 
 
 def _local(when: datetime) -> datetime:
-    """INTERNALDATE as IMAPClient answers it: local time without a zone."""
-    return when.astimezone().replace(tzinfo=None)
+    """INTERNALDATE as the service's client answers it: in the zone the
+    server wrote, here that of the local clock."""
+    return when.astimezone()
 
 
 def _kind(items: list[str]) -> str:

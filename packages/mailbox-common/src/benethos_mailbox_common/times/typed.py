@@ -1,7 +1,9 @@
 """A time a person typed, read in their zone: a date and a time as a
 browser's field sends it, and a day, each as the instant in UTC, and a
 time written back into such a field. A time the zone skips at a clock
-change is refused. One it passes twice is the first of the two."""
+change is refused. One it passes twice is the first of the two. A time
+UTC cannot write, past the last or before the first day of the
+calendar, is no time."""
 
 from __future__ import annotations
 
@@ -21,11 +23,15 @@ class NoSuchTimeError(ValueError):
 
 def to_field(value: datetime, zone: tzinfo) -> str:
     """``value`` as a browser's field for a local date and time shows it,
-    on the clocks of ``zone``: ``2026-12-13T14:30``. A time without a
-    zone is refused, it names no instant."""
+    on the clocks of ``zone``: ``2026-12-13T14:30``, in UTC where the
+    zone cannot write it. A time without a zone is refused, it names no
+    instant."""
     if value.tzinfo is None:
         raise ValueError("a time needs its zone")
-    return value.astimezone(zone).strftime(_FIELD)
+    try:
+        return value.astimezone(zone).strftime(_FIELD)
+    except OverflowError:
+        return value.astimezone(UTC).strftime(_FIELD)
 
 
 def typed_time(value: str, zone: tzinfo) -> datetime | None:
@@ -38,7 +44,12 @@ def typed_time(value: str, zone: tzinfo) -> datetime | None:
         found = datetime.fromisoformat(value)
     except ValueError:
         raise NotATimeError(f"not a date and time: {value!r}") from None
-    return found.astimezone(UTC) if found.tzinfo is not None else _in(found, zone)
+    if found.tzinfo is None:
+        return _in(found, zone)
+    try:
+        return found.astimezone(UTC)
+    except OverflowError:
+        raise NotATimeError(f"not a date and time: {value!r}") from None
 
 
 def typed_day(value: str, zone: tzinfo) -> datetime | None:
@@ -56,7 +67,10 @@ def typed_day(value: str, zone: tzinfo) -> datetime | None:
 
 def _in(wall: datetime, zone: tzinfo) -> datetime:
     """``wall``, a time on the clocks of ``zone``, as the instant in UTC."""
-    found = wall.replace(tzinfo=zone).astimezone(UTC)
+    try:
+        found = wall.replace(tzinfo=zone).astimezone(UTC)
+    except OverflowError:
+        raise NotATimeError(f"not a date and time: {wall:%Y-%m-%dT%H:%M}") from None
     if found.astimezone(zone).replace(tzinfo=None) != wall:
         raise NoSuchTimeError(f"{wall:%Y-%m-%d %H:%M} does not exist in this time zone")
     return found

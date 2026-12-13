@@ -11,7 +11,7 @@ from __future__ import annotations
 import itertools
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC
+from datetime import UTC, datetime
 from email.message import EmailMessage
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -83,6 +83,14 @@ class Box:
     # The name its receiving server writes in Authentication-Results,
     # which the adapter trusts. None where the adapter reads none.
     authserv_id: str | None = None
+
+
+def _in_utc(value: datetime) -> datetime | None:
+    """``value`` in UTC, or None where UTC cannot write it."""
+    try:
+        return value.astimezone(UTC)
+    except OverflowError:
+        return None
 
 
 def mail(
@@ -308,9 +316,9 @@ def _microsoft() -> Box:
             # Graph counts no inline part as an attachment.
             hasAttachments=any(a.attached for a in parsed.attachments),
             internetMessageId=parsed.message_id,
-            # Graph writes every time in UTC.
-            **{"sentDateTime": f"{parsed.date.astimezone(UTC):%Y-%m-%dT%H:%M:%SZ}"}
-            if parsed.date
+            # Graph writes every time in UTC, and no time UTC cannot write.
+            **{"sentDateTime": f"{_in_utc(parsed.date):%Y-%m-%dT%H:%M:%SZ}"}
+            if parsed.date and _in_utc(parsed.date)
             else {},
             internetMessageHeaders=[
                 {"name": name, "value": value}
