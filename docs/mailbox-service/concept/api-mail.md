@@ -76,11 +76,12 @@ Rules of the implementation (phase 2):
 - On IMAP a folder's id follows its name and changes when it is renamed.
   The messages inside keep their ids: a sync follows them at once (4.1).
 - A folder's name (2026-12-13) has 1 to 200 characters, no white space
-  at its start or its end, no control character, no `*` and no `%`.
-  The service does not trim a name. Any other name answers `422` on
-  every provider, before the provider is asked. On IMAP a name that
-  differs from a folder's only by case answers `409`, and a name the
-  server refuses without a code or with `[CANNOT]` answers `400`.
+  at its start or its end, no control character or line separator, no
+  `*` and no `%`. The service does not trim a name. Any other name
+  answers `422` on every provider, before the provider is asked. On
+  IMAP a name that differs from a folder's only by case answers `409`
+  when the server refuses it, and a name the server refuses without a
+  code or with `[CANNOT]` answers `400`.
 
 ### 6.3 Messages
 
