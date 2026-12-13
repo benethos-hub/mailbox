@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
@@ -47,6 +48,29 @@ def test_a_name_with_a_control_character_or_a_separator_is_refused(
 
     # Nothing reached the mailbox.
     assert client.get(url).json() == before
+
+
+SPACES = {"blank": " ", "NBSP": "\u00a0", "em space": "\u2003", "U+3000": "\u3000"}
+
+
+@pytest.mark.parametrize("space", SPACES.values(), ids=SPACES.keys())
+def test_a_name_with_white_space_at_an_end_is_refused_not_trimmed(
+    client: TestClient, account_id: str, space: str
+) -> None:
+    url = f"/v1/accounts/{account_id}/folders"
+    folder_id = client.post(url, json={"name": "Belege"}).json()["id"]
+    before = client.get(url).json()
+
+    for name in (f"{space}Belege2", f"Belege2{space}", space, space * 3):
+        assert client.post(url, json={"name": name}).status_code == 422, repr(name)
+        renamed = client.patch(f"{url}/{folder_id}", json={"name": name})
+        assert renamed.status_code == 422, repr(name)
+    assert client.get(url).json() == before
+
+    # Inside a name it is a character like any other.
+    inside = client.post(url, json={"name": f"Bel{space}ege"})
+    assert inside.status_code == 201
+    assert inside.json()["name"] == f"Bel{space}ege"
 
 
 def test_a_role_names_a_folder(messages: list[Message]) -> None:

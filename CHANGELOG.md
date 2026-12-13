@@ -46,6 +46,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   the trash writes none, as before.
 
 ### Changed
+- `benethos-mailbox-service`: a folder name with white space at its start
+  or its end, NBSP and the other spaces of Unicode among it, or a name of
+  white space alone, is refused with `422` when a folder is created or
+  renamed, on every provider. The service does not trim a name. Inside a
+  name a space stays a character like any other.
 - `benethos-mailbox-common`: the group `times` holds everything about a
   time, and the other groups may import it. `times.clock` has the clock
   and the days of a zone, `times.stamps` a time for a database, the name
@@ -144,6 +149,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   not this machine, where it sent the passwords and the token to it.
 
 ### Fixed
+- `benethos-mailbox-service`: creating or renaming a folder on IMAP under
+  the name of a folder of the same place but for its case answers `409`
+  `conflict` when the server refuses it, whatever words or code it uses,
+  where it answered `502`.
+- `benethos-mailbox-service`: creating or renaming a folder on IMAP under
+  a name the server refuses without a response code, or with `[CANNOT]`,
+  answers `400` `bad_request` with the server's words, where it answered
+  `502`. A refusal with any other code stays `502`.
 - `benethos-mailbox-service`: a draft or a mail whose `text` or `html`
   holds a NUL character is refused with `422`, where it could fail
   instead. The OpenAPI document shows the rule. A reply or a forward

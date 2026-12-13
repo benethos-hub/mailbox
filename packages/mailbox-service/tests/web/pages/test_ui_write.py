@@ -238,6 +238,20 @@ def test_a_bad_folder_name_is_named(
     assert '<option value="archive" selected>' in answer.text
 
 
+def test_a_name_of_white_space_alone_is_named(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    _with_trash(services, account_id)
+    answer = post(
+        ui,
+        f"/ui/accounts/{account_id}/folders",
+        {"name": "\u00a0\u3000", "shown": "archive", "parent": "archive"},
+    )
+    assert answer.status_code == 400
+    assert 'class="notice err"' in answer.text
+    assert "no space at its start or its end" in answer.text
+
+
 def test_a_refused_rename_or_move_keeps_what_was_typed(
     ui: TestClient, services: Services, account_id: str
 ) -> None:

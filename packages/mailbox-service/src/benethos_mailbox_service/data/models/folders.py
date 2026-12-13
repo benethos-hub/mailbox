@@ -40,9 +40,15 @@ class Folder(BaseModel):
     )
 
 
-# A folder name as shown: no control characters of either block, no
-# line or paragraph separator, no IMAP wildcards.
-FOLDER_NAME_PATTERN = r"^[^\x00-\x1f\x7f-\x9f\u2028\u2029*%]{1,200}$"
+# A folder name as shown, 1 to 200 characters: no control characters of
+# either block, no line or paragraph separator, no IMAP wildcards, and no
+# white space at its start or its end, so a name of blanks alone is
+# refused too. A name is refused, never trimmed: a server may trim it at
+# CREATE and then know it under another name. The engine of the pattern
+# counts every white space of Unicode as ``\s``, NBSP (U+00A0), U+2003
+# and U+3000 among them.
+_NEVER = r"\x00-\x1f\x7f-\x9f\u2028\u2029*%"
+FOLDER_NAME_PATTERN = rf"^[^\s{_NEVER}](?:[^{_NEVER}]{{0,198}}[^\s{_NEVER}])?$"
 
 
 class FolderCreate(BaseModel):
