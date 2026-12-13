@@ -1,9 +1,10 @@
-"""Sending, drafts, idempotency, the send limit, links to attachments
-(docs/mailbox-service/LOGGING.md 5.6, 5.9).
+"""Sending, drafts, idempotency, the send limit, links to attachments,
+messages deleted for good (docs/mailbox-service/LOGGING.md 5.6, 5.9).
 
 Drafts are mail content and change nothing others see: not logged. A
 send names the count of its recipients, never their addresses: those are
-in the audit of sends alone.
+in the audit of sends alone. A delete for good names how many messages
+went, never which.
 """
 
 from __future__ import annotations
@@ -204,6 +205,26 @@ class ResultNotKept(Failure):
             f"did {self.operation} on {self.account_id}, but could not keep its "
             "result for the Idempotency-Key"
         )
+
+
+@dataclass(frozen=True, kw_only=True)
+class Erased(Activity):
+    """Messages deleted for good, not into the trash, by one request: how
+    many, never which. A request that deleted none writes no line."""
+
+    name: ClassVar[str] = "erased"
+
+    account_id: str
+    count: int
+
+    def says(self) -> str:
+        return (
+            f"deleted {text.plural(self.count, 'message')} for good in "
+            f"{self.account_id}"
+        )
+
+    def touched(self) -> str | None:
+        return self.account_id
 
 
 @dataclass(frozen=True, kw_only=True)

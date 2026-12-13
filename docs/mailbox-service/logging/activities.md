@@ -126,11 +126,13 @@ each account and compares.
 | WARNING | someone was refused link L: reason | source, link id, reason: used, ended, its token or the token's user can no longer act, or what the service answered | a secret that is no link's writes no line, as a wrong token does not |
 | WARNING | X had link L handed back, nothing was fetched: reason | the user of the token that made the link, the address that fetched it, link id, reason | the mail server did not hand out the attachment: the link holds for the rest of its time, the answer is `502` |
 | INFO | purged N links to attachments, used or ended by D | count, time | at start and once an hour at most, as links are made |
+| INFO | X deleted N messages for good in A | actor, account id, count | one line per request, a single delete or a batch, with the count of messages that went. Never which, never a folder. A request that deleted none writes none |
 
 Drafts are mail content and change nothing others see: not logged.
 A write to a message (move, mark, delete, a batch) or to a folder
-(create, rename, delete) is not logged either. The change feed reports
-what changed in a message.
+(create, rename, delete) is not logged either, but for a delete for
+good, the line above. A delete into the trash writes none. The change
+feed reports what changed in a message.
 
 ### 5.7 Webhooks
 
