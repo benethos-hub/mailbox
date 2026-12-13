@@ -1,5 +1,5 @@
 """The time zone a person chooses for the times of the UI, on a page of
-their own (docs/mailbox-service/ui/workflows.md 6.3)."""
+their own (docs/mailbox-service/ui/pages.md 3)."""
 
 from __future__ import annotations
 

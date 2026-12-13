@@ -111,7 +111,8 @@ packages/mailbox-common/
                         #   name of a file. to_log: as a line of the log
                         #   writes it
       zones.py          # zone_named: a zone of the IANA database by
-                        #   its name, UTC for none
+                        #   its name, UTC for none. zone_names: every
+                        #   name of the zone data, sorted
       shown.py          # to_minute, to_day, to_clock: a time in a zone,
                         #   to_short and to_ago: in a list, against now
       typed.py          # typed_time, typed_day: what a person typed,
