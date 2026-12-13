@@ -79,7 +79,10 @@ class SmtpSession:
         while it accepted others. If it accepts none, it raises.
 
         Domains go in punycode. A local part beyond ASCII needs SMTPUTF8
-        of the server, else the message is refused before it is sent."""
+        of the server, else the message is refused before it is sent. So
+        is a message with a NUL, which IMAP would refuse as its copy."""
+        if b"\x00" in raw:
+            raise BadRequestError("a message must not hold a NUL character")
         for address in (sender, *recipients):
             if _NOT_IN_ADDRESS.search(address):
                 raise BadRequestError(

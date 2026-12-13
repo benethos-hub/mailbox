@@ -11,6 +11,8 @@ from .messages import MessageReference, MessageSummary
 # characters are what ``str.splitlines`` breaks on as well, and the standard
 # library refuses a header value with any of them.
 _ONE_LINE = r"^[^\r\n\x0b\x0c\x1c-\x1e\x85\u2028\u2029]*$"
+# A body: any text but a NUL, which IMAP takes in no message.
+_NO_NUL = r"^[^\x00]*$"
 
 # One side of an address: no white space, none of the characters that
 # end or split an address, and no control character. ``\s`` alone does
@@ -56,10 +58,12 @@ class DraftMessage(BaseModel):
     subject: str = Field(default="", pattern=_ONE_LINE, max_length=998)
     text: str | None = Field(
         default=None,
+        pattern=_NO_NUL,
         description="Plain text. Left out beside `html`: made from the HTML.",
     )
     html: str | None = Field(
         default=None,
+        pattern=_NO_NUL,
         description="HTML, sent beside a text part (multipart/alternative).",
     )
     attachments: list[OutgoingAttachment] = Field(default_factory=list)
