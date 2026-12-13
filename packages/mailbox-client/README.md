@@ -33,8 +33,8 @@ on PyPI as `benethos-mailbox-client`. It covers the whole REST API: it
 reads, searches, sorts, drafts and sends mail of the accounts the
 service holds, and administers the service: accounts, users, roles,
 tokens, second factors, webhooks, the audit and the state of the
-service, as far as its token allows. Every operation of the API is a
-method of both clients, named like its `operationId`. The MCP server of the project,
+service, as far as its token allows. Every operation of the API but the
+route a link opens is a method of both clients, named like its `operationId`. The MCP server of the project,
 [`mailbox-mcp`](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-mcp),
 is built on it, and so are the agents,
 [`mailbox-agents`](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-agents).
