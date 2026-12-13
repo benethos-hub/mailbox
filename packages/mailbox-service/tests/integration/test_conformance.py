@@ -151,6 +151,19 @@ def test_its_times_are_in_utc(account: Account) -> None:
 
 
 @pytest.mark.parametrize("kind", kinds())
+def test_a_date_utc_cannot_write_reads_as_none(account: Account) -> None:
+    """A Date past the last day UTC can write, once its offset is taken
+    off, names no time: its folder still lists and the date is null."""
+    account.box.put(mail("Far", date="Fri, 31 Dec 9999 23:00:00 -1200"))
+    listed = account.client.get(f"{account.base}/messages")
+    assert listed.status_code == 200, listed.text
+    [far] = [m for m in listed.json()["items"] if m["subject"] == "Far"]
+    assert far["date"] is None
+    one = account.client.get(f"{account.base}/messages/{far['id']}")
+    assert one.status_code == 200, one.text
+
+
+@pytest.mark.parametrize("kind", kinds())
 def test_a_file_reads_alike(account: Account) -> None:
     account.box.put(mail("With a file", file=PDF))
     summary = account.find("With a file")

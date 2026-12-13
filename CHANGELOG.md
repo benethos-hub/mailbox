@@ -46,7 +46,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   conversation's `date` are returned in UTC on every provider. `date`
   kept the offset of the Date header before, and `received` on IMAP the
   offset of the machine the service runs on. The instant is the same.
-  The line "On …, … wrote" of a reply and the "Date:" line of a forward
+  A time UTC cannot write, past the year 9999 or before the year 1 once
+  its offset is taken off, is `null`. The line "On …, … wrote" of a reply and the "Date:" line of a forward
   show the time in UTC as well.
 - `benethos-mailbox-service`: the Date header of a mail the service sends
   or saves as a draft is in UTC, where it was in the zone of the machine

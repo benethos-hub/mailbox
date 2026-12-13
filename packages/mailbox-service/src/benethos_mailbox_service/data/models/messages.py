@@ -13,15 +13,21 @@ from .accounts import Mark
 MARKS = frozenset(m.value for m in Mark)
 
 
-def in_utc(value: datetime) -> datetime:
+def in_utc(value: datetime) -> datetime | None:
     """The same instant, written in UTC. A time without a zone is
-    refused: it names no instant."""
+    refused: it names no instant. A time UTC cannot write, past the last
+    or before the first day once its offset is taken off, counts as no
+    time and reads as None."""
     if value.tzinfo is None:
         raise ValueError("a time needs its zone")
-    return value.astimezone(UTC)
+    try:
+        return value.astimezone(UTC)
+    except OverflowError:
+        return None
 
 
-# A time of a mail the API returns, in UTC on every provider.
+# A time of a mail the API returns, in UTC on every provider. For fields
+# that may be None: a time UTC cannot write becomes None.
 UtcTime = Annotated[datetime, AfterValidator(in_utc)]
 
 
