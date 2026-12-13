@@ -29,6 +29,7 @@ from benethos_mailbox_service.domain.activity import (
     Actor,
     Failure,
 )
+from benethos_mailbox_service.domain.activity.catalogue import http
 from benethos_mailbox_service.domain.activity.catalogue import users as said
 from benethos_mailbox_service.domain.rights.access import Access
 from benethos_mailbox_service.errors import StorageError
@@ -300,3 +301,17 @@ def test_a_name_with_a_line_break_stays_on_one_line(
     assert message.splitlines() == [message]
     assert "\x00" not in message
     assert brk.encode("unicode_escape").decode() in message
+
+
+@pytest.mark.parametrize(
+    ("seconds", "said_why"),
+    [
+        (1, "limited to 4 a minute, refused for 1 second"),
+        (15, "limited to 4 a minute, refused for 15 seconds"),
+    ],
+)
+def test_a_limit_names_its_seconds_in_the_singular_and_the_plural(
+    seconds: int, said_why: str
+) -> None:
+    limited = http.RequestsLimited(by=WORKER, path="/v1", per_minute=4, seconds=seconds)
+    assert limited.why() == said_why

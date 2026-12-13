@@ -8,7 +8,7 @@ import logging
 from dataclasses import dataclass
 from typing import ClassVar
 
-from benethos_mailbox_common.values import sizes
+from benethos_mailbox_common.values import sizes, text
 
 from ....data.models import ActivityOutcome
 from ..base import Activity, Failure
@@ -51,9 +51,9 @@ class RequestsLimited(Activity):
         return f"sent too many requests, the last to {self.path}"
 
     def why(self) -> str:
-        unit = "second" if self.seconds == 1 else "seconds"
         return (
-            f"limited to {self.per_minute} a minute, refused for {self.seconds} {unit}"
+            f"limited to {self.per_minute} a minute, "
+            f"refused for {text.plural(self.seconds, 'second')}"
         )
 
 
