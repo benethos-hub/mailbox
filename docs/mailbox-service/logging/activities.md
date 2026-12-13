@@ -67,6 +67,8 @@ the sign-in throttle are in 5.9 with the other limits.
 | WARNING | the grants and roles of Y name rights that do not exist, which give nothing: names | user, names | once per user and names, when its access is built |
 | INFO | the host made a one-time password for Y | user | the line of a set password above, from `users create-admin` and `users set-password` |
 
+A user's own time zone for the UI, set on the page Time zone, is not logged.
+
 ### 5.4 Accounts and OAuth
 
 | Level | Line | Fields | Note |
@@ -126,6 +128,9 @@ each account and compares.
 | INFO | purged N links to attachments, used or ended by D | count, time | at start and once an hour at most, as links are made |
 
 Drafts are mail content and change nothing others see: not logged.
+A write to a message (move, mark, delete, a batch) or to a folder
+(create, rename, delete) is not logged either. The change feed reports
+what changed in a message.
 
 ### 5.7 Webhooks
 
