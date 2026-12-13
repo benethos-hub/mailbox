@@ -325,9 +325,6 @@ class SendControl:
                 account_id, limit=limit + 1, before=before, matching=matching
             )
         records.sort(key=lambda record: (record.created_at, record.id), reverse=True)
-        records, more = paging.split_page(records, limit)
-        next_cursor = None
-        if more:
-            last = records[-1]
-            next_cursor = paging.encode_before(CURSOR, last.created_at, last.id)
-        return Page[SendRecord](items=records, next_cursor=next_cursor)
+        return paging.page_before(
+            records, limit, CURSOR, lambda record: record.created_at
+        )
