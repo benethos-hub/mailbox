@@ -21,7 +21,7 @@ at an account that is not a test account.
 
 Every run asks the model of the settings once for each mail of the
 inbox, five runs in all. The labels the model gives are counted against
-the gold labels of mail.py, not checked one by one: how well the model
+the gold labels of mail_gold.py, not checked one by one: how well the model
 summarizes is measured by ``eval``.
 """
 
@@ -47,6 +47,7 @@ from agents_common import (  # beside this script
     inbox_snapshot,
     live_settings,
     mail,
+    mail_gold,
     open_gateway,
     put_back,
     run_checks,
@@ -126,7 +127,7 @@ def _gold() -> dict[str, str]:
     one, by the local part of its Message-ID."""
     return {
         name: labels["summarizing"][0]
-        for name, labels in mail.GOLD.items()
+        for name, labels in mail_gold.GOLD.items()
         if "summarizing" in labels
     }
 

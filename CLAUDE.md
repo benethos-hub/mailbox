@@ -254,7 +254,8 @@ tests/                    # what the repository holds, across the five
                           #   docs/mailbox-common/common-interface.json against the code
   test_code_rules.py      # the rules for the tests of all five
                           #   packages and for live/, no class in a
-                          #   package's entry, sizes here and in live/
+                          #   package's entry, sizes here, in live/
+                          #   and in containers/
   test_common_use.py      # how the others use mailbox-common
   test_readmes.py         # the links of every README, of docs/ and of
                           #   every CLAUDE.md lead somewhere, and a README of
@@ -278,7 +279,8 @@ tests/                    # what the repository holds, across the five
                           #   version and its examples in the
                           #   documentation
   test_cockpit_parity.py  # the agents' cockpit as the pages of the
-                          #   service: its stylesheet, its sign-in counts
+                          #   service: its stylesheet, its sign-in counts,
+                          #   the page of the service it links to
   test_publish.py         # the PyPI jobs of publish.yml, their order and
                           #   the trial run
   test_releasing.py       # docs/RELEASING.md against the files it names,
@@ -297,7 +299,8 @@ tests/                    # what the repository holds, across the five
   test_assets.py          # the scripts of assets/: the images made
                           #   from their sources, the diagram, the icon
                           #   sprite
-  test_codeql.py          # the calls of CodeQL, every other action by commit
+  test_codeql.py          # the calls of CodeQL, every other action by
+                          #   commit, no checkout that keeps its token
   test_dockerfile_lint.py # the call of hadolint, against every Dockerfile
   installed_check.py      # not a test: the packages as installed, as real
                           #   processes, without an account or a mail

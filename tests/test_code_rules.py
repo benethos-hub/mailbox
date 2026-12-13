@@ -1,7 +1,8 @@
 """Rules for the code across the five packages, held where they all are
 read (docs/mailbox-service/ARCHITECTURE.md 13): the tests of every package, its helpers
 and fixtures, the live checks, the entries of the packages, the size of
-the tests here and of live/, and how deep a test reads. How the others
+the tests here, of live/ and of the scripts of containers/, and how deep
+a test reads. How the others
 use the common package is in test_common_use.py. Each package's own
 tests hold the rules for its own source and run alone."""
 
@@ -19,14 +20,21 @@ from .repository_helpers import ROOT
 # its own source and tests.
 MAX_LINES = 500
 MAX_METHODS = 30
-# Where they are held here: the tests of the repository and the live
-# checks.
-SIZED = (ROOT / "tests", ROOT / "live")
+# Where they are held here: the tests of the repository, the live checks
+# and the scripts of the containers. What a folder secrets/ or reports/
+# holds is kept local and not read.
+SIZED = (ROOT / "tests", ROOT / "live", ROOT / "containers")
+LOCAL = frozenset({"secrets", "reports"})
 
 
 def test_modules_and_classes_stay_small() -> None:
     violations = []
-    for path in sorted(p for folder in SIZED for p in folder.rglob("*.py")):
+    for path in sorted(
+        p
+        for folder in SIZED
+        for p in folder.rglob("*.py")
+        if not LOCAL & set(p.relative_to(ROOT).parts)
+    ):
         text = path.read_text("utf-8")
         name = path.relative_to(ROOT).as_posix()
         lines = len(text.splitlines())

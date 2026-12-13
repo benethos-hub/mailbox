@@ -340,7 +340,8 @@ packages/mailbox-service/
                         #   the base, the registry, versions/ one class
                         #   per schema version,
                         #   sql/ what is spoken through SQLAlchemy
-                        #   Core: the tables of schema 26 (schema.py),
+                        #   Core: the tables of the newest schema
+                        #   (schema.py),
                         #   the shape of the service and the database
                         #   and the place on a server with it
                         #   (database.py), what of the export is the

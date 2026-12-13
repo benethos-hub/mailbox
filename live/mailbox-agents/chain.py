@@ -46,6 +46,7 @@ from agents_common import (  # beside this script
     connect_mailbox,
     inbox_snapshot,
     mail,
+    mail_gold,
     open_gateway,
     parse_settings,
     put_back,
@@ -89,7 +90,7 @@ def _gold() -> tuple[set[str], str]:
     them in no group of the example list."""
     senders = set()
     for folder, _, message in mail.messages("me@invented.example"):
-        labels = mail.GOLD.get(mail.local(str(message["Message-ID"])), {})
+        labels = mail_gold.GOLD.get(mail.local(str(message["Message-ID"])), {})
         if folder == "inbox" and labels.get("invoices", ("",))[0] == "invoice":
             senders.add(parseaddr(str(message["From"]))[1])
     stranger = sorted(s for s in senders if s not in PARTNERS and "paperworks" not in s)

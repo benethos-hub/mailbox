@@ -45,7 +45,8 @@ account and the service are printed before the check reads or writes.
 
 The live scripts import this package beside them, as ``agents_common``,
 and the invented mail of containers/live/mailbox-agents/mail.py through
-it, as ``mail``.
+it, as ``mail``, with its gold labels from mail_gold.py beside it, as
+``mail_gold``.
 """
 
 from __future__ import annotations
@@ -70,7 +71,10 @@ from .upstreams import connect_mailbox, open_gateway, profiled, worker
 
 sys.path.insert(0, str(LIVE))
 
-import mail  # beside the setup, not a package
+# Beside the setup, not packages: the invented mail and its gold labels.
+import mail_gold
+
+import mail
 
 __all__ = [
     "DAYS",
@@ -90,6 +94,7 @@ __all__ = [
     "labels",
     "live_settings",
     "mail",
+    "mail_gold",
     "open_gateway",
     "parse_settings",
     "profiled",

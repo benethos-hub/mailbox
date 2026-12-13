@@ -11,6 +11,7 @@ checkout leaves its token in the clone.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from .repository_helpers import ORG, ROOT, WORKFLOWS, job_of, read
 
@@ -77,19 +78,55 @@ def test_every_action_that_is_not_the_organisations_is_pinned_to_a_commit() -> N
             )
 
 
-def test_every_checkout_leaves_no_token_in_the_clone() -> None:
-    """No job pushes. A token kept in .git/config would stay on disk while
-    the code of the repository runs, and in publish.yml it may write."""
-    for path in sorted(WORKFLOWS.glob("*.yml")):
+def kept_tokens(folder: Path) -> list[str]:
+    """The checkouts of the workflows in ``folder`` that keep their token,
+    as ``file:line``. A step may start with ``uses:`` or carry it below
+    its ``- name:``."""
+    found = []
+    for path in sorted(folder.glob("*.yml")):
         lines = path.read_text("utf-8").splitlines()
         for at, line in enumerate(lines):
-            step = re.match(r"(\s*)- uses: actions/checkout@", line)
-            if step is None:
+            uses = re.match(r"(\s*)(- )?uses: actions/checkout@", line)
+            if uses is None:
                 continue
-            depth = len(step.group(1))
-            body = []
-            for below in lines[at + 1 :]:
+            start = at
+            if uses.group(2) is None:
+                # The step starts at the nearest "- " above, further out.
+                indent = len(uses.group(1))
+                start = next(
+                    above
+                    for above in range(at - 1, -1, -1)
+                    if lines[above].lstrip().startswith("- ")
+                    and len(lines[above]) - len(lines[above].lstrip()) < indent
+                )
+            depth = len(lines[start]) - len(lines[start].lstrip())
+            body = [lines[start].strip()]
+            for below in lines[start + 1 :]:
                 if below.strip() and len(below) - len(below.lstrip()) <= depth:
                     break
                 body.append(below.strip())
-            assert "persist-credentials: false" in body, f"{path.name}:{at + 1}"
+            if "persist-credentials: false" not in body:
+                found.append(f"{path.name}:{at + 1}")
+    return found
+
+
+def test_every_checkout_leaves_no_token_in_the_clone() -> None:
+    """No job pushes. A token kept in .git/config would stay on disk while
+    the code of the repository runs, and in publish.yml it may write."""
+    assert kept_tokens(WORKFLOWS) == []
+
+
+def test_a_checkout_below_its_name_is_read_as_well(tmp_path: Path) -> None:
+    (tmp_path / "named.yml").write_text(
+        "jobs:\n"
+        "  build:\n"
+        "    steps:\n"
+        "      - name: Check out\n"
+        "        uses: actions/checkout@0000000000000000000000000000000000000000\n"
+        "      - name: Check out again\n"
+        "        uses: actions/checkout@0000000000000000000000000000000000000000\n"
+        "        with:\n"
+        "          persist-credentials: false\n",
+        encoding="utf-8",
+    )
+    assert kept_tokens(tmp_path) == ["named.yml:5"]

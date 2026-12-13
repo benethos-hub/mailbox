@@ -5,9 +5,10 @@
         [--out FOLDER]
 
 The invented mail of containers/live/mailbox-agents/mail.py comes with its
-labels. This fetches the messages of the test account, finds each by its
-Message-ID and writes gold-<agent>.jsonl beside the settings file, or into
-the folder --out names, so an agent can be evaluated against it:
+labels, in mail_gold.py beside it. This fetches the messages of the test
+account, finds each by its Message-ID and writes gold-<agent>.jsonl beside
+the settings file, or into the folder --out names, so an agent can be
+evaluated against it:
 
     uv run benethos-mailbox-agents
         --env-file containers/live/mailbox-agents/secrets/agent.env
@@ -33,6 +34,7 @@ from agents_common import (  # beside this script
     connect_mailbox,
     live_settings,
     mail,
+    mail_gold,
 )
 
 from benethos_mailbox_agents.settings import Settings
@@ -46,7 +48,7 @@ def target(env_file: Path, out: Path | None) -> Path:
 
 async def collect(settings: Settings) -> dict[str, list[str]]:
     """The lines of each agent's gold file, from the messages of the test
-    account that mail.py labels."""
+    account that mail_gold.py labels."""
     lines: dict[str, list[str]] = {}
     async with connect_mailbox(settings) as mailbox:
         refs = await mailbox.recent(
@@ -57,7 +59,7 @@ async def collect(settings: Settings) -> dict[str, list[str]]:
         for ref in refs:
             message = await mailbox.message(ref)
             local = mail.local(message.message_id_header)
-            for agent, (label, fields) in mail.GOLD.get(local, {}).items():
+            for agent, (label, fields) in mail_gold.GOLD.get(local, {}).items():
                 item = {
                     "account_id": ref.account_id,
                     "message_id": ref.message_id,
