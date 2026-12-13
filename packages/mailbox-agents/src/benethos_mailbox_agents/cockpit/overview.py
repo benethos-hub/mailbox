@@ -25,7 +25,7 @@ from ..records import Headline, MessageRef
 from ..store import Day, DayDecision, Done, Instance, Unchecked
 from . import days, views
 from .views import link_part, safe_text, sender_of
-from .words import SENT_ONLY, done_as
+from .words import SENT_ONLY, done_as, end_tag
 
 __all__ = [
     "Changed",
@@ -263,7 +263,10 @@ def _failed(read: _Read) -> Failed | None:
     found = read.day
     ended = tuple(
         days.Ended(
-            safe_text(a.action), safe_text(views.ENDS.get(a.ended, a.ended)), a.count
+            safe_text(a.action),
+            safe_text(views.ENDS.get(a.ended, a.ended)),
+            a.count,
+            end_tag(a.ended),
         )
         for a in (found.actions if found else ())
         if a.ended is not None and a.ended in TROUBLE

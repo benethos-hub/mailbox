@@ -17,7 +17,11 @@ counts, its decisions, its open items, the newest results, and one
 message with its decision, its evidence, its steps and its actions. A
 forward sent shows how it stands beside whether it was carried out:
 waiting, sent, failed, unclear, cancelled or gone (2026-12-03), and so
-does `report`. Where a row of the newest results has fields, such as the
+does `report`. Its tag takes its colour from that end: green for sent,
+red for failed and cancelled, amber for one that waits, is unclear, is
+gone or ends in a word the cockpit does not know. Every other action
+carried out is green, one recorded only has no colour. The overview
+colours the ends under what failed by the same table. Where a row of the newest results has fields, such as the
 card of `summarizing`, the page of the instance shows a column of them,
 `name: value` in the order the state keeps them, the first 120
 characters, escaped as every text of a mail (2026-12-03). It is the

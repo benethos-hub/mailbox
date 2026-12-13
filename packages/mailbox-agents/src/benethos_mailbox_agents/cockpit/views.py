@@ -33,7 +33,7 @@ from ..runtime.health import window_of
 from ..runtime.model import start_of_day
 from ..runtime.review import Entry, Headlines, entry
 from ..store import ActionRow, Instance, Position
-from .words import named_as
+from .words import end_tag, named_as
 
 __all__ = [
     "ENDS",
@@ -152,11 +152,16 @@ class Act:
     # Why an action recorded only was held, in words. None for one carried
     # out, and for one recorded before the state kept the reason.
     held: str | None = None
+    # The class of its tag, of those the stylesheet has: ok, warn, bad.
+    # Empty for an action not carried out.
+    tag: str = ""
 
 
 # How a send or a hand-over ended, in the words of the pages, by the end
 # the state keeps. Any other end shows as it is kept.
 ENDS = {"unknown": "unclear", "unanswered": "no answer yet"}
+
+
 # The words of why an action was held, as the state keeps it.
 HELD = {
     "hold": "held by its group",
@@ -367,8 +372,11 @@ def sender_of(message: Headline | None) -> str | None:
 
 def _act(row: ActionRow) -> Act:
     end = None
+    tag = "ok" if row.executed else ""
     if row.action == "send_forward" and (row.executed or row.ended):
         end = ENDS.get(row.ended or "", row.ended or "waiting")
+        if row.executed:
+            tag = end_tag(row.ended)
     held = None if row.held is None else safe_text(HELD.get(row.held, row.held))
     return Act(
         safe_text(row.action),
@@ -379,6 +387,7 @@ def _act(row: ActionRow) -> Act:
         safe_text(named_as(row.action, row.executed, row.ended)),
         end,
         held,
+        tag,
     )
 
 
