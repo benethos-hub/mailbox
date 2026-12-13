@@ -1,10 +1,11 @@
 """How a program writes a time: as text in UTC, so that times compare as
 text, in a column, a cursor or a stored state, and in the name of a
-file. A time without a zone is refused, it names no instant."""
+file, and as a line of the log writes it. A time without a zone is
+refused, it names no instant."""
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from typing import overload
 
 
@@ -42,3 +43,12 @@ def to_file_name(value: datetime) -> str:
     if value.tzinfo is None:
         raise ValueError("a time without a zone cannot name a file")
     return value.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def to_log(value: datetime, zone: tzinfo | None = None) -> str:
+    """A time as every line of the log writes it, wherever it stands:
+    ISO 8601 to the millisecond with the offset, in ``zone``, the local
+    time of this machine for None. ``2026-09-28T10:12:22.123+02:00``."""
+    if value.tzinfo is None:
+        raise ValueError("a time without a zone cannot be logged")
+    return value.astimezone(zone).isoformat(timespec="milliseconds")

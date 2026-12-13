@@ -26,7 +26,7 @@ packages/mailbox-common/
       marks.py          # the marks of RFC 8621 and their words, as
                         #   the UI and the MCP server show them
     log/                # the lines of a log and the secrets kept out
-      lines.py          # format, levels, log_time, plain, in colour
+      lines.py          # format, levels, plain, in colour
                         #   on a terminal or as JSON, a program's own lines through
                         #   line_of, the stderr handler, to_stream:
                         #   the setup of a program's log
@@ -108,7 +108,8 @@ packages/mailbox-common/
                         #   day_span: the days of a zone, in UTC
       stamps.py         # to_iso, from_iso: a time as text, in UTC, as
                         #   a database keeps it. to_file_name: in the
-                        #   name of a file
+                        #   name of a file. to_log: as a line of the log
+                        #   writes it
       zones.py          # zone_named: a zone of the IANA database by
                         #   its name, UTC for none
       shown.py          # to_minute, to_day, to_clock: a time in a zone

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import ClassVar
 
-from benethos_mailbox_common.log import lines
+from benethos_mailbox_common.times import stamps
 from benethos_mailbox_common.values import text
 
 from ....data.models import ActivityOutcome, User
@@ -327,7 +327,7 @@ class TokenIssued(Activity):
 
     def says(self) -> str:
         expires = (
-            f"it expires {lines.log_time(self.expires_at)}"
+            f"it expires {stamps.to_log(self.expires_at)}"
             if self.expires_at is not None
             else "it does not expire"
         )

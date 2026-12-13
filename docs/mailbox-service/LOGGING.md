@@ -208,7 +208,7 @@ defence, not the first: a line is written as if there were no masking.
    machine, to the millisecond, with the offset:
    `2026-09-30T10:12:22.123+02:00`. That holds for the plain lines, the
    console, the JSON lines, the log page, the MCP server's log and a time inside a
-   message, such as the end of a purge. `log_time` in `log/lines.py` of
+   message, such as the end of a purge. `to_log` in `times/stamps.py` of
    `mailbox-common` writes it. **Decided 2026-09-30.**
 10. **An activity is one line.** A name or an address a caller chose may
     hold a line break. The recorder writes each break, each other

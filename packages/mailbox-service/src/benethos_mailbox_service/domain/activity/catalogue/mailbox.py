@@ -12,7 +12,7 @@ import logging
 from dataclasses import dataclass
 from typing import ClassVar
 
-from benethos_mailbox_common.log import lines
+from benethos_mailbox_common.times import stamps
 from benethos_mailbox_common.values import text
 
 from ....data.models import Account, ActivityOutcome
@@ -304,5 +304,5 @@ class LinksPurged(Purged):
     def says(self) -> str:
         return (
             f"purged {text.plural(self.count, self.record)} to attachments, "
-            f"used or ended by {lines.log_time(self.before)}"
+            f"used or ended by {stamps.to_log(self.before)}"
         )

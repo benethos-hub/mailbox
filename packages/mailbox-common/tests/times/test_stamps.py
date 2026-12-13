@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -45,3 +46,25 @@ def test_a_time_in_a_file_name_is_written_in_utc() -> None:
 def test_a_time_without_a_zone_names_no_file() -> None:
     with pytest.raises(ValueError, match="zone"):
         stamps.to_file_name(datetime(2026, 12, 13, 13, 30))
+
+
+def test_a_log_time_is_iso_local_to_the_millisecond_with_the_offset() -> None:
+    value = datetime(2026, 9, 28, 10, 12, 22, 123456, tzinfo=UTC)
+    local = value.astimezone()
+    offset = local.isoformat()[-6:]
+    assert stamps.to_log(value) == f"{local:%Y-%m-%dT%H:%M:%S}.123{offset}"
+    assert datetime.fromisoformat(stamps.to_log(value)) == value.replace(
+        microsecond=123000
+    )
+
+
+def test_a_log_time_in_a_named_zone() -> None:
+    value = datetime(2026, 9, 28, 10, 12, 22, 123456, tzinfo=UTC)
+    berlin = ZoneInfo("Europe/Berlin")
+    assert stamps.to_log(value, berlin) == "2026-09-28T12:12:22.123+02:00"
+    assert stamps.to_log(value, UTC) == "2026-09-28T10:12:22.123+00:00"
+
+
+def test_a_time_without_a_zone_is_not_logged() -> None:
+    with pytest.raises(ValueError, match="zone"):
+        stamps.to_log(datetime(2026, 9, 28, 10, 12, 22))

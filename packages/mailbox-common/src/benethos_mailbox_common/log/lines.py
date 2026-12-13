@@ -20,6 +20,8 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import TextIO
 
+from benethos_mailbox_common.times import stamps
+
 from . import redact
 
 FORMAT = "%(asctime)s %(levelname)-8s %(name)s: %(message)s"
@@ -55,13 +57,6 @@ LineOf = Callable[[logging.LogRecord], str | None]
 FieldsOf = Callable[[logging.LogRecord], dict[str, object] | None]
 
 
-def log_time(value: datetime) -> str:
-    """A time as every line of the log writes it, wherever it stands:
-    ISO 8601, the local time of this machine, to the millisecond, with the
-    offset. ``2026-09-28T10:12:22.123+02:00``."""
-    return value.astimezone().isoformat(timespec="milliseconds")
-
-
 def colours_wanted(stream: TextIO | None = None) -> bool:
     """Colours when ``stream``, stderr when None, is a terminal, unless
     ``NO_COLOR`` is set to a value that is not empty (no-color.org)."""
@@ -82,7 +77,7 @@ def short_source(name: str, package: str) -> str:
 class Redacting(logging.Formatter):
     """Each line as written, a noted secret masked: in the message, its
     arguments and a traceback alike. The time as every line writes it
-    (``log_time``)."""
+    (``to_log`` of ``times.stamps``)."""
 
     def __init__(self, fmt: str = FORMAT) -> None:
         super().__init__(fmt)
@@ -91,7 +86,7 @@ class Redacting(logging.Formatter):
         return redact.redact(super().format(record))
 
     def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
-        return log_time(datetime.fromtimestamp(record.created).astimezone())
+        return stamps.to_log(datetime.fromtimestamp(record.created).astimezone())
 
 
 class Console(Redacting):

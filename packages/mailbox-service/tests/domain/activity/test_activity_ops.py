@@ -11,7 +11,7 @@ import anyio
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_common.log.lines import log_time
+from benethos_mailbox_common.times import stamps
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import (
@@ -113,7 +113,7 @@ def test_a_purge_of_the_change_log_names_how_many(
         feed.purge()
     assert lines(caplog) == [
         "the service purged 2 changes older than "
-        f"{log_time(datetime(2026, 9, 29, 12, 0, tzinfo=UTC))} from the change log"
+        f"{stamps.to_log(datetime(2026, 9, 29, 12, 0, tzinfo=UTC))} from the change log"
     ]
 
 

@@ -80,9 +80,6 @@
     "formatter": {
       "signature": "(package: 'str', *, colours: 'bool | None' = None, line_of: 'LineOf | None' = None) -> 'logging.Formatter'"
     },
-    "log_time": {
-      "signature": "(value: 'datetime') -> 'str'"
-    },
     "short_source": {
       "signature": "(name: 'str', package: 'str') -> 'str'"
     },
@@ -1573,6 +1570,9 @@
     },
     "to_iso": {
       "signature": "(value: 'datetime | None') -> 'str | None'"
+    },
+    "to_log": {
+      "signature": "(value: 'datetime', zone: 'tzinfo | None' = None) -> 'str'"
     }
   },
   "benethos_mailbox_common.times.typed": {

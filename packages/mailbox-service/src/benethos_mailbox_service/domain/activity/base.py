@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import ClassVar
 
-from benethos_mailbox_common.log import lines
+from benethos_mailbox_common.times import stamps
 from benethos_mailbox_common.values import text
 
 from ...data.models import Account, ActivityOutcome, User
@@ -175,7 +175,7 @@ class Purged(Activity):
     def says(self) -> str:
         return (
             f"purged {text.plural(self.count, self.record)} older than "
-            f"{lines.log_time(self.before)} from {self.purged_from}"
+            f"{stamps.to_log(self.before)} from {self.purged_from}"
         )
 
 

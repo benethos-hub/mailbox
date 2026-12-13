@@ -35,6 +35,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
+- `benethos-mailbox-common`: the time of a log line is `times.stamps.to_log`,
+  which takes a zone and refuses a time without one. `log.lines.log_time`
+  is gone.
 - `benethos-mailbox-common`: `times.stamps.to_file_name` writes a time in the
   name of a file, in UTC to the second, as the copies before a schema
   step and before a restore are named.

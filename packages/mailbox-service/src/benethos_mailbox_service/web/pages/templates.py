@@ -22,7 +22,7 @@ from fastapi.templating import Jinja2Templates
 
 from benethos_mailbox_common.mail import addresses as readable_addresses
 from benethos_mailbox_common.mail import marks
-from benethos_mailbox_common.times import shown
+from benethos_mailbox_common.times import shown, stamps
 from benethos_mailbox_common.values import text
 
 from ... import __version__
@@ -112,7 +112,7 @@ _MINUTE, _HOUR, _DAY = 60, 3600, 86400
 def moment(value: datetime) -> str:
     """A time of the log as its lines write it, ISO 8601 to the
     millisecond with the offset, in the page's zone."""
-    return value.astimezone(_ZONE.get()).isoformat(timespec="milliseconds")
+    return stamps.to_log(value, _ZONE.get())
 
 
 def past(value: datetime | None) -> bool:
