@@ -13,7 +13,6 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import httpx
-from common.processes import free_port
 
 from benethos_mailbox_agents.settings import PREFIX
 
@@ -46,6 +45,10 @@ def cockpit_process(
     ends, its secret written into ``folder`` and ``values`` its settings,
     ``data_dir`` among them. Answers its address. Fails the check when
     the cockpit ends before it answers."""
+    # Here, not at the top: the suite of the agents imports this package
+    # where the mailbox service, which common.processes needs, is missing.
+    from common.processes import free_port
+
     port = free_port()
     secret_file = folder / "cockpit_secret"
     secret_file.write_text(secret, encoding="utf-8")
