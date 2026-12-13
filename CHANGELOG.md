@@ -128,6 +128,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   deprecation warning no longer shows. The agents' spans never came
   from it and stay as they were.
 - The images build with uv 0.13.15.
+- The live setup of the agents runs LiteLLM 1.113.4 from its one image
+  `ghcr.io/berriai/litellm`, which has the database client built in.
+  LiteLLM builds no `litellm-database` image for its newer versions.
 - The service image installs publicsuffixlist 1.1.2.20261212 from the
   lockfile, the images of the MCP server and the agents sse-starlette
   3.7.2, which refuses an event id that holds a NUL.
