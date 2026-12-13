@@ -48,7 +48,7 @@ DIAGRAMS = {
 LIVE_DIAGRAM_SOURCE = (
     ASSETS.parent / "live/mailbox-agents/architecture/architecture.html"
 )
-LIVE_DIAGRAM_SIZE = (1430, 820)
+LIVE_DIAGRAM_SIZE = (1430, 834)
 LIVE_DIAGRAMS = {
     LIVE_DIAGRAM_SOURCE.with_name("architecture.png"): "",
     LIVE_DIAGRAM_SOURCE.with_name("architecture-dark.png"): "#dark",

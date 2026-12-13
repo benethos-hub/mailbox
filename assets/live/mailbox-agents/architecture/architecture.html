@@ -51,7 +51,7 @@
     --zone: rgba(255,255,255,.035);
     --arrow: #A98470;
   }
-  html, body { margin: 0; width: 1430px; height: 820px; overflow: hidden; }
+  html, body { margin: 0; width: 1430px; height: 834px; overflow: hidden; }
   body { background: var(--page); color: var(--text); position: relative;
          font-family: "Segoe UI", "Inter", "Helvetica Neue", Arial, sans-serif; }
   code { font-family: "Cascadia Code", Consolas, monospace; }
@@ -79,7 +79,7 @@
 
   /* The agents on this machine: in front, like the project in the
      agents' diagram. */
-  .host { position: absolute; left: 24px; top: 72px; width: 330px; height: 680px;
+  .host { position: absolute; left: 24px; top: 72px; width: 330px; height: 694px;
           box-sizing: border-box; overflow: hidden; background: var(--panel);
           border: 2px solid var(--accent); border-radius: 24px;
           box-shadow: var(--panel-shadow); }
@@ -107,7 +107,7 @@
   .line strong { color: var(--ink); font-weight: 600; }
 
   /* The compose project: a frame around its containers. */
-  .frame { position: absolute; left: 440px; top: 72px; width: 736px; height: 680px;
+  .frame { position: absolute; left: 440px; top: 72px; width: 736px; height: 694px;
            box-sizing: border-box; background: var(--frame);
            border: 1.5px solid var(--upstream-line); border-radius: 22px;
            box-shadow: var(--card-shadow); }
@@ -150,11 +150,11 @@
   .note { position: absolute; left: 1206px; width: 200px; font-size: 13.5px;
           line-height: 19px; color: var(--muted); }
 
-  .foot { position: absolute; left: 24px; top: 774px; font-size: 18px; color: var(--muted);
+  .foot { position: absolute; left: 24px; top: 788px; font-size: 18px; color: var(--muted);
           display: flex; align-items: center; gap: 10px; }
   .foot svg { position: static; color: var(--accent); }
   .foot strong { color: var(--ink); }
-  .address { position: absolute; right: 24px; top: 774px; font-size: 18px;
+  .address { position: absolute; right: 24px; top: 788px; font-size: 18px;
              color: var(--muted); letter-spacing: .2px; display: flex;
              align-items: center; gap: 8px; }
   .address svg { position: static; color: var(--accent); }
@@ -189,7 +189,7 @@
       <li style="top:153px">Reads and marks mail over REST</li>
       <li style="top:358px">Asks a model, meets peers over A2A</li>
       <li style="top:558px">Sends the spans of every run</li>
-      <li style="top:632px">A worker serves its metrics</li>
+      <li style="top:626px">A worker serves its metrics</li>
     </ul>
 
     <div class="caption" style="top:222px">Started by hand</div>
@@ -226,7 +226,7 @@
       <line class="bold" x1="360" y1="450" x2="454" y2="450" marker-start="url(#b)" marker-end="url(#b)"/>
       <line class="bold" x1="360" y1="650" x2="454" y2="650" marker-end="url(#b)"/>
       <!-- Prometheus asks a worker on this machine -->
-      <path class="plain" d="M808,706 V724 H362" marker-end="url(#p)"/>
+      <path class="plain" d="M808,706 V718 H362" marker-end="url(#p)"/>
       <!-- the service and its mail server -->
       <line class="plain" x1="766" y1="245" x2="850" y2="245" marker-end="url(#p)"/>
       <!-- the gateway and what answers -->
@@ -239,7 +239,7 @@
     <text x="396" y="439">OpenAI API</text>
     <text x="407" y="471">A2A</text>
     <text x="407" y="639">OTLP</text>
-    <text x="407" y="743">HTTP</text>
+    <text x="407" y="737">HTTP</text>
     <text x="808" y="234">IMAP, SMTP</text>
     <text x="808" y="266">TLS, test CA</text>
     <text x="960" y="325">HTTPS</text>
