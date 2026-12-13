@@ -277,7 +277,7 @@ is known to use. `MAILBOX_AGENTS_KEYWORD` names another.
 | Stage | Keyword |
 |---|---|
 | `shadow` | recorded |
-| `suggest` | set |
+| `suggest` | set, but for a held group and for a group whose sender check the mail did not pass |
 | `full` | set, but for a held group and for a group whose sender check the mail did not pass |
 
 The stages are those of the [agent contract](agent-contract.md).

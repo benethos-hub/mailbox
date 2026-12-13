@@ -15,8 +15,9 @@ Operation names below are the service's `operationId`s.
 | The folders of an account, read anew in every pass: a renamed folder keeps its id with Microsoft, JMAP and Gmail, at IMAP its id follows its path (measured 2026-11-29) | `list_folders` |
 | Make a folder, below a parent or at the top | `create_folder` |
 | A forward of a message as a draft, and whether one is there already | `create_draft` with a `reference` to forward, `list_drafts` and `get_message` |
-| A forward drafted, sent: the draft handed to the outbox, which sends it in the background, tries again while the provider is away and never sends it twice | `queue_draft` with `outbox` and an `Idempotency-Key` |
+| A forward drafted, sent: the draft handed to the outbox, which sends it in the background, tries again while the provider is away and never sends it twice | `send_draft` with `outbox` and an `Idempotency-Key` |
 | Where a send stands, until it ended | `get_outbox_job` |
+| A one-time link to an attachment, for a message handed to another agent | `share_attachment` |
 | What the user may do to send from an account: its rights, each grant that allows sending with its recipients and its number a day, and the capabilities of the account | `get_me` |
 | The messages received since a day, for `backfill` | `list_all_messages`, once for the inbox and once for sent mail |
 | The messages of one folder since a day, for `backfill` | `list_messages` of one account, the folder by its id |
@@ -43,8 +44,8 @@ a group or category with `"sender_check": "required"`
 [categorization](agent-categorization.md#5-the-sender-is-not-proof)).
 A forward is drafted with `create_draft`: the addresses, no subject and
 no text of its own, and a `reference` to the message with the action
-`forward` and its form. Whether it is there is looked up on the first
-page of `list_drafts`, a draft to exactly those addresses whose
+`forward` and its form. Whether it is there is looked up in `list_drafts`,
+page by page, a draft to exactly those addresses whose
 `reference` names the message. Measured 2026-11-27 at Stalwart over
 IMAP with `live/mailbox-agents/forwarding.py`, on the test account of
 the live setup: a user with `mail.read` and `drafts` makes a draft with
@@ -56,7 +57,7 @@ the original of its `reference`, not its form: read back it names
 action and the original alone. An `inline` forward carries the
 attachments of the original: measured on 2026-12-03 in the live setup,
 the forward of an invoice with a PDF reached the second account with
-the PDF. Through the outbox (`queue_draft`) the draft is sent once,
+the PDF. Through the outbox (`send_draft` with `outbox`) the draft is sent once,
 its copy lies in sent mail, the draft is gone, and the service marks the
 original `$forwarded` for a user that holds `update_message`. Reading a
 job takes `list_outbox`: a user with `get_outbox_job` alone is refused
@@ -274,7 +275,8 @@ service of their own version (decided 2026-11-22):
   one request failing. A `503` at `/health` is no other version: it is
   the service away, as while it cannot reach its database
   (`service_unavailable`). The pass then ends at the question for the
-  version and waits as for a service away **(to verify)**.
+  version and waits as for a service away. The `503` was measured with
+  `live/mailbox-service/postgres.py`.
 - **In every stage, with no setting to pass it.** The stage `shadow` is
   refused as well: what it records would be read from a service nobody
   measured. A warning alone would go unread in a process that runs for

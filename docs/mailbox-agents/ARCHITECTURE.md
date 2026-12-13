@@ -76,7 +76,8 @@ masking of secrets, the digest of a secret, text, pauses, the plain
 text and the addresses of a mail, settings from a file, the folders of
 the operating system for settings and state files, as the service and
 the MCP server have them, the storage of the state, its lock among it,
-on SQLite and on PostgreSQL, and the cockpit's time zone, the forms its
+on SQLite and on PostgreSQL, the time now in UTC and the start of the
+day the daily limits count from, and the cockpit's time zone, the forms its
 times are shown in and the zone data where the system has none. The
 table `CONFINED` of `test_layers.py` names the modules that import each.
 
@@ -243,7 +244,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # chain, choice.py the base of a recognizer,
                   # recognizers.py and actions.py its registers,
                   # invoice.py and invoice_rules.py the recognizer
-                  # invoice, alone.py a part scored alone, plan.py one
+                  # invoice, alone.py a part scored alone, alike.py the
+                  # recognizer by earlier decisions alike, plan.py one
                   # message through the chain, summary.py its report,
                   # schema.py, prompts/ the choice by a topic and the
                   # recognizer invoice
