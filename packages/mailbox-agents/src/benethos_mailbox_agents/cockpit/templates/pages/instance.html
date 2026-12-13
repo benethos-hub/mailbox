@@ -85,7 +85,7 @@
           <select id="f-keyword" name="keyword">
             <option value="">any keyword</option>
             <option value="{{ no_keyword }}"{% if chosen.no_keyword %} selected{% endif %}>without a keyword ({{ without }})</option>
-            {% for item in keywords %}<option value="{{ item.name }}"{% if chosen.keyword == item.name %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
+            {% for item in keywords %}<option value="{{ item.value }}"{% if chosen.keyword == item.value %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
           </select>
         </div>
         {% endif %}
@@ -94,7 +94,7 @@
           <label for="f-label">Label</label>
           <select id="f-label" name="label">
             <option value="">any label</option>
-            {% for item in labels %}<option value="{{ item.name }}"{% if chosen.label == item.name %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
+            {% for item in labels %}<option value="{{ item.value }}"{% if chosen.label == item.value %} selected{% endif %}>{{ item.name }} ({{ item.count }})</option>{% endfor %}
           </select>
         </div>
         {% endif %}

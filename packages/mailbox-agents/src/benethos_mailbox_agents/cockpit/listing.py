@@ -15,7 +15,7 @@ from ..errors import MailboxAgentError
 from ..records import MessageRef
 from ..runtime.review import Entry, collect
 from ..store import Instance, MessageRow, Narrowed, Position, Store
-from .views import Count, MailboxFactory, Results, _result, link_part
+from .views import Choice, MailboxFactory, Results, _result, link_part, safe_text
 
 __all__ = [
     "NO_KEYWORD",
@@ -138,8 +138,10 @@ def neighbours(file: Instance, ref: MessageRef, narrowed: Narrowed) -> Neighbour
     )
 
 
-def _counts(found: dict[str, int]) -> tuple[Count, ...]:
-    return tuple(Count(name, count) for name, count in found.items())
+def _counts(found: dict[str, int]) -> tuple[Choice, ...]:
+    return tuple(
+        Choice(value, safe_text(value), count) for value, count in found.items()
+    )
 
 
 async def results(

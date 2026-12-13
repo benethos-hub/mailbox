@@ -36,6 +36,7 @@ from ..store import ActionRow, Instance, Position
 __all__ = [
     "ENDS",
     "Act",
+    "Choice",
     "Count",
     "Detail",
     "Fact",
@@ -84,6 +85,16 @@ class Fact:
 
 @dataclass(frozen=True, slots=True)
 class Count:
+    name: str
+    count: int
+
+
+@dataclass(frozen=True, slots=True)
+class Choice:
+    """One choice of a filter: ``value`` as the state keeps it, which the
+    address carries, ``name`` as a page shows it, and how many hold it."""
+
+    value: str
     name: str
     count: int
 
@@ -182,8 +193,8 @@ class Results:
     unanswered: bool = False
     count: int = 0
     older: Position | None = None
-    keywords: tuple[Count, ...] = ()
-    labels: tuple[Count, ...] = ()
+    keywords: tuple[Choice, ...] = ()
+    labels: tuple[Choice, ...] = ()
     without: int = 0
 
     @property
