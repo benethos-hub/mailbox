@@ -35,6 +35,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
+- `benethos-mailbox-common`: the days of a zone are `times.clock`: `day_in`,
+  `midnight`, which now answers in UTC, and `day_span`. `times.shown.midnight`
+  is gone.
 - `benethos-mailbox-common`: the clock is `times.clock.utc_now`, a time
   as a database keeps it `times.stamps.to_iso` and `from_iso`. The module
   `storage.clock` is gone. The group `times` is the one other groups may

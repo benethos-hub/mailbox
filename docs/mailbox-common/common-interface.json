@@ -1526,14 +1526,34 @@
     ]
   },
   "benethos_mailbox_common.times.clock": {
+    "DaySpan": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "since": {
+          "type": "datetime"
+        },
+        "until": {
+          "type": "datetime"
+        }
+      }
+    },
+    "day_in": {
+      "signature": "(value: 'datetime', zone: 'tzinfo') -> 'date'"
+    },
+    "day_span": {
+      "signature": "(day: 'date', zone: 'tzinfo') -> 'DaySpan'"
+    },
+    "midnight": {
+      "signature": "(day: 'date', zone: 'tzinfo') -> 'datetime'"
+    },
     "utc_now": {
       "signature": "() -> 'datetime'"
     }
   },
   "benethos_mailbox_common.times.shown": {
-    "midnight": {
-      "signature": "(day: 'date', zone: 'tzinfo') -> 'datetime'"
-    },
     "to_clock": {
       "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
     },

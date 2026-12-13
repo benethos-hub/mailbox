@@ -133,6 +133,7 @@ CONFINED: dict[str, frozenset[str]] = {
             *("cli/__init__.py", "cli/report.py", "cli/storage.py"),
             *("cockpit/app.py", "cockpit/security.py", "cockpit/views.py"),
             *("cli/commands.py", "cockpit/days.py", "cockpit/templates.py"),
+            "cockpit/overview.py",
         }
     ),
     "httpx": frozenset({"sources/mailbox/connecting.py", "llm/gateway.py"}),

@@ -104,13 +104,13 @@ packages/mailbox-common/
                         #   module (tzdata where the system has no
                         #   zone data). The base group
       clock.py          # utc_now: what time it is, the one function
-                        #   that reads the clock
+                        #   that reads the clock. day_in, midnight,
+                        #   day_span: the days of a zone, in UTC
       stamps.py         # to_iso, from_iso: a time as text, in UTC, as
                         #   a database keeps it
       zones.py          # zone_named: a zone of the IANA database by
                         #   its name, UTC for none
-      shown.py          # to_minute, to_day, to_clock: a time in a zone,
-                        #   midnight: the start of a day in a zone
+      shown.py          # to_minute, to_day, to_clock: a time in a zone
       typed.py          # typed_time, typed_day: what a person typed,
                         #   read in their zone, as the instant in UTC
     values/             # values written one way

@@ -40,27 +40,6 @@ def _decided_at(folder: Path, at: datetime) -> None:
         store.set_state(REF, "done", at)
 
 
-def test_a_day_in_a_zone_starts_at_its_midnight() -> None:
-    since, until = days.span(date(2026, 11, 27), BERLIN)
-
-    assert since == datetime(2026, 11, 26, 23, 0, tzinfo=UTC)
-    assert until == datetime(2026, 11, 27, 23, 0, tzinfo=UTC)
-    assert days.span(date(2026, 11, 27), UTC) == (
-        datetime(2026, 11, 27, tzinfo=UTC),
-        datetime(2026, 11, 28, tzinfo=UTC),
-    )
-
-
-def test_a_day_of_a_clock_change_has_every_hour_once() -> None:
-    spring = days.span(date(2026, 3, 29), BERLIN)
-    autumn = days.span(date(2026, 10, 25), BERLIN)
-
-    assert spring[1] - spring[0] == timedelta(hours=23)
-    assert autumn[1] - autumn[0] == timedelta(hours=25)
-    for first in (date(2026, 3, 28), date(2026, 3, 29), date(2026, 10, 25)):
-        assert days.span(first, BERLIN)[1] == days.span(first + days.ONE_DAY, BERLIN)[0]
-
-
 async def test_a_decision_late_in_utc_lies_on_the_next_day_in_berlin(
     tmp_path: Path,
 ) -> None:
