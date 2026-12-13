@@ -104,6 +104,21 @@ def _error(status: int, code: str, message: str = "refused") -> httpx.Response:
     return httpx.Response(status, json={"error": {"code": code, "message": message}})
 
 
+def _paged(request: httpx.Request, items: list[dict[str, Any]]) -> httpx.Response:
+    """One page of ``items`` from the request's cursor on, as the service
+    pages a list: the cursor is the offset in the fake."""
+    cursor = int(request.url.params.get("cursor", "0"))
+    limit = int(request.url.params.get("limit", "200"))
+    more = cursor + limit < len(items)
+    return _escaped(
+        200,
+        {
+            "items": items[cursor : cursor + limit],
+            "next_cursor": str(cursor + limit) if more else None,
+        },
+    )
+
+
 def _escaped(status: int, body: Any) -> httpx.Response:
     """JSON with every character beyond ASCII escaped, as a service may send
     it: so a lone surrogate reaches the client as the escape it would be."""
@@ -274,21 +289,11 @@ class FakeService:
             (m for m in self.messages.values() if self._in_role(m, role)),
             key=lambda m: m["id"],
         )
-        cursor = int(request.url.params.get("cursor", "0"))
-        limit = int(request.url.params.get("limit", "200"))
-        page = items[cursor : cursor + limit]
-        more = cursor + limit < len(items)
-        return _escaped(
-            200,
-            {
-                "items": page,
-                "next_cursor": str(cursor + limit) if more else None,
-            },
-        )
+        return _paged(request, items)
 
     def _list_folder(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
         """One account's messages, of a folder named by its id or its role,
-        in one page: the tests list few."""
+        page by page."""
         named = request.url.params.get("folder", "inbox")
         roles = {f["id"]: f.get("role") for f in self.folders.get(parts[1], [])}
         items = sorted(
@@ -300,7 +305,7 @@ class FakeService:
             ),
             key=lambda m: m["id"],
         )
-        return _escaped(200, {"items": items, "next_cursor": None})
+        return _paged(request, items)
 
     def _in_role(self, message: dict[str, Any], role: str) -> bool:
         """As the service lists: by the role of a folder, the inbox when

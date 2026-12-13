@@ -371,6 +371,23 @@ async def test_recent_in_lists_one_folder_of_one_account(
     )
 
 
+async def test_recent_in_follows_the_pages(
+    fake_service: FakeService, mailbox: Mailbox
+) -> None:
+    for number in range(250):
+        fake_service.add(
+            wire_message(f"h{number:03d}", folder_ids=["inv-hosting"]), change=None
+        )
+
+    found = await mailbox.recent_in(ACCOUNT, "inv-hosting", date(2026, 11, 10))
+
+    assert [ref.message_id for ref in found] == [f"h{n:03d}" for n in range(250)]
+    asked = [
+        r.url.params for r in fake_service.requests if r.url.path.endswith("/messages")
+    ]
+    assert [p.get("cursor") for p in asked] == [None, "200"]
+
+
 async def test_a_ca_of_the_settings_is_what_the_service_is_trusted_by(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

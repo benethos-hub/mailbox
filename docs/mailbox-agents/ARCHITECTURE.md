@@ -211,12 +211,12 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # their examples (alike.py), the examples embedded anew
                   # (rebuild.py), open items over the state file,
                   # the read-only mailbox, action executor, the record
-                  # of each action it takes (kinds.py), the mailbox
-                  # it writes to (writer.py), what becomes of an action
+                  # of each action it takes, with its write and the look
+                  # after a lost answer (kinds.py), the mailbox it
+                  # writes to (writer.py), what becomes of an action
                   # (outcomes.py), a keyword (keywords.py), a move
                   # (moves.py), the draft of a forward (drafts.py),
-                  # its send and the grant it needs (sends.py), the
-                  # writes and the look after a lost answer (writes.py),
+                  # its send and the grant it needs (sends.py),
                   # a message handed to another agent (handovers.py),
                   # the folders the executor may act in (places.py),
                   # the rights checked before a pass (grants.py),
