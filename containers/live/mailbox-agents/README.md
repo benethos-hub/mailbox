@@ -14,7 +14,7 @@ is a manual aid, never part of `uv run pytest`.
 
 <picture>
   <source srcset="../../../assets/live/mailbox-agents/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
-  <img src="../../../assets/live/mailbox-agents/architecture/architecture.png" alt="The agents run on this machine, from the checkout. The live setup is one compose project of containers, bound to 127.0.0.1. The agents reach the mailbox service over REST, and the service reaches Stalwart over IMAP and SMTP. They ask the model gateway LiteLLM over the OpenAI API and meet peers over A2A. The gateway asks local models under llama.cpp and keeps its keys in PostgreSQL, both on networks with no way out. Jaeger takes the spans over OTLP, Prometheus asks a worker for its metrics and Grafana reads Prometheus. The one way out leads from the gateway to a cloud provider with a hosted model, for example Claude, with an API key.">
+  <img src="../../../assets/live/mailbox-agents/architecture/architecture.png" alt="The agents run on this machine, from the checkout. The live setup is one compose project of containers, bound to 127.0.0.1. The agents reach the mailbox service over REST, and the service reaches Stalwart over IMAP and SMTP. They ask the model gateway LiteLLM over the OpenAI API and meet peers over A2A. The gateway asks local models under llama.cpp, on a network with no way out. Jaeger takes the spans over OTLP, Prometheus asks a worker for its metrics and Grafana reads Prometheus. The one way out leads from the gateway to a cloud provider with a hosted model, for example Claude, with an API key.">
 </picture>
 
 **Contents**
