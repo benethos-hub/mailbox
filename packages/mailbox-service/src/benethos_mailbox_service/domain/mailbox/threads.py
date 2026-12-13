@@ -290,11 +290,8 @@ _LAST = datetime.max.replace(tzinfo=UTC)
 
 
 def _when(message: MessageSummary) -> datetime | None:
-    """When it came, in UTC where it names no zone."""
-    date = received_or_written(message)
-    if date is None:
-        return None
-    return date if date.tzinfo else date.replace(tzinfo=UTC)
+    """When it came. A message's times are in UTC (``UtcTime``)."""
+    return received_or_written(message)
 
 
 @dataclass(frozen=True)
