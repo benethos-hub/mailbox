@@ -18,7 +18,7 @@ account and the service are printed before the check reads or writes.
   ``categorization`` over the test account and the keywords it sets, and the
   labels a state file holds.
 - ``processes``: a command of the agents as a process, its environment
-  without a setting of the shell.
+  without a setting of the shell, and the cockpit started as a process.
 - ``test_database``: the databases and roles a check made on the test
   database of containers/test-database/ dropped, beside what
   ``common.test_database`` holds.
@@ -53,7 +53,7 @@ from __future__ import annotations
 import sys
 
 from .checks import Skip, categorization_keywords, labels, run_checks, sort_test_account
-from .processes import agents_command, clean_environment
+from .processes import agents_command, clean_environment, cockpit_process
 from .settings import (
     DAYS,
     ENV,
@@ -84,6 +84,7 @@ __all__ = [
     "Snapshot",
     "agents_command",
     "clean_environment",
+    "cockpit_process",
     "connect_mailbox",
     "inbox_snapshot",
     "labels",

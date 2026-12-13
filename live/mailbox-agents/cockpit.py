@@ -29,8 +29,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Awaitable, Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -40,19 +40,17 @@ from agents_common import (  # beside this script
     ENV,
     agents_command,
     clean_environment,
+    cockpit_process,
     connect_mailbox,
     live_settings,
     run_checks,
 )
-from common.processes import free_port
 
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.settings import Settings
 from benethos_mailbox_agents.store import Store
 
 SECRET = "live-cockpit-secret-value"  # pragma: allowlist secret
-# How long the cockpit may take to open its port.
-START_SECONDS = 30
 # How long a page may take: no limit of the check, the pace of the
 # service decides.
 PAGE = 120
@@ -81,37 +79,12 @@ def _command(live: Live, *args: str) -> list[str]:
     return agents_command(live.env_file, *args)
 
 
-@contextmanager
-def _cockpit(live: Live, **values: str) -> Iterator[str]:
+def _cockpit(live: Live, **values: str) -> AbstractContextManager[str]:
     """The command cockpit as a process, until the block ends. Answers
     its address."""
-    port = free_port()
-    secret = live.folder / "cockpit_secret"
-    secret.write_text(SECRET, encoding="utf-8")
-    process = subprocess.Popen(
-        _command(live, "cockpit"),
-        env=_environment(
-            live, cockpit_port=str(port), cockpit_secret_file=str(secret), **values
-        ),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.PIPE,
-        text=True,
+    return cockpit_process(
+        live.env_file, live.folder, SECRET, data_dir=str(live.folder / "data"), **values
     )
-    url = f"http://127.0.0.1:{port}"
-    try:
-        for _ in range(START_SECONDS * 10):
-            try:
-                httpx.get(f"{url}/login", timeout=1)
-                break
-            except httpx.TransportError:
-                if process.poll() is not None:
-                    said = process.stderr.read() if process.stderr else ""
-                    raise AssertionError(f"the cockpit ended: {said}") from None
-                time.sleep(0.1)
-        yield url
-    finally:
-        process.terminate()
-        process.wait(timeout=10)
 
 
 def _signed_in(client: httpx.Client, secret: str = SECRET) -> httpx.Response:
