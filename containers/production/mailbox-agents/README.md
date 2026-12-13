@@ -104,7 +104,9 @@ small tool that may change or go away in any release.
 
 It may start before an agent has run: the agent still writes to its
 volume (measured on 2026-11-27), and the cockpit shows no state file for
-it until then. It shows an agent as `healthy`, `silent` or `stopped`. One
+it until then. It shows an agent as `healthy`, `silent` or `stopped`, as `no profile
+yet` before it wrote its profile, and as `unreadable` when its state
+cannot be read. One
 killed without a clean stop reads as running until the window of its
 health has passed, then as `silent`.
 

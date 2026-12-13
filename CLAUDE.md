@@ -231,13 +231,14 @@ containers/               # images/ (one folder per image), and one folder
 .github/codeql/           # codeql-config.yml: the rules of CodeQL left out,
                           #   each with its reason
 .github/dependabot.yml    # weekly, minor and patch grouped: uv.lock, with
-                          #   the ranges kept while they allow the release,
-                          #   the actions by commit, the base images of
-                          #   the three Dockerfiles, the images of the
-                          #   production, test mail server and test
-                          #   database compose files by their tags,
-                          #   those of the agents' live setup and of
-                          #   the security test by digest
+                          #   the ranges kept while they allow the release
+                          #   and mcp always alone, the actions by commit,
+                          #   the base images of the three Dockerfiles,
+                          #   the images of the agents' live setup and of
+                          #   the security test by digest. The images of
+                          #   the production, test mail server and test
+                          #   database compose files by their tags, one
+                          #   by one
 .github/publish/          # one folder per place a release is listed:
                           #   mcp-registry/server.json, the MCP server's
                           #   entry (test_mcp_registry.py), mcpb/, its

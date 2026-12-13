@@ -38,7 +38,7 @@ this folder is enough.
 | `caddy.d/mcp.caddy.example` | template of a route in Caddy to an instance |
 | `caddy.d/metrics.caddy.example` | keeps `/v1/metrics` from the outside at Caddy |
 | `setup.sh` | the first start in one run |
-| `secrets/` | made at the first start, never versioned: `master_key`, `database_password` and `database_admin_password` with the profile `postgres`, `mcp/` the tokens of the instances, `tls/` a certificate of your own |
+| `secrets/` | made at the first start, never versioned: `master_key`, `database_password` and `database_admin_password`, empty without the profile `postgres`, `mcp/` the tokens of the instances, `tls/` a certificate of your own |
 
 Needs Docker with compose 2.24 or newer (`docker compose version`).
 
@@ -80,6 +80,8 @@ mkdir -p caddy.d secrets/mcp secrets/tls && chmod 700 secrets secrets/mcp
 docker run --rm "$IMAGE" keys generate > secrets/master_key
 chmod 400 secrets/master_key
 sudo chown 10001 secrets/master_key             # Linux: the container user reads it
+: > secrets/database_password                    # empty without the profile postgres,
+: > secrets/database_admin_password              #   but compose needs the files
 
 docker compose run --rm mailbox-service keys init
 docker compose run --rm mailbox-service users create-admin

@@ -310,9 +310,11 @@ lowest versions their `pyproject.toml` allows and runs the tests there,
 checks those versions and every version in `uv.lock` against OSV for
 known vulnerabilities, and checks the brand assets in `assets/brand/`.
 Every one of these checks has to pass before a change reaches `main`.
-A further job opens the configuration UI in Chrome, Firefox and WebKit
-and checks what only a browser shows: the page of a sign-in with a code
-goes on by itself, and no page breaks the content security policy.
+A further job opens the configuration UI and the page `/docs` in
+Chrome, Firefox and WebKit and checks what only a browser shows: the
+page of a sign-in with a code goes on by itself, no page breaks the
+content security policy, passkeys sign in, times show in the browser's
+zone and the pages fit a phone.
 
 CodeQL reads the code and the workflows on every change and once a week,
 hadolint the Dockerfiles on every change. Both file what they find under
@@ -321,7 +323,7 @@ Security, Code scanning. A merge does not wait for them.
 A separate workflow runs once a day and after each run of the publishing
 workflow, and passes or stops nothing. It keeps one issue with what the
 project pins and what is newer: packages, vulnerabilities, images, actions
-and the JavaScript the UI ships. A second issue opens when the newest
+and the JavaScript the service ships, for the UI and the page `/docs`. A second issue opens when the newest
 versions the ranges in `pyproject.toml` allow break the tests or
 `tests/installed_check.py`, or when a published package no longer installs
 or starts from PyPI. An install without the lockfile, such as `uvx` or
