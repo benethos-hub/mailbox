@@ -1,4 +1,4 @@
-"""The tables of schema 26 as SQLAlchemy describes them: the one
+"""The tables of the newest schema as SQLAlchemy describes them: the one
 description of the schema the repositories and the export read.
 
 Written by hand after the schema the migrations make (``sqlite/
