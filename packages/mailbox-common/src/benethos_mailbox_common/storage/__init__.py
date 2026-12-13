@@ -19,7 +19,6 @@ except ModuleNotFoundError as missing:
     ) from missing
 
 from . import (
-    clock,
     database,
     dialect,
     errors,
@@ -52,7 +51,6 @@ from . import (
 del alembic, sqlalchemy
 
 __all__ = [
-    "clock",
     "database",
     "dialect",
     "errors",

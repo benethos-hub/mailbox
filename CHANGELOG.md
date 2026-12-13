@@ -35,6 +35,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
+- `benethos-mailbox-common`: the group `times` holds everything about a
+  time, and the other groups may import it. `times.clock` has the clock
+  and the days of a zone, `times.stamps` a time for a database, the name
+  of a file and the log, `times.shown` a time in a list as well, and
+  `times.typed` a time written into a form field, its two errors
+  `NotATimeError` and `NoSuchTimeError` both a `ValueError`. The module
+  `storage.clock` and `log.lines.log_time` are gone.
 - `benethos-mailbox-service`: a message's `date` and `received` and a
   conversation's `date` are returned in UTC on every provider. `date`
   kept the offset of the Date header before, and `received` on IMAP the

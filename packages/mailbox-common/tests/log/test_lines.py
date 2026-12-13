@@ -7,7 +7,7 @@ import json
 import logging
 import re
 import sys
-from datetime import UTC, datetime
+from datetime import datetime
 
 import pytest
 
@@ -20,7 +20,6 @@ from benethos_mailbox_common.log.lines import (
     Redacting,
     colours_wanted,
     formatter,
-    log_time,
     short_source,
     stderr_handler,
     to_stream,
@@ -38,14 +37,6 @@ def _record(
     record.levelname = "INFO"
     record.levelno = logging.INFO
     return record
-
-
-def test_a_log_time_is_iso_local_to_the_millisecond_with_the_offset() -> None:
-    value = datetime(2026, 9, 28, 10, 12, 22, 123456, tzinfo=UTC)
-    local = value.astimezone()
-    offset = local.isoformat()[-6:]
-    assert log_time(value) == f"{local:%Y-%m-%dT%H:%M:%S}.123{offset}"
-    assert datetime.fromisoformat(log_time(value)) == value.replace(microsecond=123000)
 
 
 def test_every_line_writes_the_time_alike() -> None:

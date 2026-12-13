@@ -18,6 +18,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from benethos_mailbox_common.times import clock as zone_days
 from benethos_mailbox_common.values import secret
 
 from ..logbook import process, record
@@ -154,7 +155,7 @@ async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
     cockpit = _cockpit(request)
     now = cockpit.now()
     found = days.day_of(name)
-    if found is None or found > now.astimezone(cockpit.zone).date():
+    if found is None or found > zone_days.day_in(now, cockpit.zone):
         raise HTTPException(400)
     files = sources.every(cockpit.places)
     shown = await days.page(files, cockpit.mailbox, found, now, cockpit.zone)
@@ -171,7 +172,7 @@ async def day(request: Request, session: Viewer, name: str) -> HTMLResponse:
 async def today(request: Request, session: Viewer) -> Response:
     """The page of today, in the cockpit's time zone."""
     cockpit = _cockpit(request)
-    return _to(f"/days/{cockpit.now().astimezone(cockpit.zone).date()}")
+    return _to(f"/days/{zone_days.day_in(cockpit.now(), cockpit.zone)}")
 
 
 async def instance(  # noqa: PLR0913

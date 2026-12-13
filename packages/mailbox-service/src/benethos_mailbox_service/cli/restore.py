@@ -7,7 +7,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from benethos_mailbox_common.log import lines
+from benethos_mailbox_common.times import stamps
 
 from ..common.clock import parse_iso
 from ..config import load_settings
@@ -70,12 +70,12 @@ def run(args: argparse.Namespace) -> None:
             by=HOST,
             file=str(args.source),
             schema=manifest.schema_version,
-            made=lines.log_time(parse_iso(manifest.created_at)),
+            made=stamps.to_log(parse_iso(manifest.created_at)),
             format=manifest.format,
         )
     )
     say(
-        f"Restored the backup of {lines.log_time(parse_iso(manifest.created_at))}. "
+        f"Restored the backup of {stamps.to_log(parse_iso(manifest.created_at))}. "
         f"It is of format {manifest.format}. {kept} Accounts whose OAuth "
         "tokens changed since then need reconnecting."
     )

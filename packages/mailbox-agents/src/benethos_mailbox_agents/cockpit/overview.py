@@ -18,6 +18,8 @@ import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, tzinfo
 
+from benethos_mailbox_common.times import clock as zone_days
+
 from ..errors import MailboxAgentError
 from ..records import Headline, MessageRef
 from ..store import Day, DayDecision, Done, Instance, Unchecked
@@ -238,7 +240,7 @@ def _wanted(
     raw = decision.result.get("fields")
     text = raw.get(due) if due and isinstance(raw, dict) else None
     text = text if isinstance(text, str) and text.strip() else None
-    when = due_date(text, decision.at.astimezone(zone).date())
+    when = due_date(text, zone_days.day_in(decision.at, zone))
     return Wanted(
         safe_text(read.file.name),
         link_part(read.file.name),
@@ -304,9 +306,9 @@ async def page(
 ) -> Overview:
     """The overview over ``files``, its cards with subject and sender only
     when ``mailbox`` is given and answers."""
-    today = now.astimezone(zone).date()
+    today = zone_days.day_in(now, zone)
     first = today - timedelta(days=DAYS - 1)
-    since = days.span(first, zone)[0]
+    since = zone_days.midnight(first, zone)
     reads = [_read(file, views.row(file, now), since, now) for file in files]
     picked: list[tuple[_Read, DayDecision, bool]] = []
     cut = []

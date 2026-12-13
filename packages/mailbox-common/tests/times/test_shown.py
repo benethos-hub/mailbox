@@ -1,9 +1,10 @@
 """The forms of a time in a zone, on both sides of a clock change, in
-UTC, and a time without a zone refused."""
+UTC, short in a list and how long ago at each bound, and a time without
+a zone refused."""
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -32,17 +33,54 @@ def test_in_utc() -> None:
     assert shown.to_minute(WINTER, UTC) == "2026-01-15 13:30 UTC"
 
 
-def test_midnight_on_the_day_of_a_clock_change() -> None:
-    """The last Sunday of March has 23 hours in Berlin."""
-    start = shown.midnight(date(2026, 3, 29), BERLIN)
-    end = shown.midnight(date(2026, 3, 30), BERLIN)
-    assert start.utcoffset() == timedelta(hours=1)
-    assert end.utcoffset() == timedelta(hours=2)
-    assert end.astimezone(UTC) - start.astimezone(UTC) == timedelta(hours=23)
-
-
 @pytest.mark.parametrize("form", [shown.to_minute, shown.to_day, shown.to_clock])
 def test_a_time_without_a_zone_is_refused(form: object) -> None:
     assert callable(form)
     with pytest.raises(ValueError, match="zone"):
         form(datetime(2026, 1, 15, 13, 30), UTC)
+
+
+NOW = datetime(2026, 12, 13, 13, 30, tzinfo=UTC)  # 14:30 in Berlin
+
+
+def test_a_short_time_today_is_its_time_of_day() -> None:
+    assert shown.to_short(NOW - timedelta(hours=3), BERLIN, NOW) == "11:30"
+
+
+def test_a_short_time_this_year_is_its_day_and_month() -> None:
+    assert shown.to_short(datetime(2026, 2, 3, 9, 0, tzinfo=UTC), BERLIN, NOW) == (
+        "3 Feb"
+    )
+
+
+def test_a_short_time_of_an_older_year_has_its_year() -> None:
+    older = datetime(2025, 12, 13, 9, 0, tzinfo=UTC)
+    assert shown.to_short(older, BERLIN, NOW) == "13 Dec 2025"
+
+
+def test_a_short_time_turns_its_day_in_the_zone() -> None:
+    """23:30 UTC on the 12th is half past midnight on the 13th in Berlin:
+    today there, yesterday in UTC."""
+    late = datetime(2026, 12, 12, 23, 30, tzinfo=UTC)
+    assert shown.to_short(late, BERLIN, NOW) == "00:30"
+    assert shown.to_short(late, UTC, NOW) == "12 Dec"
+
+
+@pytest.mark.parametrize(
+    ("seconds", "said"),
+    [
+        (0, "just now"),
+        (59, "just now"),
+        (60, "1 minute ago"),
+        (180, "3 minutes ago"),
+        (3599, "59 minutes ago"),
+        (3600, "1 hour ago"),
+        (7200, "2 hours ago"),
+        (86399, "23 hours ago"),
+        (86400, "2026-12-12 14:30 CET"),
+        (-1, "2026-12-13 14:30 CET"),
+    ],
+)
+def test_ago_at_its_bounds(seconds: int, said: str) -> None:
+    value = NOW - timedelta(seconds=seconds)
+    assert shown.to_ago(value, BERLIN, NOW) == said

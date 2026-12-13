@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from benethos_mailbox_common.log import lines
+from benethos_mailbox_common.times import stamps
 
 from .. import __version__
 from ..common.clock import parse_iso
@@ -75,7 +75,7 @@ def _verify(target: list[str], recovery_key: bool, env_file: Path | None) -> Non
         scratch = database.with_name(database.name + ".verifying")
         manifest = verify_backup(Path(target[1]), master, scratch)
     say(
-        f"OK: backup of {lines.log_time(parse_iso(manifest.created_at))}, format "
+        f"OK: backup of {stamps.to_log(parse_iso(manifest.created_at))}, format "
         f"{manifest.format}, service {manifest.service_version}, schema "
         f"{manifest.schema_version}"
     )
@@ -111,7 +111,7 @@ def _write(target: list[str], env_file: Path | None, chosen: int | None) -> None
     say(
         f"Backup written in format {manifest.format}: schema "
         f"{manifest.schema_version}, "
-        f"{lines.log_time(parse_iso(manifest.created_at))}. "
+        f"{stamps.to_log(parse_iso(manifest.created_at))}. "
         "It opens only with this master key or the recovery key."
     )
 

@@ -10,16 +10,17 @@ from contextlib import contextmanager
 
 import sqlalchemy as sa
 
-from benethos_mailbox_common.storage import clock, database
+from benethos_mailbox_common.storage import database
+from benethos_mailbox_common.times import stamps
 
 from ..errors import StateFileError
 
 # What the parts of the store take from here.
 __all__ = ["_Rows", "_named", "_text", "_time"]
 
-# A time as the storage of mailbox-common writes and reads it, in UTC.
-_text = clock.iso
-_time = clock.parse_iso
+# A time as mailbox-common writes and reads it for a database, in UTC.
+_text = stamps.to_iso
+_time = stamps.from_iso
 
 
 @contextmanager

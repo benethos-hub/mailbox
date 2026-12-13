@@ -24,8 +24,9 @@ from typing import Any
 
 import sqlalchemy as sa
 
+from benethos_mailbox_common.times import stamps
+
 from . import tables
-from .clock import iso
 from .errors import Errors, StorageUnavailableError
 from .file_place import FilePlace
 from .migrated import Migrated
@@ -175,7 +176,7 @@ class Database:
         ``column`` is a name in code, never a caller's."""
         with self.connected() as conn:
             removed: int = conn.execute(
-                sa.delete(table).where(table.c[column] < iso(before))
+                sa.delete(table).where(table.c[column] < stamps.to_iso(before))
             ).rowcount
         if removed:
             self.shrink()

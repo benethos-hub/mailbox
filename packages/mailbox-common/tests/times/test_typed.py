@@ -1,6 +1,7 @@
 """A time a person typed, read in their zone: an ordinary one, on both
 sides of a clock change, one the zone skips and one it passes twice, a
-day, no value and text that names none."""
+day, no value and text that names none, each refusal by its class, and
+a time written back into the field."""
 
 from __future__ import annotations
 
@@ -29,8 +30,10 @@ def test_a_time_with_its_own_zone_keeps_it() -> None:
 def test_a_time_the_zone_skips_is_refused() -> None:
     """At 02:00 on the last Sunday of March the clocks of Berlin go on to
     03:00: 02:30 is no time there."""
-    with pytest.raises(ValueError, match="does not exist"):
+    with pytest.raises(typed.NoSuchTimeError) as refused:
         typed.typed_time("2026-03-29T02:30", BERLIN)
+    assert str(refused.value) == "2026-03-29 02:30 does not exist in this time zone"
+    assert isinstance(refused.value, ValueError)
 
 
 def test_a_time_the_zone_passes_twice_is_the_first() -> None:
@@ -60,5 +63,28 @@ def test_no_value_is_none(read: object) -> None:
 )
 def test_text_that_names_no_time_is_refused(read: object, text: str) -> None:
     assert callable(read)
-    with pytest.raises(ValueError):
+    with pytest.raises(typed.NotATimeError) as refused:
         read(text, BERLIN)
+    assert isinstance(refused.value, ValueError)
+
+
+@pytest.mark.parametrize(
+    ("value", "zone", "field"),
+    [
+        (datetime(2026, 1, 15, 13, 30, 45, tzinfo=UTC), BERLIN, "2026-01-15T14:30"),
+        (datetime(2026, 7, 15, 12, 30, 45, tzinfo=UTC), BERLIN, "2026-07-15T14:30"),
+        (datetime(2026, 7, 15, 12, 30, 45, tzinfo=UTC), UTC, "2026-07-15T12:30"),
+    ],
+)
+def test_a_time_written_into_the_field_reads_back(
+    value: datetime, zone: ZoneInfo, field: str
+) -> None:
+    assert typed.to_field(value, zone) == field
+    assert typed.typed_time(typed.to_field(value, zone), zone) == value.replace(
+        second=0
+    )
+
+
+def test_a_time_without_a_zone_goes_into_no_field() -> None:
+    with pytest.raises(ValueError, match="zone"):
+        typed.to_field(datetime(2026, 1, 15, 14, 30), BERLIN)

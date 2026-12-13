@@ -22,7 +22,7 @@ from fastapi.templating import Jinja2Templates
 
 from benethos_mailbox_common.mail import addresses as readable_addresses
 from benethos_mailbox_common.mail import marks
-from benethos_mailbox_common.times import shown
+from benethos_mailbox_common.times import shown, stamps
 from benethos_mailbox_common.values import text
 
 from ... import __version__
@@ -77,18 +77,7 @@ def short_date(value: datetime | None) -> str:
     ``when`` is its title."""
     if value is None:
         return MISSING
-    zone = _ZONE.get()
-    shown_at, today = value.astimezone(zone), utc_now().astimezone(zone)
-    if shown_at.date() == today.date():
-        return shown_at.strftime("%H:%M")
-    month = _MONTHS[shown_at.month - 1]
-    if shown_at.year == today.year:
-        return f"{shown_at.day} {month}"
-    return f"{shown_at.day} {month} {shown_at.year}"
-
-
-# In English whatever the locale of the machine, as every word of the UI.
-_MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    return shown.to_short(value, _ZONE.get(), utc_now())
 
 
 def ago(value: datetime | None) -> str:
@@ -96,23 +85,13 @@ def ago(value: datetime | None) -> str:
     ``when``. A time to come is ``when`` as well."""
     if value is None:
         return MISSING
-    seconds = (utc_now() - value).total_seconds()
-    if not 0 <= seconds < _DAY:
-        return when(value)
-    if seconds < _MINUTE:
-        return "just now"
-    if seconds < _HOUR:
-        return f"{text.plural(int(seconds // _MINUTE), 'minute')} ago"
-    return f"{text.plural(int(seconds // _HOUR), 'hour')} ago"
-
-
-_MINUTE, _HOUR, _DAY = 60, 3600, 86400
+    return shown.to_ago(value, _ZONE.get(), utc_now())
 
 
 def moment(value: datetime) -> str:
     """A time of the log as its lines write it, ISO 8601 to the
     millisecond with the offset, in the page's zone."""
-    return value.astimezone(_ZONE.get()).isoformat(timespec="milliseconds")
+    return stamps.to_log(value, _ZONE.get())
 
 
 def past(value: datetime | None) -> bool:

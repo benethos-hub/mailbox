@@ -26,7 +26,7 @@ packages/mailbox-common/
       marks.py          # the marks of RFC 8621 and their words, as
                         #   the UI and the MCP server show them
     log/                # the lines of a log and the secrets kept out
-      lines.py          # format, levels, log_time, plain, in colour
+      lines.py          # format, levels, plain, in colour
                         #   on a terminal or as JSON, a program's own lines through
                         #   line_of, the stderr handler, to_stream:
                         #   the setup of a program's log
@@ -98,18 +98,27 @@ packages/mailbox-common/
                         #   owner alone (0600), never over another
       locks.py          # exclusive_lock, LockedError: one writer
                         #   at a time, the standard library alone
-      clock.py          # utc_now, iso and parse_iso: a time as text,
-                        #   in UTC, as a database keeps it
       names.py          # is_plain_name: a role or schema a server takes
                         #   without quoting, is_loopback_host
-    times/              # time zones and the forms of a time (tzdata
-                        #   where the system has no zone data)
+    times/              # everything about a time, one question per
+                        #   module (tzdata where the system has no
+                        #   zone data). The base group
+      clock.py          # utc_now: what time it is, the one function
+                        #   that reads the clock. day_in, midnight,
+                        #   day_span: the days of a zone, in UTC
+      stamps.py         # to_iso, from_iso: a time as text, in UTC, as
+                        #   a database keeps it. to_file_name: in the
+                        #   name of a file. to_log: as a line of the log
+                        #   writes it
       zones.py          # zone_named: a zone of the IANA database by
                         #   its name, UTC for none
       shown.py          # to_minute, to_day, to_clock: a time in a zone,
-                        #   midnight: the start of a day in a zone
+                        #   to_short and to_ago: in a list, against now
       typed.py          # typed_time, typed_day: what a person typed,
-                        #   read in their zone, as the instant in UTC
+                        #   read in their zone, as the instant in UTC,
+                        #   NotATimeError and NoSuchTimeError when it
+                        #   names none. to_field: a time written back
+                        #   into the field
     values/             # values written one way
       canonical.py      # JSON: compact to send, canonical to hash
       pauses.py         # doubled: a pause that doubles up to a ceiling
@@ -121,11 +130,23 @@ packages/mailbox-common/
                         #   the wire, has_control for a name, plural
 ```
 
+- **The rules of `times`.** Every time has a zone, one without is
+  refused with a `ValueError`. The zone is an argument, no function reads
+  a setting or the machine's zone, but for the time of a log line
+  without a zone. Now is an argument, only `clock.utc_now` reads the
+  clock. A function takes a real time, the stored form alone passes
+  `None` through, as a column may be empty. `to_...` makes text of a
+  time, `from_...` and `typed_...` read text, in English words whatever
+  the machine's locale.
 - **What goes in.** What at least two packages need. A guide, not a
   rule, as for `common/` in section 2: what only the service needs
   stays in its `common/`, and a helper may move once a second package
-  wants it. No test enforces it.
-- **A group stands alone.** A module imports only inside its group. A
+  wants it. No test enforces it. A form of a time is the exception: it
+  stands in `times`, also while one package alone uses it (2026-12-13).
+- **A group stands alone.** A module imports only inside its group,
+  and from `times`, the base group, which imports no other group itself
+  (2026-12-13). Another group imports it by its full name, as a caller
+  outside does: `from benethos_mailbox_common.times import stamps`. A
   group offers its modules in `__all__` (section 5, rules 3 and 4), and
   a caller imports a module from its group, never deeper:
   `from benethos_mailbox_common.log import lines`, then

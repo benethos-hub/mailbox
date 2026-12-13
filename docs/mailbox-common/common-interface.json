@@ -80,9 +80,6 @@
     "formatter": {
       "signature": "(package: 'str', *, colours: 'bool | None' = None, line_of: 'LineOf | None' = None) -> 'logging.Formatter'"
     },
-    "log_time": {
-      "signature": "(value: 'datetime') -> 'str'"
-    },
     "short_source": {
       "signature": "(name: 'str', package: 'str') -> 'str'"
     },
@@ -301,7 +298,6 @@
   },
   "benethos_mailbox_common.storage": {
     "__all__": [
-      "clock",
       "database",
       "dialect",
       "errors",
@@ -330,17 +326,6 @@
       "stores",
       "tables"
     ]
-  },
-  "benethos_mailbox_common.storage.clock": {
-    "iso": {
-      "signature": "(value: 'datetime | None') -> 'str | None'"
-    },
-    "parse_iso": {
-      "signature": "(value: 'str | None') -> 'datetime | None'"
-    },
-    "utc_now": {
-      "signature": "() -> 'datetime'"
-    }
   },
   "benethos_mailbox_common.storage.database": {
     "Database": {
@@ -1530,14 +1515,44 @@
   },
   "benethos_mailbox_common.times": {
     "__all__": [
+      "clock",
       "shown",
+      "stamps",
       "typed",
       "zones"
     ]
   },
-  "benethos_mailbox_common.times.shown": {
+  "benethos_mailbox_common.times.clock": {
+    "DaySpan": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "since": {
+          "type": "datetime"
+        },
+        "until": {
+          "type": "datetime"
+        }
+      }
+    },
+    "day_in": {
+      "signature": "(value: 'datetime', zone: 'tzinfo') -> 'date'"
+    },
+    "day_span": {
+      "signature": "(day: 'date', zone: 'tzinfo') -> 'DaySpan'"
+    },
     "midnight": {
       "signature": "(day: 'date', zone: 'tzinfo') -> 'datetime'"
+    },
+    "utc_now": {
+      "signature": "() -> 'datetime'"
+    }
+  },
+  "benethos_mailbox_common.times.shown": {
+    "to_ago": {
+      "signature": "(value: 'datetime', zone: 'tzinfo', now: 'datetime') -> 'str'"
     },
     "to_clock": {
       "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
@@ -1547,9 +1562,39 @@
     },
     "to_minute": {
       "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    },
+    "to_short": {
+      "signature": "(value: 'datetime', zone: 'tzinfo', now: 'datetime') -> 'str'"
+    }
+  },
+  "benethos_mailbox_common.times.stamps": {
+    "from_iso": {
+      "signature": "(value: 'str | None') -> 'datetime | None'"
+    },
+    "to_file_name": {
+      "signature": "(value: 'datetime') -> 'str'"
+    },
+    "to_iso": {
+      "signature": "(value: 'datetime | None') -> 'str | None'"
+    },
+    "to_log": {
+      "signature": "(value: 'datetime', zone: 'tzinfo | None' = None) -> 'str'"
     }
   },
   "benethos_mailbox_common.times.typed": {
+    "NoSuchTimeError": {
+      "bases": [
+        "builtins.ValueError"
+      ]
+    },
+    "NotATimeError": {
+      "bases": [
+        "builtins.ValueError"
+      ]
+    },
+    "to_field": {
+      "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    },
     "typed_day": {
       "signature": "(value: 'str', zone: 'tzinfo') -> 'datetime | None'"
     },

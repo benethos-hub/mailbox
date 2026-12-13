@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime, timedelta, tzinfo
 
 from pydantic import ValidationError
 
-from benethos_mailbox_common.times import shown
+from benethos_mailbox_common.times import clock as zone_days
 
 from ..errors import MailboxAgentError
 from ..records import Decision, Headline, MessageRef
@@ -168,14 +168,6 @@ def card_of(decision: DayDecision, headline: Headline | None) -> Card | None:
     )
 
 
-def span(day: date, zone: tzinfo) -> tuple[datetime, datetime]:
-    """The day ``day`` in ``zone``, from its midnight up to the next, in
-    UTC as the states keep their times."""
-    since = shown.midnight(day, zone)
-    until = shown.midnight(day + ONE_DAY, zone)
-    return since.astimezone(UTC), until.astimezone(UTC)
-
-
 def _read(file: Instance, since: datetime, until: datetime) -> tuple[str, Day]:
     with file.open() as store:
         profile = store.profile()
@@ -207,11 +199,11 @@ async def page(
 ) -> DayPage:
     """The page of ``day`` in ``zone`` over ``files``, its cards with
     subject and sender only when ``mailbox`` is given and answers."""
-    since, until = span(day, zone)
+    span = zone_days.day_span(day, zone)
     read: list[tuple[Instance, str, Day | None, str | None]] = []
     for file in files:
         try:
-            agent, taken = _read(file, since, until)
+            agent, taken = _read(file, span.since, span.until)
         except MailboxAgentError as exc:
             read.append((file, "", None, safe_text(exc.message)))
             continue
@@ -237,7 +229,7 @@ async def page(
                 cards=tuple(card for card in cards if card is not None),
             )
         )
-    today = now.astimezone(zone).date()
+    today = zone_days.day_in(now, zone)
     after = day + ONE_DAY
     return DayPage(
         day=day,
