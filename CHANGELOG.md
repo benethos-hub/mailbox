@@ -35,25 +35,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
-- `benethos-mailbox-common`: `times.shown.to_short` and `to_ago` write a time
-  in a list, short or as how long ago, in a zone and against a given now.
-- `benethos-mailbox-common`: `times.typed.typed_time` and `typed_day` raise
-  `NotATimeError` for text that names no time and `NoSuchTimeError` for a
-  time the zone skips, both a `ValueError` as before. `times.typed.to_field`
-  writes a time back into a browser's field.
-- `benethos-mailbox-common`: the time of a log line is `times.stamps.to_log`,
-  which takes a zone and refuses a time without one. `log.lines.log_time`
-  is gone.
-- `benethos-mailbox-common`: `times.stamps.to_file_name` writes a time in the
-  name of a file, in UTC to the second, as the copies before a schema
-  step and before a restore are named.
-- `benethos-mailbox-common`: the days of a zone are `times.clock`: `day_in`,
-  `midnight`, which now answers in UTC, and `day_span`. `times.shown.midnight`
-  is gone.
-- `benethos-mailbox-common`: the clock is `times.clock.utc_now`, a time
-  as a database keeps it `times.stamps.to_iso` and `from_iso`. The module
-  `storage.clock` is gone. The group `times` is the one other groups may
-  import.
+- `benethos-mailbox-common`: the group `times` holds everything about a
+  time, and the other groups may import it. `times.clock` has the clock
+  and the days of a zone, `times.stamps` a time for a database, the name
+  of a file and the log, `times.shown` a time in a list as well, and
+  `times.typed` a time written into a form field, its two errors
+  `NotATimeError` and `NoSuchTimeError` both a `ValueError`. The module
+  `storage.clock` and `log.lines.log_time` are gone.
 - `benethos-mailbox-service`: a message's `date` and `received` and a
   conversation's `date` are returned in UTC on every provider. `date`
   kept the offset of the Date header before, and `received` on IMAP the

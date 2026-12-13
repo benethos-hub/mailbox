@@ -141,7 +141,8 @@ packages/mailbox-common/
 - **What goes in.** What at least two packages need. A guide, not a
   rule, as for `common/` in section 2: what only the service needs
   stays in its `common/`, and a helper may move once a second package
-  wants it. No test enforces it.
+  wants it. No test enforces it. A form of a time is the exception: it
+  stands in `times`, also while one package alone uses it (2026-12-13).
 - **A group stands alone.** A module imports only inside its group,
   and from `times`, the base group, which imports no other group itself
   (2026-12-13). Another group imports it by its full name, as a caller
