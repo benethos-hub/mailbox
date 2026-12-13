@@ -20,7 +20,7 @@ The list has groups with a topic, so each run asks the model of the
 settings once for every message no sender rule settles. The keywords by
 a sender rule are code and checked exactly. What the model chooses is
 not: the check says how many messages got the keyword of a group chosen
-by its topic, against the gold labels of mail.py. How well the model
+by its topic, against the gold labels of mail_gold.py. How well the model
 chooses is measured by ``eval``.
 """
 
@@ -39,7 +39,7 @@ from agents_common import (  # beside this script
     categorization_keywords,
     connect_mailbox,
     inbox_snapshot,
-    mail,
+    mail_gold,
     parse_settings,
     put_back,
     run_checks,
@@ -71,7 +71,7 @@ BY_TOPIC = {
 # How many messages of mail.py belong to the groups chosen by their topic.
 TO_CHOOSE = sum(
     1
-    for labels in mail.GOLD.values()
+    for labels in mail_gold.GOLD.values()
     if labels.get("categorization", ("",))[0] in BY_TOPIC
 )
 

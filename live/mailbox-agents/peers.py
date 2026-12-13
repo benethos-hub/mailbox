@@ -56,6 +56,7 @@ from agents_common import (  # beside this script
     inbox_snapshot,
     live_settings,
     mail,
+    mail_gold,
     open_gateway,
     run_checks,
     snapshot,
@@ -79,7 +80,7 @@ def _gold() -> dict[str, str]:
     by its subject."""
     found = {}
     for folder, _, message in mail.messages("me@invented.example"):
-        labels = mail.GOLD.get(mail.local(str(message["Message-ID"])), {})
+        labels = mail_gold.GOLD.get(mail.local(str(message["Message-ID"])), {})
         if folder == "inbox" and "invoices" in labels:
             found[str(message["Subject"])] = labels["invoices"][0]
     return found
