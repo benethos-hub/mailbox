@@ -37,8 +37,8 @@ It asks again while it runs and tells its clients when they change
 (7.5).
 
 Tools are hand-written, not generated from OpenAPI: generated tools mirror
-every parameter and cost far more context than they give. Each tool maps onto
-one or two `operationId`s.
+every parameter and cost far more context than they give. Each tool but
+`server_status` maps onto one or two `operationId`s.
 
 | Tool | Access | REST |
 |---|---|---|
