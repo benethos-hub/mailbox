@@ -170,7 +170,9 @@ on one runtime, and each process runs one of them.
   group of the list, never a keyword, and a held group records its
   keyword and sets none ([categorization](concept/agent-categorization.md),
   [filing](concept/agent-filing.md)).
-- **Reversible only.** Every action records what was there before.
+- **Reversible, but for a send.** Every action records what was there
+  before. A forward sent and a message handed over have no way back
+  ([safety](concept/safety.md)).
 - **Nothing of a mail in a log line, secrets never travel**
   ([safety](concept/safety.md), [LOGGING.md](LOGGING.md)).
 - **Measured, not believed.** Every agent is scored against labelled mail
