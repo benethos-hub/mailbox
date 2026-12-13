@@ -89,9 +89,9 @@ def bootstrap(env: dict[str, str], url: str) -> Admin:
 
 
 def ui_token(browser: httpx.Client, name: str, *, days: int | None = None) -> str:
-    """A token of the first user the UI lists, made on its page as an
-    operator would, by a browser signed in as that user. ``days`` limits
-    how long it lasts."""
+    """A token of the signed-in user, found by the menu's link to its own
+    page, which stands before the list of users, made on that page as an
+    operator would. ``days`` limits how long it lasts."""
     users = browser.get("/ui/users").text
     user_id = re.search(r'href="/ui/users/(usr_[0-9a-f]+)"', users)
     if user_id is None:
