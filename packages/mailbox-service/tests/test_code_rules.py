@@ -331,28 +331,20 @@ def test_no_test_imports_a_class_of_the_database() -> None:
     )
 
 
-# The one module under data/storage/sql/ that names a database: how SQL
-# differs between them. How each is reached lies with its place.
-DIALECT_HOME = "dialect.py"
+# The service names no database under data/storage/sql/: how SQL differs
+# between them is the storage group of mailbox-common.
 DIALECTS = {"sqlite", "postgresql"}
 # What only reaching a database server names: its functions, its codes
 # of failure, its TLS and the connection of its driver.
 SERVER_WORDS = re.compile(r"\bpg_\w+|\bsqlstate\b|\bsslmode\b|\bdriver_connection\b")
-# The modules that reach the server, and the SQL that differs on it.
-SERVER_HOMES = {
-    "data/storage/sql/dialect.py",
-    "data/storage/sql/server_engine.py",
-    "data/storage/sql/server_lock.py",
-    "data/storage/sql/server_place.py",
-}
+# The service reaches no server: that is the storage group of
+# mailbox-common as well.
 
 
 def test_only_the_dialect_module_names_a_database() -> None:
     sql = ROOT / "data" / "storage" / "sql"
     found = []
     for path in sorted(sql.rglob("*.py")):
-        if path.name == DIALECT_HOME and path.parent == sql:
-            continue
         for node in ast.walk(ast.parse(path.read_text("utf-8"))):
             named = (
                 (
@@ -373,7 +365,7 @@ def test_only_the_dialect_module_names_a_database() -> None:
             )
             if named:
                 found.append(f"{path.relative_to(ROOT).as_posix()}:{node.lineno}")
-    assert found == [], "a database named outside sql/dialect.py:\n  " + "\n  ".join(
+    assert found == [], "a database named in the service's storage:\n  " + "\n  ".join(
         found
     )
 
@@ -382,8 +374,6 @@ def test_only_the_place_of_a_server_reaches_it() -> None:
     found = []
     for path in sorted(ROOT.rglob("*.py")):
         name = path.relative_to(ROOT).as_posix()
-        if name in SERVER_HOMES:
-            continue
         for node in ast.walk(ast.parse(path.read_text("utf-8"))):
             text = (
                 node.value
@@ -396,14 +386,13 @@ def test_only_the_place_of_a_server_reaches_it() -> None:
             )
             if text is not None and SERVER_WORDS.search(text):
                 found.append(f"{name}:{node.lineno}")
-    assert found == [], "the server reached outside its place:\n  " + "\n  ".join(found)
+    assert found == [], "a server reached by the service:\n  " + "\n  ".join(found)
 
 
 # Where SQL stands as text: the file of the database and the old chain
-# of migrations in sqlite/, and the beginning of a transaction in
-# sql/dialect.py. Every other statement is an expression of SQLAlchemy,
-# so none is built from the text of a mail or of a caller.
-SQL_AS_TEXT_HOMES = ("data/storage/sqlite/", "data/storage/sql/dialect.py")
+# of migrations in sqlite/. Every other statement is an expression of
+# SQLAlchemy, so none is built from the text of a mail or of a caller.
+SQL_AS_TEXT_HOMES = ("data/storage/sqlite/",)
 SQL_STATEMENT = re.compile(
     r"\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|PRAGMA)\s"
 )

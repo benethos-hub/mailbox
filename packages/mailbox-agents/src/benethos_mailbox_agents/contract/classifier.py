@@ -14,11 +14,15 @@ __all__ = ["Classifier"]
 
 class Classifier(Agent):
     """An agent that reads a message and answers a question about it, with
-    rules or with the model. A classifier drafts and sends no forward:
-    what it reads may hold what a forward would carry away."""
+    rules or with the model. A classifier drafts and sends no forward and
+    hands no message to another agent: what it reads may hold what a
+    forward or a hand-over would carry away."""
 
     @classmethod
     def validate_definition(cls) -> None:
         super().validate_definition()
-        if cls.actions & {Action.DRAFT_FORWARD, Action.SEND_FORWARD}:
-            raise ContractError(f"{cls.name}: a classifier drafts and sends no forward")
+        if cls.actions & {Action.DRAFT_FORWARD, Action.SEND_FORWARD, Action.HAND_OVER}:
+            raise ContractError(
+                f"{cls.name}: a classifier drafts and sends no forward"
+                " and hands no message over"
+            )

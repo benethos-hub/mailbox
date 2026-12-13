@@ -413,8 +413,10 @@ def test_a_recognizer_scored_alone_is_a_classifier() -> None:
     assert issubclass(InvoiceAlone, Classifier)
 
 
-@pytest.mark.parametrize("action", [Action.DRAFT_FORWARD, Action.SEND_FORWARD])
-def test_a_classifier_drafts_and_sends_no_forward(action: Action) -> None:
+@pytest.mark.parametrize(
+    "action", [Action.DRAFT_FORWARD, Action.SEND_FORWARD, Action.HAND_OVER]
+)
+def test_a_classifier_forwards_and_hands_over_nothing(action: Action) -> None:
     from benethos_mailbox_agents.agents.counting.agent import Counting
 
     class Forwarding(Counting):

@@ -239,7 +239,11 @@ fix that first, and say so.
 ## 11. State and time
 
 - A service holds its state in the instance. Module-level state is
-  avoided: `redact` is the one exception, process-wide by design.
+  avoided, with two exceptions: `redact`, process-wide by design, and
+  the zone of the page being rendered, a context variable in
+  `web/pages/templates.py` that `render` sets and resets around one
+  render, since a macro a template imports sees no context of the
+  page.
 - What the web layer keeps on `app.state` is read with its type in
   `web/state.py`, and nowhere else. What a page request keeps on
   `request.state` is put and read by `current` and `found_for` in

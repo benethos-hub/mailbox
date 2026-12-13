@@ -7,8 +7,12 @@ group, and a caller imports a module from its group, never deeper
 from __future__ import annotations
 
 import ast
+import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
+
+import pytest
 
 PACKAGE = "benethos_mailbox_common"
 ROOT = Path(__file__).resolve().parents[1] / "src" / PACKAGE
@@ -171,3 +175,82 @@ def test_no_module_is_named_like_its_package() -> None:
         if path.stem == path.parent.name
     ]
     assert not named, "named like its package:\n  " + "\n  ".join(named)
+
+
+# The place of a database server: dialect.py, how SQL differs between
+# the databases, and the modules of storage/ named server_*. A new
+# server_* module is one of them without an edit.
+DATABASES = {"sqlite", "postgresql"}
+SERVER_WORDS = re.compile(r"\bpg_\w+|\bsqlstate\b|\bsslmode\b|\bdriver_connection\b")
+
+
+def _in_server_place(name: str) -> bool:
+    return name == "storage/dialect.py" or name.startswith("storage/server_")
+
+
+def _names_a_database(node: ast.AST) -> bool:
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, str) and node.value in DATABASES
+    if isinstance(node, ast.ImportFrom):
+        return (node.module or "").startswith("sqlalchemy.dialects")
+    if isinstance(node, ast.Import):
+        return any(alias.name.startswith("sqlalchemy.dialects") for alias in node.names)
+    return False
+
+
+def _reaches_a_server(node: ast.AST) -> bool:
+    """A function, a code of failure, the TLS or the connection of the
+    driver that only reaching a database server names."""
+    text = (
+        node.value
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        else node.attr
+        if isinstance(node, ast.Attribute)
+        else node.id
+        if isinstance(node, ast.Name)
+        else None
+    )
+    return text is not None and bool(SERVER_WORDS.search(text))
+
+
+def _outside_server_place(root: Path, rule: Callable[[ast.AST], bool]) -> list[str]:
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        name = path.relative_to(root).as_posix()
+        if _in_server_place(name):
+            continue
+        found += [
+            f"{name}:{node.lineno}"
+            for node in ast.walk(ast.parse(path.read_text("utf-8")))
+            if rule(node)
+        ]
+    return found
+
+
+def test_a_database_is_named_in_the_place_of_a_server_alone() -> None:
+    found = _outside_server_place(ROOT, _names_a_database)
+    assert found == [], "a database named outside its place:\n  " + "\n  ".join(found)
+
+
+def test_only_the_place_of_a_server_reaches_it() -> None:
+    found = _outside_server_place(ROOT, _reaches_a_server)
+    assert found == [], "a server reached outside its place:\n  " + "\n  ".join(found)
+
+
+@pytest.mark.parametrize(
+    ("rule", "text"),
+    [
+        (_names_a_database, 'SCHEME = "postgresql"\n'),
+        (_names_a_database, "from sqlalchemy.dialects import sqlite\n"),
+        (_reaches_a_server, 'QUERY = "SELECT pg_backend_pid()"\n'),
+        (_reaches_a_server, "MODE = connection.sslmode\n"),
+    ],
+)
+def test_each_rule_finds_a_module_outside_the_place(
+    tmp_path: Path, rule: Callable[[ast.AST], bool], text: str
+) -> None:
+    (tmp_path / "storage").mkdir()
+    for name in ("storage/files.py", "storage/server_new.py", "storage/dialect.py"):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+
+    assert _outside_server_place(tmp_path, rule) == ["storage/files.py:1"]

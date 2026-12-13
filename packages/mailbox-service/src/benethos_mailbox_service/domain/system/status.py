@@ -96,7 +96,8 @@ class Attention:
     """Whether something waits for a person, for the dots of the sidebar."""
 
     # An account the caller may see the status of needs a new sign-in,
-    # cannot be reached or fails to sync.
+    # cannot be reached, fails to sync or has a problem, or has a send of
+    # the last day that failed or whose outcome is unknown.
     accounts: bool = False
     # One of the caller's webhooks fails.
     webhooks: bool = False

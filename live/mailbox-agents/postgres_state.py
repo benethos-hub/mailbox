@@ -8,7 +8,7 @@ containers/live/mailbox-agents/. It writes nothing to that account.
         [--env-file containers/live/mailbox-agents/secrets/agent.env]
 
 On the test database it makes, with ``storage provision --apply``, the
-role and the database of two instances of ``counting``, and a third
+roles and the databases of three instances of ``counting``, and a
 database for a mailbox service, opened by its storage, which closes it.
 Then:
 
