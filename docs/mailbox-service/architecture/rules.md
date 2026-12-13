@@ -144,7 +144,8 @@ the export, is the same for every database. What a place gives
 `Database`: the one connection and what opening did to the schema,
 undoing a failed transaction, the copy before a revision that asks for
 one, shrinking, the mark of a running service, the records at one
-moment for a backup of format 3 (`view`), the snapshot of the file for
+moment for a backup of format 3 (`fixed`, which `Database.view`
+opens), the snapshot of the file for
 a backup of format 2, before each call whether the database can be
 reached and who hears of a change (`ready`, `watch`, `unavailable`),
 translating the failures of the driver, closing.
@@ -242,7 +243,8 @@ fix that first, and say so.
 - What the web layer keeps on `app.state` is read with its type in
   `web/state.py`, and nowhere else. What a page request keeps on
   `request.state` is put and read by `current` and `found_for` in
-  `web/pages/session.py`.
+  `web/pages/session.py`, and the zone of the request by `zone_of` in
+  `web/pages/zone.py`.
 - Time and sleep are handed in (`clock`, `sleep`), so a test runs in no
   time. In the domain the defaults are `utc_now` and `anyio.sleep`.
 - A lock is per key (`KeyedLocks`), never global, and held for the
