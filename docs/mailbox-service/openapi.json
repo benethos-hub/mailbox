@@ -12793,7 +12793,8 @@
           "text": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[^\\x00]*$"
               },
               {
                 "type": "null"
@@ -12805,7 +12806,8 @@
           "html": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[^\\x00]*$"
               },
               {
                 "type": "null"
@@ -12886,7 +12888,8 @@
           "text": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[^\\x00]*$"
               },
               {
                 "type": "null"
@@ -12898,7 +12901,8 @@
           "html": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[^\\x00]*$"
               },
               {
                 "type": "null"
@@ -15002,7 +15006,8 @@
           "text": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[^\\x00]*$"
               },
               {
                 "type": "null"
@@ -15014,7 +15019,8 @@
           "html": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[^\\x00]*$"
               },
               {
                 "type": "null"

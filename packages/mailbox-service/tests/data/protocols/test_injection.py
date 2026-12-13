@@ -334,3 +334,23 @@ async def test_a_quoted_dot_or_slash_stays_in_its_segment(
     url = f"https://graph.example/v1.0/me/messages/{path_part(value)}"
     await _api(seen).request("GET", url)
     assert seen[0].url.raw_path.decode() == f"/v1.0/me/messages/{sent}"
+
+
+def test_an_imap_append_of_a_message_with_a_nul_never_reaches_the_client(
+    box: FakeMailBox,
+) -> None:
+    """IMAPClient raises a ValueError of its own for a NUL in a literal."""
+    session = ImapSession(Server("imap.example.com", 993, "tls"), client_factory=box)
+    session.login("me@example.com", "secret")
+    with pytest.raises(BadRequestError, match="NUL"):
+        session.messages.append("INBOX", b"Subject: x\r\n\r\na\x00b\r\n", [])
+    assert not [c for c in box.calls if c[0] == "append"]
+
+
+def test_an_smtp_send_of_a_message_with_a_nul_never_connects() -> None:
+    fake = FakeSmtpServer()
+    session = SmtpSession(SERVER, connection_factory=fake)
+    login = SmtpLogin("me@example.com", "secret")
+    with pytest.raises(BadRequestError, match="NUL"):
+        session.send(login, "me@example.com", ["a@example.org"], b"a\x00b")
+    assert fake.calls == []

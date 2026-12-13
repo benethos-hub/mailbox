@@ -3,11 +3,18 @@ attachments one by one."""
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from email import message_from_bytes
 from email.message import EmailMessage
 from email.policy import default
 
 from benethos_mailbox_service.data.mail import compose
+from benethos_mailbox_service.data.models import (
+    Address,
+    DraftMessage,
+    Message,
+    Recipient,
+)
 
 
 def test_the_files_come_off_and_the_rest_stays() -> None:
@@ -64,3 +71,47 @@ def test_a_reference_names_an_id_of_any_provider_and_no_free_text() -> None:
     for message_id in ("msg_" + "a" * 64, "m1", "0000000000000001", "AAMk6+/="):
         found = compose.read_reference(f"reply {message_id}")
         assert found is not None and found.message_id == message_id
+
+
+# An original whose body, subject and sender's name hold a NUL, as a
+# message of another mail client may.
+WITH_NUL = Message(
+    id="m1",
+    subject="Ange\x00bot",
+    sender=Address(email="alice@example.com", name="Al\x00ice"),
+    to=[Address(email="me@example.com")],
+    date=datetime(2026, 9, 1, 10, 0, tzinfo=UTC),
+    text_body="Line\x00 one",
+    html_body="<p>Line\x00 one</p>",
+)
+SENDER = Recipient(email="me@example.com")
+DATE = datetime(2026, 9, 2, 10, 0, tzinfo=UTC)
+
+
+def composed(text: str, html: str | None = None, **extras: object) -> bytes:
+    draft = DraftMessage.model_construct(
+        to=[Recipient(email="you@example.com")], text=text, html=html
+    )
+    return compose.message(
+        draft, SENDER, DATE, "<n@example.com>", compose.Extras(**extras)
+    )
+
+
+def test_a_reply_or_forward_leaves_out_a_nul_of_the_original() -> None:
+    html = compose.quoted_html(WITH_NUL, "<p>Hi</p>", "Original message")
+    for text in (
+        compose.quoted(WITH_NUL, "Gern."),
+        compose.forwarded(WITH_NUL, "FYI"),
+    ):
+        assert "\x00" not in text
+        assert "Line one" in text
+        assert b"\x00" not in composed(text, html)
+    assert "\x00" not in html and "Line one" in html
+
+
+def test_an_original_attached_to_a_forward_leaves_out_its_nul() -> None:
+    original = b"Subject: Plan\r\nContent-Type: text/plain\r\n\r\nLine\x00 one\r\n"
+    raw = composed("FYI", attached_message=original)
+    assert b"\x00" not in raw
+    [attached] = list(message_from_bytes(raw, policy=default).iter_attachments())
+    assert "Line one" in attached.get_content().get_content()

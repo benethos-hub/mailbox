@@ -139,6 +139,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   not this machine, where it sent the passwords and the token to it.
 
 ### Fixed
+- `benethos-mailbox-service`: a draft or a mail whose `text` or `html`
+  holds a NUL character is refused with `422`, where it could fail
+  instead. The OpenAPI document shows the rule. A reply or a forward
+  leaves out a NUL of the original's text, and a mail with a NUL never
+  reaches an IMAP or SMTP server.
 - `benethos-mailbox-service`: the UI page of a user opens for a caller
   who may read users but does not hold every right of that user. It
   shows the user without its tokens and offers no button to change it,

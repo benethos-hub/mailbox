@@ -186,6 +186,24 @@ def test_send_refuses_bad_messages(
     assert answer.status_code == 422
 
 
+@pytest.mark.parametrize("field", ["text", "html"])
+@pytest.mark.parametrize("path", ["send", "drafts"])
+def test_a_text_with_a_nul_is_refused_before_the_provider(
+    client: TestClient,
+    services: Services,
+    account_id: str,
+    field: str,
+    path: str,
+) -> None:
+    answer = client.post(
+        f"/v1/accounts/{account_id}/{path}", json={**body(), field: "Ha\x00llo"}
+    )
+    assert answer.status_code == 422
+    assert field in answer.text
+    memory = memory_of(services, account_id)
+    assert memory.outbox == [] and memory.drafts_saved == 0
+
+
 @pytest.mark.parametrize(
     ("change", "reason"),
     [

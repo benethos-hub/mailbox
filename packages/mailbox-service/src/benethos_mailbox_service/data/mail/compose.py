@@ -163,7 +163,9 @@ def _parts(mail: EmailMessage, message: DraftMessage, extras: Extras) -> None:
             filename=text.joined(file.filename),
         )
     if extras.attached_message is not None:
-        original = message_from_bytes(extras.attached_message, policy=default)
+        # The original without its NULs, as a quoted one (``_without_nul``).
+        attached = extras.attached_message.replace(b"\x00", b"")
+        original = message_from_bytes(attached, policy=default)
         mail.add_attachment(original, filename="forwarded.eml")
 
 
@@ -247,7 +249,7 @@ def quoted(original: Message, text: str | None) -> str:
     who = _who(original.sender)
     lines = (original.text_body or "").splitlines() or [""]
     quote = "\n".join(f"> {line}" if line else ">" for line in lines)
-    return f"{text or ''}\n\nOn {when}, {who} wrote:\n{quote}\n"
+    return _without_nul(f"{text or ''}\n\nOn {when}, {who} wrote:\n{quote}\n")
 
 
 def forwarded(original: Message, text: str | None) -> str:
@@ -262,17 +264,26 @@ def forwarded(original: Message, text: str | None) -> str:
     ]
     if original.cc:
         block.append(f"Cc: {', '.join(_who(a) for a in original.cc)}")
-    return f"{text or ''}\n\n" + "\n".join(block) + f"\n\n{original.text_body or ''}\n"
+    return _without_nul(
+        f"{text or ''}\n\n" + "\n".join(block) + f"\n\n{original.text_body or ''}\n"
+    )
 
 
 def quoted_html(original: Message, html: str, heading: str) -> str:
     """The reply's or forward's HTML above the original in a blockquote."""
     body = original.html_body or f"<pre>{escape(original.text_body or '')}</pre>"
-    return (
+    return _without_nul(
         f"{html}<br><div>{escape(heading)}</div>"
         f'<blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;'
         f'padding-left:1ex">{body}</blockquote>'
     )
+
+
+def _without_nul(value: str) -> str:
+    """``value`` without its NUL characters. What an original holds goes
+    into a reply or a forward without them: IMAP takes no NUL in a
+    message, and the caller's own text cannot hold one."""
+    return value.replace("\x00", "")
 
 
 def _who(address: Address | None) -> str:

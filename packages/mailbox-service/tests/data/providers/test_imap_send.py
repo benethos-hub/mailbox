@@ -16,6 +16,7 @@ from benethos_mailbox_service.data.models import (
 )
 from benethos_mailbox_service.data.providers.imap import mappers
 from benethos_mailbox_service.errors import (
+    BadRequestError,
     NotSupportedError,
     ProviderAuthError,
 )
@@ -112,3 +113,18 @@ async def test_a_rejected_login_stops_further_attempts(
     with pytest.raises(ProviderAuthError, match="before"):
         await provider.send(RAW, "me@example.com", TO)
     assert len([c for c in smtp.calls if c[0] == "connect"]) == connects
+
+
+async def test_a_message_with_a_nul_is_neither_sent_nor_kept(
+    sending_box: FakeMailBox,
+) -> None:
+    sending_box.folders["Drafts"] = FakeFolder(flags=("\\Drafts",))
+    smtp = FakeSmtpServer()
+    provider = sending(sending_box, smtp)
+    raw = RAW.replace(b"Hallo", b"Ha\x00llo", 1)
+    with pytest.raises(BadRequestError, match="NUL"):
+        await provider.send(raw, "me@example.com", TO)
+    with pytest.raises(BadRequestError, match="NUL"):
+        await provider.save_draft(raw, None)
+    assert smtp.calls == [] and smtp.sent == []
+    assert not [c for c in sending_box.calls if c[0] == "append"]

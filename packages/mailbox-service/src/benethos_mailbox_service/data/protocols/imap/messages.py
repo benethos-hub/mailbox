@@ -212,7 +212,10 @@ class Messages:
 
     def append(self, folder: str, raw: bytes, flags: list[str]) -> int | None:
         """Store a message in ``folder``. Returns its UID where the server
-        reports it (``APPENDUID``, RFC 4315)."""
+        reports it (``APPENDUID``, RFC 4315). A message with a NUL is
+        refused: IMAP takes none (RFC 3501, CHAR8)."""
+        if b"\x00" in raw:
+            raise BadRequestError("a message must not hold a NUL character")
         folder = command_folder(folder)
         with translated():
             client = self._session.client()
