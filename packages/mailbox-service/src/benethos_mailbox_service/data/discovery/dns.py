@@ -27,15 +27,7 @@ async def mx_hosts(
 ) -> list[str]:
     """The mail exchangers of a domain, most preferred first. Empty when the
     domain has none or does not exist."""
-    resolver = resolver or dns.asyncresolver.Resolver()
-    try:
-        answer = await resolver.resolve(domain, "MX", lifetime=timeout)
-    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
-        return []
-    except dns.exception.Timeout:
-        raise ProviderUnavailableError("the DNS lookup timed out") from None
-    except dns.exception.DNSException as exc:
-        raise ProviderUnavailableError(f"the DNS lookup failed: {exc}") from None
+    answer = await _records(domain, "MX", resolver, timeout)
     records = sorted(answer, key=lambda record: record.preference)
     hosts = [record.exchange.to_text(omit_final_dot=True).lower() for record in records]
     # A null MX (RFC 7505) says the domain takes no mail.
@@ -48,15 +40,7 @@ async def srv_targets(
     """The hosts and ports of an SRV record (RFC 2782), by priority, the
     heavier first among equals. Empty when there is none, or the record
     says the service is not offered there."""
-    resolver = resolver or dns.asyncresolver.Resolver()
-    try:
-        answer = await resolver.resolve(name, "SRV", lifetime=timeout)
-    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
-        return []
-    except dns.exception.Timeout:
-        raise ProviderUnavailableError("the DNS lookup timed out") from None
-    except dns.exception.DNSException as exc:
-        raise ProviderUnavailableError(f"the DNS lookup failed: {exc}") from None
+    answer = await _records(name, "SRV", resolver, timeout)
     records = sorted(answer, key=lambda record: (record.priority, -record.weight))
     found = [
         (record.target.to_text(omit_final_dot=True).lower(), int(record.port))
@@ -64,3 +48,20 @@ async def srv_targets(
     ]
     # A target of "." says the service is not offered (RFC 2782).
     return [(host, port) for host, port in found if host not in ("", ".")]
+
+
+async def _records(
+    name: str, kind: str, resolver: MxResolver | None, timeout: float
+) -> list[Any]:
+    """The records of ``kind`` for ``name``. Empty when the name does not
+    exist or has none. A timeout and any other failure of the lookup mean
+    the provider cannot be reached."""
+    resolver = resolver or dns.asyncresolver.Resolver()
+    try:
+        return list(await resolver.resolve(name, kind, lifetime=timeout))
+    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+        return []
+    except dns.exception.Timeout:
+        raise ProviderUnavailableError("the DNS lookup timed out") from None
+    except dns.exception.DNSException as exc:
+        raise ProviderUnavailableError(f"the DNS lookup failed: {exc}") from None

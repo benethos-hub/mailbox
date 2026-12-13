@@ -448,6 +448,7 @@ async def test_srv_targets_by_priority_and_weight() -> None:
 async def test_srv_saying_not_offered_and_missing() -> None:
     assert await srv_targets("x", SrvResolver([SrvRecord(0, 0, 0, ".")])) == []
     assert await srv_targets("x", SrvResolver(dns.resolver.NXDOMAIN())) == []
+    assert await srv_targets("x", SrvResolver(dns.resolver.NoAnswer())) == []
 
 
 @pytest.mark.parametrize(
