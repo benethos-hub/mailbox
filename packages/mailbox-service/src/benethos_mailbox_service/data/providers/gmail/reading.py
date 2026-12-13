@@ -14,6 +14,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import TypeVar
 
+from ....common import mail_sizes
 from ....common.opaque import from_base64
 from ....errors import (
     MailboxServiceError,
@@ -144,9 +145,14 @@ def source(message: GmailMessage) -> bytes:
     if not message.raw:
         raise ProviderError("gmail sent a message without its source")
     try:
-        return from_base64(message.raw)
+        found = from_base64(message.raw)
     except ValueError:
         raise ProviderError("gmail sent a source that is not base64") from None
+    if len(found) > mail_sizes.MESSAGE_BYTES:
+        raise ProviderError(
+            f"the source from gmail is larger than {mail_sizes.MESSAGE_BYTES} bytes"
+        )
+    return found
 
 
 async def ids(api: GmailApi, params: list[tuple[str, str]]) -> list[str]:

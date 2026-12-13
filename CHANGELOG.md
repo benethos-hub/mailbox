@@ -153,6 +153,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   space, is no longer put into a search. A send whose outcome was
   unclear then ends as `unknown`, as on an account that cannot look,
   and a reply to such a mail starts a thread of its own.
+- `benethos-mailbox-service`: on a Gmail account, a mail with
+  attachments near the limit of 25 MiB can be read, its source and its
+  attachments. Gmail answers the source in base64 inside JSON, and the
+  answer was refused above 40 MiB with `502`. The source itself is
+  still held to 40 MiB.
 - `benethos-mailbox-service`: on an IMAP account, `received` keeps the
   zone the server wrote. On a service whose clock follows daylight
   saving time, a mail that arrived on the other side of a clock change

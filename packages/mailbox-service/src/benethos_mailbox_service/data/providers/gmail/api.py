@@ -13,6 +13,7 @@ from typing import Any, TypeVar
 import anyio
 from pydantic import BaseModel
 
+from ....common import mail_sizes
 from ....common.ratelimit import backoff
 from ....errors import (
     MailboxServiceError,
@@ -65,7 +66,10 @@ class GmailApi(TokenApi):
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], Awaitable[None]] = anyio.sleep,
     ) -> None:
-        super().__init__(tokens, http, clock, sleep)
+        # Gmail answers a source in base64 inside JSON: its own client
+        # takes an answer that size.
+        own = http or ApiClient(max_bytes=mail_sizes.ENCODED_MESSAGE_BYTES)
+        super().__init__(tokens, own, clock, sleep)
         self._labels: list[Label] | None = None
         self._labels_at = 0.0
 

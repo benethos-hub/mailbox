@@ -15,6 +15,10 @@ def test_the_attachments_in_base64_fit_into_a_whole_message() -> None:
     assert mail_sizes.ATTACHMENT_BYTES * 4 / 3 < mail_sizes.MESSAGE_BYTES
 
 
+def test_a_whole_message_in_base64_fits_into_an_encoded_answer() -> None:
+    assert mail_sizes.MESSAGE_BYTES * 4 / 3 < mail_sizes.ENCODED_MESSAGE_BYTES
+
+
 def test_each_cap_is_one_of_the_two_sizes() -> None:
     assert checks.MAX_ATTACHMENT_BYTES == mail_sizes.ATTACHMENT_BYTES
     assert (
