@@ -280,7 +280,8 @@ as the agent's one move, and one whose result is not there is dropped. When
 the service cannot tell either, it stays recorded and not taken. What the
 stage does not allow is recorded as what would have been done, and so is an
 action the agent asks to be `held`, whatever the stage: for a group of
-[categorization](agent-categorization.md) whose keyword would lend a forged mail trust.
+[categorization](agent-categorization.md) whose keyword would lend a forged mail trust,
+and for a rule of an actor whose sender check the mail did not pass.
 An action recorded and not taken is recorded once per message and stage:
 asked for again with the same argument, as by a second `backfill`, it adds
 no row and no log line, and counts as recorded (decided 2026-11-18). A
@@ -305,12 +306,14 @@ rest are recorded only, as if held, whatever the stage allows (decided
 2026-11-18, the send 2026-12-03). So a keyword that says a message was
 moved or sent never stands without the move or the send,
 and the rule lives in the runtime alone: an agent asks for its actions
-whatever the stage and compares no stage. This holds for an effect, for
+whatever the stage and compares no stage. A draft of a forward and a
+hand-over stop the rest in the same way. This holds for an effect, for
 `observe` and for the tick alike: the tick's actions are taken message by
 message.
 
 `status` reports for each agent whether it is ready and which required
 setting is missing, without starting it. The settings of the gateway are
 required of an agent whose `asks_model()` says so once it is prepared,
+its address and key also of an agent whose `hands_over()` names a rule,
 and an agent that cannot be prepared yet, as a setting of its own is
 missing, is not asked.
