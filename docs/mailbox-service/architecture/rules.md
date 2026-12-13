@@ -364,13 +364,14 @@ fix that first, and say so.
 ## 15. Size
 
 - A module holds one subject, at most 500 lines, a class at most 30
-  methods. The same holds for the tests and the live checks in `live/`.
+  methods. The same holds for the tests, the live checks in `live/` and
+  the scripts in `containers/`.
   `test_architecture.py` of the client and the MCP server checks both
   for its package and its tests, that of `mailbox-common` the length
   of its modules, `test_code_rules.py` of the service for the
   service and its tests, `test_code_rules.py` of the agents for the
   agents and their tests, `tests/test_code_rules.py` at the root for the
-  tests there and `live/`. Past that, the subject has
+  tests there, `live/` and `containers/`. Past that, the subject has
   parts, and each part is a module.
 - A package holds a handful of modules. Past that, it holds areas, and
   each area is a package.
