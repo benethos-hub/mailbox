@@ -311,7 +311,7 @@ checks those versions and every version in `uv.lock` against OSV for
 known vulnerabilities, and checks the brand assets in `assets/brand/`.
 Every one of these checks has to pass before a change reaches `main`.
 A further job opens the configuration UI and the page `/docs` in
-Chromium, Firefox and WebKit and checks what only a browser shows: the
+Chrome, Firefox and WebKit and checks what only a browser shows: the
 page of a sign-in with a code goes on by itself, no page breaks the
 content security policy, passkeys sign in, times show in the browser's
 zone and the pages fit a phone.
