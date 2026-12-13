@@ -24,7 +24,9 @@ request stays visible, storable and mockable.
   key that reads customer mail.
 - **The schema is sent in its strict form:** every object closed, every
   property required, a value that may be empty typed with `null`. A quote
-  or a free value longer than 300 characters does not fit, checked after
+  or a free value longer than `answer_text` of the agent's `limits`
+  does not fit, 300 characters unless the agent names more, 600 for
+  `summarizing`, checked after
   parsing so the schema sent stays plain, and no answer copies the mail
   into the state file. The runtime checks it for every agent, as
   `answer_text` of its `limits` (2026-11-23). No tools
