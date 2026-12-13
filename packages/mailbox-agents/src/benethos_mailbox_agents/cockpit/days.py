@@ -57,6 +57,8 @@ class Ended:
     action: str
     end: str
     count: int
+    # The class of its tag where a page colours it (words.end_tag).
+    tag: str = ""
 
 
 @dataclass(frozen=True, slots=True)

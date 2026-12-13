@@ -58,7 +58,7 @@
         {% if found.state %}<span class="tag bad">{{ found.state }}</span>{% endif %}
         {% if found.problem %}<span class="sub">{{ found.problem }}</span>{% endif %}
         {% if found.failed %}<a class="tag bad" href="/agents/{{ found.link }}?state=failed#results">failed {{ found.failed }}</a>{% endif %}
-        {% for ended in found.ended %} <span class="tag warn">{{ ended.action | planned_as }}, {{ ended.end }} {{ ended.count }}</span>{% endfor %}
+        {% for ended in found.ended %} <span class="tag {{ ended.tag }}">{{ ended.action | planned_as }}, {{ ended.end }} {{ ended.count }}</span>{% endfor %}
       </li>
       {% endfor %}
     </ul>

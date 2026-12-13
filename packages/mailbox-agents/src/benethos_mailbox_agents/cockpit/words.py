@@ -1,18 +1,20 @@
 """The words of the cockpit for what an agent does: who made a
 decision, an action carried out, as the overview counts it, and an
 action as a plan, recorded but not carried out. A value in no table
-shows as the state keeps it."""
+shows as the state keeps it. And the colour of the tag of an end."""
 
 from __future__ import annotations
 
 __all__ = [
     "DECIDERS",
+    "END_TAGS",
     "MEANS",
     "PLANS",
     "SENT_ONLY",
     "STEPS",
     "decided_by",
     "done_as",
+    "end_tag",
     "named_as",
     "planned_as",
     "step_named",
@@ -78,3 +80,15 @@ def named_as(action: str, executed: bool, ended: str | None) -> str:
     if executed and (action not in SENT_ONLY or ended == "sent"):
         return done_as(action)
     return planned_as(action)
+
+
+# The class of the tag of an end, by the end the state keeps: a send that
+# went is a success, one that failed or was cancelled is not. Any other
+# end, unclear, gone, no answer yet or one nobody knows, and a send that
+# waits, is a warning, never a success.
+END_TAGS = {"sent": "ok", "failed": "bad", "cancelled": "bad"}
+
+
+def end_tag(ended: str | None) -> str:
+    """The class of the tag of the end ``ended``, ``warn`` for none."""
+    return END_TAGS.get(ended or "", "warn")

@@ -157,6 +157,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   a name the server refuses without a response code, or with `[CANNOT]`,
   answers `400` `bad_request` with the server's words, where it answered
   `502`. A refusal with any other code stays `502`.
+- `benethos-mailbox-agents`: in the cockpit the tag of a forward takes
+  its colour from how the send ended, red for failed and cancelled,
+  amber for one that waits or ended unclear or gone, where every forward
+  carried out showed green. The overview colours those ends the same.
 - `benethos-mailbox-service`: a draft or a mail whose `text` or `html`
   holds a NUL character is refused with `422`, where it could fail
   instead. The OpenAPI document shows the rule. A reply or a forward
