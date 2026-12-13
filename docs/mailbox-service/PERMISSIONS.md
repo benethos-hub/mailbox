@@ -149,7 +149,9 @@ from becoming a way up:
   through a role, must be covered by the giver's own effective rights, on
   the same accounts. A send right is covered only by a send right of the
   giver with recipients and a limit at least as narrow. A grant of the
-  giver that expires covers only a grant that expires no later.
+  giver narrowed to `folders` covers an operation on mail only in those
+  folders. A grant of the giver that expires covers only a grant that
+  expires no later.
 - **Manages only whom it covers.** Changing, deleting, giving a token or
   a password to a user needs the giver to cover that user's effective
   rights. A token or a password for another user means signing in as
