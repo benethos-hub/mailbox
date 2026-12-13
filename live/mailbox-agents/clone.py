@@ -67,6 +67,7 @@ from __future__ import annotations
 
 import argparse
 import secrets
+import ssl
 import sys
 import time
 import urllib.error
@@ -102,6 +103,7 @@ from agents_common.clone_target import (
     open_copy,
     remove,
     stalwart_account,
+    stalwart_context,
 )
 from common.envfile import read_env_file
 
@@ -110,14 +112,20 @@ from benethos_mailbox_agents.settings.model import INSTANCE_FORM
 MOST_CONNECTIONS = 4
 
 
-def wait_for(url: str, seconds: float = 120) -> None:
-    """Until ``url`` answers: the containers start after a while."""
+def wait_for(
+    url: str, seconds: float = 120, context: ssl.SSLContext | None = None
+) -> None:
+    """Until ``url`` answers: the containers start after a while. A TLS
+    that fails ends the wait at once, since waiting does not mend it."""
     end = time.monotonic() + seconds
     while True:
         try:
-            with urllib.request.urlopen(url, timeout=5):
+            with urllib.request.urlopen(url, timeout=5, context=context):
                 return
-        except (OSError, urllib.error.URLError):
+        except OSError as exc:
+            reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+            if isinstance(reason, ssl.SSLError):
+                sys.exit(f"clone: the TLS of {url} fails: {reason}")
             if time.monotonic() > end:
                 sys.exit(f"clone: {url} does not answer, is the target up?")
             time.sleep(2)
@@ -125,7 +133,7 @@ def wait_for(url: str, seconds: float = 120) -> None:
 
 def wait_for_target(target: Target) -> None:
     wait_for(f"{target.service_url}/health")
-    wait_for(f"{target.stalwart_url}/jmap/session")
+    wait_for(f"{target.stalwart_url}/jmap/session", context=stalwart_context(target))
 
 
 def days_back(value: str) -> int | None:

@@ -7,6 +7,7 @@ no mail server: their answers are written out here."""
 from __future__ import annotations
 
 import imaplib
+import ssl
 import sys
 import threading
 from collections.abc import Iterator
@@ -208,6 +209,52 @@ def test_a_target_elsewhere_over_plain_http_is_refused(
     assert parts.target.load_target(path)
 
 
+def test_the_ca_of_the_target_is_trusted_for_its_stalwart(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``STALWART_CA``: for JMAP and the wait as for the copy, a target
+    elsewhere answers over https alone."""
+    (tmp_path / "ca.pem").write_text("", encoding="utf-8")
+    (tmp_path / "target.env").write_text("STALWART_CA=ca.pem\n", encoding="utf-8")
+    target = parts.target.load_target(tmp_path / "target.env")
+    trusted = object()
+    used: list[object] = []
+
+    class Answer:
+        def __enter__(self) -> Answer:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def read(self, *_: object) -> bytes:
+            return b'{"methodResponses": []}'
+
+    def urlopen(_: object, timeout: float, context: object = None) -> Answer:
+        used.append(context)
+        return Answer()
+
+    monkeypatch.setattr(parts.target, "test_ca_context", lambda path: trusted)
+    monkeypatch.setattr(parts.target, "name_and_password", lambda _: ("a", "p"))
+    monkeypatch.setattr(parts.target.urllib.request, "urlopen", urlopen)
+
+    parts.target.jmap(target, ["x:Account/get", {"ids": None}, "a"])
+    parts.script.wait_for_target(target)
+
+    assert used == [trusted, None, trusted]
+
+
+def test_the_wait_ends_at_once_where_tls_fails(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def urlopen(*_: object, **__: object) -> None:
+        raise parts.script.urllib.error.URLError(ssl.SSLError("verify failed"))
+
+    monkeypatch.setattr(parts.script.urllib.request, "urlopen", urlopen)
+    with pytest.raises(SystemExit, match="TLS"):
+        parts.script.wait_for("https://stalwart.example:8443/jmap/session")
+
+
 def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
     parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -234,19 +281,18 @@ def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
 
 def _destroyed(parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The ids Stalwart is told to destroy, where it lists ``acc-agents``
-    by the name ``agents``."""
+    by the name ``agents`` and ``acc-noted`` by another."""
     destroyed: list[str] = []
+    listed = [{"id": "acc-agents", "name": "agents"}, {"id": "acc-noted", "name": "x"}]
 
     def jmap(_: object, *calls: list[object]) -> list[object]:
-        destroyed.extend(calls[0][1]["destroy"])  # type: ignore[index]
+        method, arguments, _tag = calls[0]
+        if method == "x:Account/get":
+            return [(method, {"list": listed}, "a")]
+        destroyed.extend(arguments["destroy"])  # type: ignore[index]
         return []
 
     monkeypatch.setattr(parts.target, "jmap", jmap)
-    monkeypatch.setattr(
-        parts.target,
-        "stalwart_account",
-        lambda _, name: "acc-agents" if name == "agents" else None,
-    )
     return destroyed
 
 
@@ -285,6 +331,22 @@ def test_remove_destroys_the_account_the_script_made(
     parts.target.remove(target, copy)
 
     assert destroyed == gone
+
+
+def test_remove_takes_an_account_gone_from_stalwart_as_removed(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A later --remove, after one cut off, or a Stalwart made anew."""
+    destroyed = _destroyed(parts, monkeypatch)
+    target = parts.target.load_target(None)
+    copy = parts.target.Copy("agents", tmp_path / "copies" / "agents")
+    copy.folder.mkdir(parents=True)
+    parts.target.note_made(copy, stalwart="acc-gone")
+
+    parts.target.remove(target, copy)
+
+    assert destroyed == []
+    assert not copy.folder.exists()
 
 
 class FakeAdmin:
