@@ -79,7 +79,9 @@ are part of the API. The code's names around them are `ChangeKind` and
   section 4): `auth`, `users`, `accounts`, `discovery`, `mailbox`,
   `sync`, `changes`, `webhooks`, `system`. An activity belongs to the
   package whose code records it, so a reader finds the code of
-  `activity.mailbox.sent` in `domain/mailbox/`. Two areas are more than
+  `activity.mailbox.sent` in `domain/mailbox/`. One activity is recorded
+  elsewhere: `users.unknown_rights`, which `auth` records when it builds
+  a user's access. Two areas are more than
   a package of the domain: `system`
   also holds what the assembly records, the start, the schema and the
   stop, and `http` holds what the web layer refuses before the domain
