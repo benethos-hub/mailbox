@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from benethos_mailbox_common.values import sizes
 
+from ....common import mail_sizes
 from ....data.mail import convert
 from ....data.models import (
     Address,
@@ -19,7 +20,7 @@ from ...rights import Access
 
 # What one message may carry.
 MAX_RECIPIENTS = 100
-MAX_ATTACHMENT_BYTES = 25 * sizes.MIB
+MAX_ATTACHMENT_BYTES = mail_sizes.ATTACHMENT_BYTES
 
 
 def require(

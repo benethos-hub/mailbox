@@ -32,6 +32,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from benethos_mailbox_common.values import sizes
 
+from ..common import mail_sizes
 from ..common.ratelimit import Clock, TokenBucket
 from ..config import Settings
 from ..domain.activity import ActivityLog, Actor, someone
@@ -41,9 +42,8 @@ from ..errors import RateLimitedError
 from .state import app_limits, app_services
 from .urls import client_address, logged_path
 
-# The largest mail the service sends carries 25 MB of attachments, which
-# base64 in a JSON body makes about 34 MB.
-MAX_BODY = 40 * sizes.MIB
+# A request body that carries the largest mail the service sends.
+MAX_BODY = mail_sizes.MESSAGE_BYTES
 
 
 class BodyLimit:
