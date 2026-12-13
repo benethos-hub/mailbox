@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import datetime, tzinfo
+from datetime import tzinfo
 from typing import Any
 
 from pydantic import ValidationError
@@ -111,9 +111,6 @@ class GrantRow:
 
 
 EMPTY_ROW = GrantRow([], [], "", "", "")
-
-# How a local date and time comes from and goes to the field.
-EXPIRES_FORMAT = "%Y-%m-%dT%H:%M"
 
 
 @dataclass(frozen=True)
@@ -221,7 +218,7 @@ def rows_of(grants: list[Grant], zone: tzinfo) -> list[GrantRow]:
                 else ""
             ),
             expires=(
-                grant.expires_at.astimezone(zone).strftime(EXPIRES_FORMAT)
+                typed.to_field(grant.expires_at, zone)
                 if grant.expires_at is not None
                 else ""
             ),
@@ -303,14 +300,12 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
         # A folder's name may hold spaces: one per line.
         folders = [line.strip() for line in row.folders.splitlines() if line.strip()]
         try:
-            datetime.fromisoformat(row.expires) if row.expires else None
-        except ValueError:
+            expires_at = typed.typed_time(row.expires, zone)
+        except typed.NotATimeError:
             raise GrantFormError(
                 f"grant {index + 1}: valid until must be a date and a time"
             ) from None
-        try:
-            expires_at = typed.typed_time(row.expires, zone)
-        except ValueError as skipped:
+        except typed.NoSuchTimeError as skipped:
             raise GrantFormError(f"grant {index + 1}: valid until {skipped}") from None
         try:
             grants.append(

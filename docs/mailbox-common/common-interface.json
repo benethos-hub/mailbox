@@ -1576,6 +1576,19 @@
     }
   },
   "benethos_mailbox_common.times.typed": {
+    "NoSuchTimeError": {
+      "bases": [
+        "builtins.ValueError"
+      ]
+    },
+    "NotATimeError": {
+      "bases": [
+        "builtins.ValueError"
+      ]
+    },
+    "to_field": {
+      "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    },
     "typed_day": {
       "signature": "(value: 'str', zone: 'tzinfo') -> 'datetime | None'"
     },

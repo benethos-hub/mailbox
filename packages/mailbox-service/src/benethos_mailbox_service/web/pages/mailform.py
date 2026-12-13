@@ -130,12 +130,10 @@ def send_at_of(form: FormData, zone: tzinfo) -> datetime | None:
     if not given:
         return None
     try:
-        datetime.fromisoformat(given)
-    except ValueError:
-        raise ComposeError("Send at: not a date and time") from None
-    try:
         return typed.typed_time(given, zone)
-    except ValueError as skipped:
+    except typed.NotATimeError:
+        raise ComposeError("Send at: not a date and time") from None
+    except typed.NoSuchTimeError as skipped:
         raise ComposeError(f"Send at: {skipped}") from None
 
 

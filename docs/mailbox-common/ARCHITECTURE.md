@@ -114,7 +114,10 @@ packages/mailbox-common/
                         #   its name, UTC for none
       shown.py          # to_minute, to_day, to_clock: a time in a zone
       typed.py          # typed_time, typed_day: what a person typed,
-                        #   read in their zone, as the instant in UTC
+                        #   read in their zone, as the instant in UTC,
+                        #   NotATimeError and NoSuchTimeError when it
+                        #   names none. to_field: a time written back
+                        #   into the field
     values/             # values written one way
       canonical.py      # JSON: compact to send, canonical to hash
       pauses.py         # doubled: a pause that doubles up to a ceiling

@@ -35,6 +35,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
+- `benethos-mailbox-common`: `times.typed.typed_time` and `typed_day` raise
+  `NotATimeError` for text that names no time and `NoSuchTimeError` for a
+  time the zone skips, both a `ValueError` as before. `times.typed.to_field`
+  writes a time back into a browser's field.
 - `benethos-mailbox-common`: the time of a log line is `times.stamps.to_log`,
   which takes a zone and refuses a time without one. `log.lines.log_time`
   is gone.
