@@ -22,12 +22,15 @@ class AccountRow:
     operations: list[str]
     sending: list[Sending]
     warnings: list[str]
+    # Its rights and sending are what an account added later would get.
+    as_a_new_account: bool
 
 
 @dataclass(frozen=True)
 class SharedRow:
     """Accounts with the same rights and the same sending. ``every``: they
-    are every account, and a grant names every account."""
+    are every account, and the grants on every account give them just
+    these rights and this sending."""
 
     emails: list[str]
     every: bool
@@ -59,6 +62,7 @@ def view_of(rights: EffectiveRights) -> EffectiveView:
                 operations=shown.operations,
                 sending=account.sending,
                 warnings=account.warnings,
+                as_a_new_account=account.as_a_new_account,
             )
         )
     shown = permissions.summarize(rights.operations, permissions.SERVICE)
@@ -97,6 +101,11 @@ def _shared(rows: list[AccountRow], every_account: bool) -> list[SharedRow]:
             )
         else:
             alike.emails.append(row.email)
-    if every_account and len(shared) == 1 and len(rows) > 1:
+    if (
+        every_account
+        and len(shared) == 1
+        and len(rows) > 1
+        and rows[0].as_a_new_account
+    ):
         shared[0] = replace(shared[0], every=True)
     return shared

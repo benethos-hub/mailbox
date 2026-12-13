@@ -80,9 +80,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   filters open.
 - `benethos-mailbox-service`: the configuration UI says the same thing
   once. The same rights on several accounts share a row on a user's
-  page and stand once on the overview, a list names its count in the
-  head of its card, the list of users shows no ids, and the audit cuts
-  an id in its sentence to its start, the whole as its title.
+  page, which reads "every account" when they are what the grants on
+  every account give, and stand once on the overview, a list names its
+  count in the head of its card, the list of users shows no ids, and
+  the audit cuts an id in its sentence to its start, the whole as its
+  title.
 - `benethos-mailbox-service`: on a phone the configuration UI opens its
   entries from a button, puts the heading, the trail and the actions of
   a page on lines of their own, and shows a row of a mail list as a

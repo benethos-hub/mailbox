@@ -49,6 +49,9 @@ class AccountRights:
     last_sync_at: datetime | None = None
     # Not connected, or its last sync pass failed: a person should look.
     attention: bool = False
+    # Its rights and its sending are those the grants on every account
+    # give: what an account added later would get.
+    as_a_new_account: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +85,8 @@ class Effective:
         """What ``access`` allows, on the accounts ``visible_to`` sees,
         every account without it."""
         accounts = []
+        everywhere = access.operations_everywhere()
+        sending_everywhere = access.sending_limits(None)
         for account_id in self._adapters.ids():
             if visible_to is not None and not visible_to.sees(account_id):
                 continue
@@ -104,6 +109,8 @@ class Effective:
                         last_sync_at=sync.last_sync_at,
                         attention=account.status is not AccountStatus.CONNECTED
                         or sync.last_error is not None,
+                        as_a_new_account=allowed == everywhere
+                        and access.sending_limits(account_id) == sending_everywhere,
                     )
                 )
         return EffectiveRights(
