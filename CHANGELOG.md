@@ -149,6 +149,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   not this machine, where it sent the passwords and the token to it.
 
 ### Fixed
+- `benethos-mailbox-service`: creating or renaming a folder on IMAP under
+  the name of a folder of the same place but for its case answers `409`
+  `conflict` when the server refuses it, whatever words or code it uses,
+  where it answered `502`.
 - `benethos-mailbox-service`: a draft or a mail whose `text` or `html`
   holds a NUL character is refused with `422`, where it could fail
   instead. The OpenAPI document shows the rule. A reply or a forward

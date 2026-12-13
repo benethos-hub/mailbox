@@ -26,6 +26,7 @@ from benethos_mailbox_service.errors import (
     ConflictError,
     NotFoundError,
     ProviderError,
+    ProviderUnavailableError,
 )
 
 from ...imap_fake import FakeFolder, FakeMailBox, make_message
@@ -373,6 +374,63 @@ async def test_a_name_the_server_refuses_as_taken_is_a_conflict(
         await imap.create_folder("projekte", None)
     with pytest.raises(ConflictError, match="Kunden"):
         await imap.update_folder(projekte.id, "Kunden", None)
+
+
+async def test_a_name_taken_but_for_its_case_is_taken_whatever_the_server_says(
+    server: FakeMailBox,
+) -> None:
+    # Measured on Stalwart: a name that differs by case alone is refused
+    # with a code that does not say the name is taken.
+    imap = provider(server)
+    await imap.create_folder("Projekte", None)
+    kunden = await imap.create_folder("Kunden", None)
+
+    def held(*names: str) -> bytes:
+        raise imaplib.IMAP4.error(
+            "create failed: [CONTACTADMIN] Unique key is held by another document"
+        )
+
+    server.create_folder = held  # type: ignore[method-assign]
+    server.rename_folder = held  # type: ignore[method-assign]
+    with pytest.raises(ConflictError, match="projekte"):
+        await imap.create_folder("projekte", None)
+    with pytest.raises(ConflictError, match="PROJEKTE"):
+        await imap.update_folder(kunden.id, "PROJEKTE", None)
+
+
+async def test_a_refusal_without_a_name_alike_stays_its_error(
+    server: FakeMailBox,
+) -> None:
+    imap = provider(server)
+    kunden = await imap.create_folder("Kunden", None)
+
+    def held(*names: str) -> bytes:
+        raise imaplib.IMAP4.error("create failed: [CONTACTADMIN] the store failed")
+
+    server.create_folder = held  # type: ignore[method-assign]
+    server.rename_folder = held  # type: ignore[method-assign]
+    for attempt in (
+        imap.create_folder("Projekte", None),
+        # A folder renamed in its case alone is no other folder's name.
+        imap.update_folder(kunden.id, "KUNDEN", None),
+    ):
+        with pytest.raises(ProviderError) as raised:
+            await attempt
+        assert not isinstance(raised.value, ConflictError)
+
+
+async def test_a_dropped_connection_stays_one_beside_a_name_alike(
+    server: FakeMailBox,
+) -> None:
+    imap = provider(server)
+    await imap.create_folder("Projekte", None)
+
+    def dropped(name: str) -> bytes:
+        raise imaplib.IMAP4.abort("socket error: EOF")
+
+    server.create_folder = dropped  # type: ignore[method-assign]
+    with pytest.raises(ProviderUnavailableError):
+        await imap.create_folder("projekte", None)
 
 
 async def test_another_refusal_of_the_server_stays_its_error(

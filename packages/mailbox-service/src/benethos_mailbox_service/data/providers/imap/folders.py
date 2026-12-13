@@ -5,11 +5,17 @@ done then counts as done."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from ....errors import BadRequestError, NotSupportedError, ProviderError, missing
+from ....errors import (
+    BadRequestError,
+    NotSupportedError,
+    ProviderError,
+    ProviderUnavailableError,
+    missing,
+)
 from ...models import Folder
 from .. import rules
 from . import mappers
@@ -27,7 +33,7 @@ def create_folder(
         raise rules.folder_exists(name)
     if is_inbox(full):
         raise rules.folder_exists(name)
-    with exists_as(name):
+    with exists_as(name, alike=but_for_case(full, names(raws))):
         box.session.folders.create_folder(full)
     return box.folder(full)
 
@@ -58,7 +64,8 @@ def update_folder(
         raise rules.folder_exists(name)
     if new.startswith(old + (delimiter(box, raws) or "\0")):
         raise rules.into_itself()
-    with exists_as(name):
+    others = [listed for listed in names(raws) if listed != old]
+    with exists_as(name, alike=but_for_case(new, others)):
         box.session.folders.rename_folder(old, new)
     return box.folder(new)
 
@@ -77,16 +84,27 @@ ALREADY_EXISTS = "[ALREADYEXISTS]"
 
 
 @contextmanager
-def exists_as(name: str) -> Iterator[None]:
+def exists_as(name: str, alike: bool = False) -> Iterator[None]:
     """A refusal of the server that names the folder taken, answered as a
     name the adapter lists itself: for servers that compare more names
-    without case than the inbox's."""
+    without case than the inbox's. ``alike`` says that a listed folder of
+    the same place has the name but for its case: a refusal is then the
+    name taken, whatever the server's words or code. A dropped connection
+    stays what it is."""
     try:
         yield
+    except ProviderUnavailableError:
+        raise
     except ProviderError as exc:
-        if ALREADY_EXISTS in exc.message.upper():
+        if alike or ALREADY_EXISTS in exc.message.upper():
             raise rules.folder_exists(name) from exc
         raise
+
+
+def but_for_case(full: str, listed: Iterable[str]) -> bool:
+    """Whether ``listed`` holds the server's name ``full`` but for its case."""
+    folded = full.casefold()
+    return any(name.casefold() == folded for name in listed)
 
 
 def is_inbox(full: str) -> bool:
