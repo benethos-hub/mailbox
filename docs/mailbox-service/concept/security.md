@@ -88,7 +88,7 @@ service keeps them apart.
  key provider (keyring / secret file / env)
         │ KEK  256-bit key-encryption key, never stored next to the data
         ▼
- keys table:  key_id │ DEK encrypted with KEK        (SQLite)
+ keys table:  key_id │ DEK encrypted with KEK        (the database)
         │ DEK  256-bit data key, decrypted into memory at start
         ▼
  credentials: account_id │ field │ key_id │ nonce │ AES-256-GCM ciphertext

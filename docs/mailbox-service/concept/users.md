@@ -248,8 +248,8 @@ with the role
 A fresh installation has no users. `benethos-mailbox-service users create-admin`
 on the host creates the first `admin` user and prints a one-time password
 once. The first sign-in to the UI asks for a password of its own. All
-further users, passwords and tokens are made in the UI, tokens also
-through the API.
+further users, passwords and tokens are made in the UI or through the
+API.
 
 **Decided 2026-09-27:** every caller is a user, and so every call names
 one in the audit. Tests and live checks create a user and a token of
