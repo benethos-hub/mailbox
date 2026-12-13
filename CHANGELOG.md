@@ -228,6 +228,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The live setup of the agents: when `handover.py` cannot put the inbox
   back at its end, it still removes the users and the agents it made
   and revokes its token last, where it left the users with their tokens.
+- The live setup of the agents: `setup.sh` writes `secrets/grafana.env`
+  with the user `admin` and one random password, the two lines it is
+  meant to hold.
 
 ## [0.15.2] - 2026-12-12
 

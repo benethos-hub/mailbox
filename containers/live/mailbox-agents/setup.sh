@@ -110,9 +110,8 @@ printf 'POSTGRES_USER=litellm\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=litellm\n' \
         printf 'ANTHROPIC_API_KEY=%s\n' "$anthropic_key"
     fi
 } > "$secrets/gateway.env"
-printf 'GF_SECURITY_ADMIN_USER=admin
-GF_SECURITY_ADMIN_PASSWORD=%s
-' "$(rand)" \n    > "$secrets/grafana.env"
+printf 'GF_SECURITY_ADMIN_USER=admin\nGF_SECURITY_ADMIN_PASSWORD=%s\n' "$(rand)" \
+    > "$secrets/grafana.env"
 
 say "the master key of the mailbox service"
 $compose run --rm --no-deps -T mailbox-service keys generate > "$secrets/master_key"

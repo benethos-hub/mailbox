@@ -107,3 +107,33 @@ def test_setup_builds_the_service_from_the_checkout_before_it_runs_it() -> None:
     text = SETUP.read_text(encoding="utf-8")
 
     assert text.index("build mailbox-service") < text.index("keys generate")
+
+
+def grafana_lines() -> str:
+    """The statement of setup.sh that writes secrets/grafana.env, from its
+    first line to the one that names the file."""
+    lines = SETUP.read_text(encoding="utf-8").splitlines()
+    start = next(i for i, line in enumerate(lines) if "GF_SECURITY_ADMIN_USER" in line)
+    end = next(i for i in range(start, len(lines)) if "grafana.env" in lines[i])
+    return "\n".join(lines[start : end + 1])
+
+
+def test_setup_writes_the_grafana_user_and_one_password(tmp_path: Path) -> None:
+    sh = posix_shell()
+    assert sh is not None, "the live setup needs a POSIX shell"
+    script = tmp_path / "grafana.sh"
+    script.write_text(
+        f"rand() {{ echo made; }}\n"
+        f"secrets='{tmp_path.as_posix()}'\n"
+        f"{grafana_lines()}\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+
+    done = subprocess.run(
+        [sh, script.as_posix()], capture_output=True, text=True, check=False
+    )
+
+    assert done.returncode == 0, done.stderr
+    written = (tmp_path / "grafana.env").read_text(encoding="utf-8")
+    assert written == "GF_SECURITY_ADMIN_USER=admin\nGF_SECURITY_ADMIN_PASSWORD=made\n"
