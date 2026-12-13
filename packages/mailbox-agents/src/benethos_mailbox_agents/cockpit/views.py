@@ -51,6 +51,7 @@ __all__ = [
     "StepLine",
     "link_part",
     "message",
+    "result_of",
     "row",
     "safe_text",
     "sender_of",
@@ -381,7 +382,7 @@ def _act(row: ActionRow) -> Act:
     )
 
 
-def _result(entry: Entry) -> Result:
+def result_of(entry: Entry) -> Result:
     decision: Decision | None = entry.decision
     return Result(
         account_id=safe_text(entry.row.ref.account_id),
@@ -449,7 +450,7 @@ def _detail(entry: Entry, steps: list[StepLine], unanswered: bool) -> Detail:
             for item in decision.evidence
         )
     )
-    return Detail(_result(entry), fields, details, evidence, tuple(steps), unanswered)
+    return Detail(result_of(entry), fields, details, evidence, tuple(steps), unanswered)
 
 
 async def message(

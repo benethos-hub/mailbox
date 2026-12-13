@@ -15,7 +15,7 @@ from ..errors import MailboxAgentError
 from ..records import MessageRef
 from ..runtime.review import Entry, collect
 from ..store import Instance, MessageRow, Narrowed, Position, Store
-from .views import Choice, MailboxFactory, Results, _result, link_part, safe_text
+from .views import Choice, MailboxFactory, Results, link_part, result_of, safe_text
 
 __all__ = [
     "NO_KEYWORD",
@@ -172,7 +172,7 @@ async def results(
         count = store.matching(narrowed)
         without = store.matching(Narrowed(no_keyword=True))
     return Results(
-        tuple(_result(entry) for entry in entries),
+        tuple(result_of(entry) for entry in entries),
         unanswered,
         count=count,
         older=older,
