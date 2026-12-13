@@ -242,8 +242,9 @@ llama.cpp.
 `mail_gold.py` beside `mail.py`, as gold files, beside the settings file
 it reads or into the folder `--out` names, and
 `eval` runs an agent against them with any alias of the gateway. The key
-of `agent.env` reaches the `mail-classifier` aliases only, so another
-alias needs the master key of `secrets/gateway.env`:
+of `agent.env` reaches the three `mail-classifier` aliases and the two
+`mail-embedder` aliases only, so another alias needs the master key of
+`secrets/gateway.env`:
 
 ```
 uv run python live/mailbox-agents/gold.py
@@ -625,8 +626,8 @@ before Jaeger was part of the setup lacks the line: add it, or run
 Prometheus scrapes the metrics of a `worker`, which serves them at the
 port `MAILBOX_AGENTS_METRICS_PORT` names, 38900 in `agent.env`, on every
 address of this machine. `run` and `backfill` serve none: they end
-before a scrape. A second worker at the same time takes the next port,
-up to 38905, so six workers at once, set in the shell:
+before a scrape. A second worker at the same time needs the next port,
+set in the shell, up to 38905, so six workers at once:
 
 ```
 MAILBOX_AGENTS_METRICS_PORT=38901 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env worker --agent counting
@@ -678,6 +679,7 @@ key of the gateway. The check reads mail of the account and changes
 none, and deletes the agents it entered at the end. Measured
 2026-11-25 with LiteLLM 1.110.3: the key of `agent.env`, which reaches
 the `mail-classifier` aliases only, reached the entered agent as well.
+Since then the key reaches the two `mail-embedder` aliases as well.
 The token of the entrance is what keeps a key out that should not ask.
 
 ### A message handed to another agent
