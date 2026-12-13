@@ -44,9 +44,13 @@ _FOR_NOW_TEXT = re.compile(r"too many|try again later", re.IGNORECASE)
 
 
 def default_client(server: Server, timeout: float) -> Any:
+    """A connected client. It keeps each time in the zone the server
+    wrote: IMAPClient would turn it into local time with the offset of
+    today, an hour off for a day on the other side of a clock change."""
     address, context = server.endpoint()
     if server.security == "starttls":
         client = IMAPClient(address, server.port, ssl=False, timeout=timeout)
+        client.normalise_times = False
         try:
             client.starttls(context)
         except BaseException:
@@ -55,9 +59,11 @@ def default_client(server: Server, timeout: float) -> Any:
                 client.shutdown()
             raise
         return client
-    return IMAPClient(
+    client = IMAPClient(
         address, server.port, ssl=True, ssl_context=context, timeout=timeout
     )
+    client.normalise_times = False
+    return client
 
 
 class ImapSession:

@@ -35,6 +35,8 @@ class Library:
 
     def __init__(self, host: str, port: int, **kwargs: Any) -> None:
         self.made.append((host, port, kwargs.get("ssl_context", kwargs.get("context"))))
+        # IMAPClient's default: times turned into local time without a zone.
+        self.normalise_times = True
 
     def starttls(self, context: Any = None, **kwargs: Any) -> None:
         self.made.append(("starttls", 0, context or kwargs.get("context")))
@@ -80,6 +82,15 @@ def test_smtp_connects_to_the_picked_address(security: str) -> None:
     assert (host, port) == (ADDRESS, 465)
     context = Library.made[-1][2]
     assert context.name == "smtp.example.org"
+
+
+@pytest.mark.parametrize("security", ["tls", "starttls"])
+def test_the_imap_client_keeps_the_zone_of_a_time(security: str) -> None:
+    """IMAPClient would turn INTERNALDATE into local time with the
+    offset of today, an hour off for a day on the other side of a clock
+    change."""
+    client = imap.default_client(Server("imap.example.org", 993, security), 5.0)
+    assert client.normalise_times is False
 
 
 def test_without_a_pick_the_name_is_used() -> None:

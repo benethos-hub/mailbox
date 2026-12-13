@@ -471,8 +471,9 @@ def _received(head: bytes) -> datetime:
 
 
 def _local(when: datetime) -> datetime:
-    """INTERNALDATE as IMAPClient answers it: local time without a zone."""
-    return when.astimezone().replace(tzinfo=None)
+    """INTERNALDATE as the service's client answers it: in the zone the
+    server wrote, here that of the local clock."""
+    return when.astimezone()
 
 
 def _kind(items: list[str]) -> str:

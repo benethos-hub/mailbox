@@ -153,6 +153,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   space, is no longer put into a search. A send whose outcome was
   unclear then ends as `unknown`, as on an account that cannot look,
   and a reply to such a mail starts a thread of its own.
+- `benethos-mailbox-service`: on an IMAP account, `received` keeps the
+  zone the server wrote. On a service whose clock follows daylight
+  saving time, a mail that arrived on the other side of a clock change
+  from today was an hour off.
 - `benethos-mailbox-agents`: the overview of the cockpit reads the
   decisions that want the owner apart from the others, so many cards
   for the owner's information no longer push the older ones that need
