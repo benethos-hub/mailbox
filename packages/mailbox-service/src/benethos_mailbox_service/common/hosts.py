@@ -13,6 +13,7 @@ import re
 import idna
 
 from benethos_mailbox_common.storage import names
+from benethos_mailbox_common.values import text
 
 # Whether a host is this computer: localhost or a loopback address.
 is_loopback_host = names.is_loopback_host
@@ -102,8 +103,8 @@ def is_server(host: str) -> bool:
 
 def address_problem(email: str) -> str | None:
     """Why ``email`` is no address to connect or look up, None when it is
-    one: a local part without blanks or control characters, and a domain
-    that is a name in the DNS."""
+    one: a local part without blanks, control characters or a lone
+    surrogate, and a domain that is a name in the DNS."""
     local, at, domain = email.rpartition("@")
     if (
         not at
@@ -111,6 +112,7 @@ def address_problem(email: str) -> str | None:
         or not domain
         or len(email) > LONGEST_ADDRESS
         or _BLANK.search(email)
+        or text.has_control(email)
     ):
         return "not a valid email address"
     written = ascii_host(domain)

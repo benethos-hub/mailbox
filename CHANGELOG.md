@@ -153,6 +153,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   space, is no longer put into a search. A send whose outcome was
   unclear then ends as `unknown`, as on an account that cannot look,
   and a reply to such a mail starts a thread of its own.
+- `benethos-mailbox-service`: an account id in a grant of a user or a
+  role, a role named for a user, and the address of a new account with
+  a lone surrogate are refused with `400`. The API answered `500`, and a
+  grant was stored all the same, after which the list of users or roles
+  answered `500` too.
 - `benethos-mailbox-service`: on a Gmail account, a mail with
   attachments near the limit of 25 MiB can be read, its source and its
   attachments. Gmail answers the source in base64 inside JSON, and the

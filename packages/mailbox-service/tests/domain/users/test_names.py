@@ -53,6 +53,36 @@ def test_a_name_with_a_lone_surrogate_is_refused(
     assert client.get("/v1/roles").status_code == 200
 
 
+@pytest.mark.parametrize("surrogate", ["\\ud800", "\\udc00"])
+def test_an_account_id_or_a_role_with_a_lone_surrogate_is_refused(
+    client: TestClient, surrogate: str
+) -> None:
+    """Stored, it would break the list of users or roles for everyone."""
+    user = client.post("/v1/users", json={"name": "script"}).json()
+    grants = f'[{{"accounts": ["x{surrogate}y"], "allow": ["mail.read"]}}]'
+
+    def sent(method: str, path: str, body: str) -> int:
+        return client.request(
+            method, path, content=body, headers={"Content-Type": "application/json"}
+        ).status_code
+
+    assert [
+        sent("POST", "/v1/users", f'{{"name": "a", "grants": {grants}}}'),
+        sent("PATCH", f"/v1/users/{user['id']}", f'{{"grants": {grants}}}'),
+        sent("POST", "/v1/roles", f'{{"id": "r", "grants": {grants}}}'),
+        sent("POST", "/v1/users", f'{{"name": "b", "roles": ["r{surrogate}"]}}'),
+        sent("PATCH", f"/v1/users/{user['id']}", f'{{"roles": ["r{surrogate}"]}}'),
+        sent(
+            "POST",
+            "/v1/accounts",
+            f'{{"provider": "memory", "email": "a{surrogate}@example.org"}}',
+        ),
+    ] == [400] * 6
+    assert client.get("/v1/users").status_code == 200
+    assert client.get("/v1/roles").status_code == 200
+    assert client.get(f"/v1/users/{user['id']}").status_code == 200
+
+
 @pytest.mark.parametrize("role_id", ["team/a", ".", "..", "new"])
 def test_a_role_id_stays_a_path_segment(client: TestClient, role_id: str) -> None:
     """The id stands in the path of the role's own routes and pages."""

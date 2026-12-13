@@ -92,6 +92,8 @@ class UserRules:
         grants: list[Grant] = []
         service: list[str] = []
         for role_id in role_ids:
+            if text.has_control(role_id):
+                raise BadRequestError("a role id holds a control character")
             try:
                 role = self._roles.get(role_id)
             except NotFoundError:
@@ -141,6 +143,8 @@ def validate(grants: Iterable[Grant], service: Iterable[str]) -> None:
     for grant in grants:
         if not grant.accounts:
             raise BadRequestError("a grant needs at least one account or '*'")
+        if any(text.has_control(account) for account in grant.accounts):
+            raise BadRequestError("an account id holds a control character")
         permissions.check_grant(grant.allow)
 
 
