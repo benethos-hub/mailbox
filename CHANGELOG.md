@@ -35,6 +35,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
+- `benethos-mailbox-common`: `times.stamps.to_file_name` writes a time in the
+  name of a file, in UTC to the second, as the copies before a schema
+  step and before a restore are named.
 - `benethos-mailbox-common`: the days of a zone are `times.clock`: `day_in`,
   `midnight`, which now answers in UTC, and `day_span`. `times.shown.midnight`
   is gone.

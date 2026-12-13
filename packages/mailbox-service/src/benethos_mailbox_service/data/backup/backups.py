@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from benethos_mailbox_common.storage import export, files
+from benethos_mailbox_common.times import stamps
 
 from ...common.clock import iso, utc_now
 from ...errors import MailboxServiceError, SchemaNotEmptyError, StorageInUseError
@@ -413,7 +414,7 @@ def _replace(target: Path, staged: Path) -> None:
         remove_database_file(staged)
         raise
     if target.exists():
-        stamp = utc_now().strftime("%Y%m%dT%H%M%SZ")
+        stamp = stamps.to_file_name(utc_now())
         kept = files.free_path(
             target.with_name(f"{target.name}.before-restore-{stamp}")
         )

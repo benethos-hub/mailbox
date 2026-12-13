@@ -107,7 +107,8 @@ packages/mailbox-common/
                         #   that reads the clock. day_in, midnight,
                         #   day_span: the days of a zone, in UTC
       stamps.py         # to_iso, from_iso: a time as text, in UTC, as
-                        #   a database keeps it
+                        #   a database keeps it. to_file_name: in the
+                        #   name of a file
       zones.py          # zone_named: a zone of the IANA database by
                         #   its name, UTC for none
       shown.py          # to_minute, to_day, to_clock: a time in a zone

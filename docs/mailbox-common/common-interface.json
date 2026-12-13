@@ -1568,6 +1568,9 @@
     "from_iso": {
       "signature": "(value: 'str | None') -> 'datetime | None'"
     },
+    "to_file_name": {
+      "signature": "(value: 'datetime') -> 'str'"
+    },
     "to_iso": {
       "signature": "(value: 'datetime | None') -> 'str | None'"
     }

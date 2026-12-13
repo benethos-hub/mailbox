@@ -33,3 +33,15 @@ def test_a_stored_time_reads_back() -> None:
     stored = stamps.to_iso(WINTER)
     assert stamps.from_iso(stored) == WINTER
     assert stamps.from_iso(stored).tzinfo == UTC
+
+
+def test_a_time_in_a_file_name_is_written_in_utc() -> None:
+    assert stamps.to_file_name(WINTER) == "20261213T133000Z"
+    assert stamps.to_file_name(datetime(2026, 12, 13, 13, 30, tzinfo=UTC)) == (
+        "20261213T133000Z"
+    )
+
+
+def test_a_time_without_a_zone_names_no_file() -> None:
+    with pytest.raises(ValueError, match="zone"):
+        stamps.to_file_name(datetime(2026, 12, 13, 13, 30))
