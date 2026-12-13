@@ -40,7 +40,8 @@ from ...data.models import (
 from ...data.storage import OutboxRepository
 from ...errors import BadRequestError, MailboxServiceError, missing, missing_message
 from ..accounts import Adapters, for_delete, for_list, for_update
-from ..activity import ActivityLog
+from ..activity import ActivityLog, Actor
+from ..activity import mailbox as said
 from ..rights import Access
 from ..sync import SyncService
 from .across import AcrossAccounts, in_reach
@@ -72,6 +73,7 @@ class MailboxService:
         thread_messages: int = THREAD_MESSAGES,
         outbox_retry_hours: int = RETRY_HOURS,
     ) -> None:
+        self._activity = activity or ActivityLog(clock)
         self._calls = Calls(adapters, sync)
         self._reading = Reading(self._calls, sync)
         self._cursors = Cursors()
@@ -285,6 +287,8 @@ class MailboxService:
             access, _delete_right(permanent), account_id, message_id
         )
         await self._calls.delete_one(account_id, message_id, permanent)
+        if permanent:
+            self._deleted_for_good(access, account_id, 1)
 
     async def batch_messages(
         self, access: Access, account_id: str, batch: MessageBatch
@@ -315,10 +319,20 @@ class MailboxService:
             )
             rest = [i for i in batch.ids if i not in outcomes]
             if rest:
-                outcomes.update(
-                    await self._calls.delete(account_id, rest, batch.permanent)
-                )
+                deleted = await self._calls.delete(account_id, rest, batch.permanent)
+                outcomes.update(deleted)
+                if batch.permanent:
+                    gone = sum(1 for outcome in deleted.values() if outcome is None)
+                    self._deleted_for_good(access, account_id, gone)
         return BatchResult(results=[_item(i, outcomes[i]) for i in batch.ids])
+
+    def _deleted_for_good(self, access: Access, account_id: str, count: int) -> None:
+        """One line for the messages a request deleted for good, none
+        when it deleted none (docs/mailbox-service/LOGGING.md 5.6)."""
+        if count:
+            self._activity.record(
+                said.Erased(by=Actor.of(access), account_id=account_id, count=count)
+            )
 
     async def get_raw(self, access: Access, account_id: str, message_id: str) -> bytes:
         access.require("get_message_raw", account_id)

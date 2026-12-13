@@ -68,8 +68,10 @@ Four readers, four questions:
   both hand out what others must not see. A write to a message (move,
   mark, delete, a batch) or to a folder (create, rename, delete) writes
   no line either: it changes the mailbox, and the change feed reports
-  what changed in a message. A user's own display setting, the time zone
-  of the UI, writes none.
+  what changed in a message. The one exception is a delete for good,
+  which writes one line per request with the count of messages that
+  went. A user's own display setting, the time zone of the UI, writes
+  none.
 - **`DEBUG`**: the steps the service takes, one line per step, with
   counts: a sync pass of one account, an IDLE renewed, a token refreshed,
   an idempotent send replayed, a discovery lookup. Never the wire

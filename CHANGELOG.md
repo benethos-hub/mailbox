@@ -39,6 +39,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   names the mailbox service as the owner's browser reaches it. The page
   of a message in the cockpit then links to the mail there. Without it
   there is no link.
+- `benethos-mailbox-service`: the service log writes one line at INFO
+  per request that deletes messages for good, through the API or the
+  UI, single or as a batch: who, the account's id and how many went,
+  under `activity.mailbox.erased`. Never which messages. A delete into
+  the trash writes none, as before.
 
 ### Changed
 - `benethos-mailbox-common`: the group `times` holds everything about a
