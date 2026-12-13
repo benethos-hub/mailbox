@@ -118,7 +118,7 @@ CONFINED: dict[str, frozenset[str]] = {
             "errors/base.py",
             *("logbook/output.py", "logbook/activity.py"),
             *("logbook/catalogue/feed.py", "logbook/catalogue/worker.py"),
-            "runtime/calling.py",
+            *("runtime/calling.py", "runtime/model.py"),
             *("settings/folders.py", "settings/model.py"),
             "sources/mailbox/mappers.py",
             *("errors/state_file.py", "settings/database.py"),

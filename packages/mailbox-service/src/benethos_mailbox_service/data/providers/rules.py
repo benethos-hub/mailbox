@@ -14,11 +14,12 @@ import math
 import re
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime
 from typing import TypeVar
 
 import anyio
 
+from benethos_mailbox_common.times import clock
 from benethos_mailbox_common.values import canonical, secret
 
 from ...common import opaque
@@ -176,7 +177,7 @@ def invalid_cursor() -> BadRequestError:
 def day_start(day: date) -> datetime:
     """Where a filter's day begins: midnight in UTC. ``after`` counts from
     there, ``before`` up to there, on every provider."""
-    return datetime.combine(day, time(), UTC)
+    return clock.midnight(day, UTC)
 
 
 def utc_stamp(moment: datetime) -> str:

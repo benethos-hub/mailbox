@@ -1,8 +1,10 @@
-"""What every adapter shares: a batch id by id, a draft replaced."""
+"""What every adapter shares: a batch id by id, a draft replaced, the
+start of a filter's day."""
 
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -64,3 +66,10 @@ def test_a_note_keeps_the_failure() -> None:
     failure = ProviderUnavailableError("busy").noting("in the trash now")
     assert isinstance(failure, MailboxServiceError)
     assert failure.message == str(failure) == "busy: in the trash now"
+
+
+def test_a_filter_day_begins_at_midnight_in_utc() -> None:
+    found = rules.day_start(date(2026, 12, 13))
+    assert found == datetime(2026, 12, 13, tzinfo=UTC)
+    assert found.tzinfo is UTC
+    assert rules.utc_stamp(found) == "2026-12-13T00:00:00Z"

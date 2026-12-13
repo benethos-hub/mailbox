@@ -11,10 +11,12 @@ PROMPT_RETENTION_DAYS says so.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Protocol, TypeVar
 
 from pydantic import BaseModel
+
+from benethos_mailbox_common.times import clock
 
 from ..contract import Limits
 from ..errors import (
@@ -52,7 +54,7 @@ class NoModel:
 
 
 def start_of_day(moment: datetime) -> datetime:
-    return moment.replace(hour=0, minute=0, second=0, microsecond=0)
+    return clock.midnight(clock.day_in(moment, UTC), UTC)
 
 
 class Watched:

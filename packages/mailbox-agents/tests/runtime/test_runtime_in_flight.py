@@ -4,6 +4,7 @@ at once cannot pass it."""
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypeVar
 
@@ -106,3 +107,10 @@ async def test_a_call_that_fails_is_no_longer_under_way(tmp_path: Path) -> None:
     assert all(isinstance(e, GatewayUnavailableError) for e in ended)
     assert stored == 0
     assert in_flight.count == 0
+
+
+def test_a_budget_day_starts_at_midnight_in_utc() -> None:
+    late = datetime(2026, 12, 13, 23, 59, 59, 999999, tzinfo=UTC)
+    found = start_of_day(late)
+    assert found == datetime(2026, 12, 13, tzinfo=UTC)
+    assert found.tzinfo is UTC
