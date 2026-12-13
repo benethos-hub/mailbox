@@ -46,6 +46,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   the trash writes none, as before.
 
 ### Changed
+- `benethos-mailbox-service`: a folder name with white space at its start
+  or its end, NBSP and the other spaces of Unicode among it, or a name of
+  white space alone, is refused with `422` when a folder is created or
+  renamed, on every provider. The service does not trim a name. Inside a
+  name a space stays a character like any other.
 - `benethos-mailbox-common`: the group `times` holds everything about a
   time, and the other groups may import it. `times.clock` has the clock
   and the days of a zone, `times.stamps` a time for a database, the name

@@ -129,5 +129,8 @@ def _valid(model: type[M], **fields: Any) -> M:
     return model_of(
         model,
         fields,
-        message="A folder name needs 1 to 200 characters, without * or %.",
+        message=(
+            "A folder name needs 1 to 200 characters, without * or %,"
+            " and no space at its start or its end."
+        ),
     )
