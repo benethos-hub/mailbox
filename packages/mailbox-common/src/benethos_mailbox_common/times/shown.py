@@ -45,8 +45,11 @@ _MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 def to_ago(value: datetime, zone: tzinfo, now: datetime) -> str:
     """How long before ``now``: under a day ``just now``, ``3 minutes
     ago``, ``2 hours ago``. A day and more ago, and a time to come, is
-    ``to_minute`` in ``zone``."""
-    seconds = (_in(now, zone) - _in(value, zone)).total_seconds()
+    ``to_minute`` in ``zone``. It counts real time, also across a clock
+    change."""
+    if now.tzinfo is None or value.tzinfo is None:
+        raise ValueError("a time needs its zone")
+    seconds = (now - value).total_seconds()
     if not 0 <= seconds < _DAY:
         return to_minute(value, zone)
     if seconds < _MINUTE:
