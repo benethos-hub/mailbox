@@ -1,5 +1,5 @@
-"""The entrance for peers over A2A, the only module that imports a2a-sdk,
-Starlette and uvicorn.
+"""The entrance for peers over A2A, the only module that imports a2a-sdk
+and Starlette.
 
 One skill, ``classify``: a peer sends a message with a data part that
 names ``account_id`` and ``message_id``, and gets a message with a data
