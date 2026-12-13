@@ -50,6 +50,7 @@ from service_common.test_server import (
     SMTP_TLS,
     connect,
     feed_names,
+    flagged_then_new_folder,
     in_all,
     test_server_accounts,
     trashed_then_gone,
@@ -206,20 +207,8 @@ def check_folders(run: Run, client: httpx.Client, base: str, message_id: str) ->
     with the mail in it, the mail moves back, the folder goes. The id of
     the mail stays throughout."""
     url = f"{base}/messages/{message_id}"
-    flagged = client.patch(
-        url, json={"unread": False, "starred": True, "keywords": ["live"]}
-    ).json()
-    run.check(
-        "read, starred, with a keyword",
-        not flagged.get("unread")
-        and flagged.get("starred")
-        and flagged.get("keywords") == ["live"],
-    )
-    folders_url = f"{base}/folders"
-    name = f"{TITLE} {secrets.token_hex(3)}"
-    made = client.post(folders_url, json={"name": name})
-    folder_id = made.json().get("id", "?")
-    run.check("a new folder", made.status_code == 201, str(made.status_code))
+    folder = flagged_then_new_folder(run, client, base, message_id, TITLE)
+    folders_url, folder_id, name = f"{base}/folders", folder.id, folder.name
     moved = client.patch(url, json={"folder_ids": [folder_id]}).json()
     run.check(
         "moved into it, the id stays",
