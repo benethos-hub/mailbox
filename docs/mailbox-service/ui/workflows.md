@@ -103,7 +103,9 @@ and the Change card, **Access** with the sign-in (to the UI, the second
 factor, the last sign-in, and for the person's own page the links to
 Password and Second factor). In the effective rights, accounts with the
 same rights and the same sending share a row that names them, "every
-account" when a grant reaches every account (2026-12-12). The page Password asks for the current
+account" when all accounts share it and it holds just what the grants
+on every account give, as an account added later would get
+(2026-12-12). The page Password asks for the current
 password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its
