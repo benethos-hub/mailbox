@@ -278,7 +278,8 @@ tests/                    # what the repository holds, across the five
                           #   version and its examples in the
                           #   documentation
   test_cockpit_parity.py  # the agents' cockpit as the pages of the
-                          #   service: its stylesheet, its sign-in counts
+                          #   service: its stylesheet, its sign-in counts,
+                          #   the page of the service it links to
   test_publish.py         # the PyPI jobs of publish.yml, their order and
                           #   the trial run
   test_releasing.py       # docs/RELEASING.md against the files it names,
@@ -297,7 +298,8 @@ tests/                    # what the repository holds, across the five
   test_assets.py          # the scripts of assets/: the images made
                           #   from their sources, the diagram, the icon
                           #   sprite
-  test_codeql.py          # the calls of CodeQL, every other action by commit
+  test_codeql.py          # the calls of CodeQL, every other action by
+                          #   commit, no checkout that keeps its token
   test_dockerfile_lint.py # the call of hadolint, against every Dockerfile
   installed_check.py      # not a test: the packages as installed, as real
                           #   processes, without an account or a mail
