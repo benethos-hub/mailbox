@@ -4,10 +4,12 @@ download, and the security test with no way out."""
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import itertools
 import re
 import subprocess
+import sys
 
 import pytest
 
@@ -190,6 +192,32 @@ def test_the_check_of_mail_inside_knows_the_answer_of_the_service() -> None:
     service = ROOT / "packages/mailbox-service/src/benethos_mailbox_service"
     answer = (service / "data/protocols/smtp.py").read_text("utf-8")
     assert f'"the mail server {sentence.group(1)}: "' in answer
+
+
+def test_every_module_a_script_of_the_security_test_imports_is_mounted() -> None:
+    """The scripts run from /env of the tools container, standard library
+    only, beside what they import of their own: a sibling of their folder,
+    or the invented mail. Each such module is mounted at /env as well."""
+    compose = (PENTEST / "compose.yaml").read_text("utf-8")
+    mounted = set(re.findall(r":/env/(\w+)\.py:ro", compose))
+    assert "summary" in mounted and "seed" in mounted
+    for name in sorted(mounted):
+        path = PENTEST / f"{name}.py"
+        if not path.exists():
+            continue
+        tree = ast.parse(path.read_text("utf-8"))
+        imported = {
+            alias.name.split(".")[0]
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Import)
+            for alias in node.names
+        } | {
+            node.module.split(".")[0]
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module
+        }
+        own = imported - set(sys.stdlib_module_names) - {"__future__"}
+        assert own <= mounted, f"{name}.py imports {sorted(own - mounted)}"
 
 
 def test_the_security_test_checks_its_mail_stays_inside() -> None:
