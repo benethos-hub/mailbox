@@ -164,6 +164,12 @@ def note_made(copy: Copy, **made: str) -> None:
     copy.made.write_text(json.dumps({**made_of(copy), **made}), "utf-8")
 
 
+def stalwart_context(target: Target) -> ssl.SSLContext | None:
+    """What a connection to the target's Stalwart trusts: ``STALWART_CA``
+    where given, the trust of the system without it."""
+    return test_ca_context(target.ca) if target.ca else None
+
+
 def jmap(target: Target, *calls: list[Any]) -> list[Any]:
     """The answers of Stalwart's JMAP to ``calls``, asked as its
     administrator. A refusal ends the script."""
@@ -180,7 +186,8 @@ def jmap(target: Target, *calls: list[Any]) -> list[Any]:
     basic = base64.b64encode(f"{user}:{password}".encode()).decode()
     request.add_header("Authorization", f"Basic {basic}")
     request.add_header("Content-Type", "application/json")
-    with urllib.request.urlopen(request, timeout=30) as answer:
+    context = stalwart_context(target)
+    with urllib.request.urlopen(request, timeout=30, context=context) as answer:
         found: list[Any] = json.load(answer)["methodResponses"]
     for name, result, _ in found:
         if name == "error" or result.get("notCreated") or result.get("notDestroyed"):

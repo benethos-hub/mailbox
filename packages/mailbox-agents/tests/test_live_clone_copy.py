@@ -7,6 +7,7 @@ no mail server: their answers are written out here."""
 from __future__ import annotations
 
 import imaplib
+import ssl
 import sys
 import threading
 from collections.abc import Iterator
@@ -206,6 +207,52 @@ def test_a_target_elsewhere_over_plain_http_is_refused(
         parts.target.load_target(path)
     path.write_text(f"{key}=https://192.0.2.1:8080\n", encoding="utf-8")
     assert parts.target.load_target(path)
+
+
+def test_the_ca_of_the_target_is_trusted_for_its_stalwart(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``STALWART_CA``: for JMAP and the wait as for the copy, a target
+    elsewhere answers over https alone."""
+    (tmp_path / "ca.pem").write_text("", encoding="utf-8")
+    (tmp_path / "target.env").write_text("STALWART_CA=ca.pem\n", encoding="utf-8")
+    target = parts.target.load_target(tmp_path / "target.env")
+    trusted = object()
+    used: list[object] = []
+
+    class Answer:
+        def __enter__(self) -> Answer:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def read(self, *_: object) -> bytes:
+            return b'{"methodResponses": []}'
+
+    def urlopen(_: object, timeout: float, context: object = None) -> Answer:
+        used.append(context)
+        return Answer()
+
+    monkeypatch.setattr(parts.target, "test_ca_context", lambda path: trusted)
+    monkeypatch.setattr(parts.target, "name_and_password", lambda _: ("a", "p"))
+    monkeypatch.setattr(parts.target.urllib.request, "urlopen", urlopen)
+
+    parts.target.jmap(target, ["x:Account/get", {"ids": None}, "a"])
+    parts.script.wait_for_target(target)
+
+    assert used == [trusted, None, trusted]
+
+
+def test_the_wait_ends_at_once_where_tls_fails(
+    parts: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def urlopen(*_: object, **__: object) -> None:
+        raise parts.script.urllib.error.URLError(ssl.SSLError("verify failed"))
+
+    monkeypatch.setattr(parts.script.urllib.request, "urlopen", urlopen)
+    with pytest.raises(SystemExit, match="TLS"):
+        parts.script.wait_for("https://stalwart.example:8443/jmap/session")
 
 
 def test_an_account_in_stalwart_the_script_did_not_make_is_not_taken_over(
