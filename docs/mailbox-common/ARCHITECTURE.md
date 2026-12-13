@@ -112,7 +112,8 @@ packages/mailbox-common/
                         #   writes it
       zones.py          # zone_named: a zone of the IANA database by
                         #   its name, UTC for none
-      shown.py          # to_minute, to_day, to_clock: a time in a zone
+      shown.py          # to_minute, to_day, to_clock: a time in a zone,
+                        #   to_short and to_ago: in a list, against now
       typed.py          # typed_time, typed_day: what a person typed,
                         #   read in their zone, as the instant in UTC,
                         #   NotATimeError and NoSuchTimeError when it

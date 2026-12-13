@@ -35,6 +35,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   there is no link.
 
 ### Changed
+- `benethos-mailbox-common`: `times.shown.to_short` and `to_ago` write a time
+  in a list, short or as how long ago, in a zone and against a given now.
 - `benethos-mailbox-common`: `times.typed.typed_time` and `typed_day` raise
   `NotATimeError` for text that names no time and `NoSuchTimeError` for a
   time the zone skips, both a `ValueError` as before. `times.typed.to_field`

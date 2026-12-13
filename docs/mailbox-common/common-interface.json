@@ -1551,6 +1551,9 @@
     }
   },
   "benethos_mailbox_common.times.shown": {
+    "to_ago": {
+      "signature": "(value: 'datetime', zone: 'tzinfo', now: 'datetime') -> 'str'"
+    },
     "to_clock": {
       "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
     },
@@ -1559,6 +1562,9 @@
     },
     "to_minute": {
       "signature": "(value: 'datetime', zone: 'tzinfo') -> 'str'"
+    },
+    "to_short": {
+      "signature": "(value: 'datetime', zone: 'tzinfo', now: 'datetime') -> 'str'"
     }
   },
   "benethos_mailbox_common.times.stamps": {
