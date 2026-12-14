@@ -265,17 +265,21 @@ class _Rights:
                 await self.ask()
 
     async def look(self) -> None:
-        """Asks the service's version at ``/health``, which no limit counts
-        and no token opens. A failure is the answer of server_status."""
+        """Asks the service's version at ``/v1/health``, which names it to
+        any valid token. A refused token leaves the version unknown. A
+        failure is the answer of server_status."""
         held = self.held
         try:
             with calling(held.client):
-                found = await client().health()
+                found = await client().get_health()
         except MailboxError as exc:
             logger.debug("could not ask the service's version: %s", reason(exc))
-            held.running = saw(held.running, exc, token=False)
+            running = saw(held.running, exc)
+            if refused_token(exc):
+                running = replace(running, seen=replace(running.seen, version=None))
+            held.running = running
             return
-        held.running = saw(held.running, token=False, version=found.version)
+        held.running = saw(held.running, version=found.version)
 
     async def ask(self) -> None:
         """Serves the tools the token's rights allow now. Asks the

@@ -80,7 +80,7 @@ async def test_details_add_the_upstream_block_and_ask_no_one() -> None:
     the answer."""
     service = Service(ME)
     async with connected(following(service, READ, every=0)) as client:
-        await until(lambda: "/health" in service.paths)
+        await until(lambda: "/v1/health" in service.paths)
         asked = len(service.paths)
         text = await answer_of(client, details=True)
         assert await answer_of(client, details=False) == await answer_of(client)
@@ -211,6 +211,30 @@ async def test_a_refused_token() -> None:
     assert found["tools_offered"] == "none"
 
 
+async def test_a_token_refused_at_the_start_leaves_the_version_unknown() -> None:
+    """The version comes from ``/v1/health``, which names it to a valid
+    token alone."""
+    service = Service(ME)
+    service.version, service.status = __version__, 401
+    async with connected(following(service, READ, every=0)) as client:
+        found = await settled(client, "token_valid", "no")
+    assert "/v1/health" in service.paths
+    assert found["service_version"] == "unknown"
+    assert found["versions_match"] == "unknown"
+
+
+async def test_a_service_without_the_health_under_v1_names_no_version() -> None:
+    """A service before ``/v1/health`` answers it with 404: reachable,
+    its version unknown."""
+    service = Service(ME)
+    service.refusal = (404, "not_found")
+    async with connected(following(service, READ, every=0)) as client:
+        await until(lambda: "/v1/health" in service.paths)
+        found = await settled(client, "reachable", "yes")
+    assert found["service_version"] == "unknown"
+    assert found["versions_match"] == "unknown"
+
+
 async def test_a_tool_call_tells_what_it_found() -> None:
     service = Service(ME)
     service.refusal = (401, "unauthorized")
@@ -223,11 +247,12 @@ async def test_a_tool_call_tells_what_it_found() -> None:
 async def test_a_tool_call_to_a_service_that_is_gone() -> None:
     service = Service(ME)
     async with connected(following(service, READ, every=0)) as client:
-        await settled(client, "reachable", "yes")
+        before = await settled(client, "reachable", "yes")
         service.down = True
         await client.session.call_tool("list_accounts", {})
         found = await settled(client, "reachable", "no")
-    assert found["token_valid"] == "unknown"
+    # A service that is gone tells nothing new of the token.
+    assert found["token_valid"] == before["token_valid"]
 
 
 def test_the_start_saw_the_service_take_the_token() -> None:

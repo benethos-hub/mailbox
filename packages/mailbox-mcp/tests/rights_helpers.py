@@ -49,7 +49,8 @@ class Service:
     """``/v1/me`` of the REST API: ``me`` with ``status``, no answer at all
     while ``down``, or one that cannot be decoded while ``garbled``.
     Counts how often it was asked, and keeps the path of every request.
-    ``/health`` names ``version`` where one is set. Every other path
+    ``/v1/health`` names ``version`` where one is set, and refuses a
+    token as ``/v1/me`` does. Every other path
     answers the error ``refusal``, a status and a code."""
 
     def __init__(self, me: dict[str, Any]) -> None:
@@ -62,9 +63,12 @@ class Service:
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.paths.append(request.url.path)
-        if request.url.path == "/health" and self.version is not None:
+        if request.url.path == "/v1/health" and self.version is not None:
             if self.down:
                 raise httpx.ConnectError("refused", request=request)
+            if self.status != 200:
+                error = {"code": "unauthorized", "message": "invalid token"}
+                return httpx.Response(self.status, json={"error": error})
             return httpx.Response(200, json={"status": "ok", "version": self.version})
         if request.url.path != "/v1/me":
             status, code = self.refusal

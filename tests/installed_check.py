@@ -248,7 +248,7 @@ class StandIn(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # the name http.server calls
         status, body = 404, {"error": {"code": "not_found", "message": "no"}}
-        if self.path == "/health":
+        if self.path == "/v1/health":
             status, body = 200, {"status": "ok", "version": self.version}
         elif self.path == "/v1/me" and StandIn.trouble:
             message = "the stand-in is in trouble"

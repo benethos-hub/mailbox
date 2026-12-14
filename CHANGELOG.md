@@ -13,6 +13,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-client`: `get_health()` on both clients reads
   `/v1/health` into `ServiceHealth`.
 
+### Changed
+- `benethos-mailbox-mcp`: `server_status` takes the service's version
+  from `/v1/health`, with its token. While the service refuses the
+  token, `service_version` and `versions_match` are `unknown`.
+
 ## [0.16.0] - 2026-12-13
 
 ### Added

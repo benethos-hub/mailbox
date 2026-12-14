@@ -61,7 +61,7 @@ every parameter and cost far more context than they give. Each tool but
 | `send_draft` | send | `send_draft`, with an idempotency key derived from the call. With `outbox` or `send_at` the client's `queue_draft` |
 | `list_outbox` | send | `list_outbox` |
 | `cancel_send` | send | `cancel_send` |
-| `server_status` | always | none: what the server knows, from its own calls of `health` and `get_me` |
+| `server_status` | always | none: what the server knows, from its own calls of `get_health` and `get_me` |
 
 **Decided 2026-09-24, attachments:** `get_attachment` hands images over
 as images, the pages of a PDF as PNG images (a page range, a few pages at
