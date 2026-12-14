@@ -41,6 +41,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   sources answered. Where a preset knows the domain, no other
   provider's sign-in is offered. Where nothing was found, the page is
   as before.
+- The images of the service, the MCP server and the agents install
+  uvicorn 0.57.0 from the lockfile.
 
 ### Fixed
 - The security test in `containers/pentest/mailbox-service/`: when the
