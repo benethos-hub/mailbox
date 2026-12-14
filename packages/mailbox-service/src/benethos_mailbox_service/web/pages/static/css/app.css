@@ -321,6 +321,16 @@ details.card > summary.card-summary {
 details.card[open] > summary.card-summary { border-bottom: 1px solid var(--border); }
 details.card > summary.card-summary h2 { display: inline; margin: 0; font-size: 15px; font-weight: 600; }
 
+/* A line that opens further cards below it, each as it would stand alone. */
+.more-ways > summary {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 14px var(--pad);
+  cursor: pointer;
+}
+.more-ways > summary h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.more-ways > summary .meta { color: var(--text-muted); font-size: 13px; }
+.more-ways > .ways { display: flex; flex-direction: column; gap: var(--gap); margin-top: var(--gap); }
+
 /* A workflow in steps, one under the other (docs/mailbox-service/UI.md, 6.1). */
 .step-title { margin: 8px 0 0; font-size: 15px; font-weight: 600; }
 .card.way > header h2 { color: var(--accent); }

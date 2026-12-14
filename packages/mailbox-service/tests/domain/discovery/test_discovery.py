@@ -14,7 +14,10 @@ from benethos_mailbox_service.data.models import (
     Hint,
 )
 from benethos_mailbox_service.domain.discovery import service as discovery_module
-from benethos_mailbox_service.domain.discovery.candidates import query_of
+from benethos_mailbox_service.domain.discovery.candidates import (
+    query_of,
+    sign_in_possible,
+)
 from benethos_mailbox_service.errors import (
     ProviderUnavailableError,
 )
@@ -232,3 +235,12 @@ def test_a_domain_with_sharp_s_is_asked_as_idna_2008() -> None:
     """Not as strasse.example, a domain of someone else (review 2026-11-17,
     finding 5)."""
     assert query_of("u@straße.example").domain == "xn--strae-oqa.example"
+
+
+def test_a_preset_rules_out_a_sign_in_no_source_named() -> None:
+    """A custom domain can be at a provider that signs in. A domain a
+    preset knows is the provider's own."""
+    elsewhere = imap("imap.hoster.example", MX)
+    assert sign_in_possible([])
+    assert sign_in_possible([elsewhere])
+    assert not sign_in_possible([elsewhere, imap("imap.bigmail.example", PRESET)])

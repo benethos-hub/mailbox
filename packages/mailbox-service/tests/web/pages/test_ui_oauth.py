@@ -240,8 +240,9 @@ def test_discovery_offers_the_sign_in(browser: tuple[TestClient, Services]) -> N
     )
     page = post(client, "/ui/accounts/discover", {"email": "me@example.org"}).text
     assert "<h2>Outlook.com</h2>" in page and "recommended" in page
-    # Found, so setting it up by hand stays folded.
+    # Found, so setting it up by hand stays folded, behind one line.
     assert '<details class="card way">' in page
+    assert page.index("<h2>Other ways to connect</h2>") < page.index("by hand</h2>")
     assert 'name="login_hint" value="me@example.org"' in page
     assert "Sign in with Microsoft" in page
 
@@ -458,6 +459,8 @@ def test_the_connect_page_offers_what_the_deployment_does(
     for text in hidden:
         assert text not in page
     assert ("Sign in with Microsoft" in page) == ("microsoft" in offered)
+    # Nothing found: every way stands on the page itself.
+    assert "Other ways to connect" not in page
 
 
 def test_with_the_project_app_away_from_localhost_only_the_code() -> None:

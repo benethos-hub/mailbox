@@ -14,6 +14,7 @@ from ...data.discovery import Query, placeholders, registrable_domain
 from ...data.models import (
     Candidate,
     CredentialKind,
+    DiscoverySourceName,
     MailServer,
     ProviderType,
     ServerProtocol,
@@ -156,3 +157,10 @@ def sign_ins(candidates: list[Candidate], configured: Iterable[str]) -> list[Can
         if candidate.credential is CredentialKind.OAUTH and name in apps:
             found.setdefault(name, candidate)
     return list(found.values())
+
+
+def sign_in_possible(candidates: list[Candidate]) -> bool:
+    """Whether the address can be at a provider that signs in though no
+    source named one: a custom domain can be at Microsoft. Not where a
+    preset knows the domain, which is then the provider's own."""
+    return not any(c.source is DiscoverySourceName.PRESET for c in candidates)

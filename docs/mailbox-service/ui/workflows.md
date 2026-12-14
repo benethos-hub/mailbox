@@ -34,6 +34,13 @@ next step appears under the last one:
    at all.
    Where no source names a provider the deployment signs in with, its
    **Sign in with** stays offered: a custom domain can be at Microsoft.
+   Not where a preset knows the domain: that domain is the provider's
+   own, and no other sign-in is shown.
+   Where a way was found, everything else stands behind one closed
+   line, **Other ways to connect**: the sign-in no source named, the
+   cards set up by hand and what the sources answered. The page then
+   shows the way found and that line. Where nothing was found, they
+   stand on the page itself, as before (2026-12-14).
 3. **Connect.** The domain tries the servers before storing anything.
    Success lands on the account page with **connected**. A refusal comes
    back to this page with the fields kept and the reason under the
