@@ -40,6 +40,11 @@ numbers the items name.
   fifth instance, `admin-zap`. It starts once `/v1/me` takes the
   administrator's token, and a scan that did not run stands in
   `summary.txt` and fails the run
+- **schemathesis without its files**, done 2026-12-14: where `ids.py`
+  cannot write the settings and the document schemathesis reads, no
+  caller of it runs, each stands in `summary.txt` with the reason and
+  the instance fails. Before, the instance ended there without a
+  summary
 
 ## Open
 
