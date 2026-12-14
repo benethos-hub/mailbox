@@ -33,7 +33,9 @@ it, only `identities` of 8.5 is not built.
    `/health` alone has none: it takes no token and tells only that the
    service runs, or, with `503` and `service_unavailable`, that it
    cannot reach its database. Its version names `/v1/health` to any
-   valid token.
+   valid token. The OpenAPI document at `/v1/openapi.json` is not in
+   itself and names no right: any valid token reads it. The page of
+   the API documentation, `/ui/docs`, asks for a sign-in to the UI.
 9. **Someone is always named.** Every call is made by a user, so the
    audit and the log name one.
 

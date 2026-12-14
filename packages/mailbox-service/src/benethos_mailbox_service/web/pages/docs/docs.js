@@ -1,4 +1,4 @@
-// Starts Swagger UI on the page /docs, from the service's own copy. The
+// Starts Swagger UI on the page /ui/docs, from the service's own copy. The
 // page names the document to show. No validator is asked, since that
 // would be a request to another host.
 (function () {

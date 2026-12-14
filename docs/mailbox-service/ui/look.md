@@ -110,9 +110,9 @@ Part of [UI.md](../UI.md): section 7.
   `assets/mailbox-service/vendor/package-lock.json` records the version of each, for
   the freshness report, and a test holds it to what the UI ships. A
   new version of htmx moves the file, its note with the digest of the
-  file in its npm package, and the lockfile together. The page `/docs`
+  file in its npm package, and the lockfile together. The page `/ui/docs`
   keeps its copy of Swagger UI the same way, in
-  `web/api/static/vendor/swagger-ui/`, and the lockfile records it too. The browser
+  `web/pages/docs/vendor/swagger-ui/`, and the lockfile records it too. The browser
   suite (section 8, rule 7) is the one check that runs its JavaScript:
   it runs outside the default test run, and the CI job `browser` runs
   it.

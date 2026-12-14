@@ -27,10 +27,16 @@ def security_headers(sign_in_hosts: list[str]) -> list[tuple[bytes, bytes]]:
 
 
 class Security:
-    """Security headers on every answer under ``/ui``."""
+    """Security headers on every answer under ``/ui``. A header the answer
+    sets itself, such as the policy of the documentation page, stays as
+    the answer set it. ``static`` are the prefixes of files that are the
+    same for every user."""
 
     def __init__(
-        self, app: ASGIApp, headers: list[tuple[bytes, bytes]], static: str
+        self,
+        app: ASGIApp,
+        headers: list[tuple[bytes, bytes]],
+        static: tuple[str, ...],
     ) -> None:
         self.app = app
         self.headers = headers
@@ -52,7 +58,10 @@ class Security:
 
         async def send_with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
-                message["headers"] = [*message.get("headers", []), *headers]
+                own = list(message.get("headers", []))
+                named = {name.lower() for name, _ in own}
+                added = [(n, v) for n, v in headers if n not in named]
+                message["headers"] = [*own, *added]
             await send(message)
 
         await self.app(scope, receive, send_with_headers)

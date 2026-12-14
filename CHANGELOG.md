@@ -14,6 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `/v1/health` into `ServiceHealth`.
 
 ### Changed
+- **Breaking:** `benethos-mailbox-service`: the API documentation is
+  the page `/ui/docs` of the configuration UI and needs a sign-in. The
+  account menu links it, and `/docs` leads there. The OpenAPI document
+  is at `/v1/openapi.json` for any valid token. `/openapi.json` is
+  gone.
 - **Breaking:** `benethos-mailbox-service`: `/health` answers `ok`
   alone, without the version. `GET /v1/health` names it to a caller
   with a token.

@@ -284,7 +284,8 @@ for clients: [packages/mailbox-mcp](packages/mailbox-mcp/README.md#tools).
 - [docs/mailbox-service/GOOGLE.md](docs/mailbox-service/GOOGLE.md): connecting Gmail accounts, the
   Google client of your own
 - [docs/mailbox-service/openapi.json](docs/mailbox-service/openapi.json): the API contract. A running
-  service shows it at `/docs`
+  service shows it at `/ui/docs` after the sign-in, and gives it to a
+  token at `/v1/openapi.json`
 - [docs/mailbox-agents/CONCEPT.md](docs/mailbox-agents/CONCEPT.md): the agents, what each one does and
   how they run
 - [CHANGELOG.md](CHANGELOG.md)
@@ -310,7 +311,7 @@ lowest versions their `pyproject.toml` allows and runs the tests there,
 checks those versions and every version in `uv.lock` against OSV for
 known vulnerabilities, and checks the brand assets in `assets/brand/`.
 Every one of these checks has to pass before a change reaches `main`.
-A further job opens the configuration UI and the page `/docs` in
+A further job opens the configuration UI and the page `/ui/docs` in
 Chrome, Firefox and WebKit and checks what only a browser shows: the
 page of a sign-in with a code goes on by itself, no page breaks the
 content security policy, passkeys sign in, times show in the browser's
@@ -323,7 +324,7 @@ Security, Code scanning. A merge does not wait for them.
 A separate workflow runs once a day and after each run of the publishing
 workflow, and passes or stops nothing. It keeps one issue with what the
 project pins and what is newer: packages, vulnerabilities, images, actions
-and the JavaScript the service ships, for the UI and the page `/docs`. A second issue opens when the newest
+and the JavaScript the service ships, for the UI and the page `/ui/docs`. A second issue opens when the newest
 versions the ranges in `pyproject.toml` allow break the tests or
 `tests/installed_check.py`, or when a published package no longer installs
 or starts from PyPI. An install without the lockfile, such as `uvx` or

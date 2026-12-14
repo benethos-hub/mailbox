@@ -24,7 +24,7 @@ ALLOW_UNSEEN = "pragma: allowlist unseen"
 # zero-width space in its code. .githooks/pre-commit names NOTICES as
 # well.
 _SWAGGER = (
-    "packages/mailbox-service/src/benethos_mailbox_service/web/api/static"
+    "packages/mailbox-service/src/benethos_mailbox_service/web/pages/docs"
     "/vendor/swagger-ui/"
 )
 NOTICES = frozenset({f"{_SWAGGER}swagger-ui-bundle.js.LICENSE.txt"})

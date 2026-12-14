@@ -122,7 +122,7 @@ added=$(added_in .)
 # (2026-12-04). They name their authors' addresses, so the rule of
 # addresses leaves them out, the rule of credentials does not.
 # tests/content_helpers.py names the same files as NOTICES.
-notices='packages/mailbox-service/src/benethos_mailbox_service/web/api/static/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt'
+notices='packages/mailbox-service/src/benethos_mailbox_service/web/pages/docs/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt'
 added_but_notices=$(added_in . ":(exclude)$notices")
 hits=$(
     {

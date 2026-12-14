@@ -162,8 +162,9 @@ def test_a_bearer_outside_the_api_counts_by_the_address(
 ) -> None:
     client, _ = limited(settings, services, signed_in=0, anonymous=2)
     token = bearer_for(services)
-    assert client.get("/openapi.json", headers=token).status_code == 200
-    assert client.get("/openapi.json", headers=token).status_code == 429
+    old = {"headers": token, "follow_redirects": False}
+    assert client.get("/docs", **old).status_code == 307
+    assert client.get("/docs", **old).status_code == 429
 
 
 def test_a_wrong_token_is_left_to_the_sign_in_throttle(

@@ -21,8 +21,8 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_agents.cockpit import templates as cockpit
 from benethos_mailbox_service.assembly import build_services, create_app
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.web.api import docs
 from benethos_mailbox_service.web.pages import templates as ui
+from benethos_mailbox_service.web.pages.routes import docs
 
 try:
     from fastapi.routing import iter_route_contexts
@@ -71,12 +71,15 @@ def _stylesheets(*folders: Path) -> dict[str, str]:
 
 def test_no_open_page_of_the_service_loads_from_another_host() -> None:
     pages = _open_pages()
-    assert {"/docs", "/ui/login"} <= set(pages)
+    # The API documentation asks for a sign-in, and its page names no
+    # address at all (test_ui_docs.py).
+    assert "/ui/login" in pages
+    assert "/ui/docs" not in pages
     assert [path for path, html in pages.items() if LOADED.search(html)] == []
 
 
 def test_no_stylesheet_of_the_service_imports_from_another_host() -> None:
-    sheets = _stylesheets(ui.STATIC_DIR, docs.STATIC_DIR)
+    sheets = _stylesheets(ui.STATIC_DIR, docs.FILES_DIR)
     assert "swagger-ui.css" in sheets
     assert [name for name, css in sheets.items() if IMPORTED.search(css)] == []
 

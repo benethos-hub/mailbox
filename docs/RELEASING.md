@@ -15,7 +15,7 @@ client and the common package.
    in `assets/mailbox-service/vendor`, with
    their highest stable version on npm and not the tag `latest`. A newer
    Swagger UI replaces the copy in
-   `packages/mailbox-service/src/benethos_mailbox_service/web/api/static/vendor/swagger-ui/`
+   `packages/mailbox-service/src/benethos_mailbox_service/web/pages/docs/vendor/swagger-ui/`
    with the sums in its `README.md`. Each
    update is a commit of its own. The issue "Pinned
    versions have newer releases", which `freshness.yml` keeps daily, lists

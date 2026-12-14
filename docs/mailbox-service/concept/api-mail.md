@@ -5,8 +5,10 @@ Part of the [concept](../CONCEPT.md): sections 6 to 6.3.
 ## 6. REST API
 
 Base path `/v1`, JSON, bearer authentication on everything except
-`/health`, `/docs`, `/openapi.json` and `GET /v1/links/{secret}`, the
-link to an attachment (6.3). `{acc}` stands for `/v1/accounts/{account_id}`.
+`/health`, `/docs`, which leads to the documentation page `/ui/docs` of
+the UI behind its sign-in, and `GET /v1/links/{secret}`, the link to an
+attachment (6.3). The OpenAPI document is at `/v1/openapi.json` for any
+valid token. `{acc}` stands for `/v1/accounts/{account_id}`.
 
 ### 6.1 Accounts
 

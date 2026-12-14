@@ -26,7 +26,7 @@ HTMX = (
 HTMX_NOTE = HTMX / "README.md"
 SWAGGER = (
     ROOT
-    / "packages/mailbox-service/src/benethos_mailbox_service/web/api/static"
+    / "packages/mailbox-service/src/benethos_mailbox_service/web/pages/docs"
     / "vendor/swagger-ui"
 )
 SWAGGER_NOTE = SWAGGER / "README.md"

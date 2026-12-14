@@ -140,7 +140,8 @@ What the project is for: [the repository's README](https://github.com/benethos-h
 4. Give each script and each assistant a user of its own with the
    rights it needs, and a token:
    [Users, rights and tokens](#users-rights-and-tokens).
-5. Work with it: over the REST API, which `/docs` shows, with the
+5. Work with it: over the REST API, which the page `/ui/docs` shows
+   once you are signed in, with the
    [Python client](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-client/README.md),
    or from an AI assistant through the
    [MCP server](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-mcp/README.md#getting-started).
@@ -190,7 +191,9 @@ benethos-mailbox-service serve
   on the host removes it ([AUTHENTICATION.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/AUTHENTICATION.md)).
 - `serve` listens on `http://127.0.0.1:8080`:
   - `/ui`: the configuration UI (sign in with the user name and password)
-  - `/docs`: the interactive API documentation
+  - `/ui/docs`: the interactive API documentation, after the sign-in
+    (`/docs` leads there)
+  - `/v1/openapi.json`: the OpenAPI document, with a token
   - `/health`: open, for health checks
 
 Then connect accounts in the UI (Accounts, Connect an account) or with
