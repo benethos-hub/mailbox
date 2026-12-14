@@ -42,6 +42,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   provider's sign-in is offered. Where nothing was found, the page is
   as before.
 
+### Fixed
+- The security test in `containers/pentest/mailbox-service/`: when the
+  service refuses the administrator's token, `ids.py` says so at once,
+  with the status, instead of waiting 90 seconds and naming a service
+  that does not answer.
+
 ## [0.16.0] - 2026-12-13
 
 ### Added
