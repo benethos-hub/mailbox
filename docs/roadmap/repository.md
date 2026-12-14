@@ -34,6 +34,12 @@ numbers the items name.
   a waiting send, a link, a role and a second user, and schemathesis
   and ZAP's API scan reach them by their ids, while the deleting
   operations keep invented ones
+- **ZAP's API scan on an instance of its own**, done 2026-12-14: the
+  scan of the UI with the administrator's session revokes tokens and
+  removes accounts, so ZAP's API scan as the administrator runs on a
+  fifth instance, `admin-zap`. It starts once `/v1/me` takes the
+  administrator's token, and a scan that did not run stands in
+  `summary.txt` and fails the run
 
 ## Open
 
