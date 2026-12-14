@@ -52,6 +52,7 @@ def install(app: FastAPI) -> None:
     protected = [Depends(authenticate)]
     for router, errors in (
         (users.caller_router, CALLER_ERRORS),
+        (health.caller_router, CALLER_ERRORS),
         (users.router, RECORD_ERRORS),
         (accounts.router, ACCOUNT_ERRORS),
         (discovery.router, ACCOUNT_ERRORS),

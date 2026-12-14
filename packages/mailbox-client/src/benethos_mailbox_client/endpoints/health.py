@@ -1,10 +1,11 @@
 """Whether the service answers: ``/health``, outside ``/v1`` and open
-without a token. The client sends its token there all the same."""
+without a token, where the client sends its token all the same, and
+``/v1/health``, which names the version to any token."""
 
 from __future__ import annotations
 
-from ..calls import Call
-from ..models import Health
+from ..calls import Call, path
+from ..models import Health, ServiceHealth
 
 
 def health() -> Call[Health]:
@@ -12,6 +13,16 @@ def health() -> Call[Health]:
         "GET",
         "/health",
         lambda found: Health(
+            status=str(found["status"]), version=str(found["version"])
+        ),
+    )
+
+
+def get_health() -> Call[ServiceHealth]:
+    return Call(
+        "GET",
+        path("health"),
+        lambda found: ServiceHealth(
             status=str(found["status"]), version=str(found["version"])
         ),
     )

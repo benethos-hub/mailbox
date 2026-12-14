@@ -7,7 +7,7 @@ from benethos_mailbox_service import __version__
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
 
-from ...conftest import admin_bearer
+from ...conftest import admin_bearer, bearer_for
 
 
 @pytest.fixture
@@ -21,6 +21,20 @@ def test_health_needs_no_token(settings: Settings) -> None:
     response = TestClient(create_app(settings)).get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "version": __version__}
+
+
+def test_the_health_under_v1_needs_a_token(api: TestClient) -> None:
+    answer = api.get("/v1/health")
+    assert answer.status_code == 401
+    assert answer.json()["error"]["code"] == "unauthorized"
+
+
+def test_the_health_under_v1_names_the_version_to_any_token(
+    api: TestClient, services: Services
+) -> None:
+    answer = api.get("/v1/health", headers=bearer_for(services))
+    assert answer.status_code == 200
+    assert answer.json() == {"status": "ok", "version": __version__}
 
 
 def test_a_missing_token_is_rejected(api: TestClient) -> None:

@@ -10,3 +10,11 @@ from dataclasses import dataclass
 class Health:
     status: str
     version: str
+
+
+@dataclass(frozen=True, slots=True)
+class ServiceHealth:
+    """``/v1/health``: whether the service answers, and its version."""
+
+    status: str
+    version: str

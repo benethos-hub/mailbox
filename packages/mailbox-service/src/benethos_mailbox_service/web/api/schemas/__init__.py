@@ -22,7 +22,7 @@ from .oauth import (
     DeviceOAuthState,
 )
 from .outbox import DraftSendOptions, OutboxEntry, SendRequest
-from .status import ServiceStatus
+from .status import ServiceHealth, ServiceStatus
 from .tokens import TokenCreate, TokenCreated, TokenInfo
 from .users import (
     Me,
@@ -61,6 +61,7 @@ __all__ = [
     "PermissionCatalogue",
     "RoleCreate",
     "RoleReplace",
+    "ServiceHealth",
     "ServiceStatus",
     "TokenCreate",
     "TokenCreated",

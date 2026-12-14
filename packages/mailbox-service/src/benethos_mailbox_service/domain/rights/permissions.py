@@ -23,7 +23,9 @@ ADMIN = "admin"
 # Not a group that can be granted: operations every authenticated user may
 # call, whatever its grants.
 AUTHENTICATED = "authenticated"
-AUTHENTICATED_OPERATIONS: frozenset[str] = frozenset({"get_me", "list_permissions"})
+AUTHENTICATED_OPERATIONS: frozenset[str] = frozenset(
+    {"get_health", "get_me", "list_permissions"}
+)
 
 # Not a group either: operations the secret of a link opens, without a
 # token. The rights of the token that made the link are checked anew.

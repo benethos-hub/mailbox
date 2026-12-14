@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `benethos-mailbox-service`: `GET /v1/health` answers `ok` and the
+  version of the service to any valid token. While the database is
+  away it answers `503`, as `/health` does.
+- `benethos-mailbox-client`: `get_health()` on both clients reads
+  `/v1/health` into `ServiceHealth`.
+
 ## [0.16.0] - 2026-12-13
 
 ### Added

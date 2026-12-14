@@ -94,7 +94,8 @@ Two kinds of right, kept in two lists of a user or a role (8.1):
   (`list_sends`) sees every one, and whoever may change the account
   (`update_account`) sees and cancels every one.
 
-Two operations are open to every user: `get_me` and `list_permissions`.
+Three operations are open to every user: `get_health`, `get_me` and
+`list_permissions`.
 A third takes no token at all: `get_linked_attachment`, whose secret is
 the credential. Its `x-permission` is `link`, and it acts with the
 rights of the token that made the link, `get_attachment` and

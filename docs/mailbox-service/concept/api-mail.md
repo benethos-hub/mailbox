@@ -24,6 +24,7 @@ link to an attachment (6.3). `{acc}` stands for `/v1/accounts/{account_id}`.
 | GET | `/ui/oauth/{provider}/callback` | where the provider sends the browser back after the UI's sign-in in a browser: a UI page, not part of the API. The person is signed in to the UI as the user who started. The account is created or signed in again |
 | POST | `/v1/discovery` | autodiscovery from the email address alone: adapter, servers, credential kind, hints (5.8) |
 | GET | `/v1/status` | the sync worker and the accounts the caller may see the status of, as the UI's overview and Accounts list show them. Nothing is asked of a provider |
+| GET | `/v1/health` | `ok` and the version of the service, for any valid token (`get_health`), `503` while the database is away |
 | GET | `/v1/metrics` | the same state for Prometheus, in its text format, of every account, without an address or the text of an error. Needs `get_metrics` |
 
 **Decided 2026-10-06, the status at the API:** `get_status` in

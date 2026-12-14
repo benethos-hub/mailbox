@@ -18,7 +18,7 @@ from .discovery import (
 )
 from .factors import Passkey, SecondFactor, TotpDevice
 from .folders import Folder
-from .health import Health
+from .health import Health, ServiceHealth
 from .me import Me, MeAccount, Sending
 from .messages import (
     Address,
@@ -47,6 +47,7 @@ from .webhooks import NewWebhook, Webhook, WebhookDetail, WebhookPost, WebhookSe
 __all__ = [
     "Marks",
     "Health",
+    "ServiceHealth",
     "Permissions",
     "Worker",
     "Status",

@@ -184,6 +184,7 @@ class MailboxClient:
     get_status = awaiting(endpoints.get_status)
     get_metrics = awaiting(endpoints.get_metrics)
     health = awaiting(endpoints.health)
+    get_health = awaiting(endpoints.get_health)
 
     # --- attachments ------------------------------------------------------------------
 

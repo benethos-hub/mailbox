@@ -155,6 +155,11 @@ def test_sharing_is_a_group_of_its_own() -> None:
             assert "share_attachment" not in grant.allow
 
 
+def test_the_health_under_v1_is_open_to_every_token() -> None:
+    assert permissions.permission_of("get_health") == permissions.AUTHENTICATED
+    assert Access("usr_1", "someone", []).allows("get_health")
+
+
 def test_the_route_of_a_link_names_no_group() -> None:
     assert permissions.permission_of("get_linked_attachment") == permissions.LINK
     with pytest.raises(BadRequestError):

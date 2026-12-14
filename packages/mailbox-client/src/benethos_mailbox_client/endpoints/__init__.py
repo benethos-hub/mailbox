@@ -32,7 +32,7 @@ from .factors import (
 )
 from .folders import create_folder, delete_folder, list_folders, update_folder
 from .generic import request
-from .health import health
+from .health import get_health, health
 from .me import get_me, list_permissions
 from .messages import (
     batch_messages,
@@ -72,6 +72,7 @@ from .webhooks import (
 
 __all__ = [
     "health",
+    "get_health",
     "list_permissions",
     "get_status",
     "get_metrics",
