@@ -314,19 +314,69 @@ def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
 
 
 def test_the_security_test_runs_zap_on_the_copy_with_the_ids() -> None:
-    """Both API scans of ZAP, on limits and on admin-ui, go through
-    zap_api, which writes the copy first and hands ZAP the file and the
-    service. ZAP reads that folder alone of the instance's secrets."""
+    """Both API scans of ZAP, on limits and on admin-zap, go through
+    zap_api, which asks the administrator's token first, then writes the
+    copy and hands ZAP the file and the service. ZAP reads that folder
+    alone of the instance's secrets."""
     run = (PENTEST / "run.sh").read_text("utf-8")
     body = run[run.index("zap_api() {") :]
     body = body[: body.index("\n}\n")]
 
     assert run.count("zap-api-scan.py -t") == 1
     assert run.count('zap_api "$admin"') == 2
+    assert body.index("/env/prepare.py admin-token") < body.index("ids_for openapi zap")
     assert body.index("ids_for openapi zap") < body.index("zap-api-scan.py")
     assert "-t ../ids/openapi-ids.json" in body and '-O "$target"' in body
     compose = (PENTEST / "compose.yaml").read_text("utf-8")
     assert "./secrets/${PENTEST_INSTANCE}/zap:/zap/ids:ro" in compose
+
+
+def test_zaps_api_scan_has_an_instance_of_its_own() -> None:
+    """The scan of the UI with the administrator's session revokes tokens
+    and removes accounts and users, so ZAP's API scan as the
+    administrator runs on admin-zap, where nothing else spends the
+    instance, and no scan follows the UI's on admin-ui."""
+    instances = (PENTEST / "instances.sh").read_text("utf-8")
+    names = re.search(r'^INSTANCES="([^"]+)"$', instances, re.MULTILINE)
+    assert names is not None
+    assert names.group(1).split() == [
+        "limits",
+        "reader",
+        "admin-ui",
+        "admin-zap",
+        "admin-api",
+    ]
+    run = (PENTEST / "run.sh").read_text("utf-8")
+
+    def body(function: str) -> str:
+        found = run[run.index(f"{function}() {{") :]
+        return found[: found.index("\n}\n")]
+
+    ui = body("scan_admin_ui")
+    assert "zap_ui full-ui-session" in ui and "zap_api" not in ui
+    zap = body("scan_admin_zap")
+    assert zap.index("unlimited") < zap.index('zap_api "$admin"')
+    assert "zap_ui" not in zap and "schemathesis" not in zap
+    assert "admin-zap) scan_admin_zap ;;" in run
+    readme = (PENTEST / "README.md").read_text("utf-8")
+    for name in names.group(1).split():
+        assert f"| `{name}` |" in readme
+
+
+def test_a_scan_that_did_not_run_fails_its_instance() -> None:
+    """zap_api writes why it did not start ZAP into the report folder,
+    returns without failing the instance's scans, and finish fails the
+    instance on it, after the service's log is kept."""
+    run = (PENTEST / "run.sh").read_text("utf-8")
+    zap = run[run.index("zap_api() {") :]
+    zap = zap[: zap.index("\n}\n")]
+    finish = run[run.index("finish() {") :]
+    finish = finish[: finish.index("\n}\n")]
+
+    assert 'zap/api-admin.did-not-run"' in zap and "return 0" in zap
+    assert '"$ran"/zap/*.did-not-run' in finish
+    assert 'failed_at_end="a scan that did not run"' in finish
+    assert finish.index("service.log") < finish.index("*.did-not-run")
 
 
 def test_the_security_test_checks_no_way_out_after_its_scans() -> None:

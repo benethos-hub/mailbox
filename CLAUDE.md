@@ -95,7 +95,7 @@ alone. Before a change in a package, read its file as well as this one:
   makes PostgreSQL 19 in a container anew on `127.0.0.1:35432`, for the
   suite against PostgreSQL (`containers/test-database/README.md`).
 - A security test of our own: `sh containers/pentest/mailbox-service/setup.sh`
-  makes four instances of the service with a Stalwart each, on networks
+  makes five instances of the service with a Stalwart each, on networks
   with no way out, `run.sh` scans them side by side with ZAP, nuclei and
   schemathesis, `sast.sh` reads the code with Ruff, Bandit and Semgrep,
   `down.sh` removes it (`containers/pentest/mailbox-service/README.md`).
@@ -292,6 +292,10 @@ tests/                    # what the repository holds, across the five
                           #   the order of its steps
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
+  test_pentest_tokens.py  # the same scripts and their tokens: the
+                          #   document read with one, a refusal named
+                          #   at once, the token asked before ZAP's
+                          #   API scan
   test_mcp_registry.py    # the MCP Registry entry held to the package
   test_mcpb.py            # the Claude Desktop bundle held to the package
   test_freshness.py       # the call of freshness.yml

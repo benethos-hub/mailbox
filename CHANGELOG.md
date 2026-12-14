@@ -47,6 +47,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   service refuses the administrator's token, `ids.py` says so at once,
   with the status, instead of waiting 90 seconds and naming a service
   that does not answer.
+- The security test in `containers/pentest/mailbox-service/`: ZAP's
+  API scan as the administrator runs on a fifth instance of its own,
+  `admin-zap`. On `admin-ui` the scan of the UI revoked the token it
+  used and removed the accounts first. Before it starts, `/v1/me` is
+  asked with the token, and a scan that did not run stands in
+  `summary.txt` with the status and fails the instance.
 
 ## [0.16.0] - 2026-12-13
 
