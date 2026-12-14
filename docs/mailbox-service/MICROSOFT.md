@@ -220,9 +220,13 @@ project's.
 Open the UI under the address from step 2, e.g.
 `http://localhost:8080/ui`, and sign in. Then **Accounts → Connect an
 account**, and look up the address. An address at Microsoft shows
-**Sign in with Microsoft** as the recommended way. Any other address
-shows it under **Sign in with your provider**. **Sign in with a code** works as with the project's
-app.
+**Sign in with Microsoft** as the recommended way. For an address no
+source places at a provider, it stands under **Sign in with your
+provider**: on the page itself when nothing was found, behind the closed
+line **Other ways to connect** when a way was found. It is not offered
+where a preset knows the domain, such as `gmail.com`, or where a source
+named another provider's sign-in. **Sign in with a code** works as with
+the project's app.
 
 Microsoft asks the person to sign in and to allow the app the permissions
 of step 3. The browser is signed in to Microsoft with one account at a
@@ -298,7 +302,7 @@ to the app, not to the secret.
 
 | What you see | Cause | What to do |
 |---|---|---|
-| No "Sign in with Microsoft" in the UI | no address was looked up yet, the service is not at localhost with the project's app (then **Sign in with Microsoft and a code**), or `MAILBOX_SERVICE_PROVIDERS` leaves Microsoft out | look up the address, or "Without Microsoft accounts" |
+| No "Sign in with Microsoft" in the UI | no address was looked up yet, the service is not at localhost with the project's app (then **Sign in with Microsoft and a code**), `MAILBOX_SERVICE_PROVIDERS` leaves Microsoft out, a preset knows the domain, or a source named another provider's sign-in | look up the address, open **Other ways to connect** when a way was found, or "Without Microsoft accounts" |
 | "microsoft refuses a sign-in with a code for this service's app" (`AADSTS70002`) | an app of your own without *Allow public client flows* | step 2 |
 | "the code for microsoft has expired" | the code was not entered in time (about 15 minutes) | start again |
 | Microsoft: the redirect URI does not match (`AADSTS50011`) | the address differs from the one registered, e.g. `127.0.0.1` against `localhost`, another port, `http` against `https` | open the UI under the registered address, or register this one too (step 2), and check `MAILBOX_SERVICE_PUBLIC_URL` |

@@ -29,8 +29,8 @@ next step appears under the last one:
      the server fields
    One card per kind set up by hand is always there: **Set up IMAP by
    hand**, **Set up POP3 by hand** and **Set up JMAP by hand**, each
-   with what to know of its kind. They are folded unless nothing was
-   found. A kind of account the deployment does not offer is not shown
+   with what to know of its kind. They are folded. Only the first one
+   is open when nothing was found. A kind of account the deployment does not offer is not shown
    at all.
    Where no source names a provider the deployment signs in with, its
    **Sign in with** stays offered: a custom domain can be at Microsoft.
@@ -116,7 +116,7 @@ on every account give, as an account added later would get
 password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its
-devices and the tokens, and **Activity**. The Danger card stays below
+devices and the tokens. The third tab is **Activity**. The Danger card stays below
 the tabs, the same on each. A form that comes back refused shows its
 tab. Activity is the user's newest ten activities of the audit, for
 `audit` in `service`, with links to all of them and to what was done to

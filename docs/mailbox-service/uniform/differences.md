@@ -14,7 +14,7 @@ it is.
 
 - **Microsoft keeps `$answered` and `$forwarded`** as the verb Outlook
   last carried out, and has no place for another `$` keyword: it answers
-  `501`, though the account has `keywords`. IMAP and JMAP keep it.
+  `501`, though the account has `keywords`. IMAP, JMAP and Gmail keep it.
 - **Gmail keeps keywords as labels** below the label `Keywords`, such
   as `Keywords/invoice`, made with the first keyword that needs it
   (decision 6.12). They show in Gmail beside the mail, as Outlook shows
