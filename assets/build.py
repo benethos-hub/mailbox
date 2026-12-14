@@ -56,6 +56,10 @@ def plain(svg: str) -> str:
     return text.replace(_NAMESPACE, "")
 
 
+# The word mark and the claim of the 3D logo are outlines of the font
+# Outfit, at the weights 600 and 500, so no page needs the font. The
+# canvas is as wide as the claim, which is longer than the word mark.
+#
 # The word mark of the 3D logo in dark mode: its face, the gradient
 # "word", in light blues, its depth, the path drawn 2 below the face, in
 # the blue of the icon, and the claim below it in a light blue. The icon

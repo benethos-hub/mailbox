@@ -107,6 +107,23 @@ def test_the_social_preview_shows_the_3d_logo_and_what_it_is() -> None:
     assert "position: absolute; left: 96px; right: 96px; top: 84px;" in page
 
 
+def test_the_sign_in_page_keeps_the_proportions_of_the_logo() -> None:
+    # The canvas of the logo is as wide as its claim. After a change of
+    # the claim the width in bare.html follows.
+    build = _build()
+    logo = build.plain((ROOT / "assets/brand/logo.svg").read_text("utf-8"))
+    found = build._ROOT_SIZE.match(logo)
+    assert found
+    assert f'viewBox="-8 0 {found[2]} {found[3]}"' in found[0]
+    shown = re.search(
+        r'<img src="/ui/static/img/logo\.svg"[^>]* width="(\d+)" height="(\d+)"',
+        (build.STATIC.parent / "templates/bare.html").read_text("utf-8"),
+    )
+    assert shown
+    width, height = int(shown[1]), int(shown[2])
+    assert width == round(height * float(found[2]) / float(found[3]))
+
+
 def test_the_png_icon_is_square_and_transparent() -> None:
     # After a change of the 3D icon: uv run python assets/build.py --icon
     build = _build()
