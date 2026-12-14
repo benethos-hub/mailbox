@@ -1,5 +1,5 @@
 """The JavaScript packages the service ships, the UI's and those of the
-page /docs, against the lockfile that records them.
+page /ui/docs, against the lockfile that records them.
 
 ``assets/mailbox-service/vendor/package-lock.json`` is read by the
 freshness report and by nothing else. Nothing installs from it, so

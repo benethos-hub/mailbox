@@ -1,7 +1,7 @@
 {
   "name": "mailbox-vendored",
   "private": true,
-  "description": "The versions of the JavaScript packages the service ships, the UI's and those of the page /docs, for the freshness report. Nothing is installed from here.",
+  "description": "The versions of the JavaScript packages the service ships, the UI's and those of the page /ui/docs, for the freshness report. Nothing is installed from here.",
   "dependencies": {
     "bootstrap-icons": "1.13.2",
     "htmx.org": "4.0.2",
