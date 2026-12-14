@@ -196,7 +196,10 @@ benethos-mailbox-service serve
   - `/ui/docs`: the interactive API documentation, after the sign-in
     (`/docs` leads there)
   - `/v1/openapi.json`: the OpenAPI document, with a token
-  - `/health`: open, for health checks
+  - `/v1/health`: `ok` and the version of the service, with any valid
+    token
+  - `/health`: open, for health checks. It answers `ok` alone, without
+    the version
 
 Then connect accounts in the UI (Accounts, Connect an account) or with
 `POST /v1/accounts`. Each kind of account connects in its own way:

@@ -29,7 +29,9 @@ packages/mailbox-client/
                         #   records. Sends nothing
       me.py             # get_me(): the caller and its accounts, the
                         #   catalogue of rights
-      health.py         # whether the service answers
+      health.py         # whether the service answers (/health), and
+                        #   its version with a token (get_health,
+                        #   /v1/health)
       accounts.py       # list, connect, read, change, verify, remove,
                         #   the names receiving servers wrote
       discovery.py      # discovery, the sign-in with a code

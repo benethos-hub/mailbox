@@ -20,7 +20,8 @@ packages/mailbox-mcp/
                         #   catalogue or the start over stdio or HTTP,
                         #   HTTP on an open address only with its guards
     server.py           # start: what the token may do, asked at the
-                        #   service, then build_server: the MCP
+                        #   service, and the service's version from
+                        #   /v1/health, for server_status, then build_server: the MCP
                         #   library's server with the tools the token's
                         #   rights allow, each logged when it fails,
                         #   asked again while it runs. Server: that

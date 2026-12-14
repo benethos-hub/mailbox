@@ -206,9 +206,10 @@ For Claude Desktop see [Claude Desktop extension](#claude-desktop-extension).
 For other clients there is nothing to install either. An MCP client
 starts it over stdio with [uv](https://docs.astral.sh/uv/)'s
 `uvx benethos-mailbox-mcp==<version>` (see below). `<version>` is
-always the version of your service, which the foot of its
-configuration UI names once you are signed in, and
-`benethos-mailbox-service --version` where it is installed. Without
+always the version of your service. The foot of its configuration UI
+names it once you are signed in. So do
+`benethos-mailbox-service --version` where it is installed and
+`GET /v1/health` with any valid token. Without
 it, uvx takes the newest release, which may not match the service. To
 have the command at hand:
 
