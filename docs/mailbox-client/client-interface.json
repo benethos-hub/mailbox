@@ -53,6 +53,7 @@
       "Sent",
       "ServerName",
       "ServerNameList",
+      "ServiceHealth",
       "ServiceTimeoutError",
       "ServiceUnavailableError",
       "SourceReport",
@@ -282,6 +283,10 @@
         },
         "get_attachment": {
           "signature": "(self, account_id: 'str', message_id: 'str', attachment_id: 'str', max_bytes: 'int') -> 'Attachment'",
+          "async": true
+        },
+        "get_health": {
+          "sends": "benethos_mailbox_client.endpoints.health.get_health",
           "async": true
         },
         "get_me": {
@@ -532,6 +537,7 @@
       "discover_account",
       "get_account",
       "get_attachment",
+      "get_health",
       "get_me",
       "get_message",
       "get_message_raw",
@@ -704,6 +710,9 @@
     }
   },
   "benethos_mailbox_client.endpoints.health": {
+    "get_health": {
+      "signature": "() -> 'Call[ServiceHealth]'"
+    },
     "health": {
       "signature": "() -> 'Call[Health]'"
     }
@@ -1057,6 +1066,7 @@
       "Sent",
       "ServerName",
       "ServerNameList",
+      "ServiceHealth",
       "SourceReport",
       "Status",
       "StoredCredential",
@@ -1558,6 +1568,17 @@
   },
   "benethos_mailbox_client.models.health": {
     "Health": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "status": {
+          "type": "str"
+        }
+      }
+    },
+    "ServiceHealth": {
       "bases": [
         "builtins.object"
       ],
@@ -2656,6 +2677,9 @@
         },
         "get_attachment": {
           "signature": "(self, account_id: 'str', message_id: 'str', attachment_id: 'str', max_bytes: 'int') -> 'Attachment'"
+        },
+        "get_health": {
+          "sends": "benethos_mailbox_client.endpoints.health.get_health"
         },
         "get_me": {
           "sends": "benethos_mailbox_client.endpoints.me.get_me"

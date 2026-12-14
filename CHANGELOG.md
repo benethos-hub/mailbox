@@ -6,6 +6,29 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `benethos-mailbox-service`: `GET /v1/health` answers `ok` and the
+  version of the service to any valid token. While the database is
+  away it answers `503`, as `/health` does.
+- `benethos-mailbox-client`: `get_health()` on both clients reads
+  `/v1/health` into `ServiceHealth`.
+
+### Changed
+- **Breaking:** `benethos-mailbox-service`: `/health` answers `ok`
+  alone, without the version. `GET /v1/health` names it to a caller
+  with a token.
+- **Breaking:** `benethos-mailbox-client`: `Health` has no `version`.
+  `get_health()` returns it in `ServiceHealth`.
+- `benethos-mailbox-service`: the foot of a page of the configuration
+  UI names the version to whoever is signed in. A page without a
+  session, such as an error page, names it no longer.
+- `benethos-mailbox-mcp`: `server_status` takes the service's version
+  from `/v1/health`, with its token. While the service refuses the
+  token, `service_version` and `versions_match` are `unknown`.
+- `benethos-mailbox-agents` take the service's version from
+  `/v1/health`, with their token. A refused token there is the refusal
+  of every other call, not a `ServiceVersionError`.
+
 ## [0.16.0] - 2026-12-13
 
 ### Added

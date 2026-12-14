@@ -37,6 +37,18 @@ def test_a_route_answers_503_while_the_database_is_away(
     assert CAUSE not in answer.text
 
 
+def test_the_health_under_v1_answers_503_while_the_database_is_known_away(
+    settings: Settings, services: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = TestClient(create_app(settings, services))
+    headers = admin_bearer(services)
+    assert client.get("/v1/health", headers=headers).status_code == 200
+    known_away(services, monkeypatch)
+    answer = client.get("/v1/health", headers=headers)
+    assert answer.status_code == 503
+    assert answer.json()["error"]["code"] == "service_unavailable"
+
+
 def test_health_answers_503_while_the_database_is_known_away(
     settings: Settings, services: Services, monkeypatch: pytest.MonkeyPatch
 ) -> None:

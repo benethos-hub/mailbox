@@ -205,9 +205,11 @@ For Claude Desktop see [Claude Desktop extension](#claude-desktop-extension).
 For other clients there is nothing to install either. An MCP client
 starts it over stdio with [uv](https://docs.astral.sh/uv/)'s
 `uvx benethos-mailbox-mcp==<version>` (see below). `<version>` is
-always the version of your service, which its `/health` names, such as
-`curl http://127.0.0.1:8080/health`. Without it, uvx takes the newest
-release, which may not match the service. To have the command at hand:
+always the version of your service, which the foot of its
+configuration UI names once you are signed in, and
+`benethos-mailbox-service --version` where it is installed. Without
+it, uvx takes the newest release, which may not match the service. To
+have the command at hand:
 
 ```sh
 uv tool install benethos-mailbox-mcp==<version>   # or: pipx install benethos-mailbox-mcp==<version>
@@ -557,7 +559,7 @@ the token, the server does not start. While it runs it asks again every
 missing right, and tells its client when the tools change
 (`notifications/tools/list_changed`), so a right granted or taken away
 in the service shows without a restart. Each time it also asks
-`/health` for the service's version, which no limit counts. Claude Code
+`/v1/health` for the service's version, with its token. Claude Code
 takes the new list without a restart. Claude Desktop, as tested on
 2026-12-01, shows it in the extension's settings at once, but a chat
 keeps the old list until the extension or the app is restarted. A

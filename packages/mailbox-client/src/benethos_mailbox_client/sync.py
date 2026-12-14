@@ -186,6 +186,7 @@ class SyncMailboxClient:
     get_status = blocking(endpoints.get_status)
     get_metrics = blocking(endpoints.get_metrics)
     health = blocking(endpoints.health)
+    get_health = blocking(endpoints.get_health)
 
     # --- attachments ------------------------------------------------------------------
 

@@ -194,6 +194,8 @@ def check_service() -> None:
             env, scratch, "keys", "generate"
         )
         command_output(env, scratch, "keys", "init")
+        said = command_output(env, scratch, "--version")
+        check(version in said, f"{SERVICE} --version says {said!r}, not {version}")
         one_time = command_output(env, scratch, "users", "create-admin")
         # The rules are a file of the package: the wheel must carry it.
         rules = command_output(env, scratch, "alert-rules")
@@ -215,9 +217,8 @@ def check_service() -> None:
             ) as client:
                 health = wait_for_health(client, process)
                 check(
-                    health.status_code == 200
-                    and health.json().get("version") == version,
-                    f"/health answered {health.status_code}, not version {version}",
+                    health.status_code == 200 and health.json() == {"status": "ok"},
+                    f"/health answered {health.status_code}, not ok alone",
                 )
                 refused = client.get("/v1/me")
                 check(
@@ -248,7 +249,7 @@ class StandIn(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:  # the name http.server calls
         status, body = 404, {"error": {"code": "not_found", "message": "no"}}
-        if self.path == "/health":
+        if self.path == "/v1/health":
             status, body = 200, {"status": "ok", "version": self.version}
         elif self.path == "/v1/me" and StandIn.trouble:
             message = "the stand-in is in trouble"

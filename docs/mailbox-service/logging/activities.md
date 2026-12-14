@@ -236,7 +236,7 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   the milliseconds. `INFO` for a file not fetched: the scheme, the host
   and the reason, the host only where an address allows it. Never a
   path, a URL or a file's name.
-- `DEBUG` when the service's version could not be asked at `/health`,
+- `DEBUG` when the service's version could not be asked at `/v1/health`,
   which the server does at start and before each time it asks what its
   token may do. `server_status` itself logs nothing.
 - Never a tool's arguments, never a search term, never mail content,

@@ -33,7 +33,8 @@ UTC. The server alone formats and reads a time. A time to the minute
 carries the zone's short name, the short date of a list carries it in
 its title, and the log writes the offset. The foot of every page in the
 layout names the zone, and links to the page Time zone for whoever is
-signed in. "Send at"
+signed in. It names the version of the service to whoever is signed in
+alone. "Send at"
 and "Valid until" are read in that zone, a time it skips at a clock
 change is refused, and a day of a filter starts at midnight in it. The
 page Time zone offers "As this browser" with the zone the browser named

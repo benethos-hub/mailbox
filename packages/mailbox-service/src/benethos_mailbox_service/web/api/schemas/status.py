@@ -10,6 +10,13 @@ from ....data.models import AccountStatus, ProviderType
 from ....domain import system
 
 
+class ServiceHealth(BaseModel):
+    """Whether the service answers, and which version it runs."""
+
+    status: str = Field(description="`ok` while the service can answer")
+    version: str = Field(description="The version of the service")
+
+
 class WorkerStatus(BaseModel):
     """What the sync worker does. Kept in its memory: empty again after a
     restart."""

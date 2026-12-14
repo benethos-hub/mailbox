@@ -107,7 +107,7 @@ def test_a_pin_inside_the_workspace_is_exact() -> None:
 @pytest.mark.parametrize("package", PACKAGES, ids=lambda p: p.name)
 def test_the_installed_version_is_the_projects(package: Path) -> None:
     """After a version bump without ``uv sync``, the code still reports
-    the old version in /health, the OpenAPI document and ``--version``."""
+    the old version in /v1/health, the OpenAPI document and ``--version``."""
     project = project_of(package)
     assert version(str(project["name"])) == project["version"]
 

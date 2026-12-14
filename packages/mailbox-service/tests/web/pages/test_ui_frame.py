@@ -7,6 +7,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
+from benethos_mailbox_service import __version__
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.web.pages.templates import STATIC_DIR, TEMPLATE_DIR
@@ -108,6 +109,20 @@ def test_errors_in_the_ui_are_pages(ui: TestClient, client: TestClient) -> None:
     assert missing.status_code == 404
     assert "text/html" in missing.headers["content-type"]
     assert client.get("/v1/nothing-here").json()["error"]["code"] == "not_found"
+
+
+def _foot(page: str) -> str:
+    return page[page.index("<footer>") : page.index("</footer>")]
+
+
+def test_the_foot_names_the_version_to_a_signed_in_caller_alone(
+    app_client: TestClient, ui: TestClient
+) -> None:
+    missing = app_client.get("/ui/nothing-here")
+    assert missing.status_code == 404
+    assert __version__ not in missing.text
+    assert "benethos-mailbox-service · Times in" in _foot(missing.text)
+    assert f"benethos-mailbox-service {__version__} · " in _foot(ui.get("/ui").text)
 
 
 def test_an_incomplete_form_is_a_page(app_client: TestClient) -> None:

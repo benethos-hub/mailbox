@@ -209,7 +209,7 @@ async def test_a_refused_token_is_read_anew_from_its_file(
     sent: list[str] = []
 
     def refuse(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/health":
+        if request.url.path == "/v1/health":
             return service.handle(request)
         sent.append(request.headers["authorization"])
         return httpx.Response(

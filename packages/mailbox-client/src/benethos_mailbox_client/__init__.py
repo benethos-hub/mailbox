@@ -66,6 +66,7 @@ from .models import (
     Sent,
     ServerName,
     ServerNameList,
+    ServiceHealth,
     SourceReport,
     Status,
     StoredCredential,
@@ -89,6 +90,7 @@ except PackageNotFoundError:  # pragma: no cover - running from a bare tree
 
 __all__ = [
     "Health",
+    "ServiceHealth",
     "Permissions",
     "AccountHealth",
     "Status",
