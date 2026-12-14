@@ -558,7 +558,9 @@ the token, the server does not start. While it runs it asks again every
 `MAILBOX_MCP_RIGHTS_SECONDS`, and when a tool is refused for a
 missing right, and tells its client when the tools change
 (`notifications/tools/list_changed`), so a right granted or taken away
-in the service shows without a restart. Each time it also asks
+in the service shows without a restart. A client on the newer MCP
+protocol of 2026-07-28, which has no sessions, opens a stream of its
+own for such changes (`subscriptions/listen`) and is told there. Each time it also asks
 `/v1/health` for the service's version, with its token. Claude Code
 takes the new list without a restart. Claude Desktop, as tested on
 2026-12-01, shows it in the extension's settings at once, but a chat
