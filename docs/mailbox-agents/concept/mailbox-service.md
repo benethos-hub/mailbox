@@ -22,7 +22,7 @@ Operation names below are the service's `operationId`s.
 | The messages received since a day, for `backfill` | `list_all_messages`, once for the inbox and once for sent mail |
 | The messages of one folder since a day, for `backfill` | `list_messages` of one account, the folder by its id |
 | The accounts to look in for those folders, and for the folders `status` checks, without `ACCOUNTS` | `get_me` |
-| The version of the service, before every pass and every backfill | `health` |
+| The version of the service, before every pass and every backfill | `get_health` |
 
 `sources/mailbox/` offers these and nothing else: no delete, no trash, and
 no message sent at once. A message leaves only as a forward the agent
@@ -245,8 +245,8 @@ asked.
 
 ## The version of the service
 
-The service names its version at `/health`, which it answers without a
-right and counts against no limit. While its major version is 0, a minor
+The service names its version at `/v1/health`, to any valid token
+without a right. While its major version is 0, a minor
 release may change what it does and what its interface takes, and the
 offline suite sees none of that: it mocks the service. The agents are
 released with the service under one version, so they work against the
@@ -266,17 +266,18 @@ service of their own version (decided 2026-11-22):
 - **The check** is `matches` in `sources/versions.py`, against
   `__version__` of the package. The worker asks the service for its
   version before every pass and every backfill. A service of another
-  version, or one that names no version or refuses `/health`, ends the
-  command with a `ServiceVersionError` and exit code 2, before the feed is
-  read: nothing is read, decided or changed. Its message names the
-  version the agents take and says to run the agents of the service's
-  version. It is asked in every pass and not only at the start, since a
-  service can be replaced by another release between two passes without
-  one request failing. A `503` at `/health` is no other version: it is
-  the service away, as while it cannot reach its database
-  (`service_unavailable`). The pass then ends at the question for the
-  version and waits as for a service away. The `503` was measured with
-  `live/mailbox-service/postgres.py`.
+  version, or one that names no version or refuses `/v1/health` other
+  than the token, ends the command with a `ServiceVersionError` and exit
+  code 2, before the feed is read: nothing is read, decided or changed.
+  Its message names the version the agents take and says to run the
+  agents of the service's version. It is asked in every pass and not
+  only at the start, since a service can be replaced by another release
+  between two passes without one request failing. A refused token at
+  `/v1/health` is the refusal of every other call, no version error. A
+  `503` at `/v1/health` is no other version: it is the service away, as
+  while it cannot reach its database (`service_unavailable`). The pass
+  then ends at the question for the version and waits as for a service
+  away. The `503` was measured with `live/mailbox-service/postgres.py`.
 - **In every stage, with no setting to pass it.** The stage `shadow` is
   refused as well: what it records would be read from a service nobody
   measured. A warning alone would go unread in a process that runs for

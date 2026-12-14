@@ -12,6 +12,7 @@ import pytest
 from benethos_mailbox_agents import __version__
 from benethos_mailbox_agents.cli import PROG, main
 from benethos_mailbox_agents.errors import (
+    MailboxRefusedError,
     MailboxUnavailableError,
     ServiceVersionError,
 )
@@ -200,9 +201,21 @@ async def test_a_service_that_names_no_version_does_not_match(
         await world.mailbox.ensure_matching()
 
     assert raised.value.message.startswith(
-        "the mailbox service names no version at /health"
+        "the mailbox service names no version at /v1/health"
     )
     assert f"take the service {taken()}" in raised.value.message
+
+
+async def test_a_refused_token_is_no_version_error(world: Wired) -> None:
+    """``/v1/health`` takes the token: a refused one is the refusal of
+    every other call, not a service of another version."""
+    world.service.refusal = (401, "unauthorized")
+
+    with pytest.raises(MailboxRefusedError) as raised:
+        await world.mailbox.ensure_matching()
+
+    assert raised.value.token_refused
+    assert world.service.health_asked == 1
 
 
 async def test_a_service_that_names_no_version_ends_the_loop(world: Wired) -> None:

@@ -88,15 +88,18 @@ class Mailbox:
     # -- the service itself ---------------------------------------------------------
 
     async def version(self) -> str:
-        """The version the service names at ``/health``, which it answers
-        without a right and counts against no limit. Raises
-        :class:`ServiceVersionError` when it names none, or refuses: a
-        service that does not answer as a matching one does not match."""
+        """The version the service names at ``/v1/health``, to any valid
+        token without a right. Raises :class:`ServiceVersionError` when it
+        names none, or refuses other than the token: a service that does
+        not answer as a matching one does not match. A refused token is
+        the :class:`MailboxRefusedError` of every other call."""
         try:
-            found = await call(self._client.health())
-        except MailboxRefusedError:
+            found = await call(self._client.get_health())
+        except MailboxRefusedError as exc:
+            if exc.token_refused:
+                raise
             raise ServiceVersionError(
-                "the mailbox service names no version at /health, and these "
+                "the mailbox service names no version at /v1/health, and these "
                 f"agents take the service {taken()}{_RUN_MATCHING}"
             ) from None
         return found.version

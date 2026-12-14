@@ -140,8 +140,8 @@ class FakeService:
         self.feed: list[dict[str, Any]] = []
         self.expired: set[str] = set()
         self.down = False
-        # What /health names, and how often it was asked. A version of None
-        # leaves the key out, and a status refuses /health with it.
+        # What /v1/health names, and how often it was asked. A version of
+        # None leaves the key out, and a status refuses /v1/health with it.
         # The first release of the agents' own minor version, so the
         # suite follows the version of the package.
         self.version: str | None = ".".join(__version__.split(".")[:2]) + ".0"
@@ -211,12 +211,15 @@ class FakeService:
         return httpx.MockTransport(self.handle)
 
     def handle(self, request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/health":
-            # Open to everyone and outside /v1: no refusal reaches it, and
-            # it is kept out of ``requests``, which name the calls of /v1.
+        if request.url.path == "/v1/health":
+            # Any valid token reads it: a refused token reaches it, no
+            # other refusal does. Kept out of ``requests``, which name the
+            # calls the agents make of the mail.
             self.health_asked += 1
             if self.down:
                 return _error(503, "service_unavailable")
+            if self.refusal and self.refusal[0] == 401:
+                return _error(*self.refusal)
             if self.health_status is not None:
                 return _error(self.health_status, "not_found")
             if self.version is None:
