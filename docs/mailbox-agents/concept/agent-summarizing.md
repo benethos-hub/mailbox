@@ -82,8 +82,8 @@ of the earlier ones, and the prompt says so: no extra call, each mail of
 a thread gets its card when it arrives. The service answers a thread
 without the text of its mails, so each earlier mail is read on its own,
 and only while room is left: a long thread costs up to nine reads of the
-service beside the one of the mail. A mail of the thread gone since is
-left out.
+service beside the one of the mail. A mail of the thread gone since,
+or one without text, is left out.
 
 Which mail is earlier follows the order of the service: by the time a
 mail was received, else its date. Among mails received at once the date
