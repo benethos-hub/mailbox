@@ -366,7 +366,7 @@ counts alone.
 
 The security test of the service runs against a setup of its own,
 [containers/pentest/mailbox-service/](../containers/pentest/mailbox-service/README.md):
-four instances, each with a Stalwart of its own holding the accounts
+five instances, each with a Stalwart of its own holding the accounts
 `scan1` and `scan2` on `pentest.test`, filled with the invented mail of
 the agents' live setup. It reaches no test account of `live/.env` and
 nothing outside its networks, the host included, and the host reaches
