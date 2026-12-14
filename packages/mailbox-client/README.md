@@ -43,8 +43,9 @@ It knows the service through its REST API alone, and needs nothing but
 [httpx](https://www.python-httpx.org/). The REST API follows the status
 above. This package's Python interface has no stability promise yet.
 
-Mailbox is self-hosted and has five packages. The client needs a
-running service: [Install](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#install)
+Mailbox is the mail client for AI agents and automations. It is
+self-hosted and has five packages. The client needs a running service:
+[Install](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#install)
 and [First start](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#first-start)
 in its README.
 

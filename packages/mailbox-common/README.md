@@ -36,9 +36,10 @@ of [Mailbox](https://github.com/benethos-hub/mailbox) need alike, held
 once, on PyPI as `benethos-mailbox-common`. The MCP server and the
 agents cannot see the service, so what they all use lives here.
 
-Mailbox is self-hosted and has five packages. This one is installed
-with the service, the MCP server and the agents and is not meant to be
-used on its own. To use Mailbox, start with the service:
+Mailbox is the mail client for AI agents and automations. It is
+self-hosted and has five packages. This one is installed with the
+service, the MCP server and the agents and is not meant to be used on
+its own. To use Mailbox, start with the service:
 [Install](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#install).
 
 | Package | Its part | How you get it |

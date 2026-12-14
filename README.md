@@ -23,10 +23,11 @@
 
 [![benethos-mailbox-mcp on Glama](https://glama.ai/mcp/servers/benethos-hub/mailbox/badges/card.svg)](https://glama.ai/mcp/servers/benethos-hub/mailbox)
 
-One REST API for all your mailboxes, whichever provider they are at, a
-Python client for it, an MCP server and small AI agents on top. Scripts,
-tools, AI assistants and the agents work with your mail through one door
-you control.
+Mailbox is the mail client for AI agents and automations. It is one REST
+API for all your mailboxes, whichever provider they are at, with a Python
+client for it, an MCP server and small AI agents on top. AI assistants
+such as Claude, the agents and your own scripts and tools work with your
+mail through one door you control.
 
 > **Status: beta, version 0.16.0.** Usable with real accounts. A breaking
 > change of the API or the configuration is announced in the changelog.

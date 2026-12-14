@@ -34,10 +34,12 @@ or server, holds the connections to the accounts, keeps their
 credentials encrypted and syncs in the background. It keeps a feed of
 what changed in the mailboxes and posts it to webhooks.
 
-Mailbox is self-hosted and has five packages. The service is the one
-that works alone, and the others build on it. Scripts and apps reach
-mail through the Python client, AI assistants through the MCP server,
-the agents through the client as well, each with a token of its own. None of them holds a mail password.
+Mailbox is the mail client for AI agents and automations. It is
+self-hosted and has five packages. The service is the one that works
+alone, and the others build on it. Scripts and apps reach mail through
+the Python client, AI assistants through the MCP server, the agents
+through the client as well, each with a token of its own. None of them
+holds a mail password.
 
 <picture>
   <source srcset="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-service/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
