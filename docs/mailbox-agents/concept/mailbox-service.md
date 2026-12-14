@@ -287,7 +287,8 @@ service of their own version (decided 2026-11-22):
 - **`examples rebuild`** asks too, before it reads a message, and is
   refused the same way.
 - **`status`** names the version of the service and whether it matches,
-  or that it names none, and starts no agent. `status` and `report` read
+  or that it names none, and starts no agent. When the service refuses
+  the token or does not answer, `status` says it was not asked, and why. `status` and `report` read
   only for showing and are not refused.
 - **The cockpit and `report`** read subjects and senders with
   `get_message_summaries`, which a service of their own version has.
