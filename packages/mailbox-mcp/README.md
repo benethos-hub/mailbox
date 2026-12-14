@@ -35,9 +35,10 @@ are at, as far as its token allows. It searches and reads mail, tells
 what is new since it last looked, looks at attachments (PDF pages as
 images), sorts messages, writes drafts and, if you let it, sends.
 
-Mailbox is self-hosted and has five packages. This server is one of
-them and does not work alone. It needs the service, which runs on your
-own machine or server and holds the connections to your mail accounts.
+Mailbox is the mail client for AI agents and automations. It is
+self-hosted and has five packages. This server is one of them and does
+not work alone. It needs the service, which runs on your own machine or
+server and holds the connections to your mail accounts.
 **Install the service first:** [Install](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#install)
 and [First start](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#first-start)
 in its README, or as a [container](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#container).

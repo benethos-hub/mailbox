@@ -47,9 +47,10 @@ agent over A2A with the results of the others. A keyword and a move can
 be taken back. A forward is sent, and cannot be, only where a rule asks for
 it and a grant of the service allows the address.
 
-Mailbox is self-hosted and has five packages. The agents do not work
-alone. They need the service, which runs on your own machine or server
-and holds the connections to your mail accounts, and a model gateway.
+Mailbox is the mail client for AI agents and automations. It is
+self-hosted and has five packages. The agents do not work alone. They
+need the service, which runs on your own machine or server and holds
+the connections to your mail accounts, and a model gateway.
 **Install the service first:** [Install](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#install)
 and [First start](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#first-start)
 in its README. Up to 0.2.0 the agents were a repository of their own,
