@@ -5,11 +5,12 @@ decides, ``candidates`` holds what it decides on.
 
 from __future__ import annotations
 
-from .candidates import connectable, sign_ins
+from .candidates import connectable, sign_in_possible, sign_ins
 from .service import DiscoveryService
 
 __all__ = [
     "DiscoveryService",
     "connectable",
+    "sign_in_possible",
     "sign_ins",
 ]

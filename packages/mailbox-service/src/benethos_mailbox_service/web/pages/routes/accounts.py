@@ -23,7 +23,7 @@ from ....domain.accounts import (
     connections,
     takes_server_name,
 )
-from ....domain.discovery import connectable, sign_ins
+from ....domain.discovery import connectable, sign_in_possible, sign_ins
 from ....domain.rights import Access
 from ....domain.system import StatusService
 from ....errors import MailboxServiceError
@@ -237,6 +237,7 @@ async def discover(request: Request, caller: Actor, discovery: Discoverer) -> Re
         discovery=found,
         usable=connectable(found.candidates),
         sign_ins=sign_ins(found.candidates, _oauth_providers(request)),
+        sign_in_possible=sign_in_possible(found.candidates),
     )
 
 

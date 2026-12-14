@@ -122,7 +122,12 @@
 </section>
 {% endfor %}
 
-{% if oauth_providers and not sign_ins %}
+{# Besides the ways found: a provider sign-in where the address can
+   still be at one, each kind set up by hand, and what the sources
+   answered. Once a way is found they stand behind one line. #}
+{% set nothing_found = not usable and not sign_ins %}
+{% set other_ways %}
+{% if oauth_providers and not sign_ins and sign_in_possible %}
 <section class="card way">
   <header><h2>Sign in with your provider</h2><span class="meta">if the address is at one of these</span></header>
   <div class="body toolbar">
@@ -131,7 +136,6 @@
 </section>
 {% endif %}
 
-{% set nothing_found = not usable and not sign_ins %}
 {% for connection in by_hand %}
 <details class="card way"{% if nothing_found and loop.first %} open{% endif %}>
   <summary class="card-summary"><h2>Set up {{ connection.name }} by hand</h2>{% if connection.about %}<span class="meta">{{ connection.about }}</span>{% endif %}</summary>
@@ -154,6 +158,17 @@
     </table>
   </div>
 </details>
+{% endset %}
+{% if nothing_found %}
+{{ other_ways }}
+{% else %}
+<details class="more-ways">
+  <summary class="card"><h2>Other ways to connect</h2><span class="meta">set up by hand, and what the sources answered</span></summary>
+  <div class="ways">
+{{ other_ways }}
+  </div>
+</details>
+{% endif %}
 {% endif %}
 <div class="form-actions"><a class="btn" href="/ui/accounts">Cancel</a></div>
 {% endblock %}

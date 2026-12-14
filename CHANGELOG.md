@@ -35,6 +35,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   of every other call, not a `ServiceVersionError`.
 - The logo's claim reads "The mail client for AI agents and
   automations", on the sign-in page of the configuration UI as well.
+- `benethos-mailbox-service`: **Connect an account** shows the way it
+  found and one closed line, **Other ways to connect**, with the cards
+  set up by hand, the provider's sign-in no source named and what the
+  sources answered. Where a preset knows the domain, no other
+  provider's sign-in is offered. Where nothing was found, the page is
+  as before.
 
 ## [0.16.0] - 2026-12-13
 

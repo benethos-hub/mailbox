@@ -28,10 +28,13 @@ from ...ui_helpers import post, sign_in
 
 
 class FoundBy:
-    """Discovery without the network: always the same answer."""
+    """Discovery without the network: always the same answer, a server
+    for a password and a sign-in this deployment has no app for, both
+    named by ``source``."""
 
-    def __init__(self) -> None:
+    def __init__(self, source: str = "mx") -> None:
         self.asked: list[str] = []
+        self.source = source
 
     async def discover(self, caller: Any, email: str) -> Discovery:
         caller.require("discover_account")
@@ -44,14 +47,14 @@ class FoundBy:
                     provider=ProviderType.IMAP,
                     name="Example Mail",
                     credential="app_password",
-                    source="mx",
+                    source=self.source,
                     confirmed=False,
                     settings={"host": "imap.example.org", "port": 993},
                 ),
                 Candidate(
                     provider=ProviderType.GMAIL,
                     credential="oauth",
-                    source="preset",
+                    source=self.source,
                     confirmed=True,
                 ),
             ],
@@ -84,6 +87,39 @@ def test_discovery_offers_what_can_be_connected(ui: TestClient) -> None:
     assert "/ui/oauth/gmail" not in ways
     assert "Sign in with your provider" in ways
     assert 'action="/ui/oauth/microsoft/device"' in ways
+
+
+def test_a_found_way_puts_the_other_ways_behind_one_line(ui: TestClient) -> None:
+    ui.app.state.services = replace(ui.app.state.services, discovery=FoundBy())  # type: ignore[attr-defined]
+    page = post(ui, "/ui/accounts/discover", {"email": "new@example.org"}).text
+    # The way found, then one closed fold with everything else in it.
+    order = [
+        "<h2>Example Mail</h2>",
+        '<details class="more-ways">',
+        "<h2>Other ways to connect</h2>",
+        "<h2>Sign in with your provider</h2>",
+        "<h2>Set up IMAP by hand</h2>",
+        "<h2>Set up POP3 by hand</h2>",
+        "<h2>Set up JMAP by hand</h2>",
+        "<h2>What the sources answered</h2>",
+    ]
+    at = [page.index(text) for text in order]
+    assert at == sorted(at)
+    # The line and everything behind it stand closed.
+    assert " open>" not in page[at[1] :]
+
+
+def test_a_preset_offers_no_sign_in_with_another_provider(ui: TestClient) -> None:
+    """The domain is the provider's own: the address is not at Microsoft."""
+    ui.app.state.services = replace(  # type: ignore[attr-defined]
+        ui.app.state.services, discovery=FoundBy("preset")
+    )
+    page = post(ui, "/ui/accounts/discover", {"email": "new@example.org"}).text
+    assert "<h2>Example Mail</h2>" in page
+    assert "<h2>Other ways to connect</h2>" in page
+    assert "<h2>Set up IMAP by hand</h2>" in page
+    assert "Sign in with your provider" not in page
+    assert "/ui/oauth/" not in page
 
 
 def test_connect_an_account(ui: TestClient, services: Services) -> None:
