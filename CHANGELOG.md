@@ -19,6 +19,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   with a token.
 - **Breaking:** `benethos-mailbox-client`: `Health` has no `version`.
   `get_health()` returns it in `ServiceHealth`.
+- `benethos-mailbox-service`: the foot of a page of the configuration
+  UI names the version to whoever is signed in. A page without a
+  session, such as an error page, names it no longer.
 - `benethos-mailbox-mcp`: `server_status` takes the service's version
   from `/v1/health`, with its token. While the service refuses the
   token, `service_version` and `versions_match` are `unknown`.

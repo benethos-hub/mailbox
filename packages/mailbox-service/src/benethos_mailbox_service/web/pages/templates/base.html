@@ -27,7 +27,7 @@
           {% include "partials/flash.html" %}
           {% block content %}{% endblock %}
         </main>
-        <footer>benethos-mailbox-service {{ VERSION }} · Times in {% if me %}<a href="/ui/time-zone">{{ time_zone() }}</a>{% else %}{{ time_zone() }}{% endif %}</footer>
+        <footer>benethos-mailbox-service{% if me %} {{ VERSION }}{% endif %} · Times in {% if me %}<a href="/ui/time-zone">{{ time_zone() }}</a>{% else %}{{ time_zone() }}{% endif %}</footer>
       </div>
     </div>
     {# The question before a form that changes much (data-confirm), filled
