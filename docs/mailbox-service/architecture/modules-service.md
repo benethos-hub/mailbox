@@ -88,10 +88,8 @@ packages/mailbox-service/
       search.py         # the search of a message list by its query names
       api/              # the JSON API: /health open, the rest under /v1
         deps.py         # bearer authentication, services per request
-        docs.py         # the page /docs: Swagger UI over /openapi.json,
-                        #   from the copy in static/, its own policy
-        static/         # docs.js (starts Swagger UI), vendored
-                        #   swagger-ui-dist with its licence
+        docs.py         # /docs leads to /ui/docs, the OpenAPI
+                        #   document at /v1/openapi.json for any token
         schemas/        # shapes that exist only at the HTTP boundary,
                         #   one module per subject: accounts, oauth,
                         #   mail, users, tokens, status, errors,
@@ -143,7 +141,12 @@ packages/mailbox-service/
                         #   the browser's cookie, else UTC
         handlers.py     # what the UI answers to the sign-in required,
                         #   a password to change, a failed form, CSRF
-        routes/         # one module per area
+        routes/         # one module per area, docs.py the API
+                        #   documentation: Swagger UI over the
+                        #   document, its files, its own policy, all
+                        #   behind the session
+        docs/           # docs.js (starts Swagger UI), vendored
+                        #   swagger-ui-dist with its licence
         templates/      # base and bare, partials, components (macros), pages
         static/         # app.css, app.js, early.js (read before the page
                         #   is drawn), passkey.js (asks the browser for

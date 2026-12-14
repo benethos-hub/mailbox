@@ -296,6 +296,18 @@ def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
     assert modes and set(modes) <= {"0o700", "0o600"}
     limits = run[run.index("scan_limits() {") :]
     assert "/env/ids/" not in limits[: limits.index("\n}\n")]
+    # Every caller reads the copy of the document ids.py writes on every
+    # instance, since the service gives it to a token alone.
+    runs = run[run.index("schemathesis() {") :]
+    runs = runs[: runs.index("\n}\n")]
+    assert '/env/ids/openapi.json -u "$target"' in runs
+    assert "$target/openapi.json" not in run
+    for function in ("scan_limits", "scan_reader", "scan_admin_api"):
+        body = run[run.index(f"{function}() {{") :]
+        body = body[: body.index("\n}\n")]
+        assert body.index("ids_for schemathesis schemathesis") < body.index(
+            "schemathesis none " if "none" in body else "schemathesis admin "
+        )
     compose = (PENTEST / "compose.yaml").read_text("utf-8")
     assert "./secrets/${PENTEST_INSTANCE}/schemathesis:/env/ids:ro" in compose
     assert "./ids.py:/env/ids.py:ro" in compose

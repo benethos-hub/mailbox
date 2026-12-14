@@ -68,7 +68,7 @@ def test_deleting_and_listing() -> None:
 def test_the_table_names_operations_of_the_api(client: TestClient) -> None:
     operations = {
         operation["operationId"]
-        for path in client.get("/openapi.json").json()["paths"].values()
+        for path in client.get("/v1/openapi.json").json()["paths"].values()
         for operation in path.values()
     }
     assert set(NEEDS) <= operations

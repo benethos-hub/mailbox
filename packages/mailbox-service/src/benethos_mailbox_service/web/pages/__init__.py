@@ -28,6 +28,7 @@ from .routes import (
     accounts,
     audit,
     compose,
+    docs,
     drafts,
     factor,
     folders,
@@ -78,6 +79,7 @@ AREAS = (
     time_zone,
     roles,
     webhooks,
+    docs,
 )
 
 
@@ -118,4 +120,8 @@ def install(app: FastAPI) -> None:
     app.exception_handler(FormFailedError)(handlers.form_failed)
     app.exception_handler(CsrfRefusedError)(handlers.csrf_refused)
     hosts = app_services(app).oauth.sign_in_hosts()
-    app.add_middleware(Security, headers=security_headers(hosts), static=STATIC)
+    app.add_middleware(
+        Security,
+        headers=security_headers(hosts),
+        static=(STATIC, f"{PATH}{docs.FILES}"),
+    )

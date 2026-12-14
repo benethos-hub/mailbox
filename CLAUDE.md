@@ -77,7 +77,7 @@ alone. Before a change in a package, read its file as well as this one:
   `uv run benethos-mailbox-service users create-admin` (prints a one-time
   password), then `uv run benethos-mailbox-service serve`. Sign in at
   `http://127.0.0.1:8080/ui` as `admin`, choose a password, and make a
-  token on the user's page for the API (`/docs`).
+  token on the user's page for the API (`/ui/docs`).
 - Run the MCP server: `MAILBOX_SERVICE_TOKEN=... uv run benethos-mailbox-mcp`
   (stdio, `--transport streamable-http` for HTTP).
   For Claude Code and Claude Desktop see `packages/mailbox-mcp/README.md`.
@@ -168,7 +168,7 @@ assets/                   # brand/: the organisation's brand assets,
                           #   icon sprite from a pinned Bootstrap Icons
                           #   package. vendor/: the versions of the
                           #   JavaScript packages the service ships,
-                          #   the UI's and those of the page /docs, a
+                          #   the UI's and those of the page /ui/docs, a
                           #   package-lock.json for the freshness
                           #   report, nothing installs from it
                           #   (test_vendored.py). mailbox-agents/: the

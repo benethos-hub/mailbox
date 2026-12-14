@@ -68,11 +68,11 @@ def test_an_attachment_comes_in_its_own_type_as_a_download(
 def test_every_answer_of_the_api_names_nosniff_once(
     app_client: TestClient, services: Services
 ) -> None:
-    bearer_for(services)  # a user exists, so a missing token is a 401
+    token = bearer_for(services)  # a user exists, so a missing token is a 401
     health = app_client.get("/health")
     unsigned = app_client.get("/v1/me")
     missing = app_client.get("/nothing-here")
-    schema = app_client.get("/openapi.json")
+    schema = app_client.get("/v1/openapi.json", headers=token)
     assert [a.status_code for a in (health, unsigned, missing, schema)] == [
         200,
         401,

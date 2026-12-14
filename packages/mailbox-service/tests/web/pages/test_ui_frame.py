@@ -140,7 +140,7 @@ def test_the_sign_in_page_takes_a_next_urlsplit_cannot_read(
 
 
 def test_the_ui_is_not_in_the_contract(client: TestClient) -> None:
-    assert not [p for p in client.get("/openapi.json").json()["paths"] if "/ui" in p]
+    assert not [p for p in client.get("/v1/openapi.json").json()["paths"] if "/ui" in p]
 
 
 @pytest.mark.parametrize(

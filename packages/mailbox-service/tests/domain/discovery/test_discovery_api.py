@@ -199,7 +199,7 @@ def test_a_broken_domain_is_a_bad_request(
 
 def test_openapi_names_the_right(api: tuple[Any, TestClient]) -> None:
     _, client = api
-    operation = client.get("/openapi.json").json()["paths"]["/v1/discovery"]["post"]
+    operation = client.get("/v1/openapi.json").json()["paths"]["/v1/discovery"]["post"]
     assert operation["operationId"] == "discover_account"
     assert operation["x-permission"] == "accounts.connect"
     assert "429" in operation["responses"]

@@ -1,5 +1,6 @@
-"""The JSON API: ``/health`` open, everything else under ``/v1``, and
-its documentation page ``/docs``.
+"""The JSON API: ``/health`` open, everything else under ``/v1``, the
+OpenAPI document among it, and ``/docs``, which leads to the
+documentation page of the UI.
 
 ``routes`` holds one router per resource, ``schemas`` the shapes that
 exist only at the HTTP boundary, ``errors`` the mapping from domain errors
@@ -47,9 +48,11 @@ def install(app: FastAPI) -> None:
     route of a link takes no token: its secret is the credential.
     """
     app.include_router(health.router)
-    docs.install(app)
+    app.include_router(docs.router)
     # Every /v1 route authenticates, even one that does not use the caller.
     protected = [Depends(authenticate)]
+    # The document is not in itself, so it takes no right: any token.
+    app.include_router(docs.document_router, prefix=PREFIX, dependencies=protected)
     for router, errors in (
         (users.caller_router, CALLER_ERRORS),
         (health.caller_router, CALLER_ERRORS),

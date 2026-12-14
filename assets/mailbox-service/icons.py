@@ -50,6 +50,7 @@ ICONS = (
     "box-arrow-right",
     "chevron-up",
     "globe",
+    "book",
     # actions
     "plus-lg",
     "pencil",

@@ -20,7 +20,8 @@ The foot of the sidebar is the **account menu**: one button with the
 initial in a circle, the name and the roles. It opens a menu upwards:
 "Signed in as" the name, then Your page (with `users.read`), Password,
 Time zone with the zone that holds, Second factor with its state (on or
-off), and Sign out in red, still a form that posts. A click elsewhere or Escape closes it. It is the one
+off), API documentation (the page `/ui/docs`, Swagger UI over the
+OpenAPI document), and Sign out in red, still a form that posts. A click elsewhere or Escape closes it. It is the one
 place for what is the person's own: the overview does not repeat its
 links, and the own page's Access tab links them beside the facts they
 belong to.
