@@ -194,6 +194,8 @@ def check_service() -> None:
             env, scratch, "keys", "generate"
         )
         command_output(env, scratch, "keys", "init")
+        said = command_output(env, scratch, "--version")
+        check(version in said, f"{SERVICE} --version says {said!r}, not {version}")
         one_time = command_output(env, scratch, "users", "create-admin")
         # The rules are a file of the package: the wheel must carry it.
         rules = command_output(env, scratch, "alert-rules")
@@ -215,9 +217,8 @@ def check_service() -> None:
             ) as client:
                 health = wait_for_health(client, process)
                 check(
-                    health.status_code == 200
-                    and health.json().get("version") == version,
-                    f"/health answered {health.status_code}, not version {version}",
+                    health.status_code == 200 and health.json() == {"status": "ok"},
+                    f"/health answered {health.status_code}, not ok alone",
                 )
                 refused = client.get("/v1/me")
                 check(

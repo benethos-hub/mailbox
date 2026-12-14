@@ -14,6 +14,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `/v1/health` into `ServiceHealth`.
 
 ### Changed
+- **Breaking:** `benethos-mailbox-service`: `/health` answers `ok`
+  alone, without the version. `GET /v1/health` names it to a caller
+  with a token.
+- **Breaking:** `benethos-mailbox-client`: `Health` has no `version`.
+  `get_health()` returns it in `ServiceHealth`.
 - `benethos-mailbox-mcp`: `server_status` takes the service's version
   from `/v1/health`, with its token. While the service refuses the
   token, `service_version` and `versions_match` are `unknown`.

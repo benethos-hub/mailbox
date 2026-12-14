@@ -20,7 +20,7 @@ def api(settings: Settings, services: Services) -> TestClient:
 def test_health_needs_no_token(settings: Settings) -> None:
     response = TestClient(create_app(settings)).get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": __version__}
+    assert response.json() == {"status": "ok"}
 
 
 def test_the_health_under_v1_needs_a_token(api: TestClient) -> None:

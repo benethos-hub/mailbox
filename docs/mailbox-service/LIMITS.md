@@ -83,7 +83,8 @@ The limits apply in this order. The first that refuses answers.
    under `/v1` or a session of the UI the service knows. A request under
    `/v1` that no valid token counted in step 3, a wrong one or a path
    that does not exist, counts against its address when it is answered,
-   and is answered `429` when none is left. `/health` is never counted.
+   and is answered `429` when none is left. `/health` is never counted,
+   `/v1/health` counts as every route of `/v1`.
    A request to a link, `/v1/links/...`, counts against its address at
    once, whatever it carries, and is answered `404` when none is left.
    So does a step of a sign-in, `/ui/login`, `/ui/login/code` and the

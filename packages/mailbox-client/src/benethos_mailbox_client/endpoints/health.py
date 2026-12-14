@@ -12,9 +12,7 @@ def health() -> Call[Health]:
     return Call(
         "GET",
         "/health",
-        lambda found: Health(
-            status=str(found["status"]), version=str(found["version"])
-        ),
+        lambda found: Health(status=str(found["status"])),
     )
 
 

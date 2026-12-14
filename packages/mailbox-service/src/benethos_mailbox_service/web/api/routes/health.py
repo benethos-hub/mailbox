@@ -27,10 +27,10 @@ _AWAY: dict[int | str, dict[str, Any]] = {
 
 @router.get("/health", responses=_AWAY)
 async def health(status: Status) -> dict[str, str]:
-    """`ok` and the version while the service can answer. While its
-    database is away, 503: the state is kept, the database is not asked."""
+    """`ok` while the service can answer. While its database is away,
+    503: the state is kept, the database is not asked."""
     status.reachable()
-    return {"status": "ok", "version": __version__}
+    return {"status": "ok"}
 
 
 @caller_router.get("/health")

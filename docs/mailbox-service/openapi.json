@@ -12,7 +12,7 @@
           "health"
         ],
         "summary": "Health",
-        "description": "`ok` and the version while the service can answer. While its\ndatabase is away, 503: the state is kept, the database is not asked.",
+        "description": "`ok` while the service can answer. While its database is away,\n503: the state is kept, the database is not asked.",
         "operationId": "health",
         "responses": {
           "200": {

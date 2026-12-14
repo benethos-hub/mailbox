@@ -10,8 +10,8 @@ from .api_fake import FakeApi
 
 
 async def test_health(make_client: Callable) -> None:
-    api = FakeApi({"status": "ok", "version": "0.3.1"})
-    assert await make_client(api).health() == Health("ok", "0.3.1")
+    api = FakeApi({"status": "ok"})
+    assert await make_client(api).health() == Health("ok")
     assert api.call() == ("GET", "/health", {}, None)
 
 

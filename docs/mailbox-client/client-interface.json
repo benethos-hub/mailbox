@@ -1575,9 +1575,6 @@
       "fields": {
         "status": {
           "type": "str"
-        },
-        "version": {
-          "type": "str"
         }
       }
     },
