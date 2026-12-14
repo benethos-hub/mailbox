@@ -92,8 +92,11 @@ def test_the_social_preview_shows_the_3d_logo_and_what_it_is() -> None:
         build.SOCIAL_SOURCE.read_text("utf-8"), build.SOCIAL_MARK.read_text("utf-8")
     )
     assert "width: 1280px; height: 640px;" in page
-    # The logo, the faint icon, the lines behind and a sign for each use.
-    assert page.count("<svg ") == 3 + len(build.SOCIAL_USES)
+    # The logo, the faint icon and the lines behind, a sign for each who
+    # works with it, for the panel, for the foot and for the address.
+    assert page.count("<svg ") == 6 + len(build.SOCIAL_WHO)
+    for name, how, _ in build.SOCIAL_WHO:
+        assert f"<b>{name}</b><small>{how}</small>" in page
     # Each line starts at a half circle on the left edge.
     assert page.count('<path d="M 0 ') == len(build._SOCIAL_LINES)
     assert "c2pa" not in page
@@ -104,7 +107,36 @@ def test_the_social_preview_shows_the_3d_logo_and_what_it_is() -> None:
     for provider in build.SOCIAL_PROVIDERS:
         assert f'<span class="chip">{provider}</span>' in page
     # GitHub may crop the edges: the content keeps away from them.
-    assert "position: absolute; left: 96px; right: 96px; top: 84px;" in page
+    assert "position: absolute; left: 96px; right: 96px; top: 70px;" in page
+
+
+def test_the_social_preview_names_the_licence_of_the_repository() -> None:
+    build = _build()
+    page = build.social(
+        build.SOCIAL_SOURCE.read_text("utf-8"), build.SOCIAL_MARK.read_text("utf-8")
+    )
+    named = (ROOT / "LICENSE").read_text("utf-8").splitlines()[0]
+    assert named.endswith(" License")
+    assert f"{named.removesuffix(' License')} licence" in build.SOCIAL_LICENCE
+    assert f"<strong>{build.SOCIAL_HOME}</strong> {build.SOCIAL_LICENCE}" in page
+    assert build.SOCIAL_ADDRESS in page
+
+
+def test_the_sign_in_page_keeps_the_proportions_of_the_logo() -> None:
+    # The canvas of the logo is as wide as its claim. After a change of
+    # the claim the width in bare.html follows.
+    build = _build()
+    logo = build.plain((ROOT / "assets/brand/logo.svg").read_text("utf-8"))
+    found = build._ROOT_SIZE.match(logo)
+    assert found
+    assert f'viewBox="-8 0 {found[2]} {found[3]}"' in found[0]
+    shown = re.search(
+        r'<img src="/ui/static/img/logo\.svg"[^>]* width="(\d+)" height="(\d+)"',
+        (build.STATIC.parent / "templates/bare.html").read_text("utf-8"),
+    )
+    assert shown
+    width, height = int(shown[1]), int(shown[2])
+    assert width == round(height * float(found[2]) / float(found[3]))
 
 
 def test_the_png_icon_is_square_and_transparent() -> None:

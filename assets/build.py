@@ -10,11 +10,11 @@ without it:
 - the logo above the sign-in card, from the 3D logo, and for dark
   mode the same with a light word mark.
 - ``brand/social-preview.png``, the image GitHub shows when the
-  repository is linked: the 3D logo, what the project is and the
-  providers it reaches, the 3D icon faint behind. ``--social`` renders it with
-  a Chromium browser (Chrome, Edge or Chromium), which ``--check``
-  cannot repeat byte for byte. It goes up by hand, under Settings,
-  General, Social preview.
+  repository is linked: the 3D logo, who works with the service, the
+  mail accounts it reaches and its licence, the 3D icon faint behind.
+  ``--social`` renders it with a Chromium browser (Chrome, Edge or
+  Chromium), which ``--check`` cannot repeat byte for byte. It goes up
+  by hand, under Settings, General, Social preview.
 - ``brand/icon.png``, the 3D icon at 512 by 512 on no background, for
   the MCP Registry and the Claude Desktop bundle. ``--icon`` renders it
   the same way.
@@ -56,6 +56,10 @@ def plain(svg: str) -> str:
     return text.replace(_NAMESPACE, "")
 
 
+# The word mark and the claim of the 3D logo are outlines of the font
+# Outfit, at the weights 600 and 500, so no page needs the font. The
+# canvas is as wide as the claim, which is longer than the word mark.
+#
 # The word mark of the 3D logo in dark mode: its face, the gradient
 # "word", in light blues, its depth, the path drawn 2 below the face, in
 # the blue of the icon, and the claim below it in a light blue. The icon
@@ -127,27 +131,38 @@ SOCIAL = ASSETS / "brand/social-preview.png"
 SOCIAL_SOURCE = ASSETS / "brand/logo.svg"
 SOCIAL_MARK = ASSETS / "brand/icon.svg"
 # GitHub's size. It may crop the edges, so the content keeps 96 pixels
-# away from them.
+# away from the left and the right one.
 SOCIAL_SIZE = (1280, 640)
 _ROOT_SIZE = re.compile(r'^(<svg [^>]*?)width="([\d.]+)" height="([\d.]+)"')
-# What the page says besides the logo and its claim.
-SOCIAL_USES = (
-    ("Python client", '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>'),
-    (
-        "MCP server for AI agents",
-        '<rect x="4" y="7" width="16" height="12" rx="3"/>'
-        '<path d="M12 3v4M9 12h.01M15 12h.01"/>',
-    ),
-    (
-        "Self-hosted",
-        '<rect x="3" y="4" width="18" height="7" rx="2"/>'
-        '<rect x="3" y="13" width="18" height="7" rx="2"/>'
-        '<path d="M7 7.5h.01M7 16.5h.01"/>',
-    ),
+# The signs of the page, drawn as lines on a field of 24 by 24.
+_BOT = (
+    '<rect x="4" y="7" width="16" height="12" rx="3"/>'
+    '<path d="M12 3v4M9 12h.01M15 12h.01"/>'
+)
+_CODE = '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/>'
+_PERSON = '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6"/>'
+_SERVER = (
+    '<rect x="3" y="4" width="18" height="7" rx="2"/>'
+    '<rect x="3" y="13" width="18" height="7" rx="2"/>'
+    '<path d="M7 7.5h.01M7 16.5h.01"/>'
+)
+_LINK = (
+    '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/>'
+    '<path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+)
+# What the page says besides the logo and its claim: who works with the
+# service and through what, the mail accounts it reaches, where it runs
+# and its licence, as LICENSE names it.
+SOCIAL_WHO = (
+    ("AI agents", "over the MCP server", _BOT),
+    ("Automations", "REST API, Python client", _CODE),
+    ("People", "web UI with sign-in", _PERSON),
 )
 SOCIAL_PROVIDERS = ("IMAP", "JMAP", "POP3", "Gmail", "Microsoft 365", "Outlook.com")
+SOCIAL_HOME = "Self-hosted."
+SOCIAL_LICENCE = "Open source, MIT licence."
 SOCIAL_ADDRESS = "github.com/benethos-hub/mailbox"
-# The card at the right: an AI agent asks, the MCP server answers.
+# The panel at the right: an AI agent asks, the MCP server answers.
 SOCIAL_QUESTION = "What is unread in my mailboxes?"
 SOCIAL_TOOL = "search_messages"
 SOCIAL_ANSWERS = (
@@ -182,63 +197,93 @@ _SOCIAL_STYLE = """
   .mark svg { width: 100%; height: auto; }
   .lines { position: absolute; left: 0; top: 0; }
   .content {
-    position: absolute; left: 96px; right: 96px; top: 84px; bottom: 72px;
+    position: absolute; left: 96px; right: 96px; top: 70px; bottom: 50px;
     display: flex; flex-direction: column;
   }
-  .logo svg { width: 600px; height: auto; display: block; margin-left: -6px; }
-  /* The lines under the logo, in the middle between it and the address. */
-  .details {
-    flex: 1; display: flex; flex-direction: column; justify-content: center;
-    max-width: 660px;
+  .main { flex: 1; display: flex; justify-content: space-between; }
+  .left { width: 664px; }
+  /* As high as before the claim grew, so the canvas alone got wider. */
+  .logo svg { height: 188px; width: auto; display: block; margin-left: -6px; }
+  /* The heads, cards and pills of the architecture diagram. */
+  .head {
+    margin: 28px 0 12px; font-size: 13px; font-weight: 600;
+    letter-spacing: .09em; text-transform: uppercase; color: #5B6B8C;
   }
-  /* Both on one frosted panel, parted by a fine line. */
-  .panel {
-    background: rgba(255,255,255,.62); border: 1.5px solid #DCE6F8;
-    border-radius: 20px; padding: 20px 22px; backdrop-filter: blur(6px);
-    box-shadow: 0 10px 30px rgba(22,60,168,.08);
+  .who { display: flex; gap: 12px; }
+  .card {
+    flex: 1; box-sizing: border-box; height: 78px; padding: 0 12px;
+    display: flex; align-items: center; gap: 11px;
+    background: rgba(255,255,255,.74); border: 1.5px solid #DCE6F8;
+    border-radius: 18px; box-shadow: 0 10px 30px rgba(22,60,168,.08);
+    backdrop-filter: blur(6px);
   }
-  .uses {
-    display: flex; gap: 22px; font-size: 19px; font-weight: 600;
-    color: #163CA8;
+  .sign {
+    flex: none; width: 38px; height: 38px; border-radius: 11px;
+    background: #EEF3FD; color: #335FDB; display: flex;
+    align-items: center; justify-content: center;
   }
-  .uses span { display: inline-flex; align-items: center; gap: 8px; }
-  .uses svg { color: #335FDB; flex: none; }
-  .rule { height: 1px; background: #DCE6F8; margin: 16px 0; }
+  .card b, .card small { display: block; white-space: nowrap; }
+  .card b { font-size: 18px; font-weight: 600; color: #0F172A; }
+  .card small { font-size: 13.5px; color: #5B6B8C; margin-top: 2px; }
   .chips { display: flex; gap: 8px; }
   .chip {
-    font-size: 16px; font-weight: 600; color: #163CA8;
+    font-size: 15.5px; font-weight: 600; color: #163CA8;
     background: rgba(255,255,255,.85); border: 1.5px solid #C9D8F5;
     border-radius: 999px; padding: 6px 14px; white-space: nowrap;
   }
-  /* The card at the right, slightly turned. */
-  .agent {
-    position: absolute; right: 80px; top: 50%; width: 374px; padding: 18px;
-    transform: translateY(-50%) rotate(-2deg);
-    background: rgba(255,255,255,.96); border-radius: 20px;
+  /* The panel at the right, as the service of the diagram: a blue edge
+     and a band on top. */
+  .asks {
+    align-self: flex-start; margin-top: 72px; width: 372px;
+    box-sizing: border-box; overflow: hidden;
+    background: rgba(255,255,255,.96); border: 2px solid #335FDB;
+    border-radius: 24px;
     box-shadow: 0 24px 60px rgba(15,42,118,.22), 0 4px 12px rgba(15,42,118,.10);
   }
+  .top {
+    height: 64px; box-sizing: border-box; padding: 0 18px; display: flex;
+    align-items: center; gap: 12px; background: #EEF3FD;
+    border-bottom: 1.5px solid #C9D8F5;
+  }
+  .top .sign { width: 36px; height: 36px; background: #fff; }
+  .top b { display: block; font-size: 18px; font-weight: 700; color: #0F2A76; }
+  .top small { display: block; font-size: 13px; color: #5B6B8C; }
+  .talk { padding: 18px; }
   .bubble {
     border-radius: 16px; padding: 12px 16px; font-size: 16px;
-    line-height: 1.4; max-width: 300px;
+    line-height: 1.4;
   }
   .ask {
-    background: #2A50D2; color: #fff; margin-left: auto;
-    border-bottom-right-radius: 4px;
+    background: #2A50D2; color: #fff; border-bottom-right-radius: 4px;
+    box-shadow: 0 6px 16px rgba(22,60,168,.22);
   }
   .tool {
-    margin: 14px 0; font-family: "Cascadia Code", Consolas, monospace;
-    font-size: 14px; color: #335FDB; background: #EEF3FD;
-    border: 1px dashed #B9CBF2; border-radius: 10px; padding: 8px 12px;
+    display: inline-block; margin: 14px 0;
+    font-family: "Cascadia Code", Consolas, monospace; font-size: 13.5px;
+    color: #335FDB; background: #EEF3FD; border: 1.5px solid #C9D8F5;
+    border-radius: 999px; padding: 7px 14px;
   }
   .tool b { color: #0F2A76; }
   .answer {
     background: #F1F5FB; color: #0F172A; border-bottom-left-radius: 4px;
   }
-  .answer ul { margin: 6px 0 0; padding-left: 18px; }
-  .foot {
-    position: absolute; left: 96px; bottom: 44px; font-size: 20px;
-    color: #5B6B8C; letter-spacing: .2px;
+  .answer ul {
+    list-style: none; padding: 0; margin: 8px 0 0; display: flex;
+    flex-direction: column; gap: 6px;
   }
+  .answer li {
+    font-size: 14.5px; font-weight: 600; color: #163CA8; background: #fff;
+    border: 1.5px solid #C9D8F5; border-radius: 999px; padding: 4px 12px;
+  }
+  /* The foot: where it runs and its licence at the left, the address at
+     the right. */
+  .foot {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 18px; color: #5B6B8C; letter-spacing: .2px;
+  }
+  .foot > span { display: inline-flex; align-items: center; gap: 10px; }
+  .foot svg { color: #335FDB; flex: none; }
+  .foot strong { color: #163CA8; }
 """
 
 
@@ -284,26 +329,44 @@ def _social_lines() -> str:
     )
 
 
-def social(logo: str, mark: str) -> str:
-    """The page of the social preview: the 3D logo, what the project is,
-    the providers it reaches and where it lives, on a light blue ground
-    with flowing lines from the left and the 3D icon large and faint at
-    the right. In front of it an AI agent asks for mail through the MCP
-    server."""
-    uses = "".join(
-        '<span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" '
+def _sign(lines: str, size: int = 22) -> str:
+    """One of the signs, as an SVG in the colour of the text around it."""
+    return (
+        f'<svg width="{size}" height="{size}" viewBox="0 0 24 24" fill="none" '
         'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
-        f'stroke-linejoin="round">{sign}</svg>{use}</span>'
-        for use, sign in SOCIAL_USES
+        f'stroke-linejoin="round">{lines}</svg>'
+    )
+
+
+def social(logo: str, mark: str) -> str:
+    """The page of the social preview, in the look of the architecture
+    diagram: the 3D logo with its claim, who works with the service, the
+    mail accounts it reaches, and in the foot where it runs, its licence
+    and where it lives. On a light blue ground with flowing lines from
+    the left and the 3D icon large and faint at the right. In front of
+    it, on a panel with a blue edge, an AI agent asks for mail through
+    the MCP server."""
+    who = "".join(
+        f'<div class="card"><span class="sign">{_sign(sign)}</span>'
+        f"<div><b>{name}</b><small>{how}</small></div></div>"
+        for name, how, sign in SOCIAL_WHO
     )
     chips = "".join(f'<span class="chip">{p}</span>' for p in SOCIAL_PROVIDERS)
     answers = "".join(f"<li>{where}: {what}</li>" for where, what in SOCIAL_ANSWERS)
-    agent = (
-        f'<div class="agent"><div class="bubble ask">{SOCIAL_QUESTION}</div>'
+    asks = (
+        f'<div class="asks"><div class="top"><span class="sign">{_sign(_BOT)}'
+        "</span><div><b>An AI agent asks</b><small>through the MCP server"
+        "</small></div></div>\n"
+        f'<div class="talk"><div class="bubble ask">{SOCIAL_QUESTION}</div>'
         f'<div class="tool">&#9881; MCP &middot; <b>{SOCIAL_TOOL}</b>'
         "(unread=true)</div>"
         '<div class="bubble answer">Three mails in three mailboxes:'
-        f"<ul>{answers}</ul></div></div>"
+        f"<ul>{answers}</ul></div></div></div>"
+    )
+    foot = (
+        f'<div class="foot"><span>{_sign(_SERVER, 24)}<span>'
+        f"<strong>{SOCIAL_HOME}</strong> {SOCIAL_LICENCE}</span></span>"
+        f"<span>{_sign(_LINK, 20)}{SOCIAL_ADDRESS}</span></div>"
     )
     return (
         '<!doctype html>\n<html><head><meta charset="utf-8">'
@@ -311,13 +374,12 @@ def social(logo: str, mark: str) -> str:
         '<div class="grid"></div>\n'
         f"{_social_lines()}\n"
         f'<div class="mark">{plain(mark)}</div>\n'
-        f"{agent}\n"
-        '<div class="content">\n'
+        '<div class="content">\n<div class="main">\n<div class="left">\n'
         f'<div class="logo">{plain(logo)}</div>\n'
-        f'<div class="details"><div class="panel">\n<div class="uses">{uses}</div>\n'
-        '<div class="rule"></div>\n'
-        f'<div class="chips">{chips}</div>\n</div></div>\n</div>\n'
-        f'<div class="foot">{SOCIAL_ADDRESS}</div>\n</body></html>\n'
+        f'<div class="head">Who works with it</div>\n<div class="who">{who}</div>\n'
+        '<div class="head">Mail accounts</div>\n'
+        f'<div class="chips">{chips}</div>\n</div>\n'
+        f"{asks}\n</div>\n{foot}\n</div>\n</body></html>\n"
     )
 
 

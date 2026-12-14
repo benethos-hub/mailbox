@@ -33,6 +33,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents` take the service's version from
   `/v1/health`, with their token. A refused token there is the refusal
   of every other call, not a `ServiceVersionError`.
+- The logo's claim reads "The mail client for AI agents and
+  automations", on the sign-in page of the configuration UI as well.
 
 ## [0.16.0] - 2026-12-13
 
