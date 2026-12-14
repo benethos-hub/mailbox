@@ -382,10 +382,12 @@ prompt and no answer.
 uv run python live/mailbox-agents/agents_smoke.py
 uv run python live/mailbox-agents/categorization.py
 uv run python live/mailbox-agents/chain.py
+uv run python live/mailbox-agents/cockpit.py
 uv run python live/mailbox-agents/filing.py
 uv run python live/mailbox-agents/forwarding.py
 uv run python live/mailbox-agents/forwarding_send.py
 uv run python live/mailbox-agents/handover.py --host ADDRESS
+uv run python live/mailbox-agents/postgres_state.py
 uv run python live/mailbox-agents/summarizing.py
 uv run python live/mailbox-agents/verified.py
 uv run benethos-mailbox-agents --env-file containers/live/mailbox-agents/secrets/agent.env status
@@ -399,6 +401,8 @@ the shell, stop with exit code 2 when the
 mailbox service is not the one of this setup, on this machine at port
 38081, and print the account first. A mailbox service on this machine
 at another port, such as its default 8080, may be a real one.
+`postgres_state.py` needs the test database of
+[containers/test-database/](../../test-database/README.md) as well.
 
 `live/mailbox-agents/categorization.py` writes to the account: it runs `categorization` with
 `categorization.json` beside this file in `shadow`, then in `full`, and takes every
