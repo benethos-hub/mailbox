@@ -23,7 +23,7 @@
 
 [![benethos-mailbox-mcp on Glama](https://glama.ai/mcp/servers/benethos-hub/mailbox/badges/card.svg)](https://glama.ai/mcp/servers/benethos-hub/mailbox)
 
-> **Beta, version 0.16.0.** Usable with real accounts. A breaking change
+> **Beta, version 0.17.0.** Usable with real accounts. A breaking change
 > of the API or the configuration is announced in the changelog. Stored
 > data is carried forward by migrations.
 
@@ -196,7 +196,10 @@ benethos-mailbox-service serve
   - `/ui/docs`: the interactive API documentation, after the sign-in
     (`/docs` leads there)
   - `/v1/openapi.json`: the OpenAPI document, with a token
-  - `/health`: open, for health checks
+  - `/v1/health`: `ok` and the version of the service, with any valid
+    token
+  - `/health`: open, for health checks. It answers `ok` alone, without
+    the version
 
 Then connect accounts in the UI (Accounts, Connect an account) or with
 `POST /v1/accounts`. Each kind of account connects in its own way:
@@ -472,13 +475,13 @@ from the environment only and sets `MAILBOX_SERVICE_HOST=0.0.0.0`,
 `MAILBOX_SERVICE_DATA_DIR=/data`, `MAILBOX_SERVICE_KEY_PROVIDER=file` and
 `MAILBOX_SERVICE_KEY_FILE=/run/secrets/master_key`. The database lives in the
 volume at `/data`. The master key is a file mounted at
-`/run/secrets/master_key`. Tags: the version (`0.16.0`), the minor version
-(`0.16`) and `latest`.
+`/run/secrets/master_key`. Tags: the version (`0.17.0`), the minor version
+(`0.17`) and `latest`.
 
 ### With docker run
 
 ```sh
-IMAGE=ghcr.io/benethos-hub/benethos-mailbox-service:0.16.0
+IMAGE=ghcr.io/benethos-hub/benethos-mailbox-service:0.17.0
 
 # once: a master key file, the keys in the database, the first user
 docker run --rm "$IMAGE" keys generate > master_key
@@ -513,7 +516,7 @@ does the first start in one run:
 sh setup.sh
 ```
 
-The version runs as named in its `.env`, `MAILBOX_VERSION=0.16.0`. Its
+The version runs as named in its `.env`, `MAILBOX_VERSION=0.17.0`. Its
 [README](https://github.com/benethos-hub/mailbox/blob/main/containers/production/mailbox-service/README.md)
 has the same steps by hand, the update, backup and restore, HTTPS
 with Caddy or a proxy of your own, and the MCP server instances.

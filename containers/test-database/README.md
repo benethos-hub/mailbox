@@ -55,6 +55,10 @@ test of the agents gets a database and a role of its own, as an
 instance of an agent has them, and both are gone after it. Nothing else
 on the server is touched.
 
+The live checks `live/mailbox-service/postgres.py` and
+`live/mailbox-agents/postgres_state.py` use this server as well
+([docs/LIVE.md](../../docs/LIVE.md)).
+
 ## Run it
 
 ```

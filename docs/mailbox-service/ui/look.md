@@ -45,8 +45,10 @@ Part of [UI.md](../UI.md): section 7.
   suite measures.
 - **Icon and logo**: the project's 3D icon from `assets/brand/` heads
   the sidebar and is the favicon. The 3D logo with its word mark
-  stands above the card of the sign-in page and of the page a
-  provider sends the browser back to (`bare.html`), in dark mode
+  and its claim, "The mail client for AI agents and automations",
+  stands above the card of the pages outside the layout
+  (`bare.html`): the sign-in page, the page of the code after the
+  password, and the page a provider sends the browser back to, in dark mode
   with a light word mark. `assets/build.py` makes the copies in
   `static/img/`.
 - **Sidebar**: light, not dark, with the accent on the active entry.

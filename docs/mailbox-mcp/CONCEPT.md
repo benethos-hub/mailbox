@@ -32,7 +32,8 @@ On an address other hosts reach, such as `0.0.0.0`, it does not start
 without the bearer token and a list of allowed hosts or origins
 (**decided 2026-11-10**). A catalogue starts without them, since it
 runs no tool but `server_status`. At
-start it asks `/v1/me` what its user may do, and only those tools exist.
+start it asks `/v1/health` for the service's version and `/v1/me` what
+its user may do, and only those tools exist.
 It asks again while it runs and tells its clients when they change
 (7.5).
 

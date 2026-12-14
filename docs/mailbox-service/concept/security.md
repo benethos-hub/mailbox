@@ -257,8 +257,8 @@ secrets, each bound to a label of its own.
 - **Logging:** never content, subjects or the addresses of people, at any
   level (LOGGING.md 4).
 - **Sending is the dangerous verb:** separate right, idempotency key, and
-  in the MCP server offered only to a user with the `send` group
-  (section 8, 7.7).
+  in the MCP server offered only to a user who may send, with
+  `send_message` or `send_draft` of the group `send` (section 8, 7.7).
 
 ### 7.7 Mail content is untrusted: prompt injection
 

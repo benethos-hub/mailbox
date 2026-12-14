@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
+from benethos_mailbox_agents.agents.filing.agent import Filing
 from benethos_mailbox_agents.agents.inquiries.agent import Inquiries
 from benethos_mailbox_agents.contract import Agent, Limits
 from benethos_mailbox_agents.errors import ContractError
@@ -107,6 +108,38 @@ async def test_a_decision_the_worker_stored_is_taken_without_a_call(
 
         assert isinstance(found, Classified) and found.label == "other"
         assert world.fake_gateway.requests == []
+
+
+async def test_an_actor_answers_by_its_rules_without_a_decision_stored(
+    tmp_path: Path,
+) -> None:
+    """An actor asks no model: a message its worker has not decided is
+    decided by its rules, not refused for a limit of model calls."""
+    rules = tmp_path / "filing.json"
+    rules.write_text(
+        json.dumps({"rules": [{"keywords": ["agent-invoice"], "move": "Invoices"}]}),
+        encoding="utf-8",
+    )
+    actor = Filing(settings(filing_file=rules))
+    async with wired(tmp_path) as world:
+        world.service.add(wire_message("m1", keywords=["agent-invoice"]))
+        world.service.add(wire_message("m2"))
+        asked = PeerClassifier(
+            actor,
+            reader=world.mailbox,
+            gateway=world.gateway,
+            store=world.store,
+            now=world.clock,
+        )
+
+        first = await asked.classify(ref("m1"))
+        second = await asked.classify(ref("m2"))
+
+        assert isinstance(first, Classified) and first.label == "rule-1"
+        assert first.source == "baseline"
+        assert isinstance(second, Classified) and second.label == "none"
+        assert world.store.model_calls_since(LONG_AGO) == 0
+        assert world.service.writes() == []
 
 
 async def test_a_message_gone_is_told_so(tmp_path: Path) -> None:

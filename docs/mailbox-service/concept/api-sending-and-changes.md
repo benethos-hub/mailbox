@@ -191,8 +191,8 @@ time up to an hour, 8 times in all (the settings
 `MAILBOX_SERVICE_WEBHOOK_ATTEMPTS`, `_FIRST_RETRY`, `_LONGEST_RETRY`).
 After the last try its events are dropped and the webhook notes why in
 `last_error`. The connection goes to the address that was checked. A host
-in the local network passes, link-local, multicast and unspecified
-addresses do not, nor the metadata services of cloud hosts outside
+in the local network passes. Link-local, multicast, unspecified and
+reserved addresses do not, nor the metadata services of cloud hosts outside
 link-local that are known (AWS over IPv6, Alibaba Cloud). Redirects are
 not followed.
 

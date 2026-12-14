@@ -32,7 +32,7 @@ it, only `identities` of 8.5 is not built.
    document, checked by a test. A new route cannot slip out unguarded.
    `/health` alone has none: it takes no token and tells only that the
    service runs, or, with `503` and `service_unavailable`, that it
-   cannot reach its database. Its version names `/v1/health` to any
+   cannot reach its database. `/v1/health` names its version to any
    valid token. The OpenAPI document at `/v1/openapi.json` is not in
    itself and names no right: any valid token reads it. The page of
    the API documentation, `/ui/docs`, asks for a sign-in to the UI.
@@ -99,7 +99,7 @@ Two kinds of right, kept in two lists of a user or a role (8.1):
 
 Three operations are open to every user: `get_health`, `get_me` and
 `list_permissions`.
-A third takes no token at all: `get_linked_attachment`, whose secret is
+A fourth operation takes no token at all: `get_linked_attachment`, whose secret is
 the credential. Its `x-permission` is `link`, and it acts with the
 rights of the token that made the link, `get_attachment` and
 `share_attachment`, as they are when it is used. `/health` takes no

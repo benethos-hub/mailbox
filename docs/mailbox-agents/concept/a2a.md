@@ -84,7 +84,8 @@ skill and the token it wants. It names no category of a list.
   calls are kept in its state file and count against its limit per day,
   as the worker's do. The calls for one message on one day count against
   its limit per message: a message that had them is told `limit_reached`
-  until the next day. One message at a time.
+  until the next day. An actor asks no model and decides by its rules,
+  so this limit does not hold for it. One message at a time.
 - **It takes no peer unasked.** With a port set, the worker does not
   start without a token. Every request carries it as
   `Authorization: Bearer <token>`, the agent card too, compared in

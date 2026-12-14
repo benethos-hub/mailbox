@@ -75,8 +75,9 @@ def saw(
 ) -> Running:
     """``running`` after a request to the service: it answered, or failed
     with ``exc``. ``token``: the request needed the token, so the answer
-    tells whether the service took it. A client that is not configured
-    reached no one."""
+    tells whether the service took it. A refused token leaves the version
+    unknown: the service names it to a valid token alone. A client that
+    is not configured reached no one."""
     if isinstance(exc, ConfigurationError):
         return running
     if isinstance(exc, ApiError) and _not_the_service(exc):
@@ -85,6 +86,7 @@ def saw(
         return replace(running, seen=replace(running.seen, checked=time.monotonic()))
     seen = running.seen
     valid = seen.token_valid
+    known = version or seen.version
     if exc is None or isinstance(exc, ApiError):
         reachable = "yes"
         away = isinstance(exc, ApiError) and (exc.status, exc.code) == _AWAY
@@ -93,7 +95,7 @@ def saw(
             valid = "yes"
         elif token and isinstance(exc, ApiError):
             if refused_token(exc):
-                valid = "no"
+                valid, known = "no", None
             elif exc.status not in _BEFORE_THE_TOKEN:
                 valid = "yes"
     else:
@@ -104,7 +106,7 @@ def saw(
         available=available,
         token_valid=valid,
         checked=time.monotonic(),
-        version=version or seen.version,
+        version=known,
     )
     return replace(running, seen=seen)
 

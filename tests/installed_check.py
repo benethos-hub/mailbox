@@ -7,7 +7,7 @@ script looks at both, with the interpreter it runs under:
 
 - the service: ``keys generate``, ``keys init`` and ``users create-admin`` as
   an operator runs them, then ``serve`` on a free port with a database in a
-  scratch folder. ``/health`` names the installed version, the API refuses a
+  scratch folder. ``/health`` answers ok alone, the API refuses a
   request without a token in its envelope, and the one-time password signs
   in through the form and leads to the page that asks for a new one
 - the MCP server: spawned over stdio as a client does. It refuses to start

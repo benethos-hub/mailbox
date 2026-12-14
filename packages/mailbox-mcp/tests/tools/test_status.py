@@ -223,6 +223,21 @@ async def test_a_token_refused_at_the_start_leaves_the_version_unknown() -> None
     assert found["versions_match"] == "unknown"
 
 
+async def test_a_token_refused_on_a_tool_leaves_the_version_unknown() -> None:
+    """A tool's call that the service refuses the token for takes the
+    version seen before: a service that does not take the token names
+    none."""
+    service = Service(ME)
+    service.version = __version__
+    async with connected(following(service, READ, every=0)) as client:
+        await settled(client, "service_version", __version__)
+        service.status = 401
+        await client.session.call_tool("list_accounts", {})
+        found = await settled(client, "token_valid", "no")
+    assert found["service_version"] == "unknown"
+    assert found["versions_match"] == "unknown"
+
+
 async def test_a_service_without_the_health_under_v1_names_no_version() -> None:
     """A service before ``/v1/health`` answers it with 404: reachable,
     its version unknown."""

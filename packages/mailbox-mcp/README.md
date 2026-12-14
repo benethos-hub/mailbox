@@ -23,7 +23,7 @@
 
 [![benethos-mailbox-mcp on Glama](https://glama.ai/mcp/servers/benethos-hub/mailbox/badges/card.svg)](https://glama.ai/mcp/servers/benethos-hub/mailbox)
 
-> **Beta, version 0.16.0.** Usable with real accounts. A breaking change
+> **Beta, version 0.17.0.** Usable with real accounts. A breaking change
 > of the API or the configuration is announced in the changelog. Stored
 > data is carried forward by migrations.
 
@@ -206,9 +206,10 @@ For Claude Desktop see [Claude Desktop extension](#claude-desktop-extension).
 For other clients there is nothing to install either. An MCP client
 starts it over stdio with [uv](https://docs.astral.sh/uv/)'s
 `uvx benethos-mailbox-mcp==<version>` (see below). `<version>` is
-always the version of your service, which the foot of its
-configuration UI names once you are signed in, and
-`benethos-mailbox-service --version` where it is installed. Without
+always the version of your service. The foot of its configuration UI
+names it once you are signed in. So do
+`benethos-mailbox-service --version` where it is installed and
+`GET /v1/health` with any valid token. Without
 it, uvx takes the newest release, which may not match the service. To
 have the command at hand:
 
@@ -507,7 +508,7 @@ The image `ghcr.io/benethos-hub/benethos-mailbox-mcp` serves over
 streamable HTTP on port 8000, as an unprivileged user, and the command
 below runs it on a read-only root file system. A client that starts
 the server over stdio needs no image.
-Tags: the version (`0.16.0`), the minor version (`0.16`) and `latest`.
+Tags: the version (`0.17.0`), the minor version (`0.17`) and `latest`.
 
 ### With docker run
 
@@ -525,7 +526,7 @@ docker run -d --name mailbox-mcp --restart unless-stopped --network mailbox \
   -e MAILBOX_SERVICE_TOKEN=<token> \
   -e MAILBOX_MCP_BEARER_TOKEN=<a long random token> \
   -e MAILBOX_MCP_ALLOWED_HOSTS=127.0.0.1:8000,localhost:8000 \
-  ghcr.io/benethos-hub/benethos-mailbox-mcp:0.16.0
+  ghcr.io/benethos-hub/benethos-mailbox-mcp:0.17.0
 ```
 
 Inside the container the server binds to `0.0.0.0`. So
@@ -569,8 +570,9 @@ keeps the old list until the extension or the app is restarted. A
 call of a tool no longer offered is answered with the right it needs,
 not as an unknown tool. When the service refuses the token, every tool
 but `server_status` goes away and the server asks no more, since each
-refusal counts against the address like a wrong token. A new token then
-needs a restart. A user that may do nothing keeps `list_accounts` alone
+refusal counts against the address like a wrong token. `server_status`
+then names the service's version as unknown. A new token then needs a
+restart. A user that may do nothing keeps `list_accounts` alone
 beside `server_status`, and it lists no account. The tools:
 
 | Tool | Needs | What it does |

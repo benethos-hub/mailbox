@@ -86,7 +86,8 @@ packages/mailbox-service/
                         #   nosniff on every answer, and the answer
                         #   to a failure nobody expected
       search.py         # the search of a message list by its query names
-      api/              # the JSON API: /health open, the rest under /v1
+      api/              # the JSON API: /health open, /docs leads to
+                        #   /ui/docs, the rest under /v1
         deps.py         # bearer authentication, services per request
         docs.py         # /docs leads to /ui/docs, the OpenAPI
                         #   document at /v1/openapi.json for any token

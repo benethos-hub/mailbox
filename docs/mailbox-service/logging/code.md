@@ -21,8 +21,9 @@ domain/
     audit.py         Audit: the records of AUDIT.md kept, purged and
                        listed, and audited(), the names it keeps
     catalogue/       one module per area, the areas of section 7.2
-      system.py        start, schema, stop, loops, recovery key, log
-                         read, keys, backups
+      system.py        start, schema, the database, stop, loops,
+                         recovery key, log read, keys, backups, the
+                         audit purged
       auth.py          signed in, failed sign-in, token refused, lockouts
       users.py         user created, token issued, role replaced, ...
       accounts.py      account connected, needs a new sign-in, OAuth
@@ -83,8 +84,11 @@ are part of the API. The code's names around them are `ChangeKind` and
   elsewhere: `users.unknown_rights`, which `auth` records when it builds
   a user's access. Two areas are more than
   a package of the domain: `system`
-  also holds what the assembly records, the start, the schema and the
-  stop, and `http` holds what the web layer refuses before the domain
+  also holds what the assembly and the commands record, the start, the
+  schema, the database, the stop, the keys and the backups, as well as
+  `system.round_failed` of every background loop and what the recorder
+  writes of the audit itself, `system.audit_purged` and
+  `system.not_audited`. And `http` holds what the web layer refuses before the domain
   sees a request, and a request that failed unexpectedly. The limits of section 5.9 are with the area that
   enforces them: the lockouts in `auth`, the send limit in `mailbox`.
 - **The name is set in the class, not taken from it**: `name =

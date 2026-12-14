@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-14
+
 ### Added
 - `benethos-mailbox-service`: `GET /v1/health` answers `ok` and the
   version of the service to any valid token. While the database is
@@ -41,8 +43,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   sources answered. Where a preset knows the domain, no other
   provider's sign-in is offered. Where nothing was found, the page is
   as before.
+- The images of the service, the MCP server and the agents install
+  uvicorn 0.57.0 from the lockfile.
 
 ### Fixed
+- `benethos-mailbox-agents`: an actor such as `filing` or `forwarding`,
+  asked by a peer over A2A, answers by its rules, `rule-<n>` or `none`.
+  Before, it answered `limit_reached` for every message its worker had
+  not decided yet, since it may make no model call.
 - The security test in `containers/pentest/mailbox-service/`: when the
   service refuses the administrator's token, `ids.py` says so at once,
   with the status, instead of waiting 90 seconds and naming a service
@@ -4103,7 +4111,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/benethos-hub/mailbox/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/benethos-hub/mailbox/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/benethos-hub/mailbox/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/benethos-hub/mailbox/compare/v0.15.0...v0.15.1

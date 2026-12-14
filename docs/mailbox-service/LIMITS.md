@@ -165,11 +165,12 @@ wrong credentials behind it: a client with a stale token is refused,
 the others pass.
 
 **The MCP server.** It calls the API with one token, so all its tools
-share one limit of 120 a minute. Its start asks `/v1/me`, and while it
-runs it asks again every `MAILBOX_MCP_RIGHTS_SECONDS`, 60 by default,
-and when a tool is refused for a missing right, at most every 5
-seconds, unless the setting is 0: then it asks only at start. Each
-counts against the token like any call. Past the limit
+share one limit of 120 a minute. At start it asks `/v1/health` for the
+version and `/v1/me` for its rights. While it runs it asks both again
+every `MAILBOX_MCP_RIGHTS_SECONDS`, 60 by default, and when a tool is
+refused for a missing right, at most every 5 seconds, unless the
+setting is 0: then it asks only at start. Each request counts against
+the token like any call. Past the limit
 the model reads "too many requests, try again in N seconds".
 
 **A monitor.** Prometheus asks `GET /v1/metrics` with one token, and

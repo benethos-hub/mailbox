@@ -41,7 +41,8 @@ look, each account with its status, whether it needs a look, whether a
 pass syncs it, its last pass that succeeded and how many did, the sends
 of its outbox that wait, and those that failed or whose outcome is
 unknown in the last 24 hours, and the webhooks of every user with how
-many fail. An account is named by its
+many fail. It also names the version of the service and counts how
+often the service could not reach its database since it started. An account is named by its
 id, its provider and its status. Its address, its name and the text of
 an error never go out, nor the URL of a webhook. A point in time that
 does not exist yet, such as the last round before the first, is no

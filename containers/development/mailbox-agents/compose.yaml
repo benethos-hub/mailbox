@@ -55,6 +55,11 @@ x-agent: &agent
     MAILBOX_AGENTS_GATEWAY_ALLOW_HTTP: "true"
     MAILBOX_AGENTS_DATA_DIR: /data
     MAILBOX_AGENTS_POLL_SECONDS: "15"
+    # agent.env is written for a worker on the host: its metrics port and
+    # its Jaeger on 127.0.0.1 do not fit a container. The port the
+    # image publishes, and no spans.
+    MAILBOX_AGENTS_METRICS_PORT: "9464"
+    MAILBOX_AGENTS_OTLP_ENDPOINT: ""
 
 services:
   counting:
