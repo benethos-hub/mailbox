@@ -47,6 +47,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   uvicorn 0.57.0 from the lockfile.
 
 ### Fixed
+- `benethos-mailbox-agents`: an actor such as `filing` or `forwarding`,
+  asked by a peer over A2A, answers by its rules, `rule-<n>` or `none`.
+  Before, it answered `limit_reached` for every message its worker had
+  not decided yet, since it may make no model call.
 - The security test in `containers/pentest/mailbox-service/`: when the
   service refuses the administrator's token, `ids.py` says so at once,
   with the status, instead of waiting 90 seconds and naming a service

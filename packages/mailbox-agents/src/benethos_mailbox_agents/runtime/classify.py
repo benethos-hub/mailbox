@@ -160,12 +160,15 @@ class PeerClassifier:
         if stored is not None:
             return self.agent.refresh(Decision.model_validate(stored.result), message)
         # A decision for a peer is not stored: its calls of the day count
-        # against the limit per message, as one message's would.
-        made = self._store.model_calls_for(ref, start_of_day(self._now()))
-        if made >= self.agent.limits.model_calls_per_message:
-            raise LimitReachedError(
-                "the message had the model calls it may have today", per_day=False
-            )
+        # against the limit per message, as one message's would. An agent
+        # that asks no model, an actor, decides by its rules alone.
+        if self.agent.asks_model():
+            made = self._store.model_calls_for(ref, start_of_day(self._now()))
+            if made >= self.agent.limits.model_calls_per_message:
+                raise LimitReachedError(
+                    "the message had the model calls it may have today",
+                    per_day=False,
+                )
         calls = make_calls(
             self.agent,
             gateway=self._gateway,
