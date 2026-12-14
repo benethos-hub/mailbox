@@ -332,6 +332,7 @@ included for a grant on every account. `user`, `outcome`, `recipient`
   with `details` the service as the server's own requests last found
   it. The version of the service comes from `GET /v1/health`, which the
   server asks with its token at start and at each check of its rights.
+  While the service refuses the token, the version is unknown.
 - A refused token is asked for no more, since each refusal counts
   against the address like a wrong token (LIMITS.md). A tool refused
   with `401` counts as such a refusal. A new token needs a restart.

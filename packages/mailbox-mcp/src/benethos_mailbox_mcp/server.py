@@ -274,10 +274,7 @@ class _Rights:
                 found = await client().get_health()
         except MailboxError as exc:
             logger.debug("could not ask the service's version: %s", reason(exc))
-            running = saw(held.running, exc)
-            if refused_token(exc):
-                running = replace(running, seen=replace(running.seen, version=None))
-            held.running = running
+            held.running = saw(held.running, exc)
             return
         held.running = saw(held.running, version=found.version)
 
