@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The security test in `containers/pentest/mailbox-service/`: when
+  `ids.py` cannot write what schemathesis reads, on a refused token or
+  a service that does not answer, the instance no longer ends without
+  a summary. schemathesis does not run there, `summary.txt` names each
+  caller with the reason, and the instance fails.
+
 ## [0.17.0] - 2026-12-14
 
 ### Added

@@ -282,10 +282,12 @@ def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
     for function, caller in (("scan_reader", "small"), ("scan_admin_api", "admin")):
         body = run[run.index(f"{function}() {{") :]
         body = body[: body.index("\n}\n")]
-        assert body.index("ids_for schemathesis schemathesis") < body.index(
+        assert body.index("if schemathesis_ready ") < body.index(
             f"schemathesis {caller} "
         )
         assert f"/env/ids/{caller}.toml" in body
+    ready = run[run.index("schemathesis_ready() {") :]
+    assert "ids_for schemathesis schemathesis" in ready[: ready.index("\n}\n")]
     handing = run[run.index("ids_for() {") :]
     handing = handing[: handing.index("\n}\n")]
     assert '/env/ids.py "$1"' in handing
@@ -305,7 +307,7 @@ def test_the_security_test_runs_schemathesis_with_the_ids() -> None:
     for function in ("scan_limits", "scan_reader", "scan_admin_api"):
         body = run[run.index(f"{function}() {{") :]
         body = body[: body.index("\n}\n")]
-        assert body.index("ids_for schemathesis schemathesis") < body.index(
+        assert body.index("if schemathesis_ready ") < body.index(
             "schemathesis none " if "none" in body else "schemathesis admin "
         )
     compose = (PENTEST / "compose.yaml").read_text("utf-8")
