@@ -570,8 +570,9 @@ keeps the old list until the extension or the app is restarted. A
 call of a tool no longer offered is answered with the right it needs,
 not as an unknown tool. When the service refuses the token, every tool
 but `server_status` goes away and the server asks no more, since each
-refusal counts against the address like a wrong token. A new token then
-needs a restart. A user that may do nothing keeps `list_accounts` alone
+refusal counts against the address like a wrong token. `server_status`
+then names the service's version as unknown. A new token then needs a
+restart. A user that may do nothing keeps `list_accounts` alone
 beside `server_status`, and it lists no account. The tools:
 
 | Tool | Needs | What it does |
