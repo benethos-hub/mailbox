@@ -14,6 +14,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The card Service of the overview names, for a user with the right
   `metrics`, the webhooks of every user with those that fail, and how
   often the database went away since the service started.
+- A request of the configuration UI with the header
+  `X-Mailbox-Reload: 1`, which a part of a page sends when it reloads
+  itself, does not count as use of the session. An open tab no longer
+  keeps its session from ending after the idle time.
 - The images of the service and the agents install fastapi 0.168.1
   from the lockfile, all three images platformdirs 4.15.1, the service
   image publicsuffixlist 1.1.2.20261214 and the agents image

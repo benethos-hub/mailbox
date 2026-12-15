@@ -41,6 +41,10 @@ COOKIE = "mailbox_ui_session"
 PATH = "/ui"
 CSRF_FIELD = "csrf_token"
 CSRF_HEADER = "X-CSRF-Token"
+# Set by a part of a page that reloads itself (docs/mailbox-service/ui/pages.md 5).
+# Such a request does not count as use: an open tab does not keep its
+# session alive. A caller who sets it by hand only shortens its session.
+RELOAD_HEADER = "X-Mailbox-Reload"
 IDLE = timedelta(hours=8)
 # How long a session lives at most, used or not.
 MAX_AGE = timedelta(hours=24)
@@ -264,9 +268,10 @@ class SessionStore:
         session = self._sessions.get(session_id) if session_id else None
         return session is not None and self._alive(session, self._clock())
 
-    def get(self, session_id: str | None) -> UiSession | None:
+    def get(self, session_id: str | None, *, used: bool = True) -> UiSession | None:
         """The session, unless it is unknown, was idle too long or is
-        older than the longest a session lives."""
+        older than the longest a session lives. ``used`` counts the look
+        as use, which keeps the session from running idle."""
         if not session_id:
             return None
         session = self._sessions.get(session_id)
@@ -275,7 +280,8 @@ class SessionStore:
             self._sessions.pop(session_id, None)
             return None
         _forget_shown(session, now)
-        session.last_seen = now
+        if used:
+            session.last_seen = now
         return session
 
     def drop(self, session_id: str | None) -> None:
@@ -319,7 +325,7 @@ def current(request: Request) -> Current:
     password must be changed, ``PasswordChangeRequiredError`` on any other page.
     The first call of a request counts it against the session's limit."""
     session_id = request.cookies.get(COOKIE)
-    session = store_of(request).get(session_id)
+    session = store_of(request).get(session_id, used=not is_reload(request))
     if session_id is None or session is None:
         raise SignInRequiredError
     auth = get_auth(request)
@@ -345,6 +351,11 @@ def current(request: Request) -> Current:
     if session.must_change and request.url.path not in _WHILE_CHANGING:
         raise PasswordChangeRequiredError
     return found
+
+
+def is_reload(request: Request) -> bool:
+    """Whether a part of a page asks for its state again by itself."""
+    return request.headers.get(RELOAD_HEADER) == "1"
 
 
 def found_for(request: Request) -> Current | None:
