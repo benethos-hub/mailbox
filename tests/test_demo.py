@@ -136,3 +136,41 @@ def test_the_demo_checks_its_mail_stays_inside_after_the_seed() -> None:
     after = setup[setup.index("/env/inside.py") :]
     assert after.index("down --volumes") < after.index("exit 1")
     assert "MAIL_DOMAIN: demo.test" in compose
+
+
+def _section(text: str, indent: int, key: str) -> list[str]:
+    """The lines under ``key`` at ``indent`` spaces, up to the next key at
+    that depth or above, comments and blank lines left out."""
+    found: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        depth = len(line) - len(line.lstrip())
+        if depth <= indent:
+            inside = depth == indent and stripped == f"{key}:"
+        elif inside:
+            found.append(line)
+    return found
+
+
+def test_the_mail_server_of_the_demo_has_no_way_out() -> None:
+    """Stalwart is on internal networks alone and publishes no port, so
+    no mail leaves it whatever its own rule says."""
+    compose = (DEMO / "compose.yaml").read_text("utf-8")
+    services = "\n".join(_section(compose, 0, "services"))
+    stalwart = "\n".join(_section(services, 2, "stalwart"))
+    joined = [
+        line.strip().removeprefix("- ").removesuffix(":")
+        for line in _section(stalwart, 4, "networks")
+        if len(line) - len(line.lstrip()) == 6
+    ]
+    networks = "\n".join(_section(compose, 0, "networks"))
+
+    assert joined == ["mail"]
+    assert "ports:" not in stalwart
+    for name in joined:
+        assert "internal: true" in [
+            line.strip() for line in _section(networks, 2, name)
+        ], name

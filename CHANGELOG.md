@@ -12,7 +12,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   mail server of its own and two mailboxes of invented mail, a second
   user who reads one of them, and the MCP server as the profile `mcp`.
   The UI listens on `127.0.0.1:37080`, the MCP server on
-  `127.0.0.1:37000`. No mail leaves the demo, and `down.sh` removes it.
+  `127.0.0.1:37000`. No mail leaves the demo: its mail server refuses
+  every recipient outside and sits on a network with no way out.
+  `down.sh` removes it.
 
 ### Changed
 - The accounts list of the configuration UI has a column Outbox: the
