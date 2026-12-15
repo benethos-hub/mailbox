@@ -56,7 +56,7 @@ settings = ["pydantic-settings>=2.10"]
 storage = ["sqlalchemy>=2.1", "alembic>=1.14"]
 # PostgreSQL as the storage: the driver SQLAlchemy speaks to it through,
 # with libpq and OpenSSL in its wheel.
-postgres = ["psycopg[binary]>=3.3.9"]
+postgres = ["psycopg[binary]>=3.3.10"]
 # The zone data of the IANA database where the system has none, as on
 # Windows or in a slim image (times/zones.py).
 times = ["tzdata>=2026.6"]
