@@ -33,6 +33,13 @@ containers/
                                  #   profile mcp, ports on 127.0.0.1 only
     mailbox-agents/
       compose.yaml               # an agent against the live setup
+  demo/
+    mailbox-service/             # the service to try, with a mail server
+                                 #   of its own, two mailboxes of
+                                 #   invented mail and the MCP server
+                                 #   with the profile mcp
+      README.md                  #   how to start it, a tour, how to
+                                 #   remove it
   live/
     mailbox-agents/              # a mail server, a mailbox service and a
                                  #   model gateway of the agents' own,
@@ -57,6 +64,7 @@ containers/
 |---|---|---|
 | `production/mailbox-service/` | running Mailbox, without a clone of the repository | from the GitHub container registry, the version named in `.env` |
 | `development/mailbox-service/` | trying a change in a container | built from this repository |
+| `demo/mailbox-service/` | trying Mailbox with invented mail, from a clone | Stalwart, the published images of the service and the MCP server (built from this repository with `MAILBOX_DEMO_SERVICE=local`) |
 | `test-mail-server/` | the adapters against a mail server of our own | Stalwart |
 | `test-database/` | the storage against PostgreSQL | PostgreSQL |
 | `pentest/mailbox-service/` | a security test of the service, closed off | Stalwart, the mailbox service built from this repository, ZAP, nuclei, schemathesis, Ruff, Bandit and Semgrep |

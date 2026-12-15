@@ -148,6 +148,10 @@ What the project is for: [the repository's README](https://github.com/benethos-h
    or from an AI assistant through the
    [MCP server](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-mcp/README.md#getting-started).
 
+To try it first with two mailboxes of invented mail and a mail server
+of their own, from a clone with Docker:
+[the demo](https://github.com/benethos-hub/mailbox/blob/main/containers/demo/mailbox-service/README.md).
+
 ## Install
 
 From PyPI, with [uv](https://docs.astral.sh/uv/) or pip:

@@ -99,6 +99,11 @@ alone. Before a change in a package, read its file as well as this one:
   with no way out, `run.sh` scans them side by side with ZAP, nuclei and
   schemathesis, `sast.sh` reads the code with Ruff, Bandit and Semgrep,
   `down.sh` removes it (`containers/pentest/mailbox-service/README.md`).
+- A demo to try: `sh containers/demo/mailbox-service/setup.sh` makes
+  the service with a Stalwart of its own and two mailboxes of invented
+  mail, the UI on `127.0.0.1:37080`, the MCP server with the profile
+  `mcp` on `127.0.0.1:37000`, `down.sh` removes it
+  (`containers/demo/mailbox-service/README.md`).
 - Live checks: manual scripts in a folder per package under `live/`,
   against the test accounts of
   `live/.env` (not versioned, template `live/.env.example`). What each
@@ -197,7 +202,9 @@ containers/               # images/ (one folder per image), and one folder
                           #   and model gateway of their own),
                           #   test-mail-server/ (Stalwart for tests),
                           #   test-database/ (PostgreSQL for tests),
-                          #   pentest/ (a security test, closed off).
+                          #   pentest/ (a security test, closed off),
+                          #   demo/ (the service to try, with
+                          #   invented mail).
                           #   Each keeps its secrets/ local, the
                           #   security test its reports/ as well
 .githooks/                # pre-commit: refuses staged settings, keys,
@@ -290,6 +297,9 @@ tests/                    # what the repository holds, across the five
                           #   do not meet, the files a README downloads,
                           #   the security test's way out, its mail and
                           #   the order of its steps
+  test_demo.py            # the demo: its ports, its mounts, no
+                          #   password printed, its own addresses, the
+                          #   check that mail stays inside
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
   test_pentest_tokens.py  # the same scripts and their tokens: the

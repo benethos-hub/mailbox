@@ -45,6 +45,13 @@ numbers the items name.
   caller of it runs, each stands in `summary.txt` with the reason and
   the instance fails. Before, the instance ended there without a
   summary
+- **A demo to try**, done 2026-12-15: `containers/demo/mailbox-service/`
+  makes the service with a Stalwart of its own, two mailboxes of
+  invented mail on `demo.test`, a user `guest` that reads one of them,
+  and the MCP server as a profile. The UI listens on `127.0.0.1:37080`,
+  the MCP server on `127.0.0.1:37000`. The demo shares the provisioning
+  of the security test, and each setup proves that no mail leaves its
+  mail server ([its README](../../containers/demo/mailbox-service/README.md))
 
 ## Open
 
