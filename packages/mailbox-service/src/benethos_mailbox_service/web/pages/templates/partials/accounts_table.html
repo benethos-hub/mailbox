@@ -1,0 +1,35 @@
+{# The table of the accounts list with its pager, which reloads itself
+   with the filter and the page it shows (docs/mailbox-service/ui/pages.md 5). #}
+{% from "components/ui.html" import ago, credentials, empty, link_button, outbox_counts, pager, reloads with context %}
+{% call reloads("accounts-table", request.url.path ~ ("?" ~ request.url.query if request.url.query else "")) %}
+{% if accounts %}
+<div class="table-scroll">
+  <table>
+    <thead><tr><th>Address</th><th>Provider</th><th>Status</th><th>Last sync</th><th>Outbox</th><th>Credentials</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+      {% for account in accounts %}
+      {% set health = healths.get(account.id) %}
+      <tr>
+        <td class="name">
+          <a href="/ui/accounts/{{ account.id }}">{{ account.email }}</a>
+          {% if account.display_name %}<span class="sub">{{ account.display_name }}</span>{% endif %}
+        </td>
+        <td>{{ account.provider.value }}{% if health and health.watching %}<span class="sub">push</span>{% endif %}</td>
+        <td>{% include "partials/account_status.html" %}</td>
+        <td>{% if health is none %}—{% elif not health.synced %}<span class="muted">not synced</span>{% else %}{{ ago(health.sync.last_sync_at) }}{% endif %}{% if health and health.problem %}<span class="sub"><span class="tag bad">cannot be used</span> {{ health.problem }}</span>{% endif %}{% if health and health.sync.last_error %}<span class="sub"><span class="tag bad" title="{{ health.sync.last_error_at | when }}">sync failed</span> {{ health.sync.last_error }}</span>{% endif %}</td>
+        <td>{% if health %}{{ outbox_counts(health.outbox, "/ui/accounts/" ~ account.id ~ "/outbox" if account.id in outboxes else none, waiting=True, cls="sub") }}{% endif %}</td>
+        <td><span class="sub">{{ credentials(account.credentials) }}</span></td>
+        <td class="actions">
+          {% if account.id in auditable %}{{ link_button("/ui/sends?account=" ~ account.id, "Sends", "send", alone=True, word=True, name="Sends of " ~ account.email) }}{% endif %}
+          {% if account.id in readable %}{{ link_button("/ui/accounts/" ~ account.id ~ "/mail", "Mail", "envelope", alone=True, name="Mail of " ~ account.email) }}{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{{ empty("No account matches." if bar.chips else "No account yet, or none you may see.") }}
+{% endif %}
+{{ pager(pages, back="First", on="Next") }}
+{% endcall %}

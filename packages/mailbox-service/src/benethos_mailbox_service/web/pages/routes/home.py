@@ -4,22 +4,22 @@ and for those who may list accounts what needs attention."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from ....domain.rights import Access
+from ....domain.system import StatusService
 from ....domain.users import AccountRights
 from ...services import Status, Users
 from ..deps import Viewer
 from ..effective import AccountRow, view_of
-from ..navigation import mail_url
-from ..session import session_of
-from ..templates import render
+from ..navigation import mail_url, outboxes
+from ..session import is_reload, session_of
+from ..templates import render, render_part
 
 router = APIRouter()
-
-# Any of these opens the outbox page of an account (OutboxJobs._whose).
-_OUTBOX = ("list_outbox", "list_sends", "update_account")
 
 
 @dataclass(frozen=True)
@@ -37,7 +37,11 @@ async def home(
     request: Request, caller: Viewer, users: Users, status: Status
 ) -> HTMLResponse:
     """The rights per account as the user page shows them: whole groups
-    as groups, the rest as single operations."""
+    as groups, the rest as single operations. A reload of the card
+    Service gets the card alone."""
+    card = _service_card(caller, status)
+    if is_reload(request):
+        return render_part(request, "partials/service_card.html", **card)
     rights = users.me(caller)
     view = view_of(rights)
     rows = [
@@ -57,7 +61,6 @@ async def home(
         )
         for account, row in zip(rights.accounts, view.accounts, strict=True)
     ]
-    service = status.status(caller) if caller.sees_status() else None
     return render(
         request,
         "pages/home.html",
@@ -67,12 +70,26 @@ async def home(
         rows=rows,
         anywhere=any(row.view.warnings for row in rows),
         previous_sign_in=session_of(request).previous_sign_in,
-        service=service,
+        **card,
+    )
+
+
+def _service_card(caller: Access, status: StatusService) -> dict[str, Any]:
+    """What the card Service shows: nothing for whom may not see the
+    state, the figures of the whole service for whom may read them."""
+    service = status.status(caller) if caller.sees_status() else None
+    figures = (
+        status.figures(caller)
+        if service is not None and caller.allows("get_metrics")
+        else None
+    )
+    return {
+        "service": service,
+        "figures": figures,
         # The accounts of the card whose outbox the caller may open: a
         # count links there, else it is text alone.
-        outboxes={
-            health.account.id
-            for health in (service.attention if service else ())
-            if any(caller.allows(op, health.account.id) for op in _OUTBOX)
-        },
-    )
+        "outboxes": outboxes(
+            caller,
+            (health.account.id for health in (service.attention if service else ())),
+        ),
+    }

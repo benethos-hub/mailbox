@@ -33,7 +33,9 @@ from ...urls import oauth_callback
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import REFUSED, failing, text_of, whole_number
-from ..templates import PAGE_SIZE, back, page_links, render
+from ..navigation import outboxes
+from ..session import is_reload
+from ..templates import PAGE_SIZE, back, page_links, render, render_part
 
 router = APIRouter()
 
@@ -156,19 +158,26 @@ async def list_accounts(
         provider=provider,
         status=status,
     )
+    table: dict[str, Any] = {
+        "bar": bar,
+        "accounts": found.items,
+        "healths": service.healths(caller, found.items),
+        # The account page's links in each row, where the caller may.
+        "readable": {a.id for a in found.items if caller.allows("list_messages", a.id)},
+        "auditable": {a.id for a in found.items if caller.allows("list_sends", a.id)},
+        "outboxes": outboxes(caller, (a.id for a in found.items)),
+        "pages": page_links(request, found.next_cursor),
+    }
+    if is_reload(request):
+        # The table reloads itself, with the same filter and page.
+        return render_part(request, "partials/accounts_table.html", **table)
     return render(
         request,
         "pages/accounts.html",
         page="accounts",
-        bar=bar,
         problem=problem,
-        accounts=found.items,
-        healths=service.healths(caller, found.items),
-        # The account page's links in each row, where the caller may.
-        readable={a.id for a in found.items if caller.allows("list_messages", a.id)},
-        auditable={a.id for a in found.items if caller.allows("list_sends", a.id)},
-        pages=page_links(request, found.next_cursor),
         can_create=caller.allows("create_account"),
+        **table,
     )
 
 

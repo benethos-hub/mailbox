@@ -68,3 +68,15 @@ def post(
         data={"csrf_token": token, **(data or {})},
         follow_redirects=follow_redirects,
     )
+
+
+def queue_mail(client: TestClient, account_id: str, **extra: str) -> str:
+    """A mail put into the outbox from the mail form, the page that follows
+    as text."""
+    answer = post(
+        client,
+        f"/ui/accounts/{account_id}/compose",
+        {"to": "bob@example.org", "text": "Later.", "do": "queue", **extra},
+    )
+    assert answer.status_code == 200, answer.text
+    return answer.text

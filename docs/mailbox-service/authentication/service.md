@@ -24,7 +24,9 @@ had at the sign-in, as it keeps when the password was set. A device
 added or removed ends the sessions that started before. A rename does
 not. A session ends after 8 hours without a request and after 24
 hours however used, and a user holds 10 at most
-([LIMITS.md](../LIMITS.md)).
+([LIMITS.md](../LIMITS.md)). A reload a page makes by itself, marked
+`X-Mailbox-Reload: 1`, is no request in the sense of the 8 hours: an
+open tab does not keep its session alive ([UI.md](../UI.md) 5).
 
 **The recovery key** (CONCEPT 7.3, [UI.md](../UI.md) 6.5) opens every
 stored secret. Its page asks an administrator with a second factor for

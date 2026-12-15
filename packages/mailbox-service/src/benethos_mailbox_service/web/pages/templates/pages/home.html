@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import ago, anywhere_tag, card, empty, fact, facts, link_button, rights_tags %}
+{% from "components/ui.html" import anywhere_tag, card, empty, fact, facts, link_button, rights_tags %}
 {% from "components/grants.html" import role_tags, sending_of %}
 {% block title %}Overview · {{ APP_NAME }}{% endblock %}
 {% block heading %}Overview{% endblock %}
@@ -54,37 +54,5 @@
 {% endif %}
 {% endcall %}
 
-{% if service is not none %}
-{% call card("Service") %}
-{% if not service.attention and not service.failing %}
-<p class="ok">All is well: every account is connected and syncs, every webhook delivers.</p>
-{% else %}
-<ul class="lines">
-  {% for health in service.attention %}
-  <li>
-    <a href="/ui/accounts/{{ health.account.id }}">{{ health.account.email }}</a>
-    {% set account = health.account %}{% include "partials/account_status.html" %}
-    {% if health.sync.last_error %}<span class="muted">sync failed {{ health.sync.last_error_at | when }}: {{ health.sync.last_error }}</span>{% endif %}
-    {% set outbox = "/ui/accounts/" ~ health.account.id ~ "/outbox" if health.account.id in outboxes else none %}
-    {% if health.outbox.unknown %}{% set said %}{{ health.outbox.unknown }} send{{ "s" if health.outbox.unknown != 1 }} of the last day with an unknown outcome{% endset %}<span class="muted">{% if outbox %}<a href="{{ outbox }}?state=unknown">{{ said }}</a>{% else %}{{ said }}{% endif %}: look whether {{ "they" if health.outbox.unknown != 1 else "it" }} arrived</span>{% endif %}
-    {% if health.outbox.failed %}{% set said %}{{ health.outbox.failed }} send{{ "s" if health.outbox.failed != 1 }} of the last day failed{% endset %}<span class="muted">{% if outbox %}<a href="{{ outbox }}?state=failed">{{ said }}</a>{% else %}{{ said }}{% endif %}, the draft{{ "s" if health.outbox.failed != 1 }} kept</span>{% endif %}
-  </li>
-  {% endfor %}
-  {% for webhook in service.failing %}
-  <li><a class="mono" href="/ui/webhooks/{{ webhook.id }}">{{ webhook.url }}</a> <span class="tag bad">failing</span> <span class="muted">{{ webhook.last_error }}</span></li>
-  {% endfor %}
-</ul>
-{% endif %}
-{% set worker = service.worker %}
-<dl class="facts">
-  {% if worker is none %}
-  {% call fact("Sync worker") %}<span class="tag">switched off</span> <span class="mono">MAILBOX_SERVICE_SYNC_INTERVAL</span> is 0. Ids stay current only when mail is read.{% endcall %}
-  {% else %}
-  {% call fact("Sync worker") %}<span class="tag ok">running</span> every {{ worker.interval | round | int }} seconds{% endcall %}
-  {% call fact("Push") %}{% if worker.push %}IDLE where the server offers it, {{ worker.watching | length }} of at most {{ worker.watchers }} watched now{% else %}switched off, polling only{% endif %}{% endcall %}
-  {% call fact("Last pass") %}{% if worker.last_pass_at %}{{ ago(worker.last_pass_at) }}{% else %}not finished yet{% endif %}{% endcall %}
-  {% endif %}
-</dl>
-{% endcall %}
-{% endif %}
+{% include "partials/service_card.html" %}
 {% endblock %}

@@ -12,13 +12,18 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import AccountStatus, Grant, ProviderType
+from benethos_mailbox_service.data.models import (
+    AccountStatus,
+    Grant,
+    ProviderType,
+    WebhookCreate,
+)
 from benethos_mailbox_service.data.secrets import encode_recovery
 from benethos_mailbox_service.errors import MailboxServiceError
 
-from ...conftest import UI_PASSWORD, browser_user, create_account
+from ...conftest import ADMIN, UI_PASSWORD, browser_user, create_account
 from ...pop3_fake import FakePop3Server
-from ...ui_helpers import post, sign_in, signed_in
+from ...ui_helpers import post, queue_mail, sign_in, signed_in
 
 
 def failed_sync(services: Services, account_id: str, server: FakePop3Server) -> None:
@@ -49,6 +54,78 @@ def test_the_accounts_list_says_when_each_synced(
     failed = ui.get("/ui/accounts").text
     assert '<span class="tag bad"' in failed
     assert "the mail server refused the login for now" in failed
+
+
+def _outbox_cell(page: str, account_id: str) -> str:
+    """The Outbox cell of the account's row in the accounts list."""
+    row = page[page.index(f'<a href="/ui/accounts/{account_id}">') :]
+    cells = re.findall(r"<td[^>]*>(.*?)</td>", row[: row.index("</tr>")], re.S)
+    return cells[3]
+
+
+def test_the_accounts_list_names_the_sends_that_wait(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    """A count that links to the outbox at its state, nothing without a
+    send."""
+    other = create_account(services.accounts, ProviderType.MEMORY, "anna@example.com")
+    queue_mail(ui, account_id)
+    page = ui.get("/ui/accounts").text
+    assert "<th>Outbox</th>" in page
+    outbox = f"/ui/accounts/{account_id}/outbox"
+    assert _outbox_cell(page, account_id) == (
+        f'<span class="sub"><a href="{outbox}?state=queued">1 send waiting</a></span> '
+    )
+    assert _outbox_cell(page, other.id) == ""
+
+
+def test_the_accounts_list_names_the_sends_as_text_to_whom_may_not_open_them(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    queue_mail(ui, account_id)
+    ui.cookies.clear()
+    sign_in(
+        ui,
+        *browser_user(services, Grant(accounts=[account_id], allow=["accounts.read"])),
+    )
+    assert ui.get(f"/ui/accounts/{account_id}/outbox").status_code == 403
+    cell = _outbox_cell(ui.get("/ui/accounts").text, account_id)
+    assert cell == '<span class="sub">1 send waiting</span> '
+
+
+@pytest.mark.usefixtures("master_key")
+def test_the_overview_names_the_figures_of_the_service_for_metrics(
+    ui: TestClient,
+    services: Services,
+    account_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The webhooks of every user and the times the database went away,
+    as the domain counts them. Not for a user without the right."""
+    services.vault.initialize()
+    made = services.webhooks.create_webhook(
+        ADMIN, WebhookCreate(url="https://hooks.example.com/mail")
+    )
+    services.webhooks.create_webhook(
+        ADMIN, WebhookCreate(url="https://hooks.example.com/other")
+    )
+    record = services.repositories.webhooks.get(made.id)
+    services.repositories.webhooks.update(
+        made.id, record.delivery, last_delivery_at=None, last_error="answered 503"
+    )
+    monkeypatch.setattr(services.status, "_outages", lambda: 3)
+    page = ui.get("/ui").text
+    card = page[page.index("Service") :]
+    assert "<dt>Webhooks of all users</dt><dd>2, 1 failing</dd>" in card
+    assert "<dt>Database outages</dt><dd>3 since the service started</dd>" in card
+    ui.cookies.clear()
+    sign_in(
+        ui,
+        *browser_user(services, Grant(accounts=[account_id], allow=["accounts.read"])),
+    )
+    page = ui.get("/ui").text
+    assert "<dt>Sync worker</dt>" in page
+    assert "Webhooks of all users" not in page and "Database outages" not in page
 
 
 def test_a_dot_marks_accounts_and_webhooks_that_need_a_look(

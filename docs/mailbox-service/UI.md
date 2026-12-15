@@ -170,3 +170,8 @@ These rules bind every page.
   audit's rows (4.5, 5, 6.1, 6.3, 6.5, 6.6).
 - 2026-12-12: on a phone the entries behind a button, the head of a
   page on three lines, the mail lists stacked (3, 7).
+- 2026-12-15: the state of the accounts stays on the overview and the
+  Accounts list, with no page of its own. The Accounts list shows the
+  sends of each account, the Service card the figures of the whole
+  service to those with `metrics`. Both reload their state every 30
+  seconds by asking for it, not by a push (5, 6.5).

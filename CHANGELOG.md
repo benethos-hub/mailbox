@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- The accounts list of the configuration UI has a column Outbox: the
+  sends of each account that wait, and those of the last day that
+  failed or whose outcome is unknown. A count links to the account's
+  outbox where you may open it.
+- The card Service of the overview names, for a user with the right
+  `metrics`, the webhooks of every user with those that fail, and how
+  often the database went away since the service started.
+- A request of the configuration UI with the header
+  `X-Mailbox-Reload: 1`, which a part of a page sends when it reloads
+  itself, does not count as use of the session. An open tab no longer
+  keeps its session from ending after the idle time.
+- The table of the accounts list and the card Service of the overview
+  reload their state every 30 seconds, with the filter and the page
+  they show. The rest of the page stays as it is. While the tab is
+  hidden they do not ask, and they ask at once when it shows again.
 - The images of the service and the agents install fastapi 0.168.1
   from the lockfile, all three images platformdirs 4.15.1, the service
   image publicsuffixlist 1.1.2.20261214 and the agents image
