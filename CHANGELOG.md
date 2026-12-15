@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The images of the service and the agents install fastapi 0.168.1
+  from the lockfile, all three images platformdirs 4.15.1, the service
+  image publicsuffixlist 1.1.2.20261214 and the agents image
+  google-auth 2.63.6.
+
 ### Fixed
 - The security test in `containers/pentest/mailbox-service/`: when
   `ids.py` cannot write what schemathesis reads, on a refused token or
