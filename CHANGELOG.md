@@ -20,7 +20,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   keeps its session from ending after the idle time.
 - The table of the accounts list and the card Service of the overview
   reload their state every 30 seconds, with the filter and the page
-  they show. The rest of the page stays as it is.
+  they show. The rest of the page stays as it is. While the tab is
+  hidden they do not ask, and they ask at once when it shows again.
 - The images of the service and the agents install fastapi 0.168.1
   from the lockfile, all three images platformdirs 4.15.1, the service
   image publicsuffixlist 1.1.2.20261214 and the agents image

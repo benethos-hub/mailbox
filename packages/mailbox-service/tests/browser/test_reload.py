@@ -1,5 +1,6 @@
 """The parts of a page that reload their state by themselves: the table of
-the accounts list after 30 seconds."""
+the accounts list after 30 seconds, and no poll while the tab is
+hidden."""
 
 from __future__ import annotations
 
@@ -15,6 +16,13 @@ from .conftest import apart, recording, served, sign_in, violations
 
 # The interval of the parts, with a second to spare.
 INTERVAL = "00:31"
+# How a test sets whether the tab is hidden, as a browser does.
+_SHOWN = """shown => {
+  Object.defineProperty(document, 'hidden', {value: !shown, configurable: true});
+  Object.defineProperty(document, 'visibilityState',
+    {value: shown ? 'visible' : 'hidden', configurable: true});
+  document.dispatchEvent(new Event('visibilitychange'));
+}"""
 
 
 def _reloads(page: Page) -> list[str]:
@@ -53,6 +61,32 @@ def test_the_accounts_table_shows_a_new_account_after_the_interval(
             page.wait_for_selector("#accounts-table >> text=ben@example.com")
             assert asked == [f"{base}/ui/accounts?provider=memory"]
             assert page.input_value('input[name="address"]') == "typed"
+            assert violations(page) == []
+    finally:
+        context.close()
+
+
+def test_a_hidden_tab_does_not_reload_and_asks_once_it_shows(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    context = recording(browser)
+    page = context.new_page()
+    try:
+        with served(settings, services) as base:
+            sign_in(page, base, *apart(browser_admin, services))
+            page.clock.install()
+            page.goto(f"{base}/ui")
+            asked = _reloads(page)
+            page.evaluate(_SHOWN, False)
+            page.clock.run_for(INTERVAL)
+            page.clock.run_for(INTERVAL)
+            page.wait_for_timeout(300)
+            assert asked == []
+            with page.expect_request(lambda r: RELOAD_HEADER.lower() in r.headers):
+                page.evaluate(_SHOWN, True)
+            page.wait_for_load_state("networkidle")
+            assert asked == [f"{base}/ui"]
+            assert page.locator("#service-card").count() == 1
             assert violations(page) == []
     finally:
         context.close()

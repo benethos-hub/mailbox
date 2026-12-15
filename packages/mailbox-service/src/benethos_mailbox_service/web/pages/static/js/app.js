@@ -272,6 +272,25 @@ document.addEventListener("click", (event) => {
 
 if (document.documentElement.classList.contains("nav-folded")) fold(true);
 
+// --- parts that reload themselves (docs/mailbox-service/ui/pages.md 5) -----------------
+
+// A part with data-reload asks htmx for its state every 30 seconds. While
+// the tab is hidden it does not ask. When the tab shows again each part
+// asks at once, through its trigger "reload".
+document.addEventListener("htmx:before:request", (event) => {
+  const source = event.target;
+  if (document.hidden && source instanceof Element && source.hasAttribute("data-reload")) {
+    event.preventDefault();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  for (const part of document.querySelectorAll("[data-reload]")) {
+    part.dispatchEvent(new Event("reload"));
+  }
+});
+
 // --- keys ------------------------------------------------------------------------
 
 // Escape closes an open menu. The dialog closes by itself.
