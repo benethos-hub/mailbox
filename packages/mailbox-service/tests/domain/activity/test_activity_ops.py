@@ -69,16 +69,23 @@ async def test_a_watcher_names_the_account_each_pass_and_each_renewal(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     monkeypatch.setattr(worker_module, "IDLE_RENEW", 0.05)
+    named = f"me@example.com ({imap_account_id})"
+    renewed = f"the worker renewed IDLE on {named}"
     with caplog.at_level(logging.DEBUG):
         await imap_services.sync.sync_account(imap_account_id)
-        with anyio.move_on_after(0.2):
-            await worker(imap_services).watch(imap_account_id)
-    named = f"me@example.com ({imap_account_id})"
+        # The watcher runs until it renewed IDLE once, for 5 seconds at
+        # most: under load it takes longer than a fixed window allows.
+        with anyio.move_on_after(5):
+            async with anyio.create_task_group() as group:
+                group.start_soon(worker(imap_services).watch, imap_account_id)
+                while renewed not in lines(caplog):
+                    await anyio.sleep(0.01)
+                group.cancel_scope.cancel()
     found = lines(caplog)
     assert found[0].startswith(f"the service synced {named}: ")
     assert found[0].endswith(" +0 -0 ~0")
     assert f"the worker watches {named} for changes the server pushes" in found
-    assert f"the worker renewed IDLE on {named}" in found
+    assert renewed in found
 
 
 async def test_the_worker_names_how_it_runs(
