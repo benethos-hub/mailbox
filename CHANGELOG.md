@@ -39,6 +39,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The images of the MCP server and the agents install sse-starlette
   4.0.0 from the lockfile. It changes only the close handler of an
   event stream, which neither the MCP SDK nor the A2A SDK sets.
+- `benethos-mailbox-agents` requires a2a-sdk 1.4.1 or later. The extra
+  `postgres` of the service, the agents and the common package requires
+  psycopg 3.3.10 or later.
 
 ### Fixed
 - The security test in `containers/pentest/mailbox-service/`: when
