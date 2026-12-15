@@ -469,8 +469,9 @@ Never write a test that reaches a real mail server, and never one that skips
 itself without credentials. Live checks are manual scripts in `live/`, outside
 `testpaths` ([docs/LIVE.md](docs/LIVE.md)). Only the accounts listed in
 `live/.env`, the account `containers/live/mailbox-agents/` makes for
-the agents, and the accounts `containers/pentest/mailbox-service/` makes
-for the security test count as confirmed test accounts for golden rule 1.
+the agents, the accounts `containers/pentest/mailbox-service/` makes
+for the security test, and the accounts `containers/demo/mailbox-service/`
+makes for the demo count as confirmed test accounts for golden rule 1.
 
 ## Conventions
 
