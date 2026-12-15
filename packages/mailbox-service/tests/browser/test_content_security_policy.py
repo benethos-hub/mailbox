@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections import deque
 from urllib.parse import urlsplit
 
-from playwright.sync_api import Browser, Error, Page
+from playwright.sync_api import Browser, Error, Page, Response
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
@@ -38,20 +38,26 @@ def test_no_page_breaks_the_policy(
         create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
     ).id
     # A file of the UI not found. Chrome aborts a stylesheet whose answer
-    # is a page of HTML (nosniff), so a failed request counts as well.
+    # is a page of HTML (nosniff), so a failed request counts as well, but
+    # only for a file the browser never got. Firefox loads the icon of the
+    # tab after the page and aborts it when the crawl moves on.
     missing: list[str] = []
-    page.on(
-        "response",
-        lambda answer: (
+    failed: list[tuple[str, str]] = []
+    found: set[str] = set()
+
+    def answered(answer: Response) -> None:
+        if "/ui/static/" not in answer.url:
+            return
+        if answer.status >= 400:
             missing.append(f"{answer.status} {answer.url}")
-            if answer.status >= 400 and "/ui/static/" in answer.url
-            else None
-        ),
-    )
+        else:
+            found.add(answer.url)
+
+    page.on("response", answered)
     page.on(
         "requestfailed",
         lambda request: (
-            missing.append(f"{request.failure} {request.url}")
+            failed.append((str(request.failure), request.url))
             if "/ui/static/" in request.url
             else None
         ),
@@ -59,6 +65,7 @@ def test_no_page_breaks_the_policy(
     with served(settings, services) as base:
         sign_in(page, base, *apart(browser_admin, services))
         seen, broken = _crawl(page, base, browser.browser_type.name)
+    missing.extend(f"{why} {url}" for why, url in failed if url not in found)
     assert f"/ui/accounts/{account_id}" in seen, sorted(seen)
     assert len(seen) >= 15, sorted(seen)
     assert broken == {}, broken
