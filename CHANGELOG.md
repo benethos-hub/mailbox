@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-15
+
 ### Added
 - A demo to try Mailbox on your own machine, from a clone with Docker:
   `sh containers/demo/mailbox-service/setup.sh` starts the service with a
@@ -4163,7 +4165,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.17.1...HEAD
+[0.17.1]: https://github.com/benethos-hub/mailbox/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/benethos-hub/mailbox/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/benethos-hub/mailbox/compare/v0.15.2...v0.16.0
 [0.15.2]: https://github.com/benethos-hub/mailbox/compare/v0.15.1...v0.15.2
