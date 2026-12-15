@@ -36,6 +36,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   from the lockfile, all three images platformdirs 4.15.1, the service
   image publicsuffixlist 1.1.2.20261214 and the agents image
   google-auth 2.63.6.
+- The images of the MCP server and the agents install sse-starlette
+  4.0.0 from the lockfile. It changes only the close handler of an
+  event stream, which neither the MCP SDK nor the A2A SDK sets.
 
 ### Fixed
 - The security test in `containers/pentest/mailbox-service/`: when
@@ -43,6 +46,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   a service that does not answer, the instance no longer ends without
   a summary. schemathesis does not run there, `summary.txt` names each
   caller with the reason, and the instance fails.
+
+### Security
+- The agents image installs urllib3 2.8.1 from the lockfile. It fixes
+  proxy headers sent on through a tunnel after a redirect
+  (GHSA-rhw4-jf8v-p749), repeated data from a gzip stream of several
+  members (GHSA-8qhf-47q9-4g2j), negative chunk sizes
+  (GHSA-3964-798m-7ccq) and a loop in chunked Brotli streaming
+  (GHSA-c576-wqhc-7pm8).
 
 ## [0.17.0] - 2026-12-14
 
