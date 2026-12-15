@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- A demo to try Mailbox on your own machine, from a clone with Docker:
+  `sh containers/demo/mailbox-service/setup.sh` starts the service with a
+  mail server of its own and two mailboxes of invented mail, a second
+  user who reads one of them, and the MCP server as the profile `mcp`.
+  The UI listens on `127.0.0.1:37080`, the MCP server on
+  `127.0.0.1:37000`. No mail leaves the demo, and `down.sh` removes it.
+
 ### Changed
 - The accounts list of the configuration UI has a column Outbox: the
   sends of each account that wait, and those of the last day that

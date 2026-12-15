@@ -1,0 +1,126 @@
+# A demo of the mailbox service on one machine: Stalwart as its mail
+# server with two mailboxes of invented mail, the service in front of it,
+# and the MCP server with the profile mcp. setup.sh makes it, down.sh
+# removes it, README.md says how to use it.
+#
+# setup.sh writes .env beside this file: the images of the release to
+# run, or of the checkout, and the user the scripts run as. Run compose
+# from this folder, so it reads that file. Only the service and the MCP
+# server publish a port, each on the loopback address of the host. The
+# mail server publishes none and refuses every recipient outside
+# demo.test, so no mail leaves it.
+name: mailbox-demo
+
+# Docker keeps what a container writes to stderr, and the service writes
+# a line per request: at most 3 files of 10 MB each.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  stalwart:
+    image: stalwartlabs/stalwart:v1.3.0@sha256:cacbe5805cbf152002b1824421062b068e3940f5a55f329545f6caf078190f65
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # Set by setup.sh for the first start only, then empty.
+      STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
+    networks:
+      demo:
+        aliases:
+          - mail.demo.test
+    volumes:
+      - stalwart-etc:/etc/stalwart
+      - stalwart-data:/var/lib/stalwart
+
+  mailbox-service:
+    <<: *hardened
+    image: ${MAILBOX_DEMO_SERVICE_IMAGE:?run setup.sh first, it writes .env}
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "127.0.0.1:37080:8080"
+    environment:
+      # The mail server's name resolves to a private address, which the
+      # service refuses unless it is named here.
+      MAILBOX_SERVICE_DISCOVERY_INTERNAL_HOSTS: '["mail.demo.test"]'
+      # The service checks every certificate. This one trusts the demo's
+      # own CA alone.
+      SSL_CERT_FILE: /run/secrets/ca.pem
+    networks:
+      - demo
+    volumes:
+      - service-data:/data
+      - ./secrets/master_key:/run/secrets/master_key:ro
+      - ./secrets/tls/ca.pem:/run/secrets/ca.pem:ro
+
+  # The scripts that set the demo up, in the service's own image, which
+  # has Python. They are the security test's and the live setup's, and
+  # demo.py for what is the demo's alone. setup.sh sets the user, so
+  # what they write to secrets/ belongs to whoever ran it.
+  tools:
+    <<: *hardened
+    profiles: ["tools"]
+    image: ${MAILBOX_DEMO_SERVICE_IMAGE:?run setup.sh first, it writes .env}
+    pull_policy: never
+    user: "${MAILBOX_DEMO_USER:-0:0}"
+    entrypoint: ["python", "-I", "-B"]
+    environment:
+      MAIL_DOMAIN: demo.test
+      MAIL_ACCOUNTS: anna ben
+      MAIL_ACCOUNT_NOTE: made for the demo, invented mail only
+    networks:
+      - demo
+    volumes:
+      - ./demo.py:/env/demo.py:ro
+      - ../../pentest/mailbox-service/prepare.py:/env/prepare.py:ro
+      - ../../pentest/mailbox-service/seed.py:/env/seed.py:ro
+      - ../../pentest/mailbox-service/inside.py:/env/inside.py:ro
+      - ../../live/mailbox-agents/mail.py:/env/mail.py:ro
+      - ./secrets:/secrets
+
+  # The MCP server over streamable HTTP, started with the profile mcp:
+  #   docker compose --profile mcp up -d
+  # secrets/mcp.env holds the token it acts with and the bearer token its
+  # clients send, both made by setup.sh.
+  mailbox-mcp:
+    <<: *hardened
+    profiles: ["mcp"]
+    image: ${MAILBOX_DEMO_MCP_IMAGE:?run setup.sh first, it writes .env}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      mailbox-service:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:37000:8000"
+    env_file:
+      - path: ./secrets/mcp.env
+        required: false
+    environment:
+      MAILBOX_SERVICE_URL: http://mailbox-service:8080
+      # Plain http inside the network of the demo.
+      MAILBOX_SERVICE_ALLOW_HTTP: "1"
+      MAILBOX_MCP_ALLOWED_HOSTS: 127.0.0.1:37000,localhost:37000
+    networks:
+      - demo
+
+networks:
+  demo:
+
+volumes:
+  stalwart-etc:
+  stalwart-data:
+  service-data:
