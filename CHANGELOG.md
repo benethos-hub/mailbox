@@ -6,12 +6,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.17.2] - 2026-12-15
+
 ### Changed
 - The images of the MCP server and the agents install sse-starlette
   4.0.1 from the lockfile. The agents image installs google-auth
   2.63.7 and google-api-core 2.46.2. The newer google-api-core
   rejects encoded, backslash and unmatched dot segments in path
   templates.
+- The images of the service and the agents install prometheus-client
+  0.27.0 from the lockfile.
 
 ## [0.17.1] - 2026-12-15
 
@@ -4172,7 +4176,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.17.1...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.17.2...HEAD
+[0.17.2]: https://github.com/benethos-hub/mailbox/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/benethos-hub/mailbox/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/benethos-hub/mailbox/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/benethos-hub/mailbox/compare/v0.15.2...v0.16.0
