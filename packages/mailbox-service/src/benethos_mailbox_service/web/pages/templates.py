@@ -274,6 +274,23 @@ def render(
         name = _OPEN.get(key, key)
         if context.get(name) is None:
             context[name] = kept
+    return _respond(request, template, context, status_code)
+
+
+def render_part(request: Request, template: str, **context: Any) -> HTMLResponse:
+    """A part of a page that reloads itself (docs/mailbox-service/ui/pages.md 5):
+    without the layout, and without what the session keeps to show
+    once, which waits for the next whole page."""
+    found = found_for(request)
+    context.update(
+        me=found.access if found is not None else None, zone=zone_of(request)
+    )
+    return _respond(request, template, context, 200)
+
+
+def _respond(
+    request: Request, template: str, context: dict[str, Any], status_code: int
+) -> HTMLResponse:
     zone = _ZONE.set(context["zone"])
     try:
         # Rendered here, while the zone is set.

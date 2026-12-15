@@ -7,6 +7,8 @@ from datetime import datetime, timedelta
 
 from fastapi.testclient import TestClient
 
+from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.domain.auth.signin import SignedIn
 from benethos_mailbox_service.web.pages.session import (
     COOKIE,
@@ -15,9 +17,16 @@ from benethos_mailbox_service.web.pages.session import (
     SessionStore,
 )
 
+from ...ui_helpers import signed_in
+
 NOW = datetime(2026, 12, 15, 12)
 SIGNED = SignedIn(user_id="usr_a", must_change=False, stamp=NOW)
 RELOAD = {RELOAD_HEADER: "1"}
+# What marks a part that reloads itself, as the macro reloads writes it.
+POLL = (
+    'hx-trigger="every 30s, reload" hx-swap="outerHTML" '
+    f'hx-headers=\'{{"{RELOAD_HEADER}": "1"}}\' data-reload'
+)
 
 
 def test_a_session_whose_only_requests_were_reloads_runs_idle() -> None:
@@ -79,3 +88,45 @@ def test_a_reload_after_the_session_ended_leads_to_the_sign_in(
     assert answer.headers["HX-Redirect"] == (
         "/ui/login?next=/ui/accounts%3Fstatus%3Dconnected"
     )
+
+
+def test_the_accounts_table_reloads_itself_with_its_filter(
+    ui: TestClient, account_id: str
+) -> None:
+    page = ui.get("/ui/accounts?status=connected").text
+    assert (
+        '<div id="accounts-table" hx-get="/ui/accounts?status=connected" ' + POLL
+    ) in page
+    part = ui.get("/ui/accounts?status=connected", headers=RELOAD).text.strip()
+    assert part.startswith('<div id="accounts-table" hx-get=')
+    assert part.endswith("</div>")
+    assert f'href="/ui/accounts/{account_id}"' in part
+    assert "<html" not in part and 'class="filter-bar"' not in part
+    other = ui.get("/ui/accounts?address=nobody", headers=RELOAD).text
+    assert "No account matches." in other
+
+
+def test_the_service_card_reloads_itself(ui: TestClient) -> None:
+    page = ui.get("/ui").text
+    assert '<div id="service-card" hx-get="/ui" ' + POLL in page
+    part = ui.get("/ui", headers=RELOAD).text.strip()
+    assert part.startswith('<div id="service-card" hx-get="/ui"')
+    assert "<dt>Sync worker</dt>" in part
+    assert "Your accounts" not in part and "<html" not in part
+
+
+def test_no_card_reloads_for_whom_may_not_see_the_state(
+    services: Services, account_id: str
+) -> None:
+    reader = signed_in(services, Grant(accounts=[account_id], allow=["mail.read"]))
+    assert 'id="service-card"' not in reader.get("/ui").text
+    assert reader.get("/ui", headers=RELOAD).text.strip() == ""
+
+
+def test_a_reload_leaves_a_message_for_the_next_whole_page(ui: TestClient) -> None:
+    store: SessionStore = ui.app.state.ui_sessions  # type: ignore[attr-defined]
+    session = store.get(ui.cookies[COOKIE], used=False)
+    assert session is not None
+    store.keep_once(session, "msg", "Saved for the page.")
+    assert "Saved for the page." not in ui.get("/ui/accounts", headers=RELOAD).text
+    assert "Saved for the page." in ui.get("/ui/accounts").text
