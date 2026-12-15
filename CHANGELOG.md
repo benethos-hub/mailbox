@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The images of the MCP server and the agents install sse-starlette
+  4.0.1 from the lockfile. The agents image installs google-auth
+  2.63.7 and google-api-core 2.46.2. The newer google-api-core
+  rejects encoded, backslash and unmatched dot segments in path
+  templates.
+
 ## [0.17.1] - 2026-12-15
 
 ### Added
