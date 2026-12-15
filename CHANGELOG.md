@@ -12,6 +12,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   2.63.7 and google-api-core 2.46.2. The newer google-api-core
   rejects encoded, backslash and unmatched dot segments in path
   templates.
+- The images of the service and the agents install prometheus-client
+  0.27.0 from the lockfile.
 
 ## [0.17.1] - 2026-12-15
 
