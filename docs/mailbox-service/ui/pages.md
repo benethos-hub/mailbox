@@ -312,4 +312,7 @@ The first page after signing in. Its cards, in order:
    Each line links to the page that fixes it. When all is well, it says
    so in one line. Under it the sync worker: running and its interval,
    or switched off and why, push with how many accounts it watches of
-   how many it may, its last pass.
+   how many it may, its last pass. To those with `metrics` as well the
+   webhooks of every user with those that fail, and how often the
+   database went away since the service started. The card asks for its
+   state again every 30 seconds and swaps itself alone (2026-12-15).

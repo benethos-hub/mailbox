@@ -180,6 +180,12 @@ the items name.
   the page Time zone, else in the browser's, else in UTC, the zone kept
   with the user by schema 27. Checked in the browser suite with a
   browser of a zone of its own
+- **The state on the pages that exist (UI 5, 6.5)**, done 2026-12-15:
+  the Accounts list names the sends of each account, the Service card
+  of the overview the figures of the whole service to those with
+  `metrics`. Both reload their state every 30 seconds, not while the
+  tab is hidden, and the reload does not keep a session alive. Checked
+  in the browser suite in three browsers
 
 ## Open
 

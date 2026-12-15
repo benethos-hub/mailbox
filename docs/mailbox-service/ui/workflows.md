@@ -211,12 +211,20 @@ and shows the new one once, as after creating.
 ### 6.5 The state of the service and the recovery key
 
 The state of the service has no page of its own. The Accounts list shows each account's
-status, last sync and last error, the overview's Service card the
-worker, the Webhooks list the webhooks with their last delivery, and
-the dots of the sidebar say where to look (3). Nothing is polled for
-it. The worker keeps its last pass and each account's last sync and
-last error in memory, so they are empty after a restart until the
-first pass. `GET /v1/status` answers the same for the API.
+status, last sync and last error, and in the column Outbox the sends
+that wait and those of the last day that failed or whose outcome is
+unknown, each count a link to the outbox where the person may open it.
+The overview's Service card shows the worker, the Webhooks list the
+webhooks with their last delivery, and the dots of the sidebar say
+where to look (3). The table of the Accounts list and the Service card
+ask for their state again every 30 seconds, with the filter and the
+page shown, and swap themselves alone. While the tab is hidden they do
+not ask, and they ask at once when it shows again. Such a reload asks
+nothing of a provider and does not count as use of the session
+([AUTHENTICATION.md](../AUTHENTICATION.md)). The worker keeps its last
+pass and each account's last sync and last error in memory, so they
+are empty after a restart until the first pass. `GET /v1/status`
+answers the same for the API.
 
 The recovery key page shows the key once after **Show**, with the
 warning of the CLI, and only to a user with `admin`. **Show** asks in a dialog for the user's password again, and for the second factor when the
