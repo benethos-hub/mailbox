@@ -11,6 +11,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   sends of each account that wait, and those of the last day that
   failed or whose outcome is unknown. A count links to the account's
   outbox where you may open it.
+- The card Service of the overview names, for a user with the right
+  `metrics`, the webhooks of every user with those that fail, and how
+  often the database went away since the service started.
 - The images of the service and the agents install fastapi 0.168.1
   from the lockfile, all three images platformdirs 4.15.1, the service
   image publicsuffixlist 1.1.2.20261214 and the agents image

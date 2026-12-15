@@ -83,6 +83,10 @@
   {% call fact("Push") %}{% if worker.push %}IDLE where the server offers it, {{ worker.watching | length }} of at most {{ worker.watchers }} watched now{% else %}switched off, polling only{% endif %}{% endcall %}
   {% call fact("Last pass") %}{% if worker.last_pass_at %}{{ ago(worker.last_pass_at) }}{% else %}not finished yet{% endif %}{% endcall %}
   {% endif %}
+  {% if figures is not none %}
+  {% call fact("Webhooks of all users") %}{{ figures.webhooks.total }}, {{ figures.webhooks.failing }} failing{% endcall %}
+  {% call fact("Database outages") %}{{ figures.storage_outages }} since the service started{% endcall %}
+  {% endif %}
 </dl>
 {% endcall %}
 {% endif %}

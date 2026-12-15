@@ -55,6 +55,12 @@ async def home(
         for account, row in zip(rights.accounts, view.accounts, strict=True)
     ]
     service = status.status(caller) if caller.sees_status() else None
+    # The figures of the whole service, for whom may read them.
+    figures = (
+        status.figures(caller)
+        if service is not None and caller.allows("get_metrics")
+        else None
+    )
     return render(
         request,
         "pages/home.html",
@@ -65,6 +71,7 @@ async def home(
         anywhere=any(row.view.warnings for row in rows),
         previous_sign_in=session_of(request).previous_sign_in,
         service=service,
+        figures=figures,
         # The accounts of the card whose outbox the caller may open: a
         # count links there, else it is text alone.
         outboxes=outboxes(
