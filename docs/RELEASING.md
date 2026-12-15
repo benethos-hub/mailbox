@@ -8,8 +8,9 @@ client and the common package.
 1. `uv lock --upgrade --dry-run`. If it moves anything, run
    `uv lock --upgrade` as a commit of its own, then all checks. Check
    the other pins as well: the base images of the Dockerfiles and the images of
-   `containers/live/mailbox-agents/compose.yaml` and
-   `containers/pentest/mailbox-service/compose.yaml`, a newer
+   `containers/live/mailbox-agents/compose.yaml`,
+   `containers/pentest/mailbox-service/compose.yaml` and
+   `containers/demo/mailbox-service/compose.yaml`, a newer
    tag or a new digest under the same tag, the actions of the
    workflows, and htmx, Bootstrap Icons and Swagger UI (`swagger-ui-dist`)
    in `assets/mailbox-service/vendor`, with
