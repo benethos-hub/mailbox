@@ -255,6 +255,10 @@ for clients: [packages/mailbox-mcp](packages/mailbox-mcp/README.md#tools).
    it as an extension from the release, other clients start it with
    `uvx`: [packages/mailbox-mcp](packages/mailbox-mcp/README.md).
 
+To try it first with two mailboxes of invented mail and a mail server
+of their own, from a clone with Docker:
+[the demo](containers/demo/mailbox-service/README.md).
+
 ## Documentation
 
 - [docs/README.md](docs/README.md): the documents of each package and of
