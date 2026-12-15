@@ -241,6 +241,18 @@
 {% macro sender_check(check) %}{% set tag = check | sender_tag %}<span class="tag{% if tag.cls %} {{ tag.cls }}{% endif %}" title="{{ tag.title }}">{{ tag.text }}</span>{% endmacro %}
 {% macro anywhere_tag() %}<span class="tag warn" title="This user may read mail here and send it to any address. A mail with injected instructions could use that to carry data out. Narrow sending with a grant's recipients.">reads and sends anywhere</span>{% endmacro %}
 
+{# The sends of an account a person should know of, in the words of the
+   overview's card: those of the last day whose outcome is unknown or
+   that failed, with ``waiting`` those that wait as well. Each count
+   links to the outbox at its state where ``url`` is given, else it is
+   text alone. Nothing when there is none. #}
+{% macro outbox_counts(counts, url=none, waiting=False, cls="muted") %}
+{%- if waiting and counts.queued %}{% set said %}{{ counts.queued }} send{{ "s" if counts.queued != 1 }} waiting{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "queued") }}</span> {% endif %}
+{%- if counts.unknown %}{% set said %}{{ counts.unknown }} send{{ "s" if counts.unknown != 1 }} of the last day with an unknown outcome{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "unknown") }}: look whether {{ "they" if counts.unknown != 1 else "it" }} arrived</span> {% endif %}
+{%- if counts.failed %}{% set said %}{{ counts.failed }} send{{ "s" if counts.failed != 1 }} of the last day failed{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "failed") }}, the draft{{ "s" if counts.failed != 1 }} kept</span>{% endif %}
+{%- endmacro %}
+{% macro _counted(said, url, state) %}{% if url %}<a href="{{ url }}?state={{ state }}">{{ said }}</a>{% else %}{{ said }}{% endif %}{% endmacro %}
+
 {# The stored credentials of an account, one per line. #}
 {% macro credentials(stored) %}{% for credential in stored %}{{ credential.field }}, changed {{ credential.updated_at | when }}{% if not loop.last %}<br />{% endif %}{% else %}—{% endfor %}{% endmacro %}
 

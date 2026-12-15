@@ -12,14 +12,11 @@ from ....domain.users import AccountRights
 from ...services import Status, Users
 from ..deps import Viewer
 from ..effective import AccountRow, view_of
-from ..navigation import mail_url
+from ..navigation import mail_url, outboxes
 from ..session import session_of
 from ..templates import render
 
 router = APIRouter()
-
-# Any of these opens the outbox page of an account (OutboxJobs._whose).
-_OUTBOX = ("list_outbox", "list_sends", "update_account")
 
 
 @dataclass(frozen=True)
@@ -70,9 +67,8 @@ async def home(
         service=service,
         # The accounts of the card whose outbox the caller may open: a
         # count links there, else it is text alone.
-        outboxes={
-            health.account.id
-            for health in (service.attention if service else ())
-            if any(caller.allows(op, health.account.id) for op in _OUTBOX)
-        },
+        outboxes=outboxes(
+            caller,
+            (health.account.id for health in (service.attention if service else ())),
+        ),
     )

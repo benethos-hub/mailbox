@@ -13,23 +13,13 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant
 
 from ...conftest import browser_user, memory_of
-from ...ui_helpers import post, sign_in
-
-
-def _queue(ui: TestClient, account_id: str, **extra: str) -> str:
-    answer = post(
-        ui,
-        f"/ui/accounts/{account_id}/compose",
-        {"to": "bob@example.org", "text": "Later.", "do": "queue", **extra},
-    )
-    assert answer.status_code == 200, answer.text
-    return answer.text
+from ...ui_helpers import post, queue_mail, sign_in
 
 
 def test_a_mail_put_in_the_outbox_waits_there(
     ui: TestClient, services: Services, account_id: str
 ) -> None:
-    page = _queue(ui, account_id)
+    page = queue_mail(ui, account_id)
     assert "In the outbox" in page and "bob@example.org" in page
     assert ">queued<" in page
     assert memory_of(services, account_id).outbox == []
@@ -57,7 +47,7 @@ def test_a_send_at_is_read_as_utc(
     ui: TestClient, services: Services, account_id: str
 ) -> None:
     later = datetime.now(UTC) + timedelta(days=2)
-    _queue(ui, account_id, send_at=later.strftime("%Y-%m-%dT%H:%M"))
+    queue_mail(ui, account_id, send_at=later.strftime("%Y-%m-%dT%H:%M"))
     [job] = services.mailbox.outgoing.outbox.jobs.open()
     assert job.send_at == later.replace(second=0, microsecond=0)
 
@@ -95,7 +85,7 @@ def test_a_draft_goes_into_the_outbox(ui: TestClient, account_id: str) -> None:
 def test_a_send_is_cancelled_and_its_draft_stays(
     ui: TestClient, services: Services, account_id: str
 ) -> None:
-    _queue(ui, account_id)
+    queue_mail(ui, account_id)
     [job] = services.mailbox.outgoing.outbox.jobs.open()
     done = post(ui, f"/ui/accounts/{account_id}/outbox/{job.id}/cancel")
     assert "Cancelled. Its draft stays." in done.text
@@ -130,12 +120,12 @@ def test_a_sender_sees_its_own_send_and_may_cancel_it(
     )
     form = app_client.get(f"/ui/accounts/{account_id}/compose").text
     assert 'value="queue"' in form and 'name="send_at"' in form
-    page = _queue(app_client, account_id)
+    page = queue_mail(app_client, account_id)
     assert "Cancel send" in page
 
 
 def test_the_audit_of_sends_names_the_outbox(ui: TestClient, account_id: str) -> None:
-    _queue(ui, account_id)
+    queue_mail(ui, account_id)
     page = ui.get(f"/ui/sends?account={account_id}&outcome=queued").text
     assert ">queued<" in page
     assert f'href="/ui/accounts/{account_id}/outbox"' in page
@@ -177,8 +167,8 @@ def test_the_service_card_names_a_send_of_unknown_outcome(
     """An account that is connected but needs a look for a send whose
     outcome is unknown says so, with a link to it (review of the
     documents, 2026-11-25). A failed one is named beside it."""
-    _queue(ui, account_id)
-    _queue(ui, account_id)
+    queue_mail(ui, account_id)
+    queue_mail(ui, account_id)
     jobs = services.mailbox.outgoing.outbox.jobs
     now = datetime.now(UTC)
     first, second = jobs.open()
@@ -201,7 +191,7 @@ def test_the_service_card_links_no_outbox_its_reader_may_not_open(
 ) -> None:
     """A user who sees the card but not the outbox reads the count as
     text."""
-    _queue(ui, account_id)
+    queue_mail(ui, account_id)
     jobs = services.mailbox.outgoing.outbox.jobs
     [job] = jobs.open()
     now = datetime.now(UTC)
@@ -223,7 +213,7 @@ def test_the_outbox_filters_with_the_shared_bar(
 ) -> None:
     """The bar of every other list: the state among the filters, and the
     active one a chip that takes it away (UI.md 4.5)."""
-    _queue(ui, account_id)
+    queue_mail(ui, account_id)
     page = ui.get(f"/ui/accounts/{account_id}/outbox?state=queued").text
     assert 'class="filter-bar"' in page and 'id="f-filter-state"' in page
     assert '<option value="queued" selected>' in page
@@ -235,7 +225,7 @@ def test_the_outbox_filters_with_the_shared_bar(
 def test_a_state_of_no_such_name_lists_all_and_says_so(
     ui: TestClient, account_id: str
 ) -> None:
-    _queue(ui, account_id)
+    queue_mail(ui, account_id)
     page = ui.get(f"/ui/accounts/{account_id}/outbox?state=bogus").text
     assert "Filter: no such state" in page
     assert ">queued<" in page

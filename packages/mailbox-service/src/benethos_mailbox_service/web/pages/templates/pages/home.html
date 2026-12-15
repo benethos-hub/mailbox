@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import ago, anywhere_tag, card, empty, fact, facts, link_button, rights_tags %}
+{% from "components/ui.html" import ago, anywhere_tag, card, empty, fact, facts, link_button, outbox_counts, rights_tags %}
 {% from "components/grants.html" import role_tags, sending_of %}
 {% block title %}Overview · {{ APP_NAME }}{% endblock %}
 {% block heading %}Overview{% endblock %}
@@ -66,8 +66,7 @@
     {% set account = health.account %}{% include "partials/account_status.html" %}
     {% if health.sync.last_error %}<span class="muted">sync failed {{ health.sync.last_error_at | when }}: {{ health.sync.last_error }}</span>{% endif %}
     {% set outbox = "/ui/accounts/" ~ health.account.id ~ "/outbox" if health.account.id in outboxes else none %}
-    {% if health.outbox.unknown %}{% set said %}{{ health.outbox.unknown }} send{{ "s" if health.outbox.unknown != 1 }} of the last day with an unknown outcome{% endset %}<span class="muted">{% if outbox %}<a href="{{ outbox }}?state=unknown">{{ said }}</a>{% else %}{{ said }}{% endif %}: look whether {{ "they" if health.outbox.unknown != 1 else "it" }} arrived</span>{% endif %}
-    {% if health.outbox.failed %}{% set said %}{{ health.outbox.failed }} send{{ "s" if health.outbox.failed != 1 }} of the last day failed{% endset %}<span class="muted">{% if outbox %}<a href="{{ outbox }}?state=failed">{{ said }}</a>{% else %}{{ said }}{% endif %}, the draft{{ "s" if health.outbox.failed != 1 }} kept</span>{% endif %}
+    {{ outbox_counts(health.outbox, outbox) }}
   </li>
   {% endfor %}
   {% for webhook in service.failing %}

@@ -9,6 +9,7 @@ courtesy, not a guard.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from urllib.parse import urlencode
 
@@ -99,6 +100,20 @@ def message_url(account_id: str, message_id: str) -> str:
 def outbox_url(account_id: str) -> str:
     """The outbox page of an account."""
     return f"/ui/accounts/{account_id}/outbox"
+
+
+# Any of these opens the outbox page of an account (OutboxJobs._whose).
+_OUTBOX = ("list_outbox", "list_sends", "update_account")
+
+
+def outboxes(caller: Access, account_ids: Iterable[str]) -> set[str]:
+    """Of ``account_ids``, those whose outbox page the caller may open: a
+    count of an account's sends links there, else it is text alone."""
+    return {
+        account_id
+        for account_id in account_ids
+        if any(caller.allows(op, account_id) for op in _OUTBOX)
+    }
 
 
 def mail_trail(account: Account, folder: tuple[str, str] | None = None) -> Trail:

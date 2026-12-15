@@ -33,6 +33,7 @@ from ...urls import oauth_callback
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import REFUSED, failing, text_of, whole_number
+from ..navigation import outboxes
 from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
@@ -167,6 +168,7 @@ async def list_accounts(
         # The account page's links in each row, where the caller may.
         readable={a.id for a in found.items if caller.allows("list_messages", a.id)},
         auditable={a.id for a in found.items if caller.allows("list_sends", a.id)},
+        outboxes=outboxes(caller, (a.id for a in found.items)),
         pages=page_links(request, found.next_cursor),
         can_create=caller.allows("create_account"),
     )
