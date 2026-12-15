@@ -12,12 +12,12 @@ say() { printf 'down: %s\n' "$1" >&2; }
 
 cd "$(dirname "$0")"
 if [ -e .env ]; then
-    say "the containers, volumes and network of mailbox-demo"
+    say "the containers, volumes and networks of mailbox-demo"
     docker compose --profile tools --profile mcp down --volumes --remove-orphans \
         >/dev/null 2>&1 || true
 else
     # Without .env compose cannot read the file: by the project's label.
-    say "the containers, volumes and network of mailbox-demo, by label"
+    say "the containers, volumes and networks of mailbox-demo, by label"
     filter="label=com.docker.compose.project=mailbox-demo"
     ids=$(docker ps -aq --filter "$filter")
     # shellcheck disable=SC2086

@@ -7,8 +7,10 @@
 # run, or of the checkout, and the user the scripts run as. Run compose
 # from this folder, so it reads that file. Only the service and the MCP
 # server publish a port, each on the loopback address of the host. The
-# mail server publishes none and refuses every recipient outside
-# demo.test, so no mail leaves it.
+# mail server publishes none, refuses every recipient outside demo.test,
+# and sits on the network mail alone, which has no way out, so no mail
+# leaves it. The service is on both networks, the scripts on mail, the
+# MCP server on demo.
 name: mailbox-demo
 
 # Docker keeps what a container writes to stderr, and the service writes
@@ -38,7 +40,7 @@ services:
       # Set by setup.sh for the first start only, then empty.
       STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
     networks:
-      demo:
+      mail:
         aliases:
           - mail.demo.test
     volumes:
@@ -61,6 +63,7 @@ services:
       SSL_CERT_FILE: /run/secrets/ca.pem
     networks:
       - demo
+      - mail
     volumes:
       - service-data:/data
       - ./secrets/master_key:/run/secrets/master_key:ro
@@ -82,7 +85,7 @@ services:
       MAIL_ACCOUNTS: anna ben
       MAIL_ACCOUNT_NOTE: made for the demo, invented mail only
     networks:
-      - demo
+      - mail
     volumes:
       - ./demo.py:/env/demo.py:ro
       - ../../pentest/mailbox-service/prepare.py:/env/prepare.py:ro
@@ -118,7 +121,11 @@ services:
       - demo
 
 networks:
+  # The service's port and the MCP server.
   demo:
+  # The mail server's, with no way out.
+  mail:
+    internal: true
 
 volumes:
   stalwart-etc:

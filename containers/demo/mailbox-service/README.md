@@ -90,8 +90,10 @@ from anna to ben arrives, a send through the service to the outside is
 refused, the queue is empty. When the check fails, the setup removes
 the demo and stops.
 
-Stalwart publishes no port. Only the service and the MCP server reach
-the host, on the loopback address.
+Stalwart publishes no port and sits on a network of its own with no
+way out, so no mail leaves it, whatever its own rule says. The service
+reaches it there and the host on a second network. Only the service and
+the MCP server reach the host, on the loopback address.
 
 ## Remove it
 
