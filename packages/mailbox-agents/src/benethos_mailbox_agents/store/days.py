@@ -80,7 +80,7 @@ class Unchecked:
     at: datetime
 
 
-def _newest(start: str, end: str, limit: int) -> sa.Select[Any]:
+def _newest(start: str, end: str, limit: int) -> sa.Select[*tuple[Any, ...]]:
     """The newest ``limit`` decisions from ``start`` up to ``end``."""
     return (
         sa.select(_s.account_id, _s.message_id, _s.prompt_version, _s.result, _s.at)
@@ -90,7 +90,9 @@ def _newest(start: str, end: str, limit: int) -> sa.Select[Any]:
     )
 
 
-def _decisions(conn: sa.Connection, query: sa.Select[Any]) -> tuple[DayDecision, ...]:
+def _decisions(
+    conn: sa.Connection, query: sa.Select[*tuple[Any, ...]]
+) -> tuple[DayDecision, ...]:
     return tuple(
         DayDecision(
             MessageRef(account_id=account, message_id=message),
