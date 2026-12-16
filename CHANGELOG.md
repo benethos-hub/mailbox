@@ -6,6 +6,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- The images of the service, the MCP server and the agents install
+  uvicorn 0.58.0 from the lockfile. It prefers the zttp parser and the
+  zuvloop event loop when they are installed, and no image carries them.
+- The service image installs publicsuffixlist 1.1.2.20261216 from the
+  lockfile.
+- The images build with uv 0.13.16.
+
 ## [0.17.2] - 2026-12-15
 
 ### Changed
