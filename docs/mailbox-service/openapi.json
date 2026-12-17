@@ -7586,10 +7586,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Sent again with the same key within 24 hours, the request returns the first result instead of sending twice. The same key with a different message answers `409`. Without a key a retried request sends again.",
+              "description": "Sent again with the same key within 24 hours, the request returns the first result instead of sending twice. A direct send whose outcome could not be told answers so again and sends nothing, one that failed or was denied runs anew. The same key with a different message answers `409`. Without a key a retried request sends again.",
               "title": "Idempotency-Key"
             },
-            "description": "Sent again with the same key within 24 hours, the request returns the first result instead of sending twice. The same key with a different message answers `409`. Without a key a retried request sends again."
+            "description": "Sent again with the same key within 24 hours, the request returns the first result instead of sending twice. A direct send whose outcome could not be told answers so again and sends nothing, one that failed or was denied runs anew. The same key with a different message answers `409`. Without a key a retried request sends again."
           }
         ],
         "requestBody": {
@@ -7753,7 +7753,7 @@
           "mailbox"
         ],
         "summary": "List Sends",
-        "description": "The audit of sends from this account, newest first: every attempt\nthrough `send_message` or `send_draft`, sent, denied by a grant or\nfailed, with user, token and recipients, never content. A send through\nthe outbox adds `queued`, and its end `cancelled` or `unknown`. The\nfilter parameters narrow the list together.",
+        "description": "The audit of sends from this account, newest first: every attempt\nthrough `send_message` or `send_draft`, sent, denied by a grant or\nfailed, with user, token and recipients, never content. A direct send\nis `sending` while the mail server has not answered, and `unknown`\nwhen it may have gone out. A send through the outbox adds `queued`,\nand its end `cancelled` or `unknown`. The filter parameters narrow the\nlist together.",
         "operationId": "list_sends",
         "security": [
           {
@@ -8970,10 +8970,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Sent again with the same key within 24 hours, the request returns the first result instead of sending twice. The same key with a different message answers `409`. Without a key a retried request sends again.",
+              "description": "Sent again with the same key within 24 hours, the request returns the first result instead of sending twice. A direct send whose outcome could not be told answers so again and sends nothing, one that failed or was denied runs anew. The same key with a different message answers `409`. Without a key a retried request sends again.",
               "title": "Idempotency-Key"
             },
-            "description": "Sent again with the same key within 24 hours, the request returns the first result instead of sending twice. The same key with a different message answers `409`. Without a key a retried request sends again."
+            "description": "Sent again with the same key within 24 hours, the request returns the first result instead of sending twice. A direct send whose outcome could not be told answers so again and sends nothing, one that failed or was denied runs anew. The same key with a different message answers `409`. Without a key a retried request sends again."
           }
         ],
         "requestBody": {

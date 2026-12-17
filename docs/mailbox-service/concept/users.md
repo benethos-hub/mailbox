@@ -268,12 +268,14 @@ the send limits, which count from it. Every attempt through `send_message`
 or `send_draft` is one record: time, user, token,
 account, operation, recipients, outcome (`sent`, `denied` by a grant,
 `failed`, or `unknown` when a send may have gone out but this cannot be
-told), error code, refused recipients and the Message-ID. A send put
+told), error code, refused recipients and the Message-ID. A direct send
+is on record as `sending` before the provider is called (6.4), and the
+same record says how it ended. A send put
 into the outbox adds a record `queued`, each attempt of its job a record
 of its own, and a job that ends without an attempt saying so a record
 `sent` (found in the sent folder later), `cancelled`, `unknown` or
-`failed`. Each of them names the job (`outbox_job_id`). `sent` and
-`unknown` count against a send limit. It keeps no
+`failed`. Each of them names the job (`outbox_job_id`). `sending`,
+`sent` and `unknown` count against a send limit. It keeps no
 reference to account or user, so it outlives both. A record is kept for
 `MAILBOX_SERVICE_AUDIT_DAYS` days, 90 by default, `0` keeps every
 record. Old ones are purged at start and as a send comes in, once an
