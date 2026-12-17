@@ -71,8 +71,9 @@ class Services:
     # the links used or ended. Each runs once when the service starts,
     # then as new records come in.
     purges: tuple[Callable[[], None], ...] = ()
-    # What runs once when the service starts, before it takes a request:
-    # the direct sends a stopped service left in progress, settled.
+    # What runs once when the service starts alone on its database
+    # (``serving``), before it takes a request: the direct sends a stopped
+    # service left in progress, settled.
     at_start: tuple[Callable[[], object], ...] = ()
 
     @property
