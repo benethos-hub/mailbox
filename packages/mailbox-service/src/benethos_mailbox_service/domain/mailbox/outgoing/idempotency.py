@@ -112,7 +112,7 @@ class Idempotency:
         async with self._locks.get((account_id, user_id, key)):
             now = self._clock()
             stored = self._kept(account_id, user_id, key)
-            record = self._told(stored)
+            record = self._told(stored, account_id, user_id)
             if stored is not None and (stored.result is not None or record is not None):
                 self._same(stored, operation, asked)
             if stored is not None and stored.result is not None:
@@ -143,13 +143,18 @@ class Idempotency:
                 "this Idempotency-Key was used with a different request"
             )
 
-    def _told(self, stored: StoredResult | None) -> SendRecord | None:
+    def _told(
+        self, stored: StoredResult | None, account_id: str, user_id: str
+    ) -> SendRecord | None:
         """The record of a send a key without a result points at, where
-        the mail went out or may have. None where nothing went out."""
+        the mail went out or may have. None where nothing went out, and
+        for a record of another account or user, which is never theirs."""
         if stored is None or stored.result is not None or stored.send_id is None:
             return None
         record = self._sends.get(stored.send_id)
         if record is None or record.outcome not in TOLD:
+            return None
+        if (record.account_id, record.user_id) != (account_id, user_id):
             return None
         return record
 

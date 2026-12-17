@@ -18,8 +18,10 @@ from benethos_mailbox_service.data.models import (
 from benethos_mailbox_service.data.storage import (
     InMemoryIdempotencyRepository,
     InMemorySendLogRepository,
+    StoredResult,
 )
 from benethos_mailbox_service.domain.mailbox import Idempotency, SendControl
+from benethos_mailbox_service.domain.mailbox.fingerprint import fingerprint
 from benethos_mailbox_service.domain.mailbox.outgoing.sending import Keep
 from benethos_mailbox_service.domain.rights.access import Access
 from benethos_mailbox_service.errors import (
@@ -152,6 +154,27 @@ async def test_a_fault_of_the_service_is_not_sent_again() -> None:
 async def test_a_record_of_another_users_key_is_not_theirs() -> None:
     idempotency = Idempotency(InMemoryIdempotencyRepository(), sends_with("unknown"))
     await first_send(idempotency, "snd_1", user_id="usr_a")
+    calls: list[int] = []
+    assert await counted_send(idempotency, calls, user_id="usr_b") == RESULT
+    assert calls == [1]
+
+
+async def test_a_key_that_names_another_users_record_runs() -> None:
+    keys = InMemoryIdempotencyRepository()
+    idempotency = Idempotency(keys, sends_with("sent"))
+    # A row no request writes: the key of usr_b names the record of usr.
+    keys.put(
+        "acc",
+        "usr_b",
+        "k",
+        StoredResult(
+            "send_message",
+            fingerprint("send_message", REQUEST),
+            None,
+            datetime.now(UTC),
+            send_id="snd_1",
+        ),
+    )
     calls: list[int] = []
     assert await counted_send(idempotency, calls, user_id="usr_b") == RESULT
     assert calls == [1]
