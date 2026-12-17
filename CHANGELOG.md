@@ -57,6 +57,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `send_draft` say what a repeat within 24 hours does: it answers the
   first result, or an error where that send may have gone out, and
   sends again only after a failure.
+- The security test in `containers/pentest/mailbox-service/`: when the
+  summary counts no operations of the service, it names why: no token
+  of the administrator, the token refused with its status, or the
+  service not answering.
 
 ## [0.17.2] - 2026-12-15
 
