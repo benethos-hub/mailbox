@@ -73,7 +73,8 @@ class Delivery:
         keep: Keep | None = None,
     ) -> tuple[SendResult, str | None]:
         """``deliver``, as an attempt of the outbox job ``job_id``, and why
-        no copy is in the sent folder, None when it is."""
+        no copy is in the sent folder, None when it is. ``keep`` is for a
+        direct send alone, with ``job_id`` None: ``deliver`` passes it."""
         account_id = account.id
         sent = await self._sends.send(
             access,
