@@ -103,6 +103,26 @@ class Attention:
     webhooks: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class Overview:
+    """The card Service of the overview and the dots of its page, from one
+    read of each account's health."""
+
+    status: ServiceStatus
+    figures: Figures | None
+    attention: Attention
+
+
+@dataclass(frozen=True, slots=True)
+class _Measured:
+    """What the health of one account is read from, once per account."""
+
+    sync: SyncState
+    synced: bool
+    problem: str | None
+    outbox: OutboxCounts
+
+
 class StatusService:
     def __init__(
         self,
@@ -166,6 +186,34 @@ class StatusService:
             storage_outages=self._outages() if self._outages is not None else 0,
         )
 
+    def overview(self, access: Access) -> Overview:
+        """What ``status``, ``figures`` for whom may read them, and
+        ``attention`` answer the caller, with each account's health read
+        once."""
+        if not access.sees_status():
+            raise ForbiddenError("missing right: get_status")
+        worker = self._worker.state() if self._worker is not None else None
+        measured: dict[str, _Measured] = {}
+        status = ServiceStatus(
+            accounts=self._healths(
+                self._accounts.list(access, may="get_status"), worker, measured
+            ),
+            worker=worker,
+            webhooks=self._own_webhooks(access),
+        )
+        figures = None
+        if access.allows("get_metrics"):
+            figures = Figures(
+                accounts=self._healths(self._accounts.every(access), worker, measured),
+                worker=worker,
+                webhooks=self._webhooks.counts(access),
+                storage_outages=self._outages() if self._outages is not None else 0,
+            )
+        attention = Attention(
+            accounts=bool(status.attention), webhooks=bool(status.failing)
+        )
+        return Overview(status=status, figures=figures, attention=attention)
+
     def healths(
         self, access: Access, accounts: list[Account]
     ) -> dict[str, AccountHealth]:
@@ -188,23 +236,40 @@ class StatusService:
         return Attention(accounts=accounts, webhooks=webhooks)
 
     def _healths(
-        self, accounts: list[Account], worker: WorkerState | None
+        self,
+        accounts: list[Account],
+        worker: WorkerState | None,
+        measured: dict[str, _Measured] | None = None,
     ) -> list[AccountHealth]:
+        """How each of ``accounts`` fares. ``measured`` keeps what was read
+        of an account for the next list of the same request."""
         watching = worker.watching if worker is not None else frozenset()
+        kept = {} if measured is None else measured
         healths = []
         for account in accounts:
-            synced, problem = self._synced(account.id)
+            if account.id not in kept:
+                kept[account.id] = self._measure(account.id)
+            found = kept[account.id]
             healths.append(
                 AccountHealth(
                     account=account,
-                    sync=self._sync.state(account.id),
-                    synced=synced,
+                    sync=found.sync,
+                    synced=found.synced,
                     watching=account.id in watching,
-                    problem=problem,
-                    outbox=self._outbox_of(account.id),
+                    problem=found.problem,
+                    outbox=found.outbox,
                 )
             )
         return healths
+
+    def _measure(self, account_id: str) -> _Measured:
+        synced, problem = self._synced(account_id)
+        return _Measured(
+            sync=self._sync.state(account_id),
+            synced=synced,
+            problem=problem,
+            outbox=self._outbox_of(account_id),
+        )
 
     def _outbox_of(self, account_id: str) -> OutboxCounts:
         if self._outbox is None:

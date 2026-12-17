@@ -245,6 +245,7 @@ def render(
     *,
     page: str,
     status_code: int = 200,
+    dots: Attention | None = None,
     **context: Any,
 ) -> HTMLResponse:
     """A page, with what the layout needs: the active navigation entry, the
@@ -252,11 +253,13 @@ def render(
     who is signed in, the zone its times are in, and the message the
     form before left in the session, with the dialog to open again as
     ``open_dialog`` and the method of the second factor to show first as
-    ``open_first``."""
+    ``open_first``. ``dots``: the dots, where the page read them already."""
     found = found_for(request)
     session = found.session if found is not None else None
     access = found.access if found is not None else None
-    attention = _attention(request, access) if access is not None else None
+    attention = dots
+    if attention is None and access is not None:
+        attention = _attention(request, access)
     context.update(
         page=page,
         csrf=session.csrf if session is not None else "",
