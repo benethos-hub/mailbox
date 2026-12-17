@@ -85,8 +85,8 @@ allowed it and before the provider is called, and the same record then
 says how it ended. A send whose record cannot be written is not sent.
 A fault of the service itself while it sends ends the record `unknown`
 with the error `internal_error`, as the outbox ends a job: it may have
-gone out. `sending` counts against the send limit, so a send whose answer never
-came counts as well. A service that starts alone on its database turns
+gone out. `sending` counts against the send limit, so a send whose
+answer never came counts as well. A service that starts alone on its database turns
 the records left `sending` into `unknown` with the error `interrupted`:
 it stopped while the server took them, and whether they went out cannot
 be told. Beside another service on the same database file they stay,
@@ -134,9 +134,9 @@ finds no stored result answers from that record. `sent` answers the
 send, made from the record: its Message-ID and the refused recipients,
 no id of the copy in the sent folder. `sending` or `unknown` answer
 `502 provider_unavailable`, the outcome that cannot be told, and send
-nothing. A send that failed or was denied sent nothing and runs as a
-first request, and so does another message under its key. Whoever wants to send it anyway takes a new key,
-knowingly.
+nothing. Whoever wants to send it anyway takes a new key, knowingly. A
+send that failed or was denied sent nothing and runs as a first
+request, and so does another message under its key.
 
 **Decided 2026-12-17:** a send in progress has an outcome of its own,
 `sending`, in the audit of sends. A key of a direct send points at the
