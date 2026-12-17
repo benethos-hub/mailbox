@@ -36,8 +36,9 @@ class SendRecord(BaseModel):
             "`cancelled`: an outbox job that ended without a send. "
             "`unknown`: a send that may or may not have gone out, an outbox "
             "job or a direct send whose connection broke while the server "
-            "took it. `sending`, `sent` and `unknown` count against a send "
-            "limit."
+            "took it, or a direct send cancelled or stopped by a fault of "
+            "the service meanwhile. `sending`, `sent` and `unknown` count "
+            "against a send limit."
         )
     )
     error: str | None = Field(default=None, description="The error code, if any.")

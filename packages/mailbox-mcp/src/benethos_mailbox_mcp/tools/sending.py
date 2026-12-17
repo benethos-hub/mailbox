@@ -58,7 +58,9 @@ OutboxState = Annotated[
 
 def _idempotency_key(tool: str, account_id: str, arguments: Any) -> str:
     """The same call gives the same key: the service answers a repeat within
-    24 hours with the first result instead of sending twice. Written as the
+    24 hours with the first result instead of sending twice, with
+    ``provider_unavailable`` where the first send may have gone out, and
+    sends again only after a send that failed or was refused. Written as the
     service writes the fingerprint of a request (``canonical``): keys
     sorted, no spaces, ASCII."""
     call = canonical.canonical([tool, account_id, arguments])
@@ -85,15 +87,14 @@ async def send_message(
 ) -> answers.Sent:
     """Send a mail at once. It cannot be taken back. With original_id it
     answers or forwards that message. A reply without recipients goes to the
-    original's Reply-To, else to its sender. attachments attaches new files,
-    by content, path or URL, attach_from those of other mail. It is refused
-    unless a grant allows it:
-    list_accounts names them under `sending`, to whom and how many are left.
-    Repeated within 24 hours, the same call sends nothing and answers the
-    first result. Answers the id of the copy in the sent folder where the
-    account keeps one, and refused, the recipients the server did not take.
-    With outbox or send_at it is queued, not sent yet. When a person should
-    look first, use create_draft."""
+    original's Reply-To or sender. attachments attaches new files, by
+    content, path or URL, attach_from those of other mail. A grant must
+    allow it: list_accounts names them under `sending`, to whom and how many
+    are left. Repeated within 24 hours, the same call sends again only after
+    a failure, else it answers the first result, or an error if it may have
+    gone out. Answers the id of the sent copy, where kept, and refused, the
+    recipients the server did not take. With outbox or send_at it is queued.
+    When a person should look first, use create_draft."""
     body = await composed(
         to,
         cc,
@@ -129,8 +130,9 @@ async def send_draft(
     update_draft is right. For a mail that is no draft yet, send_message
     sends in one step. The same grants decide as there: list_accounts names
     them under `sending`. The same call repeated within 24 hours sends
-    nothing and answers the first result. Answers the id of the copy in the
-    sent folder where the account keeps one. With outbox or send_at it is
+    again only after a failure, else it answers the first result, or an
+    error if it may have gone out. Answers the id of the copy in the sent
+    folder where the account keeps one. With outbox or send_at it is
     queued and goes out in the background. A draft changed before then is
     not sent."""
     if outbox or send_at is not None:

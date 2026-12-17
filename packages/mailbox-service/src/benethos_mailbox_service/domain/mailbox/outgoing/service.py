@@ -82,7 +82,8 @@ class Outgoing:
     ) -> SendResult:
         """Send from the account's address, with a fresh Date and
         Message-ID. Its own right: sending cannot be taken back. With an
-        ``idempotency_key`` a retry returns the first result."""
+        ``idempotency_key`` a retry returns the first result, and one whose
+        first send may have gone out sends nothing."""
         checks.require(access, "send_message", account_id, message)
         await self._calls.require(account_id, NEEDS["send_message"])
         return await self._idempotency.send(
@@ -287,7 +288,7 @@ class Outgoing:
         """Send a draft as it is stored, dated now, then delete it. Its own
         right, like ``send_message``. The draft was written by whoever may
         write drafts. With an ``idempotency_key`` a retry returns the first
-        result."""
+        result, and one whose first send may have gone out sends nothing."""
         await permitted(self._calls, access, "send_draft", account_id)
         return await self._idempotency.send(
             account_id,

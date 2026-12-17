@@ -48,8 +48,8 @@ async def serving(
     ``stop`` ends the server with the reason, and the service stops as
     it would at a signal. Without ``stop`` the loop's error ends the
     background work. ``held``: the lock of a running service, taken by
-    the caller already, or None to take it here. What runs at the start
-    runs only for a service alone on its database."""
+    the caller already, or None to take it here. ``at_start`` runs only
+    for a service alone on its database, the purges always."""
     with ExitStack() as holding:
         store = services.store
         if store is not None and held is None:
@@ -68,7 +68,11 @@ async def serving(
         )
         if store is None or held:
             # Alone on the database: nothing it holds is still running.
-            # Beside another service, its sends may be.
+            # Beside another service, its sends may be. On a shared SQLite
+            # file a service that starts anew and takes the file can still
+            # turn a running send of the other one ``unknown``. That
+            # service's own settle then says how it ended, and nothing is
+            # sent twice. PostgreSQL has no such moment.
             for step in services.at_start:
                 step()
         _purge(services)

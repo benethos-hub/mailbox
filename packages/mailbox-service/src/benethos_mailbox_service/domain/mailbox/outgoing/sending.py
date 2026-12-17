@@ -195,8 +195,8 @@ class SendControl:
     def settle_interrupted(self) -> int:
         """The direct sends a stopped service left ``sending``, made
         ``unknown`` with the error ``interrupted``: whether they went out
-        cannot be told. Run once at the start, before any send: one
-        service runs on a database, so none of them is still running.
+        cannot be told. Run once at the start of a service alone on its
+        database, before any send: then none of them is still running.
         How many."""
         count = self._store.settle_left("sending", "unknown", INTERRUPTED)
         if count:

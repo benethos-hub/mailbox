@@ -625,7 +625,9 @@ the model hands it to that service alone, never to the sender of the
 mail or anyone else.
 
 Each send carries an `Idempotency-Key` derived from the call. The same
-call repeated within 24 hours sends nothing and returns the first result.
+call repeated within 24 hours sends nothing: it returns the first result,
+or an error where that send may have gone out. Only a send that failed
+or was refused goes out again.
 Give a user `send` only if the model may send without a person looking at
 the mail first. With `drafts` alone it writes drafts for a person to send.
 

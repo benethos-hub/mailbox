@@ -260,7 +260,8 @@ draft** stores it, and a stored draft opens in the same form to save,
 send or delete. A draft is replaced as a whole and may get a new id from
 the provider: the form goes on with the id the answer brings (U4). Each
 time the form is shown it carries a new idempotency key, so a second
-click on Send answers the first result. A refused form comes back with
+click on Send answers the first result, or that the first may have gone
+out, and never sends twice. A refused form comes back with
 what was typed, its files to be chosen again: a browser cannot be handed
 files.
 

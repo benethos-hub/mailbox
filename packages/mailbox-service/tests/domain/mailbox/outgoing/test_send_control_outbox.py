@@ -1,5 +1,5 @@
 """The audit of sends for the outbox: a queued send, an attempt of a job,
-and how a job ended (CONCEPT 7.7)."""
+and how a job ended (CONCEPT 7.5)."""
 
 from __future__ import annotations
 

@@ -166,9 +166,10 @@ with the role
     only when the grant names it exactly.
   - A refused recipient answers `403 recipient_not_allowed`, a reached
     limit `429 send_limit_reached` with `Retry-After`. A retry with its
-    `Idempotency-Key` returns the stored result and is not counted again.
-  - Sends with the outcome `sent` or `unknown` count: what went out and
-    what may have. Sends of one user from one
+    `Idempotency-Key` returns the stored result, or `502` where the first
+    may have gone out, and is not counted again.
+  - Sends with the outcome `sending`, `sent` or `unknown` count: what is
+    going out, what went out and what may have. Sends of one user from one
     account run one after the other, so two cannot both pass the limit.
   - No escalation: a user with `users.manage` hands out `send_message` or
     `send_draft` only as narrow as one of its own grants for them, or

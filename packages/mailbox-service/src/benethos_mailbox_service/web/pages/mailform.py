@@ -3,7 +3,8 @@ message, and the form shown, again with what was typed when it failed.
 
 A failed form is shown again, not redirected: a redirect would lose the
 text. Each time the form is shown it gets a new idempotency key, so a
-second click on Send returns the first result instead of sending twice.
+second click on Send returns the first result, or says the first may
+have gone out, instead of sending twice.
 """
 
 from __future__ import annotations

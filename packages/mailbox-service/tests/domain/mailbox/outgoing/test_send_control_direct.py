@@ -1,6 +1,6 @@
 """The record of a direct send: written as ``sending`` before the
 provider is called, settled after, with the key of the request in one
-transaction (CONCEPT 7.7)."""
+transaction (CONCEPT 7.5)."""
 
 from __future__ import annotations
 

@@ -30,8 +30,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   as `sending`, with its Message-ID, before it goes to the mail
   server, and the same record then says how it ended. A send whose
   record cannot be written is not sent, and the request fails with
-  `storage_error`. A record of a send that failed or ended unknown
-  keeps its Message-ID as well. A fault of the service itself while it
+  `storage_error`, or `503 service_unavailable` while the database is
+  away. A record of a direct send that failed or ended unknown keeps
+  its Message-ID as well. A direct send cancelled while the server may
+  take it ends `unknown` with the error `interrupted`. A fault of the service itself while it
   sends ends the record `unknown` with `internal_error`, as in the
   outbox, so a retry under its key does not send it again.
 - `benethos-mailbox-service`: a service that starts alone on its
@@ -49,6 +51,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   a request whose outcome could not be told stored nothing, and a
   retry sent once more. To send it anyway, use a new key. The database
   moves to schema 28.
+
+### Fixed
+- `benethos-mailbox-mcp`: the descriptions of `send_message` and
+  `send_draft` say what a repeat within 24 hours does: it answers the
+  first result, or an error where that send may have gone out, and
+  sends again only after a failure.
 
 ## [0.17.2] - 2026-12-15
 
