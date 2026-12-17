@@ -30,7 +30,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   server, and the same record then says how it ended. A send whose
   record cannot be written is not sent, and the request fails with
   `storage_error`. A record of a send that failed or ended unknown
-  keeps its Message-ID as well.
+  keeps its Message-ID as well. A fault of the service itself while it
+  sends ends the record `unknown` with `internal_error`, as in the
+  outbox, so a retry under its key does not send it again.
 - `benethos-mailbox-service`: a service that starts alone on its
   database turns the direct sends a stopped service left `sending` into
   `unknown` with the error `interrupted`, and the log names how many

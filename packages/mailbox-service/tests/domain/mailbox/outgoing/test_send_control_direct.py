@@ -44,7 +44,8 @@ def test_a_send_the_audit_cannot_settle_is_still_sent(
     )
     assert result == asyncio.run(sent())
     assert (
-        "u (usr_1) sent a message from acc_1, but it is not in the audit" in caplog.text
+        "u (usr_1) tried to send a message from acc_1, and the audit of sends "
+        "does not say how it ended" in caplog.text
     )
     # The record stays in progress, and counts, until the next start.
     [record] = store.list("acc_1", limit=10, before=None)
@@ -114,6 +115,26 @@ def test_a_refused_direct_send_leaves_one_record(repositories: Repositories) -> 
     assert (record.outcome, record.error) == ("failed", "provider_error")
 
 
+def test_a_fault_of_the_service_leaves_a_direct_send_unknown() -> None:
+    store = InMemorySendLogRepository()
+    control = SendControl(store)
+    access = Access("usr_1", "u", [Grant(accounts=["acc_1"], allow=["send"])])
+
+    async def broken() -> SentMessage:
+        raise RuntimeError("a fault after the server took it")
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(
+            control.send(
+                access, "send_message", "acc_1", ["a@x.example"], broken, "<m>"
+            )
+        )
+    [record] = store.list("acc_1", limit=10, before=None)
+    assert (record.outcome, record.error) == ("unknown", "internal_error")
+    # It may have gone out, so it counts.
+    assert control.sent_recently("usr_1", "acc_1") == 1
+
+
 def test_a_send_that_never_comes_back_counts_against_the_limit() -> None:
     store = InMemorySendLogRepository()
     control = SendControl(store)
@@ -149,6 +170,37 @@ def test_a_send_that_never_comes_back_counts_against_the_limit() -> None:
         asyncio.run(
             control.send(access, "send_message", "acc_1", ["a@x.example"], sent, "<n>")
         )
+
+
+def test_a_cancelled_send_the_audit_cannot_settle_stays_cancelled() -> None:
+    class Full(InMemorySendLogRepository):
+        def settle(self, record_id: str, **fields: Any) -> bool:
+            raise StorageError("the disk is full")
+
+    store = Full()
+    control = SendControl(store)
+    access = Access("usr_1", "u", [Grant(accounts=["acc_1"], allow=["send"])])
+
+    async def main() -> None:
+        waiting = asyncio.Event()
+
+        async def waits() -> SentMessage:
+            waiting.set()
+            await asyncio.Event().wait()
+            return SentMessage()
+
+        task = asyncio.create_task(
+            control.send(access, "send_message", "acc_1", ["a@x.example"], waits, "<m>")
+        )
+        await waiting.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(main())
+    # Left for the next start.
+    [record] = store.list("acc_1", limit=10, before=None)
+    assert record.outcome == "sending"
 
 
 def test_a_denied_direct_send_leaves_one_record() -> None:

@@ -96,8 +96,8 @@ class NotInAudit(Failure):
 
     def says(self) -> str:
         return (
-            f"sent a message from {self.account_id}, but it is not in the audit "
-            "of sends"
+            f"tried to send a message from {self.account_id}, and the audit of "
+            "sends does not say how it ended"
         )
 
 

@@ -101,8 +101,9 @@ IdempotencyKey = Annotated[
             "returns the first result instead of sending twice. A direct "
             "send whose outcome could not be told answers so again and "
             "sends nothing, one that failed or was denied runs anew. The "
-            "same key with a different message answers `409`. Without a "
-            "key a retried request sends again."
+            "same key with a different message answers `409`, unless the "
+            "send under it failed or was denied. Without a key a retried "
+            "request sends again."
         ),
     ),
 ]

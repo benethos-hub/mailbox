@@ -159,12 +159,23 @@ class SendControl:
                 )
                 raise
             except Exception:
-                record("failed", error="internal_error")
+                # A fault of the service itself: whether a direct send went
+                # out is not known, as the outbox's runner says of a job.
+                record(
+                    "unknown" if job_id is None else "failed", error="internal_error"
+                )
                 raise
             except BaseException:
-                # Cancelled while the server may have taken it.
+                # Cancelled while the server may have taken it. A settle that
+                # fails leaves the record ``sending`` for the next start, and
+                # the cancellation goes on.
                 if job_id is None:
-                    record("unknown", error=INTERRUPTED)
+                    with self._activity.fail_quietly(
+                        lambda exc: said.NotInAudit(
+                            by=by, account_id=account_id, error=exc
+                        )
+                    ):
+                        record("unknown", error=INTERRUPTED)
                 raise
             # Sent: from here on nothing may fail, or a client would send again.
             with self._activity.fail_quietly(
