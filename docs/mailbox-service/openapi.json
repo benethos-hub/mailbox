@@ -5255,6 +5255,7 @@
               "anyOf": [
                 {
                   "enum": [
+                    "sending",
                     "sent",
                     "denied",
                     "failed",
@@ -7823,6 +7824,7 @@
               "anyOf": [
                 {
                   "enum": [
+                    "sending",
                     "sent",
                     "denied",
                     "failed",
@@ -14985,6 +14987,7 @@
           "outcome": {
             "type": "string",
             "enum": [
+              "sending",
               "sent",
               "denied",
               "failed",
@@ -14993,7 +14996,7 @@
               "unknown"
             ],
             "title": "Outcome",
-            "description": "`sent`: the mail server took it. `denied`: a grant's recipients or send limit stopped it. `failed`: an error before or while sending. `queued`: put into the outbox, sent later. `cancelled`: an outbox job that ended without a send. `unknown`: a send that may or may not have gone out, an outbox job or a direct send whose connection broke while the server took it. `sent` and `unknown` count against a send limit."
+            "description": "`sending`: a direct send handed to the mail server, its answer not yet in. A service that stops meanwhile finds it at its next start and makes it `unknown`. `sent`: the mail server took it. `denied`: a grant's recipients or send limit stopped it. `failed`: an error before or while sending. `queued`: put into the outbox, sent later. `cancelled`: an outbox job that ended without a send. `unknown`: a send that may or may not have gone out, an outbox job or a direct send whose connection broke while the server took it. `sending`, `sent` and `unknown` count against a send limit."
           },
           "error": {
             "anyOf": [

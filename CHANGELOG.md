@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `benethos-mailbox-service`: the audit of sends has the outcome
+  `sending`, a direct send handed to the mail server whose answer is
+  not yet in. It counts against a send limit, as `sent` and `unknown`
+  do.
+
 ### Changed
 - The images of the service, the MCP server and the agents install
   uvicorn 0.58.0 from the lockfile. It prefers the zttp parser and the
