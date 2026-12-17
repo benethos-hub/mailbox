@@ -22,8 +22,8 @@ def list_sends(
     limit: int | None = None,
     cursor: str | None = None,
 ) -> Call[Paged[SendRecord]]:
-    """The sends of one account. ``user`` a user id, ``outcome`` ``sent``,
-    ``denied`` or ``failed``, ``recipient`` a part of an address."""
+    """The sends of one account. ``user`` a user id, ``outcome`` one of
+    the outcomes of ``SendRecord``, ``recipient`` a part of an address."""
     return Call(
         "GET",
         path("accounts", account_id, "sends"),
