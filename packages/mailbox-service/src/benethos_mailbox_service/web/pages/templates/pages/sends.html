@@ -33,6 +33,7 @@
             <td>
               {% if r.outcome == "sent" %}<span class="tag ok">sent</span>
               {% elif r.outcome == "denied" %}<span class="tag warn">denied</span>
+              {% elif r.outcome == "sending" %}<span class="tag">sending</span>
               {% elif r.outcome == "queued" %}<span class="tag">queued</span>
               {% elif r.outcome == "cancelled" %}<span class="tag">cancelled</span>
               {% elif r.outcome == "unknown" %}<span class="tag warn">unknown</span>

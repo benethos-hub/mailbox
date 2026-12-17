@@ -10,7 +10,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the audit of sends has the outcome
   `sending`, a direct send handed to the mail server whose answer is
   not yet in. It counts against a send limit, as `sent` and `unknown`
-  do.
+  do, and the page of the audit of sends in the UI shows it as
+  `sending`.
 
 ### Changed
 - The images of the service, the MCP server and the agents install
