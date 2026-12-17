@@ -117,7 +117,7 @@ each account and compares.
 | WARNING | X sent a message from A, but …: reason | actor, account, what failed | the send stands |
 | ERROR | X tried to send a message from A, and the audit of sends does not say how it ended | actor, account id, traceback | its record could not be written or settled. A direct send's record stays `sending`, and says `unknown` after the next start |
 | DEBUG | an Idempotency-Key was replayed | account id, operation | |
-| ERROR | did the operation on A, but could not keep its result for the Idempotency-Key | account id, operation, traceback | a retry with the same key would do it again |
+| ERROR | did the operation on A, but could not keep its result for the Idempotency-Key | account id, operation, traceback | a retry with the same key would queue again. A direct send's key answers from its record in the audit of sends |
 | INFO | purged N records older than D from the audit of sends | count, before | at start and once an hour at most, `MAILBOX_SERVICE_AUDIT_DAYS` |
 | WARNING | found N direct sends in progress when the service stopped, now unknown in the audit of sends | count | at start, only when there are some. Whether they went out cannot be told: their records say `unknown` with the error `interrupted` |
 | INFO | the outbox will try the send of J from A again in N s: reason | account id, job id, the error's code, seconds | a provider away or busy, a refused sign-in, a send limit, an outcome to look into |

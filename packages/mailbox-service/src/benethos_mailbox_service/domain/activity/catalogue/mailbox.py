@@ -192,7 +192,8 @@ class SendsInterrupted(Activity):
 
 @dataclass(frozen=True, kw_only=True)
 class Replayed(Activity):
-    """A retry with the same Idempotency-Key got the first result."""
+    """A retry with the same Idempotency-Key got the first result, kept for
+    the key or made from the record of a direct send."""
 
     name: ClassVar[str] = "replayed"
     level: ClassVar[int] = logging.DEBUG

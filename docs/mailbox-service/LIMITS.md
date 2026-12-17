@@ -183,9 +183,11 @@ recipients and their `max_sends_per_day`. A recipient no grant allows
 answers `403 recipient_not_allowed`. A refused or failed attempt
 sent nothing and does not count. A send whose outcome is unknown, such
 as one whose connection broke while the server took it, may have gone
-out and counts. A repeated request with the same
-`Idempotency-Key` within 24 hours answers the first result and sends
-nothing again. Its SMTP connection passes the account's pace like any
+out and counts, and so does a direct send still in progress. A repeated
+request with the same `Idempotency-Key` within 24 hours answers the
+first result, or `502 provider_unavailable` where the first may have
+gone out, and sends nothing again. After a send that failed or was
+refused it runs anew. Its SMTP connection passes the account's pace like any
 IMAP command. A send through the outbox is checked with the rights of
 the user who queued it at each attempt, and a reached send limit makes
 it wait for its next attempt.

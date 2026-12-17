@@ -50,6 +50,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   retry sent once more. To send it anyway, use a new key. The database
   moves to schema 28.
 
+### Fixed
+- `benethos-mailbox-mcp`: the descriptions of `send_message` and
+  `send_draft` say what a repeat within 24 hours does: it answers the
+  first result, or an error where that send may have gone out, and
+  sends again only after a failure.
+
 ## [0.17.2] - 2026-12-15
 
 ### Changed

@@ -169,8 +169,9 @@ The decisions that shape every endpoint.
   calls. An id that changes when the message is filed breaks every
   follow-up call (4.1).
 - **Sending is idempotent on request.** An `Idempotency-Key` header makes a
-  retried send return the first result instead of sending twice. An agent
-  retries tool calls, and a duplicate mail cannot be taken back.
+  retried send return the first result, or say that the first may have
+  gone out, instead of sending twice. An agent retries tool calls, and a
+  duplicate mail cannot be taken back.
 - **Changes can be pulled.** `/changes?since=` answers "what changed since
   X" without a webhook, since an MCP server has no public URL to receive
   one. Webhooks exist in addition, not instead.

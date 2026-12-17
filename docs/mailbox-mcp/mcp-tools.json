@@ -2171,7 +2171,7 @@
   {
     "name": "send_message",
     "title": "Send a mail",
-    "description": "Send a mail at once. It cannot be taken back. With original_id it\nanswers or forwards that message. A reply without recipients goes to the\noriginal's Reply-To, else to its sender. attachments attaches new files,\nby content, path or URL, attach_from those of other mail. It is refused\nunless a grant allows it:\nlist_accounts names them under `sending`, to whom and how many are left.\nRepeated within 24 hours, the same call sends nothing and answers the\nfirst result. Answers the id of the copy in the sent folder where the\naccount keeps one, and refused, the recipients the server did not take.\nWith outbox or send_at it is queued, not sent yet. When a person should\nlook first, use create_draft.",
+    "description": "Send a mail at once. It cannot be taken back. With original_id it\nanswers or forwards that message. A reply without recipients goes to the\noriginal's Reply-To or sender. attachments attaches new files, by\ncontent, path or URL, attach_from those of other mail. A grant must\nallow it: list_accounts names them under `sending`, to whom and how many\nare left. Repeated within 24 hours, the same call sends again only after\na failure, else it answers the first result, or an error if it may have\ngone out. Answers the id of the sent copy, where kept, and refused, the\nrecipients the server did not take. With outbox or send_at it is queued.\nWhen a person should look first, use create_draft.",
     "inputSchema": {
       "$defs": {
         "FromMessage": {
@@ -2537,7 +2537,7 @@
   {
     "name": "send_draft",
     "title": "Send a draft",
-    "description": "Send a stored draft as it is. It cannot be taken back, and the draft\nis gone afterwards. Use it once a draft from create_draft or\nupdate_draft is right. For a mail that is no draft yet, send_message\nsends in one step. The same grants decide as there: list_accounts names\nthem under `sending`. The same call repeated within 24 hours sends\nnothing and answers the first result. Answers the id of the copy in the\nsent folder where the account keeps one. With outbox or send_at it is\nqueued and goes out in the background. A draft changed before then is\nnot sent.",
+    "description": "Send a stored draft as it is. It cannot be taken back, and the draft\nis gone afterwards. Use it once a draft from create_draft or\nupdate_draft is right. For a mail that is no draft yet, send_message\nsends in one step. The same grants decide as there: list_accounts names\nthem under `sending`. The same call repeated within 24 hours sends\nagain only after a failure, else it answers the first result, or an\nerror if it may have gone out. Answers the id of the copy in the sent\nfolder where the account keeps one. With outbox or send_at it is\nqueued and goes out in the background. A draft changed before then is\nnot sent.",
     "inputSchema": {
       "properties": {
         "account_id": {
