@@ -116,6 +116,8 @@ RELEASED_REVISIONS: dict[int, str] = {
     26: "ab7644a64afb9cf0f522fd6f0cecb03993525dc72ffbc3dbd72cae9c7e669983",
     # 0.16.0
     27: "53c347b1aadbb549345435f9956444d06194bf9da1c5659815174974ce1c36fd",
+    # 0.18.0
+    28: "5d002fb93dee6ec5ec72da73b8cc4c7ea63ca5b4dada636e9bb7cbeb3345b354",
 }
 
 

@@ -187,10 +187,10 @@ out and counts, and so does a direct send still in progress. A repeated
 request with the same `Idempotency-Key` within 24 hours answers the
 first result, or `502 provider_unavailable` where the first may have
 gone out, and sends nothing again. After a send that failed or was
-refused it runs anew. Its SMTP connection passes the account's pace like any
-IMAP command. A send through the outbox is checked with the rights of
-the user who queued it at each attempt, and a reached send limit makes
-it wait for its next attempt.
+refused it runs anew. Its SMTP connection passes the account's pace
+like any IMAP command. A send through the outbox is checked with the
+rights of the user who queued it at each attempt, and a reached send
+limit makes it wait for its next attempt.
 
 **Discovery.** It counts per user, 10 in any minute. A domain looked up
 within the last day is answered from the cache, and no source is asked

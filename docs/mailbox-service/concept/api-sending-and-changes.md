@@ -90,8 +90,9 @@ with the error `interrupted`. `sending` counts against the send limit,
 so a send whose answer never came counts as well. A service that starts
 alone on its database turns the records left `sending` into `unknown`
 with the error `interrupted` as well: it stopped while the server took
-them, and whether they went out cannot be told. Beside another service on the same database file they stay,
-since they may be that service's.
+them, and whether they went out cannot be told. Beside another
+service on the same database file they stay, since they may be that
+service's.
 
 **The outbox, decided 2026-11-25.** A send may go through an outbox
 instead, asked for per request with `outbox: true` or a `send_at`. The
@@ -133,16 +134,19 @@ A direct send with a key keeps the record of its send under the key,
 written with the record before the provider is called. A retry that
 finds no stored result answers from that record. `sent` answers the
 send, made from the record: its Message-ID and the refused recipients,
-no id of the copy in the sent folder and no `original_marked`. `sending` or `unknown` answer
-`502 provider_unavailable`, the outcome that cannot be told, and send
-nothing. Whoever wants to send it anyway takes a new key, knowingly. A
+no id of the copy in the sent folder and no `original_marked`.
+`sending` or `unknown` answer `502 provider_unavailable`, the outcome
+that cannot be told, and send nothing. Whoever wants to send it anyway takes a new key, knowingly. A
 send that failed or was denied sent nothing and runs as a first
 request, and so does another message under its key.
 
 **Decided 2026-12-17:** a send in progress has an outcome of its own,
 `sending`, in the audit of sends. A key of a direct send points at the
 record of its send, so a retry after an outcome that cannot be told
-sends nothing.
+sends nothing. A fault of the service itself during a direct send ends
+`unknown`, as in the outbox. After a direct send that failed or was
+denied, the key holds nothing: another message under it runs as a
+first request.
 
 ## 6.5 Changes and webhooks
 
