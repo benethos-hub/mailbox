@@ -15,6 +15,8 @@ from .table import Table
 class SendLogRepository(Protocol):
     def add(self, record: SendRecord) -> None: ...
 
+    def get(self, record_id: str) -> SendRecord | None: ...
+
     def settle(
         self,
         record_id: str,
@@ -72,6 +74,9 @@ class InMemorySendLogRepository:
 
     def add(self, record: SendRecord) -> None:
         self._records.add(record.id, record)
+
+    def get(self, record_id: str) -> SendRecord | None:
+        return self._records.get(record_id) if record_id in self._records else None
 
     def settle(
         self,

@@ -47,6 +47,15 @@ class SqlSendLogRepository:
             ),
         )
 
+    def get(self, record_id: str) -> SendRecord | None:
+        with self._db.connected() as conn:
+            row = (
+                conn.execute(sa.select(sends).where(_s.id == record_id))
+                .mappings()
+                .first()
+            )
+        return None if row is None else _send(row)
+
     def settle(
         self,
         record_id: str,

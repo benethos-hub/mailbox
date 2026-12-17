@@ -42,7 +42,7 @@ from .idempotency import Idempotency
 from .jobs import OutboxJobs
 from .outbox import RETRY_HOURS, Outbox
 from .queued import QueuedSend
-from .sending import SendControl
+from .sending import Keep, SendControl
 
 
 class Outgoing:
@@ -85,18 +85,21 @@ class Outgoing:
         ``idempotency_key`` a retry returns the first result."""
         checks.require(access, "send_message", account_id, message)
         await self._calls.require(account_id, NEEDS["send_message"])
-        return await self._idempotency.run(
+        return await self._idempotency.send(
             account_id,
             idempotency_key,
             "send_message",
             message,
-            lambda: self._send(access, account_id, message),
-            SendResult,
+            lambda keep: self._send(access, account_id, message, keep),
             user_id=access.user_id,
         )
 
     async def _send(
-        self, access: Access, account_id: str, message: OutgoingMessage
+        self,
+        access: Access,
+        account_id: str,
+        message: OutgoingMessage,
+        keep: Keep | None,
     ) -> SendResult:
         message = await self._composer.with_sources(access, account_id, message)
         composed = await self._composer.make(access, account_id, message, draft=False)
@@ -111,6 +114,7 @@ class Outgoing:
             composed.raw,
             recipients,
             composed.message_id,
+            keep,
         )
         if message.reference is not None and original is not None:
             marked = False
@@ -285,18 +289,17 @@ class Outgoing:
         write drafts. With an ``idempotency_key`` a retry returns the first
         result."""
         await permitted(self._calls, access, "send_draft", account_id)
-        return await self._idempotency.run(
+        return await self._idempotency.send(
             account_id,
             idempotency_key,
             "send_draft",
             _DraftToSend(draft_id=draft_id),
-            lambda: self._send_draft(access, account_id, draft_id),
-            SendResult,
+            lambda keep: self._send_draft(access, account_id, draft_id, keep),
             user_id=access.user_id,
         )
 
     async def _send_draft(
-        self, access: Access, account_id: str, draft_id: str
+        self, access: Access, account_id: str, draft_id: str, keep: Keep | None
     ) -> SendResult:
         account = self._calls.record(account_id)
         stored = await self._calls.on_message(
@@ -307,7 +310,7 @@ class Outgoing:
         )
         recipients = checks.addressed(out.recipients)
         result = await self._delivery.deliver(
-            access, "send_draft", account, out.raw, recipients, out.message_id
+            access, "send_draft", account, out.raw, recipients, out.message_id, keep
         )
         # Sent: from here on nothing may fail, or a client would send again.
         with self._delivery.after_sending(access, account, "the draft is still there"):

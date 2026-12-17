@@ -45,6 +45,7 @@ class SqlIdempotencyRepository:
             request_hash=row["request_hash"],
             result=row["result"],
             created_at=parse_iso(row["created_at"]),
+            send_id=row["send_id"],
         )
 
     def put(
@@ -61,6 +62,7 @@ class SqlIdempotencyRepository:
                     request_hash=stored.request_hash,
                     result=stored.result,
                     created_at=iso(stored.created_at),
+                    send_id=stored.send_id,
                 )
             )
 

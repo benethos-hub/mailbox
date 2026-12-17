@@ -19,12 +19,14 @@ from benethos_mailbox_service.data.providers.memory import MemoryProvider
 from benethos_mailbox_service.data.storage import (
     IdempotencyRepository,
     InMemoryIdempotencyRepository,
+    InMemorySendLogRepository,
     Repositories,
     StoredResult,
 )
 from benethos_mailbox_service.domain.mailbox import Idempotency
 from benethos_mailbox_service.errors import (
     IdempotencyConflictError,
+    OutcomeUnknownError,
     ProviderError,
     StorageError,
 )
@@ -106,6 +108,87 @@ def test_a_retry_after_failed_bookkeeping_does_not_send_again(
     assert len(outbox(services, account_id)) == 1
 
 
+def test_a_retry_after_an_unknown_outcome_sends_nothing(
+    client: TestClient,
+    services: Services,
+    account_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider = services.adapters.get(account_id)
+    assert isinstance(provider, MemoryProvider)
+    real = provider.send
+
+    async def unclear(raw: bytes, sender: str, recipients: list[str]) -> object:
+        await real(raw, sender, recipients)
+        raise OutcomeUnknownError("the connection broke")
+
+    monkeypatch.setattr(provider, "send", unclear)
+    url = f"/v1/accounts/{account_id}/send"
+    first = client.post(url, json=BODY, headers={"Idempotency-Key": "k1"})
+    monkeypatch.setattr(provider, "send", real)
+    again = client.post(url, json=BODY, headers={"Idempotency-Key": "k1"})
+    assert first.status_code == again.status_code == 502
+    assert "not sent again" in again.json()["error"]["message"]
+    assert len(outbox(services, account_id)) == 1
+    # A new key sends it, knowingly.
+    other = client.post(url, json=BODY, headers={"Idempotency-Key": "k2"})
+    assert other.status_code == 200
+    assert len(outbox(services, account_id)) == 2
+
+
+def test_a_retry_whose_result_was_not_kept_answers_from_the_audit(
+    client: TestClient,
+    services: Services,
+    account_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    store = services.repositories.idempotency
+    real = store.put
+
+    def pointer_only(account: str, user: str, key: str, stored: StoredResult) -> None:
+        if stored.result is not None:
+            raise StorageError("the disk is full")
+        real(account, user, key, stored)
+
+    monkeypatch.setattr(store, "put", pointer_only)
+    url = f"/v1/accounts/{account_id}/send"
+    first = client.post(url, json=BODY, headers={"Idempotency-Key": "k1"})
+    again = client.post(url, json=BODY, headers={"Idempotency-Key": "k1"})
+    assert first.status_code == again.status_code == 200
+    assert again.json()["message_id_header"] == first.json()["message_id_header"]
+    assert again.json()["sent_copy_id"] is None
+    assert len(outbox(services, account_id)) == 1
+
+
+def test_a_retry_of_a_draft_after_an_unknown_outcome_sends_nothing(
+    client: TestClient,
+    services: Services,
+    account_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    drafts = f"/v1/accounts/{account_id}/drafts"
+    draft = client.post(drafts, json=BODY).json()
+    provider = services.adapters.get(account_id)
+    assert isinstance(provider, MemoryProvider)
+
+    async def unclear(raw: bytes, sender: str, recipients: list[str]) -> object:
+        raise OutcomeUnknownError("the connection broke")
+
+    monkeypatch.setattr(provider, "send", unclear)
+    url = f"{drafts}/{draft['id']}/send"
+    first = client.post(url, headers={"Idempotency-Key": "k1"})
+    calls: list[bool] = []
+
+    async def counted(raw: bytes, sender: str, recipients: list[str]) -> object:
+        calls.append(True)
+        raise AssertionError("sent again")
+
+    monkeypatch.setattr(provider, "send", counted)
+    again = client.post(url, headers={"Idempotency-Key": "k1"})
+    assert first.status_code == again.status_code == 502
+    assert calls == []
+
+
 def test_without_a_key_every_request_sends(
     client: TestClient, services: Services, account_id: str
 ) -> None:
@@ -130,7 +213,9 @@ RESULT = SendResult(message_id_header="<1@example.com>")
 
 async def test_a_key_counts_for_24_hours() -> None:
     clock = Clock(datetime(2026, 9, 24, 12, 0, tzinfo=UTC))
-    idempotency = Idempotency(InMemoryIdempotencyRepository(), clock)
+    idempotency = Idempotency(
+        InMemoryIdempotencyRepository(), InMemorySendLogRepository(), clock
+    )
     calls = []
 
     async def action() -> SendResult:
@@ -154,7 +239,9 @@ async def test_a_key_counts_for_24_hours() -> None:
 
 
 async def test_keys_are_per_account_and_operation() -> None:
-    idempotency = Idempotency(InMemoryIdempotencyRepository())
+    idempotency = Idempotency(
+        InMemoryIdempotencyRepository(), InMemorySendLogRepository()
+    )
     request = SendResult(message_id_header="request")
 
     async def action() -> SendResult:
@@ -173,7 +260,9 @@ async def test_keys_are_per_account_and_operation() -> None:
 
 
 async def test_a_failure_is_not_stored() -> None:
-    idempotency = Idempotency(InMemoryIdempotencyRepository())
+    idempotency = Idempotency(
+        InMemoryIdempotencyRepository(), InMemorySendLogRepository()
+    )
     request = SendResult(message_id_header="request")
     attempts = []
 
@@ -201,7 +290,7 @@ async def test_a_result_that_cannot_be_stored_still_answers() -> None:
     async def action() -> SendResult:
         return RESULT
 
-    result = await Idempotency(Full()).run(
+    result = await Idempotency(Full(), InMemorySendLogRepository()).run(
         "acc",
         "k",
         "send_message",
@@ -214,7 +303,9 @@ async def test_a_result_that_cannot_be_stored_still_answers() -> None:
 
 
 async def test_a_retry_during_the_first_waits_for_it() -> None:
-    idempotency = Idempotency(InMemoryIdempotencyRepository())
+    idempotency = Idempotency(
+        InMemoryIdempotencyRepository(), InMemorySendLogRepository()
+    )
     request = SendResult(message_id_header="request")
     sends = []
 
@@ -268,3 +359,13 @@ def test_store_forgets_an_account(store: IdempotencyRepository) -> None:
     store.put("acc", "usr_a", "k", StoredResult("send_message", "hash", "{}", then))
     store.forget_account("acc")
     assert store.get("acc", "usr_a", "k") is None
+
+
+def test_store_keeps_a_send_without_a_result(store: IdempotencyRepository) -> None:
+    then = datetime(2026, 9, 24, 12, 0, tzinfo=UTC)
+    waiting = StoredResult("send_message", "hash", None, then, "snd_1")
+    store.put("acc", "usr_a", "k", waiting)
+    assert store.get("acc", "usr_a", "k") == waiting
+    done = StoredResult("send_message", "hash", "{}", then, "snd_1")
+    store.put("acc", "usr_a", "k", done)
+    assert store.get("acc", "usr_a", "k") == done

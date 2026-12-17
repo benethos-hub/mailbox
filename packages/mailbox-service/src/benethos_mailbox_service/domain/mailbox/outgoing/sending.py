@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Awaitable, Callable, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -54,6 +55,9 @@ INTERRUPTED = "interrupted"
 COUNTED: tuple[SendOutcome, ...] = ("sending", "sent", "unknown")
 
 Operation = Literal["send_message", "send_draft"]
+# What keeps the id of a direct send's record for its Idempotency-Key,
+# in the transaction that writes the record.
+Keep = Callable[[str], None]
 
 
 class SendControl:
@@ -63,10 +67,14 @@ class SendControl:
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
         days: int = KEEP_DAYS,
+        transaction: Callable[[], AbstractContextManager[object]] | None = None,
     ) -> None:
         """``days`` is how long a record is kept, 0 for ever. The send
-        limit counts a day back, which a whole day of retention covers."""
+        limit counts a day back, which a whole day of retention covers.
+        ``transaction``: one transaction of the store, for a record and
+        what its Idempotency-Key keeps of it."""
         self._store = store
+        self._transaction = transaction or nullcontext
         self._clock = clock
         self._activity = activity or ActivityLog(clock)
         self._retention = Retention(days)
@@ -116,11 +124,13 @@ class SendControl:
         action: Callable[[], Awaitable[SentMessage]],
         message_id_header: str,
         job_id: str | None = None,
+        keep: Keep | None = None,
     ) -> SentMessage:
         """``action``'s result, if the grants allow sending to
         ``recipients``. Recorded either way, with the outbox job it is an
         attempt of, if any. A direct send is recorded as ``sending``
-        before ``action`` runs, then settled. Should that record fail,
+        before ``action`` runs, then settled. ``keep`` gets the id of
+        that record, in the same transaction. Should either fail,
         nothing is sent."""
         async with self._locks.get((access.user_id, account_id)):
             record = self._recorder(access, operation, account_id, recipients, job_id)
@@ -131,7 +141,10 @@ class SendControl:
                 # the server takes it leaves the row, which counts against
                 # the limit and turns ``unknown`` at the next start. An
                 # attempt of an outbox job has its job for that.
-                started = record("sending", message_id_header=message_id_header)
+                with self._transaction():
+                    started = record("sending", message_id_header=message_id_header)
+                    if keep is not None:
+                        keep(started)
                 record = self._settler(started, message_id_header)
             try:
                 sent = await action()

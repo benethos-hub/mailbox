@@ -22,6 +22,7 @@ from benethos_mailbox_service.data.storage.sql.database import SHAPE
 from benethos_mailbox_service.errors import StorageError
 
 from ..postgres_helpers import admin, connect, database, schema, server
+from ..revision_rows_helpers import keys_at_27, keys_at_28
 from .revision_helpers import second, steps_in
 
 
@@ -55,6 +56,13 @@ def _held(conn: sa.Connection) -> str | None:
 def _tables(conn: sa.Connection) -> set[str]:
     with conn.begin():
         return set(sa.inspect(conn).get_table_names())
+
+
+def test_schema_28_keeps_the_keys_and_lets_a_result_wait(
+    bare: sa.Connection,
+) -> None:
+    keys_at_27(bare)
+    assert keys_at_28(bare) == [("k", "{}", None), ("k2", None, "snd_1")]
 
 
 def test_a_refused_step_leaves_nothing(bare: sa.Connection, tmp_path: Path) -> None:

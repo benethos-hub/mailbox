@@ -36,6 +36,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   `unknown` with the error `interrupted`, and the log names how many
   at `WARNING` (`mailbox.interrupted`). Beside another service on
   the same database file they stay as they are.
+- **Breaking:** `benethos-mailbox-service`: a direct send with an
+  `Idempotency-Key` (`send_message`, `send_draft`) keeps the record of
+  its send under the key, before the mail goes to the mail server. A
+  retry with the same key that finds no stored result answers from
+  that record and sends nothing: the send, when the record says
+  `sent`, and `502 provider_unavailable`, when it says `sending` or
+  `unknown`. Only a send that failed or was denied runs again. Before,
+  a request whose outcome could not be told stored nothing, and a
+  retry sent once more. To send it anyway, use a new key. The database
+  moves to schema 28.
 
 ## [0.17.2] - 2026-12-15
 

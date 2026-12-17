@@ -23,6 +23,7 @@ from benethos_mailbox_service.data.storage.sql import revisions
 from benethos_mailbox_service.data.storage.sqlite.migrations import MIGRATIONS
 from benethos_mailbox_service.errors import StorageError
 
+from ...revision_rows_helpers import keys_at_27, keys_at_28
 from ...schema_helpers import at_schema, run, select, value
 
 
@@ -73,6 +74,16 @@ def test_a_database_the_old_steps_made_is_marked_and_kept(tmp_path: Path) -> Non
     assert again.migrated is None
     assert [r[0] for r in select(again, "SELECT id FROM roles")] == ["r"]
     again.close()
+
+
+def test_schema_28_keeps_the_keys_and_lets_a_result_wait(
+    conn: sa.Connection,
+) -> None:
+    keys_at_27(conn)
+    assert keys_at_28(conn) == [("k", "{}", None), ("k2", None, "snd_1")]
+    with conn.begin():
+        held = conn.exec_driver_sql("PRAGMA foreign_key_list(idempotency)").all()
+    assert [(r[2], r[6]) for r in held] == [("accounts", "CASCADE")]
 
 
 def test_a_new_database_is_made_by_the_revisions(tmp_path: Path) -> None:

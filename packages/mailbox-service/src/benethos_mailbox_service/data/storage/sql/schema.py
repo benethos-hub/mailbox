@@ -221,8 +221,9 @@ idempotency = sa.Table(
     _part("key"),
     _str("operation", required=True),
     _str("request_hash", required=True),
-    _str("result", required=True),
+    _str("result"),
     _str("created_at", required=True),
+    _str("send_id"),
     sa.Index("idempotency_created", "created_at"),
 )
 
