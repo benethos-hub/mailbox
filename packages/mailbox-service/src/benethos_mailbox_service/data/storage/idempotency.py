@@ -16,8 +16,11 @@ from .table import drop_where
 class StoredResult:
     operation: str
     request_hash: str
-    result: str  # JSON
+    # JSON. None while only the send of the request is known.
+    result: str | None
     created_at: datetime
+    # The record in the audit of sends of a direct send under the key.
+    send_id: str | None = None
 
 
 class IdempotencyRepository(Protocol):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import builtins
 import json
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -45,6 +45,45 @@ class SqlSendLogRepository:
                 outbox_job_id=record.outbox_job_id,
                 recipients_folded=folded(record.recipients),
             ),
+        )
+
+    def get(self, record_id: str) -> SendRecord | None:
+        with self._db.connected() as conn:
+            row = (
+                conn.execute(sa.select(sends).where(_s.id == record_id))
+                .mappings()
+                .first()
+            )
+        return None if row is None else _send(row)
+
+    def settle(
+        self,
+        record_id: str,
+        *,
+        outcome: SendOutcome,
+        error: str | None = None,
+        refused: Sequence[str] = (),
+        message_id_header: str | None = None,
+    ) -> bool:
+        changed = table_rows.rows_changed(
+            self._db,
+            sa.update(sends)
+            .where(_s.id == record_id)
+            .values(
+                outcome=outcome,
+                error=error,
+                refused=json.dumps(list(refused)),
+                message_id_header=message_id_header,
+            ),
+        )
+        return changed > 0
+
+    def settle_left(self, left: SendOutcome, outcome: SendOutcome, error: str) -> int:
+        return table_rows.rows_changed(
+            self._db,
+            sa.update(sends)
+            .where(_s.outcome == left, _s.outbox_job_id.is_(None))
+            .values(outcome=outcome, error=error),
         )
 
     def sent_since(

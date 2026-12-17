@@ -161,6 +161,7 @@ def build_services(
             repositories=repositories,
             activity=records.activity,
             oauth_clients=clients,
+            at_start=(services.sends.settle_interrupted,),
             purges=(
                 records.activity.purge,
                 changes.purge,
@@ -227,7 +228,15 @@ class _Domain:
         )
         self.auth = _auth(base, password_hasher, factors)
         self.sends = SendControl(
-            repositories.sends, clock=clock, activity=activity, days=settings.audit_days
+            repositories.sends,
+            clock=clock,
+            activity=activity,
+            days=settings.audit_days,
+            transaction=(
+                repositories.store.transaction
+                if repositories.store is not None
+                else None
+            ),
         )
         rules = UserRules(repositories.users, repositories.roles)
         self.passwords = PasswordService(repositories.users, self.auth, rules, activity)
@@ -260,7 +269,12 @@ class _Domain:
         self.mailbox = MailboxService(
             adapters,
             self.sync,
-            Idempotency(repositories.idempotency, clock=clock, activity=activity),
+            Idempotency(
+                repositories.idempotency,
+                repositories.sends,
+                clock=clock,
+                activity=activity,
+            ),
             self.sends,
             clock=clock,
             activity=activity,

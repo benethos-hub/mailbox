@@ -119,6 +119,7 @@ each account and compares.
 | DEBUG | an Idempotency-Key was replayed | account id, operation | |
 | ERROR | did the operation on A, but could not keep its result for the Idempotency-Key | account id, operation, traceback | a retry with the same key would do it again |
 | INFO | purged N records older than D from the audit of sends | count, before | at start and once an hour at most, `MAILBOX_SERVICE_AUDIT_DAYS` |
+| WARNING | found N direct sends in progress when the service stopped, now unknown in the audit of sends | count | at start, only when there are some. Whether they went out cannot be told: their records say `unknown` with the error `interrupted` |
 | INFO | the outbox will try the send of J from A again in N s: reason | account id, job id, the error's code, seconds | a provider away or busy, a refused sign-in, a send limit, an outcome to look into |
 | WARNING | the outbox ended the send of J from A as S: reason | account id, job id, state, a code | `failed`, `unknown` or `cancelled`, or `sent` without its copy in the sent folder (`no_sent_copy`). Never a recipient |
 | INFO | X shared attachment T of M in A as link L for N s | actor, the ids of the attachment, the message, the account and the link, seconds | never the secret, never the URL |

@@ -98,9 +98,11 @@ IdempotencyKey = Annotated[
         max_length=200,
         description=(
             "Sent again with the same key within 24 hours, the request "
-            "returns the first result instead of sending twice. The same "
-            "key with a different message answers `409`. Without a key a "
-            "retried request sends again."
+            "returns the first result instead of sending twice. A direct "
+            "send whose outcome could not be told answers so again and "
+            "sends nothing, one that failed or was denied runs anew. The "
+            "same key with a different message answers `409`. Without a "
+            "key a retried request sends again."
         ),
     ),
 ]

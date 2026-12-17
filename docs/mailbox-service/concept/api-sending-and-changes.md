@@ -79,6 +79,17 @@ message. After an SMTP send the copy is appended to the sent folder.
 Gmail and Graph keep it themselves, JMAP moves the submitted message
 there (5.6).
 
+A direct send is in the audit of sends (7.5) before it goes out: its
+record is written as `sending`, with its Message-ID, once the grants
+allowed it and before the provider is called, and the same record then
+says how it ended. A send whose record cannot be written is not sent.
+`sending` counts against the send limit, so a send whose answer never
+came counts as well. A service that starts alone on its database turns
+the records left `sending` into `unknown` with the error `interrupted`:
+it stopped while the server took them, and whether they went out cannot
+be told. Beside another service on the same database file they stay,
+since they may be that service's.
+
 **The outbox, decided 2026-11-25.** A send may go through an outbox
 instead, asked for per request with `outbox: true` or a `send_at`. The
 answer is then `202` with the job at once, and the service sends it in
@@ -112,7 +123,23 @@ the same key from another user is a request of its own, never the first
 user's result. Two MCP clients, whose keys follow from the call, do not
 meet. Requests with the same key run one after the other, so a retry
 that arrives while the first is still sending waits for its result. A
-request that fails stores nothing and may be tried again.
+request that fails stores nothing and may be tried again, with one
+exception: a direct send.
+
+A direct send with a key keeps the record of its send under the key,
+written with the record before the provider is called. A retry that
+finds no stored result answers from that record. `sent` answers the
+send, made from the record: its Message-ID and the refused recipients,
+no id of the copy in the sent folder. `sending` or `unknown` answer
+`502 provider_unavailable`, the outcome that cannot be told, and send
+nothing. A send that failed or was denied sent nothing and runs as a
+first request. Whoever wants to send it anyway takes a new key,
+knowingly.
+
+**Decided 2026-12-17:** a send in progress has an outcome of its own,
+`sending`, in the audit of sends. A key of a direct send points at the
+record of its send, so a retry after an outcome that cannot be told
+sends nothing.
 
 ## 6.5 Changes and webhooks
 
@@ -182,8 +209,8 @@ HMAC-SHA256 of `<unix time>.` followed by the body, with the webhook's
 secret. A receiver checks it and may refuse an old time. Each webhook
 keeps the point in the log it has posted up to, so a restart loses
 nothing and repeats nothing a receiver took. Should the service's own
-database fail between a post and keeping that point, the events are
-posted once more later, under a new `delivery_id`: a receiver may get
+database fail, or the service stop, between a post and keeping that
+point, the events are posted once more later, under a new `delivery_id`: a receiver may get
 them twice, and knows them by the same `type`, `id`, `account_id` and
 `at`. A post the receiver does not
 answer with 2xx is tried again after 30 seconds, then twice as long each

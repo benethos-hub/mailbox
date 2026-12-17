@@ -48,7 +48,8 @@ async def serving(
     ``stop`` ends the server with the reason, and the service stops as
     it would at a signal. Without ``stop`` the loop's error ends the
     background work. ``held``: the lock of a running service, taken by
-    the caller already, or None to take it here."""
+    the caller already, or None to take it here. What runs at the start
+    runs only for a service alone on its database."""
     with ExitStack() as holding:
         store = services.store
         if store is not None and held is None:
@@ -65,6 +66,11 @@ async def serving(
                 schema=store.schema_version() if store else None,
             )
         )
+        if store is None or held:
+            # Alone on the database: nothing it holds is still running.
+            # Beside another service, its sends may be.
+            for step in services.at_start:
+                step()
         _purge(services)
         try:
             async with _running(services, stop):

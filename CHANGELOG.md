@@ -6,6 +6,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `benethos-mailbox-service`: the audit of sends has the outcome
+  `sending`, a direct send handed to the mail server whose answer is
+  not yet in. It counts against a send limit, as `sent` and `unknown`
+  do.
+
 ### Changed
 - The images of the service, the MCP server and the agents install
   uvicorn 0.58.0 from the lockfile. It prefers the zttp parser and the
@@ -19,6 +25,27 @@ adheres to [Semantic Versioning](https://semver.org/).
   images of the service and the agents install fastapi 0.168.2, the
   agents image the OpenTelemetry SDK and exporter 1.46.2.
 - The images build with uv 0.13.17.
+- `benethos-mailbox-service`: a direct send is in the audit of sends
+  as `sending`, with its Message-ID, before it goes to the mail
+  server, and the same record then says how it ended. A send whose
+  record cannot be written is not sent, and the request fails with
+  `storage_error`. A record of a send that failed or ended unknown
+  keeps its Message-ID as well.
+- `benethos-mailbox-service`: a service that starts alone on its
+  database turns the direct sends a stopped service left `sending` into
+  `unknown` with the error `interrupted`, and the log names how many
+  at `WARNING` (`mailbox.interrupted`). Beside another service on
+  the same database file they stay as they are.
+- **Breaking:** `benethos-mailbox-service`: a direct send with an
+  `Idempotency-Key` (`send_message`, `send_draft`) keeps the record of
+  its send under the key, before the mail goes to the mail server. A
+  retry with the same key that finds no stored result answers from
+  that record and sends nothing: the send, when the record says
+  `sent`, and `502 provider_unavailable`, when it says `sending` or
+  `unknown`. Only a send that failed or was denied runs again. Before,
+  a request whose outcome could not be told stored nothing, and a
+  retry sent once more. To send it anyway, use a new key. The database
+  moves to schema 28.
 
 ## [0.17.2] - 2026-12-15
 

@@ -31,7 +31,6 @@ from benethos_mailbox_service.errors import (
     ProviderError,
     RecipientNotAllowedError,
     SendLimitError,
-    StorageError,
 )
 
 from ....clocks import Clock
@@ -180,25 +179,6 @@ def test_an_unclear_send_is_recorded_and_counted(repositories: Repositories) -> 
         asyncio.run(
             control.send(access, "send_message", "acc_1", ["a@x.example"], sent, "<n>")
         )
-
-
-def test_a_send_the_audit_cannot_record_is_still_sent(
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    class Full(InMemorySendLogRepository):
-        def add(self, record: SendRecord) -> None:
-            raise StorageError("the disk is full")
-
-    access = Access("usr_1", "u", [Grant(accounts=["acc_1"], allow=["send"])])
-    result = asyncio.run(
-        SendControl(Full()).send(
-            access, "send_message", "acc_1", ["a@x.example"], sent, "<m>"
-        )
-    )
-    assert result == asyncio.run(sent())
-    assert (
-        "u (usr_1) sent a message from acc_1, but it is not in the audit" in caplog.text
-    )
 
 
 def test_no_grant_at_all_allows_nothing() -> None:

@@ -173,6 +173,24 @@ class SendsPurged(Purged):
 
 
 @dataclass(frozen=True, kw_only=True)
+class SendsInterrupted(Activity):
+    """Direct sends the service was handing to a mail server when it
+    stopped. Whether they went out cannot be told: the audit of sends
+    has them as ``unknown`` now."""
+
+    name: ClassVar[str] = "interrupted"
+    level: ClassVar[int] = logging.WARNING
+
+    count: int
+
+    def says(self) -> str:
+        return (
+            f"found {text.plural(self.count, 'direct send')} in progress when "
+            "the service stopped, now unknown in the audit of sends"
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
 class Replayed(Activity):
     """A retry with the same Idempotency-Key got the first result."""
 

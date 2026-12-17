@@ -188,6 +188,7 @@ and that each is listed here.
 | `mailbox.outbox_ended` | an outbox job ended without a send, or sent without its copy |
 | `mailbox.replayed` | a result given again for an Idempotency-Key |
 | `mailbox.sends_purged` | old records purged from the audit of sends |
+| `mailbox.interrupted` | direct sends a stopped service left in progress, now unknown |
 | `mailbox.result_not_kept` | a result not kept for its Idempotency-Key |
 | `mailbox.erased` | messages deleted for good by one request, with their count |
 | `mailbox.link_shared` | a link to an attachment made |

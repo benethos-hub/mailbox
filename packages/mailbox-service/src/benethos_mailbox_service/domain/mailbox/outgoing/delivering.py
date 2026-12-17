@@ -27,7 +27,7 @@ from ..calls import Calls
 from ..reach import reach_of
 from ..reading import Reading
 from . import replies
-from .sending import Operation, SendControl
+from .sending import Keep, Operation, SendControl
 
 
 class Delivery:
@@ -51,11 +51,13 @@ class Delivery:
         raw: bytes,
         recipients: list[str],
         message_id: str,
+        keep: Keep | None = None,
     ) -> SendResult:
         """Hand a composed message to the provider, under the grants'
-        constraints and recorded in the audit."""
+        constraints and recorded in the audit. ``keep`` gets the id of
+        the record for an Idempotency-Key."""
         result, _ = await self.deliver_job(
-            access, operation, account, raw, recipients, message_id, None
+            access, operation, account, raw, recipients, message_id, None, keep
         )
         return result
 
@@ -68,6 +70,7 @@ class Delivery:
         recipients: list[str],
         message_id: str,
         job_id: str | None,
+        keep: Keep | None = None,
     ) -> tuple[SendResult, str | None]:
         """``deliver``, as an attempt of the outbox job ``job_id``, and why
         no copy is in the sent folder, None when it is."""
@@ -82,6 +85,7 @@ class Delivery:
             ),
             message_id,
             job_id,
+            keep,
         )
         result = await self._result(access, account, message_id, sent)
         self._activity.record(

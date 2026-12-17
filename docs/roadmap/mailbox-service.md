@@ -186,6 +186,13 @@ the items name.
   `metrics`. Both reload their state every 30 seconds, not while the
   tab is hidden, and the reload does not keep a session alive. Checked
   in the browser suite in three browsers
+- **A direct send on record before it goes out (6.4, 7.5)**, decided
+  2026-12-17, done: its record in the audit of sends is `sending`
+  before the provider is called and counts against the send limit. A
+  service that starts alone on its database turns those left into
+  `unknown`. An `Idempotency-Key` of a direct send points at the
+  record, so a retry after an outcome that cannot be told sends
+  nothing. Schema 28
 
 ## Open
 

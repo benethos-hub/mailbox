@@ -4,13 +4,16 @@
 A send is allowed when one grant that allows it on the account accepts every
 recipient and its send limit is not reached. The limit counts the mails the
 user sent from the account in the last 24 hours. Every attempt is recorded,
-sent, denied or failed, with its recipients and never its content.
+sent, denied or failed, with its recipients and never its content. A
+direct send is on record as ``sending`` before the provider is called, so
+a service that stops while the server takes it still counts it.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -44,10 +47,17 @@ WINDOW = timedelta(hours=24)
 # keeps every record.
 KEEP_DAYS = 90
 CURSOR = "s_"
-# What counts against a send limit: what went out, and what may have.
-COUNTED: tuple[SendOutcome, ...] = ("sent", "unknown")
+# The error of a direct send that ended while the server may have taken
+# it: cancelled, or left by a service that stopped.
+INTERRUPTED = "interrupted"
+# What counts against a send limit: what went out, and what may have,
+# a direct send still in progress among it.
+COUNTED: tuple[SendOutcome, ...] = ("sending", "sent", "unknown")
 
 Operation = Literal["send_message", "send_draft"]
+# What keeps the id of a direct send's record for its Idempotency-Key,
+# in the transaction that writes the record.
+Keep = Callable[[str], None]
 
 
 class SendControl:
@@ -57,10 +67,14 @@ class SendControl:
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
         days: int = KEEP_DAYS,
+        transaction: Callable[[], AbstractContextManager[object]] | None = None,
     ) -> None:
         """``days`` is how long a record is kept, 0 for ever. The send
-        limit counts a day back, which a whole day of retention covers."""
+        limit counts a day back, which a whole day of retention covers.
+        ``transaction``: one transaction of the store, for a record and
+        what its Idempotency-Key keeps of it."""
         self._store = store
+        self._transaction = transaction or nullcontext
         self._clock = clock
         self._activity = activity or ActivityLog(clock)
         self._retention = Retention(days)
@@ -110,14 +124,28 @@ class SendControl:
         action: Callable[[], Awaitable[SentMessage]],
         message_id_header: str,
         job_id: str | None = None,
+        keep: Keep | None = None,
     ) -> SentMessage:
         """``action``'s result, if the grants allow sending to
         ``recipients``. Recorded either way, with the outbox job it is an
-        attempt of, if any."""
+        attempt of, if any. A direct send is recorded as ``sending``
+        before ``action`` runs, then settled. ``keep`` gets the id of
+        that record, in the same transaction. Should either fail,
+        nothing is sent."""
         async with self._locks.get((access.user_id, account_id)):
             record = self._recorder(access, operation, account_id, recipients, job_id)
             by = Actor.of(access)
             self._allowed(access, operation, account_id, recipients, record)
+            if job_id is None:
+                # On record before it goes out: a service that stops while
+                # the server takes it leaves the row, which counts against
+                # the limit and turns ``unknown`` at the next start. An
+                # attempt of an outbox job has its job for that.
+                with self._transaction():
+                    started = record("sending", message_id_header=message_id_header)
+                    if keep is not None:
+                        keep(started)
+                record = self._settler(started, message_id_header)
             try:
                 sent = await action()
             except MailboxServiceError as exc:
@@ -133,6 +161,11 @@ class SendControl:
             except Exception:
                 record("failed", error="internal_error")
                 raise
+            except BaseException:
+                # Cancelled while the server may have taken it.
+                if job_id is None:
+                    record("unknown", error=INTERRUPTED)
+                raise
             # Sent: from here on nothing may fail, or a client would send again.
             with self._activity.fail_quietly(
                 lambda exc: said.NotInAudit(by=by, account_id=account_id, error=exc)
@@ -147,6 +180,17 @@ class SendControl:
         its send limits count."""
         since = self._clock() - WINDOW
         return len(self._store.sent_since(user_id, account_id, since, outcomes=COUNTED))
+
+    def settle_interrupted(self) -> int:
+        """The direct sends a stopped service left ``sending``, made
+        ``unknown`` with the error ``interrupted``: whether they went out
+        cannot be told. Run once at the start, before any send: one
+        service runs on a database, so none of them is still running.
+        How many."""
+        count = self._store.settle_left("sending", "unknown", INTERRUPTED)
+        if count:
+            self._activity.record(said.SendsInterrupted(by=SERVICE, count=count))
+        return count
 
     @property
     def days(self) -> int:
@@ -168,11 +212,12 @@ class SendControl:
         account_id: str,
         recipients: list[str],
         job_id: str | None,
-    ) -> Callable[..., None]:
-        """What records an outcome of this attempt."""
+    ) -> Callable[..., str]:
+        """What records an outcome of this attempt, and answers the id of
+        its record."""
 
-        def record(outcome: SendOutcome, **fields: object) -> None:
-            self._add(
+        def record(outcome: SendOutcome, **fields: object) -> str:
+            return self._add(
                 access.user_id,
                 access.credential_id,
                 account_id,
@@ -185,6 +230,28 @@ class SendControl:
 
         return record
 
+    def _settler(self, record_id: str, message_id_header: str) -> Callable[..., str]:
+        """What settles the record ``record_id`` of a direct send with its
+        outcome. The record keeps the Message-ID whatever the outcome."""
+
+        def settle(
+            outcome: SendOutcome,
+            *,
+            error: str | None = None,
+            refused: Sequence[str] = (),
+            message_id_header: str | None = message_id_header,
+        ) -> str:
+            self._store.settle(
+                record_id,
+                outcome=outcome,
+                error=error,
+                refused=refused,
+                message_id_header=message_id_header,
+            )
+            return record_id
+
+        return settle
+
     def _add(
         self,
         user_id: str,
@@ -194,13 +261,14 @@ class SendControl:
         recipients: list[str],
         job_id: str | None,
         **fields: object,
-    ) -> None:
+    ) -> str:
         if self._retention.due(self._clock()):
             self.purge()
+        record_id = secret.new_id("snd")
         self._store.add(
             SendRecord.model_validate(
                 {
-                    "id": secret.new_id("snd"),
+                    "id": record_id,
                     "created_at": self._clock(),
                     "user_id": user_id,
                     "credential_id": credential_id,
@@ -212,6 +280,7 @@ class SendControl:
                 }
             )
         )
+        return record_id
 
     def _allowed(
         self,
@@ -219,7 +288,7 @@ class SendControl:
         operation: Operation,
         account_id: str,
         recipients: list[str],
-        record: Callable[..., None],
+        record: Callable[..., str],
         *,
         count: bool = True,
     ) -> None:
