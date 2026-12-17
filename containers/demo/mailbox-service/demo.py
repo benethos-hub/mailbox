@@ -144,9 +144,18 @@ def wait_for_mail_server(seconds: float = 90) -> None:
                 time.sleep(1)
 
 
+def mail_accounts() -> dict[str, dict[str, str]]:
+    """The two mailboxes the mail server made, by name: their address and
+    password."""
+    found: dict[str, dict[str, str]] = json.loads(
+        (SECRETS / "mail-accounts.json").read_text(encoding="utf-8")
+    )
+    return found
+
+
 def service() -> None:
     wait_for_mail_server()
-    mail = json.loads((SECRETS / "mail-accounts.json").read_text(encoding="utf-8"))
+    accounts = mail_accounts()
     admin = prepare.admin_token("demo")
     prepare.write_secret("token-admin", admin + "\n")
     connected: dict[str, str] = {}
@@ -170,10 +179,10 @@ def service() -> None:
             "/v1/accounts",
             {
                 "provider": "imap",
-                "email": mail[name]["address"],
+                "email": accounts[name]["address"],
                 "display_name": f"{name.capitalize()} (invented mail)",
                 "settings": settings,
-                "credentials": {"password": mail[name]["password"]},
+                "credentials": {"password": accounts[name]["password"]},
             },
         )
         connected[name] = str(account["id"])
@@ -256,7 +265,7 @@ def ben_mail(anna: str, ben: str) -> list[EmailMessage]:
 
 
 def fill() -> None:
-    accounts = json.loads((SECRETS / "mail-accounts.json").read_text(encoding="utf-8"))
+    accounts = mail_accounts()
     anna, ben = accounts[ANNA], accounts[BEN]
     count = seed.fill(anna["address"], anna["password"])
     say(f"{count} invented messages in {ANNA}")
