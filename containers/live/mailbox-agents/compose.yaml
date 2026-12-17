@@ -10,7 +10,7 @@ name: mailbox-agents-live
 
 services:
   stalwart:
-    image: stalwartlabs/stalwart:v1.3.0@sha256:cacbe5805cbf152002b1824421062b068e3940f5a55f329545f6caf078190f65
+    image: stalwartlabs/stalwart:v1.3.1@sha256:da0483a0799aee8ceba5233e85c89ca7aff26ad07c4b14aeab4c56a2e37d402a
     init: true
     restart: unless-stopped
     environment:
@@ -67,7 +67,7 @@ services:
   # database client built in: the web interface signs in only with a
   # database, and the gateway sets its tables up itself when it starts.
   gateway:
-    image: ghcr.io/berriai/litellm:1.113.5@sha256:929120feb76d45552a9514f1b22a30a18d1ba1fbd0518a70dae63be5dc956759
+    image: ghcr.io/berriai/litellm:1.114.0@sha256:083269b7619034e75be8fbbd04aa05abadcdd509cc48b786338bd81bf5754ab4
     restart: unless-stopped
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     env_file: ./secrets/gateway.env
@@ -123,7 +123,7 @@ services:
   # Toolkit and its CDI spec on the host (README.md).
   llama-gpu:
     profiles: ["gpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13360@sha256:758a96907834290d4768c2c283c425d6b36d0c919bce526929bb458e3bfe2293
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13409@sha256:bd2da299042a1d169a7ca237a2a87b99473ee18829c44900518c62cdcde19772
     restart: unless-stopped
     command: &llama-command
       - --models-preset
@@ -151,7 +151,7 @@ services:
   # On the CPU, with the profile cpu: what a server without a card would do.
   llama-cpu:
     profiles: ["cpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-b13360@sha256:7a29ee87450829dc927eca94657029b1a62c951acadc4587c91a786b6e7a2c5a
+    image: ghcr.io/ggml-org/llama.cpp:server-b13409@sha256:bb30a85b3f1963cb1b731c0dc989a6762a5e9cfbb19005796aa0ee9cd8e01ba1
     restart: unless-stopped
     command: *llama-command
     networks:
@@ -168,7 +168,7 @@ services:
   # fetches with the word embeddings. No port and no way out, as above.
   llama-embed-gpu:
     profiles: ["embed-gpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13360@sha256:758a96907834290d4768c2c283c425d6b36d0c919bce526929bb458e3bfe2293
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13409@sha256:bd2da299042a1d169a7ca237a2a87b99473ee18829c44900518c62cdcde19772
     restart: unless-stopped
     command: &llama-embed-command
       - --models-preset
@@ -191,7 +191,7 @@ services:
 
   llama-embed-cpu:
     profiles: ["embed-cpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-b13360@sha256:7a29ee87450829dc927eca94657029b1a62c951acadc4587c91a786b6e7a2c5a
+    image: ghcr.io/ggml-org/llama.cpp:server-b13409@sha256:bb30a85b3f1963cb1b731c0dc989a6762a5e9cfbb19005796aa0ee9cd8e01ba1
     restart: unless-stopped
     command: *llama-embed-command
     networks:
