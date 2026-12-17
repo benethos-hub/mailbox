@@ -157,8 +157,11 @@ async def test_a_record_of_another_users_key_is_not_theirs() -> None:
     assert calls == [1]
 
 
-async def test_another_request_under_the_key_is_still_a_conflict() -> None:
-    idempotency = Idempotency(InMemoryIdempotencyRepository(), sends_with("unknown"))
+@pytest.mark.parametrize("outcome", ["sent", "sending", "unknown"])
+async def test_another_request_under_the_key_is_still_a_conflict(
+    outcome: SendOutcome,
+) -> None:
+    idempotency = Idempotency(InMemoryIdempotencyRepository(), sends_with(outcome))
     await first_send(idempotency, "snd_1")
 
     async def action(keep: object) -> SendResult:
@@ -173,6 +176,29 @@ async def test_another_request_under_the_key_is_still_a_conflict() -> None:
             action,
             user_id="usr",
         )
+
+
+@pytest.mark.parametrize("outcome", ["failed", "denied", None])
+async def test_another_request_after_nothing_was_sent_runs(
+    outcome: SendOutcome | None,
+) -> None:
+    idempotency = Idempotency(InMemoryIdempotencyRepository(), sends_with(outcome))
+    await first_send(idempotency, "snd_1")
+    calls: list[int] = []
+
+    async def action(keep: object) -> SendResult:
+        calls.append(1)
+        return RESULT
+
+    other = SendResult(message_id_header="other")
+    answer = await idempotency.send(
+        "acc", "k", "send_message", other, action, user_id="usr"
+    )
+    assert (answer, calls) == (RESULT, [1])
+    # The key holds the other request now: the first is the conflict.
+    with pytest.raises(IdempotencyConflictError):
+        await counted_send(idempotency, calls)
+    assert calls == [1]
 
 
 async def test_a_record_kept_for_a_key_goes_after_24_hours() -> None:

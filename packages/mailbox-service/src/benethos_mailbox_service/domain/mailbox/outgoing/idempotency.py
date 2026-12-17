@@ -12,8 +12,9 @@ A direct send is the exception. Its key keeps the record of the send in
 the audit of sends, written with it before the mail server is called. A
 retry that finds no result answers from that record: sent, it answers
 the send, and an outcome that cannot be told it answers as such. Neither
-sends again. A send that failed or was denied sent nothing and runs
-anew.
+sends again. A send that failed or was denied sent nothing: the key is
+free again, and a request under it runs anew, with another message as
+well.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ from pydantic import BaseModel
 
 from ....common.clock import utc_now
 from ....common.locks import KeyedLocks
-from ....data.models import SendResult
+from ....data.models import SendRecord, SendResult
 from ....data.storage import IdempotencyRepository, SendLogRepository, StoredResult
 from ....errors import IdempotencyConflictError, OutcomeUnknownError
 from ...activity import SERVICE, ActivityLog
@@ -38,6 +39,8 @@ from .sending import Keep
 R = TypeVar("R", bound=BaseModel)
 
 KEEP = timedelta(hours=24)
+# What a record of a send says when the mail went out or may have.
+TOLD = ("sent", "sending", "unknown")
 
 
 class Idempotency:
@@ -74,7 +77,9 @@ class Idempotency:
         asked = fingerprint(operation, request)
         async with self._locks.get((account_id, user_id, key)):
             now = self._clock()
-            stored = self._stored(account_id, user_id, key, operation, asked)
+            stored = self._kept(account_id, user_id, key)
+            if stored is not None:
+                self._same(stored, operation, asked)
             if stored is not None and stored.result is not None:
                 return self._replayed(account_id, operation, stored.result, result_type)
             result = await action()
@@ -99,24 +104,21 @@ class Idempotency:
     ) -> SendResult:
         """``run`` for a direct send: ``action`` gets what keeps the id
         of its record in the audit of sends for the key. A retry that
-        finds no result answers from that record."""
+        finds no result answers from that record. A key whose send
+        failed or was denied holds nothing: any request under it runs."""
         if key is None:
             return await action(None)
         asked = fingerprint(operation, request)
         async with self._locks.get((account_id, user_id, key)):
             now = self._clock()
-            stored = self._stored(account_id, user_id, key, operation, asked)
+            stored = self._kept(account_id, user_id, key)
+            record = self._told(stored)
+            if stored is not None and (stored.result is not None or record is not None):
+                self._same(stored, operation, asked)
             if stored is not None and stored.result is not None:
                 return self._replayed(account_id, operation, stored.result, SendResult)
-            if stored is not None and stored.send_id is not None:
-                answer = self._from_record(stored.send_id)
-                if answer is not None:
-                    self._activity.record(
-                        said.Replayed(
-                            by=SERVICE, account_id=account_id, operation=operation
-                        )
-                    )
-                    return answer
+            if record is not None:
+                return self._from_record(account_id, operation, record)
             waiting = StoredResult(operation, asked, None, now)
 
             def keep(send_id: str) -> None:
@@ -128,21 +130,28 @@ class Idempotency:
             self._put(account_id, user_id, key, waiting, result)
             return result
 
-    def _stored(
-        self, account_id: str, user_id: str, key: str, operation: str, asked: str
-    ) -> StoredResult | None:
-        """What the key holds, after the keys older than a day are gone.
-        A different request under it is a conflict."""
+    def _kept(self, account_id: str, user_id: str, key: str) -> StoredResult | None:
+        """What the key holds, after the keys older than a day are gone."""
         self._store.purge(self._clock() - KEEP)
-        stored = self._store.get(account_id, user_id, key)
-        if stored is not None and (stored.operation, stored.request_hash) != (
-            operation,
-            asked,
-        ):
+        return self._store.get(account_id, user_id, key)
+
+    @staticmethod
+    def _same(stored: StoredResult, operation: str, asked: str) -> None:
+        """A different request under a key that holds one is a conflict."""
+        if (stored.operation, stored.request_hash) != (operation, asked):
             raise IdempotencyConflictError(
                 "this Idempotency-Key was used with a different request"
             )
-        return stored
+
+    def _told(self, stored: StoredResult | None) -> SendRecord | None:
+        """The record of a send a key without a result points at, where
+        the mail went out or may have. None where nothing went out."""
+        if stored is None or stored.result is not None or stored.send_id is None:
+            return None
+        record = self._sends.get(stored.send_id)
+        if record is None or record.outcome not in TOLD:
+            return None
+        return record
 
     def _replayed(
         self, account_id: str, operation: str, result: str, result_type: type[R]
@@ -152,18 +161,20 @@ class Idempotency:
         )
         return result_type.model_validate_json(result)
 
-    def _from_record(self, send_id: str) -> SendResult | None:
-        """The answer the record of a send gives a retry, None where
-        nothing went out and the retry sends anew."""
-        record = self._sends.get(send_id)
-        if record is None or record.outcome not in ("sent", "sending", "unknown"):
-            return None
+    def _from_record(
+        self, account_id: str, operation: str, record: SendRecord
+    ) -> SendResult:
+        """The answer the record of a send that went out or may have
+        gives a retry."""
         if record.outcome != "sent" or record.message_id_header is None:
             raise OutcomeUnknownError(
                 "an earlier request with this Idempotency-Key may have sent "
                 "the message, and whether it went out cannot be told: it is "
                 "not sent again"
             )
+        self._activity.record(
+            said.Replayed(by=SERVICE, account_id=account_id, operation=operation)
+        )
         return SendResult(
             message_id_header=record.message_id_header,
             refused=record.refused,

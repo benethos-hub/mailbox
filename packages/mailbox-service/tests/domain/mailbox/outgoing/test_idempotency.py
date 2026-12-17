@@ -70,6 +70,30 @@ def test_the_same_key_with_another_message(
     assert len(outbox(services, account_id)) == 1
 
 
+def test_a_corrected_message_after_a_refusal_is_sent(
+    client: TestClient,
+    services: Services,
+    account_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider = services.adapters.get(account_id)
+    assert isinstance(provider, MemoryProvider)
+    real = provider.send
+
+    async def refuses(raw: bytes, sender: str, recipients: list[str]) -> object:
+        raise ProviderError("the server said no")
+
+    monkeypatch.setattr(provider, "send", refuses)
+    url = f"/v1/accounts/{account_id}/send"
+    first = client.post(url, json=BODY, headers={"Idempotency-Key": "k1"})
+    monkeypatch.setattr(provider, "send", real)
+    corrected = client.post(
+        url, json={**BODY, "subject": "Corrected"}, headers={"Idempotency-Key": "k1"}
+    )
+    assert (first.status_code, corrected.status_code) == (502, 200)
+    assert len(outbox(services, account_id)) == 1
+
+
 def test_a_key_is_the_callers_own(
     client: TestClient, services: Services, account_id: str
 ) -> None:

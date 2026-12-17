@@ -135,7 +135,7 @@ send, made from the record: its Message-ID and the refused recipients,
 no id of the copy in the sent folder. `sending` or `unknown` answer
 `502 provider_unavailable`, the outcome that cannot be told, and send
 nothing. A send that failed or was denied sent nothing and runs as a
-first request. Whoever wants to send it anyway takes a new key,
+first request, and so does another message under its key. Whoever wants to send it anyway takes a new key,
 knowingly.
 
 **Decided 2026-12-17:** a send in progress has an outcome of its own,
