@@ -18,7 +18,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   parses an escaped backslash in a header parameter correctly. The
   images of the service and the agents install fastapi 0.168.2, the
   agents image the OpenTelemetry SDK and exporter 1.46.2.
-- The images build with uv 0.13.16.
+- The images build with uv 0.13.17.
 
 ## [0.17.2] - 2026-12-15
 
