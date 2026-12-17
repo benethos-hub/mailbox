@@ -85,11 +85,12 @@ allowed it and before the provider is called, and the same record then
 says how it ended. A send whose record cannot be written is not sent.
 A fault of the service itself while it sends ends the record `unknown`
 with the error `internal_error`, as the outbox ends a job: it may have
-gone out. `sending` counts against the send limit, so a send whose
-answer never came counts as well. A service that starts alone on its database turns
-the records left `sending` into `unknown` with the error `interrupted`:
-it stopped while the server took them, and whether they went out cannot
-be told. Beside another service on the same database file they stay,
+gone out. A send cancelled while the server may take it ends `unknown`
+with the error `interrupted`. `sending` counts against the send limit,
+so a send whose answer never came counts as well. A service that starts
+alone on its database turns the records left `sending` into `unknown`
+with the error `interrupted` as well: it stopped while the server took
+them, and whether they went out cannot be told. Beside another service on the same database file they stay,
 since they may be that service's.
 
 **The outbox, decided 2026-11-25.** A send may go through an outbox
