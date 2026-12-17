@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "benethos-mailbox-agents"
-version = "0.17.2"
+version = "0.18.0"
 description = "Small self-hosted AI agents that work on a mailbox continuously. Each agent answers one narrow question about a message and takes one narrow action: a keyword, a move or a forward."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -52,13 +52,13 @@ classifiers = [
 # against OSV.
 dependencies = [
     # The REST client. Released with this package under the same version.
-    "benethos-mailbox-client==0.17.2",
+    "benethos-mailbox-client==0.18.0",
     # The lines of the log, the masking of secrets, text, settings, the
     # folders of the system, the storage of the state on SQLite and
     # PostgreSQL, and the cockpit's time zone with its zone data where the
     # system has none, as the other programs of Mailbox have them.
     # Released with this package under the same version.
-    "benethos-mailbox-common[paths,settings,storage,times]==0.17.2",
+    "benethos-mailbox-common[paths,settings,storage,times]==0.18.0",
     # The entrance for peers over A2A, served only when a port is set.
     "a2a-sdk[http-server]>=1.4.1",
     "httpx>=0.28.1",

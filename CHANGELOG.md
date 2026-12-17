@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-17
+
 ### Added
 - `benethos-mailbox-service`: the audit of sends has the outcome
   `sending`, a direct send handed to the mail server whose answer is
@@ -4232,7 +4234,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.17.2...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/benethos-hub/mailbox/compare/v0.17.2...v0.18.0
 [0.17.2]: https://github.com/benethos-hub/mailbox/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/benethos-hub/mailbox/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/benethos-hub/mailbox/compare/v0.16.0...v0.17.0
