@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import anyio
 import pytest
 
 from benethos_mailbox_service.data.models import (
@@ -222,6 +223,35 @@ async def test_another_request_after_nothing_was_sent_runs(
     with pytest.raises(IdempotencyConflictError):
         await counted_send(idempotency, calls)
     assert calls == [1]
+
+
+async def test_a_retry_during_the_first_send_waits_for_it() -> None:
+    idempotency = Idempotency(
+        InMemoryIdempotencyRepository(), InMemorySendLogRepository()
+    )
+    calls: list[int] = []
+
+    async def slow(keep: Keep | None) -> SendResult:
+        calls.append(1)
+        assert keep is not None
+        keep("snd_x")
+        await anyio.sleep(0.05)
+        return RESULT
+
+    results: list[SendResult] = []
+
+    async def call() -> None:
+        results.append(
+            await idempotency.send(
+                "acc", "k", "send_message", REQUEST, slow, user_id="usr"
+            )
+        )
+
+    async with anyio.create_task_group() as group:
+        group.start_soon(call)
+        group.start_soon(call)
+    assert calls == [1]
+    assert results == [RESULT, RESULT]
 
 
 async def test_a_record_kept_for_a_key_goes_after_24_hours() -> None:
