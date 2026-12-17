@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime
+from typing import get_args
 
 import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.data.models import Grant, SendOutcome, SendRecord
 
 from ...conftest import browser_user, create_account
 from ...ui_helpers import post, sign_in
@@ -31,6 +33,30 @@ def test_the_audit_of_one_account(ui: TestClient, account_id: str) -> None:
     assert "private body 4711" not in page  # never the content
     account = ui.get(f"/ui/accounts/{account_id}").text
     assert f'href="/ui/sends?account={account_id}"' in account
+
+
+def test_every_outcome_is_named_as_it_is(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    outcomes = get_args(SendOutcome)
+    for n, outcome in enumerate(outcomes):
+        services.repositories.sends.add(
+            SendRecord(
+                id=f"snd_{n}",
+                created_at=datetime(2026, 12, 17, 12, n, tzinfo=UTC),
+                user_id="usr_1",
+                credential_id=None,
+                account_id=account_id,
+                operation="send_message",
+                recipients=[f"to-{outcome}@example.org"],
+                outcome=outcome,
+            )
+        )
+    page = ui.get(f"/ui/sends?account={account_id}").text
+    for outcome in outcomes:
+        row = page[page.index(f"to-{outcome}@example.org") :]
+        tag = re.search(r'<span class="tag[^"]*">([^<]+)</span>', row)
+        assert tag is not None and tag.group(1) == outcome
 
 
 def test_a_denied_send_is_in_the_audit(
