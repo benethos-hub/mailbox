@@ -61,9 +61,9 @@ class SqlSendLogRepository:
         record_id: str,
         *,
         outcome: SendOutcome,
-        error: str | None = None,
-        refused: Sequence[str] = (),
-        message_id_header: str | None = None,
+        error: str | None,
+        refused: Sequence[str],
+        message_id_header: str | None,
     ) -> bool:
         changed = table_rows.rows_changed(
             self._db,

@@ -22,12 +22,13 @@ class SendLogRepository(Protocol):
         record_id: str,
         *,
         outcome: SendOutcome,
-        error: str | None = None,
-        refused: Sequence[str] = (),
-        message_id_header: str | None = None,
+        error: str | None,
+        refused: Sequence[str],
+        message_id_header: str | None,
     ) -> bool:
-        """Set how the send of the record ``record_id`` ended. Whether
-        there was such a record."""
+        """Set how the send of the record ``record_id`` ended, every field
+        given, so none is cleared by leaving it out. Whether there was
+        such a record."""
         ...
 
     def settle_left(self, left: SendOutcome, outcome: SendOutcome, error: str) -> int:
@@ -83,9 +84,9 @@ class InMemorySendLogRepository:
         record_id: str,
         *,
         outcome: SendOutcome,
-        error: str | None = None,
-        refused: Sequence[str] = (),
-        message_id_header: str | None = None,
+        error: str | None,
+        refused: Sequence[str],
+        message_id_header: str | None,
     ) -> bool:
         if record_id not in self._records:
             return False

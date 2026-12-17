@@ -38,10 +38,17 @@ def test_a_record_is_settled_by_its_id(repositories: Repositories) -> None:
     assert store.settle(
         "snd_a",
         outcome="sent",
+        error=None,
         refused=["c@example.org"],
         message_id_header="<a@example.org>",
     )
-    assert store.settle("snd_b", outcome="failed", error="provider_error")
+    assert store.settle(
+        "snd_b",
+        outcome="failed",
+        error="provider_error",
+        refused=[],
+        message_id_header="<b@example.org>",
+    )
     found = stored(store)
     assert (found["snd_a"].outcome, found["snd_a"].error) == ("sent", None)
     assert found["snd_a"].refused == ["c@example.org"]
@@ -50,7 +57,8 @@ def test_a_record_is_settled_by_its_id(repositories: Repositories) -> None:
         "failed",
         "provider_error",
     )
-    assert found["snd_b"].message_id_header is None
+    # A record that failed keeps its Message-ID.
+    assert found["snd_b"].message_id_header == "<b@example.org>"
 
 
 def test_settling_a_record_that_is_gone_changes_nothing(
@@ -58,7 +66,9 @@ def test_settling_a_record_that_is_gone_changes_nothing(
 ) -> None:
     store = repositories.sends
     store.add(record("a", "sending"))
-    assert not store.settle("snd_gone", outcome="sent")
+    assert not store.settle(
+        "snd_gone", outcome="sent", error=None, refused=[], message_id_header=None
+    )
     assert stored(store)["snd_a"].outcome == "sending"
 
 
