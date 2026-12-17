@@ -102,7 +102,8 @@ class SendResult(BaseModel):
         "`$answered` or `$forwarded` now. False where the account does not "
         "write that mark (`marks.written`) or the mark failed, and for a "
         "sent draft where the caller may not change the original. Null for "
-        "a message that answers none.",
+        "a message that answers none, and in an answer made from the audit "
+        "of sends.",
     )
 
 

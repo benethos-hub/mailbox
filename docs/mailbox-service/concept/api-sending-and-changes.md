@@ -132,7 +132,7 @@ A direct send with a key keeps the record of its send under the key,
 written with the record before the provider is called. A retry that
 finds no stored result answers from that record. `sent` answers the
 send, made from the record: its Message-ID and the refused recipients,
-no id of the copy in the sent folder. `sending` or `unknown` answer
+no id of the copy in the sent folder and no `original_marked`. `sending` or `unknown` answer
 `502 provider_unavailable`, the outcome that cannot be told, and send
 nothing. Whoever wants to send it anyway takes a new key, knowingly. A
 send that failed or was denied sent nothing and runs as a first
