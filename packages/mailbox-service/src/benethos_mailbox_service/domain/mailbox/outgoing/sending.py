@@ -146,6 +146,7 @@ class SendControl:
                     if keep is not None:
                         keep(started)
                 record = self._settler(started, message_id_header)
+                # From here on ``record`` settles that record instead of adding one.
             try:
                 sent = await action()
             except MailboxServiceError as exc:
