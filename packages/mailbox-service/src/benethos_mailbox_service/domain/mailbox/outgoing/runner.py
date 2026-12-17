@@ -34,7 +34,7 @@ from ...rights import Access
 from ...rounds import rounds
 from .outbox import Outbox
 from .queued import Prepared, QueuedSend
-from .sending import SendControl
+from .sending import INTERRUPTED, SendControl
 
 # Seconds between two rounds.
 POLL = 5.0
@@ -104,7 +104,7 @@ class OutboxRunner:
         now = self._clock()
         for job in self._jobs.open():
             if job.state == "sending":
-                await self._alone(self._unclear(job, "interrupted", now))
+                await self._alone(self._unclear(job, INTERRUPTED, now))
 
     async def send_due(self) -> None:
         """One round: per account the earliest job, if it is due. The
