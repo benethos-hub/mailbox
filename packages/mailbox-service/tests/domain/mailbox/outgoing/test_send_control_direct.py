@@ -143,18 +143,18 @@ def test_a_send_that_never_comes_back_counts_against_the_limit() -> None:
     )
 
     async def main() -> None:
-        hanging = asyncio.Event()
+        waiting = asyncio.Event()
 
         async def waits() -> SentMessage:
-            await hanging.wait()
+            waiting.set()
+            await asyncio.Event().wait()
             return SentMessage()
 
         task = asyncio.create_task(
             control.send(access, "send_message", "acc_1", ["a@x.example"], waits, "<m>")
         )
         # The send waits for the server now.
-        for _ in range(20):
-            await asyncio.sleep(0)
+        await waiting.wait()
         [record] = store.list("acc_1", limit=10, before=None)
         assert record.outcome == "sending"
         assert control.sent_recently("usr_1", "acc_1") == 1

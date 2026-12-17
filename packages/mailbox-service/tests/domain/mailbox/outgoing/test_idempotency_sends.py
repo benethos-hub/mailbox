@@ -33,6 +33,7 @@ from benethos_mailbox_service.errors import (
 from ....clocks import Clock
 
 RESULT = SendResult(message_id_header="<1@example.com>")
+REQUEST = SendResult(message_id_header="request")
 
 
 def sends_with(outcome: SendOutcome | None) -> InMemorySendLogRepository:
@@ -56,24 +57,20 @@ def sends_with(outcome: SendOutcome | None) -> InMemorySendLogRepository:
 
 
 async def first_send(
-    idempotency: Idempotency, keeps: str | None, *, user_id: str = "usr"
+    idempotency: Idempotency, keeps: str, *, user_id: str = "usr"
 ) -> None:
     """A send under the key that keeps ``keeps`` and then never answers,
     as when the service stops while the server takes it."""
 
     async def stops(keep: object) -> SendResult:
-        if keeps is not None:
-            assert callable(keep)
-            keep(keeps)
+        assert callable(keep)
+        keep(keeps)
         raise RuntimeError("the service stopped")
 
     with pytest.raises(RuntimeError):
         await idempotency.send(
             "acc", "k", "send_message", REQUEST, stops, user_id=user_id
         )
-
-
-REQUEST = SendResult(message_id_header="request")
 
 
 async def counted_send(
