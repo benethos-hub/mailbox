@@ -187,3 +187,29 @@ def test_the_recovery_key_is_for_admin_alone(
     assert app_client.get("/ui/recovery-key").status_code == 403
     refused = post(app_client, "/ui/recovery-key", {"password": UI_PASSWORD})
     assert "missing right" in refused.text and "<code" not in refused.text
+
+
+def test_the_overview_reads_each_accounts_health_once(
+    ui: TestClient, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The card, its figures and the dots of the page all show the health
+    # of the accounts: one GET reads it once per account.
+    from benethos_mailbox_service.domain.system import StatusService
+    from benethos_mailbox_service.web.pages.session import RELOAD_HEADER
+
+    read: list[str] = []
+    real = StatusService._measure
+
+    def counted(self: StatusService, account: str) -> object:
+        read.append(account)
+        return real(self, account)
+
+    monkeypatch.setattr(StatusService, "_measure", counted)
+    page = ui.get("/ui")
+    assert page.status_code == 200
+    assert read == [account_id]
+    # The card reloading itself as well.
+    read.clear()
+    reload = ui.get("/ui", headers={RELOAD_HEADER: "1"})
+    assert reload.status_code == 200
+    assert read == [account_id]

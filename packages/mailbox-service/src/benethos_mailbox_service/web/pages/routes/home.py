@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from ....domain.rights import Access
-from ....domain.system import StatusService
+from ....domain.system import Overview
 from ....domain.users import AccountRights
 from ...services import Status, Users
 from ..deps import Viewer
@@ -39,7 +39,8 @@ async def home(
     """The rights per account as the user page shows them: whole groups
     as groups, the rest as single operations. A reload of the card
     Service gets the card alone."""
-    card = _service_card(caller, status)
+    overview = status.overview(caller) if caller.sees_status() else None
+    card = _service_card(caller, overview)
     if is_reload(request):
         return render_part(request, "partials/service_card.html", **card)
     rights = users.me(caller)
@@ -70,19 +71,17 @@ async def home(
         rows=rows,
         anywhere=any(row.view.warnings for row in rows),
         previous_sign_in=session_of(request).previous_sign_in,
+        # The dots of the page, from what the card read.
+        dots=overview.attention if overview is not None else None,
         **card,
     )
 
 
-def _service_card(caller: Access, status: StatusService) -> dict[str, Any]:
+def _service_card(caller: Access, overview: Overview | None) -> dict[str, Any]:
     """What the card Service shows: nothing for whom may not see the
     state, the figures of the whole service for whom may read them."""
-    service = status.status(caller) if caller.sees_status() else None
-    figures = (
-        status.figures(caller)
-        if service is not None and caller.allows("get_metrics")
-        else None
-    )
+    service = overview.status if overview is not None else None
+    figures = overview.figures if overview is not None else None
     return {
         "service": service,
         "figures": figures,

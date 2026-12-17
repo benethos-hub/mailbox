@@ -12,6 +12,7 @@ from .status import (
     Attention,
     Figures,
     OutboxCounts,
+    Overview,
     ServiceStatus,
     StatusService,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "OutboxCounts",
     "Attention",
     "Figures",
+    "Overview",
     "ServiceStatus",
     "RecoveryKey",
     "ServiceLog",
