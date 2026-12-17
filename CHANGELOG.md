@@ -25,6 +25,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   images of the service and the agents install fastapi 0.168.2, the
   agents image the OpenTelemetry SDK and exporter 1.46.2.
 - The images build with uv 0.13.17.
+- `benethos-mailbox-service`: a direct send is in the audit of sends
+  as `sending`, with its Message-ID, before it goes to the mail
+  server, and the same record then says how it ended. A send whose
+  record cannot be written is not sent, and the request fails with
+  `storage_error`. A record of a send that failed or ended unknown
+  keeps its Message-ID as well.
 
 ## [0.17.2] - 2026-12-15
 
