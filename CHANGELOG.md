@@ -12,6 +12,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   zuvloop event loop when they are installed, and no image carries them.
 - The service image installs publicsuffixlist 1.1.2.20261216 from the
   lockfile.
+- The images of the service, the MCP server and the agents install
+  python-multipart 0.0.36 and opentelemetry-api 1.46.2 from the
+  lockfile. python-multipart rejects a boundary with CR or LF and
+  parses an escaped backslash in a header parameter correctly. The
+  images of the service and the agents install fastapi 0.168.2, the
+  agents image the OpenTelemetry SDK and exporter 1.46.2.
 - The images build with uv 0.13.16.
 
 ## [0.17.2] - 2026-12-15
