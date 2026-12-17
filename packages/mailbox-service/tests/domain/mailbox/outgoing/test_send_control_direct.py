@@ -172,6 +172,37 @@ def test_a_send_that_never_comes_back_counts_against_the_limit() -> None:
         )
 
 
+def test_a_cancelled_send_the_audit_cannot_settle_stays_cancelled() -> None:
+    class Full(InMemorySendLogRepository):
+        def settle(self, record_id: str, **fields: Any) -> bool:
+            raise StorageError("the disk is full")
+
+    store = Full()
+    control = SendControl(store)
+    access = Access("usr_1", "u", [Grant(accounts=["acc_1"], allow=["send"])])
+
+    async def main() -> None:
+        waiting = asyncio.Event()
+
+        async def waits() -> SentMessage:
+            waiting.set()
+            await asyncio.Event().wait()
+            return SentMessage()
+
+        task = asyncio.create_task(
+            control.send(access, "send_message", "acc_1", ["a@x.example"], waits, "<m>")
+        )
+        await waiting.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(main())
+    # Left for the next start.
+    [record] = store.list("acc_1", limit=10, before=None)
+    assert record.outcome == "sending"
+
+
 def test_a_denied_direct_send_leaves_one_record() -> None:
     store = InMemorySendLogRepository()
     access = Access(

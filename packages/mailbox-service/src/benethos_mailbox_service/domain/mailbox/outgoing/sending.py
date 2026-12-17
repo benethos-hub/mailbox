@@ -166,9 +166,16 @@ class SendControl:
                 )
                 raise
             except BaseException:
-                # Cancelled while the server may have taken it.
+                # Cancelled while the server may have taken it. A settle that
+                # fails leaves the record ``sending`` for the next start, and
+                # the cancellation goes on.
                 if job_id is None:
-                    record("unknown", error=INTERRUPTED)
+                    with self._activity.fail_quietly(
+                        lambda exc: said.NotInAudit(
+                            by=by, account_id=account_id, error=exc
+                        )
+                    ):
+                        record("unknown", error=INTERRUPTED)
                 raise
             # Sent: from here on nothing may fail, or a client would send again.
             with self._activity.fail_quietly(
