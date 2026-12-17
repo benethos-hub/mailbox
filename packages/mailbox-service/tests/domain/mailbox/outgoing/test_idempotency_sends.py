@@ -8,12 +8,20 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from benethos_mailbox_service.data.models import SendOutcome, SendRecord, SendResult
+from benethos_mailbox_service.data.models import (
+    Grant,
+    SendOutcome,
+    SendRecord,
+    SendResult,
+    SentMessage,
+)
 from benethos_mailbox_service.data.storage import (
     InMemoryIdempotencyRepository,
     InMemorySendLogRepository,
 )
-from benethos_mailbox_service.domain.mailbox import Idempotency
+from benethos_mailbox_service.domain.mailbox import Idempotency, SendControl
+from benethos_mailbox_service.domain.mailbox.outgoing.sending import Keep
+from benethos_mailbox_service.domain.rights.access import Access
 from benethos_mailbox_service.errors import (
     IdempotencyConflictError,
     OutcomeUnknownError,
@@ -114,6 +122,31 @@ async def test_a_record_of_nothing_sent_runs_the_request_anew(
     # The result is kept now, and answers the next retry.
     assert await counted_send(idempotency, calls) == RESULT
     assert calls == [1]
+
+
+async def test_a_fault_of_the_service_is_not_sent_again() -> None:
+    sends = InMemorySendLogRepository()
+    idempotency = Idempotency(InMemoryIdempotencyRepository(), sends)
+    control = SendControl(sends)
+    access = Access("usr", "u", [Grant(accounts=["acc"], allow=["send"])])
+
+    async def broken() -> SentMessage:
+        raise RuntimeError("a fault after the server took it")
+
+    async def through_control(keep: Keep | None) -> SendResult:
+        await control.send(
+            access, "send_message", "acc", ["b@example.org"], broken, "<m>", keep=keep
+        )
+        return RESULT
+
+    with pytest.raises(RuntimeError):
+        await idempotency.send(
+            "acc", "k", "send_message", REQUEST, through_control, user_id="usr"
+        )
+    calls: list[int] = []
+    with pytest.raises(OutcomeUnknownError):
+        await counted_send(idempotency, calls)
+    assert calls == []
 
 
 async def test_a_record_of_another_users_key_is_not_theirs() -> None:

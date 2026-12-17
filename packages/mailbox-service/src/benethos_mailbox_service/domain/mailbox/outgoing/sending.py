@@ -159,7 +159,11 @@ class SendControl:
                 )
                 raise
             except Exception:
-                record("failed", error="internal_error")
+                # A fault of the service itself: whether a direct send went
+                # out is not known, as the outbox's runner says of a job.
+                record(
+                    "unknown" if job_id is None else "failed", error="internal_error"
+                )
                 raise
             except BaseException:
                 # Cancelled while the server may have taken it.

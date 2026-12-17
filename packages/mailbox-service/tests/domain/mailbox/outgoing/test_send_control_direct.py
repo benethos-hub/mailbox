@@ -114,6 +114,26 @@ def test_a_refused_direct_send_leaves_one_record(repositories: Repositories) -> 
     assert (record.outcome, record.error) == ("failed", "provider_error")
 
 
+def test_a_fault_of_the_service_leaves_a_direct_send_unknown() -> None:
+    store = InMemorySendLogRepository()
+    control = SendControl(store)
+    access = Access("usr_1", "u", [Grant(accounts=["acc_1"], allow=["send"])])
+
+    async def broken() -> SentMessage:
+        raise RuntimeError("a fault after the server took it")
+
+    with pytest.raises(RuntimeError):
+        asyncio.run(
+            control.send(
+                access, "send_message", "acc_1", ["a@x.example"], broken, "<m>"
+            )
+        )
+    [record] = store.list("acc_1", limit=10, before=None)
+    assert (record.outcome, record.error) == ("unknown", "internal_error")
+    # It may have gone out, so it counts.
+    assert control.sent_recently("usr_1", "acc_1") == 1
+
+
 def test_a_send_that_never_comes_back_counts_against_the_limit() -> None:
     store = InMemorySendLogRepository()
     control = SendControl(store)
