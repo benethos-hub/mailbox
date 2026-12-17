@@ -2,7 +2,9 @@
 
 The events come from the log behind the change feed. Each webhook keeps
 the point it has posted up to, so a restart loses nothing and posts
-nothing twice that a receiver took. A post carries up to ``BATCH`` events,
+nothing twice that a receiver took, save for one case: should the
+database fail or the service stop between a post and keeping that
+point, its events are posted once more. A post carries up to ``BATCH`` events,
 of the accounts the webhook's creator may read now. It is signed with the
 webhook's secret: ``X-Mailbox-Signature: t=<unix time>,v1=<hex>``, the
 HMAC-SHA256 of ``<unix time>.`` followed by the body.
