@@ -115,7 +115,7 @@ each account and compares.
 | WARNING | X was refused to send from A: reason | actor, account id, the error's code | The code, as in the audit of sends: the message of a refusal or of a mail server may name a recipient |
 | WARNING | X could not send from A: reason | actor, account id, the error's code | the provider did not take the message |
 | WARNING | X sent a message from A, but …: reason | actor, account, what failed | the send stands |
-| ERROR | sent, but not recorded in the audit of sends | account id, traceback | |
+| ERROR | X tried to send a message from A, and the audit of sends does not say how it ended | actor, account id, traceback | its record could not be written or settled. A direct send's record stays `sending`, and says `unknown` after the next start |
 | DEBUG | an Idempotency-Key was replayed | account id, operation | |
 | ERROR | did the operation on A, but could not keep its result for the Idempotency-Key | account id, operation, traceback | a retry with the same key would do it again |
 | INFO | purged N records older than D from the audit of sends | count, before | at start and once an hour at most, `MAILBOX_SERVICE_AUDIT_DAYS` |

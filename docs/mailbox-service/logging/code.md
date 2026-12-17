@@ -182,7 +182,7 @@ and that each is listed here.
 | `mailbox.refused` | a send refused by the grants |
 | `mailbox.send_failed` | a send the provider did not take |
 | `mailbox.sent_but` | a step after a send failed |
-| `mailbox.not_in_audit` | a send not recorded in the audit of sends |
+| `mailbox.not_in_audit` | a send whose end the audit of sends does not say |
 | `mailbox.send_limit` | a user reached the send limit |
 | `mailbox.outbox_retry` | an outbox job waits for its next attempt |
 | `mailbox.outbox_ended` | an outbox job ended without a send, or sent without its copy |

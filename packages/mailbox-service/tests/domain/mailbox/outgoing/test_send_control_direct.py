@@ -44,7 +44,8 @@ def test_a_send_the_audit_cannot_settle_is_still_sent(
     )
     assert result == asyncio.run(sent())
     assert (
-        "u (usr_1) sent a message from acc_1, but it is not in the audit" in caplog.text
+        "u (usr_1) tried to send a message from acc_1, and the audit of sends "
+        "does not say how it ended" in caplog.text
     )
     # The record stays in progress, and counts, until the next start.
     [record] = store.list("acc_1", limit=10, before=None)
