@@ -161,6 +161,7 @@ def build_services(
             repositories=repositories,
             activity=records.activity,
             oauth_clients=clients,
+            at_start=(services.sends.settle_interrupted,),
             purges=(
                 records.activity.purge,
                 changes.purge,

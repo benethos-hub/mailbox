@@ -46,6 +46,9 @@ WINDOW = timedelta(hours=24)
 # keeps every record.
 KEEP_DAYS = 90
 CURSOR = "s_"
+# The error of a direct send that ended while the server may have taken
+# it: cancelled, or left by a service that stopped.
+INTERRUPTED = "interrupted"
 # What counts against a send limit: what went out, and what may have,
 # a direct send still in progress among it.
 COUNTED: tuple[SendOutcome, ...] = ("sending", "sent", "unknown")
@@ -148,7 +151,7 @@ class SendControl:
             except BaseException:
                 # Cancelled while the server may have taken it.
                 if job_id is None:
-                    record("unknown", error="interrupted")
+                    record("unknown", error=INTERRUPTED)
                 raise
             # Sent: from here on nothing may fail, or a client would send again.
             with self._activity.fail_quietly(
@@ -164,6 +167,17 @@ class SendControl:
         its send limits count."""
         since = self._clock() - WINDOW
         return len(self._store.sent_since(user_id, account_id, since, outcomes=COUNTED))
+
+    def settle_interrupted(self) -> int:
+        """The direct sends a stopped service left ``sending``, made
+        ``unknown`` with the error ``interrupted``: whether they went out
+        cannot be told. Run once at the start, before any send: one
+        service runs on a database, so none of them is still running.
+        How many."""
+        count = self._store.settle_left("sending", "unknown", INTERRUPTED)
+        if count:
+            self._activity.record(said.SendsInterrupted(by=SERVICE, count=count))
+        return count
 
     @property
     def days(self) -> int:

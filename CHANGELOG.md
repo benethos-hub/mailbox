@@ -31,6 +31,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   record cannot be written is not sent, and the request fails with
   `storage_error`. A record of a send that failed or ended unknown
   keeps its Message-ID as well.
+- `benethos-mailbox-service`: a service that starts alone on its
+  database turns the direct sends a stopped service left `sending` into
+  `unknown` with the error `interrupted`, and the log names how many
+  at `WARNING` (`mailbox.interrupted`). Beside another service on
+  the same database file they stay as they are.
 
 ## [0.17.2] - 2026-12-15
 
