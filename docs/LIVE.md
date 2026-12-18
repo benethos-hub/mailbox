@@ -39,6 +39,7 @@ checks of the agents run against a setup of their own
 | [`jmap.py`](#jmappy) | the test mail server in a container | one mail, a folder and a draft, deleted for good |
 | [`imap.py`](#imappy) | the test mail server in a container | one mail, a folder and a draft, deleted for good |
 | [`postgres.py`](#postgrespy) | the test database and the test mail server in containers | two roles with a schema each, three mails, all removed |
+| [`connect.py`](#connectpy) | the test authorization server and the test database in containers | a role with a schema, removed. Apps and their connections at the authorization server, kept until its `setup.sh` |
 | [`outbox.py`](#outboxpy) | the test mail server in a container, with `--bots` the first two test accounts | three mails sent through the outbox, two with `--bots`, and two drafts, deleted for good |
 
 The checks that start a service as a process make its first user with
@@ -323,6 +324,30 @@ again, `/health` answers 200, the log says once that it is back, and a third
 mail arrives without a restart. Every mail is deleted for good at the
 end. The command of Docker comes from `LIVE_DOCKER` in `live/.env`,
 else `docker`.
+
+## `connect.py`
+
+`uv run python live/mailbox-service/connect.py`
+
+Checks connected apps against the test authorization server
+(`containers/test-authorization-server/`) and the test database, with
+a service of its own as a process on `127.0.0.1:34480`, where the
+authorization server sends browsers, on PostgreSQL in a role made for
+the run and dropped at the end. No mail account at all: it sends no
+mail and reaches no mailbox. The administrator adds an authenticator
+app on the page Second factor and signs in again with a code. An app
+registers at the authorization server and starts a sign-in with PKCE,
+the service signs the person in and asks, the person allows, and the
+app takes its token. The token reads `/v1/me`, the connection is
+listed by REST and ended, and the token is refused at once. A second
+app is allowed and stays. An app that goes back to a host not allowed
+is refused on a page of the service, and a user without a second factor
+reads what is missing. Last, what the admin API answers where the
+service relies on it: the fields of a consent request, a sign-in and a
+consent used before, an unknown challenge, the connections in pages of
+one, and ending all of a user's connections. No token, code, challenge
+or secret is printed. The apps and connections it made stay at the
+authorization server until its `setup.sh` makes it anew.
 
 ## The agents
 

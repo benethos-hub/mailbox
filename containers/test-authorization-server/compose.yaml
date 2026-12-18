@@ -1,0 +1,76 @@
+# Ory Hydra with a PostgreSQL of its own, as the authorization server of
+# the live check of connected apps (live/mailbox-service/connect.py).
+# Hydra's public API on 127.0.0.1:34444, its admin API on
+# 127.0.0.1:34445, the loopback alone. Its database has no port on the
+# host. setup.sh makes it, README.md says how to use it.
+name: mailbox-test-authorization-server
+
+services:
+  postgres:
+    image: postgres:19
+    container_name: mailbox-test-hydra-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hydra
+      POSTGRES_DB: hydra
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+    volumes:
+      - data:/var/lib/postgresql
+    networks:
+      - inside
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hydra", "-d", "hydra"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    image: oryd/hydra:v26.2.0
+    command: ["migrate", "sql", "up", "-e", "--yes"]
+    env_file: ./secrets/hydra.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - inside
+
+  hydra:
+    image: oryd/hydra:v26.2.0
+    container_name: mailbox-test-hydra
+    restart: unless-stopped
+    # --dev: an issuer on plain HTTP to this computer, for a test alone.
+    command: ["serve", "all", "--dev"]
+    env_file: ./secrets/hydra.env
+    environment:
+      URLS_SELF_ISSUER: http://127.0.0.1:34444/
+      # The two pages of the service the live check starts on
+      # 127.0.0.1:34480.
+      URLS_LOGIN: http://127.0.0.1:34480/ui/connect/login
+      URLS_CONSENT: http://127.0.0.1:34480/ui/connect/consent
+      # Opaque tokens, asked for at the server, so an ended connection
+      # holds at once.
+      STRATEGIES_ACCESS_TOKEN: opaque
+      OIDC_DYNAMIC_CLIENT_REGISTRATION_ENABLED: "true"
+      # Without it a client does not find where to register.
+      WEBFINGER_OIDC_DISCOVERY_CLIENT_REGISTRATION_URL: http://127.0.0.1:34444/oauth2/register
+    ports:
+      - "127.0.0.1:34444:4444"
+      - "127.0.0.1:34445:4445"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - inside
+
+secrets:
+  db_password:
+    file: ./secrets/db_password
+
+networks:
+  inside: {}
+
+volumes:
+  data:
+    name: mailbox-test-hydra-postgres-data

@@ -13,8 +13,9 @@ sends and reads, as measured on Hydra v26.2.0:
 
 An answer that is not what this module expects is a ``ConnectError``
 that never holds the server's text. The server away is a
-``ConnectUnavailableError``. A challenge the server does not know, or
-one used before, is a ``NotFoundError``."""
+``ConnectUnavailableError``. A challenge the server does not know is a
+``NotFoundError``. One used before Hydra v26.2.0 still answers, and
+accepts again (measured by live/mailbox-service/connect.py)."""
 
 from __future__ import annotations
 
@@ -43,8 +44,8 @@ from ..protocols import Answer, BesideClient
 
 ADMIN = "/admin/oauth2"
 UNKNOWN = "the request is unknown or was used"
-# What a challenge the server does not know, or one handled before,
-# answers.
+# What a challenge the server does not know answers: 404 on Hydra
+# v26.2.0, the others for a version that tells one handled before.
 GONE = frozenset({400, 404, 409, 410})
 # A server that asks to be asked again later, or a gateway before it.
 BUSY = frozenset({429, 502, 503, 504})

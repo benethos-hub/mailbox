@@ -255,6 +255,7 @@ READMES = {
     "containers/production/mailbox-service/README.md": "../../../",
     "containers/test-mail-server/README.md": "../../",
     "containers/test-database/README.md": "../../",
+    "containers/test-authorization-server/README.md": "../../",
     "containers/production/mailbox-agents/README.md": "../../../",
     "containers/live/mailbox-agents/README.md": "../../../",
     "containers/pentest/mailbox-service/README.md": "../../../",
