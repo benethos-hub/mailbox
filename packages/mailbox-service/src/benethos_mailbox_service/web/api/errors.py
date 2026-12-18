@@ -83,13 +83,16 @@ LINK_ERRORS: dict[int | str, dict[str, Any]] = {
         "model": ErrorResponse,
         "description": (
             "The mail server did not hand out the attachment "
-            "(`provider_unavailable`). The link holds: try again before it ends"
+            "(`provider_unavailable`), or the authorization server of "
+            "connected apps answered what the service does not understand "
+            "(`connect_error`). The link holds: try again before it ends"
         ),
     },
     503: {
         "model": ErrorResponse,
         "description": (
-            "The service cannot reach its database for now "
+            "The service cannot reach its database, or for a link of a "
+            "connected app its authorization server, for now "
             "(`service_unavailable`): the link holds, see Retry-After"
         ),
     },

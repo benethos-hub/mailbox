@@ -69,6 +69,15 @@ class ConnectionService:
             for c in found
         ]
 
+    async def holds(self, user_id: str, app_id: str) -> bool:
+        """Whether the user still has the app connected, as far as the
+        server keeps connections. Without one nothing here tells, and the
+        connection holds. The server away raises its own error."""
+        if self._server is None:
+            return True
+        found = await self._server.connections(user_id)
+        return any(c.app.id == app_id for c in found)
+
     async def page_connections(
         self, access: Access, user_id: str, *, limit: int, cursor: str | None = None
     ) -> Page[AppConnection]:

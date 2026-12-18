@@ -323,6 +323,7 @@ class _Domain:
             seconds=settings.link_seconds,
             clock=clock,
             activity=activity,
+            connected=self.connections.holds,
         )
         self.deliveries = self._dispatcher(resolve)
         outgoing = self.mailbox.outgoing
