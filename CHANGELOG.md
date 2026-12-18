@@ -25,6 +25,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   address on plain HTTP to another host unless
   `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, and on SQLite or in
   memory.
+- `benethos-mailbox-service`: with connected apps set up, the REST API
+  takes the token of a connected app as a bearer. It carries the rights
+  of its user while that user may sign in to the UI, with a password
+  and a second factor. A refused token answers `401` as a wrong token
+  does and is logged and audited as `auth.connection_refused`. The
+  authorization server away answers `503` with `Retry-After`. The audit
+  names such a caller `connect:<app>`. A link to an attachment is made
+  with an API token only. API tokens work as before.
 
 ## [0.18.1] - 2026-12-18
 

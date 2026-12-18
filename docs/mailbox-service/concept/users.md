@@ -18,7 +18,7 @@ Terms, since "account" is taken:
 |---|---|---|
 | **Account** | a connected mailbox (GMX, Gmail, ...) | `/v1/accounts` |
 | **User** | someone or something that calls the API: a person, the MCP server, a script | `/v1/users` |
-| **Credential** | how a user authenticates: an API token for the API and the MCP server, a password for the UI | `/v1/users/{id}/tokens`, `/v1/users/{id}/password` |
+| **Credential** | how a user authenticates: an API token for the API and the MCP server, a password for the UI, the token of a connected app (7.9) | `/v1/users/{id}/tokens`, `/v1/users/{id}/password` |
 | **Grant** | a right of a user: which operations on which accounts | part of the user |
 | **Role** | a named, reusable set of grants and service rights | `/v1/roles` |
 
@@ -186,6 +186,10 @@ with the role
   - A token carries the rights of its user, no more. Narrowing a single
     token below its user is left open, since a second user with fewer
     rights does the same job.
+- **The token of a connected app**, for the API, made by an
+  authorization server once the user allowed the app
+  ([connect.md](connect.md)). It carries the rights of its user while
+  that user could connect now, and is never stored by the service.
 - **Password**, for the configuration UI only (**decided 2026-09-27**):
   - The user signs in with its `name`, which is unique regardless of case.
   - Stored as a scrypt hash with a salt of its own, from the standard

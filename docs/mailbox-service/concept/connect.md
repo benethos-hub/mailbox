@@ -49,6 +49,43 @@ the seam speaks in are the service's own. A token is opaque and asked
 for at the server, not a signed token checked offline: ending a
 connection then holds at once.
 
+### The token of a connection
+
+An app calls the REST API with the token the authorization server gave
+it, as a bearer. A bearer that starts with `mbx_` is an API token and
+goes the way it always went. Any other goes to the authorization
+server, which says whether it holds. Its answer is kept for 30 seconds
+at most, 10,000 answers at most, found by a digest of the token.
+
+The token is taken when it holds, names one of
+`MAILBOX_SERVICE_CONNECT_RESOURCES` among its addresses, and its user
+could make the connection now: the user exists, is not disabled, may
+sign in to the UI, has a password and, unless
+`MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` is off, a second factor. Then
+the app acts with every right of its user, as an API token does.
+
+- A token not taken answers as a wrong API token does, `401`, and
+  counts a failure for the address ([LIMITS.md](../LIMITS.md)). The
+  activity `auth.connection_refused` names why, in fixed words: it does
+  not hold, it is for another address, its user may not connect.
+  Never the token or its digest.
+- The authorization server away answers `503 service_unavailable` with
+  `Retry-After` and counts nothing. An answer of it the service does
+  not understand is `502 connect_error`.
+- The requests of a connection count per user and app, so two apps of
+  one user do not share a limit.
+- The audit names the caller `connect:<app>`.
+- A link to an attachment is made with an API token only. A connection
+  makes none, as a session of the UI makes none.
+- A send a connection queued in the outbox runs as its user while that
+  user could make the connection now, and ends `failed` with
+  `forbidden` once it could not, as the send of a revoked token does.
+  A connection that expires at the authorization server on its own
+  ends none of its sends: they were allowed when queued, and run for
+  `MAILBOX_SERVICE_OUTBOX_RETRY_HOURS` at most.
+- A connection ended at the authorization server holds here for 30
+  seconds at most, the time an answer is kept.
+
 ### Settings
 
 | Setting | Default | What it does |

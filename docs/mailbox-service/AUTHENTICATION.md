@@ -50,6 +50,11 @@ UI sign-in only. API tokens, the MCP server and every right stay as
 they are: a token is a long random secret already, and a machine
 holds no authenticator app.
 
+A connected app (CONCEPT 7.9) signs in through the UI and asks for the
+second factor there. Its user needs one to connect at all, unless
+`MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` is off, and losing it ends what
+the app may do.
+
 ## 2. The second factor: a frame for its methods
 
 "Second factor" names the frame, never one method. The frame holds what
