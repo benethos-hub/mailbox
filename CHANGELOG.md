@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The images of the service, the MCP server and the agents install
   platformdirs 4.16.0 from the lockfile. The images of the service
   and the agents install fastapi 0.168.3.
+- The images build with uv 0.14.0.
 
 ## [0.18.0] - 2026-12-17
 
