@@ -48,6 +48,16 @@ async def test_get_status(make_client: Callable) -> None:
 async def test_a_worker_switched_off(make_client: Callable) -> None:
     found = await make_client(FakeApi({"worker": None, "accounts": []})).get_status()
     assert found.worker is None and found.accounts == ()
+    assert found.authorization_server is None
+
+
+@pytest.mark.parametrize("answers", [True, False])
+async def test_whether_the_authorization_server_answers(
+    make_client: Callable, answers: bool
+) -> None:
+    api = FakeApi({"worker": None, "accounts": [], "authorization_server": answers})
+    found = await make_client(api).get_status()
+    assert found.authorization_server is answers
 
 
 async def test_get_metrics_answers_the_text(make_client: Callable) -> None:

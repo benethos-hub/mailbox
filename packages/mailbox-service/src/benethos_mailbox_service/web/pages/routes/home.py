@@ -41,6 +41,8 @@ async def home(
     Service gets the card alone."""
     overview = status.overview(caller) if caller.sees_status() else None
     card = _service_card(caller, overview)
+    if overview is not None:
+        card["authorization"] = await status.authorization(caller)
     if is_reload(request):
         return render_part(request, "partials/service_card.html", **card)
     rights = users.me(caller)
@@ -85,6 +87,9 @@ def _service_card(caller: Access, overview: Overview | None) -> dict[str, Any]:
     return {
         "service": service,
         "figures": figures,
+        # Whether the authorization server of connected apps answers,
+        # None without one.
+        "authorization": None,
         # The accounts of the card whose outbox the caller may open: a
         # count links there, else it is text alone.
         "outboxes": outboxes(

@@ -4,7 +4,7 @@
 {% if service is not none %}
 {% call reloads("service-card", "/ui") %}
 {% call card("Service") %}
-{% if not service.attention and not service.failing %}
+{% if not service.attention and not service.failing and authorization is not false %}
 <p class="ok">All is well: every account is connected and syncs, every webhook delivers.</p>
 {% else %}
 <ul class="lines">
@@ -17,6 +17,9 @@
     {{ outbox_counts(health.outbox, outbox) }}
   </li>
   {% endfor %}
+  {% if authorization is false %}
+  <li>The authorization server of connected apps <span class="tag bad">does not answer</span> <span class="muted">Apps cannot connect, and their tokens are refused.</span></li>
+  {% endif %}
   {% for webhook in service.failing %}
   <li><a class="mono" href="/ui/webhooks/{{ webhook.id }}">{{ webhook.url }}</a> <span class="tag bad">failing</span> <span class="muted">{{ webhook.last_error }}</span></li>
   {% endfor %}
@@ -30,6 +33,9 @@
   {% call fact("Sync worker") %}<span class="tag ok">running</span> every {{ worker.interval | round | int }} seconds{% endcall %}
   {% call fact("Push") %}{% if worker.push %}IDLE where the server offers it, {{ worker.watching | length }} of at most {{ worker.watchers }} watched now{% else %}switched off, polling only{% endif %}{% endcall %}
   {% call fact("Last pass") %}{% if worker.last_pass_at %}{{ ago(worker.last_pass_at) }}{% else %}not finished yet{% endif %}{% endcall %}
+  {% endif %}
+  {% if authorization is not none %}
+  {% call fact("Authorization server") %}{% if authorization %}<span class="tag ok">answers</span>{% else %}<span class="tag bad">does not answer</span>{% endif %} for connected apps{% endcall %}
   {% endif %}
   {% if figures is not none %}
   {% call fact("Webhooks of all users") %}{{ figures.webhooks.total }}, {{ figures.webhooks.failing }} failing{% endcall %}

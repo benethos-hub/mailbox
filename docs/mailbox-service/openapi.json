@@ -11829,7 +11829,7 @@
           "status"
         ],
         "summary": "Get Status",
-        "description": "The sync worker and the accounts the caller may see the status of:\nhow their last pass went and whether one needs a look. Nothing is\nasked of a provider, so it suits a monitor. Kept in memory: empty\nagain after a restart. The caller's failing webhooks are\n`GET /v1/webhooks?failing=true`.",
+        "description": "The sync worker and the accounts the caller may see the status of:\nhow their last pass went and whether one needs a look. Nothing is\nasked of a provider, so it suits a monitor. Kept in memory: empty\nagain after a restart. The caller's failing webhooks are\n`GET /v1/webhooks?failing=true`. The authorization server of\nconnected apps, where the service names one, is asked whether it\nanswers, with a wait of a few seconds at most.",
         "operationId": "get_status",
         "responses": {
           "200": {
@@ -15776,6 +15776,18 @@
             },
             "type": "array",
             "title": "Accounts"
+          },
+          "authorization_server": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorization Server",
+            "description": "Whether the authorization server of connected apps answered when asked for this status. Null while the service names none"
           }
         },
         "type": "object",

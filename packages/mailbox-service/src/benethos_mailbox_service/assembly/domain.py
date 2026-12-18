@@ -170,6 +170,7 @@ def build_services(
                     else None
                 ),
                 outages=lambda: records.outages.count,
+                authorization=server.ready if server is not None else None,
             ),
             recovery=RecoveryKey(services.auth, vault),
             log=ServiceLog(logbook or LogBook(), records.activity),

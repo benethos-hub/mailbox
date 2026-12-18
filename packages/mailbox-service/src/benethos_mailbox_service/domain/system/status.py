@@ -4,14 +4,17 @@ and its figures for a monitor at `GET /v1/metrics`.
 
 It reads what the other services keep: the accounts, the sync state of
 each, the worker and the caller's webhooks. Nothing is asked of a
-provider for it.
+provider for it. The authorization server of connected apps is asked
+whether it answers, with a short wait.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+
+import anyio
 
 from ...common.clock import utc_now
 from ...data.models import Account, AccountStatus, Webhook
@@ -21,6 +24,10 @@ from ..accounts import AccountService
 from ..rights import Access
 from ..sync import SyncService, SyncState, SyncWorker, WorkerState
 from ..webhooks import WebhookCounts, WebhookService
+
+# How long the status waits for the authorization server to say it is
+# ready, so a server that hangs does not hold the overview up.
+READY_SECONDS = 3.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,11 +141,14 @@ class StatusService:
         clock: Callable[[], datetime] = utc_now,
         storage: Callable[[], Exception | None] | None = None,
         outages: Callable[[], int] | None = None,
+        authorization: Callable[[], Awaitable[bool]] | None = None,
     ) -> None:
         """``outbox`` holds the sends the counts of an account read.
         ``storage`` says, without asking the database, whether it is
         away: the error a call meets then. ``outages``: the times it went
-        away since the start."""
+        away since the start. ``authorization``: whether the authorization
+        server of connected apps is ready, None without one."""
+        self._authorization = authorization
         self._storage = storage
         self._outages = outages
         self._accounts = accounts
@@ -154,6 +164,19 @@ class StatusService:
         away = self._storage() if self._storage is not None else None
         if away is not None:
             raise away
+
+    async def authorization(self, access: Access) -> bool | None:
+        """Whether the authorization server of connected apps answers,
+        asked now. None while the service names none."""
+        if not access.sees_status():
+            raise ForbiddenError("missing right: get_status")
+        if self._authorization is None:
+            return None
+        try:
+            with anyio.fail_after(READY_SECONDS):
+                return await self._authorization()
+        except (TimeoutError, MailboxServiceError):
+            return False
 
     def sync_of(self, access: Access, account_id: str) -> SyncState | None:
         """How the account's sync went, None when no pass does anything

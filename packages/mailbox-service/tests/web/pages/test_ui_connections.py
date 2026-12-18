@@ -112,3 +112,19 @@ def test_without_a_server_the_section_is_not_there(
     page = ui.get(f"/ui/users/{user.id}?tab=access").text
     assert "Tokens" in page
     assert "Connected apps" not in page
+
+
+def test_the_service_card_names_the_authorization_server(apps: Apps) -> None:
+    client = apps.client(*browser_admin(apps.services))
+    page = client.get("/ui").text
+    assert "Authorization server" in page
+    assert "answers" in page
+    assert "All is well" in page
+    apps.server.away = True
+    page = client.get("/ui").text
+    assert "does not answer" in page
+    assert "All is well" not in page
+
+
+def test_without_a_server_the_card_names_none(ui: TestClient) -> None:
+    assert "Authorization server" not in ui.get("/ui").text

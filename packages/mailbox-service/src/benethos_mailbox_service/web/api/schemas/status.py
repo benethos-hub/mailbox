@@ -98,11 +98,21 @@ class ServiceStatus(BaseModel):
         description="Null when the worker is switched off"
     )
     accounts: list[AccountSync]
+    authorization_server: bool | None = Field(
+        default=None,
+        description=(
+            "Whether the authorization server of connected apps answered "
+            "when asked for this status. Null while the service names none"
+        ),
+    )
 
     @classmethod
-    def of(cls, status: system.ServiceStatus) -> ServiceStatus:
+    def of(
+        cls, status: system.ServiceStatus, authorization: bool | None = None
+    ) -> ServiceStatus:
         worker = status.worker
         return cls(
+            authorization_server=authorization,
             worker=None
             if worker is None
             else WorkerStatus(

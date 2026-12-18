@@ -17,5 +17,8 @@ async def get_status(caller: Caller, status: Status) -> ServiceStatus:
     how their last pass went and whether one needs a look. Nothing is
     asked of a provider, so it suits a monitor. Kept in memory: empty
     again after a restart. The caller's failing webhooks are
-    `GET /v1/webhooks?failing=true`."""
-    return ServiceStatus.of(status.status(caller))
+    `GET /v1/webhooks?failing=true`. The authorization server of
+    connected apps, where the service names one, is asked whether it
+    answers, with a wait of a few seconds at most."""
+    found = status.status(caller)
+    return ServiceStatus.of(found, await status.authorization(caller))

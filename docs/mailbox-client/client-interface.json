@@ -2318,6 +2318,10 @@
         },
         "accounts": {
           "type": "tuple[AccountHealth, ...]"
+        },
+        "authorization_server": {
+          "type": "bool | None",
+          "default": "None"
         }
       }
     },
