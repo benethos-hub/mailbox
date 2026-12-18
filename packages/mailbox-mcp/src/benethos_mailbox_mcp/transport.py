@@ -285,8 +285,9 @@ def _bearer(scope: Scope) -> str | None:
 def _as(scope: Scope, caller: Caller) -> Scope:
     """``scope`` with its caller, for the tools, and as the MCP library's
     user, which ties a session to the caller that opened it. The user
-    holds the caller's random id, never its token."""
-    principal = AccessToken(token="", client_id=caller.id, scopes=[], subject=caller.id)
+    holds the caller's subject, never its token."""
+    who = caller.subject
+    principal = AccessToken(token="", client_id=who, scopes=[], subject=who)
     return {**scope, "user": AuthenticatedUser(principal), IN_SCOPE: caller}
 
 

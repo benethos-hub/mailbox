@@ -59,12 +59,13 @@ API_TOKEN_PREFIX = "mbx_"
 class Caller:
     """One token and what the server knows of it while it runs.
 
-    ``id`` is random and names the caller to the MCP library and in the
-    server's own records, never the token. ``client`` calls the REST API
-    with the token. ``shown`` names the tools it is offered, in the order
-    of ``TOOLS``. ``token_valid`` reads yes, no or unknown, as
-    ``server_status`` tells it. ``user_id`` and ``operations`` are what
-    ``/v1/me`` answered in pass-through. ``refused`` holds once the
+    ``id`` is random and names the caller in the server's own records,
+    never the token. ``client`` calls the REST API with the token.
+    ``shown`` names the tools it is offered, in the order of ``TOOLS``.
+    ``token_valid`` reads yes, no or unknown, as ``server_status`` tells
+    it. ``user_id`` and ``operations`` are what ``/v1/me`` answered in
+    pass-through and the way oauth, ``app_id`` the connected app it named
+    in the way oauth. ``refused`` holds once the
     service refused the token, ``trouble`` the reason last logged for a
     service that could not be asked, and ``asked_at`` when it was last
     asked what the token may do."""
@@ -74,10 +75,21 @@ class Caller:
     shown: tuple[str, ...] = ()
     token_valid: str = "unknown"
     user_id: str | None = None
+    app_id: str | None = None
     operations: frozenset[str] = frozenset()
     refused: bool = False
     trouble: str | None = None
     asked_at: float | None = None
+
+    @property
+    def subject(self) -> str:
+        """Who the MCP library ties a session to, and whose sessions learn
+        that the tool list changed. Of a connected app: its user and app,
+        so the token the app gets on renewal goes on in the session the
+        last one opened. Else the random ``id``, one per token."""
+        if self.user_id is None or self.app_id is None:
+            return self.id
+        return secret.digest(f"{self.user_id}\n{self.app_id}")
 
 
 def operations_of(me: Me) -> set[str]:
@@ -354,6 +366,8 @@ class Callers:
         caller.operations = frozenset(operations or ())
         if me is not None:
             caller.user_id = me.user_id
+            if me.connection is not None:
+                caller.app_id = me.connection.app_id
         before = caller.shown
         caller.shown = self._offer(operations)
         if known and caller.shown != before and self._changed is not None:

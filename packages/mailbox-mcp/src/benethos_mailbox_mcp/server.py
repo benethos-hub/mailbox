@@ -125,10 +125,10 @@ def build_passthrough(
     rights allow, asked again after ``every`` seconds. It keeps no token
     of its own and attaches no file from a folder or an address."""
     held = Instance(running=Running(transport, seen=Seen(token_set=True)))
-    listeners = Listeners(lambda: held.caller().id)
+    listeners = Listeners(lambda: held.caller().subject)
 
     async def changed(caller: Caller, before: tuple[str, ...]) -> None:
-        told = await listeners.tell(caller.id)
+        told = await listeners.tell(caller.subject)
         logger.info(
             "tools changed%s, %s told: %s",
             of(caller),
