@@ -284,3 +284,31 @@ outcomes of the outbox too, each with a link to it.
 A list of the change feed per account, newest first: event, message,
 when. It shows what webhooks would have received, which helps when a
 receiver reports nothing. Built last, if at all.
+
+### 6.8 Connecting an app
+
+A person connects an app, such as Claude or ChatGPT, from the app
+itself ([concept/connect.md](../concept/connect.md)). The app sends the
+browser to the authorization server, which hands the sign-in and the
+consent to the UI. The pages stand outside the layout, as the sign-in
+does:
+
+1. **The way in.** The server sends the browser to `/ui/connect/login`
+   and later `/ui/connect/consent`. A page of this site sends it on, so
+   the browser brings its session: one coming from another site leaves
+   a cookie of `SameSite=Strict` behind. The page loads nothing.
+2. **The sign-in.** Without a session, the sign-in of the UI with its
+   second factor, then back. An app that goes back to a host the
+   service does not allow is refused on a page of its own, and the
+   browser stays here. A person who may not connect yet, without a
+   second factor where one is asked, reads what is missing and a link
+   to the page Second factor.
+3. **The consent.** The name the app gave itself, marked as such. The
+   hosts it goes back to, as the thing to judge it by. The person
+   signed in. What the app will be able to do: every account the person
+   may use with its rights, and the service rights. **Allow** and
+   **Deny**. An app the person allowed before is not asked again.
+4. **The way on.** Either answer goes on to the server through a page
+   of its own, so no form leaves the UI: the content security policy
+   lets a form go to this site alone. The app learns there whether it
+   was allowed.

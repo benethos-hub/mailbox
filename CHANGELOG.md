@@ -33,6 +33,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   authorization server away answers `503` with `Retry-After`. The audit
   names such a caller `connect:<app>`. A link to an attachment is made
   with an API token only. API tokens work as before.
+- `benethos-mailbox-service`: with connected apps set up, the UI signs
+  an app in and asks the person: `/ui/connect/login` and
+  `/ui/connect/consent` for the authorization server, the sign-in of the
+  UI with its second factor where there is no session, then a consent
+  page with the app's name, the hosts it goes back to and what it will
+  be able to do. An app that goes back to a host not in
+  `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` is refused. The audit keeps
+  `connect.made`, `connect.denied`, `connect.app_refused` and
+  `connect.user_refused`.
 
 ## [0.18.1] - 2026-12-18
 

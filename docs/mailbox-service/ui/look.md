@@ -48,7 +48,8 @@ Part of [UI.md](../UI.md): section 7.
   and its claim, "The mail client for AI agents and automations",
   stands above the card of the pages outside the layout
   (`bare.html`): the sign-in page, the page of the code after the
-  password, and the page a provider sends the browser back to, in dark mode
+  password, the page a provider sends the browser back to, and the
+  pages of connecting an app (6.8), in dark mode
   with a light word mark. `assets/build.py` makes the copies in
   `static/img/`.
 - **Sidebar**: light, not dark, with the accent on the active entry.
