@@ -7,6 +7,8 @@ from ..errors import (
     BadRequestError,
     ChangesExpiredError,
     ConflictError,
+    ConnectError,
+    ConnectUnavailableError,
     CredentialError,
     CredentialMissingError,
     ForbiddenError,
@@ -35,6 +37,8 @@ STATUS: list[tuple[type[MailboxServiceError], int]] = [
     (ProviderError, 502),
     (CredentialMissingError, 409),
     (CredentialError, 500),
+    (ConnectUnavailableError, 503),
+    (ConnectError, 502),
     (SetupRequiredError, 503),
     (StorageUnavailableError, 503),
 ]
@@ -42,8 +46,11 @@ STATUS: list[tuple[type[MailboxServiceError], int]] = [
 
 def retry_after(error: MailboxServiceError) -> int | None:
     """The seconds an answer to ``error`` tells the caller to wait in
-    ``Retry-After``: past a limit, and while the database is away."""
-    if isinstance(error, RateLimitedError | StorageUnavailableError):
+    ``Retry-After``: past a limit, and while the database or the
+    authorization server of connections is away."""
+    if isinstance(
+        error, RateLimitedError | StorageUnavailableError | ConnectUnavailableError
+    ):
         return error.retry_after
     return None
 

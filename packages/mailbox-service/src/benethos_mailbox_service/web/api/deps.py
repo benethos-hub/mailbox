@@ -20,6 +20,7 @@ from ...data.models import (
     SendFilter,
     SendOutcome,
 )
+from ...domain.auth import is_api_token
 from ...domain.paging import LARGEST
 from ...domain.rights import Access
 from ..limits import signed_in
@@ -120,12 +121,26 @@ async def authenticate(
     # a token and count a failed attempt at the same time.
     # Any other Authorization, another scheme or an empty bearer, is a
     # wrong token: it counts a failure of the address as well.
+    # A bearer that is no API token may be the token of a connection,
+    # when the service takes connections (CONCEPT 7.9). Its requests
+    # count per user and app.
+    source = client_address(request)
+    if (
+        credentials is not None
+        and auth.connections is not None
+        and not is_api_token(credentials.credentials)
+    ):
+        access = await auth.authenticate_connection(
+            credentials.credentials, source=source
+        )
+        signed_in(request, f"connect:{access.user_id}:{access.connection}", access)
+        return access
     presented = (
         credentials.credentials
         if credentials
         else request.headers.get("authorization") or None
     )
-    access = auth.authenticate(presented, source=client_address(request))
+    access = auth.authenticate(presented, source=source)
     signed_in(request, f"token:{access.credential_id}", access)
     return access
 

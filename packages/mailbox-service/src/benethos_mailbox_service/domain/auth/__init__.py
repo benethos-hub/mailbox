@@ -17,7 +17,7 @@ from .recovery import HASH_LABEL, RecoveryCodes
 from .service import MAX_CODE, MAX_NAME, AuthService
 from .signin import SignedIn, SignInState
 from .throttle import SignInThrottle
-from .tokens import IssuedToken, TokenState
+from .tokens import IssuedToken, TokenState, is_api_token
 from .totp import Totp
 
 __all__ = [
@@ -38,6 +38,7 @@ __all__ = [
     "Passwords",
     "HASH_LABEL",
     "IssuedToken",
+    "is_api_token",
     "RecoveryCodes",
     "SecondFactors",
     "SignInThrottle",
