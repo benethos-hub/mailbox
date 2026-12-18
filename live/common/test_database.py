@@ -1,11 +1,13 @@
 """The test database of our own (containers/test-database/, PostgreSQL
-19), as the checks of the service and of the agents reach it: its
-administrator, a connection of it, the command of Docker, and its
-container stopped and started again."""
+19), as the checks of the service, of the MCP server and of the agents
+reach it: its administrator, a connection of it, a role with a schema of
+its own for a check that is gone at the end, the command of Docker, and
+its container stopped and started again."""
 
 from __future__ import annotations
 
 import os
+import secrets
 import shlex
 import subprocess
 from collections.abc import Iterator
@@ -14,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import psycopg
+from psycopg import sql
 
 from .accounts import ENV_FILE
 
@@ -66,6 +69,42 @@ def connected(admin: Administrator, database: str | None = None) -> psycopg.Conn
         dbname=database or admin.database,
         autocommit=True,
     )
+
+
+@dataclass(frozen=True)
+class Role:
+    """A role as the service has one, with the schema of its name."""
+
+    name: str
+    password: str
+    url: str
+
+
+@contextmanager
+def role(admin: Administrator) -> Iterator[Role]:
+    """A role that signs in, with no right beyond its own schema, gone
+    with all its schema holds after the block."""
+    name = f"live_{secrets.token_hex(4)}"
+    password = secrets.token_hex(16)
+    made = sql.Identifier(name)
+    with connected(admin) as conn:
+        conn.execute(
+            sql.SQL(
+                "CREATE ROLE {} LOGIN PASSWORD {} NOSUPERUSER NOCREATEDB"
+                " NOCREATEROLE NOINHERIT CONNECTION LIMIT 5"
+            ).format(made, sql.Literal(password))
+        )
+        conn.execute(sql.SQL("CREATE SCHEMA {} AUTHORIZATION {}").format(made, made))
+    try:
+        yield Role(
+            name,
+            password,
+            f"postgresql://{name}@{admin.host}:{admin.port}/{admin.database}",
+        )
+    finally:
+        with connected(admin) as conn:
+            conn.execute(sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(made))
+            conn.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(made))
 
 
 def docker_command(env: dict[str, str]) -> str:

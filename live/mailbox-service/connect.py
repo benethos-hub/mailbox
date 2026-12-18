@@ -44,10 +44,7 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 from common.accounts import read_env
 from common.admin import bootstrap, csrf_of, ui_sign_in
-from common.processes import program, run_dir, service_env, started
-from common.run import Run
-from common.test_database import administrator
-from service_common.authorization_server import (
+from common.authorization_server import (
     ADMIN,
     PORT,
     PUBLIC,
@@ -56,7 +53,9 @@ from service_common.authorization_server import (
     me,
     register,
 )
-from service_common.test_database import role
+from common.processes import program, run_dir, service_env, started
+from common.run import Run
+from common.test_database import administrator, role
 
 from benethos_mailbox_client import SyncMailboxClient
 from benethos_mailbox_service.data.secrets import totp

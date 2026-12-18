@@ -1,7 +1,8 @@
 """The test authorization server of our own
 (containers/test-authorization-server/) as an app meets it: registered,
 a sign-in with PKCE followed as a browser follows it, the token taken.
-No token, code or challenge is printed."""
+It sends browsers to a service on ``PORT``, so one check of it runs at
+a time. No token, code or challenge is printed."""
 
 from __future__ import annotations
 

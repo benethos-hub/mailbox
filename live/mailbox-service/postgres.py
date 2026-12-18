@@ -48,11 +48,13 @@ from common.processes import free_port, new_master_key, program, service_env, st
 from common.run import Run, polled
 from common.test_database import (
     Administrator,
+    Role,
     administrator,
     docker_command,
+    role,
     stopped,
 )
-from service_common.test_database import Role, role, rows_in
+from service_common.test_database import rows_in
 from service_common.test_server import (
     HOST,
     IMAP_TLS,
