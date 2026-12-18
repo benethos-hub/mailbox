@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..calls import Call, path
-from ..models import Me, MeAccount, Permissions, Sending
+from ..models import Me, MeAccount, MeConnection, Permissions, Sending
 from .accounts import marks
 from .readings import maybe_time
 
@@ -52,6 +52,17 @@ def _me(found: dict[str, Any]) -> Me:
             for a in found.get("accounts", [])
         ],
         operations=frozenset(found.get("operations", [])),
+        connection=_connection(found.get("connection")),
+    )
+
+
+def _connection(item: dict[str, Any] | None) -> MeConnection | None:
+    if item is None:
+        return None
+    return MeConnection(
+        app_id=str(item["app_id"]),
+        app_name=str(item["app_name"]),
+        resources=tuple(item.get("resources", [])),
     )
 
 

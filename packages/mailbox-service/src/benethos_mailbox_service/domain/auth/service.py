@@ -456,6 +456,7 @@ class AuthService:
             credential_name=named,
             source=source,
             now=self._clock(),
+            resources=connection.resources if connection is not None else (),
         )
         told = (user.id, access.unknown)
         if access.unknown and told not in self._told_unknown:

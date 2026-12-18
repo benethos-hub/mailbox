@@ -4,7 +4,7 @@ and what each may do in effect. The rules every change keeps are in
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from benethos_mailbox_common.values import secret
 
@@ -22,7 +22,7 @@ from ..activity import users as said
 from ..auth import AuthService
 from ..rights import ADMIN_SERVICE, Access, permissions
 from .connections import ConnectionService
-from .effective import Effective, EffectiveRights
+from .effective import CallerConnection, Effective, EffectiveRights
 from .passwords import OneTimePassword, PasswordService
 from .rules import UserRules, named
 
@@ -88,7 +88,19 @@ class UserService:
     # --- what a user may do ---------------------------------------------------
 
     def me(self, access: Access) -> EffectiveRights:
-        return self._effective.rights(access, visible_to=None, roles=list(access.roles))
+        """What the caller may do, and the connection it came through."""
+        rights = self._effective.rights(
+            access, visible_to=None, roles=list(access.roles)
+        )
+        app_id = access.connection
+        if app_id is None:
+            return rights
+        connection = CallerConnection(
+            app_id=app_id,
+            app_name=access.credential_name or app_id,
+            resources=list(access.resources),
+        )
+        return replace(rights, connection=connection)
 
     def covers(self, access: Access, user: User) -> bool:
         """Whether the caller holds every right of ``user``, which managing

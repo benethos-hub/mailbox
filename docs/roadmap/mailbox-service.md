@@ -203,7 +203,7 @@ Each planned in the concept:
   API, sign-in and consent in the UI, the connections of a user by REST
   and on the user's page, the server in the status, a test
   authorization server of our own and the whole way once against it,
-  done
+  `/v1/me` naming the connection, done
 - Microsoft changes by push, with change-notification subscriptions
   (5.4). The worker polls delta queries today
 - the discovery sources 6 to 8: Microsoft's realm, SRV records and

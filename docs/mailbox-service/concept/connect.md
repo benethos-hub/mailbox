@@ -105,6 +105,11 @@ the app acts with every right of its user, as an API token does.
   not understand is `502 connect_error`.
 - The requests of a connection count per user and app, so two apps of
   one user do not share a limit.
+- `GET /v1/me` names the connection in `connection`: the app's id, its
+  name and the addresses its token was made for, of those in
+  `MAILBOX_SERVICE_CONNECT_RESOURCES`. An MCP server in front of the
+  service reads it to take only a token made for its own address.
+  `connection` is null for an API token.
 - The audit names the caller `connect:<app>`.
 - A link to an attachment is made with an API token only. A connection
   makes none, as a session of the UI makes none.

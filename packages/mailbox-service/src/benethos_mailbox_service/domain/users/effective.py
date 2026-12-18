@@ -55,6 +55,16 @@ class AccountRights:
 
 
 @dataclass(frozen=True, slots=True)
+class CallerConnection:
+    """The connection a caller came through: the app, its name, and the
+    addresses its token was made for."""
+
+    app_id: str
+    app_name: str
+    resources: list[str]
+
+
+@dataclass(frozen=True, slots=True)
 class EffectiveRights:
     user_id: str
     name: str
@@ -63,6 +73,8 @@ class EffectiveRights:
     roles: list[str] = field(default_factory=list)
     # Whether a grant reaches every account, also later ones.
     every_account: bool = False
+    # The connection the caller came through, None for every other caller.
+    connection: CallerConnection | None = None
 
 
 class Effective:

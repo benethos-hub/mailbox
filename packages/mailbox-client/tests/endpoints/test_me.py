@@ -5,7 +5,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from benethos_mailbox_client import Marks, Me, MeAccount, Permissions, Sending
+from benethos_mailbox_client import (
+    Marks,
+    Me,
+    MeAccount,
+    MeConnection,
+    Permissions,
+    Sending,
+)
 
 from .api_fake import ME, FakeApi
 
@@ -56,3 +63,24 @@ async def test_list_permissions(make_client: Callable) -> None:
         groups={"mail.read": ("list_messages", "get_message")},
         service=("users.manage",),
     )
+
+
+async def test_me_names_the_connection(make_client: Callable) -> None:
+    connection = {
+        "app_id": "app-1",
+        "app_name": "Reader app",
+        "resources": ["https://mcp.example.org/mcp"],
+    }
+    me = await make_client(FakeApi({**ME, "connection": connection})).get_me()
+    assert me.connection == MeConnection(
+        app_id="app-1",
+        app_name="Reader app",
+        resources=("https://mcp.example.org/mcp",),
+    )
+
+
+async def test_me_without_a_connection(make_client: Callable) -> None:
+    assert (
+        await make_client(FakeApi({**ME, "connection": None})).get_me()
+    ).connection is None
+    assert (await make_client(FakeApi(ME)).get_me()).connection is None

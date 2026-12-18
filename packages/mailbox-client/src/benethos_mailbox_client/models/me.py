@@ -40,6 +40,16 @@ class MeAccount:
 
 
 @dataclass(frozen=True, slots=True)
+class MeConnection:
+    """The connected app a caller came through: its id, its name, and the
+    addresses its token was made for, of those the service takes."""
+
+    app_id: str
+    app_name: str
+    resources: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Me:
     """The token's user: its accounts with what it may do on each, and
     what it may do beyond one account."""
@@ -48,3 +58,6 @@ class Me:
     name: str
     accounts: list[MeAccount]
     operations: frozenset[str]
+    # The connected app the caller came through. None for an API token,
+    # and from a service that does not say.
+    connection: MeConnection | None = None

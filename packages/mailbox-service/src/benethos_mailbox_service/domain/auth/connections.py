@@ -53,12 +53,15 @@ class ConnectionRefusedError(UnauthorizedError):
 @dataclass(frozen=True, slots=True)
 class Held:
     """A token of a connection that holds: its user, its app, the app's
-    name as the server knows it, and until when it is kept."""
+    name as the server knows it, and until when it is kept. ``resources``:
+    the addresses the token was made for that the service takes, empty for
+    work a connection left behind."""
 
     user_id: str
     app_id: str
     app_name: str
     until: datetime
+    resources: tuple[str, ...] = ()
 
 
 def refusal(
@@ -107,13 +110,16 @@ class ConnectionTokens:
         if not said.active or not said.user_id or not said.app_id:
             self._kept.pop(key, None)
             raise ConnectionRefusedError(DOES_NOT_HOLD, said.app_id, said.user_id)
-        if not self._resources & set(said.audience):
+        resources = tuple(
+            dict.fromkeys(a for a in said.audience if a in self._resources)
+        )
+        if not resources:
             raise ConnectionRefusedError(OTHER_ADDRESS, said.app_id, said.user_id)
         until = now + KEEP
         if said.expires_at is not None:
             until = min(until, said.expires_at)
         name = await self._name(said.user_id, said.app_id)
-        held = Held(said.user_id, said.app_id, name, until)
+        held = Held(said.user_id, said.app_id, name, until, resources)
         self._kept[key] = held
         bounded.trim(
             self._kept,

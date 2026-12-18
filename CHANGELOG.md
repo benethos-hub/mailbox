@@ -60,6 +60,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-client`: `list_connections` and `end_connection`
   on both clients, the record `Connection`, and
   `Status.authorization_server`.
+- `benethos-mailbox-service`: `GET /v1/me` has `connection`, the
+  connected app the caller came through: its id, its name and the
+  addresses its token was made for, of those in
+  `MAILBOX_SERVICE_CONNECT_RESOURCES`. Null for an API token.
+- `benethos-mailbox-client`: `Me.connection`, the record
+  `MeConnection`.
 
 ## [0.18.1] - 2026-12-18
 
