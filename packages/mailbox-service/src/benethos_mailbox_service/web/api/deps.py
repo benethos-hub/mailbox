@@ -27,6 +27,7 @@ from ..limits import signed_in
 from ..services import (
     Accounts,
     Auth,
+    Connections,
     Discoverer,
     Factors,
     Links,
@@ -44,6 +45,7 @@ from ..urls import client_address
 __all__ = [
     "Accounts",
     "Caller",
+    "Connections",
     "Discoverer",
     "Factors",
     "IdempotencyKey",

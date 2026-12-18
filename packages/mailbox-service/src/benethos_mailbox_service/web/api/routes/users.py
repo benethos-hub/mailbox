@@ -1,4 +1,4 @@
-"""The caller, users, their tokens, and roles."""
+"""The caller, users, their tokens and connected apps, and roles."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from ....domain.rights import permissions
 from ....domain.users import PasswordService, TokenService
 from ..deps import (
     Caller,
+    Connections,
     Factors,
     Limit,
     PasskeyDevices,
@@ -21,6 +22,7 @@ from ..deps import (
     Users,
 )
 from ..schemas import (
+    ConnectionInfo,
     Me,
     PasswordSet,
     PasswordSetResult,
@@ -254,6 +256,35 @@ async def delete_role(role_id: str, caller: Caller, roles: Roles) -> None:
 def _user(passwords: PasswordService, user: User) -> UserInfo:
     """A user as the API shows it: with how it signs in to the UI."""
     return UserInfo.of(user, passwords.sign_in_state(user))
+
+
+@router.get("/users/{user_id}/connections")
+async def list_connections(
+    user_id: str,
+    caller: Caller,
+    connections: Connections,
+    limit: Limit = 50,
+    cursor: str | None = None,
+) -> Page[ConnectionInfo]:
+    """The apps the user connected through the authorization server, by
+    name regardless of case. Not found while the service names no
+    authorization server."""
+    found = await connections.page_connections(
+        caller, user_id, limit=limit, cursor=cursor
+    )
+    return Page[ConnectionInfo](
+        items=[ConnectionInfo.of(c) for c in found.items],
+        next_cursor=found.next_cursor,
+    )
+
+
+@router.delete("/users/{user_id}/connections/{app_id}", status_code=204)
+async def end_connection(
+    user_id: str, app_id: str, caller: Caller, connections: Connections
+) -> None:
+    """End the connection: the app's tokens are refused at once, and the
+    sends it left waiting in the outbox are cancelled."""
+    await connections.end_connection(caller, user_id, app_id)
 
 
 def _info(tokens: TokenService, token: ApiToken) -> TokenInfo:

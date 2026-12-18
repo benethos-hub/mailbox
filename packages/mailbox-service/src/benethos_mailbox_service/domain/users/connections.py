@@ -9,9 +9,10 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from ...data.connect import KeepsConnections
-from ...data.models import AppConnection, User
+from ...data.models import AppConnection, Page, User
 from ...data.storage import UserRepository
 from ...errors import ConnectError, NotFoundError, missing
+from .. import paging
 from ..activity import ActivityLog, Actor
 from ..activity import connect as said
 from ..auth import ConnectionTokens
@@ -20,6 +21,7 @@ from ..rights import CONNECTION, Access
 from .rules import UserRules
 
 NONE = "no app connects to this service"
+BY_NAME = paging.Order[AppConnection]("c_", lambda c: (c.app.name.casefold(), c.app.id))
 
 # Cancels what a user's connection left in the outbox: the user, the
 # credential of one connection or None for every one. How many.
@@ -53,8 +55,9 @@ class ConnectionService:
     ) -> list[AppConnection]:
         """The apps the user allowed, each with the name it gave itself,
         shown without control characters."""
+        server = self._present()
         self._owner(access, "list_connections", user_id)
-        found = await self._present().connections(user_id)
+        found = await server.connections(user_id)
         return [
             c.model_copy(
                 update={
@@ -66,11 +69,19 @@ class ConnectionService:
             for c in found
         ]
 
+    async def page_connections(
+        self, access: Access, user_id: str, *, limit: int, cursor: str | None = None
+    ) -> Page[AppConnection]:
+        """A page of ``list_connections``, by the app's name regardless of
+        case."""
+        found = await self.list_connections(access, user_id)
+        return paging.page(found, BY_NAME, limit=limit, cursor=cursor)
+
     async def end_connection(self, access: Access, user_id: str, app_id: str) -> None:
         """The connection ended at the server, its tokens refused at once,
         what it left in the outbox cancelled."""
-        owner = self._owner(access, "end_connection", user_id)
         server = self._present()
+        owner = self._owner(access, "end_connection", user_id)
         known = {c.app.id: c.app for c in await server.connections(user_id)}
         if app_id not in known:
             raise missing("connection", app_id)

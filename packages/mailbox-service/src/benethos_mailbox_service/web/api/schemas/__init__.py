@@ -23,7 +23,7 @@ from .oauth import (
 )
 from .outbox import DraftSendOptions, OutboxEntry, SendRequest
 from .status import ServiceHealth, ServiceStatus
-from .tokens import TokenCreate, TokenCreated, TokenInfo
+from .tokens import ConnectionInfo, TokenCreate, TokenCreated, TokenInfo
 from .users import (
     Me,
     MeAccount,
@@ -38,6 +38,7 @@ from .users import (
 )
 
 __all__ = [
+    "ConnectionInfo",
     "DraftSendOptions",
     "OutboxEntry",
     "SendRequest",
