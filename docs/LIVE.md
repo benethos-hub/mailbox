@@ -32,6 +32,7 @@ checks of the agents run against a setup of their own
 | [`mcp_stdio.py`](#mcp_stdiopy) | the test accounts, a service of its own | mail, a folder, drafts, all put back or deleted |
 | [`mcp_http.py`](#mcp_httppy) | the test accounts, a service of its own | nothing |
 | [`mcp_passthrough.py`](#mcp_passthroughpy) | the test accounts, a service of its own | nothing |
+| [`mcp_oauth.py`](#mcp_oauthpy) | the test authorization server and the test database in containers, the test accounts | a role with a schema, removed. An app and its connection at the authorization server, kept until its `setup.sh` |
 | [`ui.py`](#uipy) | the test accounts, a service of its own | mail, a folder, drafts, all removed |
 | [`microsoft.py`](#microsoftpy) | the Microsoft test account | mail to the first test account, a folder and a reply draft, all deleted for good |
 | [`gmail.py`](#gmailpy) | the Gmail test account | mail to and from the first test account, deleted for good, and the label of one keyword, kept |
@@ -157,6 +158,40 @@ with a service and database of its own. The server keeps no token: the
 check connects with a read user's API token as its bearer, lists the
 tools, calls `list_accounts` and `server_status`, and is refused
 without a token and with one the service does not know.
+
+## `mcp_oauth.py`
+
+`uv run python live/mailbox-mcp/mcp_oauth.py`
+
+Checks the MCP server with `MAILBOX_MCP_CALLERS=oauth` against the
+test authorization server and the test database, with a service of its
+own as `connect.py` starts it, on `127.0.0.1:34480`, in a role made for
+the run and dropped at the end. It starts two MCP servers in the way
+oauth, with public addresses `https` on names under `.example`, and the
+service takes tokens for the first alone. What DNS and a proxy with TLS
+do in production, the way to the servers, is replaced: a request to
+those names goes as plain HTTP to `127.0.0.1` with its Host header, a
+request to any other host but `127.0.0.1` stops the check, and every
+check of the SDK's client stays. The way with real TLS is not checked
+here. It adds the first two test accounts and reads them, and sends no
+mail.
+The first MCP server answers `401` with where to sign in, and its
+document without a token. The MCP SDK's own client then goes the way
+an app goes: the `401`, the document, the authorization server's own
+document, its registration, the sign-in and the consent on the
+service's pages, the token. With the token it lists the tools, calls
+`list_accounts` and `server_status`, and, where the test accounts hold
+a PDF, makes two links to it and uses one. The second MCP server
+refuses the token. The token got on renewal goes on in the session the
+first opened, and where the authorization server does not renew it,
+which the check reports, a token of a second sign-in of the same app. Last the connection is ended in the service: the link not
+used is gone, and the next request is refused. It prints the `401`s the
+client read, the addresses it asked in order, without a query, and the
+names of the authorization request's parameters, what the consent
+request asks for, and the addresses `/v1/me` names for the token. No token, code,
+challenge, secret or mail content is printed. The app and its
+connection stay at the authorization server until its `setup.sh` makes
+it anew.
 
 ## `ui.py`
 

@@ -1,7 +1,8 @@
 """The test authorization server of our own
 (containers/test-authorization-server/) as an app meets it: registered,
 a sign-in with PKCE followed as a browser follows it, the token taken.
-No token, code or challenge is printed."""
+It sends browsers to a service on ``PORT``, so one check of it runs at
+a time. No token, code or challenge is printed."""
 
 from __future__ import annotations
 
@@ -109,7 +110,11 @@ class Way:
             follow_redirects=False,
         )
         on = REFRESH.search(answer.text)
-        return self.follow(html.unescape(on.group(1))) if on else page_url
+        if on is None:
+            # A page that sends nowhere, kept as the last one seen.
+            self.pages.append(answer.text)
+            return page_url
+        return self.follow(html.unescape(on.group(1)))
 
     def token(self, back: str) -> dict[str, Any]:
         query = parse_qs(urlsplit(back).query)

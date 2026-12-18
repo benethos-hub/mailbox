@@ -19,7 +19,14 @@ imports from here, and from the folder of shared code beside it, with
 - ``mail``: finding a test mail through the API, its change feed and its
   thread, and deleting test mail for good.
 - ``test_database``: the test database of containers/test-database/,
-  its administrator, the command of Docker, and its container stopped.
+  its administrator, a role with a schema of its own for a check, the
+  command of Docker, and its container stopped.
+- ``authorization_server``: the test authorization server of
+  containers/test-authorization-server/ as an app meets it, for
+  ``connect.py`` and ``mcp_oauth.py``.
+- ``connected_service``: a service with connected apps set up against
+  it, on a role of the test database, and its person signed in with a
+  second factor, for the same two.
 
 What a check does with mail on the way, it does through the Python
 client, ``benethos_mailbox_client``. What a check asks of the API itself,
