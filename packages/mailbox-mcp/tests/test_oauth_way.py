@@ -1,8 +1,9 @@
 """Callers in the way oauth over HTTP: the token an app gets on renewal
 goes on in the session the last one opened, another app of the same
 user does not, the notice of a changed tool list reaches every stream
-of that user and app, server_status tells each its tools, and the log
-names user and app, never a token."""
+of that user and app, server_status tells each its tools, a connection
+with the right makes a link to an attachment, and the log names user
+and app, never a token."""
 
 from __future__ import annotations
 
@@ -42,6 +43,7 @@ INITIALIZE = {
 }
 PING = {"jsonrpc": "2.0", "id": 2, "method": "ping"}
 MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
+LINKS = "/v1/accounts/acc_1/messages/msg_1/attachments/att_0/links"
 
 
 def _of(user: str, app: str, me: dict[str, Any] = ME) -> tuple[int, dict[str, Any]]:
@@ -194,3 +196,35 @@ async def test_the_log_names_user_and_app_never_a_token(
         "a call of list_folders for user usr_alice through app app-writer, "
         "which this token is not offered now"
     ) in lines
+
+
+async def test_a_connection_with_the_right_shares_an_attachment(
+    two_apps: Service,
+) -> None:
+    """The service lets a connected app make a link: the tool is offered
+    to a connection with the right, and the link is handed on."""
+    two_apps.answers[FIRST] = _of("usr_alice", "app-reader", me_with(SHARE))
+    secret_part = "s" * 64
+    two_apps.routes[LINKS] = {
+        "url": f"https://mail.test/v1/links/{secret_part}",
+        "expires_at": "2026-12-18T12:02:00Z",
+        "content_type": "application/pdf",
+        "size": 2048,
+        "filename": "Report.pdf",
+    }
+    with serving(_app(two_apps)) as url:
+        async with connected(url, FIRST) as first, connected(url, WRITER) as writer:
+            assert SHARE in await names(first)
+            assert SHARE not in await names(writer)
+            result = await first.call_tool(
+                SHARE,
+                {
+                    "account_id": "acc_1",
+                    "message_id": "msg_1",
+                    "attachment_id": "att_0",
+                },
+            )
+    assert not result.is_error
+    text = "".join(getattr(part, "text", "") for part in result.content)
+    assert f"URL: https://mail.test/v1/links/{secret_part}" in text
+    assert (FIRST, LINKS) in two_apps.calls
