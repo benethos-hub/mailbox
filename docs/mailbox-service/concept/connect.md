@@ -72,8 +72,11 @@ For each the service decides, without the network:
 The app's name is the one it gave itself, shown without control
 characters and cut to 80 characters, and decides nothing. The consent
 is remembered until the connection is ended. A sign-in or a consent
-the server does not know, or one used before, ends on an error page of
-the service, with nothing of the server's text. The audit keeps
+the server does not know ends on an error page of the service, with
+nothing of the server's text. One used before Hydra v26.2.0 still
+hands out, and accepts again: the service then asks as for a new one,
+and a code the app gets that way is redeemed with the app's own PKCE
+verifier alone (measured 2026-12-18). The audit keeps
 `connect.made`, `connect.denied`, `connect.app_refused` and
 `connect.user_refused`, never a challenge.
 
