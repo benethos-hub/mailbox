@@ -18,7 +18,10 @@ BOB = "token-of-bob"  # pragma: allowlist secret
 
 class Service:
     """``/v1/me`` per token: an answer, a status, or no answer while
-    ``down``. Counts the requests per token and the clients closed."""
+    ``down``. Counts the requests per token and the clients closed.
+    ``/v1/health`` names a version to a token ``/v1/me`` takes, every other
+    path answers what ``routes`` hold for it, else 404. ``calls`` keeps
+    the token and the path of every request."""
 
     def __init__(self) -> None:
         self.answers: dict[str, tuple[int, dict[str, Any]]] = {
@@ -29,9 +32,14 @@ class Service:
         self.down = False
         self.closed = 0
         self.gate: anyio.Event | None = None
+        self.routes: dict[str, Any] = {}
+        self.calls: list[tuple[str, str]] = []
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         token = request.headers["authorization"].removeprefix("Bearer ")
+        self.calls.append((token, request.url.path))
+        if request.url.path != "/v1/me":
+            return self._other(token, request.url.path)
         self.asked[token] = self.asked.get(token, 0) + 1
         if self.gate is not None:
             await self.gate.wait()
@@ -42,6 +50,18 @@ class Service:
         )
         headers = {"Retry-After": "7"} if status == 429 else {}
         return httpx.Response(status, json=body, headers=headers)
+
+    def _other(self, token: str, path: str) -> httpx.Response:
+        status, _ = self.answers.get(token, (401, {}))
+        if status == 401:
+            error = {"code": "unauthorized", "message": "no"}
+            return httpx.Response(401, json={"error": error})
+        if path == "/v1/health":
+            return httpx.Response(200, json={"status": "ok", "version": "0.0.0"})
+        if path in self.routes:
+            return httpx.Response(200, json=self.routes[path])
+        error = {"code": "not_found", "message": "no such path"}
+        return httpx.Response(404, json={"error": error})
 
     def connect(self, token: str) -> MailboxClient:
         service = self
