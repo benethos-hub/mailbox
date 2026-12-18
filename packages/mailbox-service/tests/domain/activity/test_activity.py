@@ -65,6 +65,7 @@ AREAS = {
     "auth",
     "users",
     "accounts",
+    "connect",
     "discovery",
     "mailbox",
     "sync",

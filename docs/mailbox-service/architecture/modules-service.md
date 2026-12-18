@@ -189,6 +189,10 @@ packages/mailbox-service/
                         #   signin.py. connections: how each kind of
                         #   account is connected, as the UI draws its
                         #   forms
+      connect/          # connected apps (CONCEPT 7.9): which app may
+                        #   start, what its token is for (rules.py),
+                        #   ConnectService: the sign-in and the consent
+                        #   an authorization server hands over
       discovery/        # DiscoveryService: trust, ranking, cache, limits,
                         #   candidates.py: an address read, candidates
                         #   merged and filled in, what can be connected

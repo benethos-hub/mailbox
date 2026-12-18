@@ -28,6 +28,7 @@ from .routes import (
     accounts,
     audit,
     compose,
+    connect,
     docs,
     drafts,
     factor,
@@ -93,11 +94,14 @@ def owns(request: Request) -> bool:
 
 def signs_in(request: Request) -> bool:
     """Whether the request is a step of a sign-in: the password, the
-    second factor, or the provider's way back to connect an account. None
-    of them reads the session, so none counts against one."""
+    second factor, the provider's way back to connect an account, or the
+    authorization server's way to the sign-in and the consent of an app.
+    None of them reads the session, so none counts against one."""
     path = request.url.path
-    return path.startswith(f"{PATH}/login") or (
-        path.startswith(f"{PATH}/oauth/") and path.endswith("/callback")
+    return (
+        path.startswith(f"{PATH}/login")
+        or path in (f"{PATH}/connect/login", f"{PATH}/connect/consent")
+        or (path.startswith(f"{PATH}/oauth/") and path.endswith("/callback"))
     )
 
 
@@ -112,6 +116,8 @@ def install(app: FastAPI) -> None:
     app.mount(STATIC, StaticFiles(directory=STATIC_DIR), name="ui-static")
     for area in AREAS:
         app.include_router(area.router, prefix=PATH, include_in_schema=False)
+    if app_services(app).connect is not None:
+        app.include_router(connect.router, prefix=PATH, include_in_schema=False)
 
     app.exception_handler(SignInRequiredError)(handlers.sign_in_required)
     app.exception_handler(PasswordChangeRequiredError)(

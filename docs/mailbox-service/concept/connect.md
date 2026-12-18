@@ -49,6 +49,34 @@ the seam speaks in are the service's own. A token is opaque and asked
 for at the server, not a signed token checked offline: ending a
 connection then holds at once.
 
+### The sign-in and the consent
+
+The authorization server hands the sign-in and the consent of an app
+to the UI of the service ([ui/workflows.md](../ui/workflows.md) 6.8).
+For each the service decides, without the network:
+
+- **May this app start?** Every address it registered to go back to is
+  HTTPS on a host of `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS`, on its
+  default port, or HTTP to this computer while
+  `MAILBOX_SERVICE_CONNECT_LOOPBACK` is on. The host is taken apart
+  and compared, never a prefix of the address, so
+  `claude.ai.example.org` or `claude.ai@example.org` is not
+  `claude.ai`. One address that fails refuses the app, at the server
+  and on a page of the service.
+- **May this user connect?** As for the token below: may sign in to
+  the UI, a password, and a second factor where one is asked.
+- **What is the token for?** The address the app asked for, when it is
+  one of `MAILBOX_SERVICE_CONNECT_RESOURCES`. The one address set, when
+  the app asked for none. Else the request is refused.
+
+The app's name is the one it gave itself, shown without control
+characters and cut to 80 characters, and decides nothing. The consent
+is remembered until the connection is ended. A sign-in or a consent
+the server does not know, or one used before, ends on an error page of
+the service, with nothing of the server's text. The audit keeps
+`connect.made`, `connect.denied`, `connect.app_refused` and
+`connect.user_refused`, never a challenge.
+
 ### The token of a connection
 
 An app calls the REST API with the token the authorization server gave

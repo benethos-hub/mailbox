@@ -1,0 +1,8 @@
+{% extends "bare.html" %}
+{% block title %}App not allowed · {{ APP_NAME }}{% endblock %}
+{% block heading %}This app cannot connect{% endblock %}
+{% block content %}
+<div class="notice err" role="alert">The app was refused: {{ why }}.</div>
+<p>Nothing was shared with it. You can close this page.</p>
+<p><a href="/ui">Back to the overview</a></p>
+{% endblock %}

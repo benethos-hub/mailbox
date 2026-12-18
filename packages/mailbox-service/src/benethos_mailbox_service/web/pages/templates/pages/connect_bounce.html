@@ -1,0 +1,16 @@
+{# From this site, so the browser sends the session cookie again. Shown
+   for no time at all, so it loads nothing: a browser new to the service
+   then counts fewer requests against its address before the sign-in. #}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="refresh" content="0;url={{ target }}" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="data:," />
+    <title>Connecting · {{ APP_NAME }}</title>
+  </head>
+  <body>
+    <p>Connecting an app. <a href="{{ target }}">Continue</a></p>
+  </body>
+</html>

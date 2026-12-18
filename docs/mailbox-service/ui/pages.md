@@ -77,6 +77,7 @@ The click budget, counted from the overview after signing in:
 | Reply to a mail | 5 | Mail search, the message, Reply, Send, Send in the dialog |
 | Cancel a send that waits in the outbox | 4 | Mail on its row of the overview, Outbox, Cancel send, Cancel send in the dialog |
 | Connect an account | 4 | Accounts, Connect, Look up, Connect (or Sign in with the provider) |
+| Connect an app | 1 | Allow on the consent page the app opened (6.8) |
 | Change an account's password | 3 | Accounts, the account, Save |
 | Create a user with rights | 3 | Users, New user, Create |
 | Give a user a token | 4, 5 once it has one | Users, the user, Access, (New token), Create token |

@@ -1,0 +1,12 @@
+{% extends "bare.html" %}
+{% block head %}
+{# A page of its own, so that no form's redirect leaves the UI. #}
+<meta http-equiv="refresh" content="0;url={{ target }}" />
+<meta name="referrer" content="no-referrer" />
+{% endblock %}
+{% block title %}Connecting · {{ APP_NAME }}{% endblock %}
+{% block heading %}Connecting{% endblock %}
+{% block content %}
+<p>On to the app. One moment…</p>
+<p><a class="btn primary" href="{{ target }}" rel="noreferrer">Continue</a></p>
+{% endblock %}

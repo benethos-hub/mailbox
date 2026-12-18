@@ -38,6 +38,10 @@ the audit keeps as well are listed in [AUDIT.md](../AUDIT.md) section 2.
 | WARNING | someone presented token T of U: reason | token name and id, user id, source, reason: revoked, expired or its user disabled | a token the service does not know counts against the sign-in throttle alone |
 | WARNING | someone presented the token of a connection of app A for U: reason | app id and user id where the authorization server named them, source, reason: it does not hold, it is for another address, its user may not connect | never the token or its digest. It counts against the sign-in throttle as a wrong token does ([concept/connect.md](../concept/connect.md)) |
 | WARNING | a wrong password or code to confirm a step | user | |
+| INFO | X connected app N (A), back to H | user, the app's id and the name it gave itself, the hosts it goes back to | the person allowed it on the consent page ([concept/connect.md](../concept/connect.md)) |
+| INFO | X did not allow app N (A) | user, app | |
+| WARNING | X started app N (A), refused: reason | user, app, reason: it goes back to a host this service does not allow, it asks for an address this service does not serve | the authorization server is told so, the app learns it there |
+| WARNING | X may not connect app N (A): reason | user, app, what keeps the user from it, such as no second factor | |
 
 Sessions ending by idleness or restart are not logged. The lockouts of
 the sign-in throttle are in 5.9 with the other limits.

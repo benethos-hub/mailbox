@@ -87,6 +87,14 @@ made it among them, cannot change the user's password without the
 user's device. Setting a password for a user leaves its second factor
 as it is.
 
+**A connected app** (CONCEPT 7.9) signs in through these same steps:
+the authorization server sends the browser to the UI, and the person
+signs in with the password and the second factor as above, then
+allows the app. Its user needs a second factor to connect at all,
+unless `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` is off. The consent asks
+for no password again: it is a form of the UI with the session's
+forgery check.
+
 **Changing the own password** on the page Password asks for the
 current password and, for a user with a second factor, the second
 factor as well, as adding a device does: whoever holds an open session
