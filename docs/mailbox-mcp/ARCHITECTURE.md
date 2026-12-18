@@ -22,14 +22,23 @@ packages/mailbox-mcp/
     server.py           # start: what the token may do, asked at the
                         #   service, and the service's version from
                         #   /v1/health, for server_status, then build_server: the MCP
-                        #   library's server with the tools the token's
-                        #   rights allow, each logged when it fails,
-                        #   asked again while it runs. Server: that
-                        #   library's class. build_catalogue: every
-                        #   tool, none run but server_status
-                        #   (CATALOGUE).
+                        #   library's server with every tool registered
+                        #   once, a client listing those its caller is
+                        #   offered, each logged when it fails.
+                        #   Server: that library's class.
+                        #   build_catalogue: every tool, none run but
+                        #   server_status (CATALOGUE).
                         #   tools_json: the tools as a client lists
                         #   them, docs/mailbox-mcp/mcp-tools.json
+    instance.py         # what one server knows while it runs
+                        #   (Instance): server_status's view of it,
+                        #   where files are attached from, its caller
+                        #   (caller()), and Rights: the token's rights
+                        #   asked again while it runs, the tools offered
+                        #   changed to match
+    callers.py          # who a tool runs for (Caller): the REST client
+                        #   of its token, the tools it is offered, what
+                        #   the service said of that token
     listeners.py        # the clients told that the tool list changed:
                         #   their connections, the announcement, the
                         #   bus of listen streams, and the answer to a
@@ -97,7 +106,8 @@ The modules stand in lines, each importing only lines below:
 ```
  cli
  server · transport
- tools · listeners
+ instance
+ tools · listeners · callers
  client · render · pdf · images · sources
  models · errors · config · answers
  addresses
@@ -111,8 +121,8 @@ token may do are `server`'s.
 **A tool of the MCP server** is a function in `tools/<kind>.py` with
 its line in that module's `TOOLS`: its title, the rights it needs, and
 whether it is read-only, destructive or idempotent. The server
-registers it only for a token that holds one of those rights, and the
-catalogue registers every tool. The
+registers every tool and offers one only to a caller whose token holds
+one of those rights. The catalogue offers every tool. The
 function is thin: it names what it wants in its own terms, the client
 package makes the request, and `render.py` shapes what the model sees, with
 mail content inside the foreign-content marker. An answer in JSON is a

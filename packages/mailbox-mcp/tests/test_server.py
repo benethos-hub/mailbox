@@ -21,6 +21,7 @@ from benethos_mailbox_mcp.errors import (
     ServiceUnavailableError,
     ToolError,
 )
+from benethos_mailbox_mcp.instance import Instance
 from benethos_mailbox_mcp.tools import (
     MAX_LIMIT,
     TOOLS,
@@ -335,7 +336,7 @@ async def test_a_failed_tool_is_a_warning_without_its_arguments(
     async def send_message(account_id: str, to: list[str]) -> str:
         raise error
 
-    logged = server._logged(send_message, server._Held())
+    logged = server._logged(send_message, Instance())
     with pytest.raises(ToolError) as caught:
         await logged("acc_1", to=["a@x.example"])
     assert str(caught.value) == str(error)
@@ -352,7 +353,7 @@ async def test_a_tool_error_logs_its_kind(caplog: pytest.LogCaptureFixture) -> N
         raise ToolError("took longer than 30 seconds", kind="the PDF took too long")
 
     with pytest.raises(ToolError):
-        await server._logged(get_attachment, server._Held())()
+        await server._logged(get_attachment, Instance())()
     [record] = caplog.records
     assert record.getMessage() == "tool get_attachment failed: the PDF took too long"
 
@@ -398,7 +399,7 @@ async def test_what_the_model_reads_of_an_error(
     """A limit and a service not ready answer before the token is looked
     at: they say nothing of it."""
     api(body, status)
-    held = server._Held()
+    held = Instance()
     logged = server._logged(reading.list_folders, held)
     with pytest.raises(ToolError) as caught:
         await logged("acc_1")

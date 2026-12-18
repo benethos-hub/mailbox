@@ -216,6 +216,20 @@ async def test_a_tool_taken_away_answers_the_right_it_misses(
     assert "m-secret" not in caplog.text
 
 
+async def test_a_hidden_tool_with_wrong_arguments_is_not_offered() -> None:
+    """Every tool is registered, the hidden ones as well: a call of one
+    whose arguments its schema refuses still learns that it is not
+    offered, and reaches no service."""
+    service = Service(ME)
+    async with connected(following(service, READ, every=0)) as client:
+        assert SHARE not in await client.tools()
+        result = await client.session.call_tool(SHARE, {"account_id": 7})
+    said = result.content[0].text  # type: ignore[union-attr]
+    assert result.is_error
+    assert said.startswith(f"{SHARE} is not offered to this token now: ")
+    assert "/v1/accounts/7" not in " ".join(service.paths)
+
+
 async def test_a_name_the_server_does_not_know_stays_unknown() -> None:
     async with connected(following(Service(ME), READ)) as client:
         result = await client.session.call_tool("no_such_tool", {})
