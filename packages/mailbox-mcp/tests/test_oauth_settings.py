@@ -4,6 +4,7 @@ settings, never a value."""
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -164,10 +165,15 @@ def test_oauth_refuses_a_start_by_the_names_of_its_settings(
 
 
 def test_oauth_starts_on_loopback_without_asking_the_service(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     served = _starting(monkeypatch)
-    cli.main([])
+    with caplog.at_level(logging.INFO):
+        cli.main([])
+    assert (
+        "in the way oauth, as https://mcp.example.org/mcp, each caller with "
+        "the token of a connected app from https://auth.example.org"
+    ) in caplog.text
     [call] = served
     assert call["token"] is None
     found = call["callers"]

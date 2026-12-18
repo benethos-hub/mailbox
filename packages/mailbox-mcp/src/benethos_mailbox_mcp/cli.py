@@ -251,12 +251,22 @@ def _passthrough(settings: config.Settings, environment: Environment) -> server.
         transport=settings.transport,
         way=way,
     )
-    logger.info(
-        "serving over %s for mailbox-service at %s, each caller with an API "
-        "token of its own",
-        settings.transport,
-        environment.url,
-    )
+    if way.resource is None:
+        logger.info(
+            "serving over %s for mailbox-service at %s, each caller with an "
+            "API token of its own",
+            settings.transport,
+            environment.url,
+        )
+    else:
+        logger.info(
+            "serving over %s for mailbox-service at %s in the way oauth, as "
+            "%s, each caller with the token of a connected app from %s",
+            settings.transport,
+            environment.url,
+            way.resource,
+            settings.authorization_server,
+        )
     return built
 
 

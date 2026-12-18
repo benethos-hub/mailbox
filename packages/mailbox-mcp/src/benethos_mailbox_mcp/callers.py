@@ -102,11 +102,13 @@ def operations_of(me: Me) -> set[str]:
 
 def of(caller: Caller | None) -> str:
     """Who ``caller`` is in a line of the log: its user in pass-through,
-    nothing in the fixed way, whose lines read as they always did. Never
-    its token, nor the token's digest."""
+    its user and app in the way oauth, nothing in the fixed way, whose
+    lines read as they always did. Never its token, nor a digest."""
     if caller is None or not caller.user_id:
         return ""
-    return f" for user {caller.user_id}"
+    if caller.app_id is None:
+        return f" for user {caller.user_id}"
+    return f" for user {caller.user_id} through app {caller.app_id}"
 
 
 # The caller of the request served now, in pass-through.

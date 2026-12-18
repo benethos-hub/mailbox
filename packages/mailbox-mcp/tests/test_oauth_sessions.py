@@ -1,10 +1,12 @@
-"""Sessions in the way oauth: the token an app gets on renewal goes on
-in the session the last one opened, another app of the same user does
-not, and the notice of a changed tool list reaches every stream of that
-user and app."""
+"""Callers in the way oauth over HTTP: the token an app gets on renewal
+goes on in the session the last one opened, another app of the same
+user does not, the notice of a changed tool list reaches every stream
+of that user and app, server_status tells each its tools, and the log
+names user and app, never a token."""
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -15,10 +17,11 @@ from mcp.client import Client
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 from starlette.testclient import TestClient
 
+from benethos_mailbox_common.values import secret
 from benethos_mailbox_mcp import server, transport
 from benethos_mailbox_mcp.callers import Callers, Way
 
-from .callers_helpers import SHARE, Service, names
+from .callers_helpers import SHARE, Service, connected, names
 from .http_helpers import serving
 from .rights_helpers import LIST_CHANGED, ME, me_with
 
@@ -148,3 +151,46 @@ async def test_a_changed_list_reaches_both_tokens_of_an_app(
             await names(writer)
             await anyio.sleep(0.1)
     assert LIST_CHANGED not in received[WRITER]
+
+
+async def test_server_status_tells_a_connection_its_tools(two_apps: Service) -> None:
+    with serving(_app(two_apps)) as url:
+        async with connected(url, FIRST) as first:
+            result = await first.call_tool("server_status", {"details": True})
+    text = "".join(getattr(part, "text", "") for part in result.content)
+    told = dict(
+        line.strip().split(": ", 1) for line in text.splitlines() if ": " in line
+    )
+    assert "list_folders" in told["tools_offered"]
+    assert told["token_set"] == "yes"
+    assert told["token_valid"] == "yes"
+    assert PUBLIC not in text
+    assert "app-reader" not in text
+
+
+async def test_the_log_names_user_and_app_never_a_token(
+    two_apps: Service, caplog: pytest.LogCaptureFixture
+) -> None:
+    two_apps.answers[WRITER] = _of("usr_alice", "app-writer", {**ME, "accounts": []})
+    with caplog.at_level(logging.DEBUG), serving(_app(two_apps)) as url:
+        async with connected(url, FIRST) as first, connected(url, WRITER) as writer:
+            await first.call_tool(
+                "get_message", {"account_id": "acc_1", "message_id": "m1"}
+            )
+            await writer.call_tool("list_folders", {"account_id": "acc_1"})
+    for token in (FIRST, WRITER):
+        assert token not in caplog.text
+        assert secret.digest(token) not in caplog.text
+    for user, app in (("usr_alice", "app-reader"), ("usr_alice", "app-writer")):
+        assert secret.digest(f"{user}\n{app}") not in caplog.text
+    lines = [record.getMessage() for record in caplog.records]
+    assert any(
+        line.startswith(
+            "tool get_message failed for user usr_alice through app app-reader: "
+        )
+        for line in lines
+    )
+    assert (
+        "a call of list_folders for user usr_alice through app app-writer, "
+        "which this token is not offered now"
+    ) in lines
