@@ -17,7 +17,7 @@ Towards the callers of the service:
 
 | Limit | Counts | Default | Past it | Set by |
 |---|---|---|---|---|
-| Requests with a credential | per API token, per UI session | 120 a minute, 60 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` |
+| Requests with a credential | per API token, per UI session, per connected app of a user | 120 a minute, 60 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` |
 | Requests without a credential | per client address | 30 a minute, 15 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
 | Request body | per request | 40 MiB | `413 payload_too_large` | fixed |
 | Items of a page | per list, `limit` | 200, and 50 for `list_threads` | `422` | fixed |
@@ -100,6 +100,10 @@ The limits apply in this order. The first that refuses answers.
      address is locked out. Another scheme than `Bearer`, or a bearer
      without a token, is a wrong token. A valid one passes, locked out or not, and
      counts against the token.
+   - API with the token of a connected app
+     ([concept/connect.md](concept/connect.md)): as with an API token, and a valid one counts against its user and
+     app. The authorization server away answers `503` and counts no
+     failure.
    - A link to an attachment: an address locked out gets `404`, for a
      valid link too. A link that does not hold counts a failure for the
      address and answers the same `404`.
@@ -125,6 +129,7 @@ server.
 
 **A wrong token.** A request with a bearer token under `/v1` passes the
 limit per address, and a wrong token is left to the sign-in throttle.
+The token of a connected app that is not taken counts as a wrong token.
 After 10 failures within 15 minutes the address is locked out for 15
 minutes: every wrong token from it answers `429`, without being told
 that it is wrong. A valid token passes during the lockout and clears no

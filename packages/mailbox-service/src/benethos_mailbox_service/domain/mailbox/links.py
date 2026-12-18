@@ -106,7 +106,9 @@ class AttachmentLinks:
             raise BadRequestError(
                 f"expires_in is 1 to {self._seconds} seconds, as the service is set"
             )
-        if access.credential_id is None:
+        # A link holds while its token does. A session of the UI and a
+        # connection have none.
+        if access.credential_id is None or access.connection is not None:
             raise BadRequestError("a link is made with an API token")
         found = await self._mailbox.attachment_to_share(
             access, account_id, message_id, attachment_id

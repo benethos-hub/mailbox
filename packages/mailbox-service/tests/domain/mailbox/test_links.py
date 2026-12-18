@@ -3,6 +3,7 @@ says, where it points, how long it holds."""
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -12,6 +13,8 @@ from benethos_mailbox_common.values import secret
 from benethos_mailbox_service.config import Settings, load_settings
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.data.storage import InMemoryLinkRepository
+from benethos_mailbox_service.domain.rights import CONNECTION
+from benethos_mailbox_service.errors import BadRequestError
 
 from ...conftest import ADMIN
 from .links_helpers import PDF, linked
@@ -39,6 +42,17 @@ def test_sharing_needs_get_attachment_as_well() -> None:
     answer = linked("mail.share").share()
     assert answer.status_code == 403
     assert "get_attachment" in answer.json()["error"]["message"]
+
+
+def test_a_connection_makes_no_link() -> None:
+    """A link holds while its API token does: a connected app has none,
+    as a session of the UI has none."""
+    link = linked()
+    access = link.services.auth.access_of(link.user_id)
+    assert access is not None
+    access.credential_id = CONNECTION + "app-1"
+    with pytest.raises(BadRequestError, match="made with an API token"):
+        asyncio.run(link.services.links.share(access, link.account_id, "m0", "att_0"))
 
 
 def test_with_both_rights_the_link_names_what_it_hands_out() -> None:

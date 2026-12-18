@@ -138,6 +138,7 @@ and that each is listed here.
 | `auth.signed_out` | a sign-out of the UI |
 | `auth.confirm_failed` | a wrong password or code to confirm a step |
 | `auth.token_refused` | a token that is revoked, expired or of a disabled user |
+| `auth.connection_refused` | the token of a connected app that does not hold, is for another address, or whose user may not connect |
 | `auth.locked_out` | a client address locked out after failed sign-ins |
 | `auth.lockout_ended` | its lockout ended |
 | `auth.name_braked` | a user name slowed down after failed sign-ins |

@@ -28,7 +28,7 @@ record changes hands, and every sign-in. By area:
 
 | Area | Activities (LOGGING.md) | Names |
 |---|---|---|
-| Sign-in (5.2) | signed in, failed sign-in, wrong code or passkey of the second factor, signed in with a recovery code, a sign-in that ended the oldest session, revoked or expired token presented, wrong password or code to confirm a step | `auth.signed_in`, `auth.sign_in_failed`, `auth.code_failed`, `auth.recovery_code_used`, `auth.session_evicted`, `auth.token_refused`, `auth.confirm_failed` |
+| Sign-in (5.2) | signed in, failed sign-in, wrong code or passkey of the second factor, signed in with a recovery code, a sign-in that ended the oldest session, revoked or expired token presented, token of a connected app refused, wrong password or code to confirm a step | `auth.signed_in`, `auth.sign_in_failed`, `auth.code_failed`, `auth.recovery_code_used`, `auth.session_evicted`, `auth.token_refused`, `auth.connection_refused`, `auth.confirm_failed` |
 | Users, passwords, tokens, roles (5.3) | user created, changed, deleted. A user a batch refused. UI sign-in taken, given back. Password changed, set, one-time made. Authenticator app (TOTP) added, renamed, removed. Passkey added, renamed, removed. The whole second factor removed, new recovery codes. Token issued, revoked. Role created, replaced, deleted | `users.created`, `users.changed`, `users.change_refused`, `users.deleted`, `users.made_api_user`, `users.sign_in_allowed`, `users.password_changed`, `users.password_set`, `users.totp_added`, `users.totp_renamed`, `users.totp_removed`, `users.passkey_added`, `users.passkey_renamed`, `users.passkey_removed`, `users.factor_removed`, `users.codes_renewed`, `users.token_issued`, `users.token_revoked`, `users.role_created`, `users.role_replaced`, `users.role_deleted` |
 | Accounts and OAuth (5.4) | account connected, changed, verified, removed. Connecting failed. Sign-in with a provider started, finished, failed | `accounts.connected`, `accounts.changed`, `accounts.verified`, `accounts.removed`, `accounts.connect_failed`, `accounts.oauth_started`, `accounts.oauth_finished`, `accounts.oauth_failed` |
 | Webhooks (5.7) | webhook created, changed, given a new secret, removed | `webhooks.created`, `webhooks.changed`, `webhooks.secret_renewed`, `webhooks.removed` |
@@ -49,7 +49,7 @@ nothing secret, and sends, which have their own audit.
 | `id` | `evt_` + 64 hex |
 | `at` | time, UTC |
 | `user_id`, `user_name` | who, the name as it was then |
-| `credential` | `token:<id>`, `password`, `host` for a CLI command, null for a failed sign-in. A sign-in with a second factor: `password+totp`, `password+recovery`, `password+passkey` |
+| `credential` | `token:<id>`, `connect:<app>` for a connected app, `password`, `host` for a CLI command, null for a failed sign-in. A sign-in with a second factor: `password+totp`, `password+recovery`, `password+passkey` |
 | `activity` | the activity's name in the log, `<area>.<name>` of LOGGING.md 7.2: `users.token_revoked`, `auth.sign_in_failed` |
 | `record` | the id of the record touched: `usr_`, `acc_`, `tok_`, `whk_`, `lnk_`, a role id |
 | `source` | the client address, null without a request |

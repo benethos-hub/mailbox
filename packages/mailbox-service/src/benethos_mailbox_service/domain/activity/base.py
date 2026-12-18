@@ -17,7 +17,7 @@ from benethos_mailbox_common.values import text
 
 from ...data.models import Account, ActivityOutcome, User
 from ...errors import MailboxServiceError
-from ..rights import Access
+from ..rights import CONNECTION, Access
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +25,9 @@ class Actor:
     """Who acted: a user, with the name of its token when it came with
     one, and the client address of the request. Or a part of the service
     itself, such as the worker, which has no id. ``credential`` is how it
-    came, for the audit: ``token:<id>``, ``password`` for the UI, ``host``
+    came, for the audit: ``token:<id>``, ``connect:<app>`` for a
+    connected app, whose name ``token`` then holds, ``password`` for the
+    UI, ``host``
     for a command on the host."""
 
     name: str
@@ -36,9 +38,12 @@ class Actor:
 
     @classmethod
     def of(cls, access: Access) -> Actor:
-        credential = (
-            f"token:{access.credential_id}" if access.credential_id else PASSWORD
-        )
+        if access.connection is not None:
+            credential = access.credential_id
+        elif access.credential_id:
+            credential = f"token:{access.credential_id}"
+        else:
+            credential = PASSWORD
         return cls(
             access.name,
             access.user_id,
@@ -58,7 +63,8 @@ class Actor:
     def __str__(self) -> str:
         if self.user_id is None:
             return self.name
-        token = f", token {self.token}" if self.token else ""
+        kind = "app" if (self.credential or "").startswith(CONNECTION) else "token"
+        token = f", {kind} {self.token}" if self.token else ""
         return f"{self.name} ({self.user_id}{token})"
 
 

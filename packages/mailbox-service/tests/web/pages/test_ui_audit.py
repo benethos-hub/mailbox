@@ -54,6 +54,18 @@ def test_a_sign_in_with_a_second_factor_is_none_with_a_token(
     assert "token <span" not in page
 
 
+def test_a_connected_app_is_named_as_one(
+    app_client: TestClient, services: Services
+) -> None:
+    sign_in(app_client, *browser_admin(services))
+    anna = services.users.create_user(ADMIN, "Anna", [], [READER])
+    by = Actor("Anna", anna.id, "An app", "192.0.2.7", "connect:app-1")
+    services.activity.record(said.ConfirmFailed(by=by))
+    page = app_client.get("/ui/audit").text
+    assert 'the app <span class="mono">app-1</span> from 192.0.2.7' in page
+    assert "token <span" not in page
+
+
 def test_the_filter_bar_narrows_the_list(
     app_client: TestClient, services: Services
 ) -> None:

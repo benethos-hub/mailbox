@@ -48,6 +48,12 @@ class Presented:
     user: User
 
 
+def is_api_token(presented: str) -> bool:
+    """Whether ``presented`` has the form of an API token. Any other
+    bearer may be the token of a connection (CONCEPT 7.9)."""
+    return presented.startswith(TOKEN_PREFIX)
+
+
 def hash_token(token: str) -> str:
     return secret.digest(token)
 

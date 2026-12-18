@@ -6,6 +6,7 @@ credentials (CONCEPT 7.5).
 
 from __future__ import annotations
 
+from .connections import ConnectionRefusedError, ConnectionTokens
 from .devices import MAX_DEVICE_NAME, MAX_DEVICES, SETUP
 from .factors import CODE_TRIES, PENDING, SecondFactors
 from .passkeys import Answer, Passkeys
@@ -16,7 +17,7 @@ from .recovery import HASH_LABEL, RecoveryCodes
 from .service import MAX_CODE, MAX_NAME, AuthService
 from .signin import SignedIn, SignInState
 from .throttle import SignInThrottle
-from .tokens import IssuedToken, TokenState
+from .tokens import IssuedToken, TokenState, is_api_token
 from .totp import Totp
 
 __all__ = [
@@ -27,6 +28,8 @@ __all__ = [
     "PENDING",
     "SETUP",
     "AuthService",
+    "ConnectionRefusedError",
+    "ConnectionTokens",
     "MAX_CODE",
     "MAX_NAME",
     "MAX_PASSWORD",
@@ -35,6 +38,7 @@ __all__ = [
     "Passwords",
     "HASH_LABEL",
     "IssuedToken",
+    "is_api_token",
     "RecoveryCodes",
     "SecondFactors",
     "SignInThrottle",
