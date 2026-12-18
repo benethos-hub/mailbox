@@ -16,6 +16,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_TOKEN`, `MAILBOX_MCP_BEARER_TOKEN` and the files to
   attach from, and only over HTTP. `fixed`, the default, keeps the one
   token of today.
+- `benethos-mailbox-mcp`: users who sign in through an app, with
+  `MAILBOX_MCP_CALLERS=oauth`, `MAILBOX_MCP_PUBLIC_URL` and
+  `MAILBOX_MCP_AUTHORIZATION_SERVER`. A client finds where to sign in
+  from the `401` and the document under
+  `/.well-known/oauth-protected-resource`, the person signs in to the
+  service and allows the app, and the client sends the token it got.
+  The server lets in only a token made for its own public address, as
+  `/v1/me` names it, and a renewed token goes on in its session. It
+  needs a service of this version with connected apps set up. In
+  pass-through the token of a connected app gets `401`.
 - `benethos-mailbox-service`: the settings of connected apps,
   `MAILBOX_SERVICE_CONNECT_*`, for an authorization server that signs a
   program in to a person's mailbox (Ory Hydra). Unset, the default,

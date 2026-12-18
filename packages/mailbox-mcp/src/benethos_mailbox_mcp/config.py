@@ -30,9 +30,12 @@ ENV_FILE_VARIABLE = "MAILBOX_MCP_ENV_FILE"
 PREFIX = "MAILBOX_MCP_"
 
 Transport = Literal["stdio", "streamable-http"]
-# Who calls the service: the server with its one token, or each caller
-# with the token it brings.
-Callers = Literal["fixed", "passthrough"]
+# Who calls the service: the server with its one token, each caller with
+# an API token it brings, or each caller with the token an authorization
+# server gave it after a sign-in in the browser.
+Callers = Literal["fixed", "passthrough", "oauth"]
+# The ways in which each caller brings a token of its own.
+PER_CALLER = frozenset({"passthrough", "oauth"})
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 
@@ -89,7 +92,14 @@ class Settings(files.FileSettings):
     rights_seconds: int = Field(default=60, ge=0)
     # fixed: every caller uses the tools of MAILBOX_SERVICE_TOKEN.
     # passthrough: each caller over HTTP brings an API token of its own.
+    # oauth: each caller over HTTP comes with the token an authorization
+    # server gave it, for this server's public address.
     callers: Callers = "fixed"
+    # In the way oauth: the address clients reach this server at, with
+    # its path, e.g. https://mcp.example.org/mcp, and the public address
+    # of the authorization server, e.g. https://auth.example.org.
+    public_url: str | None = None
+    authorization_server: str | None = None
     # Lists every tool and runs none, without a service or a token: for a
     # directory that reads the tool list in a sandbox. Never with a token.
     catalogue: bool = False
@@ -161,6 +171,19 @@ class Settings(files.FileSettings):
             found = address(each)
             if found.scheme == "http" and found.host not in LOOPBACK:
                 raise ValueError("http only for 127.0.0.1, ::1 or localhost")
+        return value
+
+    @field_validator("public_url", "authorization_server")
+    @classmethod
+    def _public(cls, value: str | None) -> str | None:
+        """An address clients reach: https, http only for this machine,
+        no user, query or fragment. The error names the rule, never the
+        address."""
+        if value is None:
+            return None
+        found = address(value)
+        if found.scheme == "http" and found.host not in LOOPBACK:
+            raise ValueError("https, http only for 127.0.0.1, ::1 or localhost")
         return value
 
     @property

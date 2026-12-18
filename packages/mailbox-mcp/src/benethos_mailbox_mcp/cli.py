@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from benethos_mailbox_common.log import lines, redact
 from benethos_mailbox_common.settings import files
 
-from . import __version__, config, server, sources, transport
+from . import __version__, callers, config, server, sources, transport
 from .client import Environment, connector, connector_as, from_environment
 from .errors import MailboxError, ToolError
 
@@ -122,11 +122,10 @@ def _unguarded(settings: config.Settings, bearer: str | None) -> str | None:
     serves no working tool."""
     if settings.catalogue:
         return None
-    passthrough = settings.callers == "passthrough"
-    if passthrough:
-        refused = _passthrough_refused(settings)
-        if refused:
-            return refused
+    per_caller = settings.callers in config.PER_CALLER
+    refused = _passthrough_refused(settings) if per_caller else _oauth_unused(settings)
+    if refused:
+        return refused
     if settings.transport == "stdio":
         return None
     return transport.unguarded(
@@ -134,15 +133,27 @@ def _unguarded(settings: config.Settings, bearer: str | None) -> str | None:
         bearer,
         settings.allowed_hosts,
         settings.allowed_origins,
-        passthrough=passthrough,
+        passthrough=per_caller,
     )
+
+
+def _oauth_unused(settings: config.Settings) -> str | None:
+    """Why the settings of the way oauth are refused in another way: set,
+    they would do nothing, and nobody should believe they do."""
+    name = config.variable
+    if settings.public_url is not None or settings.authorization_server is not None:
+        return (
+            f"{name('public_url')} and {name('authorization_server')} are for "
+            f"{name('callers')}=oauth alone: unset them, or set that way"
+        )
+    return None
 
 
 def _passthrough_refused(settings: config.Settings) -> str | None:
     """Why the callers may not bring their own tokens as set, else None.
     Each reason names the settings, never a value."""
     name = config.variable
-    way = f"{name('callers')}=passthrough"
+    way = f"{name('callers')}={settings.callers}"
     if settings.transport == "stdio":
         return (
             f"{way} needs {name('transport')}=streamable-http: over stdio "
@@ -169,6 +180,15 @@ def _passthrough_refused(settings: config.Settings) -> str | None:
             f"{way} attaches no file from a folder or an address: unset "
             f"{name('attach_dirs')} and {name('attach_urls')}"
         )
+    if settings.callers == "oauth":
+        if settings.public_url is None or settings.authorization_server is None:
+            return (
+                f"{way} needs {name('public_url')}, the address clients reach "
+                f"this server at, and {name('authorization_server')}, the "
+                "address of the authorization server"
+            )
+    elif settings.public_url is not None or settings.authorization_server is not None:
+        return _oauth_unused(settings)
     return None
 
 
@@ -224,15 +244,29 @@ def _built(settings: config.Settings, environment: Environment) -> server.Server
 def _passthrough(settings: config.Settings, environment: Environment) -> server.Server:
     """The server whose callers each bring their own token. It asks the
     service nothing at its start: it has no token."""
+    way = callers.Way(settings.public_url if settings.callers == "oauth" else None)
     built = server.build_passthrough(
-        connector_as(environment), settings.rights_seconds, transport=settings.transport
+        connector_as(environment),
+        settings.rights_seconds,
+        transport=settings.transport,
+        way=way,
     )
-    logger.info(
-        "serving over %s for mailbox-service at %s, each caller with an API "
-        "token of its own",
-        settings.transport,
-        environment.url,
-    )
+    if way.resource is None:
+        logger.info(
+            "serving over %s for mailbox-service at %s, each caller with an "
+            "API token of its own",
+            settings.transport,
+            environment.url,
+        )
+    else:
+        logger.info(
+            "serving over %s for mailbox-service at %s in the way oauth, as "
+            "%s, each caller with the token of a connected app from %s",
+            settings.transport,
+            environment.url,
+            way.resource,
+            settings.authorization_server,
+        )
     return built
 
 
@@ -262,7 +296,7 @@ def main(argv: list[str] | None = None) -> None:
             redact.note(secret)
     if settings.catalogue:
         built = _catalogue(settings, environment)
-    elif settings.callers == "passthrough":
+    elif settings.callers in config.PER_CALLER:
         built = _passthrough(settings, environment)
     else:
         built = _built(settings, environment)
@@ -280,4 +314,14 @@ def main(argv: list[str] | None = None) -> None:
         token=token,
         catalogue=settings.catalogue,
         callers=server.callers_of(built),
+        protected=_protected(settings),
     )
+
+
+def _protected(settings: config.Settings) -> transport.Protected | None:
+    """The protected resource of the way oauth, else None."""
+    if settings.catalogue or settings.callers != "oauth":
+        return None
+    if settings.public_url is None or settings.authorization_server is None:
+        return None
+    return transport.Protected(settings.public_url, settings.authorization_server)

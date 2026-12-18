@@ -15,12 +15,18 @@ an API token of the service, and the door (``caller_door``) lets in a
 token the service takes. The caller goes on in the request's ASGI scope,
 and as the MCP library's user, so a session belongs to the caller that
 opened it.
+
+In the way oauth (``MAILBOX_MCP_CALLERS=oauth``) each caller brings the
+token an authorization server gave it. The door is the same, and its
+``401`` names the document of the protected resource (``Protected``),
+which tells a client where to sign in (RFC 9728).
 """
 
 from __future__ import annotations
 
 import hmac
 import logging
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -28,6 +34,8 @@ from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.provider import AccessToken
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
+from mcp.shared.auth import ProtectedResourceMetadata
+from pydantic import AnyHttpUrl
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .callers import IN_SCOPE, BusyError, Caller, Callers, TokenRefusedError
@@ -53,8 +61,60 @@ MOST_TOKEN_BYTES = 512
 _WAIT_AWAY = 5
 _WAIT_BUSY = 1
 
+# Where the document of a protected resource lies below a host
+# (RFC 9728 3.1), and the name it gives the resource.
+WELL_KNOWN = "/.well-known/oauth-protected-resource"
+RESOURCE_NAME = "Mailbox"
+# How long a client may keep the document, in seconds.
+DOCUMENT_SECONDS = 3600
+
 # Binds only this machine can reach.
 LOCALHOST_BINDS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+@dataclass(frozen=True, slots=True)
+class Protected:
+    """The way oauth: ``resource``, the address clients reach this
+    instance at, and ``authorization_server``, where they sign in."""
+
+    resource: str
+    authorization_server: str
+
+    @property
+    def metadata_url(self) -> str:
+        """The address of the document, as the SDK builds it from the
+        resource: ``/.well-known/oauth-protected-resource`` before its
+        path."""
+        found = urlsplit(self.resource)
+        path = found.path if found.path != "/" else ""
+        return f"{found.scheme}://{found.netloc}{WELL_KNOWN}{path}"
+
+    @property
+    def paths(self) -> frozenset[str]:
+        """Every path the SDK's client asks for the document of this
+        resource: the one ``metadata_url`` names, then the root's."""
+        return frozenset({urlsplit(self.metadata_url).path, WELL_KNOWN})
+
+    def document(self) -> bytes:
+        """The document: the resource, its authorization server, the
+        token in the header alone. It names no scope: rights are the
+        user's, not narrowed per connection."""
+        found = ProtectedResourceMetadata(
+            resource=AnyHttpUrl(self.resource),
+            authorization_servers=[AnyHttpUrl(self.authorization_server)],
+            bearer_methods_supported=["header"],
+            resource_name=RESOURCE_NAME,
+        )
+        return found.model_dump_json(exclude_none=True).encode()
+
+    def challenge(self, presented: bool) -> bytes:
+        """The ``WWW-Authenticate`` of a ``401``: the address of the
+        document, and ``invalid_token`` where a token was presented
+        (RFC 6750 3.1)."""
+        said = f'resource_metadata="{self.metadata_url}"'
+        if presented:
+            said = f'error="invalid_token", {said}'
+        return f"Bearer {said}".encode("ascii")
 
 
 class UnguardedError(ValueError):
@@ -118,10 +178,13 @@ def bearer_middleware(app: ASGIApp, token: str) -> ASGIApp:
     return guarded
 
 
-def caller_door(app: ASGIApp, callers: Callers) -> ASGIApp:
+def caller_door(
+    app: ASGIApp, callers: Callers, protected: Protected | None = None
+) -> ASGIApp:
     """``app``, letting in an HTTP request whose bearer token the service
     takes, as its caller. A request without one, or with one the service
-    refused, gets 401 alike. A token not known is asked for at the
+    refused, gets 401 alike, which names where to sign in in the way
+    oauth (``protected``). A token not known is asked for at the
     service: its limit is 429, a service that cannot be asked 503, each
     with Retry-After and without a word of the service's own."""
 
@@ -132,11 +195,17 @@ def caller_door(app: ASGIApp, callers: Callers) -> ASGIApp:
         if scope["type"] != "http":
             await send({"type": f"{scope['type']}.close", "code": 1008})
             return
-        token = _bearer(scope)
-        if token is None or callers.refused(token):
-            await _unauthorized(send)
+        if protected is not None and scope.get("path") in protected.paths:
+            await _document(scope, send, protected)
             return
-        caller = callers.known(token) or await _asked(callers, token, send)
+        token = _bearer(scope)
+        challenge = (
+            protected.challenge(_presented(scope)) if protected is not None else None
+        )
+        if token is None or callers.refused(token):
+            await _unauthorized(send, challenge)
+            return
+        caller = callers.known(token) or await _asked(callers, token, send, challenge)
         if caller is None:
             return
         await app(_as(scope, caller), receive, send)
@@ -144,13 +213,15 @@ def caller_door(app: ASGIApp, callers: Callers) -> ASGIApp:
     return door
 
 
-async def _asked(callers: Callers, token: str, send: Send) -> Caller | None:
+async def _asked(
+    callers: Callers, token: str, send: Send, challenge: bytes | None
+) -> Caller | None:
     """The caller of ``token`` as the service answers now, or None when
     the request was answered here."""
     try:
         return await callers.ask(token)
     except TokenRefusedError:
-        await _unauthorized(send)
+        await _unauthorized(send, challenge)
     except BusyError:
         await _answer(send, 503, _AWAY, wait=_WAIT_BUSY)
     except ApiError as exc:
@@ -161,6 +232,39 @@ async def _asked(callers: Callers, token: str, send: Send) -> Caller | None:
     except MailboxError:
         await _answer(send, 503, _AWAY, wait=_WAIT_AWAY)
     return None
+
+
+async def _document(scope: Scope, send: Send, protected: Protected) -> None:
+    """The document of the protected resource, to anyone: it holds
+    nothing secret, and a client in a browser of another origin reads
+    it. ``GET`` and ``OPTIONS`` alone."""
+    shared = [
+        (b"access-control-allow-origin", b"*"),
+        (b"access-control-allow-methods", b"GET, OPTIONS"),
+    ]
+    method = scope.get("method", "GET")
+    if method == "OPTIONS":
+        headers = [*shared, (b"access-control-max-age", b"86400")]
+        await send({"type": "http.response.start", "status": 204, "headers": headers})
+        await send({"type": "http.response.body", "body": b""})
+        return
+    if method != "GET":
+        await _answer(
+            send,
+            405,
+            b'{"error":{"code":"method_not_allowed","message":"GET or OPTIONS"}}',
+            extra=[(b"allow", b"GET, OPTIONS"), *shared],
+        )
+        return
+    keep = f"public, max-age={DOCUMENT_SECONDS}".encode()
+    await _answer(
+        send, 200, protected.document(), extra=[(b"cache-control", keep), *shared]
+    )
+
+
+def _presented(scope: Scope) -> bool:
+    """Whether the request names a credential at all."""
+    return any(name == b"authorization" for name, _ in scope.get("headers") or [])
 
 
 def _bearer(scope: Scope) -> str | None:
@@ -181,14 +285,18 @@ def _bearer(scope: Scope) -> str | None:
 def _as(scope: Scope, caller: Caller) -> Scope:
     """``scope`` with its caller, for the tools, and as the MCP library's
     user, which ties a session to the caller that opened it. The user
-    holds the caller's random id, never its token."""
-    principal = AccessToken(token="", client_id=caller.id, scopes=[], subject=caller.id)
+    holds the caller's subject, never its token."""
+    who = caller.subject
+    principal = AccessToken(token="", client_id=who, scopes=[], subject=who)
     return {**scope, "user": AuthenticatedUser(principal), IN_SCOPE: caller}
 
 
-async def _unauthorized(send: Send) -> None:
-    # The same answer for a missing and a nearly right token.
-    await _answer(send, 401, _REFUSED, extra=[(b"www-authenticate", b"Bearer")])
+async def _unauthorized(send: Send, challenge: bytes | None = None) -> None:
+    # The same answer for a missing and a nearly right token, but for
+    # invalid_token in the way oauth.
+    await _answer(
+        send, 401, _REFUSED, extra=[(b"www-authenticate", challenge or b"Bearer")]
+    )
 
 
 async def _answer(
@@ -246,14 +354,16 @@ def http_app(
     security: TransportSecuritySettings,
     token: str | None,
     callers: Callers | None = None,
+    protected: Protected | None = None,
 ) -> ASGIApp:
     """The app of ``server``: behind the door of its ``callers`` in
-    pass-through, else behind the guard of ``token`` where one is set."""
+    pass-through and in the way oauth (``protected``), else behind the
+    guard of ``token`` where one is set."""
     app: ASGIApp = server.streamable_http_app(
         streamable_http_path=path, transport_security=security, host=host
     )
     if callers is not None:
-        return caller_door(app, callers)
+        return caller_door(app, callers, protected)
     return app if token is None else bearer_middleware(app, token)
 
 
@@ -292,9 +402,11 @@ def serve_http(
     token: str | None,
     catalogue: bool = False,
     callers: Callers | None = None,
+    protected: Protected | None = None,
 ) -> None:
     """Over streamable HTTP, behind the door of ``callers`` in
-    pass-through, else behind the bearer guard where ``token`` is set. An
+    pass-through and in the way oauth, else behind the bearer guard where
+    ``token`` is set. An
     open bind without the guard raises ``UnguardedError``, but for a
     ``catalogue``, which serves no working tool."""
     refused = unguarded(
@@ -335,5 +447,6 @@ def serve_http(
         security=transport_security(host, allowed_hosts, allowed_origins),
         token=token,
         callers=callers,
+        protected=protected,
     )
     run_http(app, host=host, port=port, log_level=log_level)

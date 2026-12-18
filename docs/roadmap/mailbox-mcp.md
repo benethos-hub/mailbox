@@ -56,6 +56,11 @@ section numbers the items name.
   may use. Kept by the token's digest, a refused token remembered for
   15 minutes, the clients of one user told when its tools change.
   `fixed` stays the default
+- **Users who sign in through an app (8)**, decided 2026-12-18, done:
+  `MAILBOX_MCP_CALLERS=oauth` with `MAILBOX_MCP_PUBLIC_URL` and
+  `MAILBOX_MCP_AUTHORIZATION_SERVER`. The `401` and the document of the
+  protected resource name where to sign in, only a token made for this
+  server's address gets in, and a renewed token goes on in its session
 
 Items of the service that reach this server as well, in
 [the service's roadmap](mailbox-service.md): threads, a link to an
