@@ -94,6 +94,11 @@ alone. Before a change in a package, read its file as well as this one:
 - A test database of our own: `sh containers/test-database/setup.sh`
   makes PostgreSQL 19 in a container anew on `127.0.0.1:35432`, for the
   suite against PostgreSQL (`containers/test-database/README.md`).
+- A test authorization server of our own:
+  `sh containers/test-authorization-server/setup.sh` makes Ory Hydra
+  with a PostgreSQL of its own in a container anew, on
+  `127.0.0.1:34444` and `34445`, for the live check of connected apps
+  (`containers/test-authorization-server/README.md`).
 - A security test of our own: `sh containers/pentest/mailbox-service/setup.sh`
   makes five instances of the service with a Stalwart each, on networks
   with no way out, `run.sh` scans them side by side with ZAP, nuclei and
@@ -202,6 +207,8 @@ containers/               # images/ (one folder per image), and one folder
                           #   and model gateway of their own),
                           #   test-mail-server/ (Stalwart for tests),
                           #   test-database/ (PostgreSQL for tests),
+                          #   test-authorization-server/ (Hydra for
+                          #   the live check of connected apps),
                           #   pentest/ (a security test, closed off),
                           #   demo/ (the service to try, with
                           #   invented mail).
