@@ -160,7 +160,7 @@ LINES = {
     "data": (
         {"backup"},
         {"secrets"},
-        {"storage", "providers", "discovery"},
+        {"storage", "providers", "discovery", "connect"},
         {"protocols"},
         {"mail"},
         {"models", "logbook"},

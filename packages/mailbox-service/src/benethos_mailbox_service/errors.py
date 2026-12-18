@@ -185,6 +185,25 @@ class OutcomeUnknownError(ProviderUnavailableError):
     for a provider away. The outbox does not simply send again."""
 
 
+class ConnectError(MailboxServiceError):
+    """The authorization server of connections answered what this service
+    does not understand. Its message never holds the server's text."""
+
+    code = "connect_error"
+
+
+class ConnectUnavailableError(ConnectError):
+    """The authorization server of connections cannot be reached, for
+    now. ``retry_after``: the seconds until the next attempt."""
+
+    code = "service_unavailable"
+    MESSAGE = "the sign-in of connected apps is not available at the moment"
+
+    def __init__(self, retry_after: int = 30) -> None:
+        super().__init__(self.MESSAGE)
+        self.retry_after = retry_after
+
+
 # What the storage of mailbox-common raises for the service: its own
 # classes, each a subclass of the one of the storage.
 STORAGE_ERRORS = storage_errors.Errors(
