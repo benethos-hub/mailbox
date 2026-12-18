@@ -133,6 +133,9 @@ alone. Before a change in a package, read its file as well as this one:
   - `uv run python live/mailbox-service/postgres.py`: PostgreSQL as the
     storage, the move, backup and restore and a stopped database,
     against the test database and the test mail server in containers.
+  - `uv run python live/mailbox-service/connect.py`: connected apps, an
+    app signed in, allowed, listed and ended, against the test
+    authorization server and the test database in containers.
   - `uv run python live/mailbox-service/mark_read.py --env-file FILE
     [--folder FOLDER ...] [--apply --record FILE]` and `--undo FILE`: no
     check, a tool that marks the unread mail of one account of a running

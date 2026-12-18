@@ -4,7 +4,10 @@ What every package's checks share is in ``live/common/``.
 - ``test_server``: the test mail server of our own, its accounts, and
   the steps ``imap.py``, ``jmap.py`` and ``pop3.py`` share.
 - ``test_database``: a role with a schema of its own on the test
-  database for a check, and the rows of a table, for ``postgres.py``.
+  database for a check, and the rows of a table, for ``postgres.py``
+  and ``connect.py``.
+- ``authorization_server``: the test authorization server of our own as
+  an app meets it, for ``connect.py``.
 - ``capabilities``: what an account names it can do, per kind of
   server, and the check of what it names.
 - ``own_service``: a service with a database of its own that keeps a
