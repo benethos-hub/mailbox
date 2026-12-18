@@ -20,7 +20,7 @@ import anyio
 from benethos_mailbox_common.values import text
 
 from . import sources
-from .callers import Caller
+from .callers import SOON, Caller, operations_of
 from .errors import MailboxError, forbidden, missing_right, reason, refused_token
 from .listeners import Listeners
 from .models import Me
@@ -28,9 +28,6 @@ from .tools import TOOLS, Running, Tool, calling, client, saw
 
 # The lines of the rights keep the source they always had: the server.
 logger = logging.getLogger(f"{__package__}.server")
-
-# A tool refused for a missing right asks again at most this often.
-SOON = 5.0
 
 
 @dataclass(slots=True)
@@ -207,14 +204,6 @@ class Rights:
             ", ".join(changes),
         )
         return True
-
-
-def operations_of(me: Me) -> set[str]:
-    """Every operation ``me`` may call on at least one account."""
-    found = set(me.operations)
-    for account in me.accounts:
-        found.update(account.operations)
-    return found
 
 
 def warn(me: Me) -> None:

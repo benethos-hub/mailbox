@@ -28,10 +28,11 @@ from mcp.types import Tool as Listed
 from mcp.types import ToolAnnotations
 
 from . import __version__, sources
+from .callers import operations_of
 from .client import Connect, MailboxClient
 from .config import APP, variable
 from .errors import MailboxError, ToolError, for_the_model, reason
-from .instance import Instance, Rights, chosen, names, operations_of, warn
+from .instance import Instance, Rights, chosen, names, warn
 from .listeners import Listeners, withdrawn
 from .tools import TOOLS, Running, Seen, calling, client, reporting, seen_at_start
 
