@@ -151,7 +151,7 @@ LINES = {
         {"system"},
         {"mailbox", "users", "webhooks"},
         {"sync"},
-        {"accounts"},
+        {"accounts", "connect"},
         {"auth", "discovery", "changes", "rounds"},
         {"activity"},
         {"rights"},
