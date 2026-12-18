@@ -302,6 +302,7 @@ def test_the_limits_come_from_the_settings() -> None:
 # --- the files of a page -------------------------------------------------------
 
 CSS = "/ui/static/css/app.css"
+DOCS_FILE = "/ui/docs/static/docs.js"
 
 
 def test_the_files_of_a_page_leave_the_steps_of_a_sign_in_their_tries(
@@ -332,6 +333,18 @@ def test_an_address_out_of_requests_still_loads_the_files_of_a_page(
     client, _ = limited(settings, services, signed_in=0, anonymous=2)
     assert [client.get("/ui/login").status_code for _ in range(2)] == [200, 429]
     assert client.get(CSS).status_code == 200
+
+
+def test_the_files_of_the_docs_page_count_as_files(
+    settings: Settings, services: Services
+) -> None:
+    client, _ = limited(settings, services, signed_in=0, anonymous=2)
+    client.get("/ui/login")
+    answer = client.get(DOCS_FILE, follow_redirects=False)
+    assert answer.status_code != 429
+    # The page and its files stay behind the sign-in.
+    assert "docs.js" not in answer.text
+    assert client.get("/ui/docs", follow_redirects=False).status_code == 429
 
 
 def test_a_path_that_only_starts_like_the_files_counts_by_the_address(
