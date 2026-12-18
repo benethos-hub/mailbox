@@ -20,7 +20,7 @@ import anyio
 from benethos_mailbox_common.values import text
 
 from . import sources
-from .callers import Caller
+from .callers import SOON, Caller, Callers, operations_of, serving_now
 from .errors import MailboxError, forbidden, missing_right, reason, refused_token
 from .listeners import Listeners
 from .models import Me
@@ -29,24 +29,39 @@ from .tools import TOOLS, Running, Tool, calling, client, saw
 # The lines of the rights keep the source they always had: the server.
 logger = logging.getLogger(f"{__package__}.server")
 
-# A tool refused for a missing right asks again at most this often.
-SOON = 5.0
-
 
 @dataclass(slots=True)
 class Instance:
     """One server while it runs: what ``server_status`` tells of it,
-    where its tools attach files from, its one caller, and what follows
-    that caller's rights."""
+    where its tools attach files from, its one caller and what follows
+    that caller's rights in the fixed way, or its ``callers`` in
+    pass-through, and when it last asked the service's version."""
 
     running: Running = field(default_factory=Running)
     allowed: sources.Allowed = field(default_factory=sources.Allowed)
     one: Caller = field(default_factory=Caller)
     rights: Rights | None = None
+    callers: Callers | None = None
+    looked_at: float | None = None
 
     def caller(self) -> Caller:
-        """The caller of the request served now: the instance's one."""
-        return self.one
+        """The caller of the request served now: the one the door named
+        in pass-through, else the instance's one."""
+        return serving_now() or self.one
+
+    async def look(self, caller: Caller) -> None:
+        """Asks the service's version at ``/v1/health`` with ``caller``'s
+        client, which names it to any valid token. A refused token leaves
+        the version unknown. A failure is the answer of server_status."""
+        self.looked_at = anyio.current_time()
+        try:
+            with calling(caller.client):
+                found = await client().get_health()
+        except MailboxError as exc:
+            logger.debug("could not ask the service's version: %s", reason(exc))
+            self.saw(caller, exc)
+            return
+        self.saw(caller, version=found.version)
 
     def saw(
         self,
@@ -128,18 +143,8 @@ class Rights:
                 await self.ask()
 
     async def look(self) -> None:
-        """Asks the service's version at ``/v1/health``, which names it to
-        any valid token. A refused token leaves the version unknown. A
-        failure is the answer of server_status."""
-        caller = self.caller
-        try:
-            with calling(caller.client):
-                found = await client().get_health()
-        except MailboxError as exc:
-            logger.debug("could not ask the service's version: %s", reason(exc))
-            self.instance.saw(caller, exc)
-            return
-        self.instance.saw(caller, version=found.version)
+        """Asks the service's version with the token (``Instance.look``)."""
+        await self.instance.look(self.caller)
 
     async def ask(self) -> None:
         """Serves the tools the token's rights allow now. Asks the
@@ -199,22 +204,19 @@ class Rights:
             return False
         caller.shown = wanted
         told = await self.listeners.tell()
-        changes = [f"+{name}" for name in wanted if name not in before]
-        changes += [f"-{name}" for name in before if name not in wanted]
         logger.info(
             "tools changed, %s told: %s",
             text.plural(told, "client"),
-            ", ".join(changes),
+            changes(before, wanted),
         )
         return True
 
 
-def operations_of(me: Me) -> set[str]:
-    """Every operation ``me`` may call on at least one account."""
-    found = set(me.operations)
-    for account in me.accounts:
-        found.update(account.operations)
-    return found
+def changes(before: tuple[str, ...], after: tuple[str, ...]) -> str:
+    """The tools added and those taken away, for the log."""
+    found = [f"+{name}" for name in after if name not in before]
+    found += [f"-{name}" for name in before if name not in after]
+    return ", ".join(found)
 
 
 def warn(me: Me) -> None:

@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `benethos-mailbox-mcp`: one server for several users over HTTP, with
+  `MAILBOX_MCP_CALLERS=passthrough`. Each client sends an API token of
+  the service as its bearer, the server calls the service with that
+  token and offers each client the tools its own user may use. A
+  request without a token the service takes gets `401`. The server
+  keeps no token of its own, so it starts without
+  `MAILBOX_SERVICE_TOKEN`, `MAILBOX_MCP_BEARER_TOKEN` and the files to
+  attach from, and only over HTTP. `fixed`, the default, keeps the one
+  token of today.
+
 ## [0.18.1] - 2026-12-18
 
 ### Changed

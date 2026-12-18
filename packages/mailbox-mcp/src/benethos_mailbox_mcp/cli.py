@@ -18,7 +18,7 @@ from benethos_mailbox_common.log import lines, redact
 from benethos_mailbox_common.settings import files
 
 from . import __version__, config, server, sources, transport
-from .client import Environment, connector, from_environment
+from .client import Environment, connector, connector_as, from_environment
 from .errors import MailboxError, ToolError
 
 logger = logging.getLogger(__name__)
@@ -117,16 +117,59 @@ def _service(settings: config.Settings) -> Environment:
 
 def _unguarded(settings: config.Settings, bearer: str | None) -> str | None:
     """Why the server may not serve as set, else None: the rule of
-    ``transport.unguarded``, asked before the service is. A catalogue
+    ``transport.unguarded``, asked before the service is, and in
+    pass-through those of ``_passthrough_refused`` first. A catalogue
     serves no working tool."""
-    if settings.transport == "stdio" or settings.catalogue:
+    if settings.catalogue:
+        return None
+    passthrough = settings.callers == "passthrough"
+    if passthrough:
+        refused = _passthrough_refused(settings)
+        if refused:
+            return refused
+    if settings.transport == "stdio":
         return None
     return transport.unguarded(
         settings.host,
         bearer,
         settings.allowed_hosts,
         settings.allowed_origins,
+        passthrough=passthrough,
     )
+
+
+def _passthrough_refused(settings: config.Settings) -> str | None:
+    """Why the callers may not bring their own tokens as set, else None.
+    Each reason names the settings, never a value."""
+    name = config.variable
+    way = f"{name('callers')}=passthrough"
+    if settings.transport == "stdio":
+        return (
+            f"{way} needs {name('transport')}=streamable-http: over stdio "
+            "no caller brings a token"
+        )
+    if settings.service_token is not None:
+        return (
+            f"{way} takes no {name('service_token')} or "
+            f"{name('service_token_file')}: each caller brings its own token, "
+            "and the server keeps none to fall back on"
+        )
+    if settings.bearer_token is not None:
+        return (
+            f"{way} takes no {name('bearer_token')} or "
+            f"{name('bearer_token_file')}: each caller's own token is the guard"
+        )
+    if settings.rights_seconds == 0:
+        return (
+            f"{way} needs {name('rights_seconds')} above 0: a caller's rights "
+            "are asked for again after it"
+        )
+    if settings.attach_dirs or settings.attach_urls:
+        return (
+            f"{way} attaches no file from a folder or an address: unset "
+            f"{name('attach_dirs')} and {name('attach_urls')}"
+        )
+    return None
 
 
 def configure_logging(level: str) -> None:
@@ -178,6 +221,21 @@ def _built(settings: config.Settings, environment: Environment) -> server.Server
     return built
 
 
+def _passthrough(settings: config.Settings, environment: Environment) -> server.Server:
+    """The server whose callers each bring their own token. It asks the
+    service nothing at its start: it has no token."""
+    built = server.build_passthrough(
+        connector_as(environment), settings.rights_seconds, transport=settings.transport
+    )
+    logger.info(
+        "serving over %s for mailbox-service at %s, each caller with an API "
+        "token of its own",
+        settings.transport,
+        environment.url,
+    )
+    return built
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -204,6 +262,8 @@ def main(argv: list[str] | None = None) -> None:
             redact.note(secret)
     if settings.catalogue:
         built = _catalogue(settings, environment)
+    elif settings.callers == "passthrough":
+        built = _passthrough(settings, environment)
     else:
         built = _built(settings, environment)
     if settings.transport == "stdio":
@@ -219,4 +279,5 @@ def main(argv: list[str] | None = None) -> None:
         log_level=settings.log_level,
         token=token,
         catalogue=settings.catalogue,
+        callers=server.callers_of(built),
     )

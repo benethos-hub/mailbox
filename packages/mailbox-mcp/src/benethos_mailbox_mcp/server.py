@@ -23,16 +23,20 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 import anyio
+from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.mcpserver import MCPServer
 from mcp.types import Tool as Listed
 from mcp.types import ToolAnnotations
 
+from benethos_mailbox_common.values import text
+
 from . import __version__, sources
-from .client import Connect, MailboxClient
+from .callers import IN_SCOPE, Caller, Callers, of, operations_of, serving
+from .client import Connect, ConnectAs, MailboxClient
 from .config import APP, variable
 from .errors import MailboxError, ToolError, for_the_model, reason
-from .instance import Instance, Rights, chosen, names, operations_of, warn
-from .listeners import Listeners, withdrawn
+from .instance import Instance, Rights, always, changes, chosen, names, warn
+from .listeners import Listeners, Middleware, withdrawn
 from .tools import TOOLS, Running, Seen, calling, client, reporting, seen_at_start
 
 logger = logging.getLogger(__name__)
@@ -106,6 +110,87 @@ def build_server(
     return server
 
 
+def build_passthrough(
+    connect_as: ConnectAs, every: float, *, transport: str = "streamable-http"
+) -> MCPServer:
+    """A server whose callers each bring an API token of their own, let in
+    by the door of ``callers_of``. Each tool calls the service with the
+    token of its caller, made into a client by ``connect_as``, and each
+    caller is offered the tools its rights allow, asked again after
+    ``every`` seconds. It keeps no token of its own and attaches no file
+    from a folder or an address."""
+    held = Instance(running=Running(transport, seen=Seen(token_set=True)))
+    listeners = Listeners(lambda: held.caller().id)
+
+    async def changed(caller: Caller, before: tuple[str, ...]) -> None:
+        told = await listeners.tell(caller.id)
+        logger.info(
+            "tools changed%s, %s told: %s",
+            of(caller),
+            text.plural(told, "client"),
+            changes(before, caller.shown),
+        )
+
+    store = held.callers = Callers(connect_as, _offer, every, changed)
+
+    @asynccontextmanager
+    async def lifespan(_: MCPServer) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            await store.aclose()
+
+    server = _Offering(
+        lambda: held.caller().shown,
+        lifespan=lifespan,
+        middleware=[
+            _as_caller(held, every),
+            listeners.middleware,
+            withdrawn(
+                {tool.fn.__name__: tool.kind for tool in TOOLS},
+                lambda: held.caller().shown,
+                lambda: held.caller().refused,
+                lambda: of(held.caller()),
+            ),
+        ],
+        subscriptions=listeners.bus,
+    )
+    server.callers = store
+    _serve(server, held)
+    return server
+
+
+def callers_of(built: MCPServer) -> Callers | None:
+    """The callers of a server built for pass-through, else None."""
+    return getattr(built, "callers", None)
+
+
+def _offer(operations: set[str] | None) -> tuple[str, ...]:
+    """The tools for what a token may do, those offered always for None."""
+    return names(always() if operations is None else chosen(operations))
+
+
+def _as_caller(held: Instance, every: float) -> Middleware:
+    """Each request served as the caller the door put into its scope.
+    The service's version is the instance's, asked with the caller at
+    hand once it is older than ``every`` seconds."""
+
+    async def middleware(
+        ctx: ServerRequestContext[Any, Any], call_next: CallNext
+    ) -> HandlerResult:
+        scope = getattr(ctx.request, "scope", None)
+        caller = scope.get(IN_SCOPE) if isinstance(scope, dict) else None
+        if not isinstance(caller, Caller):
+            return await call_next(ctx)
+        with serving(caller):
+            asked = held.looked_at
+            if asked is None or anyio.current_time() - asked >= every:
+                await held.look(caller)
+            return await call_next(ctx)
+
+    return middleware
+
+
 class _Offering(MCPServer):
     """The MCP library's server under this server's name, version and
     instructions. Every tool is registered once. ``offered``, where given,
@@ -123,6 +208,7 @@ class _Offering(MCPServer):
             **extra,
         )
         self._offered = offered
+        self.callers: Callers | None = None
 
     async def list_tools(self) -> list[Listed]:
         listed = await super().list_tools()
@@ -206,12 +292,14 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
                 found = await fn(*args, **kwargs)
         except MailboxError as exc:
             held.saw(caller, exc)
-            logger.warning("tool %s failed: %s", fn.__name__, reason(exc))
-            if held.rights is not None:
+            logger.warning("tool %s failed%s: %s", fn.__name__, of(caller), reason(exc))
+            if held.callers is not None:
+                await held.callers.after(caller, exc)
+            elif held.rights is not None:
                 await held.rights.after(exc)
             raise for_the_model(exc) from None
         except ToolError as exc:
-            logger.warning("tool %s failed: %s", fn.__name__, reason(exc))
+            logger.warning("tool %s failed%s: %s", fn.__name__, of(caller), reason(exc))
             raise
         held.saw(caller)
         return found

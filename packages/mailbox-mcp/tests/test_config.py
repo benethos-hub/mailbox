@@ -58,6 +58,20 @@ def test_a_bearer_token_of_blanks_is_none(
     assert (found.get_secret_value() if found else None) == token
 
 
+def test_the_callers_are_fixed_unless_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MAILBOX_MCP_CALLERS", raising=False)
+    assert config.load_settings(None).callers == "fixed"
+    monkeypatch.setenv("MAILBOX_MCP_CALLERS", "passthrough")
+    assert config.load_settings(None).callers == "passthrough"
+    assert config.variable("callers") == "MAILBOX_MCP_CALLERS"
+
+
+def test_a_way_of_callers_is_one_of_two(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MAILBOX_MCP_CALLERS", "everyone")
+    with pytest.raises(ValueError, match="fixed"):
+        config.load_settings(None)
+
+
 def test_a_setting_is_named_as_it_is_read() -> None:
     assert config.variable("port") == "MAILBOX_MCP_PORT"
     assert config.variable("service_token") == "MAILBOX_SERVICE_TOKEN"

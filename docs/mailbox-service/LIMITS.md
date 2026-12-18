@@ -172,6 +172,12 @@ refused for a missing right, at most every 5 seconds, unless the
 setting is 0: then it asks only at start. Each request counts against
 the token like any call. Past the limit
 the model reads "too many requests, try again in N seconds".
+With `MAILBOX_MCP_CALLERS=passthrough` each client brings a token of its
+own, and each token has its own 120 a minute. The server asks
+`/v1/me` once per token and interval. A wrong token of a client counts
+as a failed sign-in of the MCP server's address, so a lockout of that
+address stops wrong tokens alone, and a valid one passes, as for many
+clients behind one address above.
 
 **A monitor.** Prometheus asks `GET /v1/metrics` with one token, and
 each scrape counts against it like any call: one every 15 seconds takes

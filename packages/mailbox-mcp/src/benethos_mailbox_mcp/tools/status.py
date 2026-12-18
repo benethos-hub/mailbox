@@ -47,7 +47,9 @@ class Seen:
 class Running:
     """What one server tells of itself: its transport, since when it
     runs, the service as it saw it and the tools it offers beside this
-    one."""
+    one. Where callers bring their own tokens, ``offered`` and
+    ``seen.token_valid`` are those of the caller asking, the rest is the
+    server's."""
 
     transport: str = UNKNOWN
     started: float = field(default_factory=time.monotonic)

@@ -25,6 +25,9 @@ packages/mailbox-mcp/
                         #   library's server with every tool registered
                         #   once, a client listing those its caller is
                         #   offered, each logged when it fails.
+                        #   build_passthrough: the same for callers that
+                        #   bring their own tokens, each request served
+                        #   as the caller the door named.
                         #   Server: that library's class.
                         #   build_catalogue: every tool, none run but
                         #   server_status (CATALOGUE).
@@ -32,19 +35,24 @@ packages/mailbox-mcp/
                         #   them, docs/mailbox-mcp/mcp-tools.json
     instance.py         # what one server knows while it runs
                         #   (Instance): server_status's view of it,
-                        #   where files are attached from, its caller
-                        #   (caller()), and Rights: the token's rights
-                        #   asked again while it runs, the tools offered
-                        #   changed to match
+                        #   where files are attached from, the caller of
+                        #   the request (caller()), and Rights: the
+                        #   token's rights asked again while it runs in
+                        #   the fixed way, the tools offered changed to
+                        #   match
     callers.py          # who a tool runs for (Caller): the REST client
                         #   of its token, the tools it is offered, what
-                        #   the service said of that token
+                        #   the service said of that token. Callers: in
+                        #   pass-through those that bring their own
+                        #   tokens, kept by the token's digest, refused
+                        #   tokens remembered, bounded
     listeners.py        # the clients told that the tool list changed:
                         #   their connections, the announcement, the
                         #   bus of listen streams, and the answer to a
                         #   call of a tool taken away (withdrawn)
-    transport.py        # stdio, and streamable HTTP: bearer guard, host
-                        #   check (uvicorn)
+    transport.py        # stdio, and streamable HTTP: bearer guard, or
+                        #   in pass-through the door that lets in each
+                        #   caller by its own token, host check (uvicorn)
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
       base.py           # Tool, reads()/changes(), result(): text and

@@ -37,6 +37,38 @@ its user may do, and only those tools exist.
 It asks again while it runs and tells its clients when they change
 (7.5).
 
+`MAILBOX_MCP_CALLERS` chooses who calls the service. `fixed`, the
+default, is the way above: one token of the server's own, for every
+client alike. With `passthrough` one server serves several users: each
+client over HTTP brings an API token of the service as its bearer, and
+the server calls the service with that token, so each caller is offered
+the tools its own user's rights allow. The server keeps no token of its
+own. A start is refused over stdio, with `MAILBOX_SERVICE_TOKEN` or
+`MAILBOX_MCP_BEARER_TOKEN` or their files, with
+`MAILBOX_MCP_RIGHTS_SECONDS=0`, with folders or addresses to attach
+files from, and on an address other hosts reach without a list of
+allowed hosts or origins. Each refusal names the settings, never a
+value. Pass-through is a way chosen by a setting, and the rule of
+2026-11-10 that the bearer token is not passed on holds for the fixed
+way. Files to attach from folders or addresses stay off in it
+(**decided 2026-12-18**).
+
+A caller is kept by the SHA-256 of its token, never by the token, which
+only its client of the REST API holds. It is asked for at `/v1/me` at its
+first request, and again at its first request after
+`MAILBOX_MCP_RIGHTS_SECONDS`, and its own connections are told when its
+tools change. A token without a bearer of printable ASCII up to 512
+bytes, or one the service refuses, gets `401` alike. A refused token is
+answered so for 15 minutes without asking, the window the service
+counts failures in. The service's limit reaches the caller as `429`, a
+service that cannot be asked as `503`, each with `Retry-After`. At most
+1,000 callers and 10,000 refused tokens are kept, the one idle longest
+forgotten first, and at most 8 unknown tokens are asked for at once.
+An MCP session belongs to the caller that opened it, and another gets
+`404`. `server_status` tells each caller its own tools and whether the
+service took its token, the rest is the server's. A line of the log
+names a caller by its user id, never by its token.
+
 Tools are hand-written, not generated from OpenAPI: generated tools mirror
 every parameter and cost far more context than they give. Each tool but
 `server_status` maps onto one or two `operationId`s.

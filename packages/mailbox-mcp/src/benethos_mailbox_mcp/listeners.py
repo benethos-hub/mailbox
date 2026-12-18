@@ -8,8 +8,10 @@ tool call: Claude Desktop starts a stdio server twice, and the process it
 asks for the list is not the one it calls tools on.
 
 The SDK makes a session per request and throws it away, so the
-connection is what lasts. Clients on the protocol of 2026-07-28 learn of
-a change through ``subscriptions/listen`` instead, which the bus serves.
+connection is what lasts. Each is noted under its caller, so a change of
+one caller's tools is told to that caller's connections alone. Clients on
+the protocol of 2026-07-28 learn of a change through
+``subscriptions/listen`` instead, which the bus serves.
 
 A client may call a tool after it was taken away, before it listed the
 tools anew: Claude Desktop keeps a chat's list until it restarts.
@@ -36,12 +38,16 @@ Middleware = Callable[
 
 
 class Listeners:
-    """The connections of one server, and the bus of its listen streams."""
+    """The connections of one server, each under the id of its caller as
+    ``caller_id`` names it, and the bus of its listen streams."""
 
-    def __init__(self) -> None:
+    def __init__(self, caller_id: Callable[[], str] | None = None) -> None:
         self.bus = InMemorySubscriptionBus()
+        self._caller_id = caller_id
         # Weak: a connection that ended goes with its client.
-        self._connections: weakref.WeakSet[Connection] = weakref.WeakSet()
+        self._connections: weakref.WeakKeyDictionary[Connection, str] = (
+            weakref.WeakKeyDictionary()
+        )
 
     async def middleware(
         self, ctx: ServerRequestContext[Any, Any], call_next: CallNext
@@ -50,7 +56,8 @@ class Listeners:
         # The SDK names the connection of a session only privately.
         # test_listeners.py connects a real client, so a release that
         # renames it fails there and not in a client.
-        self._connections.add(ctx.session._connection)
+        who = self._caller_id() if self._caller_id is not None else ""
+        self._connections[ctx.session._connection] = who
         result = await call_next(ctx)
         if ctx.method == "initialize" and isinstance(result, dict):
             tools = result.get("capabilities", {}).get("tools")
@@ -58,11 +65,17 @@ class Listeners:
                 tools["listChanged"] = True
         return result
 
-    async def tell(self) -> int:
-        """Tells every client that the tool list changed. The number of
-        connections told, for the log."""
+    async def tell(self, caller_id: str | None = None) -> int:
+        """Tells the clients of the caller ``caller_id``, else every client,
+        that the tool list changed. The number of connections told, for
+        the log. A listen stream is told whoever it belongs to: it lists
+        anew and gets its own list, unchanged."""
         await self.bus.publish(ToolsListChanged())
-        connections = list(self._connections)
+        connections = [
+            connection
+            for connection, who in list(self._connections.items())
+            if caller_id is None or who == caller_id
+        ]
         for connection in connections:
             # Best effort: a connection that broke drops it and says so
             # in the SDK's log.
@@ -74,12 +87,13 @@ def withdrawn(
     kinds: Mapping[str, str | None],
     shown: Callable[[], Collection[str]],
     refused: Callable[[], bool],
+    who: Callable[[], str] = str,
 ) -> Middleware:
     """A call of a tool of ``kinds`` that is not ``shown`` now, answered
     with the right it needs, by its kind in list_accounts' ``can``, or
     with the refused token. The MCP library would answer "Unknown tool",
     and a name not in ``kinds`` keeps that answer. The log names the
-    tool, never its arguments."""
+    tool and ``who`` called it, never its arguments."""
 
     async def middleware(
         ctx: ServerRequestContext[Any, Any], call_next: CallNext
@@ -87,7 +101,9 @@ def withdrawn(
         name = (ctx.params or {}).get("name") if ctx.method == "tools/call" else None
         if not isinstance(name, str) or name not in kinds or name in shown():
             return await call_next(ctx)
-        logger.warning("a call of %s, which this token is not offered now", name)
+        logger.warning(
+            "a call of %s%s, which this token is not offered now", name, who()
+        )
         said = _not_offered(name, kinds[name], refused())
         return CallToolResult(
             content=[TextContent(type="text", text=said)], is_error=True

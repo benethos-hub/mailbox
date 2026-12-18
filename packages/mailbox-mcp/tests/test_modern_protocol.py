@@ -10,15 +10,7 @@ on the older handshake, so this one holds the newer path end to end.
 
 from __future__ import annotations
 
-import socket
-import threading
-import time
-from collections.abc import Iterator
-from contextlib import contextmanager
-from typing import Any
-
 import anyio
-import uvicorn
 from mcp.client import Client
 from mcp.client.streamable_http import (
     create_mcp_http_client,
@@ -27,35 +19,12 @@ from mcp.client.streamable_http import (
 
 from benethos_mailbox_mcp import transport
 
+from .http_helpers import serving
 from .rights_helpers import ME, READ, Service, following, me_with
 
 TOKEN = "s3cret-token"  # pragma: allowlist secret
 SHARE = "share_attachment"
 PROTOCOL = "2026-07-28"
-
-
-@contextmanager
-def serving(app: Any) -> Iterator[str]:
-    """``app`` under uvicorn on a free loopback port, in a thread of its
-    own, and the address of its MCP endpoint."""
-    listening = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    listening.bind(("127.0.0.1", 0))
-    port = listening.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(app, log_config=None, lifespan="on"))
-    thread = threading.Thread(
-        target=server.run, kwargs={"sockets": [listening]}, daemon=True
-    )
-    thread.start()
-    try:
-        end = time.monotonic() + 10
-        while not server.started:
-            assert thread.is_alive() and time.monotonic() < end, "uvicorn did not start"
-            time.sleep(0.01)
-        yield f"http://127.0.0.1:{port}/mcp"
-    finally:
-        server.should_exit = True
-        thread.join(10)
-        listening.close()
 
 
 async def test_a_client_of_2026_07_28_lists_calls_and_listens() -> None:

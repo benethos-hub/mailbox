@@ -30,6 +30,9 @@ ENV_FILE_VARIABLE = "MAILBOX_MCP_ENV_FILE"
 PREFIX = "MAILBOX_MCP_"
 
 Transport = Literal["stdio", "streamable-http"]
+# Who calls the service: the server with its one token, or each caller
+# with the token it brings.
+Callers = Literal["fixed", "passthrough"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
 
@@ -84,6 +87,9 @@ class Settings(files.FileSettings):
     log_level: LogLevel = "INFO"
     # How often the server asks what its token may do. 0: only at start.
     rights_seconds: int = Field(default=60, ge=0)
+    # fixed: every caller uses the tools of MAILBOX_SERVICE_TOKEN.
+    # passthrough: each caller over HTTP brings an API token of its own.
+    callers: Callers = "fixed"
     # Lists every tool and runs none, without a service or a token: for a
     # directory that reads the tool list in a sandbox. Never with a token.
     catalogue: bool = False

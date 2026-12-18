@@ -325,3 +325,119 @@ def test_attach_dir_with_an_empty_folder_is_not_the_working_directory(
     assert _folders_given(monkeypatch, ["--attach-dir", " ", ""]) == []
     monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", str(tmp_path))
     assert _folders_given(monkeypatch, ["--attach-dir", ""]) == [tmp_path.resolve()]
+
+
+# --- callers with their own tokens ----------------------------------------------------
+
+PASSTHROUGH = {
+    "MAILBOX_MCP_CALLERS": "passthrough",
+    "MAILBOX_MCP_TRANSPORT": "streamable-http",
+}
+
+
+def _passing_through(
+    monkeypatch: pytest.MonkeyPatch, **variables: str
+) -> list[dict[str, object]]:
+    """The calls of ``serve_http`` in pass-through, the service never
+    asked: ``allowed_operations`` fails the test if it is."""
+
+    async def asked() -> set[str]:
+        raise AssertionError("the start asked the service")
+
+    served: list[dict[str, object]] = []
+    monkeypatch.delenv("MAILBOX_SERVICE_TOKEN", raising=False)
+    for name, value in {**PASSTHROUGH, **variables}.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(server, "allowed_operations", asked)
+    monkeypatch.setattr(
+        cli.transport, "serve_http", lambda built, **kwargs: served.append(kwargs)
+    )
+    return served
+
+
+@pytest.mark.parametrize(
+    ("variables", "named"),
+    [
+        (
+            {"MAILBOX_MCP_TRANSPORT": "stdio"},
+            "MAILBOX_MCP_CALLERS=passthrough needs MAILBOX_MCP_TRANSPORT",
+        ),
+        (
+            {"MAILBOX_SERVICE_TOKEN": "a-service-token"},  # pragma: allowlist secret
+            "takes no MAILBOX_SERVICE_TOKEN or MAILBOX_SERVICE_TOKEN_FILE",
+        ),
+        (
+            {"MAILBOX_MCP_BEARER_TOKEN": "a-bearer-token"},  # pragma: allowlist secret
+            "takes no MAILBOX_MCP_BEARER_TOKEN or MAILBOX_MCP_BEARER_TOKEN_FILE",
+        ),
+        (
+            {"MAILBOX_MCP_RIGHTS_SECONDS": "0"},
+            "needs MAILBOX_MCP_RIGHTS_SECONDS above 0",
+        ),
+        (
+            {"MAILBOX_MCP_ATTACH_URLS": "https://files.example.org/"},
+            "unset MAILBOX_MCP_ATTACH_DIRS and MAILBOX_MCP_ATTACH_URLS",
+        ),
+        (
+            {"MAILBOX_MCP_HOST": "0.0.0.0"},
+            "it needs MAILBOX_MCP_ALLOWED_HOSTS or MAILBOX_MCP_ALLOWED_ORIGINS",
+        ),
+    ],
+)
+def test_passthrough_refuses_a_start_by_the_names_of_its_settings(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    variables: dict[str, str],
+    named: str,
+) -> None:
+    served = _passing_through(monkeypatch, **variables)
+    with pytest.raises(SystemExit) as caught:
+        cli.main([])
+    said = str(caught.value)
+    assert named in said
+    for value in variables.values():
+        if value not in ("stdio", "0", "0.0.0.0"):
+            assert value not in said
+    assert served == []
+
+
+def test_passthrough_refuses_a_folder_to_attach_from(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    served = _passing_through(monkeypatch)
+    with pytest.raises(SystemExit, match="MAILBOX_MCP_ATTACH_DIRS"):
+        cli.main(["--attach-dir", str(tmp_path)])
+    assert served == []
+
+
+def test_passthrough_starts_on_loopback_without_asking_the_service(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    served = _passing_through(monkeypatch)
+    with caplog.at_level(logging.INFO):
+        cli.main([])
+    [call] = served
+    assert call["token"] is None
+    assert call["callers"] is not None
+    assert "each caller with an API token of its own" in caplog.text
+    assert "No MAILBOX_MCP_BEARER_TOKEN set" not in caplog.text
+
+
+def test_passthrough_on_an_open_address_needs_the_hosts_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served = _passing_through(
+        monkeypatch,
+        MAILBOX_MCP_HOST="0.0.0.0",
+        MAILBOX_MCP_ALLOWED_HOSTS="mcp.example.org",
+    )
+    cli.main([])
+    assert [call["host"] for call in served] == ["0.0.0.0"]
+
+
+def test_a_catalogue_comes_before_passthrough(monkeypatch: pytest.MonkeyPatch) -> None:
+    served = _passing_through(monkeypatch, MAILBOX_MCP_CATALOGUE="true")
+    cli.main([])
+    [call] = served
+    assert call["catalogue"] is True
+    assert call["callers"] is None
