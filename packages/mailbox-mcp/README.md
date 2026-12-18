@@ -80,6 +80,7 @@ What the project is for: [the repository's README](https://github.com/benethos-h
 - [Without a client](#without-a-client)
 - [Options](#options)
 - [Over HTTP](#over-http)
+- [Several users on one server](#several-users-on-one-server)
 - [Log and timeouts](#log-and-timeouts)
 - [Container](#container)
   - [With docker run](#with-docker-run)
@@ -355,8 +356,9 @@ exits. It needs no service and no token.
 | Option | Environment | Default |
 |---|---|---|
 | – | `MAILBOX_SERVICE_URL` | `http://127.0.0.1:8080`, where the service answers |
-| – | `MAILBOX_SERVICE_TOKEN` | none and required, the token of the user it acts as |
+| – | `MAILBOX_SERVICE_TOKEN` | none and required, the token of the user it acts as. Not with `passthrough` |
 | – | `MAILBOX_SERVICE_TOKEN_FILE` | none, a file that holds that token, such as a container secret, in place of `MAILBOX_SERVICE_TOKEN` |
+| – | `MAILBOX_MCP_CALLERS` | `fixed`, every client with the tools of `MAILBOX_SERVICE_TOKEN`. `passthrough`: each client over HTTP with an API token of its own, see [Several users on one server](#several-users-on-one-server) |
 | – | `MAILBOX_SERVICE_ALLOW_HTTP` | off. `1` allows `http` to a host other than this machine |
 | `--transport` | `MAILBOX_MCP_TRANSPORT` | `stdio`, or `streamable-http` |
 | `--host` | `MAILBOX_MCP_HOST` | `127.0.0.1` |
@@ -365,8 +367,8 @@ exits. It needs no service and no token.
 | `--allowed-hosts` | `MAILBOX_MCP_ALLOWED_HOSTS` | none, comma-separated Host values |
 | `--allowed-origins` | `MAILBOX_MCP_ALLOWED_ORIGINS` | none, comma-separated |
 | `--log-level` | `MAILBOX_MCP_LOG_LEVEL` | `INFO` |
-| – | `MAILBOX_MCP_RIGHTS_SECONDS` | `60`, how often it asks what its token may do. `0` asks only at start |
-| – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send |
+| – | `MAILBOX_MCP_RIGHTS_SECONDS` | `60`, how often it asks what its token may do. `0` asks only at start. With `passthrough` how long a caller's rights hold, above `0` |
+| – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send. Not with `passthrough` |
 | – | `MAILBOX_MCP_BEARER_TOKEN_FILE` | none, a file that holds that token, in place of `MAILBOX_MCP_BEARER_TOKEN` |
 | – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
 | `--attach-dir` | `MAILBOX_MCP_ATTACH_DIRS` | none, comma-separated folders a file to attach is read from by its path, see below |
@@ -469,7 +471,8 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   it does not start without it. Over stdio the token is ignored.
 - **Two tokens.** The bearer token only admits MCP clients. The server
   calls the REST API with its own `MAILBOX_SERVICE_TOKEN`, and that user's
-  rights decide which tools exist, for every client alike.
+  rights decide which tools exist, for every client alike. For a token
+  of each client's own, see the next section.
 - **Host check.** Against DNS rebinding the server checks the `Host` and
   `Origin` headers. On a loopback bind it admits `127.0.0.1`, `localhost`
   and `[::1]`. With `--allowed-hosts` it admits exactly those, and
@@ -477,6 +480,45 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   such as `0.0.0.0` the server does not start without one of the two
   lists. A refused host gets `421`, a refused origin `403`.
 - Beyond your own machine, put a TLS reverse proxy in front.
+
+## Several users on one server
+
+With `MAILBOX_MCP_CALLERS=passthrough` one server serves several users
+over HTTP. Each client sends an API token of the service as its bearer,
+made on its user's page of the UI, and the server calls the service
+with that token. So each user is offered the tools their own rights
+allow, and reads only the accounts they may read. The server keeps no
+token of its own:
+
+```sh
+MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_MCP_CALLERS=passthrough \
+  benethos-mailbox-mcp --transport streamable-http
+```
+
+```sh
+claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
+  --header "Authorization: Bearer <the user's API token>"
+```
+
+- **What a start refuses.** Over stdio no client brings a token, so the
+  server does not start. Nor with `MAILBOX_SERVICE_TOKEN`,
+  `MAILBOX_MCP_BEARER_TOKEN` or their files, which would be a token
+  beside those of the clients, with `MAILBOX_MCP_RIGHTS_SECONDS=0`, or
+  with `MAILBOX_MCP_ATTACH_DIRS` or `MAILBOX_MCP_ATTACH_URLS`: a file is
+  attached by its content alone. On a bind such as `0.0.0.0` it needs
+  `--allowed-hosts` or `--allowed-origins`, and no bearer token.
+- **Who gets in.** A request without a token, or with one the service
+  refuses, gets `401`, the same answer for both. The server remembers a
+  refused token for 15 minutes and does not ask the service about it
+  again. While the service cannot be asked a new token gets `503`, and
+  past the service's limit `429`, each with `Retry-After`.
+- **Rights.** The server asks `/v1/me` at a token's first request and
+  again at its first request after `MAILBOX_MCP_RIGHTS_SECONDS`, and
+  tells that client's connections when its tools change. A session
+  belongs to the token that opened it.
+- **What it keeps.** Each token's client, its user id and its tools, by
+  the SHA-256 of the token. At most 1,000 tokens, the one idle longest
+  forgotten first. The log names a user by its id, never a token.
 
 ## Log and timeouts
 
@@ -487,7 +529,8 @@ written as the service writes its own: in colour on a terminal unless
 `NO_COLOR` is set, plain elsewhere, its tokens masked as `***`. At start it names the settings file
 it read, the transport, the service's address and the tools it serves,
 and warns where its token may read mail and send it to any address. Over
-HTTP without `MAILBOX_MCP_BEARER_TOKEN` it warns as well. As a catalogue
+HTTP without `MAILBOX_MCP_BEARER_TOKEN` it warns as well, unless each
+client brings a token of its own. As a catalogue
 it names no service and no tools. It warns at start that it lists
 every tool and runs none, and writes nothing for a call it refuses. A tool that
 fails writes a warning with the tool's name and the error's code, or

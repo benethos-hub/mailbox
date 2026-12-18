@@ -49,6 +49,13 @@ section numbers the items name.
   ([CONCEPT 8](../mailbox-mcp/CONCEPT.md)). A file without
   `content_type` takes the type of its name's ending. Live-checked in
   `live/mailbox-mcp/mcp_stdio.py`
+- **One MCP server for several users, each with their own API token
+  (8)**, decided 2026-12-18, done: `MAILBOX_MCP_CALLERS=passthrough`,
+  over HTTP. Each client's bearer is an API token of the service, the
+  server calls the service with it and offers each the tools its user
+  may use. Kept by the token's digest, a refused token remembered for
+  15 minutes, the clients of one user told when its tools change.
+  `fixed` stays the default
 
 Items of the service that reach this server as well, in
 [the service's roadmap](mailbox-service.md): threads, a link to an
