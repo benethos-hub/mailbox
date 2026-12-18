@@ -163,6 +163,7 @@ async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
 ) -> None:
     service.gate = anyio.Event()
     busy: list[str] = []
+    refused: list[str] = []
 
     async def ask(token: str) -> None:
         try:
@@ -170,7 +171,7 @@ async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
         except BusyError:
             busy.append(token)
         except TokenRefusedError:
-            pass
+            refused.append(token)
 
     async with anyio.create_task_group() as tasks:
         for number in range(callers.AT_ONCE + 2):
@@ -179,6 +180,7 @@ async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
         service.gate.set()
     assert len(busy) == 2
     assert len(service.asked) == callers.AT_ONCE
+    assert len(refused) == callers.AT_ONCE
 
 
 async def test_the_bound_forgets_the_idlest_and_closes_its_client(
