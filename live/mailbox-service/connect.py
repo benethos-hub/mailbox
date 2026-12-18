@@ -15,8 +15,10 @@ person do it:
 2. an app registers at the authorization server, starts a sign-in with
    PKCE, the person is signed in by the service and allows the app,
    and the app takes its token,
-3. the token reads ``/v1/me``, the connection is listed by REST, it is
-   ended, and the token is refused at once,
+3. the token reads ``/v1/me``, which names the address it is for, the
+   authorization server renews it and ``/v1/me`` names the address
+   again, the connection is listed by REST, it is ended, and the
+   renewed token is refused at once,
 4. an app that goes back to a host not allowed is refused, and the app
    reads ``access_denied``,
 5. a user without a second factor reads what is missing,
@@ -95,6 +97,9 @@ def connects(run: Run, browser: httpx.Client, mailbox: SyncMailboxClient) -> Non
         f"type {issued.get('token_type')}, scope {issued.get('scope')}",
     )
     run.check("the token reads /v1/me", me(token) == 200)
+    made_for(run, token, "the token")
+    token = renewed(run, app, issued)
+    made_for(run, token, "the renewed token")
     user = mailbox.get_me().user_id
     listed = mailbox.list_connections(user)
     names = [c.app_id for c in listed.items]
@@ -106,7 +111,6 @@ def connects(run: Run, browser: httpx.Client, mailbox: SyncMailboxClient) -> Non
         and found.hosts == ("127.0.0.1",)
         and found.since is not None,
     )
-    print(f"      the token is for {_audience(token)}")
     mailbox.end_connection(user, app["client_id"])
     run.check("the ended token is refused at once", me(token) == 401)
     print(f"      a consent request holds: {consent}")
@@ -163,11 +167,35 @@ def used_again(run: Run, way: Way, challenge: str) -> None:
     )
 
 
-def _audience(token: str) -> object:
-    said = httpx.post(
-        f"{ADMIN}/admin/oauth2/introspect", data={"token": token}, timeout=30
-    ).json()
-    return said.get("aud")
+def made_for(run: Run, token: str, which: str) -> None:
+    """The address ``/v1/me`` names for a token: the one set, since the
+    app asked for none."""
+    connection = SyncMailboxClient(SERVICE, token).get_me().connection
+    held = connection.resources if connection is not None else ()
+    run.check(f"/v1/me names the address of {which}", held == (MCP,), f"{list(held)}")
+
+
+def renewed(run: Run, app: dict[str, object], issued: dict[str, object]) -> str:
+    """The token the authorization server gives on renewal, or the first
+    one where it gives none."""
+    first = str(issued["access_token"])
+    answer = httpx.post(
+        f"{PUBLIC}/oauth2/token",
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": str(issued.get("refresh_token", "")),
+            "client_id": str(app["client_id"]),
+        },
+        timeout=30,
+    )
+    said = answer.json()
+    token = str(said.get("access_token", "")) if answer.is_success else ""
+    run.check(
+        "the authorization server renews the token",
+        bool(token) and token != first,
+        f"{answer.status_code}, error {said.get('error')}",
+    )
+    return token or first
 
 
 def _challenge(page: str) -> str:
