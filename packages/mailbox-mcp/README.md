@@ -551,6 +551,9 @@ MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_MCP_CALLERS=oauth \
   this server, `MAILBOX_MCP_AUTHORIZATION_SERVER` where they sign in.
   Each is `https`, or `http` to this machine, without a user, a query or
   a fragment. Both are needed, and neither is taken in another way.
+  The service takes only `https` addresses as resources, so a public
+  address on `http` to this machine is good for a trial of this server
+  alone, without connected apps in the service.
 - **How a client finds the sign-in.** A request without a token it
   takes gets `401`, whose `WWW-Authenticate` names the address of a
   document. The document, under

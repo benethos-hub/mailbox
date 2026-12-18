@@ -11,6 +11,16 @@ sends and reads, as measured on Hydra v26.2.0:
 - the connections: ``GET`` and ``DELETE /admin/oauth2/auth/sessions/consent``
 - whether it answers: ``GET /health/ready``
 
+Hydra does not read the ``resource`` of an authorization request. The
+addresses an app asked for are the ``resource`` values of
+``request_url``, the request as the app sent it, which the sign-in and
+the consent carry. The consent grants no audience, since Hydra checks
+one against the app's registration at a renewal, and an app that
+registered itself has none. The addresses go onto the access token as
+``session.access_token.mailbox_resources`` instead, and the
+introspection hands them back under ``ext``, for a renewed token as
+well. A token without them is for no address.
+
 An answer that is not what this module expects is a ``ConnectError``
 that never holds the server's text. The server away is a
 ``ConnectUnavailableError``. A challenge the server does not know is a
@@ -55,6 +65,15 @@ PAGE_SIZE = 500
 MOST_PAGES = 20
 # The error an app is told when a sign-in or a consent is refused.
 DENIED = "access_denied"
+# The addresses an app asked a token for: at most this many, each at
+# most this long. More or longer are dropped.
+MOST_RESOURCES = 8
+LONGEST_RESOURCE = 2048
+# Where the addresses a token is for travel with it: data of this
+# service on the access token, which Hydra hands back at introspection
+# under ``ext``. Hydra's own audience is not used, since it checks that
+# against the app's registration when a token is renewed.
+RESOURCES = "mailbox_resources"
 _NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="?next"?')
 
 
@@ -84,6 +103,20 @@ class _Request(_Wire):
     subject: str | None = None
     requested_access_token_audience: list[str] | None = None
     requested_scope: list[str] | None = None
+    request_url: str | None = None
+
+    def resource(self) -> tuple[str, ...]:
+        """The addresses the app asked a token for: Hydra's audience,
+        then the ``resource`` values of the authorization request as the
+        app sent it, which Hydra does not read itself. Each once, in
+        order, within the bounds. The request's address is read for them
+        alone, and kept nowhere."""
+        asked = [
+            *(self.requested_access_token_audience or ()),
+            *_asked(self.request_url),
+        ]
+        kept = [a for a in dict.fromkeys(asked) if a and len(a) <= LONGEST_RESOURCE]
+        return tuple(kept[:MOST_RESOURCES])
 
 
 class _Redirect(_Wire):
@@ -94,8 +127,16 @@ class _Introspection(_Wire):
     active: bool
     sub: str | None = None
     client_id: str | None = None
-    aud: list[str] | str | None = None
+    ext: dict[str, Any] | None = None
     exp: int | None = None
+
+    def audience(self) -> tuple[str, ...]:
+        """The addresses this service gave the token. What is not a list
+        of texts counts as none."""
+        found = (self.ext or {}).get(RESOURCES)
+        if not isinstance(found, list) or not all(isinstance(a, str) for a in found):
+            return ()
+        return tuple(found)
 
 
 class _Session(_Wire):
@@ -121,12 +162,11 @@ class HydraAuthorizationServer:
         said = _read(_Introspection, self._ok(answer))
         if not said.active:
             return ConnectToken(active=False)
-        audience = [said.aud] if isinstance(said.aud, str) else said.aud or []
         return ConnectToken(
             active=True,
             user_id=said.sub or None,
             app_id=said.client_id or None,
-            audience=tuple(audience),
+            audience=said.audience(),
             expires_at=(
                 datetime.fromtimestamp(said.exp, UTC) if said.exp is not None else None
             ),
@@ -150,7 +190,7 @@ class HydraAuthorizationServer:
             app=said.client.app(),
             skip=said.skip,
             user_id=said.subject or None,
-            resource=tuple(said.requested_access_token_audience or ()),
+            resource=said.resource(),
         )
 
     async def accept_sign_in(self, challenge: str, user_id: str) -> str:
@@ -169,7 +209,7 @@ class HydraAuthorizationServer:
             app=said.client.app(),
             user_id=said.subject,
             skip=said.skip,
-            resource=tuple(said.requested_access_token_audience or ()),
+            resource=said.resource(),
             scopes=tuple(said.requested_scope or ()),
         )
 
@@ -178,7 +218,7 @@ class HydraAuthorizationServer:
     ) -> str:
         body = {
             "grant_scope": list(scopes),
-            "grant_access_token_audience": list(audience),
+            "session": {"access_token": {RESOURCES: list(audience)}},
             "remember": True,
             "remember_for": 0,
         }
@@ -292,6 +332,17 @@ def _read(shape: type[W], body: Any) -> W:
         raise ConnectError(
             "the authorization server sent an answer of another form"
         ) from None
+
+
+def _asked(request_url: str | None) -> list[str]:
+    """The ``resource`` values of an authorization request's address.
+    One that cannot be read asks for none."""
+    if not request_url:
+        return []
+    try:
+        return parse_qs(urlsplit(request_url).query).get("resource", [])
+    except ValueError:
+        return []
 
 
 def _next_page(link: str) -> str | None:

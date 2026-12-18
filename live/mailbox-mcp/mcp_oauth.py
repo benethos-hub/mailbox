@@ -8,11 +8,8 @@ never against another server.
 A service of its own runs on 127.0.0.1:34480 with connected apps set
 up, on a role of its own on the test database, gone at the end. It
 starts two MCP servers in the way oauth, with public addresses
-``https`` on names under ``.example``, and takes tokens for the first
-alone. The test authorization server passes on no ``resource`` the
-client asks for, so a service that took two addresses could not tell
-which one a token is for, and refuses the app. What DNS and a
-proxy with TLS do in production, the way to the servers, is replaced:
+``https`` on names under ``.example``, and takes tokens for both. What
+DNS and a proxy with TLS do in production, the way to the servers, is replaced:
 a request to those names goes as http to 127.0.0.1 with its Host
 header (``mcp_oauth_client.Routed``), and a request to any other host
 but 127.0.0.1 is an error of the check. Every check of the SDK's client
@@ -29,10 +26,11 @@ them, and sends no mail. Then:
    tool that reads, ``server_status``, and a link to an attachment made
    and used, where the test accounts hold a PDF,
 4. the second MCP server refuses the token, made for the first,
-5. the token got on renewal goes on in the session the first opened.
-   Where the test authorization server does not renew it, a second
-   sign-in of the same app gives the second token,
-6. the connection ended in the service: a link made before is gone,
+5. an app that signs in at the second MCP server gets a token made for
+   the second, which the second takes and the first refuses,
+6. the authorization server renews the token of the first, and the
+   renewed token goes on in the session the first opened,
+7. the connection ended in the service: a link made before is gone,
    and the next request is refused.
 
 No token, code, challenge, secret or mail content is printed. Hydra's
@@ -56,7 +54,7 @@ import anyio
 import httpx
 from common.accounts import accounts, read_env, register_all
 from common.admin import bootstrap, ui_sign_in
-from common.authorization_server import ADMIN, PUBLIC, SERVICE, Way
+from common.authorization_server import ADMIN, PUBLIC, SERVICE
 from common.connected_service import (
     add_authenticator,
     connected_service,
@@ -69,7 +67,7 @@ from common.test_database import administrator, role
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp_common.mcp_links import first_pdf
-from mcp_common.mcp_oauth_client import BACK, Kept, Seen, oauth_client, plain
+from mcp_common.mcp_oauth_client import Kept, Seen, oauth_client, plain
 from mcp_common.mcp_session import text_of
 from mcp_common.mcp_status import check_status
 
@@ -189,20 +187,20 @@ async def first_session(
             "a tool that reads answers", not listed.is_error, f"{len(found)} accounts"
         )
         token = kept.tokens.access_token if kept.tokens else ""
-        made_for(run, token, seen)
+        made_for(run, token, seen, ONE)
         await check_status(run, session, token, "streamable-http")
         return await shared_links(run, session)
 
 
-def made_for(run: Run, token: str, seen: Seen) -> None:
+def made_for(run: Run, token: str, seen: Seen, url: str) -> None:
     """The resource the client asked for, and the addresses /v1/me names
     for the token it got."""
     connection = SyncMailboxClient(SERVICE, token).get_me().connection
     held = connection.resources if connection is not None else ()
     print(f"      the client asked for resource {seen.asked.get('resource')!r}")
     run.check(
-        "the token is made for the first MCP server alone",
-        held == (ONE,),
+        f"the token is made for {urlsplit(url).hostname} alone",
+        held == (url,),
         f"/v1/me names {list(held)}",
     )
 
@@ -252,18 +250,39 @@ async def check_other_instance(
         answer = await web.post(url, json=INITIALIZE, headers=_bearer(token))
     challenge = answer.headers.get("www-authenticate", "")
     run.check(
-        "another MCP server in front of the service refuses the token",
+        f"{urlsplit(url).hostname} refuses a token made for the other",
         answer.status_code == 401 and _error_of(challenge) == "invalid_token",
         f"{answer.status_code}",
     )
 
 
-async def check_renewal(
-    run: Run, url: str, kept: Kept, ports: dict[str, int], browser: httpx.Client
-) -> str:
-    """A session opened with the token, a request in it with the token
-    got on renewal, or else with that of a second sign-in of the same
-    app. Returns the second token."""
+async def check_second_server(
+    run: Run, browser: httpx.Client, ports: dict[str, int]
+) -> None:
+    """An app that signs in at the second MCP server, and its token at
+    both."""
+    kept, seen = Kept(), Seen()
+    async with (
+        oauth_client(TWO, kept, seen, browser, ports) as http,
+        streamable_http_client(TWO, http_client=http) as streams,
+        ClientSession(streams[0], streams[1]) as session,
+    ):
+        await session.initialize()
+        tools = {tool.name for tool in (await session.list_tools()).tools}
+        run.check(
+            "an app signs in at the second MCP server and works there",
+            kept.tokens is not None and "list_accounts" in tools,
+            f"{len(tools)} tools",
+        )
+    token = kept.tokens.access_token if kept.tokens else ""
+    made_for(run, token, seen, TWO)
+    await check_other_instance(run, ONE, token, ports)
+
+
+async def check_renewal(run: Run, url: str, kept: Kept, ports: dict[str, int]) -> str:
+    """A session opened with the token, and a request in it with the
+    token got on renewal, asked as the SDK's client asks it. Returns the
+    renewed token."""
     if kept.tokens is None or kept.client is None or not kept.tokens.refresh_token:
         run.check("the SDK's client holds a token to renew", False)
         return kept.tokens.access_token if kept.tokens else ""
@@ -278,21 +297,18 @@ async def check_renewal(
                 "grant_type": "refresh_token",
                 "refresh_token": kept.tokens.refresh_token,
                 "client_id": kept.client.client_id,
+                "resource": url,
             },
         )
-        token = (
-            str(renewed.json().get("access_token", "")) if renewed.is_success else ""
+        said = renewed.json()
+        token = str(said.get("access_token", "")) if renewed.is_success else ""
+        run.check(
+            "the authorization server renews the token",
+            bool(token) and token != kept.tokens.access_token,
+            f"{renewed.status_code}, error {said.get('error')}",
         )
         if not token:
-            run.check(
-                "the authorization server renews the token",
-                False,
-                f"{renewed.status_code}, error {renewed.json().get('error')}: "
-                f"{str(renewed.json().get('error_description', ''))[:300]}",
-            )
-            token = await anyio.to_thread.run_sync(
-                _signed_in_again, browser, kept.client.client_id
-            )
+            return kept.tokens.access_token
         in_session = await web.post(
             url,
             json=PING,
@@ -303,26 +319,18 @@ async def check_renewal(
             },
         )
     run.check(
-        "a second token of the same user and app goes on in the session",
-        opened.status_code == 200
-        and token != kept.tokens.access_token
-        and in_session.status_code == 200,
-        f"opened {opened.status_code}, renewed {renewed.status_code}, "
-        f"in the session {in_session.status_code}",
+        "the renewed token goes on in the session",
+        opened.status_code == 200 and in_session.status_code == 200,
+        f"opened {opened.status_code}, in the session {in_session.status_code}",
+    )
+    connection = SyncMailboxClient(SERVICE, token).get_me().connection
+    held = connection.resources if connection is not None else ()
+    run.check(
+        "the renewed token is still made for the first alone",
+        held == (url,),
+        f"/v1/me names {list(held)}",
     )
     return token
-
-
-def _signed_in_again(browser: httpx.Client, client_id: str) -> str:
-    """A token of a second sign-in of the app ``client_id``, the person
-    allowing it again."""
-    way = Way(browser, {"client_id": client_id}, BACK)
-    at = way.start()
-    if way.pages and "Allow" in way.pages[-1]:
-        at = way.allow(at)
-    if not at.startswith(BACK):
-        return ""
-    return str(way.token(at).get("access_token", ""))
 
 
 async def check_ended(
@@ -386,10 +394,14 @@ async def check_way(
         report(seen)
         return
     report(seen)
-    print("\n== the token elsewhere, renewed, and ended")
+    print("\n== the token elsewhere, a second server, renewed, and ended")
     token = kept.tokens.access_token if kept.tokens else ""
     await check_other_instance(run, TWO, token, ports)
-    renewed = await check_renewal(run, ONE, kept, ports, browser)
+    try:
+        await check_second_server(run, browser, ports)
+    except Exception as exc:  # noqa: BLE001 - the check reports any end
+        run.check("an app signs in at the second MCP server", False, type(exc).__name__)
+    renewed = await check_renewal(run, ONE, kept, ports)
     link = shared[0] if shared else None
     await check_ended(run, ONE, renewed, mailbox, kept, link, ports)
 
@@ -421,10 +433,10 @@ def main() -> int:
     with role(admin_db) as on:
         password = folder / f"{on.name}.password"
         password.write_text(on.password, encoding="utf-8")
-        process = connected_service(folder, on.url, password, [ONE])
+        process = connected_service(folder, on.url, password, [ONE, TWO])
         servers: list[subprocess.Popen[bytes]] = []
         try:
-            env_of = service_settings(folder, on.url, password, [ONE])
+            env_of = service_settings(folder, on.url, password, [ONE, TWO])
             mailbox, browser, _ = _person(env_of)
             register_all(run, mailbox, env, accounts(env)[:2])
             servers = [

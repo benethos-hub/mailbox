@@ -32,7 +32,7 @@ checks of the agents run against a setup of their own
 | [`mcp_stdio.py`](#mcp_stdiopy) | the test accounts, a service of its own | mail, a folder, drafts, all put back or deleted |
 | [`mcp_http.py`](#mcp_httppy) | the test accounts, a service of its own | nothing |
 | [`mcp_passthrough.py`](#mcp_passthroughpy) | the test accounts, a service of its own | nothing |
-| [`mcp_oauth.py`](#mcp_oauthpy) | the test authorization server and the test database in containers, the test accounts | a role with a schema, removed. An app and its connection at the authorization server, kept until its `setup.sh` |
+| [`mcp_oauth.py`](#mcp_oauthpy) | the test authorization server and the test database in containers, the test accounts | a role with a schema, removed. Two apps and their connections at the authorization server, kept until its `setup.sh` |
 | [`ui.py`](#uipy) | the test accounts, a service of its own | mail, a folder, drafts, all removed |
 | [`microsoft.py`](#microsoftpy) | the Microsoft test account | mail to the first test account, a folder and a reply draft, all deleted for good |
 | [`gmail.py`](#gmailpy) | the Gmail test account | mail to and from the first test account, deleted for good, and the label of one keyword, kept |
@@ -168,7 +168,7 @@ test authorization server and the test database, with a service of its
 own as `connect.py` starts it, on `127.0.0.1:34480`, in a role made for
 the run and dropped at the end. It starts two MCP servers in the way
 oauth, with public addresses `https` on names under `.example`, and the
-service takes tokens for the first alone. What DNS and a proxy with TLS
+service takes tokens for both. What DNS and a proxy with TLS
 do in production, the way to the servers, is replaced: a request to
 those names goes as plain HTTP to `127.0.0.1` with its Host header, a
 request to any other host but `127.0.0.1` stops the check, and every
@@ -182,10 +182,12 @@ document, its registration, the sign-in and the consent on the
 service's pages, the token. With the token it lists the tools, calls
 `list_accounts` and `server_status`, and, where the test accounts hold
 a PDF, makes two links to it and uses one. The second MCP server
-refuses the token. The token got on renewal goes on in the session the
-first opened, and where the authorization server does not renew it,
-which the check reports, a token of a second sign-in of the same app. Last the connection is ended in the service: the link not
-used is gone, and the next request is refused. It prints the `401`s the
+refuses the token. A second app signs in at the second MCP server and
+gets a token made for the second, which the second takes and the first
+refuses. The authorization server renews the first token, the renewed
+token goes on in the session the first opened, and `/v1/me` still
+names the first address for it. Last the connection is ended in the
+service: the link not used is gone, and the next request is refused. It prints the `401`s the
 client read, the addresses it asked in order, without a query, and the
 names of the authorization request's parameters, what the consent
 request asks for, and the addresses `/v1/me` names for the token. No token, code,
@@ -373,8 +375,11 @@ mail and reaches no mailbox. The administrator adds an authenticator
 app on the page Second factor and signs in again with a code. An app
 registers at the authorization server and starts a sign-in with PKCE,
 the service signs the person in and asks, the person allows, and the
-app takes its token. The token reads `/v1/me`, the connection is
-listed by REST and ended, and the token is refused at once. A second
+app takes its token. The token reads `/v1/me`, which names the one
+address set, since the app asked for none. The authorization server
+renews the token, and `/v1/me` names the address for the renewed one
+too. The connection is listed by REST and ended, and the renewed token
+is refused at once. A second
 app is allowed and stays. An app that goes back to a host not allowed
 is refused on a page of the service, and a user without a second factor
 reads what is missing. Last, what the admin API answers where the
