@@ -165,14 +165,21 @@ class Buckets:
         return Refusal(max(1, math.ceil(wait)), first)
 
 
+# How many more files of a page an address may load than requests it may
+# make without a credential: a page loads several.
+FILES_FACTOR = 4
+
+
 class RequestLimits:
-    """The buckets of one app: signed-in callers and client addresses."""
+    """The buckets of one app: signed-in callers, client addresses, and
+    the files of a page each client address loads without a session."""
 
     def __init__(
         self, signed_in: int, anonymous: int, clock: Clock = time.monotonic
     ) -> None:
         self.signed_in = Buckets(signed_in, clock)
         self.anonymous = Buckets(anonymous, clock)
+        self.files = Buckets(anonymous * FILES_FACTOR, clock)
 
     @classmethod
     def of(cls, settings: Settings) -> RequestLimits:
@@ -194,6 +201,9 @@ class Credential(Enum):
     # One the service knows already, such as a session of the UI: left
     # to the app.
     KNOWN = "known"
+    # None, for a file a page loads: counted against the files of the
+    # address at once.
+    FILE = "file"
 
 
 # Where ``signed_in`` notes a request it counted, in the request's state.
@@ -232,9 +242,9 @@ class RequestLimit:
         state = scope.setdefault("state", {})
         request = Request(scope)
         carried = self._credential(request)
-        if carried is Credential.NONE:
+        if carried in (Credential.NONE, Credential.FILE):
             try:
-                self._count(request)
+                self._count(request, file=carried is Credential.FILE)
             except RateLimitedError as exc:
                 await self._refuse(request, exc)(scope, receive, send)
                 return
@@ -257,10 +267,11 @@ class RequestLimit:
         await self._app(scope, receive, counted)
 
     @staticmethod
-    def _count(request: Request) -> None:
+    def _count(request: Request, *, file: bool = False) -> None:
         address = client_address(request)
-        anonymous = _limits(request.scope).anonymous
-        _take(request.scope, anonymous, address, someone(address))
+        limits = _limits(request.scope)
+        buckets = limits.files if file else limits.anonymous
+        _take(request.scope, buckets, address, someone(address))
 
 
 def _take(scope: Scope, buckets: Buckets, caller: str, by: Actor) -> None:
