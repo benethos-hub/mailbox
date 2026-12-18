@@ -19,6 +19,7 @@ Towards the callers of the service:
 |---|---|---|---|---|
 | Requests with a credential | per API token, per UI session, per connected app of a user | 120 a minute, 60 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` |
 | Requests without a credential | per client address | 30 a minute, 15 at once | `429 rate_limited` | `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
+| Files of a page without a session | per client address, under `/ui/static` and `/ui/docs/static` | 120 a minute, 60 at once | `429 rate_limited` | four times `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` |
 | Request body | per request | 40 MiB | `413 payload_too_large` | fixed |
 | Items of a page | per list, `limit` | 200, and 50 for `list_threads` | `422` | fixed |
 | Ids in one request | per `get_message_summaries` and per `batch_messages` | 100, an id given twice counts once | `422` | fixed |
@@ -90,6 +91,10 @@ The limits apply in this order. The first that refuses answers.
    So does a step of a sign-in, `/ui/login`, `/ui/login/code` and the
    way back from a provider, `/ui/oauth/{provider}/callback`, even
    with a session, since none of them reads it.
+   A file a page loads, under `/ui/static` or `/ui/docs/static`, counts
+   against a limit of its own per address, four times as large, when the
+   request carries no session, and not at all with one. So the files of
+   the pages of a sign-in leave its steps their tries.
 2. **While the body is read.** A body above 40 MiB is refused as soon as
    it grows past the limit.
 3. **The credential.**

@@ -296,3 +296,67 @@ def test_the_limits_come_from_the_settings() -> None:
         Settings(rate_limit_per_minute=7, rate_limit_anonymous_per_minute=3)
     )
     assert (made.signed_in.per_minute, made.anonymous.per_minute) == (7, 3)
+    assert made.files.per_minute == 3 * limits.FILES_FACTOR
+
+
+# --- the files of a page -------------------------------------------------------
+
+CSS = "/ui/static/css/app.css"
+DOCS_FILE = "/ui/docs/static/docs.js"
+
+
+def test_the_files_of_a_page_leave_the_steps_of_a_sign_in_their_tries(
+    settings: Settings, services: Services
+) -> None:
+    client, _ = limited(settings, services, signed_in=0, anonymous=30)
+    assert all(client.get(CSS).status_code == 200 for _ in range(15))
+    assert client.get("/ui/login").status_code == 200
+
+
+def test_the_files_of_a_page_have_a_limit_of_their_own(
+    settings: Settings, services: Services, caplog: pytest.LogCaptureFixture
+) -> None:
+    client, clock = limited(settings, services, signed_in=0, anonymous=2)
+    # Four times the requests without a credential: 8 a minute, 4 at once.
+    assert [client.get(CSS).status_code for _ in range(5)] == [200] * 4 + [429]
+    assert refusals(caplog) == [
+        f"someone sent too many requests, the last to {CSS} from testclient: "
+        "limited to 8 a minute, refused for 8 seconds"
+    ]
+    clock.now += 8
+    assert client.get(CSS).status_code == 200
+
+
+def test_an_address_out_of_requests_still_loads_the_files_of_a_page(
+    settings: Settings, services: Services
+) -> None:
+    client, _ = limited(settings, services, signed_in=0, anonymous=2)
+    assert [client.get("/ui/login").status_code for _ in range(2)] == [200, 429]
+    assert client.get(CSS).status_code == 200
+
+
+def test_the_files_of_the_docs_page_count_as_files(
+    settings: Settings, services: Services
+) -> None:
+    client, _ = limited(settings, services, signed_in=0, anonymous=2)
+    client.get("/ui/login")
+    answer = client.get(DOCS_FILE, follow_redirects=False)
+    assert answer.status_code != 429
+    # The page and its files stay behind the sign-in.
+    assert "docs.js" not in answer.text
+    assert client.get("/ui/docs", follow_redirects=False).status_code == 429
+
+
+def test_a_path_that_only_starts_like_the_files_counts_by_the_address(
+    settings: Settings, services: Services
+) -> None:
+    client, _ = limited(settings, services, signed_in=0, anonymous=2)
+    client.get("/ui/staticfoo")
+    assert client.get("/ui/login").status_code == 429
+
+
+def test_zero_lets_the_files_through_as_well(
+    settings: Settings, services: Services
+) -> None:
+    client, _ = limited(settings, services, signed_in=0, anonymous=0)
+    assert all(client.get(CSS).status_code == 200 for _ in range(100))

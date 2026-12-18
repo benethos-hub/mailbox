@@ -85,11 +85,20 @@ AREAS = (
 
 
 STATIC = f"{PATH}/static"
+# Where the files a page loads are served: its stylesheets, scripts and
+# images, and those of the page of the API's documentation.
+FILES = (STATIC, f"{PATH}{docs.FILES}")
 
 
 def owns(request: Request) -> bool:
     """Whether the request is one for the UI."""
     return request.url.path.startswith(PATH)
+
+
+def is_file(request: Request) -> bool:
+    """Whether the request asks for a file a page loads."""
+    path = request.url.path
+    return any(path.startswith(f"{prefix}/") for prefix in FILES)
 
 
 def signs_in(request: Request) -> bool:
@@ -129,5 +138,5 @@ def install(app: FastAPI) -> None:
     app.add_middleware(
         Security,
         headers=security_headers(hosts),
-        static=(STATIC, f"{PATH}{docs.FILES}"),
+        static=FILES,
     )
