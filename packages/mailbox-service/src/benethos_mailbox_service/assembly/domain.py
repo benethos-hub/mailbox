@@ -22,6 +22,7 @@ from ..domain.activity import ActivityLog
 from ..domain.auth import (
     HASH_LABEL,
     AuthService,
+    ConnectionTokens,
     Passkeys,
     Passwords,
     RecoveryCodes,
@@ -38,7 +39,7 @@ from ..domain.mailbox import (
     OutboxRunner,
     SendControl,
 )
-from ..domain.rights import Access
+from ..domain.rights import CONNECTION, Access
 from ..domain.sync import SyncService, SyncWorker
 from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
@@ -108,8 +109,17 @@ def build_services(
             activity=records.activity,
         )
         offered = providers.offered_providers(settings)
+        server = authorization or providers.build_authorization(settings)
         services = _Domain(
-            base, vault, changes, adapters, fetcher, password_hasher, offered, resolve
+            base,
+            vault,
+            changes,
+            adapters,
+            fetcher,
+            password_hasher,
+            offered,
+            resolve,
+            server,
         )
         return Services(
             accounts=services.accounts,
@@ -164,7 +174,7 @@ def build_services(
             repositories=repositories,
             activity=records.activity,
             oauth_clients=clients,
-            authorization=authorization or providers.build_authorization(settings),
+            authorization=server,
             at_start=(services.sends.settle_interrupted,),
             purges=(
                 records.activity.purge,
@@ -205,6 +215,7 @@ class _Domain:
         password_hasher: PasswordHasher | None,
         offered: frozenset[ProviderType] | None,
         resolve: Resolve | None,
+        server: AuthorizationServer | None = None,
     ) -> None:
         self._base = base
         self._vault = vault
@@ -230,7 +241,7 @@ class _Domain:
                 clock=clock,
             ),
         )
-        self.auth = _auth(base, password_hasher, factors)
+        self.auth = _auth(base, password_hasher, factors, server)
         self.sends = SendControl(
             repositories.sends,
             clock=clock,
@@ -308,9 +319,12 @@ class _Domain:
 
     def _access_for_job(self, job: OutboxJob) -> Access | None:
         """What the user who queued a job may do now: through the token it
-        was queued with, which must still hold, or as the user of the UI."""
+        was queued with, which must still hold, through a connection as
+        long as its user could connect now, or as the user of the UI."""
         if job.credential_id is None:
             return self.auth.access_of(job.user_id)
+        if job.credential_id.startswith(CONNECTION):
+            return self.auth.connection_access(job.user_id, job.credential_id)
         access = self.auth.token_access(job.credential_id, "the outbox")
         if access is None or access.user_id != job.user_id:
             return None
@@ -364,8 +378,13 @@ class _Domain:
 
 
 def _auth(
-    base: _Base, password_hasher: PasswordHasher | None, factors: SecondFactors
+    base: _Base,
+    password_hasher: PasswordHasher | None,
+    factors: SecondFactors,
+    server: AuthorizationServer | None = None,
 ) -> AuthService:
+    """The auth service. With ``server`` it takes the tokens of connected
+    apps for the resources of the settings."""
     settings, repositories, clock = base.settings, base.repositories, base.clock
     lockout = timedelta(minutes=settings.sign_in_lockout_minutes)
     return AuthService(
@@ -390,6 +409,12 @@ def _auth(
         ),
         activity=base.activity,
         factors=factors,
+        connections=(
+            ConnectionTokens(server, tuple(settings.connect_resources), clock=clock)
+            if server is not None
+            else None
+        ),
+        connect_second_factor=settings.connect_second_factor,
     )
 
 

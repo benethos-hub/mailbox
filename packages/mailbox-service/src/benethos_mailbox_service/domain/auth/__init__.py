@@ -6,6 +6,7 @@ credentials (CONCEPT 7.5).
 
 from __future__ import annotations
 
+from .connections import ConnectionRefusedError, ConnectionTokens
 from .devices import MAX_DEVICE_NAME, MAX_DEVICES, SETUP
 from .factors import CODE_TRIES, PENDING, SecondFactors
 from .passkeys import Answer, Passkeys
@@ -27,6 +28,8 @@ __all__ = [
     "PENDING",
     "SETUP",
     "AuthService",
+    "ConnectionRefusedError",
+    "ConnectionTokens",
     "MAX_CODE",
     "MAX_NAME",
     "MAX_PASSWORD",

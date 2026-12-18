@@ -75,6 +75,11 @@ class _Rule:
         )
 
 
+# How an Access names the credential of a connection: before the app's
+# id, where an API token has its id (CONCEPT 7.9).
+CONNECTION = "connect:"
+
+
 class Access:
     def __init__(
         self,
@@ -92,6 +97,7 @@ class Access:
         self.user_id = user_id
         self.name = name
         # The token the caller presented, None for a session of the UI.
+        # For a connection ``connect:`` and the app's id.
         self.credential_id = credential_id
         self.credential_name = credential_name
         # The client address of the request, for the log. None for work
@@ -149,6 +155,14 @@ class Access:
             source=source,
             now=now,
         )
+
+    @property
+    def connection(self) -> str | None:
+        """The app's id where the caller came through a connection."""
+        found = self.credential_id
+        if found is None or not found.startswith(CONNECTION):
+            return None
+        return found.removeprefix(CONNECTION)
 
     def is_admin(self) -> bool:
         """Whether the caller holds ``admin``: the rights only it gives."""
