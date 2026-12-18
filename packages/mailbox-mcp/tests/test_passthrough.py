@@ -31,7 +31,7 @@ from .rights_helpers import LIST_CHANGED, ME, me_with
 
 
 @pytest.fixture
-def service() -> Service:
+def alice_and_bob() -> Service:
     """Alice reads, Bob may do nothing on any account."""
     found = Service()
     found.answers[BOB] = (200, {**ME, "user_id": "usr_bob", "accounts": []})
@@ -41,8 +41,8 @@ def service() -> Service:
     return found
 
 
-async def test_each_caller_lists_and_calls_as_itself(service: Service) -> None:
-    with serving(app_of(service)) as url:
+async def test_each_caller_lists_and_calls_as_itself(alice_and_bob: Service) -> None:
+    with serving(app_of(alice_and_bob)) as url:
         async with connected(url, ALICE) as alice, connected(url, BOB) as bob:
             assert "list_folders" in await names(alice)
             assert "list_folders" not in await names(bob)
@@ -55,14 +55,14 @@ async def test_each_caller_lists_and_calls_as_itself(service: Service) -> None:
             said = "".join(getattr(part, "text", "") for part in theirs.content)
             assert said.startswith("list_folders is not offered to this token now")
             await bob.call_tool("list_accounts", {})
-    reached = [(token, path) for token, path in service.calls if path == FOLDERS]
+    reached = [(token, path) for token, path in alice_and_bob.calls if path == FOLDERS]
     assert reached == [(ALICE, FOLDERS)]
     # list_accounts reads /v1/me: once more for Bob, with Bob's token.
-    assert service.calls.count((BOB, "/v1/me")) == 2
-    assert service.calls.count((ALICE, "/v1/me")) == 1
+    assert alice_and_bob.calls.count((BOB, "/v1/me")) == 2
+    assert alice_and_bob.calls.count((ALICE, "/v1/me")) == 1
 
 
-async def test_a_caller_whose_rights_grew_is_told_alone(service: Service) -> None:
+async def test_a_caller_whose_rights_grew_is_told_alone(alice_and_bob: Service) -> None:
     """After the interval a caller's next request asks again. Its own
     connection learns that its list changed, another caller's does not."""
     received: dict[str, list[str]] = {ALICE: [], BOB: []}
@@ -82,11 +82,14 @@ async def test_a_caller_whose_rights_grew_is_told_alone(service: Service) -> Non
         ):
             yield client
 
-    with serving(app_of(service, every=0.3)) as url:
+    with serving(app_of(alice_and_bob, every=0.3)) as url:
         async with listening(url, ALICE) as alice, listening(url, BOB) as bob:
             assert SHARE not in await names(alice)
             await names(bob)
-            service.answers[ALICE] = (200, {**me_with(SHARE), "user_id": "usr_alice"})
+            alice_and_bob.answers[ALICE] = (
+                200,
+                {**me_with(SHARE), "user_id": "usr_alice"},
+            )
             await anyio.sleep(0.35)
             assert SHARE in await names(alice)
             with anyio.fail_after(3):
@@ -97,8 +100,10 @@ async def test_a_caller_whose_rights_grew_is_told_alone(service: Service) -> Non
     assert LIST_CHANGED not in received[BOB]
 
 
-async def test_server_status_tells_each_caller_its_tools(service: Service) -> None:
-    with serving(app_of(service)) as url:
+async def test_server_status_tells_each_caller_its_tools(
+    alice_and_bob: Service,
+) -> None:
+    with serving(app_of(alice_and_bob)) as url:
         async with connected(url, ALICE) as alice, connected(url, BOB) as bob:
             told = {}
             for name, client in (("alice", alice), ("bob", bob)):
@@ -119,12 +124,12 @@ async def test_server_status_tells_each_caller_its_tools(service: Service) -> No
 
 
 async def test_the_log_names_the_user_and_never_the_token(
-    service: Service, caplog: pytest.LogCaptureFixture
+    alice_and_bob: Service, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Through the door, the list, a call of a tool not offered and one
     that fails, at DEBUG: lines name the caller's user, none the token or
     its digest. A refused token has no user, and its line says no more."""
-    with caplog.at_level(logging.DEBUG), serving(app_of(service)) as url:
+    with caplog.at_level(logging.DEBUG), serving(app_of(alice_and_bob)) as url:
         async with connected(url, ALICE) as alice, connected(url, BOB) as bob:
             await names(alice)
             await alice.call_tool(

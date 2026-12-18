@@ -20,14 +20,7 @@ from benethos_mailbox_mcp.callers import (
 from benethos_mailbox_mcp.errors import ApiError, ServiceUnavailableError
 
 from .callers_helpers import ALICE, BOB, Service
-
-
-class Clock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
+from .clocks import Seconds
 
 
 def offer(operations: set[str] | None) -> tuple[str, ...]:
@@ -42,12 +35,12 @@ def service() -> Service:
 
 
 @pytest.fixture
-def clock() -> Clock:
-    return Clock()
+def clock() -> Seconds:
+    return Seconds()
 
 
 @pytest.fixture
-def store(service: Service, clock: Clock) -> Callers:
+def store(service: Service, clock: Seconds) -> Callers:
     return Callers(service.connect, offer, 60, clock=clock)
 
 
@@ -70,7 +63,7 @@ async def test_two_tokens_are_two_callers(store: Callers) -> None:
 
 
 async def test_the_rights_hold_for_their_interval(
-    store: Callers, clock: Clock, service: Service
+    store: Callers, clock: Seconds, service: Service
 ) -> None:
     caller = await store.ask(ALICE)
     clock.now += 59
@@ -82,7 +75,7 @@ async def test_the_rights_hold_for_their_interval(
 
 
 async def test_a_refused_token_is_answered_without_asking(
-    store: Callers, clock: Clock, service: Service
+    store: Callers, clock: Seconds, service: Service
 ) -> None:
     with pytest.raises(TokenRefusedError):
         await store.ask("a-wrong-token")
@@ -97,7 +90,7 @@ async def test_a_refused_token_is_answered_without_asking(
 
 
 async def test_a_token_refused_later_forgets_its_caller(
-    store: Callers, clock: Clock, service: Service
+    store: Callers, clock: Seconds, service: Service
 ) -> None:
     await store.ask(ALICE)
     del service.answers[ALICE]
@@ -138,7 +131,7 @@ async def test_a_service_in_trouble_lets_no_new_caller_in(
 
 
 async def test_a_known_caller_keeps_its_tools_while_the_service_is_away(
-    store: Callers, clock: Clock, service: Service
+    store: Callers, clock: Seconds, service: Service
 ) -> None:
     caller = await store.ask(ALICE)
     shown = caller.shown
@@ -189,7 +182,7 @@ async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
 
 
 async def test_the_bound_forgets_the_idlest_and_closes_its_client(
-    service: Service, clock: Clock, monkeypatch: pytest.MonkeyPatch
+    service: Service, clock: Seconds, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(callers, "MOST_CALLERS", 2)
     store = Callers(service.connect, offer, 60, clock=clock)
@@ -236,7 +229,7 @@ async def test_a_caller_holds_no_token(store: Callers) -> None:
 
 
 async def test_a_tool_refused_for_a_missing_right_asks_again(
-    store: Callers, clock: Clock, service: Service
+    store: Callers, clock: Seconds, service: Service
 ) -> None:
     changed: list[tuple[str, ...]] = []
 

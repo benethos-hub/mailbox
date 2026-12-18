@@ -33,13 +33,13 @@ def offer(operations: set[str] | None) -> tuple[str, ...]:
 
 
 @pytest.fixture
-def service() -> Service:
+def fake() -> Service:
     return Service()
 
 
 @pytest.fixture
-def store(service: Service) -> Callers:
-    return Callers(service.connect, offer, 60)
+def door(fake: Service) -> Callers:
+    return Callers(fake.connect, offer, 60)
 
 
 class Passed:
@@ -55,7 +55,7 @@ class Passed:
 
 
 async def knock(
-    store: Callers,
+    door: Callers,
     authorization: bytes | None,
     scope_type: str = "http",
     inner: Passed | None = None,
@@ -69,7 +69,7 @@ async def knock(
         return {"type": "http.request"}
 
     headers = [] if authorization is None else [(b"authorization", authorization)]
-    app = transport.caller_door(inner or Passed(), store)
+    app = transport.caller_door(inner or Passed(), door)
     await app({"type": scope_type, "headers": headers}, receive, send)
     start = next((m for m in sent if m["type"] == "http.response.start"), None)
     return {
@@ -85,10 +85,10 @@ def bearer(token: str) -> bytes:
 
 
 async def test_a_token_the_service_takes_passes_as_its_caller(
-    store: Callers, service: Service
+    door: Callers, fake: Service
 ) -> None:
     inner = Passed()
-    answer = await knock(store, bearer(ALICE), inner=inner)
+    answer = await knock(door, bearer(ALICE), inner=inner)
     assert answer["status"] == 200
     [scope] = inner.scopes
     caller = scope[IN_SCOPE]
@@ -99,8 +99,8 @@ async def test_a_token_the_service_takes_passes_as_its_caller(
     assert user.access_token.token == ""
     added = {key: value for key, value in scope.items() if key != "headers"}
     assert ALICE not in repr(added) + repr(vars(user.access_token))
-    await knock(store, bearer(ALICE))
-    assert service.asked == {ALICE: 1}
+    await knock(door, bearer(ALICE))
+    assert fake.asked == {ALICE: 1}
 
 
 @pytest.mark.parametrize(
@@ -116,92 +116,88 @@ async def test_a_token_the_service_takes_passes_as_its_caller(
     ],
 )
 async def test_no_usable_token_is_refused_without_asking(
-    store: Callers, service: Service, value: bytes | None
+    door: Callers, fake: Service, value: bytes | None
 ) -> None:
-    answer = await knock(store, value)
+    answer = await knock(door, value)
     assert answer["status"] == 401
     assert answer["headers"][b"www-authenticate"] == b"Bearer"
     assert json.loads(answer["body"])["error"]["code"] == "unauthorized"
-    assert service.asked == {}
+    assert fake.asked == {}
 
 
 async def test_the_longest_token_is_still_asked_for(
-    store: Callers, service: Service
+    door: Callers, fake: Service
 ) -> None:
     token = "a" * transport.MOST_TOKEN_BYTES
-    assert (await knock(store, bearer(token)))["status"] == 401
-    assert service.asked == {token: 1}
+    assert (await knock(door, bearer(token)))["status"] == 401
+    assert fake.asked == {token: 1}
 
 
-async def test_a_wrong_token_is_asked_for_once(
-    store: Callers, service: Service
-) -> None:
+async def test_a_wrong_token_is_asked_for_once(door: Callers, fake: Service) -> None:
     for _ in range(3):
-        assert (await knock(store, bearer("a-wrong-token")))["status"] == 401
-    assert service.asked == {"a-wrong-token": 1}
+        assert (await knock(door, bearer("a-wrong-token")))["status"] == 401
+    assert fake.asked == {"a-wrong-token": 1}
 
 
 async def test_a_missing_and_a_wrong_token_get_the_same_answer(
-    store: Callers,
+    door: Callers,
 ) -> None:
-    missing = await knock(store, None)
-    wrong = await knock(store, bearer("a-wrong-token"))
+    missing = await knock(door, None)
+    wrong = await knock(door, bearer("a-wrong-token"))
     assert missing["sent"] == wrong["sent"]
 
 
 async def test_a_limit_of_the_service_is_429_with_its_wait(
-    store: Callers, service: Service
+    door: Callers, fake: Service
 ) -> None:
     limited = {"error": {"code": "rate_limited", "message": "a word of the service"}}
-    service.answers[ALICE] = (429, limited)
-    answer = await knock(store, bearer(ALICE))
+    fake.answers[ALICE] = (429, limited)
+    answer = await knock(door, bearer(ALICE))
     assert answer["status"] == 429
     assert answer["headers"][b"retry-after"] == b"7"
     assert json.loads(answer["body"])["error"]["code"] == "rate_limited"
     assert b"a word of the service" not in answer["body"]
 
 
-async def test_a_service_away_is_503_with_a_wait(
-    store: Callers, service: Service
-) -> None:
-    service.down = True
-    answer = await knock(store, bearer(ALICE))
+async def test_a_service_away_is_503_with_a_wait(door: Callers, fake: Service) -> None:
+    fake.down = True
+    answer = await knock(door, bearer(ALICE))
     assert answer["status"] == 503
     assert answer["headers"][b"retry-after"] == b"5"
     assert json.loads(answer["body"])["error"]["code"] == "service_unavailable"
-    assert service.asked == {ALICE: 1}
+    assert fake.asked == {ALICE: 1}
 
 
 async def test_too_many_asked_at_once_is_503(
-    store: Callers, service: Service, monkeypatch: pytest.MonkeyPatch
+    door: Callers, fake: Service, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(callers, "AT_ONCE", 0)
-    answer = await knock(store, bearer(ALICE))
+    answer = await knock(door, bearer(ALICE))
     assert answer["status"] == 503
     assert answer["headers"][b"retry-after"] == b"1"
-    assert service.asked == {}
+    assert fake.asked == {}
 
 
-async def test_lifespan_passes_and_a_websocket_is_closed(store: Callers) -> None:
+async def test_lifespan_passes_and_a_websocket_is_closed(door: Callers) -> None:
     inner = Passed()
-    await knock(store, None, "lifespan", inner)
+    await knock(door, None, "lifespan", inner)
     assert len(inner.scopes) == 1
-    closed = await knock(store, bearer(ALICE), "websocket", inner)
+    closed = await knock(door, bearer(ALICE), "websocket", inner)
     assert closed["sent"] == [{"type": "websocket.close", "code": 1008}]
     assert len(inner.scopes) == 1
 
 
-def test_a_session_belongs_to_the_caller_that_opened_it(service: Service) -> None:
+def test_a_session_belongs_to_the_caller_that_opened_it(fake: Service) -> None:
     """The MCP library ties a session to the user that opened it, and the
     door makes each caller a user of its own."""
-    store = Callers(service.connect, offer, 60)
+    door = Callers(fake.connect, offer, 60)
     app = transport.http_app(
-        server.build_server([], lambda: service.connect(ALICE)),
+        server.build_server([], lambda: fake.connect(ALICE)),
         path="/mcp",
         host="127.0.0.1",
         security=transport.transport_security("127.0.0.1", [], []),
         token=None,
-        callers=store,
+        callers=door,
     )
     with TestClient(app, base_url="http://127.0.0.1:8000") as client:
         opened = client.post(
