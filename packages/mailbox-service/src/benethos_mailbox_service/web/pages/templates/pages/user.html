@@ -218,6 +218,33 @@
 {% endcall %}
 {% endif %}
 
+{% if connections is not none %}
+{% call related("Connected apps", count=connections | length, meta="apps " ~ user.name ~ " allowed to work as it") %}
+  <div class="body tight">
+    {% if connections_away %}{{ empty("The authorization server does not answer, so the connected apps cannot be shown now.") }}
+    {% elif connections %}
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Name</th><th>Goes back to</th><th>Allowed</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>
+        <tbody>
+          {% for connection, hosts in connections %}
+          <tr>
+            <td class="name">{{ connection.app.name }}<span class="sub mono">{{ connection.app.id }}</span></td>
+            <td>{{ hosts | join(", ") }}</td>
+            <td>{{ ago(connection.since) }}</td>
+            <td class="actions">
+              {% if can_end %}{{ action("/ui/users/" ~ user.id ~ "/connections/" ~ connection.app.id ~ "/end", "End", confirm="End the connection of " ~ connection.app.name ~ "? It is locked out at once, and what it left in the outbox is cancelled.", cls="small danger", icon="slash-circle", alone=True, name="End " ~ connection.app.name) }}{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}{{ empty("No app connected.") }}{% endif %}
+  </div>
+{% endcall %}
+{% endif %}
+
 {% elif tab == "activity" %}
 {% if activity is not none %}
 {% call related("Recent activity", meta="what this user did, newest first") %}
@@ -231,6 +258,10 @@
 {% endif %}
 
 {% if can_delete %}
+{% if connections %}
+{{ danger_card("Delete", "Deletes the user and all its tokens, and ends its connected apps. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ ", its tokens and its connected apps?") }}
+{% else %}
 {{ danger_card("Delete", "Deletes the user and all its tokens. What it sent stays in the send audit.", "/ui/users/" ~ user.id ~ "/delete", "Delete user", "Delete " ~ user.name ~ " and its tokens?") }}
+{% endif %}
 {% endif %}
 {% endblock %}

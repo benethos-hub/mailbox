@@ -1,5 +1,6 @@
 """A user's tokens: a new one, shown once, and revoking one or several.
-They are listed on the Access tab of the user's page."""
+A connected app's connection ended. Both are listed on the Access tab
+of the user's page."""
 
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ from fastapi.responses import Response
 from benethos_mailbox_common.values import text
 
 from ....common.clock import utc_now
-from ...services import Tokens, Users
+from ...services import Connections, Tokens, Users
 from ..deps import Actor
 from ..forms import FormError, failing, whole_number
 from ..session import show_once
@@ -78,3 +79,19 @@ async def revoke_tokens(
     with failing(here):
         revoked = tokens.revoke_tokens(caller, user_id, token or [])
     return back(request, here, f"{text.plural(len(revoked), 'token')} revoked.")
+
+
+@router.post("/users/{user_id}/connections/{app_id}/end")
+async def end_connection(
+    request: Request,
+    caller: Actor,
+    user_id: str,
+    app_id: str,
+    connections: Connections,
+) -> Response:
+    """The app is locked out at once, what it left in the outbox
+    cancelled."""
+    here = access_tab(user_id)
+    with failing(here):
+        await connections.end_connection(caller, user_id, app_id)
+    return back(request, here, "Connection ended.")

@@ -1,4 +1,5 @@
-"""Users and their passwords. A user's tokens are in ``tokens``."""
+"""Users and their passwords. A user's tokens and connected apps are in
+``tokens``."""
 
 from __future__ import annotations
 
@@ -13,12 +14,15 @@ from benethos_mailbox_common.values import text
 
 from ....common.urls import path_and_query
 from ....data.models import ActivityFilter
+from ....domain.connect import app_hosts
 from ....domain.rights import Access
-from ....domain.users import UserService
+from ....domain.users import ConnectionService, UserService
+from ....errors import ConnectError, ForbiddenError
 from ...services import (
     Passwords,
     Users,
     get_audit,
+    get_connections,
     get_factors,
     get_passwords,
     get_roles,
@@ -211,10 +215,10 @@ async def create_user(
 async def user(
     request: Request, caller: Viewer, user_id: str, users: Users
 ) -> HTMLResponse:
-    return user_page(request, caller, user_id, users)
+    return await user_page(request, caller, user_id, users)
 
 
-def user_page(
+async def user_page(
     request: Request,
     caller: Access,
     user_id: str,
@@ -251,6 +255,7 @@ def user_page(
         effective=view_of(users.rights_of(caller, user_id)),
         tokens=[(token, held.token_state(token)) for token in tokens or []],
         can_list_tokens=tokens is not None,
+        **await _connections(get_connections(request), caller, user_id, covers),
         new_token=take_once(request, f"token:{user_id}"),
         new_password=take_once(request, f"password:{user_id}"),
         sign_in=get_passwords(request).sign_in_state(found),
@@ -291,6 +296,34 @@ def user_page(
         **editor(request, caller, found.service, found.grants, form),
         **_tabs(request, caller, user_id, form, token_form),
     )
+
+
+async def _connections(
+    held: ConnectionService, caller: Access, user_id: str, covers: bool
+) -> dict[str, Any]:
+    """The apps the user connected, for the section on the tab Access:
+    while the service names an authorization server, to the user itself
+    and to a caller who may list them and covers the user. ``away``: the
+    server did not answer, the rest of the page stands."""
+    shown: dict[str, Any] = {
+        "connections": None,
+        "connections_away": False,
+        "can_end": False,
+    }
+    own = user_id == caller.user_id
+    if not held.offered or not (own or covers):
+        return shown
+    try:
+        found = await held.list_connections(caller, user_id)
+    except ForbiddenError:
+        return shown
+    except ConnectError:
+        return {**shown, "connections": [], "connections_away": True}
+    return {
+        **shown,
+        "connections": [(c, app_hosts(c.app.redirects)) for c in found],
+        "can_end": own or caller.allows("end_connection"),
+    }
 
 
 # The tabs of a user's page (docs/mailbox-service/UI.md 6.3).
