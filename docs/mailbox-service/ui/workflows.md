@@ -116,7 +116,8 @@ on every account give, as an account added later would get
 password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its
-devices and the tokens. The third tab is **Activity**. The Danger card stays below
+devices, the tokens and, while the service names an authorization
+server, the connected apps (6.8). The third tab is **Activity**. The Danger card stays below
 the tabs, the same on each. A form that comes back refused shows its
 tab. Activity is the user's newest ten activities of the audit, for
 `audit` in `service`, with links to all of them and to what was done to
@@ -214,13 +215,16 @@ The state of the service has no page of its own. The Accounts list shows each ac
 status, last sync and last error, and in the column Outbox the sends
 that wait and those of the last day that failed or whose outcome is
 unknown, each count a link to the outbox where the person may open it.
-The overview's Service card shows the worker, the Webhooks list the
+The overview's Service card shows the worker and, while the service
+names one, whether the authorization server of connected apps
+answers. The Webhooks list the
 webhooks with their last delivery, and the dots of the sidebar say
 where to look (3). The table of the Accounts list and the Service card
 ask for their state again every 30 seconds, with the filter and the
 page shown, and swap themselves alone. While the tab is hidden they do
 not ask, and they ask at once when it shows again. Such a reload asks
-nothing of a provider and does not count as use of the session
+nothing of a provider, only the authorization server whether it
+answers, and does not count as use of the session
 ([AUTHENTICATION.md](../AUTHENTICATION.md)). The worker keeps its last
 pass and each account's last sync and last error in memory, so they
 are empty after a restart until the first pass. `GET /v1/status`
@@ -312,3 +316,13 @@ does:
    of its own, so no form leaves the UI: the content security policy
    lets a form go to this site alone. The app learns there whether it
    was allowed.
+
+The apps a user connected are on the tab Access of its page, in the
+section **Connected apps**: the name each gave itself, the hosts it
+goes back to, since when it is allowed, and **End** with the
+confirmation every removal has. Ended, the app is locked out at once
+and what it left waiting in the outbox is cancelled. The section shows
+to the user itself and to a caller who covers the user, the button to
+whom may end it. While the authorization server does not answer the
+section says so, and the rest of the page stands. Deleting a user ends
+its connected apps, and the Danger card says so.
