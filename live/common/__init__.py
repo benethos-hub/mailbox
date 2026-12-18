@@ -24,6 +24,9 @@ imports from here, and from the folder of shared code beside it, with
 - ``authorization_server``: the test authorization server of
   containers/test-authorization-server/ as an app meets it, for
   ``connect.py`` and ``mcp_oauth.py``.
+- ``connected_service``: a service with connected apps set up against
+  it, on a role of the test database, and its person signed in with a
+  second factor, for the same two.
 
 What a check does with mail on the way, it does through the Python
 client, ``benethos_mailbox_client``. What a check asks of the API itself,

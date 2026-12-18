@@ -33,11 +33,8 @@ from __future__ import annotations
 import html
 import re
 import secrets
-import subprocess
 import sys
 import tempfile
-import time
-from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -46,108 +43,27 @@ from common.accounts import read_env
 from common.admin import bootstrap, csrf_of, ui_sign_in
 from common.authorization_server import (
     ADMIN,
-    PORT,
     PUBLIC,
     SERVICE,
     Way,
     me,
     register,
 )
-from common.processes import program, run_dir, service_env, started
+from common.connected_service import (
+    add_authenticator,
+    connected_service,
+    service_settings,
+    signed_in_with_code,
+)
 from common.run import Run
 from common.test_database import administrator, role
 
 from benethos_mailbox_client import SyncMailboxClient
-from benethos_mailbox_service.data.secrets import totp
 
 TITLE = "connect live check"
 MCP = "https://mcp.example.org/mcp"
 BACK = "http://127.0.0.1:34499/callback"
 NOT_ALLOWED = "https://not-allowed.example/callback"
-
-
-def _service(folder: Path, url: str, password: Path) -> subprocess.Popen[bytes]:
-    env = _env(folder, url, password)
-    command = program("benethos-mailbox-service")
-    subprocess.run(
-        [command, "keys", "init"],
-        env=env,
-        cwd=run_dir(env),
-        check=True,
-        capture_output=True,
-    )
-    process = subprocess.Popen(
-        [command, "serve"],
-        env=env,
-        cwd=run_dir(env),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    started(process, f"{SERVICE}/health", "the service")
-    return process
-
-
-def _env(folder: Path, url: str, password: Path) -> dict[str, str]:
-    return {
-        **service_env(str(folder), PORT),
-        "MAILBOX_SERVICE_STORAGE": "postgres",
-        "MAILBOX_SERVICE_DATABASE_URL": url,
-        "MAILBOX_SERVICE_DATABASE_PASSWORD_FILE": str(password),
-        "MAILBOX_SERVICE_PUBLIC_URL": SERVICE,
-        "MAILBOX_SERVICE_CONNECT_SERVER": "hydra",
-        "MAILBOX_SERVICE_CONNECT_ADMIN_URL": ADMIN,
-        "MAILBOX_SERVICE_CONNECT_RESOURCES": f'["{MCP}"]',
-        "MAILBOX_SERVICE_CONNECT_LOOPBACK": "true",
-    }
-
-
-# --- the person: a second factor and a sign-in with a code ---------------
-
-
-def _now_code(secret: bytes, after: int | None = None) -> tuple[str, int]:
-    """The code of now, waiting for the next step after ``after``."""
-    while True:
-        step = totp.step_of(datetime.now(UTC))
-        if after is None or step > after:
-            return totp.code(secret, step), step
-        time.sleep(1)
-
-
-def add_authenticator(browser: httpx.Client, password: str) -> tuple[bytes, int]:
-    """An authenticator app on the page Second factor, as a person adds
-    one: its key read off the page, the first code typed."""
-    page = browser.get("/ui/second-factor")
-    browser.post(
-        "/ui/second-factor/totp/begin",
-        data={"csrf_token": csrf_of(page.text), "name": "Phone", "password": password},
-    )
-    shown = browser.get("/ui/second-factor").text
-    key = re.search(r'<code class="secret" id="totp-key">([^<]+)</code>', shown)
-    if key is None:
-        sys.exit("connect: no key of an authenticator app on the page")
-    secret = totp.from_base32(key.group(1).replace(" ", ""))
-    code, step = _now_code(secret)
-    browser.post(
-        "/ui/second-factor/totp/confirm",
-        data={"csrf_token": csrf_of(shown), "code": code},
-    )
-    return secret, step
-
-
-def signed_in_with_code(
-    name: str, password: str, secret: bytes, after: int
-) -> tuple[httpx.Client, bool]:
-    """A new browser signed in with the password and a code of a step
-    after ``after``, since a code counts once."""
-    browser = httpx.Client(base_url=SERVICE, timeout=60, follow_redirects=True)
-    asked = ui_sign_in(browser, name, password)
-    nonce = re.search(r'name="nonce" value="([^"]+)"', asked.text)
-    code, _ = _now_code(secret, after)
-    done = browser.post(
-        "/ui/login/code",
-        data={"code": code, "nonce": nonce.group(1) if nonce else ""},
-    )
-    return browser, done.url.path == "/ui"
 
 
 # --- the steps ---------------------------------------------------------------
@@ -371,9 +287,9 @@ def main() -> int:
     with role(admin_db) as on:
         password = folder / f"{on.name}.password"
         password.write_text(on.password, encoding="utf-8")
-        process = _service(folder, on.url, password)
+        process = connected_service(folder, on.url, password, [MCP])
         try:
-            env_of = _env(folder, on.url, password)
+            env_of = service_settings(folder, on.url, password, [MCP])
             first = bootstrap(env_of, SERVICE)
             mailbox = SyncMailboxClient(SERVICE, first.token)
             with httpx.Client(
