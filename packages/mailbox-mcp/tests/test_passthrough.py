@@ -15,37 +15,19 @@ from mcp.client import Client
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 from benethos_mailbox_common.values import secret
-from benethos_mailbox_mcp import server, transport
 
-from .callers_helpers import ALICE, BOB, Service
+from .callers_helpers import (
+    ALICE,
+    BOB,
+    FOLDERS,
+    SHARE,
+    Service,
+    app_of,
+    connected,
+    names,
+)
 from .http_helpers import serving
 from .rights_helpers import LIST_CHANGED, ME, me_with
-
-FOLDERS = "/v1/accounts/acc_1/folders"
-SHARE = "share_attachment"
-
-
-def app_of(service: Service, every: float = 60) -> Any:
-    built = server.build_passthrough(service.connect, every)
-    return transport.http_app(
-        built,
-        path="/mcp",
-        host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
-        token=None,
-        callers=server.callers_of(built),
-    )
-
-
-@asynccontextmanager
-async def connected(url: str, token: str) -> AsyncIterator[Client]:
-    http = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
-    async with http, Client(streamable_http_client(url, http_client=http)) as client:
-        yield client
-
-
-async def names(client: Client) -> list[str]:
-    return [tool.name for tool in (await client.list_tools()).tools]
 
 
 @pytest.fixture
