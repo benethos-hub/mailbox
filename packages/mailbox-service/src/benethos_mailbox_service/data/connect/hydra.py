@@ -11,6 +11,16 @@ sends and reads, as measured on Hydra v26.2.0:
 - the connections: ``GET`` and ``DELETE /admin/oauth2/auth/sessions/consent``
 - whether it answers: ``GET /health/ready``
 
+Hydra does not read the ``resource`` of an authorization request. The
+addresses an app asked for are the ``resource`` values of
+``request_url``, the request as the app sent it, which the sign-in and
+the consent carry. The consent grants no audience, since Hydra checks
+one against the app's registration at a renewal, and an app that
+registered itself has none. The addresses go onto the access token as
+``session.access_token.mailbox_resources`` instead, and the
+introspection hands them back under ``ext``, for a renewed token as
+well. A token without them is for no address.
+
 An answer that is not what this module expects is a ``ConnectError``
 that never holds the server's text. The server away is a
 ``ConnectUnavailableError``. A challenge the server does not know is a

@@ -43,6 +43,10 @@ mail providers are:
 | `HandsSignIn` | the sign-in and the consent handed to the pages of the service, accepted for a user or refused | a server without pages of its own |
 | `KeepsConnections` | the connections of a user, ending one, ending all | some servers |
 
+Whatever server stands behind the seam issues and renews the tokens,
+keeps data of the service with a token and hands it back when the
+token is asked, and ends a connection with every token of it.
+
 Ory Hydra stands behind it, through its admin API
 (`data/connect/hydra.py`), the one module that knows Hydra. The records
 the seam speaks in are the service's own. A token is opaque and asked
@@ -67,7 +71,14 @@ For each the service decides, without the network:
   the UI, a password, and a second factor where one is asked.
 - **What is the token for?** The address the app asked for, when it is
   one of `MAILBOX_SERVICE_CONNECT_RESOURCES`. The one address set, when
-  the app asked for none. Else the request is refused.
+  the app asked for none. Else the request is refused. The service
+  reads the `resource` values from the authorization request as the
+  app sent it, since Hydra does not read them itself, and gives the
+  address to the token as data of its own, which Hydra hands back with
+  every token of the connection, renewed ones too. Hydra's own audience
+  is not used. An app that sends its request another way, pushed or
+  as a signed object, asks for no address: with one address set it
+  gets that one, with more it is refused.
 
 The app's name is the one it gave itself, shown without control
 characters and cut to 80 characters, and decides nothing. The consent
