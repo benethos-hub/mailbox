@@ -5,7 +5,7 @@ tokens here, as a real server would on its own pages and endpoints."""
 from __future__ import annotations
 
 import secrets
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from pydantic import SecretStr
@@ -24,7 +24,7 @@ SERVER = "https://auth.example.org"
 UNKNOWN = "the request is unknown or was used"
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class Issued:
     """A token the server issued, for a user and an app."""
 
@@ -32,24 +32,23 @@ class Issued:
     app_id: str
     audience: tuple[str, ...]
     expires_at: datetime
-    active: bool = True
 
 
-@dataclass
 class MemoryAuthorizationServer:
     """``away``: the server does not answer. ``refused``: the reasons the
-    server was told, in order. ``accepted``: the user and the grant of
-    each consent accepted."""
+    server was told, in order. ``accepted``: the user, the app and the
+    audience of each consent accepted. ``asked``: how often it was asked."""
 
-    apps: dict[str, ConnectApp] = field(default_factory=dict)
-    away: bool = False
-    refused: list[str] = field(default_factory=list)
-    accepted: list[tuple[str, str, tuple[str, ...]]] = field(default_factory=list)
-    _sign_ins: dict[str, ConnectSignIn] = field(default_factory=dict)
-    _consents: dict[str, ConnectConsent] = field(default_factory=dict)
-    _tokens: dict[str, Issued] = field(default_factory=dict)
-    _connections: dict[tuple[str, str], datetime] = field(default_factory=dict)
-    asked: int = 0
+    def __init__(self) -> None:
+        self.apps: dict[str, ConnectApp] = {}
+        self.away = False
+        self.refused: list[str] = []
+        self.accepted: list[tuple[str, str, tuple[str, ...]]] = []
+        self.asked = 0
+        self._sign_ins: dict[str, ConnectSignIn] = {}
+        self._consents: dict[str, ConnectConsent] = {}
+        self._tokens: dict[str, Issued] = {}
+        self._connections: dict[tuple[str, str], datetime] = {}
 
     # --- what a test does as the server's own pages would ----------------
 
@@ -113,7 +112,6 @@ class MemoryAuthorizationServer:
         issued = self._tokens.get(token.get_secret_value())
         if (
             issued is None
-            or not issued.active
             or issued.expires_at <= datetime.now(UTC)
             or (issued.user_id, issued.app_id) not in self._connections
         ):
@@ -188,9 +186,9 @@ class MemoryAuthorizationServer:
     async def end(self, user_id: str, app_id: str) -> None:
         self._answer()
         self._connections.pop((user_id, app_id), None)
-        for issued in self._tokens.values():
+        for token, issued in list(self._tokens.items()):
             if (issued.user_id, issued.app_id) == (user_id, app_id):
-                issued.active = False
+                del self._tokens[token]
 
     async def end_all(self, user_id: str) -> None:
         self._answer()
