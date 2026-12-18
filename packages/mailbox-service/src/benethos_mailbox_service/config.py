@@ -14,6 +14,9 @@ from benethos_mailbox_common.paths import folders as system
 from benethos_mailbox_common.settings import files
 from benethos_mailbox_common.storage import server_url
 
+from .common.hosts import ascii_host
+from .common.urls import host_of, is_loopback
+
 APP = "benethos-mailbox-service"
 # The layout of the repository, relative to the working directory. The
 # settings file is read when it exists. Template: .env.example beside it.
@@ -23,6 +26,11 @@ DATA_DIR = Path("data") / APP
 ENV_FILE_VARIABLE = "MAILBOX_SERVICE_ENV_FILE"
 # The name `paths` suggests for a key file in the config folder.
 KEY_FILE_NAME = "master.key"
+# The hosts a connected app's sign-in may go back to by default: the
+# hosted Claude apps (https://claude.ai/api/mcp/auth_callback) and
+# ChatGPT (https://chatgpt.com/connector_platform_oauth_redirect, or
+# /connector/oauth/<id>), as each publishes it on 2026-12-18.
+CONNECT_REDIRECT_HOSTS = ("claude.ai", "chatgpt.com")
 # The settings that hold a path. A relative one counts from the folder
 # of the settings file.
 PATH_SETTINGS = (
@@ -193,6 +201,36 @@ class Settings(files.FileSettings):
     oauth_google_client_id: str | None = None
     oauth_google_client_secret: SecretStr | None = None
     oauth_google_client_secret_file: Path | None = None
+    # Connected apps (CONCEPT 7.9): an authorization server signs an
+    # assistant in to a person's mailbox, the service asks the person.
+    # "hydra" is Ory Hydra. Unset: no connection, no page, no check.
+    connect_server: Literal["hydra"] | None = None
+    # Where the service reaches the server's admin API, e.g.
+    # http://hydra:4445 on the network of the containers.
+    connect_admin_url: str | None = None
+    # Whether that address may be plain HTTP to another host, as between
+    # containers on one network. HTTP to this computer is always allowed.
+    connect_allow_http: bool = False
+    # The public addresses of the MCP servers whose tokens the service
+    # takes, a JSON list of https addresses.
+    connect_resources: list[str] = Field(default_factory=list)
+    # The hosts an app's sign-in may go back to over https, a JSON list.
+    connect_redirect_hosts: list[str] = Field(
+        default_factory=lambda: list(CONNECT_REDIRECT_HOSTS)
+    )
+    # Whether an app may go back to this computer over http, as a program
+    # on a person's own computer does.
+    connect_loopback: bool = False
+    # Whether a connection needs a second factor of its user.
+    connect_second_factor: bool = True
+
+    @field_validator("connect_redirect_hosts")
+    @classmethod
+    def _hosts(cls, value: list[str]) -> list[str]:
+        written = [_redirect_host(host) for host in value]
+        if None in written:
+            raise ValueError("connect_redirect_hosts holds a value that is no host")
+        return [host for host in written if host]
 
     @field_validator("log_level", "log_format", mode="before")
     @classmethod
@@ -230,6 +268,8 @@ class Settings(files.FileSettings):
             )
         if self.on_server:
             _database_settings(self.database_url, self.database_password_file)
+        if self.connect_server:
+            _connect_settings(self)
         return self
 
     def oauth_microsoft_secret(self) -> SecretStr | None:
@@ -291,6 +331,37 @@ def _database_settings(url: str | None, password_file: Path | None) -> None:
     problem = server_url.url_problem(url)
     if problem is not None:
         raise ValueError(problem)
+
+
+def _connect_settings(settings: Settings) -> None:
+    """The rules of a connect server. A message names the settings,
+    never what was given."""
+    if not settings.connect_admin_url or not settings.connect_resources:
+        raise ValueError("connect_server needs connect_admin_url and connect_resources")
+    if not settings.public_url:
+        raise ValueError(
+            "connect_server needs public_url: the server sends browsers to it"
+        )
+    admin = settings.connect_admin_url
+    scheme = urlsplit(admin).scheme if host_of(admin) else ""
+    if scheme not in ("http", "https"):
+        raise ValueError("connect_admin_url is no http or https address")
+    if scheme == "http" and not (is_loopback(admin) or settings.connect_allow_http):
+        raise ValueError(
+            "connect_admin_url is plain http to another host: "
+            "set connect_allow_http to allow it"
+        )
+    for resource in settings.connect_resources:
+        if urlsplit(resource).scheme != "https" or not host_of(resource):
+            raise ValueError("connect_resources holds a value that is no https address")
+
+
+def _redirect_host(value: str) -> str | None:
+    """A host as a sign-in may go back to: in ASCII, lower case. None for
+    a value that is no bare host, with a scheme, a port or a path."""
+    if any(mark in value for mark in ":/@?#[]") or not value.strip():
+        return None
+    return ascii_host(value)
 
 
 def _empty(path: Path) -> bool:

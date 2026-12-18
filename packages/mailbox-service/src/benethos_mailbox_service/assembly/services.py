@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
+from ..data.connect import AuthorizationServer
 from ..data.models import ProviderType
 from ..data.protocols import OAuthClient
 from ..data.secrets import CredentialVault
@@ -66,6 +67,8 @@ class Services:
     # Sends what waits in the outbox, while the app serves.
     outbox: OutboxRunner | None = None
     oauth_clients: Mapping[ProviderType, OAuthClient] = field(default_factory=dict)
+    # The authorization server of connected apps, None without one.
+    authorization: AuthorizationServer | None = None
     # What removes records older than the days to keep: the audit, the
     # change feed, the audit of sends, the ended sends of the outbox, and
     # the links used or ended. Each runs once when the service starts,
@@ -86,6 +89,8 @@ class Services:
         await self.adapters.close()
         for client in self.oauth_clients.values():
             await client.close()
+        if self.authorization is not None:
+            await self.authorization.close()
         self.close()
 
     def close(self) -> None:
