@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-18
+
 ### Changed
 - The images of the service, the MCP server and the agents install
   platformdirs 4.16.0 from the lockfile. The images of the service
@@ -4241,7 +4243,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.18.1...HEAD
+[0.18.1]: https://github.com/benethos-hub/mailbox/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/benethos-hub/mailbox/compare/v0.17.2...v0.18.0
 [0.17.2]: https://github.com/benethos-hub/mailbox/compare/v0.17.1...v0.17.2
 [0.17.1]: https://github.com/benethos-hub/mailbox/compare/v0.17.0...v0.17.1
