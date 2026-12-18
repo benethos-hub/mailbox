@@ -52,7 +52,13 @@ from .sending import queue_draft, queue_message, send_draft, send_message
 from .sends import list_all_sends, list_sends
 from .status import get_metrics, get_status
 from .threads import get_thread, list_threads
-from .tokens import create_token, list_tokens, revoke_token
+from .tokens import (
+    create_token,
+    end_connection,
+    list_connections,
+    list_tokens,
+    revoke_token,
+)
 from .users import (
     create_user,
     delete_user,
@@ -97,6 +103,8 @@ __all__ = [
     "replace_role",
     "create_token",
     "list_tokens",
+    "list_connections",
+    "end_connection",
     "revoke_token",
     "create_user",
     "delete_user",

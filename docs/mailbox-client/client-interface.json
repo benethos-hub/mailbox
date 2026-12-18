@@ -14,6 +14,7 @@
       "Change",
       "Changes",
       "ConfigurationError",
+      "Connection",
       "DeviceSignIn",
       "DeviceSignInState",
       "Discovery",
@@ -277,6 +278,10 @@
           "sends": "benethos_mailbox_client.endpoints.discovery.discover_account",
           "async": true
         },
+        "end_connection": {
+          "sends": "benethos_mailbox_client.endpoints.tokens.end_connection",
+          "async": true
+        },
         "get_account": {
           "sends": "benethos_mailbox_client.endpoints.accounts.get_account",
           "async": true
@@ -363,6 +368,10 @@
         },
         "list_changes": {
           "sends": "benethos_mailbox_client.endpoints.changes.list_changes",
+          "async": true
+        },
+        "list_connections": {
+          "sends": "benethos_mailbox_client.endpoints.tokens.list_connections",
           "async": true
         },
         "list_drafts": {
@@ -535,6 +544,7 @@
       "delete_user",
       "delete_webhook",
       "discover_account",
+      "end_connection",
       "get_account",
       "get_attachment",
       "get_health",
@@ -557,6 +567,7 @@
       "list_all_messages",
       "list_all_sends",
       "list_changes",
+      "list_connections",
       "list_drafts",
       "list_folders",
       "list_messages",
@@ -867,8 +878,17 @@
     }
   },
   "benethos_mailbox_client.endpoints.tokens": {
+    "connection": {
+      "signature": "(item: 'dict[str, Any]') -> 'Connection'"
+    },
     "create_token": {
       "signature": "(user_id: 'str', name: 'str', expires_at: 'datetime | None' = None) -> 'Call[NewToken]'"
+    },
+    "end_connection": {
+      "signature": "(user_id: 'str', app_id: 'str') -> 'Call[None]'"
+    },
+    "list_connections": {
+      "signature": "(user_id: 'str', *, limit: 'int | None' = None, cursor: 'str | None' = None) -> 'Call[Paged[Connection]]'"
     },
     "list_tokens": {
       "signature": "(user_id: 'str') -> 'Call[list[Token]]'"
@@ -1030,6 +1050,7 @@
       "Candidate",
       "Change",
       "Changes",
+      "Connection",
       "DeviceSignIn",
       "DeviceSignInState",
       "Discovery",
@@ -2406,6 +2427,26 @@
     }
   },
   "benethos_mailbox_client.models.tokens": {
+    "Connection": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "app_id": {
+          "type": "str"
+        },
+        "name": {
+          "type": "str"
+        },
+        "hosts": {
+          "type": "tuple[str, ...]"
+        },
+        "since": {
+          "type": "datetime | None"
+        }
+      }
+    },
     "NewToken": {
       "bases": [
         "builtins.object"
@@ -2672,6 +2713,9 @@
         "discover_account": {
           "sends": "benethos_mailbox_client.endpoints.discovery.discover_account"
         },
+        "end_connection": {
+          "sends": "benethos_mailbox_client.endpoints.tokens.end_connection"
+        },
         "get_account": {
           "sends": "benethos_mailbox_client.endpoints.accounts.get_account"
         },
@@ -2737,6 +2781,9 @@
         },
         "list_changes": {
           "sends": "benethos_mailbox_client.endpoints.changes.list_changes"
+        },
+        "list_connections": {
+          "sends": "benethos_mailbox_client.endpoints.tokens.list_connections"
         },
         "list_drafts": {
           "sends": "benethos_mailbox_client.endpoints.drafts.list_drafts"

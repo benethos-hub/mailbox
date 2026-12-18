@@ -157,6 +157,11 @@ class SyncMailboxClient:
     create_token = blocking(endpoints.create_token)
     revoke_token = blocking(endpoints.revoke_token)
 
+    # --- connected apps ---------------------------------------------------------------
+
+    list_connections = blocking(endpoints.list_connections)
+    end_connection = blocking(endpoints.end_connection)
+
     # --- roles ------------------------------------------------------------------------
 
     list_roles = blocking(endpoints.list_roles)

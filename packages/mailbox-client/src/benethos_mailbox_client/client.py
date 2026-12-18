@@ -155,6 +155,11 @@ class MailboxClient:
     create_token = awaiting(endpoints.create_token)
     revoke_token = awaiting(endpoints.revoke_token)
 
+    # --- connected apps ---------------------------------------------------------------
+
+    list_connections = awaiting(endpoints.list_connections)
+    end_connection = awaiting(endpoints.end_connection)
+
     # --- roles ------------------------------------------------------------------------
 
     list_roles = awaiting(endpoints.list_roles)
