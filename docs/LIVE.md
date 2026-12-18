@@ -31,6 +31,7 @@ checks of the agents run against a setup of their own
 | [`mark_read.py`](#mark_readpy) | one account of a running service | with `--apply` its unread messages marked read, with `--undo` unread again |
 | [`mcp_stdio.py`](#mcp_stdiopy) | the test accounts, a service of its own | mail, a folder, drafts, all put back or deleted |
 | [`mcp_http.py`](#mcp_httppy) | the test accounts, a service of its own | nothing |
+| [`mcp_passthrough.py`](#mcp_passthroughpy) | the test accounts, a service of its own | nothing |
 | [`ui.py`](#uipy) | the test accounts, a service of its own | mail, a folder, drafts, all removed |
 | [`microsoft.py`](#microsoftpy) | the Microsoft test account | mail to the first test account, a folder and a reply draft, all deleted for good |
 | [`gmail.py`](#gmailpy) | the Gmail test account | mail to and from the first test account, deleted for good, and the label of one keyword, kept |
@@ -145,6 +146,16 @@ service and database of its own.
 
 Checks the MCP server over streamable HTTP behind its bearer token,
 read-only, with a service and database of its own.
+
+## `mcp_passthrough.py`
+
+`uv run python live/mailbox-mcp/mcp_passthrough.py`
+
+Checks the MCP server with `MAILBOX_MCP_CALLERS=passthrough`, read-only,
+with a service and database of its own. The server keeps no token: the
+check connects with a read user's API token as its bearer, lists the
+tools, calls `list_accounts` and `server_status`, and is refused
+without a token and with one the service does not know.
 
 ## `ui.py`
 
