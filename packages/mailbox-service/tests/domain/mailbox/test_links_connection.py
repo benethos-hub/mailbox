@@ -149,3 +149,18 @@ def test_another_app_of_the_user_does_not_hold_the_link() -> None:
     plain = shared(link, "app-2")
     assert link.fetch(plain).json() == GONE
     assert server.asked > 0
+
+
+def test_the_audit_names_the_connection_on_the_share_and_the_fetch() -> None:
+    link = connecting()
+    link.fetch(shared(link))
+    records = link.services.audit.list_activity(ADMIN, limit=50).items
+    named = {
+        r.activity: r.credential
+        for r in records
+        if r.activity in ("mailbox.link_shared", "mailbox.link_used")
+    }
+    assert named == {
+        "mailbox.link_shared": CONNECTION + "app-1",
+        "mailbox.link_used": CONNECTION + "app-1",
+    }
