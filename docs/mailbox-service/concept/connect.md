@@ -1,0 +1,96 @@
+# Concept: connected apps
+
+Part of the [concept](../CONCEPT.md): section 7.9.
+
+## 7.9 Connected apps
+
+A person can connect a program to their mailbox through an
+authorization server: an assistant such as Claude or ChatGPT signs in,
+the person allows it, and the program gets a token of its own. Such a
+program is an **app**, what the person allowed a **connection**.
+
+Without an authorization server in the settings, the default, none of
+this exists: no route, no page, no check, and the service behaves as
+before.
+
+### The three parts
+
+```
+ app ──► MCP server ──► REST API of the service
+  │                        │ asks: whose token?
+  │                        ▼
+  └─ browser ──► authorization server ──► sign-in and consent
+                                          in the UI of the service
+```
+
+- **The authorization server** does the protocol: the addresses an app
+  discovers, the registration of an app, the code with PKCE, the
+  tokens and their renewal.
+- **The service** stays the one place where a person signs in, where
+  the consent is asked, where rights are decided, and where a
+  connection is seen and ended.
+- **The MCP server** carries the caller's token to the service.
+
+### The seam
+
+The service reaches the authorization server through a seam of its own
+(`data/connect/`, ARCHITECTURE 8), cut into what a server can do, as the
+mail providers are:
+
+| Capability | What it is | Who has it |
+|---|---|---|
+| `AuthorizationServer` | what a token is: whether it holds, its user, its app, the addresses it is for, until when. Whether the server answers | every server |
+| `HandsSignIn` | the sign-in and the consent handed to the pages of the service, accepted for a user or refused | a server without pages of its own |
+| `KeepsConnections` | the connections of a user, ending one, ending all | some servers |
+
+Ory Hydra stands behind it, through its admin API
+(`data/connect/hydra.py`), the one module that knows Hydra. The records
+the seam speaks in are the service's own. A token is opaque and asked
+for at the server, not a signed token checked offline: ending a
+connection then holds at once.
+
+### Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `MAILBOX_SERVICE_CONNECT_SERVER` | unset | `hydra`. Unset: no connection at all |
+| `MAILBOX_SERVICE_CONNECT_ADMIN_URL` | unset | where the service reaches the server's admin API |
+| `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` | `false` | plain HTTP to another host for that address, as between containers on one network. HTTP to this computer is always allowed |
+| `MAILBOX_SERVICE_CONNECT_RESOURCES` | unset | the public addresses of the MCP servers whose tokens the service takes, a JSON list |
+| `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` | `["claude.ai","chatgpt.com"]` | the hosts an app's sign-in may go back to over HTTPS |
+| `MAILBOX_SERVICE_CONNECT_LOOPBACK` | `false` | whether an app may go back to this computer over HTTP, as a program on a person's own computer does |
+| `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` | `true` | whether a connection needs a second factor of its user |
+
+With a server set, `serve` refuses to start, each time naming the
+setting:
+
+- without the admin address or the resources,
+- without `MAILBOX_SERVICE_PUBLIC_URL`, since the server sends browsers
+  to the pages of the service by it,
+- with an admin address on plain HTTP to another host while
+  `CONNECT_ALLOW_HTTP` is off,
+- with a resource that is no HTTPS address or a redirect host that is
+  no host,
+- on SQLite or in memory: connected apps run on a database server only.
+
+The default redirect hosts are those the two assistants publish for a
+sign-in going back, as read on 2026-12-18: the hosted Claude apps use
+`https://claude.ai/api/mcp/auth_callback`, ChatGPT
+`https://chatgpt.com/connector_platform_oauth_redirect` or an address
+per connection under `https://chatgpt.com/connector/oauth/`.
+
+### Decided
+
+**Decided 2026-12-18:**
+
+- Ory Hydra is the authorization server of the first build. The seam
+  stays open for others, so it is cut into capabilities and not shaped
+  after Hydra.
+- The hosts an app's sign-in may go back to are a setting, by default
+  those of Claude and ChatGPT. An app on this computer is a switch,
+  off by default.
+- A connection needs a second factor of its user, as a setting that is
+  on by default. A user without a password cannot connect: it has API
+  tokens.
+- Connected apps need PostgreSQL. Whoever runs an authorization server
+  runs a database server for it in any case.
