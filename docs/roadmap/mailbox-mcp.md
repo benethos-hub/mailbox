@@ -60,7 +60,9 @@ section numbers the items name.
   `MAILBOX_MCP_CALLERS=oauth` with `MAILBOX_MCP_PUBLIC_URL` and
   `MAILBOX_MCP_AUTHORIZATION_SERVER`. The `401` and the document of the
   protected resource name where to sign in, only a token made for this
-  server's address gets in, and a renewed token goes on in its session
+  server's address gets in, and a renewed token goes on in its session.
+  Checked live with the MCP SDK's own client against a test
+  authorization server of our own (`live/mailbox-mcp/mcp_oauth.py`)
 
 Items of the service that reach this server as well, in
 [the service's roadmap](mailbox-service.md): threads, a link to an
