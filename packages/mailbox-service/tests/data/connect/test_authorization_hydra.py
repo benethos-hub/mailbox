@@ -212,6 +212,54 @@ async def test_a_consent_is_read() -> None:
     assert request.scopes == ("mail", "offline_access")
 
 
+OTHER = "https://mcp-two.example.org/mcp"
+ASKED = "https://hydra.example/oauth2/auth?client_id=app-1&state=s"
+
+
+def consent_asking(request_url: object, audience: object = None) -> Handler:
+    body: dict[str, object] = {"client": CLIENT, "subject": "usr_1"}
+    if request_url is not None:
+        body["request_url"] = request_url
+    if audience is not None:
+        body["requested_access_token_audience"] = audience
+    return lambda r: httpx.Response(200, json=body)
+
+
+@pytest.mark.parametrize(
+    ("request_url", "audience", "resource"),
+    [
+        (f"{ASKED}&resource={MCP}", None, (MCP,)),
+        (f"{ASKED}&resource={MCP}&resource={OTHER}", None, (MCP, OTHER)),
+        (ASKED, None, ()),
+        (None, None, ()),
+        ("http://[::1/oauth2/auth?resource=x", None, ()),
+        (f"{ASKED}&resource={OTHER}&resource={MCP}", [MCP], (MCP, OTHER)),
+        (f"{ASKED}&resource=&resource={MCP}", [], (MCP,)),
+    ],
+)
+async def test_the_addresses_asked_are_read_from_the_request(
+    request_url: str | None, audience: list[str] | None, resource: tuple[str, ...]
+) -> None:
+    server, _ = server_for(consent_asking(request_url, audience))
+    assert (await server.consent(CHALLENGE)).resource == resource
+    assert (await server.sign_in(CHALLENGE)).resource == resource
+
+
+async def test_the_addresses_asked_are_bounded() -> None:
+    many = "&".join(f"resource=https://mcp.example.org/{n}" for n in range(12))
+    long = "https://mcp.example.org/" + "x" * 2048
+    server, _ = server_for(consent_asking(f"{ASKED}&resource={long}&{many}"))
+    resource = (await server.consent(CHALLENGE)).resource
+    assert resource == tuple(f"https://mcp.example.org/{n}" for n in range(8))
+
+
+async def test_a_request_of_another_form_is_an_error_without_its_address() -> None:
+    server, _ = server_for(consent_asking(["not", "text"]))
+    with pytest.raises(ConnectError) as raised:
+        await server.consent(CHALLENGE)
+    assert "oauth2" not in str(raised.value)
+
+
 async def test_a_consent_without_a_user_is_refused() -> None:
     server, _ = server_for(
         lambda r: httpx.Response(200, json={"client": CLIENT, "subject": ""})

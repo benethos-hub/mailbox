@@ -55,6 +55,10 @@ PAGE_SIZE = 500
 MOST_PAGES = 20
 # The error an app is told when a sign-in or a consent is refused.
 DENIED = "access_denied"
+# The addresses an app asked a token for: at most this many, each at
+# most this long. More or longer are dropped.
+MOST_RESOURCES = 8
+LONGEST_RESOURCE = 2048
 _NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="?next"?')
 
 
@@ -84,6 +88,20 @@ class _Request(_Wire):
     subject: str | None = None
     requested_access_token_audience: list[str] | None = None
     requested_scope: list[str] | None = None
+    request_url: str | None = None
+
+    def resource(self) -> tuple[str, ...]:
+        """The addresses the app asked a token for: Hydra's audience,
+        then the ``resource`` values of the authorization request as the
+        app sent it, which Hydra does not read itself. Each once, in
+        order, within the bounds. The request's address is read for them
+        alone, and kept nowhere."""
+        asked = [
+            *(self.requested_access_token_audience or ()),
+            *_asked(self.request_url),
+        ]
+        kept = [a for a in dict.fromkeys(asked) if a and len(a) <= LONGEST_RESOURCE]
+        return tuple(kept[:MOST_RESOURCES])
 
 
 class _Redirect(_Wire):
@@ -150,7 +168,7 @@ class HydraAuthorizationServer:
             app=said.client.app(),
             skip=said.skip,
             user_id=said.subject or None,
-            resource=tuple(said.requested_access_token_audience or ()),
+            resource=said.resource(),
         )
 
     async def accept_sign_in(self, challenge: str, user_id: str) -> str:
@@ -169,7 +187,7 @@ class HydraAuthorizationServer:
             app=said.client.app(),
             user_id=said.subject,
             skip=said.skip,
-            resource=tuple(said.requested_access_token_audience or ()),
+            resource=said.resource(),
             scopes=tuple(said.requested_scope or ()),
         )
 
@@ -292,6 +310,17 @@ def _read(shape: type[W], body: Any) -> W:
         raise ConnectError(
             "the authorization server sent an answer of another form"
         ) from None
+
+
+def _asked(request_url: str | None) -> list[str]:
+    """The ``resource`` values of an authorization request's address.
+    One that cannot be read asks for none."""
+    if not request_url:
+        return []
+    try:
+        return parse_qs(urlsplit(request_url).query).get("resource", [])
+    except ValueError:
+        return []
 
 
 def _next_page(link: str) -> str | None:
