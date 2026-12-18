@@ -6,6 +6,7 @@ keep their plain challenge."""
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx2
 import pytest
@@ -15,6 +16,7 @@ from mcp.client.auth.utils import (
     extract_resource_metadata_from_www_auth,
 )
 from mcp.server.auth.routes import build_resource_metadata_url
+from mcp.shared.auth import ProtectedResourceMetadata
 from pydantic import AnyHttpUrl
 
 from benethos_mailbox_mcp import transport
@@ -114,3 +116,62 @@ async def test_the_other_ways_keep_the_plain_challenge(oauth_door: Callers) -> N
     answer = await _answer(oauth_door, [(b"authorization", b"Bearer x")], None)
     assert answer["headers"][b"www-authenticate"] == b"Bearer"
     assert ALICE not in answer["body"].decode()
+
+
+# --- the document ---------------------------------------------------------------
+
+
+def test_every_address_the_sdk_tries_is_served() -> None:
+    tried = build_protected_resource_metadata_discovery_urls(METADATA, PUBLIC)
+    assert {urlsplit(url).path for url in tried} == PROTECTED.paths
+
+
+@pytest.mark.parametrize("path", sorted(PROTECTED.paths))
+async def test_the_document_needs_no_token(oauth_door: Callers, path: str) -> None:
+    answer = await _answer(oauth_door, [], path=path, method="GET")
+    assert answer["status"] == 200
+    found = ProtectedResourceMetadata.model_validate_json(answer["body"])
+    assert str(found.resource) == PUBLIC
+    assert [str(a) for a in found.authorization_servers] == [
+        "https://auth.example.org/"
+    ]
+    assert found.bearer_methods_supported == ["header"]
+    assert found.scopes_supported is None
+    assert found.resource_name == transport.RESOURCE_NAME
+    headers = answer["headers"]
+    assert headers[b"content-type"] == b"application/json"
+    assert headers[b"cache-control"] == b"public, max-age=3600"
+    assert headers[b"access-control-allow-origin"] == b"*"
+
+
+async def test_a_browser_may_ask_first(oauth_door: Callers) -> None:
+    answer = await _answer(
+        oauth_door, [], path=urlsplit(METADATA).path, method="OPTIONS"
+    )
+    assert answer["status"] == 204
+    assert answer["headers"][b"access-control-allow-methods"] == b"GET, OPTIONS"
+
+
+async def test_the_document_is_read_alone(oauth_door: Callers) -> None:
+    answer = await _answer(oauth_door, [], path=urlsplit(METADATA).path, method="POST")
+    assert answer["status"] == 405
+    assert answer["headers"][b"allow"] == b"GET, OPTIONS"
+
+
+@pytest.mark.parametrize(
+    "path", ["/mcp", "/.well-known/oauth-protected-resource/other", "/"]
+)
+async def test_nothing_else_passes_without_a_token(
+    oauth_door: Callers, path: str
+) -> None:
+    answer = await _answer(oauth_door, [], path=path, method="GET")
+    assert answer["status"] == 401
+    assert answer["body"] != b"inner"
+
+
+async def test_the_other_ways_serve_no_document(oauth_door: Callers) -> None:
+    answer = await _answer(
+        oauth_door, [], protected=None, path=urlsplit(METADATA).path, method="GET"
+    )
+    assert answer["status"] == 401
+    assert answer["headers"][b"www-authenticate"] == b"Bearer"
