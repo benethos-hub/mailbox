@@ -81,6 +81,7 @@ What the project is for: [the repository's README](https://github.com/benethos-h
 - [Options](#options)
 - [Over HTTP](#over-http)
 - [Several users on one server](#several-users-on-one-server)
+- [Users who sign in through an app](#users-who-sign-in-through-an-app)
 - [Log and timeouts](#log-and-timeouts)
 - [Container](#container)
   - [With docker run](#with-docker-run)
@@ -356,9 +357,11 @@ exits. It needs no service and no token.
 | Option | Environment | Default |
 |---|---|---|
 | – | `MAILBOX_SERVICE_URL` | `http://127.0.0.1:8080`, where the service answers |
-| – | `MAILBOX_SERVICE_TOKEN` | none and required, the token of the user it acts as. Not with `passthrough` |
+| – | `MAILBOX_SERVICE_TOKEN` | none and required, the token of the user it acts as. Not with `passthrough` or `oauth` |
 | – | `MAILBOX_SERVICE_TOKEN_FILE` | none, a file that holds that token, such as a container secret, in place of `MAILBOX_SERVICE_TOKEN` |
-| – | `MAILBOX_MCP_CALLERS` | `fixed`, every client with the tools of `MAILBOX_SERVICE_TOKEN`. `passthrough`: each client over HTTP with an API token of its own, see [Several users on one server](#several-users-on-one-server) |
+| – | `MAILBOX_MCP_CALLERS` | `fixed`, every client with the tools of `MAILBOX_SERVICE_TOKEN`. `passthrough`: each client over HTTP with an API token of its own, see [Several users on one server](#several-users-on-one-server). `oauth`: each client signs its person in, see [Users who sign in through an app](#users-who-sign-in-through-an-app) |
+| – | `MAILBOX_MCP_PUBLIC_URL` | none, with `oauth` alone and then required: the address clients reach this server at, with its path, such as `https://mcp.example.org/mcp` |
+| – | `MAILBOX_MCP_AUTHORIZATION_SERVER` | none, with `oauth` alone and then required: the public address of the authorization server, such as `https://auth.example.org` |
 | – | `MAILBOX_SERVICE_ALLOW_HTTP` | off. `1` allows `http` to a host other than this machine |
 | `--transport` | `MAILBOX_MCP_TRANSPORT` | `stdio`, or `streamable-http` |
 | `--host` | `MAILBOX_MCP_HOST` | `127.0.0.1` |
@@ -367,8 +370,8 @@ exits. It needs no service and no token.
 | `--allowed-hosts` | `MAILBOX_MCP_ALLOWED_HOSTS` | none, comma-separated Host values |
 | `--allowed-origins` | `MAILBOX_MCP_ALLOWED_ORIGINS` | none, comma-separated |
 | `--log-level` | `MAILBOX_MCP_LOG_LEVEL` | `INFO` |
-| – | `MAILBOX_MCP_RIGHTS_SECONDS` | `60`, how often it asks what its token may do. `0` asks only at start. With `passthrough` how long a caller's rights hold, above `0` |
-| – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send. Not with `passthrough` |
+| – | `MAILBOX_MCP_RIGHTS_SECONDS` | `60`, how often it asks what its token may do. `0` asks only at start. With `passthrough` or `oauth` how long a caller's rights hold, above `0` |
+| – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send. Not with `passthrough` or `oauth` |
 | – | `MAILBOX_MCP_BEARER_TOKEN_FILE` | none, a file that holds that token, in place of `MAILBOX_MCP_BEARER_TOKEN` |
 | – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
 | `--attach-dir` | `MAILBOX_MCP_ATTACH_DIRS` | none, comma-separated folders a file to attach is read from by its path, see below |
@@ -519,6 +522,54 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
 - **What it keeps.** Each token's client, its user id and its tools, by
   the SHA-256 of the token. At most 1,000 tokens, the one idle longest
   forgotten first. The log names a user by its id, never a token.
+
+## Users who sign in through an app
+
+With `MAILBOX_MCP_CALLERS=oauth` one server serves several users over
+HTTP, and nobody makes a token by hand. An MCP client that signs in as
+the authorization part of the MCP specification describes opens the
+browser. The person
+signs in to the service there, with a password and a second factor,
+and allows the app. The client gets a token for this server and sends
+it as its bearer. The service calls such an app a connected app, and
+its token a connection. Each user is offered the tools their own
+rights allow, as with an API token:
+
+```sh
+MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_MCP_CALLERS=oauth \
+  MAILBOX_MCP_PUBLIC_URL=https://mcp.example.org/mcp \
+  MAILBOX_MCP_AUTHORIZATION_SERVER=https://auth.example.org \
+  benethos-mailbox-mcp --transport streamable-http
+```
+
+- **What the service needs.** Connected apps set up, with an
+  authorization server, Ory Hydra, and PostgreSQL as its database.
+  `MAILBOX_SERVICE_CONNECT_RESOURCES` holds the public address of this
+  server. The whole setup:
+  [Connected apps](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/concept/connect.md).
+- **The two addresses.** `MAILBOX_MCP_PUBLIC_URL` is where clients reach
+  this server, `MAILBOX_MCP_AUTHORIZATION_SERVER` where they sign in.
+  Each is `https`, or `http` to this machine, without a user, a query or
+  a fragment. Both are needed, and neither is taken in another way.
+- **How a client finds the sign-in.** A request without a token it
+  takes gets `401`, whose `WWW-Authenticate` names the address of a
+  document. The document, under
+  `/.well-known/oauth-protected-resource`, names this server and its
+  authorization server, and is read without a token.
+- **Who gets in.** Only a token made for this server's public address:
+  the server asks `/v1/me`, the service's answer to who a token belongs
+  to, and it names the connection and the addresses it was made for.
+  An API token, or a token made for another server in front of the same
+  service, gets `401` as a wrong token does. A service older than this
+  server names no connection, so nobody gets in, and the log says which
+  version the service needs.
+- **Sessions.** A session belongs to the user and the app that opened
+  it. The token an app gets on renewal goes on in the same session.
+- **What a start refuses,** as in
+  [Several users on one server](#several-users-on-one-server), and
+  without the two addresses. Files to attach from folders or addresses
+  stay off.
+- **The log** names a caller by its user and its app, never a token.
 
 ## Log and timeouts
 

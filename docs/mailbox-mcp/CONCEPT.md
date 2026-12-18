@@ -69,6 +69,37 @@ An MCP session belongs to the caller that opened it, and another gets
 service took its token, the rest is the server's. A line of the log
 names a caller by its user id, never by its token.
 
+With `oauth` one server serves several users as well, and each client
+signs its person in through the browser instead of bringing a token
+made by hand. Fixed token, pass-through and OAuth are the three ways of
+an instance, one way per instance, the fixed token the default
+(**decided 2026-12-18**). The client finds where to sign in from the
+server itself. A `401` carries `WWW-Authenticate: Bearer
+resource_metadata="..."`, with `error="invalid_token"` where a token was
+presented (RFC 6750). The document at that address (RFC 9728) names
+`MAILBOX_MCP_PUBLIC_URL` as the resource and
+`MAILBOX_MCP_AUTHORIZATION_SERVER` as its authorization server, the
+token in the header alone, and no scopes, since the rights are the
+user's (7.9). It is served below `/.well-known/oauth-protected-resource`
+with the path of the public address and at that address itself, the
+two the MCP SDK's client asks, without a token, to `GET` and `OPTIONS`
+alone, readable from any origin and kept for an hour. The client signs
+in at the authorization server, where the service asks the person
+(7.9), and brings the token it gets as its bearer. The server calls the
+service with it as in pass-through, and lets it in only when `/v1/me`
+names a connection whose addresses hold the public address, compared
+without a trailing slash. An API token, or the token of a connection
+made for another MCP server in front of the same service, is refused
+as a token the service refused, and in pass-through the token of a
+connected app is refused alike. A service that takes an app's token and
+names no connection is older than this way: nobody gets in, and the log
+says once which version it needs. A session belongs to the user and the
+app that opened it, so the token the app gets on renewal goes on in it,
+and a line of the log names both. The way refuses a start as
+pass-through does, and without both addresses, each `https`, or `http`
+to this machine, without a user, a query or a fragment. Either address
+in another way refuses a start too.
+
 Tools are hand-written, not generated from OpenAPI: generated tools mirror
 every parameter and cost far more context than they give. Each tool but
 `server_status` maps onto one or two `operationId`s.

@@ -26,8 +26,9 @@ packages/mailbox-mcp/
                         #   once, a client listing those its caller is
                         #   offered, each logged when it fails.
                         #   build_passthrough: the same for callers that
-                        #   bring their own tokens, each request served
-                        #   as the caller the door named.
+                        #   bring their own tokens, API tokens or in the
+                        #   way oauth those of connected apps, each
+                        #   request served as the caller the door named.
                         #   Server: that library's class.
                         #   build_catalogue: every tool, none run but
                         #   server_status (CATALOGUE).
@@ -42,17 +43,22 @@ packages/mailbox-mcp/
                         #   match
     callers.py          # who a tool runs for (Caller): the REST client
                         #   of its token, the tools it is offered, what
-                        #   the service said of that token. Callers: in
-                        #   pass-through those that bring their own
-                        #   tokens, kept by the token's digest, refused
-                        #   tokens remembered, bounded
+                        #   the service said of that token, and the
+                        #   subject a session belongs to. Callers: in
+                        #   pass-through and the way oauth those that
+                        #   bring their own tokens, kept by the token's
+                        #   digest, refused tokens remembered, bounded.
+                        #   Way: which tokens a way lets in
     listeners.py        # the clients told that the tool list changed:
                         #   their connections, the announcement, the
                         #   bus of listen streams, and the answer to a
                         #   call of a tool taken away (withdrawn)
     transport.py        # stdio, and streamable HTTP: bearer guard, or
-                        #   in pass-through the door that lets in each
-                        #   caller by its own token, host check (uvicorn)
+                        #   in pass-through and the way oauth the door
+                        #   that lets in each caller by its own token,
+                        #   host check (uvicorn). Protected: in the way
+                        #   oauth the 401 that names where to sign in,
+                        #   and the document of the protected resource
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
       base.py           # Tool, reads()/changes(), result(): text and
