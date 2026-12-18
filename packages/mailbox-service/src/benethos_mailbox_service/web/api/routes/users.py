@@ -133,7 +133,7 @@ async def update_user(
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(user_id: str, caller: Caller, users: Users) -> None:
-    users.delete_user(caller, user_id)
+    await users.delete_user(caller, user_id)
 
 
 @router.post("/users/{user_id}/password")

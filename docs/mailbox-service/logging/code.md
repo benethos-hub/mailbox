@@ -27,7 +27,8 @@ domain/
       auth.py          signed in, failed sign-in, token refused, lockouts
       users.py         user created, token issued, role replaced, ...
       accounts.py      account connected, needs a new sign-in, OAuth
-      connect.py       an app allowed or denied, an app or a user refused
+      connect.py       an app allowed or denied, an app or a user refused,
+                         a connection ended
       discovery.py     a lookup, the discovery limit
       mailbox.py       sent, refused, replayed, the send limit, links to
                          attachments shared, used, handed back, refused
@@ -147,6 +148,8 @@ and that each is listed here.
 | `connect.denied` | the person did not allow an app |
 | `connect.app_refused` | an app that goes back to a host not allowed, or asks for an address not served |
 | `connect.user_refused` | a user who may not connect an app now, and what keeps it |
+| `connect.ended` | a connection ended, and the sends it left in the outbox cancelled |
+| `connect.gone_with_user` | the connections of a deleted user ended with it |
 | `users.created` | a user created |
 | `users.changed` | a user changed |
 | `users.change_refused` | a user a batch could not change |

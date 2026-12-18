@@ -21,6 +21,7 @@ from ..activity import HOST, ActivityLog, Actor
 from ..activity import users as said
 from ..auth import AuthService
 from ..rights import ADMIN_SERVICE, Access, permissions
+from .connections import ConnectionService
 from .effective import Effective, EffectiveRights
 from .passwords import OneTimePassword, PasswordService
 from .rules import UserRules, named
@@ -71,9 +72,11 @@ class UserService:
         effective: Effective,
         rules: UserRules,
         activity: ActivityLog,
+        connections: ConnectionService | None = None,
     ) -> None:
         self._users = users
         self._roles = roles
+        self._connections = connections
         self._tokens = tokens
         self._webhooks = webhooks
         self._auth = auth
@@ -353,7 +356,7 @@ class UserService:
         except NotFoundError:
             return user_id
 
-    def delete_user(self, access: Access, user_id: str) -> None:
+    async def delete_user(self, access: Access, user_id: str) -> None:
         user = self._rules.managed(access, "delete_user", user_id)
         if user_id == access.user_id:
             raise ConflictError("a user cannot delete itself")
@@ -369,6 +372,10 @@ class UserService:
             self._activity.record(
                 said.UserDeleted(by=Actor.of(access), user=user, webhooks=removed)
             )
+        # Its connected apps go with it, after it, so a server away does
+        # not hold the deletion up.
+        if self._connections is not None:
+            await self._connections.user_deleted(access, user)
 
     def _remove_factor(self, user_id: str) -> None:
         """The second factor goes with the password."""

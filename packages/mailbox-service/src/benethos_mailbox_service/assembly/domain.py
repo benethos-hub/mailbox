@@ -10,7 +10,7 @@ from functools import partial
 
 from ..common.clock import utc_now
 from ..config import Settings
-from ..data.connect import AuthorizationServer, HandsSignIn
+from ..data.connect import AuthorizationServer, HandsSignIn, KeepsConnections
 from ..data.logbook import LogBook
 from ..data.models import OutboxJob, ProviderType
 from ..data.protocols import Lookup, OAuthClient, Resolve, SafeFetcher
@@ -44,6 +44,7 @@ from ..domain.rights import CONNECTION, Access
 from ..domain.sync import SyncService, SyncWorker
 from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
+    ConnectionService,
     Effective,
     PasskeyService,
     PasswordService,
@@ -130,6 +131,7 @@ def build_services(
             roles=services.roles,
             zones=services.zones,
             tokens=services.tokens,
+            connections=services.connections,
             passwords=services.passwords,
             factors=services.factors,
             totp=services.totp,
@@ -269,6 +271,17 @@ class _Domain:
         self.tokens = TokenService(repositories.tokens, self.auth, rules, activity)
         self.roles = RoleService(repositories.roles, rules, activity)
         self.zones = ZoneService(repositories.users)
+        self.connections = ConnectionService(
+            server if isinstance(server, KeepsConnections) else None,
+            self.auth.connections,
+            repositories.users,
+            rules,
+            activity,
+            # The outbox is built below, and asked only once one ends.
+            lambda user, through: self.mailbox.outgoing.jobs.cancel_connection(
+                user, through
+            ),
+        )
         self.users = UserService(
             repositories.users,
             repositories.roles,
@@ -279,6 +292,7 @@ class _Domain:
             Effective(adapters, sent=self.sends.sent_recently, synced=self.sync.state),
             rules,
             activity,
+            self.connections,
         )
         self.worker = _worker(base, adapters, self.sync)
         self.accounts = self._account_service(offered)

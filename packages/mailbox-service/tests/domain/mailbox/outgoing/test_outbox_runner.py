@@ -157,7 +157,7 @@ def test_a_missing_sent_copy_is_made_again(box: Outbox) -> None:
 
 def test_a_user_gone_ends_the_job_unsent(box: Outbox) -> None:
     job = box.queue()
-    box.services.users.delete_user(ADMIN, box.user_id)
+    asyncio.run(box.services.users.delete_user(ADMIN, box.user_id))
     box.round()
     ended = box.job(job.id)
     assert (ended.state, ended.last_error) == ("failed", "forbidden")

@@ -21,6 +21,7 @@ from ..domain.mailbox import AttachmentLinks, MailboxService, OutboxRunner
 from ..domain.sync import SyncService, SyncWorker
 from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
+    ConnectionService,
     PasskeyService,
     PasswordService,
     RoleService,
@@ -73,6 +74,8 @@ class Services:
     # The sign-in and the consent of connected apps, None without a
     # server that hands them to this service.
     connect: ConnectService | None = None
+    # The connected apps of users, listed and ended.
+    connections: ConnectionService | None = None
     # What removes records older than the days to keep: the audit, the
     # change feed, the audit of sends, the ended sends of the outbox, and
     # the links used or ended. Each runs once when the service starts,

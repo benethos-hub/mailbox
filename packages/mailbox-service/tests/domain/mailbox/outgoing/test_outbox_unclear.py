@@ -195,7 +195,7 @@ def test_an_unclear_send_is_looked_for_when_its_user_is_gone(
     unclear_once(box, goes_out=goes_out)
     job = box.queue()
     box.round()
-    box.services.users.delete_user(ADMIN, box.user_id)
+    asyncio.run(box.services.users.delete_user(ADMIN, box.user_id))
     box.clock.tick(minutes=15)
     box.round()
     ended = box.job(job.id)

@@ -1,5 +1,5 @@
 """Connected apps (CONCEPT 7.9): an app the person allowed or denied,
-and an app or a user the service refused. The app's name is the one it
+an app or a user the service refused, a connection ended. The app's name is the one it
 gave itself, without control characters. Never a challenge."""
 
 from __future__ import annotations
@@ -8,8 +8,8 @@ import logging
 from dataclasses import dataclass
 from typing import ClassVar
 
-from ....data.models import ActivityOutcome
-from ..base import Activity
+from ....data.models import ActivityOutcome, User
+from ..base import Activity, user
 
 
 def _app(name: str, app_id: str) -> str:
@@ -98,3 +98,56 @@ class UserRefused(Activity):
 
     def touched(self) -> str | None:
         return self.app_id
+
+
+@dataclass(frozen=True, kw_only=True)
+class ConnectionEnded(Activity):
+    """A connection ended by its user or by whoever manages that user.
+    ``sends``: what it left in the outbox, cancelled with it."""
+
+    name: ClassVar[str] = "ended"
+    audited: ClassVar[bool] = True
+
+    app_id: str
+    app_name: str
+    user: User
+    sends: int = 0
+
+    def says(self) -> str:
+        app = _app(self.app_name, self.app_id)
+        return f"ended the connection of app {app} of {user(self.user)}" + _cancelled(
+            self.sends
+        )
+
+    def touched(self) -> str | None:
+        return self.app_id
+
+
+@dataclass(frozen=True, kw_only=True)
+class ConnectionsGone(Activity):
+    """The connections of a deleted user ended with it. ``apps``: how
+    many, None when the authorization server could not be reached: its
+    tokens are refused anyway, since the user is gone."""
+
+    name: ClassVar[str] = "gone_with_user"
+    audited: ClassVar[bool] = True
+
+    user: User
+    apps: int | None
+    sends: int = 0
+
+    def says(self) -> str:
+        if self.apps is None:
+            apps = "the connections, while the authorization server was away,"
+        else:
+            apps = f"{self.apps} connection{'' if self.apps == 1 else 's'}"
+        return f"ended {apps} of deleted {user(self.user)}" + _cancelled(self.sends)
+
+    def touched(self) -> str | None:
+        return self.user.id
+
+
+def _cancelled(sends: int) -> str:
+    if not sends:
+        return ""
+    return f", cancelled {sends} send{'' if sends == 1 else 's'} in the outbox"

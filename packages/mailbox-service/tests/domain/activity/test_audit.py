@@ -284,7 +284,7 @@ def test_a_change_whose_record_cannot_be_kept_is_undone(
         with pytest.raises(StorageError):
             services.users.create_user(ADMIN, "Bert", [], [READER])
         with pytest.raises(StorageError):
-            services.users.delete_user(ADMIN, anna.id)
+            asyncio.run(services.users.delete_user(ADMIN, anna.id))
     assert services.auth.user_named("Bert") is None
     assert services.auth.user_named("Anna") is not None
     # No line says what did not happen.

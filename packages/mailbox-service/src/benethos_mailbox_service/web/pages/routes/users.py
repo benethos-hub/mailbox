@@ -361,7 +361,7 @@ async def delete_user(
     request: Request, caller: Actor, user_id: str, users: Users
 ) -> Response:
     with failing(f"/ui/users/{user_id}"):
-        users.delete_user(caller, user_id)
+        await users.delete_user(caller, user_id)
     return back(request, "/ui/users", "User deleted, and its tokens with it.")
 
 
