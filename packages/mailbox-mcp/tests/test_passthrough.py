@@ -4,6 +4,7 @@ service with its caller's token."""
 
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -13,6 +14,7 @@ import pytest
 from mcp.client import Client
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
+from benethos_mailbox_common.values import secret
 from benethos_mailbox_mcp import server, transport
 
 from .callers_helpers import ALICE, BOB, Service
@@ -132,3 +134,35 @@ async def test_server_status_tells_each_caller_its_tools(service: Service) -> No
         assert each["token_valid"] == "yes"
         assert each["reachable"] == "yes"
         assert each["service_version"] == "0.0.0"
+
+
+async def test_the_log_names_the_user_and_never_the_token(
+    service: Service, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Through the door, the list, a call of a tool not offered and one
+    that fails, at DEBUG: lines name the caller's user, none the token or
+    its digest. A refused token has no user, and its line says no more."""
+    with caplog.at_level(logging.DEBUG), serving(app_of(service)) as url:
+        async with connected(url, ALICE) as alice, connected(url, BOB) as bob:
+            await names(alice)
+            await alice.call_tool(
+                "get_message", {"account_id": "acc_1", "message_id": "m1"}
+            )
+            await bob.call_tool("list_folders", {"account_id": "acc_1"})
+        # The client's 401, inside the groups of its task groups.
+        with pytest.raises(ExceptionGroup):
+            async with connected(url, "a-wrong-token") as stranger:
+                await names(stranger)
+    for token in (ALICE, BOB, "a-wrong-token"):
+        assert token not in caplog.text
+        assert secret.digest(token) not in caplog.text
+    lines = [record.getMessage() for record in caplog.records]
+    assert any(
+        line.startswith("tool get_message failed for user usr_alice: ")
+        for line in lines
+    )
+    assert (
+        "a call of list_folders for user usr_bob, which this token is not offered now"
+        in lines
+    )
+    assert "the service refused a token (HTTP 401)" in lines

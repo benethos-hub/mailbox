@@ -150,6 +150,7 @@ def build_passthrough(
                 {tool.fn.__name__: tool.kind for tool in TOOLS},
                 lambda: held.caller().shown,
                 lambda: held.caller().refused,
+                lambda: of(held.caller()),
             ),
         ],
         subscriptions=listeners.bus,

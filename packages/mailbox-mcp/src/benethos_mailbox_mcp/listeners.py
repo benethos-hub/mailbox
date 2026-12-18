@@ -87,12 +87,13 @@ def withdrawn(
     kinds: Mapping[str, str | None],
     shown: Callable[[], Collection[str]],
     refused: Callable[[], bool],
+    who: Callable[[], str] = str,
 ) -> Middleware:
     """A call of a tool of ``kinds`` that is not ``shown`` now, answered
     with the right it needs, by its kind in list_accounts' ``can``, or
     with the refused token. The MCP library would answer "Unknown tool",
     and a name not in ``kinds`` keeps that answer. The log names the
-    tool, never its arguments."""
+    tool and ``who`` called it, never its arguments."""
 
     async def middleware(
         ctx: ServerRequestContext[Any, Any], call_next: CallNext
@@ -100,7 +101,9 @@ def withdrawn(
         name = (ctx.params or {}).get("name") if ctx.method == "tools/call" else None
         if not isinstance(name, str) or name not in kinds or name in shown():
             return await call_next(ctx)
-        logger.warning("a call of %s, which this token is not offered now", name)
+        logger.warning(
+            "a call of %s%s, which this token is not offered now", name, who()
+        )
         said = _not_offered(name, kinds[name], refused())
         return CallToolResult(
             content=[TextContent(type="text", text=said)], is_error=True

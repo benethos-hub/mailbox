@@ -83,10 +83,13 @@ def operations_of(me: Me) -> set[str]:
     return found
 
 
-def of(caller: Caller) -> str:
+def of(caller: Caller | None) -> str:
     """Who ``caller`` is in a line of the log: its user in pass-through,
-    nothing in the fixed way, whose lines read as they always did."""
-    return f" of user {caller.user_id}" if caller.user_id else ""
+    nothing in the fixed way, whose lines read as they always did. Never
+    its token, nor the token's digest."""
+    if caller is None or not caller.user_id:
+        return ""
+    return f" for user {caller.user_id}"
 
 
 # The caller of the request served now, in pass-through.
@@ -263,7 +266,7 @@ class Callers:
         tools until the next interval, one not known is not let in."""
         said = reason(exc)
         if said != self._trouble:
-            logger.warning("could not ask what a token may do: %s", said)
+            logger.warning("could not ask what a token may do%s: %s", of(entry), said)
         self._trouble = said
         if entry is None:
             await made.aclose()
