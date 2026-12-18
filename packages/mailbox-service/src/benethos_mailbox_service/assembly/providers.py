@@ -1,6 +1,7 @@
 """The way out to mail servers and providers: the guard of every
 connection to a host a user typed, the adapters' factory, the OAuth apps,
-the kinds of account offered, and autodiscovery."""
+the kinds of account offered, autodiscovery, and the authorization
+server of connected apps."""
 
 from __future__ import annotations
 
@@ -11,11 +12,13 @@ import anyio
 from benethos_mailbox_common.log import redact
 
 from ..config import Settings
+from ..data.connect import AuthorizationServer, HydraAuthorizationServer
 from ..data.discovery import default_sources, preset_hosts
 from ..data.models import ProviderType
 from ..data.protocols import (
     ApiClient,
     App,
+    BesideClient,
     Lookup,
     OAuthClient,
     Resolve,
@@ -72,6 +75,14 @@ def provider_factory(settings: Settings, fetcher: SafeFetcher) -> ProviderFactor
             longest_pause=settings.imap_longest_pause,
         ),
     )
+
+
+def build_authorization(settings: Settings) -> AuthorizationServer | None:
+    """The authorization server the settings name, None without one."""
+    if settings.connect_server != "hydra" or not settings.connect_admin_url:
+        return None
+    client = BesideClient(allow_http=settings.connect_allow_http)
+    return HydraAuthorizationServer(settings.connect_admin_url, client)
 
 
 def build_oauth(settings: Settings) -> dict[ProviderType, OAuthClient]:

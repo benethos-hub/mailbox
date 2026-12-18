@@ -198,6 +198,10 @@ the items name.
 
 Each planned in the concept:
 
+- Connected apps through an authorization server (7.9): the seam, Ory
+  Hydra behind it and the settings, done. Open: a token of a connection
+  at the REST API, sign-in and consent in the UI, the connections of a
+  user by REST and on the user's page
 - Microsoft changes by push, with change-notification subscriptions
   (5.4). The worker polls delta queries today
 - the discovery sources 6 to 8: Microsoft's realm, SRV records and

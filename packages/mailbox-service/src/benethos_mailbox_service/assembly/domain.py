@@ -10,6 +10,7 @@ from functools import partial
 
 from ..common.clock import utc_now
 from ..config import Settings
+from ..data.connect import AuthorizationServer
 from ..data.logbook import LogBook
 from ..data.models import OutboxJob, ProviderType
 from ..data.protocols import Lookup, OAuthClient, Resolve, SafeFetcher
@@ -69,6 +70,7 @@ def build_services(
     keys: KeyProvider | None = None,
     clock: Callable[[], datetime] = utc_now,
     logbook: LogBook | None = None,
+    authorization: AuthorizationServer | None = None,
 ) -> Services:
     """``resolve`` answers DNS for the host check that autodiscovery and the
     hosts of an account pass (CONCEPT 5.8, rule 6), ``lookup`` the same
@@ -76,7 +78,8 @@ def build_services(
     make without ``provider_factory``. Tests hand in tables. ``keys``
     replaces the key provider the settings name, ``clock`` the time of
     every service. ``logbook`` holds the log lines the log page shows:
-    ``serve`` hands in the one its log writes to."""
+    ``serve`` hands in the one its log writes to. ``authorization``
+    replaces the authorization server the settings name."""
     repositories = open_repositories(
         settings.storage, settings.database_path, server_of(settings)
     )
@@ -161,6 +164,7 @@ def build_services(
             repositories=repositories,
             activity=records.activity,
             oauth_clients=clients,
+            authorization=authorization or providers.build_authorization(settings),
             at_start=(services.sends.settle_interrupted,),
             purges=(
                 records.activity.purge,

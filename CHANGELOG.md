@@ -16,6 +16,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_TOKEN`, `MAILBOX_MCP_BEARER_TOKEN` and the files to
   attach from, and only over HTTP. `fixed`, the default, keeps the one
   token of today.
+- `benethos-mailbox-service`: the settings of connected apps,
+  `MAILBOX_SERVICE_CONNECT_*`, for an authorization server that signs a
+  program in to a person's mailbox (Ory Hydra). Unset, the default,
+  nothing changes. With `MAILBOX_SERVICE_CONNECT_SERVER` set, `serve`
+  checks the others at start and refuses to start without the admin
+  address, the resources or `MAILBOX_SERVICE_PUBLIC_URL`, with an admin
+  address on plain HTTP to another host unless
+  `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, and on SQLite or in
+  memory.
 
 ## [0.18.1] - 2026-12-18
 

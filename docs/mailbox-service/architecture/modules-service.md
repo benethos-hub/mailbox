@@ -246,7 +246,8 @@ packages/mailbox-service/
       models/           # provider-neutral types, one module per subject:
                         #   accounts, users, folders, messages, batch,
                         #   sending, outbox, paging, discovery, audit,
-                        #   changes, webhooks, threads, connections
+                        #   changes, webhooks, threads, connections,
+                        #   connect (connected apps)
       mail/             # messages in RFC 5322, whatever protocol carries
                         #   them. __init__.py offers the modules
         compose.py      # outgoing messages as bytes (email)
@@ -279,7 +280,9 @@ packages/mailbox-service/
                         #   api.py (JSON to a provider's known hosts),
                         #   server.py (JSON to a server an account
                         #   names, at the checked address),
-                        #   post.py (posts to webhook receivers)
+                        #   post.py (posts to webhook receivers),
+                        #   beside.py (JSON to a service beside this
+                        #   one, at an address of the settings)
       providers/        # the adapters, one directory each, and what
                         #   they share
         base.py         # the contract: Reads, and one protocol for each
@@ -364,6 +367,12 @@ packages/mailbox-service/
       secrets/          # envelope encryption, key providers, password
                         #   hashes, the vault of the credentials, TOTP,
                         #   passkeys (fido2)
+      connect/          # the authorization server of connected apps:
+                        #   base.py the seam (AuthorizationServer, and
+                        #   HandsSignIn and KeepsConnections for what a
+                        #   server may do beyond it), hydra.py Ory
+                        #   Hydra through its admin API, memory.py a
+                        #   server in memory for tests
       backup/           # encrypted backups of the database: the file
                         #   of blocks and its encryption (blocks.py),
                         #   its magic and manifest (manifest.py),

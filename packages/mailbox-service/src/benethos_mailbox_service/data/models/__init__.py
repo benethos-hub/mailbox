@@ -40,6 +40,13 @@ from .changes import (
     ChangePage,
     ChangeRecord,
 )
+from .connect import (
+    AppConnection,
+    ConnectApp,
+    ConnectConsent,
+    ConnectSignIn,
+    ConnectToken,
+)
 from .connections import Connection, SettingField, Summary
 from .discovery import (
     Candidate,
@@ -195,6 +202,11 @@ __all__ = [
     "WebhookSecret",
     "WebhookUpdate",
     "Connection",
+    "AppConnection",
+    "ConnectApp",
+    "ConnectConsent",
+    "ConnectSignIn",
+    "ConnectToken",
     "SettingField",
     "Summary",
 ]

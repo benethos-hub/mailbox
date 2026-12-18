@@ -11,6 +11,8 @@ imports only the lines below its own:
 - ``providers``: the adapters to mail services behind one protocol, and
   their registry.
 - ``discovery``: the sources of autodiscovery.
+- ``connect``: the authorization server of connected apps, behind one
+  seam.
 - ``protocols``: the wire, one library each: IMAP, SMTP, HTTP, OAuth.
 - ``mail``: messages in RFC 5322, whichever protocol carries them.
 - ``files``: files for the owner alone.

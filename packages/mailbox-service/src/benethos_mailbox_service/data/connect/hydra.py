@@ -1,0 +1,302 @@
+"""Ory Hydra behind the seam, through its admin API.
+
+The one module that knows Hydra's paths, fields and answers. What it
+sends and reads, as measured on Hydra v26.2.0:
+
+- the sign-in: ``GET /admin/oauth2/auth/requests/login``, then
+  ``PUT .../login/accept`` or ``.../login/reject``
+- the consent: ``GET /admin/oauth2/auth/requests/consent``, then
+  ``PUT .../consent/accept`` or ``.../consent/reject``
+- a token: ``POST /admin/oauth2/introspect``
+- the connections: ``GET`` and ``DELETE /admin/oauth2/auth/sessions/consent``
+- whether it answers: ``GET /health/ready``
+
+An answer that is not what this module expects is a ``ConnectError``
+that never holds the server's text. The server away is a
+``ConnectUnavailableError``. A challenge the server does not know, or
+one used before, is a ``NotFoundError``."""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+from typing import Any, TypeVar
+from urllib.parse import parse_qs, urlsplit
+
+from pydantic import BaseModel, ConfigDict, SecretStr, ValidationError
+
+from ...errors import (
+    ConnectError,
+    ConnectUnavailableError,
+    NotFoundError,
+    ProviderError,
+    ProviderUnavailableError,
+)
+from ..models import (
+    AppConnection,
+    ConnectApp,
+    ConnectConsent,
+    ConnectSignIn,
+    ConnectToken,
+)
+from ..protocols import Answer, BesideClient
+
+ADMIN = "/admin/oauth2"
+UNKNOWN = "the request is unknown or was used"
+# What a challenge the server does not know, or one handled before,
+# answers.
+GONE = frozenset({400, 404, 409, 410})
+# A server that asks to be asked again later, or a gateway before it.
+BUSY = frozenset({429, 502, 503, 504})
+# The connections of a user, asked for in pages of this size, at most
+# this many pages.
+PAGE_SIZE = 500
+MOST_PAGES = 20
+# The error an app is told when a sign-in or a consent is refused.
+DENIED = "access_denied"
+_NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="?next"?')
+
+
+class _Wire(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+W = TypeVar("W", bound=_Wire)
+
+
+class _Client(_Wire):
+    client_id: str
+    client_name: str | None = None
+    redirect_uris: list[str] | None = None
+
+    def app(self) -> ConnectApp:
+        return ConnectApp(
+            id=self.client_id,
+            name=self.client_name or "",
+            redirects=tuple(self.redirect_uris or ()),
+        )
+
+
+class _Request(_Wire):
+    client: _Client
+    skip: bool = False
+    subject: str | None = None
+    requested_access_token_audience: list[str] | None = None
+    requested_scope: list[str] | None = None
+
+
+class _Redirect(_Wire):
+    redirect_to: str
+
+
+class _Introspection(_Wire):
+    active: bool
+    sub: str | None = None
+    client_id: str | None = None
+    aud: list[str] | str | None = None
+    exp: int | None = None
+
+
+class _Session(_Wire):
+    consent_request: _Request
+    handled_at: datetime | None = None
+
+
+class HydraAuthorizationServer:
+    """``admin_url``: where the service reaches Hydra's admin API."""
+
+    def __init__(self, admin_url: str, client: BesideClient) -> None:
+        self._admin = admin_url.rstrip("/")
+        self._client = client
+
+    # --- AuthorizationServer ------------------------------------------------
+
+    async def token(self, token: SecretStr) -> ConnectToken:
+        answer = await self._call(
+            "POST",
+            f"{ADMIN}/introspect",
+            form={"token": token.get_secret_value()},
+        )
+        said = _read(_Introspection, self._ok(answer))
+        if not said.active:
+            return ConnectToken(active=False)
+        audience = [said.aud] if isinstance(said.aud, str) else said.aud or []
+        return ConnectToken(
+            active=True,
+            user_id=said.sub or None,
+            app_id=said.client_id or None,
+            audience=tuple(audience),
+            expires_at=(
+                datetime.fromtimestamp(said.exp, UTC) if said.exp is not None else None
+            ),
+        )
+
+    async def ready(self) -> bool:
+        try:
+            answer = await self._call("GET", "/health/ready")
+        except ConnectError:
+            return False
+        return answer.ok
+
+    async def close(self) -> None:
+        await self._client.close()
+
+    # --- HandsSignIn --------------------------------------------------------
+
+    async def sign_in(self, challenge: str) -> ConnectSignIn:
+        said = _read(_Request, await self._challenge("GET", "login", challenge))
+        return ConnectSignIn(
+            app=said.client.app(),
+            skip=said.skip,
+            user_id=said.subject or None,
+            resource=tuple(said.requested_access_token_audience or ()),
+        )
+
+    async def accept_sign_in(self, challenge: str, user_id: str) -> str:
+        body = {"subject": user_id, "remember": False}
+        return await self._redirect("login/accept", challenge, body)
+
+    async def refuse_sign_in(self, challenge: str, reason: str) -> str:
+        body = {"error": DENIED, "error_description": reason}
+        return await self._redirect("login/reject", challenge, body)
+
+    async def consent(self, challenge: str) -> ConnectConsent:
+        said = _read(_Request, await self._challenge("GET", "consent", challenge))
+        if not said.subject:
+            raise ConnectError("the authorization server named no user")
+        return ConnectConsent(
+            app=said.client.app(),
+            user_id=said.subject,
+            skip=said.skip,
+            resource=tuple(said.requested_access_token_audience or ()),
+            scopes=tuple(said.requested_scope or ()),
+        )
+
+    async def accept_consent(
+        self, challenge: str, scopes: tuple[str, ...], audience: tuple[str, ...]
+    ) -> str:
+        body = {
+            "grant_scope": list(scopes),
+            "grant_access_token_audience": list(audience),
+            "remember": True,
+            "remember_for": 0,
+        }
+        return await self._redirect("consent/accept", challenge, body)
+
+    async def refuse_consent(self, challenge: str, reason: str) -> str:
+        body = {"error": DENIED, "error_description": reason}
+        return await self._redirect("consent/reject", challenge, body)
+
+    # --- KeepsConnections ---------------------------------------------------
+
+    async def connections(self, user_id: str) -> list[AppConnection]:
+        found: list[AppConnection] = []
+        params: dict[str, str] = {"subject": user_id, "page_size": str(PAGE_SIZE)}
+        for _ in range(MOST_PAGES):
+            answer = await self._call(
+                "GET", f"{ADMIN}/auth/sessions/consent", params=params
+            )
+            body = self._ok(answer)
+            if not isinstance(body, list):
+                raise ConnectError("the authorization server sent no list")
+            for item in body:
+                session = _read(_Session, item)
+                found.append(
+                    AppConnection(
+                        app=session.consent_request.client.app(),
+                        since=session.handled_at,
+                    )
+                )
+            token = _next_page(answer.headers.get("link", ""))
+            if token is None:
+                return found
+            params = {**params, "page_token": token}
+        raise ConnectError("the authorization server sent too many pages")
+
+    async def end(self, user_id: str, app_id: str) -> None:
+        await self._end({"subject": user_id, "client": app_id})
+
+    async def end_all(self, user_id: str) -> None:
+        await self._end({"subject": user_id, "all": "true"})
+
+    # --- the wire -----------------------------------------------------------
+
+    async def _end(self, params: dict[str, str]) -> None:
+        answer = await self._call(
+            "DELETE", f"{ADMIN}/auth/sessions/consent", params=params
+        )
+        if answer.status != 404:
+            self._ok(answer, body=False)
+
+    async def _challenge(
+        self, method: str, step: str, challenge: str, body: Any = None
+    ) -> Any:
+        kind = step.split("/")[0]
+        answer = await self._call(
+            method,
+            f"{ADMIN}/auth/requests/{step}",
+            params={f"{kind}_challenge": challenge},
+            json_body=body,
+        )
+        if answer.status in GONE:
+            raise NotFoundError(UNKNOWN)
+        return self._ok(answer)
+
+    async def _redirect(self, step: str, challenge: str, body: Any) -> str:
+        said = _read(_Redirect, await self._challenge("PUT", step, challenge, body))
+        return said.redirect_to
+
+    async def _call(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, str] | None = None,
+        form: dict[str, str] | None = None,
+        json_body: Any = None,
+    ) -> Answer:
+        try:
+            return await self._client.request(
+                method,
+                self._admin + path,
+                params=params,
+                form=form,
+                json_body=json_body,
+            )
+        except ProviderUnavailableError:
+            raise ConnectUnavailableError() from None
+        except ProviderError:
+            raise ConnectError("the authorization server cannot be called") from None
+
+    @staticmethod
+    def _ok(answer: Answer, *, body: bool = True) -> Any:
+        if answer.status in BUSY:
+            raise ConnectUnavailableError(int(answer.retry_after) or 30)
+        if not answer.ok:
+            raise ConnectError(
+                f"the authorization server refused the request ({answer.status})"
+            )
+        if not body:
+            return None
+        try:
+            return answer.json()
+        except ProviderError:
+            raise ConnectError("the authorization server sent no JSON") from None
+
+
+def _read(shape: type[W], body: Any) -> W:
+    try:
+        return shape.model_validate(body)
+    except ValidationError:
+        raise ConnectError(
+            "the authorization server sent an answer of another form"
+        ) from None
+
+
+def _next_page(link: str) -> str | None:
+    """The token of the next page a ``Link`` header names, if any."""
+    found = _NEXT.search(link)
+    if found is None:
+        return None
+    tokens = parse_qs(urlsplit(found.group(1)).query).get("page_token")
+    return tokens[0] if tokens else None

@@ -68,6 +68,11 @@ def run(args: argparse.Namespace) -> None:
     from ..logs import log_config, source_of
 
     settings = load_settings(args.env_file)
+    if settings.connect_server and not settings.on_server:
+        raise MailboxServiceError(
+            "connect_server needs storage postgres: connected apps run on "
+            "a database server only"
+        )
     # Before the app is built: building it may warn already.
     # The log page names a source as the console does.
     book = LogBook(source=source_of)

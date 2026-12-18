@@ -231,6 +231,25 @@ def test_providers_are_reached_through_the_registry() -> None:
     )
 
 
+def test_the_authorization_server_is_chosen_in_the_assembly() -> None:
+    """The domain and the web layer know the seam of ``data/connect/``,
+    never a server behind it (ARCHITECTURE 8, rule 2)."""
+    behind = f"{PACKAGE}.data.connect."
+    named = re.compile(r"\bHydra")
+    violations = [
+        f"{name}:{line} imports {imported}"
+        for name, path in modules()
+        if own_part(name) in {"domain", "web"}
+        for imported, line in imports(path)
+        if imported.startswith(behind)
+    ] + [
+        name
+        for name, path in modules()
+        if own_part(name) in {"domain", "web"} and named.search(path.read_text("utf-8"))
+    ]
+    assert not violations, "a server behind the seam:\n  " + "\n  ".join(violations)
+
+
 def test_concurrency_is_written_with_anyio() -> None:
     """The one concurrency library (docs/mailbox-service/ARCHITECTURE.md 7, rule 4): no
     module imports asyncio, so every part runs on either event loop."""
