@@ -66,7 +66,7 @@ def test_the_callers_are_fixed_unless_set(monkeypatch: pytest.MonkeyPatch) -> No
     assert config.variable("callers") == "MAILBOX_MCP_CALLERS"
 
 
-def test_a_way_of_callers_is_one_of_two(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_way_of_callers_is_one_of_three(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MAILBOX_MCP_CALLERS", "everyone")
     with pytest.raises(ValueError, match="fixed"):
         config.load_settings(None)
