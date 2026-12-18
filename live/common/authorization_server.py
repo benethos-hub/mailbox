@@ -110,7 +110,11 @@ class Way:
             follow_redirects=False,
         )
         on = REFRESH.search(answer.text)
-        return self.follow(html.unescape(on.group(1))) if on else page_url
+        if on is None:
+            # A page that sends nowhere, kept as the last one seen.
+            self.pages.append(answer.text)
+            return page_url
+        return self.follow(html.unescape(on.group(1)))
 
     def token(self, back: str) -> dict[str, Any]:
         query = parse_qs(urlsplit(back).query)

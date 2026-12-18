@@ -9,5 +9,8 @@ What every package's checks share is in ``live/common/``.
 - ``mcp_attach``: files attached by a path or a link, through the MCP
   server of ``mcp_stdio.py``.
 - ``mcp_status``: the MCP server's ``server_status``, for
-  ``mcp_stdio.py`` and ``mcp_http.py``.
+  ``mcp_stdio.py``, ``mcp_http.py`` and ``mcp_oauth.py``.
+- ``mcp_oauth_client``: the MCP SDK's own OAuth client as an app goes
+  the way, the person's browser driven through the consent, for
+  ``mcp_oauth.py``.
 """
