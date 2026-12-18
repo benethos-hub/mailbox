@@ -2,8 +2,9 @@
 attachment to whoever holds it, once, for a short time, so that another
 service fetches the file without a token of this one.
 
-A link belongs to the API token that made it. When it is used, the
-rights of that token are resolved anew, as if the token asked. The
+A link belongs to the API token that made it, or to the user and the
+app of the connection that made it. When it is used, the rights of that
+token or that connection are resolved anew, as if it asked. The
 secret is shown once and kept as its digest. Every refusal is the same
 ``NotFoundError``, a locked-out address too, and counts as a wrong
 token of the address that tried. A mail server that fails is not the
@@ -37,7 +38,7 @@ from ...errors import (
 from ..activity import SERVICE, ActivityLog, Actor, someone
 from ..activity import mailbox as said
 from ..auth import AuthService
-from ..rights import Access
+from ..rights import CONNECTION, Access
 from .service import MailboxService
 
 # 96 random bytes are 128 characters of URL-safe text: a link is a
@@ -99,17 +100,20 @@ class AttachmentLinks:
     ) -> SharedLink:
         """A link to the attachment for ``expires_in`` seconds, by default
         and at most those of the settings. Needs ``get_attachment`` and
-        ``share_attachment``, and an API token, which the link belongs
-        to."""
+        ``share_attachment``, and an API token or a connection, which the
+        link belongs to."""
         seconds = self._seconds if expires_in is None else expires_in
         if not 1 <= seconds <= self._seconds:
             raise BadRequestError(
                 f"expires_in is 1 to {self._seconds} seconds, as the service is set"
             )
-        # A link holds while its token does. A session of the UI and a
-        # connection have none.
-        if access.credential_id is None or access.connection is not None:
-            raise BadRequestError("a link is made with an API token")
+        # A link holds while its token or its connection does. A session
+        # of the UI has neither.
+        if access.credential_id is None:
+            raise BadRequestError(
+                "a link is made with an API token or by a connected app"
+            )
+        app_id = access.connection
         found = await self._mailbox.attachment_to_share(
             access, account_id, message_id, attachment_id
         )
@@ -123,8 +127,10 @@ class AttachmentLinks:
             account_id=account_id,
             message_id=message_id,
             attachment_id=attachment_id,
-            token_id=access.credential_id,
+            token_id=None if app_id is not None else access.credential_id,
             expires_at=now + timedelta(seconds=seconds),
+            user_id=access.user_id if app_id is not None else None,
+            connection=app_id,
         )
         with self._activity.atomic():
             self._store.add(link)
@@ -205,6 +211,13 @@ class AttachmentLinks:
             return None, "it was used"
         if link.expires_at <= self._clock():
             return None, "it ended"
+        if link.connection is not None and link.user_id is not None:
+            access = self._auth.connection_access(
+                link.user_id, CONNECTION + link.connection, source
+            )
+            if access is None:
+                return None, "the user of its connection can no longer connect"
+            return access, ""
         if link.token_id is None:
             return None, "it has no token"
         access = self._auth.token_access(link.token_id, source)

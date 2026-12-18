@@ -13,7 +13,6 @@ from benethos_mailbox_common.values import secret
 from benethos_mailbox_service.config import Settings, load_settings
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.data.storage import InMemoryLinkRepository
-from benethos_mailbox_service.domain.rights import CONNECTION
 from benethos_mailbox_service.errors import BadRequestError
 
 from ...conftest import ADMIN
@@ -44,14 +43,16 @@ def test_sharing_needs_get_attachment_as_well() -> None:
     assert "get_attachment" in answer.json()["error"]["message"]
 
 
-def test_a_connection_makes_no_link() -> None:
-    """A link holds while its API token does: a connected app has none,
-    as a session of the UI has none."""
+def test_a_session_of_the_ui_makes_no_link() -> None:
+    """A link holds while its API token or its connection does: a
+    session of the UI has neither."""
     link = linked()
     access = link.services.auth.access_of(link.user_id)
     assert access is not None
-    access.credential_id = CONNECTION + "app-1"
-    with pytest.raises(BadRequestError, match="made with an API token"):
+    assert access.credential_id is None
+    with pytest.raises(
+        BadRequestError, match="made with an API token or by a connected app"
+    ):
         asyncio.run(link.services.links.share(access, link.account_id, "m0", "att_0"))
 
 
