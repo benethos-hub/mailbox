@@ -4,7 +4,8 @@
 request forgery. ``api`` talks JSON to the known hosts of a provider, such
 as an OAuth token endpoint. ``post`` posts events to webhook receivers.
 ``server`` talks JSON to a mail server an account names, such as a JMAP
-server.
+server. ``beside`` talks JSON to a service beside this one, at an address
+of the settings.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from .api import (
     refused,
     standard_refusals,
 )
+from .beside import BesideClient, plain_http_refused
 from .post import WebhookPoster, is_receiver_address
 from .safe import (
     Answered,
@@ -35,6 +37,7 @@ __all__ = [
     "Answer",
     "Answered",
     "ApiClient",
+    "BesideClient",
     "HostCheck",
     "Params",
     "Lookup",
@@ -48,6 +51,7 @@ __all__ = [
     "is_receiver_address",
     "is_public_address",
     "path_part",
+    "plain_http_refused",
     "refused",
     "standard_refusals",
 ]
