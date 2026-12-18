@@ -42,3 +42,47 @@ def keys_at_28(conn: sa.Connection) -> list[tuple[object, ...]]:
                 "SELECT key, result, send_id FROM idempotency ORDER BY key"
             )
         ]
+
+
+def links_at_28(conn: sa.Connection) -> None:
+    """A database at schema 28 with a link an API token made."""
+    revisions.REVISIONS.upgrade(conn, 28)
+    with conn.begin():
+        conn.exec_driver_sql(
+            "INSERT INTO accounts (id, provider, email, status, settings)"
+            " VALUES ('acc', 'imap', 'a@example.org', 'active', '{}')"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO users (id, name, roles, service, grants, disabled,"
+            " ui_sign_in) VALUES ('usr', 'u', '[]', '[]', '[]', 0, 1)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO tokens (id, user_id, name, token_hash, created_at)"
+            " VALUES ('tok', 'usr', 't', 'h', '2026-12-18T12:00:00+00:00')"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO attachment_links (id, secret_hash, account_id,"
+            " message_id, attachment_id, token_id, expires_at)"
+            " VALUES ('lnk_t', 'h1', 'acc', 'm', 'a', 'tok',"
+            " '2026-12-18T12:02:00+00:00')"
+        )
+
+
+def links_at_29(conn: sa.Connection) -> list[tuple[object, ...]]:
+    """Schema 29 on it: the link kept, and one of a connection beside it."""
+    revisions.REVISIONS.upgrade(conn, 29)
+    with conn.begin():
+        conn.exec_driver_sql(
+            "INSERT INTO attachment_links (id, secret_hash, account_id,"
+            " message_id, attachment_id, expires_at, user_id, connection)"
+            " VALUES ('lnk_c', 'h2', 'acc', 'm', 'a',"
+            " '2026-12-18T12:02:00+00:00', 'usr', 'app-1')"
+        )
+        found = [
+            tuple(row)
+            for row in conn.exec_driver_sql(
+                "SELECT id, token_id, user_id, connection FROM attachment_links"
+                " ORDER BY id"
+            )
+        ]
+    return found

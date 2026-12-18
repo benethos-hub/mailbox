@@ -36,6 +36,8 @@ class SqlLinkRepository:
                 expires_at=iso(link.expires_at),
                 redeemed_at=iso(link.redeemed_at),
                 redeemed_by=link.redeemed_by,
+                user_id=link.user_id,
+                connection=link.connection,
             ),
         )
 
@@ -95,4 +97,6 @@ def _link(row: sa.RowMapping) -> StoredLink:
         expires_at=parse_iso(row["expires_at"]),
         redeemed_at=parse_iso(row["redeemed_at"]),
         redeemed_by=row["redeemed_by"],
+        user_id=row["user_id"],
+        connection=row["connection"],
     )

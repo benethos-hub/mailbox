@@ -194,7 +194,9 @@ service directly.
   valid and not revoked, its user enabled, a grant that still allows
   `get_attachment` and `share_attachment` on the account and the
   message. The request itself carries no `Authorization`: the secret is
-  the credential.
+  the credential. A link a connected app made belongs to the user and
+  the app of the connection instead, and holds while the connection
+  does ([connect.md](connect.md)).
 - It holds `MAILBOX_SERVICE_LINK_SECONDS`, 120 by default, any value
   from 1 second on, without a ceiling. `share_attachment` may ask for
   fewer with `expires_in`, never for more: more answers `400`.

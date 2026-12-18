@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.connect import AuthorizationServer
 from benethos_mailbox_service.data.models import (
     Address,
     Attachment,
@@ -91,9 +92,12 @@ def message() -> Message:
     )
 
 
-def linked(*allow: str, **settings: Any) -> Linked:
+def linked(
+    *allow: str, authorization: AuthorizationServer | None = None, **settings: Any
+) -> Linked:
     """The service with ``settings``, and a user whose grant on the account
-    allows ``allow``, by default reading and sharing."""
+    allows ``allow``, by default reading and sharing. ``authorization``:
+    the authorization server of connected apps, none by default."""
     clock = Clock()
 
     def factory(kind: ProviderType, _: ProviderSettings, __: CredentialReader) -> Reads:
@@ -103,7 +107,11 @@ def linked(*allow: str, **settings: Any) -> Linked:
 
     chosen = Settings(storage="memory", **settings)
     built = build_services(
-        chosen, provider_factory=factory, password_hasher=CHEAP, clock=clock
+        chosen,
+        provider_factory=factory,
+        password_hasher=CHEAP,
+        clock=clock,
+        authorization=authorization,
     )
     account_id = create_account(
         built.accounts, ProviderType.MEMORY, "me@example.com"

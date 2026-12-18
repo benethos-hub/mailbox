@@ -23,7 +23,7 @@ from benethos_mailbox_service.data.storage.sql import revisions
 from benethos_mailbox_service.data.storage.sqlite.migrations import MIGRATIONS
 from benethos_mailbox_service.errors import StorageError
 
-from ...revision_rows_helpers import keys_at_27, keys_at_28
+from ...revision_rows_helpers import keys_at_27, keys_at_28, links_at_28, links_at_29
 from ...schema_helpers import at_schema, run, select, value
 
 
@@ -84,6 +84,21 @@ def test_schema_28_keeps_the_keys_and_lets_a_result_wait(
     with conn.begin():
         held = conn.exec_driver_sql("PRAGMA foreign_key_list(idempotency)").all()
     assert [(r[2], r[6]) for r in held] == [("accounts", "CASCADE")]
+
+
+def test_schema_29_lets_a_connection_own_a_link(conn: sa.Connection) -> None:
+    links_at_28(conn)
+    assert links_at_29(conn) == [
+        ("lnk_c", None, "usr", "app-1"),
+        ("lnk_t", "tok", None, None),
+    ]
+    with conn.begin():
+        held = conn.exec_driver_sql("PRAGMA foreign_key_list(attachment_links)").all()
+    assert sorted((r[2], r[3], r[6]) for r in held) == [
+        ("accounts", "account_id", "CASCADE"),
+        ("tokens", "token_id", "CASCADE"),
+        ("users", "user_id", "CASCADE"),
+    ]
 
 
 def test_a_new_database_is_made_by_the_revisions(tmp_path: Path) -> None:

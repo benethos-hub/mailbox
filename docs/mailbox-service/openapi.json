@@ -12067,7 +12067,7 @@
             }
           },
           "502": {
-            "description": "The mail server did not hand out the attachment (`provider_unavailable`). The link holds: try again before it ends",
+            "description": "The mail server did not hand out the attachment (`provider_unavailable`), or the authorization server of connected apps answered what the service does not understand (`connect_error`). The link holds: try again before it ends",
             "content": {
               "application/json": {
                 "schema": {
@@ -12077,7 +12077,7 @@
             }
           },
           "503": {
-            "description": "The service cannot reach its database for now (`service_unavailable`): the link holds, see Retry-After",
+            "description": "The service cannot reach its database, or for a link of a connected app its authorization server, for now (`service_unavailable`): the link holds, see Retry-After",
             "content": {
               "application/json": {
                 "schema": {

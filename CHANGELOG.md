@@ -66,6 +66,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_CONNECT_RESOURCES`. Null for an API token.
 - `benethos-mailbox-client`: `Me.connection`, the record
   `MeConnection`.
+- `benethos-mailbox-service`: a connected app makes a link to an
+  attachment with `share_attachment`, as an API token does. The link
+  belongs to the user and the app. An ended connection ends its links
+  with the `404` of every link. Where the authorization server cannot
+  be reached, the link answers `503` with `Retry-After` and holds.
+  Schema 29.
 
 ### Fixed
 - `benethos-mailbox-service`: the files a page loads without a session,

@@ -111,7 +111,10 @@ The limits apply in this order. The first that refuses answers.
      failure.
    - A link to an attachment: an address locked out gets `404`, for a
      valid link too. A link that does not hold counts a failure for the
-     address and answers the same `404`.
+     address and answers the same `404`. A link a connected app made
+     asks the authorization server once its secret matched. An ended
+     connection is a link that does not hold. The server away answers
+     `503` and counts no failure.
    - UI with a session: the request counts against the session, a
      step of a sign-in against its address (step 1).
    - The UI's sign-in form: the address's lockout and the name's wait

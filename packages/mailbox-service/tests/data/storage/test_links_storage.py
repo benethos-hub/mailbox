@@ -78,3 +78,22 @@ def test_the_purge_takes_the_links_used_and_ended(links: LinkRepository) -> None
     assert links.purge(NOW + timedelta(seconds=60)) == 2
     assert links.find("hash-kept") is not None
     assert links.find("hash-used") is None and links.find("hash-ended") is None
+
+
+def test_a_link_of_a_connection_keeps_its_user_and_app(
+    links: LinkRepository,
+) -> None:
+    made = StoredLink(
+        id="lnk_c",
+        secret_hash="hash-c",
+        account_id="acc_1",
+        message_id="msg_1",
+        attachment_id="att_1",
+        token_id=None,
+        expires_at=NOW + timedelta(seconds=120),
+        user_id="usr_1",
+        connection="app-1",
+    )
+    links.add(made)
+    assert links.find("hash-c") == made
+    assert links.redeem("lnk_c", NOW, "203.0.113.1") is True

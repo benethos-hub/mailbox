@@ -111,8 +111,15 @@ the app acts with every right of its user, as an API token does.
   service reads it to take only a token made for its own address.
   `connection` is null for an API token.
 - The audit names the caller `connect:<app>`.
-- A link to an attachment is made with an API token only. A connection
-  makes none, as a session of the UI makes none.
+- A connection makes a link to an attachment, as an API token does.
+  The link belongs to the user and the app of the connection. When it
+  is used, it holds while that user could make the connection now, as
+  with a send in the outbox, and, where the authorization server keeps
+  connections, while the user still has that app connected there. The
+  service asks the server only once the secret matched. An ended
+  connection ends its links with the one `404` of every link. The
+  server away keeps the link, counts nothing, and answers `503` with
+  `Retry-After`. A session of the UI makes no link.
 - A send a connection queued in the outbox runs as its user while that
   user could make the connection now, and ends `failed` with
   `forbidden` once it could not, as the send of a revoked token does.

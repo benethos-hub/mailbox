@@ -2,19 +2,23 @@
 attachment to whoever holds it, once, for a short time, so that another
 service fetches the file without a token of this one.
 
-A link belongs to the API token that made it. When it is used, the
-rights of that token are resolved anew, as if the token asked. The
+A link belongs to the API token that made it, or to the user and the
+app of the connection that made it. When it is used, the rights of that
+token or that connection are resolved anew, as if it asked. The
 secret is shown once and kept as its digest. Every refusal is the same
 ``NotFoundError``, a locked-out address too, and counts as a wrong
 token of the address that tried. A mail server that fails is not the
 fetcher's doing: it counts nothing, the link holds still or again, and
 the answer is ``ProviderUnavailableError``, to try again while it holds.
+A link of a connection asks the authorization server whether the
+connection still holds, and the server away is not the fetcher's doing
+either: its own error, nothing counted, the link holds.
 Where the secret travels, the URL and its path, is the web layer's.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -37,7 +41,7 @@ from ...errors import (
 from ..activity import SERVICE, ActivityLog, Actor, someone
 from ..activity import mailbox as said
 from ..auth import AuthService
-from ..rights import Access
+from ..rights import CONNECTION, Access
 from .service import MailboxService
 
 # 96 random bytes are 128 characters of URL-safe text: a link is a
@@ -50,6 +54,10 @@ LINK_SECONDS = 120
 LINK_GONE = "no such link"
 # The answer where the mail server failed and the link holds.
 LINK_LATER = "the mail server did not hand out the attachment: try again"
+
+# Whether a user still has an app connected, by the user's and the app's
+# id. The authorization server away raises its own error.
+StillConnected = Callable[[str, str], Awaitable[bool]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,9 +82,13 @@ class AttachmentLinks:
         seconds: int = LINK_SECONDS,
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
+        connected: StillConnected | None = None,
     ) -> None:
-        """``seconds`` is how long a link holds at most."""
+        """``seconds`` is how long a link holds at most. ``connected``
+        asks whether the connection that made a link still holds where
+        the authorization server keeps connections."""
         self._store = store
+        self._connected = connected
         self._mailbox = mailbox
         self._auth = auth
         self._seconds = seconds
@@ -99,17 +111,20 @@ class AttachmentLinks:
     ) -> SharedLink:
         """A link to the attachment for ``expires_in`` seconds, by default
         and at most those of the settings. Needs ``get_attachment`` and
-        ``share_attachment``, and an API token, which the link belongs
-        to."""
+        ``share_attachment``, and an API token or a connection, which the
+        link belongs to."""
         seconds = self._seconds if expires_in is None else expires_in
         if not 1 <= seconds <= self._seconds:
             raise BadRequestError(
                 f"expires_in is 1 to {self._seconds} seconds, as the service is set"
             )
-        # A link holds while its token does. A session of the UI and a
-        # connection have none.
-        if access.credential_id is None or access.connection is not None:
-            raise BadRequestError("a link is made with an API token")
+        # A link holds while its token or its connection does. A session
+        # of the UI has neither.
+        if access.credential_id is None:
+            raise BadRequestError(
+                "a link is made with an API token or by a connected app"
+            )
+        app_id = access.connection
         found = await self._mailbox.attachment_to_share(
             access, account_id, message_id, attachment_id
         )
@@ -123,8 +138,10 @@ class AttachmentLinks:
             account_id=account_id,
             message_id=message_id,
             attachment_id=attachment_id,
-            token_id=access.credential_id,
+            token_id=None if app_id is not None else access.credential_id,
             expires_at=now + timedelta(seconds=seconds),
+            user_id=access.user_id if app_id is not None else None,
+            connection=app_id,
         )
         with self._activity.atomic():
             self._store.add(link)
@@ -148,19 +165,7 @@ class AttachmentLinks:
         fails, ``ProviderUnavailableError`` and the link holds, and so it
         does where the database is away (``StorageUnavailableError``).
         Anything else is ``NotFoundError``, always the same."""
-        if self._auth.lockouts.is_locked_out(source):
-            raise NotFoundError(LINK_GONE)
-        link = (
-            self._store.find(secret.digest(presented))
-            if len(presented) == SECRET_LENGTH
-            else None
-        )
-        if link is None:
-            raise self._refused(source)
-        access, why = self._holder(link, source)
-        if access is None:
-            raise self._refused(source, link, why)
-
+        link, access = await self._found(presented, source)
         claimed: list[bool] = []
 
         def claim() -> None:
@@ -199,16 +204,56 @@ class AttachmentLinks:
         except MailboxServiceError as exc:
             raise self._refused(source, link, exc.message) from None
 
+    async def _found(self, presented: str, source: str) -> tuple[StoredLink, Access]:
+        """The link whose secret ``presented`` is, and the rights it is
+        used with, or the refusal of every link."""
+        if self._auth.lockouts.is_locked_out(source):
+            raise NotFoundError(LINK_GONE)
+        link = (
+            self._store.find(secret.digest(presented))
+            if len(presented) == SECRET_LENGTH
+            else None
+        )
+        if link is None:
+            raise self._refused(source)
+        access, why = self._holder(link, source)
+        if access is None:
+            raise self._refused(source, link, why)
+        if not await self._still_connected(link):
+            raise self._refused(source, link, "its connection was ended")
+        return link, access
+
     def _holder(self, link: StoredLink, source: str) -> tuple[Access | None, str]:
         """The rights the link is used with, or None and why not."""
         if link.redeemed_at is not None:
             return None, "it was used"
         if link.expires_at <= self._clock():
             return None, "it ended"
+        if link.connection is not None and link.user_id is not None:
+            access = self._auth.connection_access(
+                link.user_id, CONNECTION + link.connection, source
+            )
+            if access is None:
+                return None, "the user of its connection can no longer connect"
+            return access, ""
+        if link.token_id is None:
+            return None, "it has no token"
         access = self._auth.token_access(link.token_id, source)
         if access is None:
             return None, "its token or the token's user can no longer act"
         return access, ""
+
+    async def _still_connected(self, link: StoredLink) -> bool:
+        """Whether the connection that made ``link`` still holds at the
+        authorization server. Asked only once the secret matched and the
+        link holds here, so nobody without a link makes the service call
+        the server. The server away raises its own error: the link holds,
+        and nothing counts against the address."""
+        if link.connection is None or link.user_id is None:
+            return True
+        if self._connected is None:
+            return True
+        return await self._connected(link.user_id, link.connection)
 
     def _refused(
         self, source: str, link: StoredLink | None = None, why: str = ""
