@@ -15,7 +15,7 @@
   {% else %}<li class="muted">No account yet, or none you may use.</li>{% endfor %}
   {% if view.groups or view.operations %}<li>Service: {{ rights_tags(view.groups, view.operations) }}</li>{% endif %}
 </ul>
-<form method="post" action="/ui/connect/consent">
+<form method="post" action="/ui/connect/allow">
   {{ csrf_field() }}
   <input type="hidden" name="consent_challenge" value="{{ challenge }}" />
   <div class="form-actions">

@@ -94,11 +94,14 @@ def owns(request: Request) -> bool:
 
 def signs_in(request: Request) -> bool:
     """Whether the request is a step of a sign-in: the password, the
-    second factor, or the provider's way back to connect an account. None
-    of them reads the session, so none counts against one."""
+    second factor, the provider's way back to connect an account, or the
+    authorization server's way to the sign-in and the consent of an app.
+    None of them reads the session, so none counts against one."""
     path = request.url.path
-    return path.startswith(f"{PATH}/login") or (
-        path.startswith(f"{PATH}/oauth/") and path.endswith("/callback")
+    return (
+        path.startswith(f"{PATH}/login")
+        or path in (f"{PATH}/connect/login", f"{PATH}/connect/consent")
+        or (path.startswith(f"{PATH}/oauth/") and path.endswith("/callback"))
     )
 
 

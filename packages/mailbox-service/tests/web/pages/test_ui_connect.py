@@ -47,7 +47,7 @@ class Connecting:
 
     def login(self, challenge: str) -> Any:
         return self.client.get(
-            "/ui/connect/login",
+            "/ui/connect/sign-in",
             params={"login_challenge": challenge},
             follow_redirects=False,
         )
@@ -68,12 +68,30 @@ def test_without_a_server_there_is_no_route(client: TestClient) -> None:
     assert client.get("/ui/connect/login?login_challenge=x").status_code == 404
 
 
+@pytest.mark.parametrize(
+    ("entry", "field", "on"),
+    [
+        ("login", "login_challenge", "sign-in"),
+        ("consent", "consent_challenge", "allow"),
+    ],
+)
+def test_the_way_in_goes_on_from_this_site(entry: str, field: str, on: str) -> None:
+    """A browser coming from the authorization server sends no cookie of
+    SameSite=Strict: the page of this site sends it on, reading no
+    session."""
+    connecting = Connecting()
+    answer = connecting.client.get(f"/ui/connect/{entry}", params={field: "c-1"})
+    assert answer.status_code == 200
+    assert target_of(answer.text) == f"/ui/connect/{on}?{field}=c-1"
+    assert connecting.server.asked == 0
+
+
 def test_without_a_session_the_sign_in_comes_first() -> None:
     connecting = Connecting()
     challenge = connecting.server.start_sign_in("app-1", (MCP,))
     answer = connecting.login(challenge)
     assert answer.status_code == 303
-    assert answer.headers["location"].startswith("/ui/login?next=/ui/connect/login")
+    assert answer.headers["location"].startswith("/ui/login?next=/ui/connect/sign-in")
     assert connecting.server.refused == []
 
 
@@ -84,13 +102,13 @@ def test_the_whole_way_allowed(connecting: Connecting) -> None:
     consent = target_of(leave.text)
     assert consent.startswith(f"{SERVER}/consent?consent_challenge=")
     here = consent.removeprefix(SERVER).replace("/consent", "/ui/connect/consent")
-    page = connecting.client.get(here)
+    page = connecting.client.get(target_of(connecting.client.get(here).text))
     assert page.status_code == 200
     assert "Claude &lt;b&gt;" in page.text and "Claude <b>" not in page.text
     assert '<span class="mono">claude.ai</span>' in page.text
     assert connecting.name in page.text
     answer = connecting.client.post(
-        "/ui/connect/consent",
+        "/ui/connect/allow",
         data={
             "csrf_token": csrf_of(page.text),
             "consent_challenge": consent.split("=", 1)[1],
@@ -104,7 +122,7 @@ def test_the_whole_way_allowed(connecting: Connecting) -> None:
 def consent_page(connecting: Connecting) -> tuple[str, str]:
     challenge = connecting.server.start_consent("app-1", connecting.user_id, (MCP,))
     page = connecting.client.get(
-        "/ui/connect/consent", params={"consent_challenge": challenge}
+        "/ui/connect/allow", params={"consent_challenge": challenge}
     )
     assert page.status_code == 200
     return challenge, csrf_of(page.text)
@@ -113,7 +131,7 @@ def consent_page(connecting: Connecting) -> tuple[str, str]:
 def test_denied_the_app_learns_so(connecting: Connecting) -> None:
     challenge, csrf = consent_page(connecting)
     answer = connecting.client.post(
-        "/ui/connect/consent",
+        "/ui/connect/allow",
         data={"csrf_token": csrf, "consent_challenge": challenge, "decision": "deny"},
     )
     assert target_of(answer.text) == f"{BACK}?error=access_denied"
@@ -126,7 +144,7 @@ def test_a_consent_without_the_forgery_token_is_refused(
 ) -> None:
     challenge, _ = consent_page(connecting)
     answer = connecting.client.post(
-        "/ui/connect/consent",
+        "/ui/connect/allow",
         data={"consent_challenge": challenge, "decision": "allow"},
     )
     assert answer.status_code == 403
@@ -136,12 +154,12 @@ def test_a_consent_without_the_forgery_token_is_refused(
 def test_an_app_allowed_before_is_not_asked_again(connecting: Connecting) -> None:
     challenge, csrf = consent_page(connecting)
     connecting.client.post(
-        "/ui/connect/consent",
+        "/ui/connect/allow",
         data={"csrf_token": csrf, "consent_challenge": challenge, "decision": "allow"},
     )
     again = connecting.server.start_consent("app-1", connecting.user_id, (MCP,))
     answer = connecting.client.get(
-        "/ui/connect/consent", params={"consent_challenge": again}
+        "/ui/connect/allow", params={"consent_challenge": again}
     )
     assert target_of(answer.text) == f"{BACK}?code=issued"
 
@@ -172,7 +190,7 @@ def test_a_user_without_a_second_factor_is_told_what_is_missing() -> None:
 def test_a_consent_of_another_user_is_refused(connecting: Connecting) -> None:
     challenge = connecting.server.start_consent("app-1", "usr_other", (MCP,))
     answer = connecting.client.get(
-        "/ui/connect/consent", params={"consent_challenge": challenge}
+        "/ui/connect/allow", params={"consent_challenge": challenge}
     )
     assert answer.status_code == 403
     assert connecting.server.accepted == []
@@ -183,7 +201,7 @@ def test_an_address_not_served_is_refused(connecting: Connecting) -> None:
         "app-1", connecting.user_id, ("https://other.example.org/mcp",)
     )
     answer = connecting.client.get(
-        "/ui/connect/consent", params={"consent_challenge": challenge}
+        "/ui/connect/allow", params={"consent_challenge": challenge}
     )
     assert answer.status_code == 403
     assert connecting.server.refused and connecting.server.accepted == []
