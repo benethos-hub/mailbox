@@ -111,3 +111,24 @@ async def test_a_caller_whose_rights_grew_is_told_alone(service: Service) -> Non
             await names(bob)
             await anyio.sleep(0.1)
     assert LIST_CHANGED not in received[BOB]
+
+
+async def test_server_status_tells_each_caller_its_tools(service: Service) -> None:
+    with serving(app_of(service)) as url:
+        async with connected(url, ALICE) as alice, connected(url, BOB) as bob:
+            told = {}
+            for name, client in (("alice", alice), ("bob", bob)):
+                result = await client.call_tool("server_status", {"details": True})
+                text = "".join(getattr(part, "text", "") for part in result.content)
+                told[name] = dict(
+                    line.strip().split(": ", 1)
+                    for line in text.splitlines()
+                    if ": " in line
+                )
+    assert "list_folders" in told["alice"]["tools_offered"]
+    assert "list_folders" not in told["bob"]["tools_offered"]
+    for each in told.values():
+        assert each["token_set"] == "yes"
+        assert each["token_valid"] == "yes"
+        assert each["reachable"] == "yes"
+        assert each["service_version"] == "0.0.0"
