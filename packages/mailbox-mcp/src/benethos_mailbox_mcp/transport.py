@@ -15,12 +15,18 @@ an API token of the service, and the door (``caller_door``) lets in a
 token the service takes. The caller goes on in the request's ASGI scope,
 and as the MCP library's user, so a session belongs to the caller that
 opened it.
+
+In the way oauth (``MAILBOX_MCP_CALLERS=oauth``) each caller brings the
+token an authorization server gave it. The door is the same, and its
+``401`` names the document of the protected resource (``Protected``),
+which tells a client where to sign in (RFC 9728).
 """
 
 from __future__ import annotations
 
 import hmac
 import logging
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -55,6 +61,36 @@ _WAIT_BUSY = 1
 
 # Binds only this machine can reach.
 LOCALHOST_BINDS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+@dataclass(frozen=True, slots=True)
+class Protected:
+    """The way oauth: ``resource``, the address clients reach this
+    instance at, and ``authorization_server``, where they sign in."""
+
+    resource: str
+    authorization_server: str
+
+    @property
+    def metadata_url(self) -> str:
+        """The address of the document, as the SDK builds it from the
+        resource: ``/.well-known/oauth-protected-resource`` before its
+        path."""
+        found = urlsplit(self.resource)
+        path = found.path if found.path != "/" else ""
+        return (
+            f"{found.scheme}://{found.netloc}"
+            f"/.well-known/oauth-protected-resource{path}"
+        )
+
+    def challenge(self, presented: bool) -> bytes:
+        """The ``WWW-Authenticate`` of a ``401``: the address of the
+        document, and ``invalid_token`` where a token was presented
+        (RFC 6750 3.1)."""
+        said = f'resource_metadata="{self.metadata_url}"'
+        if presented:
+            said = f'error="invalid_token", {said}'
+        return f"Bearer {said}".encode("ascii")
 
 
 class UnguardedError(ValueError):
@@ -118,10 +154,13 @@ def bearer_middleware(app: ASGIApp, token: str) -> ASGIApp:
     return guarded
 
 
-def caller_door(app: ASGIApp, callers: Callers) -> ASGIApp:
+def caller_door(
+    app: ASGIApp, callers: Callers, protected: Protected | None = None
+) -> ASGIApp:
     """``app``, letting in an HTTP request whose bearer token the service
     takes, as its caller. A request without one, or with one the service
-    refused, gets 401 alike. A token not known is asked for at the
+    refused, gets 401 alike, which names where to sign in in the way
+    oauth (``protected``). A token not known is asked for at the
     service: its limit is 429, a service that cannot be asked 503, each
     with Retry-After and without a word of the service's own."""
 
@@ -133,10 +172,13 @@ def caller_door(app: ASGIApp, callers: Callers) -> ASGIApp:
             await send({"type": f"{scope['type']}.close", "code": 1008})
             return
         token = _bearer(scope)
+        challenge = (
+            protected.challenge(_presented(scope)) if protected is not None else None
+        )
         if token is None or callers.refused(token):
-            await _unauthorized(send)
+            await _unauthorized(send, challenge)
             return
-        caller = callers.known(token) or await _asked(callers, token, send)
+        caller = callers.known(token) or await _asked(callers, token, send, challenge)
         if caller is None:
             return
         await app(_as(scope, caller), receive, send)
@@ -144,13 +186,15 @@ def caller_door(app: ASGIApp, callers: Callers) -> ASGIApp:
     return door
 
 
-async def _asked(callers: Callers, token: str, send: Send) -> Caller | None:
+async def _asked(
+    callers: Callers, token: str, send: Send, challenge: bytes | None
+) -> Caller | None:
     """The caller of ``token`` as the service answers now, or None when
     the request was answered here."""
     try:
         return await callers.ask(token)
     except TokenRefusedError:
-        await _unauthorized(send)
+        await _unauthorized(send, challenge)
     except BusyError:
         await _answer(send, 503, _AWAY, wait=_WAIT_BUSY)
     except ApiError as exc:
@@ -161,6 +205,11 @@ async def _asked(callers: Callers, token: str, send: Send) -> Caller | None:
     except MailboxError:
         await _answer(send, 503, _AWAY, wait=_WAIT_AWAY)
     return None
+
+
+def _presented(scope: Scope) -> bool:
+    """Whether the request names a credential at all."""
+    return any(name == b"authorization" for name, _ in scope.get("headers") or [])
 
 
 def _bearer(scope: Scope) -> str | None:
@@ -186,9 +235,12 @@ def _as(scope: Scope, caller: Caller) -> Scope:
     return {**scope, "user": AuthenticatedUser(principal), IN_SCOPE: caller}
 
 
-async def _unauthorized(send: Send) -> None:
-    # The same answer for a missing and a nearly right token.
-    await _answer(send, 401, _REFUSED, extra=[(b"www-authenticate", b"Bearer")])
+async def _unauthorized(send: Send, challenge: bytes | None = None) -> None:
+    # The same answer for a missing and a nearly right token, but for
+    # invalid_token in the way oauth.
+    await _answer(
+        send, 401, _REFUSED, extra=[(b"www-authenticate", challenge or b"Bearer")]
+    )
 
 
 async def _answer(
@@ -246,14 +298,16 @@ def http_app(
     security: TransportSecuritySettings,
     token: str | None,
     callers: Callers | None = None,
+    protected: Protected | None = None,
 ) -> ASGIApp:
     """The app of ``server``: behind the door of its ``callers`` in
-    pass-through, else behind the guard of ``token`` where one is set."""
+    pass-through and in the way oauth (``protected``), else behind the
+    guard of ``token`` where one is set."""
     app: ASGIApp = server.streamable_http_app(
         streamable_http_path=path, transport_security=security, host=host
     )
     if callers is not None:
-        return caller_door(app, callers)
+        return caller_door(app, callers, protected)
     return app if token is None else bearer_middleware(app, token)
 
 
@@ -292,9 +346,11 @@ def serve_http(
     token: str | None,
     catalogue: bool = False,
     callers: Callers | None = None,
+    protected: Protected | None = None,
 ) -> None:
     """Over streamable HTTP, behind the door of ``callers`` in
-    pass-through, else behind the bearer guard where ``token`` is set. An
+    pass-through and in the way oauth, else behind the bearer guard where
+    ``token`` is set. An
     open bind without the guard raises ``UnguardedError``, but for a
     ``catalogue``, which serves no working tool."""
     refused = unguarded(
@@ -335,5 +391,6 @@ def serve_http(
         security=transport_security(host, allowed_hosts, allowed_origins),
         token=token,
         callers=callers,
+        protected=protected,
     )
     run_http(app, host=host, port=port, log_level=log_level)

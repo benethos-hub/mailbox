@@ -300,4 +300,14 @@ def main(argv: list[str] | None = None) -> None:
         token=token,
         catalogue=settings.catalogue,
         callers=server.callers_of(built),
+        protected=_protected(settings),
     )
+
+
+def _protected(settings: config.Settings) -> transport.Protected | None:
+    """The protected resource of the way oauth, else None."""
+    if settings.catalogue or settings.callers != "oauth":
+        return None
+    if settings.public_url is None or settings.authorization_server is None:
+        return None
+    return transport.Protected(settings.public_url, settings.authorization_server)
