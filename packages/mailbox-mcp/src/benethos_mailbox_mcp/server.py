@@ -31,8 +31,8 @@ from mcp.types import ToolAnnotations
 from benethos_mailbox_common.values import text
 
 from . import __version__, sources
-from .callers import IN_SCOPE, Caller, Callers, ConnectAs, of, operations_of, serving
-from .client import Connect, MailboxClient
+from .callers import IN_SCOPE, Caller, Callers, of, operations_of, serving
+from .client import Connect, ConnectAs, MailboxClient
 from .config import APP, variable
 from .errors import MailboxError, ToolError, for_the_model, reason
 from .instance import Instance, Rights, always, changes, chosen, names, warn

@@ -31,7 +31,7 @@ import anyio
 
 from benethos_mailbox_common.values import secret
 
-from .client import MailboxClient
+from .client import ConnectAs, MailboxClient
 from .errors import MailboxError, forbidden, missing_right, reason, refused_token
 from .models import Me
 
@@ -123,8 +123,6 @@ class BusyError(Exception):
     """``AT_ONCE`` tokens are being asked for already."""
 
 
-# A REST client that calls the service with the token given.
-ConnectAs = Callable[[str], MailboxClient]
 # The tools offered for the operations /v1/me answered, None for a 403.
 Offer = Callable[[set[str] | None], tuple[str, ...]]
 # Told that a caller is offered other tools than ``before``.
