@@ -82,7 +82,8 @@ async def test_a_token_is_introspected() -> None:
                 "active": True,
                 "sub": "usr_1",
                 "client_id": "app-1",
-                "aud": [MCP],
+                "aud": [],
+                "ext": {"mailbox_resources": [MCP]},
                 "exp": exp,
                 "scope": "mail",
             },
@@ -107,11 +108,24 @@ async def test_an_inactive_token_says_nothing_more() -> None:
     assert said.active is False and said.user_id is None
 
 
-async def test_an_audience_as_one_text_is_read_as_one() -> None:
+@pytest.mark.parametrize(
+    "said",
+    [
+        {},
+        {"aud": [MCP]},
+        {"aud": MCP, "ext": {}},
+        {"ext": {"mailbox_resources": MCP}},
+        {"ext": {"mailbox_resources": [MCP, 1]}},
+        {"ext": {"other": [MCP]}},
+    ],
+)
+async def test_a_token_without_addresses_of_ours_is_for_none(
+    said: dict[str, object],
+) -> None:
     server, _ = server_for(
-        lambda r: httpx.Response(200, json={"active": True, "sub": "u", "aud": MCP})
+        lambda r: httpx.Response(200, json={"active": True, "sub": "u", **said})
     )
-    assert (await server.token(SecretStr(TOKEN))).audience == (MCP,)
+    assert (await server.token(SecretStr(TOKEN))).audience == ()
 
 
 async def test_a_sign_in_is_read() -> None:
@@ -165,7 +179,7 @@ async def test_an_app_without_a_name_or_addresses_is_read() -> None:
             "consent/accept",
             {
                 "grant_scope": ["mail"],
-                "grant_access_token_audience": [MCP],
+                "session": {"access_token": {"mailbox_resources": [MCP]}},
                 "remember": True,
                 "remember_for": 0,
             },

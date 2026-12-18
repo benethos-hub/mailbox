@@ -59,6 +59,11 @@ DENIED = "access_denied"
 # most this long. More or longer are dropped.
 MOST_RESOURCES = 8
 LONGEST_RESOURCE = 2048
+# Where the addresses a token is for travel with it: data of this
+# service on the access token, which Hydra hands back at introspection
+# under ``ext``. Hydra's own audience is not used, since it checks that
+# against the app's registration when a token is renewed.
+RESOURCES = "mailbox_resources"
 _NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="?next"?')
 
 
@@ -112,8 +117,16 @@ class _Introspection(_Wire):
     active: bool
     sub: str | None = None
     client_id: str | None = None
-    aud: list[str] | str | None = None
+    ext: dict[str, Any] | None = None
     exp: int | None = None
+
+    def audience(self) -> tuple[str, ...]:
+        """The addresses this service gave the token. What is not a list
+        of texts counts as none."""
+        found = (self.ext or {}).get(RESOURCES)
+        if not isinstance(found, list) or not all(isinstance(a, str) for a in found):
+            return ()
+        return tuple(found)
 
 
 class _Session(_Wire):
@@ -139,12 +152,11 @@ class HydraAuthorizationServer:
         said = _read(_Introspection, self._ok(answer))
         if not said.active:
             return ConnectToken(active=False)
-        audience = [said.aud] if isinstance(said.aud, str) else said.aud or []
         return ConnectToken(
             active=True,
             user_id=said.sub or None,
             app_id=said.client_id or None,
-            audience=tuple(audience),
+            audience=said.audience(),
             expires_at=(
                 datetime.fromtimestamp(said.exp, UTC) if said.exp is not None else None
             ),
@@ -196,7 +208,7 @@ class HydraAuthorizationServer:
     ) -> str:
         body = {
             "grant_scope": list(scopes),
-            "grant_access_token_audience": list(audience),
+            "session": {"access_token": {RESOURCES: list(audience)}},
             "remember": True,
             "remember_for": 0,
         }
