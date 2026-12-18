@@ -15,11 +15,12 @@ from benethos_mailbox_common.values.secret import digest
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
+from benethos_mailbox_service.data.models import Grant, ProviderType
 from benethos_mailbox_service.domain.activity import Actor
 from benethos_mailbox_service.errors import ConnectError, ConnectUnavailableError
 from benethos_mailbox_service.web.errors import retry_after, status_of
 
-from ...conftest import ADMIN, CHEAP, admin_bearer
+from ...conftest import ADMIN, CHEAP, admin_bearer, create_account
 
 MCP = "https://mcp.example.org/mcp"
 
@@ -60,6 +61,22 @@ def test_the_token_of_a_connection_reaches_the_api(connected: Connected) -> None
     answer = connected.client.get("/v1/me", headers=connected.bearer())
     assert answer.status_code == 200
     assert answer.json()["user_id"] == connected.user_id
+
+
+def test_a_connection_reads_a_mailbox_with_its_users_rights(
+    connected: Connected,
+) -> None:
+    accounts = connected.services.accounts
+    mine = create_account(accounts, ProviderType.MEMORY, "me@example.com")
+    create_account(accounts, ProviderType.MEMORY, "other@example.com")
+    connected.services.users.update_user(
+        ADMIN,
+        connected.user_id,
+        grants=[Grant(accounts=[mine.id], allow=["accounts.read"])],
+    )
+    answer = connected.client.get("/v1/accounts", headers=connected.bearer())
+    assert answer.status_code == 200
+    assert [a["id"] for a in answer.json()["items"]] == [mine.id]
 
 
 def test_a_refused_token_reads_as_a_wrong_api_token(connected: Connected) -> None:
