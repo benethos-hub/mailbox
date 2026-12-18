@@ -8,7 +8,13 @@ connected in ``connections``.
 from __future__ import annotations
 
 from .connections import ConnectionService
-from .effective import AccountRights, Effective, EffectiveRights, Sending
+from .effective import (
+    AccountRights,
+    CallerConnection,
+    Effective,
+    EffectiveRights,
+    Sending,
+)
 from .factors import DeviceAdded, SecondFactorService
 from .passkeys import PasskeyService, PasskeySetup
 from .passwords import OneTimePassword, PasswordService
@@ -26,6 +32,7 @@ __all__ = [
     "ConnectionService",
     "DeviceAdded",
     "Effective",
+    "CallerConnection",
     "EffectiveRights",
     "OneTimePassword",
     "PasskeyService",

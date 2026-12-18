@@ -93,6 +93,7 @@ class Access:
         credential_name: str | None = None,
         source: str | None = None,
         now: datetime | None = None,
+        resources: Iterable[str] = (),
     ) -> None:
         self.user_id = user_id
         self.name = name
@@ -100,6 +101,9 @@ class Access:
         # For a connection ``connect:`` and the app's id.
         self.credential_id = credential_id
         self.credential_name = credential_name
+        # For a connection: the addresses its token was made for, of those
+        # the service takes. Empty for every other caller.
+        self.resources = tuple(resources)
         # The client address of the request, for the log. None for work
         # the service does itself.
         self.source = source
@@ -136,6 +140,7 @@ class Access:
         credential_name: str | None = None,
         source: str | None = None,
         now: datetime | None = None,
+        resources: Iterable[str] = (),
     ) -> Access:
         grants = list(user.grants)
         service = list(user.service)
@@ -154,6 +159,7 @@ class Access:
             credential_name=credential_name,
             source=source,
             now=now,
+            resources=resources,
         )
 
     @property

@@ -27,6 +27,7 @@ from .tokens import ConnectionInfo, TokenCreate, TokenCreated, TokenInfo
 from .users import (
     Me,
     MeAccount,
+    MeConnection,
     PasswordSet,
     PasswordSetResult,
     PermissionCatalogue,
@@ -56,6 +57,7 @@ __all__ = [
     "ErrorResponse",
     "LinkRequest",
     "Me",
+    "MeConnection",
     "MeAccount",
     "PasswordSet",
     "PasswordSetResult",

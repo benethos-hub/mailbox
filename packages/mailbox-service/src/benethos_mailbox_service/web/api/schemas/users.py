@@ -92,6 +92,19 @@ class MeAccount(BaseModel):
     )
 
 
+class MeConnection(BaseModel):
+    """The connected app a caller came through."""
+
+    app_id: str = Field(description="The app's id at the authorization server")
+    app_name: str = Field(description="The name the app gave itself, else its id")
+    resources: list[str] = Field(
+        description=(
+            "The addresses the app's token was made for, of those the "
+            "service takes tokens for"
+        )
+    )
+
+
 class Me(BaseModel):
     """The caller and its effective rights."""
 
@@ -102,6 +115,13 @@ class Me(BaseModel):
     )
     operations: list[str] = Field(
         description="Operations of the service, bound to no account"
+    )
+    connection: MeConnection | None = Field(
+        default=None,
+        description=(
+            "The connected app the caller came through, null for an API "
+            "token or a session of the UI"
+        ),
     )
 
 

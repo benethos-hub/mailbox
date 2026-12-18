@@ -13879,6 +13879,17 @@
             "type": "array",
             "title": "Operations",
             "description": "Operations of the service, bound to no account"
+          },
+          "connection": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeConnection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The connected app the caller came through, null for an API token or a session of the UI"
           }
         },
         "type": "object",
@@ -13981,6 +13992,36 @@
         ],
         "title": "MeAccount",
         "description": "An account the caller may act on."
+      },
+      "MeConnection": {
+        "properties": {
+          "app_id": {
+            "type": "string",
+            "title": "App Id",
+            "description": "The app's id at the authorization server"
+          },
+          "app_name": {
+            "type": "string",
+            "title": "App Name",
+            "description": "The name the app gave itself, else its id"
+          },
+          "resources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Resources",
+            "description": "The addresses the app's token was made for, of those the service takes tokens for"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_id",
+          "app_name",
+          "resources"
+        ],
+        "title": "MeConnection",
+        "description": "The connected app a caller came through."
       },
       "MeSending": {
         "properties": {
