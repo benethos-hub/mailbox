@@ -17,7 +17,7 @@ from pydantic import ValidationError
 from benethos_mailbox_common.log import lines, redact
 from benethos_mailbox_common.settings import files
 
-from . import __version__, config, server, sources, transport
+from . import __version__, callers, config, server, sources, transport
 from .client import Environment, connector, connector_as, from_environment
 from .errors import MailboxError, ToolError
 
@@ -244,8 +244,12 @@ def _built(settings: config.Settings, environment: Environment) -> server.Server
 def _passthrough(settings: config.Settings, environment: Environment) -> server.Server:
     """The server whose callers each bring their own token. It asks the
     service nothing at its start: it has no token."""
+    way = callers.Way(settings.public_url if settings.callers == "oauth" else None)
     built = server.build_passthrough(
-        connector_as(environment), settings.rights_seconds, transport=settings.transport
+        connector_as(environment),
+        settings.rights_seconds,
+        transport=settings.transport,
+        way=way,
     )
     logger.info(
         "serving over %s for mailbox-service at %s, each caller with an API "

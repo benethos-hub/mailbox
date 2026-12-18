@@ -31,7 +31,7 @@ from mcp.types import ToolAnnotations
 from benethos_mailbox_common.values import text
 
 from . import __version__, sources
-from .callers import IN_SCOPE, Caller, Callers, of, operations_of, serving
+from .callers import IN_SCOPE, Caller, Callers, Way, of, operations_of, serving
 from .client import Connect, ConnectAs, MailboxClient
 from .config import APP, variable
 from .errors import MailboxError, ToolError, for_the_model, reason
@@ -111,14 +111,19 @@ def build_server(
 
 
 def build_passthrough(
-    connect_as: ConnectAs, every: float, *, transport: str = "streamable-http"
+    connect_as: ConnectAs,
+    every: float,
+    *,
+    transport: str = "streamable-http",
+    way: Way | None = None,
 ) -> MCPServer:
-    """A server whose callers each bring an API token of their own, let in
-    by the door of ``callers_of``. Each tool calls the service with the
-    token of its caller, made into a client by ``connect_as``, and each
-    caller is offered the tools its rights allow, asked again after
-    ``every`` seconds. It keeps no token of its own and attaches no file
-    from a folder or an address."""
+    """A server whose callers each bring a token of their own, let in by
+    the door of ``callers_of``: an API token, or in the way oauth the
+    token a connected app got for this instance, as ``way`` says. Each
+    tool calls the service with the token of its caller, made into a
+    client by ``connect_as``, and each caller is offered the tools its
+    rights allow, asked again after ``every`` seconds. It keeps no token
+    of its own and attaches no file from a folder or an address."""
     held = Instance(running=Running(transport, seen=Seen(token_set=True)))
     listeners = Listeners(lambda: held.caller().id)
 
@@ -131,7 +136,7 @@ def build_passthrough(
             changes(before, caller.shown),
         )
 
-    store = held.callers = Callers(connect_as, _offer, every, changed)
+    store = held.callers = Callers(connect_as, _offer, every, changed, way=way)
 
     @asynccontextmanager
     async def lifespan(_: MCPServer) -> AsyncIterator[None]:

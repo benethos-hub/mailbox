@@ -7,8 +7,9 @@ from, and the service as it last saw it. Everything that holds for one
 token is a caller's.
 
 In the fixed way the instance has one caller, its own token's. In
-pass-through each caller brings its own token, and ``Callers`` keeps
-them: found by the SHA-256 of the token, never by the token, which only
+pass-through each caller brings an API token of its own, in the way
+oauth the token a connected app got for this instance, and ``Callers``
+keeps them: found by the SHA-256 of the token, never by the token, which only
 the caller's REST client holds in its headers. A caller is asked for
 again at its first request after ``MAILBOX_MCP_RIGHTS_SECONDS``. A token
 the service refused is remembered for the window the service counts
@@ -31,6 +32,7 @@ import anyio
 
 from benethos_mailbox_common.values import secret
 
+from . import __version__
 from .client import ConnectAs, MailboxClient
 from .errors import MailboxError, forbidden, missing_right, reason, refused_token
 from .models import Me
@@ -48,6 +50,9 @@ MOST_REFUSED = 10_000
 AT_ONCE = 8
 # Where the door puts the caller of an HTTP request, in its ASGI scope.
 IN_SCOPE = "benethos_mailbox_mcp.caller"
+# How an API token of the service begins. Any other bearer is the token
+# of a connected app (docs/mailbox-service/concept/connect.md).
+API_TOKEN_PREFIX = "mbx_"
 
 
 @dataclass(slots=True, eq=False)
@@ -115,6 +120,38 @@ def serving_now() -> Caller | None:
     return _serving.get()
 
 
+@dataclass(frozen=True, slots=True)
+class Way:
+    """Which tokens let a caller in. Without ``resource`` the way is
+    pass-through: an API token, never the token of a connected app. With
+    it the way is oauth: the token of a connection whose addresses hold
+    ``resource``, so a token made for another instance in front of the
+    same service is not taken here."""
+
+    resource: str | None = None
+
+    @property
+    def oauth(self) -> bool:
+        return self.resource is not None
+
+    def refuses(self, me: Me | None, api_token: bool) -> str | None:
+        """Why the token /v1/me answered ``me`` for is not let in, or
+        None. ``api_token`` holds for an API token of the service."""
+        connection = me.connection if me is not None else None
+        if self.resource is None:
+            if connection is None:
+                return None
+            return "the token of a connected app, in pass-through"
+        if connection is None:
+            if api_token:
+                return "an API token, in the way oauth"
+            return "the service named no connection for it"
+        wanted = self.resource.rstrip("/")
+        if wanted not in {held.rstrip("/") for held in connection.resources}:
+            return "the token of a connection made for another address"
+        return None
+
+
 class TokenRefusedError(Exception):
     """The service refused the token, now or within ``REFUSED_FOR``."""
 
@@ -132,8 +169,9 @@ Changed = Callable[[Caller, tuple[str, ...]], Awaitable[None]]
 class Callers:
     """The callers of one server in pass-through. ``connect`` makes the
     REST client of a token, ``offer`` the tools for what it may do,
-    ``every`` the seconds a caller's rights hold, and ``changed`` is
-    told when a caller asked again is offered other tools."""
+    ``every`` the seconds a caller's rights hold, ``changed`` is told
+    when a caller asked again is offered other tools, and ``way`` says
+    which tokens are let in."""
 
     def __init__(
         self,
@@ -142,9 +180,12 @@ class Callers:
         every: float,
         changed: Changed | None = None,
         clock: Callable[[], float] = time.monotonic,
+        way: Way | None = None,
     ) -> None:
         self._connect, self._offer, self.every = connect, offer, every
         self._changed, self._clock = changed, clock
+        self.way = way or Way()
+        self._older_told = False
         self._known: OrderedDict[str, Caller] = OrderedDict()
         self._keys: dict[str, str] = {}
         self._refused: OrderedDict[str, float] = OrderedDict()
@@ -191,7 +232,8 @@ class Callers:
                 return found
             if self.refused(token):
                 raise TokenRefusedError
-        return await self._once(key, lambda: self._connect(token))
+        api_token = token.startswith(API_TOKEN_PREFIX)
+        return await self._once(key, lambda: self._connect(token), api_token)
 
     async def after(self, caller: Caller, exc: MailboxError) -> None:
         """What a tool's error tells of ``caller``'s token: refused, so it
@@ -220,38 +262,68 @@ class Callers:
         for key in list(self._known):
             await self._forget(key)
 
-    async def _once(self, key: str, make: Callable[[], MailboxClient]) -> Caller:
+    async def _once(
+        self, key: str, make: Callable[[], MailboxClient], api_token: bool = False
+    ) -> Caller:
         if key in self._asking:
             raise BusyError
         if len(self._asking) >= AT_ONCE:
             raise BusyError
         asking = self._asking[key] = anyio.Event()
         try:
-            return await self._ask(key, make)
+            return await self._ask(key, make, api_token)
         finally:
             del self._asking[key]
             asking.set()
 
-    async def _ask(self, key: str, make: Callable[[], MailboxClient]) -> Caller:
+    async def _ask(
+        self, key: str, make: Callable[[], MailboxClient], api_token: bool
+    ) -> Caller:
         entry = self._known.get(key)
         made = entry.client if entry is not None and entry.client else make()
         try:
             me: Me | None = await made.get_me()
         except MailboxError as exc:
             if refused_token(exc):
-                if entry is None:
-                    await made.aclose()
-                else:
-                    await self._forget(key)
-                self._remember_refused(key)
+                await self._refuse(key, entry, made)
                 logger.info("the service refused a token (HTTP 401)")
                 raise TokenRefusedError from None
             if not forbidden(exc):
                 return await self._troubled(key, entry, made, exc)
             me = None
+        why = self.way.refuses(me, api_token)
+        if why is not None:
+            self._older(me, api_token)
+            await self._refuse(key, entry, made)
+            logger.info("refused a token (HTTP 401): %s", why)
+            raise TokenRefusedError
         caller = entry or await self._add(key, made)
         await self._settle(caller, me, entry is not None)
         return caller
+
+    async def _refuse(
+        self, key: str, entry: Caller | None, made: MailboxClient
+    ) -> None:
+        """Lets go of a token not let in, and remembers it as refused."""
+        if entry is None:
+            await made.aclose()
+        else:
+            await self._forget(key)
+        self._remember_refused(key)
+
+    def _older(self, me: Me | None, api_token: bool) -> None:
+        """Says once that the service is too old for the way oauth: it took
+        a token that is not one of its API tokens and named no connection."""
+        if not self.way.oauth or api_token or self._older_told:
+            return
+        if me is None or me.connection is not None:
+            return
+        self._older_told = True
+        logger.warning(
+            "mailbox-service named no connection for a connected app's "
+            "token: the way oauth needs mailbox-service %s or newer",
+            __version__,
+        )
 
     async def _troubled(
         self,

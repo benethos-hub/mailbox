@@ -20,7 +20,7 @@ from mcp.shared.auth import ProtectedResourceMetadata
 from pydantic import AnyHttpUrl
 
 from benethos_mailbox_mcp import transport
-from benethos_mailbox_mcp.callers import Callers
+from benethos_mailbox_mcp.callers import Callers, Way
 
 from .callers_helpers import ALICE, Service
 
@@ -35,7 +35,7 @@ def _offer(operations: set[str] | None) -> tuple[str, ...]:
 
 @pytest.fixture
 def oauth_door() -> Callers:
-    return Callers(Service().connect, _offer, 60)
+    return Callers(Service().connect, _offer, 60, way=Way(PUBLIC))
 
 
 async def _answer(
@@ -175,3 +175,16 @@ async def test_the_other_ways_serve_no_document(oauth_door: Callers) -> None:
     )
     assert answer["status"] == 401
     assert answer["headers"][b"www-authenticate"] == b"Bearer"
+
+
+async def test_an_api_token_is_refused_like_any_unknown_one(
+    oauth_door: Callers,
+) -> None:
+    # The service takes ALICE and names no connection for it.
+    headers = [(b"authorization", f"Bearer {ALICE}".encode())]
+    answer = await _answer(oauth_door, headers)
+    assert answer["status"] == 401
+    read = _as_the_sdk_reads(answer)
+    assert extract_field_from_www_auth(read, "error") == "invalid_token"
+    assert extract_resource_metadata_from_www_auth(read) == METADATA
+    assert oauth_door.refused(ALICE)

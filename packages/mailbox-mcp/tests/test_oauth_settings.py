@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from benethos_mailbox_common.settings import files
 from benethos_mailbox_mcp import cli, config, server
+from benethos_mailbox_mcp.callers import Callers, Way
 
 PUBLIC = "https://mcp.example.org/mcp"
 AUTHORIZATION = "https://auth.example.org"
@@ -169,4 +170,20 @@ def test_oauth_starts_on_loopback_without_asking_the_service(
     cli.main([])
     [call] = served
     assert call["token"] is None
-    assert call["callers"] is not None
+    found = call["callers"]
+    assert isinstance(found, Callers)
+    assert found.way == Way(PUBLIC)
+
+
+def test_pass_through_takes_no_connected_app(monkeypatch: pytest.MonkeyPatch) -> None:
+    served = _starting(
+        monkeypatch,
+        MAILBOX_MCP_CALLERS="passthrough",
+        MAILBOX_MCP_PUBLIC_URL="",
+        MAILBOX_MCP_AUTHORIZATION_SERVER="",
+    )
+    cli.main([])
+    [call] = served
+    found = call["callers"]
+    assert isinstance(found, Callers)
+    assert found.way == Way()
