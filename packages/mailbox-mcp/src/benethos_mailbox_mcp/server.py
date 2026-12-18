@@ -1,11 +1,13 @@
 """The MCP server: the tools of ``tools``, thin over the REST client.
 
-At start the server asks ``/v1/me`` what its token may do and registers only
+At start the server asks ``/v1/me`` what its token may do and offers only
 the tools that need one of those rights: a model never sees a tool it could
-not use (CONCEPT 8). While it runs it asks again every
+not use (CONCEPT 8). Every tool is registered once, and the list a client
+reads holds those offered. While it runs it asks again every
 ``MAILBOX_MCP_RIGHTS_SECONDS`` and when a tool is refused for want of a
-right, changes its tools to match and tells its clients (``listeners``),
-and answers a call of a tool taken away with the right it misses.
+right, changes the tools offered to match and tells its clients
+(``listeners``), and answers a call of a tool taken away with the right it
+misses.
 A catalogue (``build_catalogue``) asks nothing: it lists every tool and
 runs none but ``server_status``, and ``tools_json`` writes that list.
 """
@@ -16,13 +18,14 @@ import functools
 import inspect
 import json
 import logging
-from collections.abc import AsyncIterator, Callable, Iterable
+from collections.abc import AsyncIterator, Callable, Collection, Iterable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from typing import Any
 
 import anyio
 from mcp.server.mcpserver import MCPServer
+from mcp.types import Tool as Listed
 from mcp.types import ToolAnnotations
 
 from benethos_mailbox_common.values import text
@@ -107,7 +110,8 @@ def build_server(
                 tasks.cancel_scope.cancel()
                 held.client = None
 
-    server = _new_server(
+    server = _Offering(
+        lambda: held.shown,
         lifespan=lifespan,
         middleware=[
             listeners.middleware,
@@ -119,21 +123,36 @@ def build_server(
         ],
         subscriptions=listeners.bus,
     )
-    rights = held.rights = _Rights(server, held, listeners, every)
-    _serve(server, held, _chosen(set(operations)))
+    rights = held.rights = _Rights(held, listeners, every)
+    _serve(server, held)
+    _offer(held, _chosen(set(operations)))
     return server
 
 
-def _new_server(**extra: Any) -> MCPServer:
+class _Offering(MCPServer):
     """The MCP library's server under this server's name, version and
-    instructions, with ``extra`` for it."""
-    return MCPServer(
-        name=APP,
-        title="mailbox-mcp",
-        version=__version__,
-        instructions=_INSTRUCTIONS,
-        **extra,
-    )
+    instructions. Every tool is registered once. ``offered``, where given,
+    names those offered now, and the list a client reads holds those
+    alone. A call of another is ``withdrawn``'s."""
+
+    def __init__(
+        self, offered: Callable[[], Collection[str]] | None = None, **extra: Any
+    ) -> None:
+        super().__init__(
+            name=APP,
+            title="mailbox-mcp",
+            version=__version__,
+            instructions=_INSTRUCTIONS,
+            **extra,
+        )
+        self._offered = offered
+
+    async def list_tools(self) -> list[Listed]:
+        listed = await super().list_tools()
+        if self._offered is None:
+            return listed
+        shown = self._offered()
+        return [tool for tool in listed if tool.name in shown]
 
 
 CATALOGUE = (
@@ -149,8 +168,9 @@ def build_catalogue(*, transport: str = "stdio") -> MCPServer:
     service or a token. It reaches no service: it has no client and asks
     for no rights."""
     held = _Held(running=Running(transport))
-    server = _new_server()
-    _serve(server, held, list(TOOLS), wrap=_listed_only)
+    server = _Offering()
+    _serve(server, held, wrap=_listed_only)
+    _offer(held, list(TOOLS))
     return server
 
 
@@ -193,16 +213,11 @@ class _Held:
 Wrap = Callable[[Callable[..., Any], "_Held"], Callable[..., Any]]
 
 
-def _serve(
-    server: MCPServer, held: _Held, chosen: list[Tool], *, wrap: Wrap | None = None
-) -> None:
-    """The tools ``chosen`` in place of those ``server`` served. Nothing
-    awaits in between, so no list request sees half of it. Each tool but
-    those offered always runs as ``wrap`` makes it, by default logged
-    when it fails."""
-    for name in held.shown:
-        server.remove_tool(name)
-    for tool in chosen:
+def _serve(server: MCPServer, held: _Held, *, wrap: Wrap | None = None) -> None:
+    """Every tool of ``TOOLS`` on ``server``, once. Each tool but those
+    offered always runs as ``wrap`` makes it, by default logged when it
+    fails."""
+    for tool in TOOLS:
         fn = (_reported if tool.always else wrap or _logged)(tool.fn, held)
         server.add_tool(
             fn,
@@ -218,6 +233,10 @@ def _serve(
                 openWorldHint=tool.open_world,
             ),
         )
+
+
+def _offer(held: _Held, chosen: list[Tool]) -> None:
+    """The tools ``chosen`` offered in place of those before."""
     held.shown = tuple(tool.fn.__name__ for tool in chosen)
     held.running = replace(
         held.running,
@@ -236,10 +255,8 @@ class _Rights:
     does not answer leaves the tools as they are. Each trouble is logged
     once."""
 
-    def __init__(
-        self, server: MCPServer, held: _Held, listeners: Listeners, every: float
-    ) -> None:
-        self.server, self.held, self.listeners = server, held, listeners
+    def __init__(self, held: _Held, listeners: Listeners, every: float) -> None:
+        self.held, self.listeners = held, listeners
         self.every = every
         self.refused = False
         self._trouble: str | None = None
@@ -326,13 +343,13 @@ class _Rights:
         self._trouble = said
 
     async def _change(self, chosen: list[Tool]) -> bool:
-        """Serves the tools ``chosen`` and tells the clients, where they
-        differ from those served. Whether they did."""
+        """Offers the tools ``chosen`` and tells the clients, where they
+        differ from those offered. Whether they did."""
         before = self.held.shown
         wanted = tuple(tool.fn.__name__ for tool in chosen)
         if wanted == before:
             return False
-        _serve(self.server, self.held, chosen)
+        _offer(self.held, chosen)
         told = await self.listeners.tell()
         changes = [f"+{name}" for name in wanted if name not in before]
         changes += [f"-{name}" for name in before if name not in wanted]
