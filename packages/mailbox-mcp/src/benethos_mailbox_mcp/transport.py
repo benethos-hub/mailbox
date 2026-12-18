@@ -5,9 +5,16 @@ The only module that imports ``uvicorn``. The SDK's own runner builds the
 app and starts uvicorn in one step, which leaves nowhere to put the guard,
 so the app is built here, wrapped, and served.
 
-The guard admits callers with one shared token, ``MAILBOX_MCP_BEARER_TOKEN``.
-It is not passed on: the server calls the REST API with its own
-``MAILBOX_SERVICE_TOKEN``, whose user decides which tools exist.
+In the fixed way the guard admits callers with one shared token,
+``MAILBOX_MCP_BEARER_TOKEN``. It is not passed on: the server calls the
+REST API with its own ``MAILBOX_SERVICE_TOKEN``, whose user decides
+which tools exist.
+
+In pass-through (``MAILBOX_MCP_CALLERS=passthrough``) each caller brings
+an API token of the service, and the door (``caller_door``) lets in a
+token the service takes. The caller goes on in the request's ASGI scope,
+and as the MCP library's user, so a session belongs to the caller that
+opened it.
 """
 
 from __future__ import annotations
@@ -17,11 +24,15 @@ import logging
 from typing import Any
 from urllib.parse import urlsplit
 
+from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
+from mcp.server.auth.provider import AccessToken
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from .callers import IN_SCOPE, BusyError, Caller, Callers, TokenRefusedError
 from .config import variable
+from .errors import ApiError, MailboxError
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +40,18 @@ ENV_VAR = variable("bearer_token")
 
 # The error envelope of the REST API.
 _REFUSED = b'{"error":{"code":"unauthorized","message":"bearer token required"}}'
+_LIMITED = (
+    b'{"error":{"code":"rate_limited","message":"too many requests for this token"}}'
+)
+_AWAY = (
+    b'{"error":{"code":"service_unavailable",'
+    b'"message":"the token cannot be checked now, try again later"}}'
+)
+# The longest bearer token a caller may bring, in bytes.
+MOST_TOKEN_BYTES = 512
+# The seconds a caller waits when its token cannot be checked now.
+_WAIT_AWAY = 5
+_WAIT_BUSY = 1
 
 # Binds only this machine can reach.
 LOCALHOST_BINDS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -44,22 +67,26 @@ def unguarded(
     token: str | None,
     allowed_hosts: list[str],
     allowed_origins: list[str],
+    *,
+    passthrough: bool = False,
 ) -> str | None:
     """Why serving over HTTP on ``host`` may not be, else None. On an
     address other hosts reach it needs the token of its clients and the
     Host or Origin values they use. Without them anything that reaches
     the port could use every tool, and a web page could reach it through
-    DNS rebinding."""
+    DNS rebinding. In ``passthrough`` each caller's own token is the
+    guard, and the hosts alone are asked for."""
     if host in LOCALHOST_BINDS:
         return None
-    if token and (allowed_hosts or allowed_origins):
+    named = allowed_hosts or allowed_origins
+    if named and (token or passthrough):
         return None
+    hosts = f"{variable('allowed_hosts')} or {variable('allowed_origins')}"
+    if passthrough:
+        return f"over HTTP on {host} it needs {hosts}. Bind 127.0.0.1 to run without."
     return (
-        f"over HTTP on {host} it needs "
-        f"{variable('bearer_token')} and "
-        f"{variable('allowed_hosts')} or "
-        f"{variable('allowed_origins')}. Bind 127.0.0.1 to run "
-        "without them."
+        f"over HTTP on {host} it needs {variable('bearer_token')} and {hosts}. "
+        "Bind 127.0.0.1 to run without them."
     )
 
 
@@ -91,24 +118,92 @@ def bearer_middleware(app: ASGIApp, token: str) -> ASGIApp:
     return guarded
 
 
+def caller_door(app: ASGIApp, callers: Callers) -> ASGIApp:
+    """``app``, letting in an HTTP request whose bearer token the service
+    takes, as its caller. A request without one, or with one the service
+    refused, gets 401 alike. A token not known is asked for at the
+    service: its limit is 429, a service that cannot be asked 503, each
+    with Retry-After and without a word of the service's own."""
+
+    async def door(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "lifespan":
+            await app(scope, receive, send)
+            return
+        if scope["type"] != "http":
+            await send({"type": f"{scope['type']}.close", "code": 1008})
+            return
+        token = _bearer(scope)
+        if token is None or callers.refused(token):
+            await _unauthorized(send)
+            return
+        caller = callers.known(token) or await _asked(callers, token, send)
+        if caller is None:
+            return
+        await app(_as(scope, caller), receive, send)
+
+    return door
+
+
+async def _asked(callers: Callers, token: str, send: Send) -> Caller | None:
+    """The caller of ``token`` as the service answers now, or None when
+    the request was answered here."""
+    try:
+        return await callers.ask(token)
+    except TokenRefusedError:
+        await _unauthorized(send)
+    except BusyError:
+        await _answer(send, 503, _AWAY, wait=_WAIT_BUSY)
+    except ApiError as exc:
+        if exc.status == 429:
+            await _answer(send, 429, _LIMITED, wait=exc.retry_after)
+        else:
+            await _answer(send, 503, _AWAY, wait=_WAIT_AWAY)
+    except MailboxError:
+        await _answer(send, 503, _AWAY, wait=_WAIT_AWAY)
+    return None
+
+
+def _bearer(scope: Scope) -> str | None:
+    """The bearer token of the request, if it has one of printable ASCII
+    and at most ``MOST_TOKEN_BYTES``."""
+    headers = dict(scope.get("headers") or [])
+    scheme, _, provided = headers.get(b"authorization", b"").partition(b" ")
+    provided = provided.strip()
+    if scheme.lower() != b"bearer" or not provided:
+        return None
+    if len(provided) > MOST_TOKEN_BYTES:
+        return None
+    if any(byte < 0x21 or byte > 0x7E for byte in provided):
+        return None
+    return provided.decode("ascii")
+
+
+def _as(scope: Scope, caller: Caller) -> Scope:
+    """``scope`` with its caller, for the tools, and as the MCP library's
+    user, which ties a session to the caller that opened it. The user
+    holds the caller's random id, never its token."""
+    principal = AccessToken(token="", client_id=caller.id, scopes=[], subject=caller.id)
+    return {**scope, "user": AuthenticatedUser(principal), IN_SCOPE: caller}
+
+
 async def _unauthorized(send: Send) -> None:
-    await send(
-        {
-            "type": "http.response.start",
-            "status": 401,
-            "headers": [
-                (b"content-type", b"application/json"),
-                (b"www-authenticate", b"Bearer"),
-            ],
-        }
-    )
     # The same answer for a missing and a nearly right token.
-    await send(
-        {
-            "type": "http.response.body",
-            "body": _REFUSED,
-        }
-    )
+    await _answer(send, 401, _REFUSED, extra=[(b"www-authenticate", b"Bearer")])
+
+
+async def _answer(
+    send: Send,
+    status: int,
+    body: bytes,
+    *,
+    wait: int | None = None,
+    extra: list[tuple[bytes, bytes]] | None = None,
+) -> None:
+    headers = [(b"content-type", b"application/json"), *(extra or [])]
+    if wait is not None:
+        headers.append((b"retry-after", str(wait).encode()))
+    await send({"type": "http.response.start", "status": status, "headers": headers})
+    await send({"type": "http.response.body", "body": body})
 
 
 def transport_security(
@@ -150,10 +245,15 @@ def http_app(
     host: str,
     security: TransportSecuritySettings,
     token: str | None,
+    callers: Callers | None = None,
 ) -> ASGIApp:
+    """The app of ``server``: behind the door of its ``callers`` in
+    pass-through, else behind the guard of ``token`` where one is set."""
     app: ASGIApp = server.streamable_http_app(
         streamable_http_path=path, transport_security=security, host=host
     )
+    if callers is not None:
+        return caller_door(app, callers)
     return app if token is None else bearer_middleware(app, token)
 
 
@@ -191,11 +291,19 @@ def serve_http(
     log_level: str,
     token: str | None,
     catalogue: bool = False,
+    callers: Callers | None = None,
 ) -> None:
-    """Over streamable HTTP, behind the bearer guard where ``token`` is
-    set. An open bind without the guard raises ``UnguardedError``, but for
-    a ``catalogue``, which serves no working tool."""
-    refused = unguarded(host, token, allowed_hosts, allowed_origins)
+    """Over streamable HTTP, behind the door of ``callers`` in
+    pass-through, else behind the bearer guard where ``token`` is set. An
+    open bind without the guard raises ``UnguardedError``, but for a
+    ``catalogue``, which serves no working tool."""
+    refused = unguarded(
+        host,
+        token,
+        allowed_hosts,
+        allowed_origins,
+        passthrough=callers is not None,
+    )
     if refused and not catalogue:
         raise UnguardedError(refused)
     logger.info(
@@ -204,7 +312,12 @@ def serve_http(
         port,
         path,
     )
-    if token is None:
+    if callers is not None:
+        logger.info(
+            "Each caller brings an API token of its own: requests without "
+            "one the service takes get HTTP 401."
+        )
+    elif token is None:
         logger.warning(
             "No %s set: anything that can reach %s:%s can use every tool of "
             "this server's user. Fine for a loopback bind on your own "
@@ -221,5 +334,6 @@ def serve_http(
         host=host,
         security=transport_security(host, allowed_hosts, allowed_origins),
         token=token,
+        callers=callers,
     )
     run_http(app, host=host, port=port, log_level=log_level)
