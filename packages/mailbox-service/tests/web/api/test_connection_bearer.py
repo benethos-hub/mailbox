@@ -11,9 +11,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from benethos_mailbox_common.values.secret import digest
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
+from benethos_mailbox_service.domain.activity import Actor
 from benethos_mailbox_service.errors import ConnectError, ConnectUnavailableError
 from benethos_mailbox_service.web.errors import retry_after, status_of
 
@@ -107,3 +109,41 @@ def test_an_answer_of_the_server_not_understood_is_a_bad_gateway() -> None:
     assert status_of(ConnectError("the authorization server refused")) == 502
     away = ConnectUnavailableError(12)
     assert (status_of(away), retry_after(away)) == (503, 12)
+
+
+def test_a_refusal_is_logged_and_audited_without_the_token(
+    connected: Connected, caplog: pytest.LogCaptureFixture
+) -> None:
+    bearer = connected.bearer()
+    token = bearer["Authorization"].removeprefix("Bearer ")
+    connected.services.users.update_user(ADMIN, connected.user_id, disabled=True)
+    connected.client.get("/v1/me", headers=bearer)
+    connected.client.get("/v1/me", headers={"Authorization": "Bearer not-a-token"})
+    said = [r.getMessage() for r in caplog.records]
+    lines = [line for line in said if "token of a connection" in line]
+    assert lines == [
+        f"someone presented the token of a connection of app app-1 for "
+        f"{connected.user_id} from testclient: its user may not connect",
+        "someone presented the token of a connection from testclient: it does not hold",
+    ]
+    for text in (token, digest(token), "not-a-token", digest("not-a-token")):
+        assert text not in caplog.text
+    kept = connected.services.audit.list_activity(ADMIN, limit=10, matching=None)
+    refused = [r for r in kept.items if r.activity == "auth.connection_refused"]
+    assert [(r.user_id, r.record, r.outcome) for r in refused] == [
+        (None, None, "refused"),
+        (None, "app-1", "refused"),
+    ]
+
+
+def test_the_audit_names_a_connection_as_one(connected: Connected) -> None:
+    connected.services.users.update_user(
+        ADMIN, connected.user_id, service=["users.read"]
+    )
+    connected.client.get("/v1/users", headers=connected.bearer())
+    access = connected.services.auth.connection_access(
+        connected.user_id, "connect:app-1"
+    )
+    assert access is not None
+    assert Actor.of(access).credential == "connect:app-1"
+    assert str(Actor.of(access)) == f"reader ({connected.user_id}, app app-1)"

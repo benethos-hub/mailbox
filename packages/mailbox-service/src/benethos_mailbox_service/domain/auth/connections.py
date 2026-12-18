@@ -38,13 +38,16 @@ MAY_NOT_CONNECT = "its user may not connect"
 
 class ConnectionRefusedError(UnauthorizedError):
     """A token of a connection that is not taken. ``reason``: one of the
-    fixed words above. ``app_id``: the app it was issued to, where the
-    server said."""
+    fixed words above. ``app_id`` and ``user_id``: the app it was issued
+    to and its user, where the server said."""
 
-    def __init__(self, reason: str, app_id: str | None = None) -> None:
+    def __init__(
+        self, reason: str, app_id: str | None = None, user_id: str | None = None
+    ) -> None:
         super().__init__(REFUSED)
         self.reason = reason
-        self.app_id = app_id
+        self.app_id = app_id or None
+        self.user_id = user_id or None
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,9 +106,9 @@ class ConnectionTokens:
         said = await self._server.token(SecretStr(token))
         if not said.active or not said.user_id or not said.app_id:
             self._kept.pop(key, None)
-            raise ConnectionRefusedError(DOES_NOT_HOLD, said.app_id)
+            raise ConnectionRefusedError(DOES_NOT_HOLD, said.app_id, said.user_id)
         if not self._resources & set(said.audience):
-            raise ConnectionRefusedError(OTHER_ADDRESS, said.app_id)
+            raise ConnectionRefusedError(OTHER_ADDRESS, said.app_id, said.user_id)
         until = now + KEEP
         if said.expires_at is not None:
             until = min(until, said.expires_at)

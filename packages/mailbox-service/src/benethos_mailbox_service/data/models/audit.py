@@ -100,7 +100,8 @@ class ActivityRecord(BaseModel):
     )
     credential: str | None = Field(
         description=(
-            "How the caller came: `token:<id>`, `password` for the UI, "
+            "How the caller came: `token:<id>`, `connect:<app>` for a "
+            "connected app, `password` for the UI, "
             "`password+totp`, `password+recovery` or `password+passkey` for "
             "the UI with a second factor, `host` for a command on the host, "
             "null without one."

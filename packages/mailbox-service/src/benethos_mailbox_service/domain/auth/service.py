@@ -321,8 +321,17 @@ class AuthService:
             held = await self.connections.checked(presented)
             access = self.connection_access(held.user_id, held, source)
             if access is None:
-                raise ConnectionRefusedError(MAY_NOT_CONNECT, held.app_id)
-        except UnauthorizedError:
+                raise ConnectionRefusedError(MAY_NOT_CONNECT, held.app_id, held.user_id)
+        except UnauthorizedError as exc:
+            if isinstance(exc, ConnectionRefusedError):
+                self.activity.record(
+                    said.ConnectionRefused(
+                        by=someone(source),
+                        app_id=exc.app_id,
+                        user_id=exc.user_id,
+                        reason=exc.reason,
+                    )
+                )
             if source is not None:
                 self.lockouts.check(source)
                 self.lockouts.failed(source)

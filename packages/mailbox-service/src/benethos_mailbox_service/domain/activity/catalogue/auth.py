@@ -166,6 +166,33 @@ class TokenRefused(Activity):
 
 
 @dataclass(frozen=True, kw_only=True)
+class ConnectionRefused(Activity):
+    """The token of a connected app, not taken (CONCEPT 7.9). ``reason``
+    in fixed words, the app and its user where the authorization server
+    named them. Neither the token nor its digest."""
+
+    name: ClassVar[str] = "connection_refused"
+    audited: ClassVar[bool] = True
+    outcome: ClassVar[ActivityOutcome] = "refused"
+    level: ClassVar[int] = logging.WARNING
+
+    app_id: str | None
+    user_id: str | None
+    reason: str
+
+    def says(self) -> str:
+        app = f" of app {self.app_id}" if self.app_id else ""
+        of = f" for {self.user_id}" if self.user_id else ""
+        return f"presented the token of a connection{app}{of}"
+
+    def why(self) -> str:
+        return self.reason
+
+    def touched(self) -> str | None:
+        return self.app_id
+
+
+@dataclass(frozen=True, kw_only=True)
 class SourceLockedOut(Activity):
     """Too many failed sign-ins from one client address. ``by`` is that
     address."""
