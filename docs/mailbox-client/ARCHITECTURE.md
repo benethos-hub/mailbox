@@ -50,7 +50,7 @@ packages/mailbox-client/
       outbox.py         # the sends of the outbox, one, cancelling one
       sends.py          # the audit of sends
       users.py          # users, a password set
-      tokens.py         # a user's tokens
+      tokens.py         # a user's tokens and connected apps
       roles.py          # roles
       rights.py         # grants read and written, for users and roles
       factors.py        # a user's second factor
@@ -90,7 +90,8 @@ packages/mailbox-client/
       sends.py          # a record of the audit of sends
       rights.py         # a grant, the catalogue of rights
       users.py          # a user, a password made for one
-      tokens.py         # a token, a new one with its secret
+      tokens.py         # a token, a new one with its secret, a
+                        #   connected app
       roles.py          # a role
       factors.py        # a second factor and its devices
       webhooks.py       # a webhook, its posts, a new one or a new

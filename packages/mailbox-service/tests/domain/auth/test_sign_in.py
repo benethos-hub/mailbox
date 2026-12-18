@@ -113,7 +113,7 @@ async def test_a_session_ends_with_its_user(services: Services) -> None:
     services.users.update_user(ADMIN, user.id, disabled=True)
     with pytest.raises(UnauthorizedError, match="disabled"):
         services.auth.session_access(user.id, signed.stamp)
-    services.users.delete_user(ADMIN, user.id)
+    await services.users.delete_user(ADMIN, user.id)
     with pytest.raises(UnauthorizedError, match="no longer exists"):
         services.auth.session_access(user.id, signed.stamp)
     assert services.auth.passwords.stored(user.id) is None

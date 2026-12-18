@@ -114,6 +114,37 @@ the app acts with every right of its user, as an API token does.
 - A connection ended at the authorization server holds here for 30
   seconds at most, the time an answer is kept.
 
+### Seeing and ending a connection
+
+A user sees and ends its own connections without a right, another
+user's with `list_connections` (in `users.read` and `users.manage`) or
+`end_connection` (in `users.manage`), and only while holding every
+right that user has, as for its tokens
+([PERMISSIONS.md](../PERMISSIONS.md) 5). A connection reads: the app's
+id, the name it gave itself, the hosts its sign-in goes back to, and
+since when it is allowed.
+
+- `GET /v1/users/{user_id}/connections`, paged by the app's name, and
+  `DELETE /v1/users/{user_id}/connections/{app_id}`, `204`. Without an
+  authorization server both answer `404`, as for a resource that is
+  not there.
+- The user's page, tab Access, has a section Connected apps beside the
+  tokens, with a button to end one ([ui/workflows.md](../ui/workflows.md)
+  6.8). The server away, the section says so and the rest of the page
+  stands.
+- An ended connection is refused at once here, not after the 30
+  seconds an answer is kept. The sends it left waiting in the outbox
+  are cancelled, as a person cancels one (`cancelled_by_user`). The
+  audit keeps `connect.ended`.
+- A deleted user's connections end with it, after the deletion, and
+  the sends they left waiting are cancelled. A server away does not
+  hold the deletion up: the user is gone, so its tokens are refused
+  anyway. The audit keeps `connect.gone_with_user`.
+- `GET /v1/status` says in `authorization_server` whether the server
+  answered, asked with a wait of three seconds at most, and the card
+  Service of the overview names it. Without a server the field is
+  null.
+
 ### Settings
 
 | Setting | Default | What it does |

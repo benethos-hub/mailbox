@@ -1,5 +1,6 @@
 """The API tokens of a user: listed, made and revoked, read into
-``Token`` and ``NewToken``."""
+``Token`` and ``NewToken``. The apps a user connected: listed and
+ended, read into ``Connection``."""
 
 from __future__ import annotations
 
@@ -7,8 +8,8 @@ from datetime import datetime
 from typing import Any
 
 from ..calls import Call, given, nothing, path
-from ..models import NewToken, Secret, Token
-from .readings import listed, maybe_time, time
+from ..models import Connection, NewToken, Paged, Secret, Token
+from .readings import listed, maybe_time, paged, time
 
 
 def list_tokens(user_id: str) -> Call[list[Token]]:
@@ -34,6 +35,34 @@ def create_token(
 def revoke_token(user_id: str, token_id: str) -> Call[None]:
     """Whoever uses the token is locked out at once."""
     return Call("DELETE", path("users", user_id, "tokens", token_id), nothing)
+
+
+def list_connections(
+    user_id: str, *, limit: int | None = None, cursor: str | None = None
+) -> Call[Paged[Connection]]:
+    """The apps the user connected, by name. Not found while the service
+    names no authorization server."""
+    return Call(
+        "GET",
+        path("users", user_id, "connections"),
+        paged(connection),
+        params=given({"limit": limit, "cursor": cursor}),
+    )
+
+
+def end_connection(user_id: str, app_id: str) -> Call[None]:
+    """The app's tokens are refused at once, and what it left waiting in
+    the outbox is cancelled."""
+    return Call("DELETE", path("users", user_id, "connections", app_id), nothing)
+
+
+def connection(item: dict[str, Any]) -> Connection:
+    return Connection(
+        app_id=str(item["app_id"]),
+        name=str(item["name"]),
+        hosts=tuple(str(host) for host in item.get("hosts", ())),
+        since=maybe_time(item.get("since")),
+    )
 
 
 def token(item: dict[str, Any]) -> Token:

@@ -19,6 +19,7 @@ from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import AttachmentLinks, MailboxService
 from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
+    ConnectionService,
     PasskeyService,
     PasswordService,
     RoleService,
@@ -41,6 +42,7 @@ class Services(Protocol):
     roles: RoleService
     zones: ZoneService
     tokens: TokenService
+    connections: ConnectionService
     passwords: PasswordService
     factors: SecondFactorService
     totp: TotpService
@@ -92,6 +94,10 @@ def get_zones(request: Request) -> ZoneService:
 
 def get_tokens(request: Request) -> TokenService:
     return services_of(request).tokens
+
+
+def get_connections(request: Request) -> ConnectionService:
+    return services_of(request).connections
 
 
 def get_passwords(request: Request) -> PasswordService:
@@ -147,6 +153,7 @@ Users = Annotated[UserService, Depends(get_users)]
 Roles = Annotated[RoleService, Depends(get_roles)]
 Zones = Annotated[ZoneService, Depends(get_zones)]
 Tokens = Annotated[TokenService, Depends(get_tokens)]
+Connections = Annotated[ConnectionService, Depends(get_connections)]
 Passwords = Annotated[PasswordService, Depends(get_passwords)]
 Factors = Annotated[SecondFactorService, Depends(get_factors)]
 TotpDevices = Annotated[TotpService, Depends(get_totp)]

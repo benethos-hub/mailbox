@@ -59,4 +59,9 @@ def _status(found: dict[str, Any]) -> Status:
             )
             for a in found["accounts"]
         ),
+        authorization_server=_maybe_bool(found.get("authorization_server")),
     )
+
+
+def _maybe_bool(value: Any) -> bool | None:
+    return None if value is None else bool(value)

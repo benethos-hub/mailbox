@@ -44,7 +44,10 @@ class AccountHealth:
 
 @dataclass(frozen=True, slots=True)
 class Status:
-    """The worker, None when it is switched off, and the accounts."""
+    """The worker, None when it is switched off, and the accounts.
+    ``authorization_server``: whether the authorization server of
+    connected apps answered, None while the service names none."""
 
     worker: Worker | None
     accounts: tuple[AccountHealth, ...]
+    authorization_server: bool | None = None

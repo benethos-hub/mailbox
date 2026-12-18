@@ -1,11 +1,13 @@
 """Users, roles, tokens, passwords and second factors as records, under
 the caller's rights (docs/mailbox-service/PERMISSIONS.md). One service each, the rules
 they share in ``rules``, what a user may do in effect in ``effective``,
-the time zone a user chose for the UI in ``zones``.
+the time zone a user chose for the UI in ``zones``, the apps a user
+connected in ``connections``.
 """
 
 from __future__ import annotations
 
+from .connections import ConnectionService
 from .effective import AccountRights, Effective, EffectiveRights, Sending
 from .factors import DeviceAdded, SecondFactorService
 from .passkeys import PasskeyService, PasskeySetup
@@ -21,6 +23,7 @@ __all__ = [
     "BATCH_ACTIONS",
     "AccountRights",
     "BatchOutcome",
+    "ConnectionService",
     "DeviceAdded",
     "Effective",
     "EffectiveRights",

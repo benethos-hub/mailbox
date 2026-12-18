@@ -418,7 +418,7 @@ async def test_the_factor_goes_with_the_user(
     factor_services: Services, factor_clock: Clock
 ) -> None:
     user, _, _ = await with_factor(factor_services, factor_clock)
-    factor_services.users.delete_user(ADMIN, user.id)
+    await factor_services.users.delete_user(ADMIN, user.id)
     assert not factor_services.auth.has_second_factor(user.id)
 
 

@@ -42,6 +42,24 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` is refused. The audit keeps
   `connect.made`, `connect.denied`, `connect.app_refused` and
   `connect.user_refused`.
+- `benethos-mailbox-service`: the connected apps of a user,
+  `GET /v1/users/{user_id}/connections` and
+  `DELETE /v1/users/{user_id}/connections/{app_id}`, and the section
+  Connected apps on the tab Access of the user's page. A user sees and
+  ends its own without a right, another user's with the new rights
+  `list_connections` (in `users.read` and `users.manage`) and
+  `end_connection` (in `users.manage`). An ended connection is refused
+  at once, and the sends it left waiting in the outbox are cancelled.
+  Deleting a user ends its connections. The audit keeps
+  `connect.ended` and `connect.gone_with_user`. Without an
+  authorization server both routes answer `404`.
+- `benethos-mailbox-service`: `GET /v1/status` has
+  `authorization_server`, whether the authorization server of
+  connected apps answered, null without one. The card Service of the
+  overview names it.
+- `benethos-mailbox-client`: `list_connections` and `end_connection`
+  on both clients, the record `Connection`, and
+  `Status.authorization_server`.
 
 ## [0.18.1] - 2026-12-18
 

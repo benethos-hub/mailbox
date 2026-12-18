@@ -21,6 +21,7 @@ from ..domain.mailbox import AttachmentLinks, MailboxService, OutboxRunner
 from ..domain.sync import SyncService, SyncWorker
 from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
+    ConnectionService,
     PasskeyService,
     PasswordService,
     RoleService,
@@ -42,6 +43,9 @@ class Services:
     roles: RoleService
     zones: ZoneService
     tokens: TokenService
+    # The apps users connected, listed and ended. Without an
+    # authorization server it knows none.
+    connections: ConnectionService
     passwords: PasswordService
     factors: SecondFactorService
     totp: TotpService

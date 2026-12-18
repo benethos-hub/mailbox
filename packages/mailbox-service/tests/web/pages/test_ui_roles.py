@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -43,7 +45,7 @@ def test_create_change_and_delete_a_role(ui: TestClient, services: Services) -> 
     refused = post(ui, "/ui/roles/reader/delete")
 
     assert "is used by" in refused.text
-    services.users.delete_user(ADMIN, holder.id)
+    asyncio.run(services.users.delete_user(ADMIN, holder.id))
     deleted = post(ui, "/ui/roles/reader/delete")
     assert "Role reader deleted." in deleted.text
 

@@ -1,4 +1,5 @@
-"""API tokens: made, listed, never with their secret but once."""
+"""API tokens: made, listed, never with their secret but once. The apps
+a user connected."""
 
 from __future__ import annotations
 
@@ -7,7 +8,8 @@ from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, Field
 
-from ....data.models import ApiToken
+from ....data.models import ApiToken, AppConnection
+from ....domain.connect import app_hosts
 
 
 class TokenCreate(BaseModel):
@@ -44,3 +46,25 @@ class TokenInfo(BaseModel):
 
 class TokenCreated(TokenInfo):
     token: str = Field(description="The token itself. Shown this once only.")
+
+
+class ConnectionInfo(BaseModel):
+    """An app the user allowed to work as it, through an authorization
+    server. Ending it refuses the app's tokens at once."""
+
+    app_id: str
+    name: str = Field(description="The name the app gave itself")
+    hosts: list[str] = Field(description="Where its sign-in goes back to")
+    since: datetime | None = Field(
+        default=None, description="When the user allowed it, if the server says"
+    )
+
+    @classmethod
+    def of(cls, connection: AppConnection) -> ConnectionInfo:
+        app = connection.app
+        return cls(
+            app_id=app.id,
+            name=app.name,
+            hosts=app_hosts(app.redirects),
+            since=connection.since,
+        )

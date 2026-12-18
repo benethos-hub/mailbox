@@ -20,7 +20,7 @@ from ....data.models import OutboxJob, OutboxState, Page
 from ....data.storage import OutboxRepository
 from ....errors import ConflictError, ForbiddenError, missing
 from ... import changes, paging
-from ...rights import Access
+from ...rights import CONNECTION, Access
 from ..calls import Calls
 from .sending import SendControl
 
@@ -89,6 +89,31 @@ class OutboxJobs:
             raise ForbiddenError("only who queued it or manages the account cancels it")
         if job.state != "queued":
             raise ConflictError(f"the send is {job.state}, not waiting")
+        ended = self._cancel(job)
+        if ended is None:
+            raise ConflictError("the send is being sent now")
+        return ended
+
+    def cancel_connection(self, user_id: str, credential: str | None = None) -> int:
+        """Cancel the jobs ``user_id`` queued through a connection that
+        wait, by the way ``cancel_send`` goes: those of ``credential``,
+        or of every connection when None. How many. The connection
+        ended, so what it left to be done goes no more."""
+        cancelled = 0
+        for job in self._jobs.open():
+            through = job.credential_id or ""
+            if job.user_id != user_id or job.state != "queued":
+                continue
+            if through != credential and not (
+                credential is None and through.startswith(CONNECTION)
+            ):
+                continue
+            if self._cancel(job) is not None:
+                cancelled += 1
+        return cancelled
+
+    def _cancel(self, job: OutboxJob) -> OutboxJob | None:
+        """``job`` ended as cancelled, None when it is no longer waiting."""
         unclear = job.unclear_since is not None
         ended = job.model_copy(
             update={
@@ -98,10 +123,10 @@ class OutboxJobs:
             }
         )
         if not self._jobs.update(ended, was="queued"):
-            raise ConflictError("the send is being sent now")
+            return None
         self._sends.note(ended, "unknown" if unclear else "cancelled", CANCELLED)
         change = changes.SendUnknown if unclear else changes.SendCancelled
-        self._calls.changed(change(account_id, job.id))
+        self._calls.changed(change(job.account_id, job.id))
         return ended
 
     def _whose(self, access: Access, account_id: str) -> str | None:

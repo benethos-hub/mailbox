@@ -86,3 +86,25 @@ def test_jobs_of_a_token_and_of_the_ui_are_not_touched(
     connected.round()
     assert connected.job(by_token.id).state == "sent"
     assert connected.job(by_ui.id).state == "sent"
+
+
+def test_an_ended_connection_cancels_what_it_left_waiting(connected: Outbox) -> None:
+    auth = connected.services.auth
+    connected.access = through_connection(connected)
+    first = connected.queue()
+    connected.access = through_connection(connected, "app-2")
+    other = connected.queue(seconds=1)
+    ui = auth.access_of(connected.user_id)
+    assert ui is not None
+    connected.access = ui
+    by_ui = connected.queue(seconds=2)
+    jobs = connected.services.mailbox.outgoing.jobs
+    assert jobs.cancel_connection("usr_other", "connect:app-1") == 0
+    assert jobs.cancel_connection(connected.user_id, "connect:app-1") == 1
+    ended = connected.job(first.id)
+    assert (ended.state, ended.last_error) == ("cancelled", "cancelled_by_user")
+    assert connected.job(other.id).state == "queued"
+    # Every connection of the user, as when the user is deleted.
+    assert jobs.cancel_connection(connected.user_id) == 1
+    assert connected.job(other.id).state == "cancelled"
+    assert connected.job(by_ui.id).state == "queued"

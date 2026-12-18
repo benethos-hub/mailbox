@@ -175,7 +175,8 @@ packages/mailbox-service/
                         #   PasswordService, SecondFactorService,
                         #   TotpService, PasskeyService,
                         #   ZoneService (the zone a user chose for
-                        #   the UI), one module each, the
+                        #   the UI), ConnectionService (the apps a
+                        #   user connected), one module each, the
                         #   rules they share in rules.py, effective
                         #   rights in effective.py
       accounts/         # AccountService, Adapters (the live adapter per

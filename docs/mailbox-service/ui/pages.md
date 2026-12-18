@@ -82,6 +82,7 @@ The click budget, counted from the overview after signing in:
 | Create a user with rights | 3 | Users, New user, Create |
 | Give a user a token | 4, 5 once it has one | Users, the user, Access, (New token), Create token |
 | Revoke a token | 5 | Users, the user, Access, Revoke, Revoke in the dialog |
+| End a connected app | 5 | Users, the user, Access, End, End in the dialog |
 | Add a webhook | 3 | Webhooks, New webhook, Create |
 | Change a webhook | 3 | Webhooks, the webhook, Save |
 | See why a webhook fails | 1 | Webhooks |

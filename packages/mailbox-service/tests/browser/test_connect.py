@@ -18,8 +18,8 @@ from benethos_mailbox_service.data.connect.memory import SERVER
 from benethos_mailbox_service.data.secrets import totp
 
 from ..clocks import Clock
-from ..conftest import ADMIN, CHEAP
-from .conftest import apart, served, violations
+from ..conftest import ADMIN, CHEAP, browser_admin
+from .conftest import apart, served, sign_in, violations
 
 MCP = "https://mcp.example.org/mcp"
 SECRET = "correct horse battery staple"
@@ -101,3 +101,32 @@ def test_an_app_connects_through_the_sign_in_with_a_code(
     assert [(app, audience) for _, app, audience in server.accepted] == [
         ("app-1", (MCP,))
     ]
+
+
+def test_a_connected_app_is_ended_on_the_users_page(
+    page: Page, master_key: None
+) -> None:
+    server = MemoryAuthorizationServer()
+    server.register("Claude", (BACK,), "app-1")
+    settings = Settings(
+        storage="memory",
+        sync_interval=0,
+        connect_resources=[MCP],
+        connect_second_factor=False,
+    )
+    services = build_services(settings, password_hasher=CHEAP, authorization=server)
+    user = services.users.create_user(ADMIN, "Anna", [], [], ui_sign_in=True)
+    consent = server.start_consent("app-1", user.id)
+    apart(asyncio.run, server.accept_consent(consent, ("mail",), (MCP,)))
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/users/{user.id}?tab=access")
+        expect(page.get_by_role("heading", name="Connected apps")).to_be_visible()
+        page.get_by_role("button", name="End Claude").click()
+        dialog = page.locator("dialog#confirm")
+        expect(dialog).to_be_visible()
+        page.click("#confirm-ok")
+        expect(page.get_by_text("Connection ended.")).to_be_visible()
+        expect(page.get_by_text("No app connected.")).to_be_visible()
+        assert violations(page) == []
+    assert apart(asyncio.run, server.connections(user.id)) == []

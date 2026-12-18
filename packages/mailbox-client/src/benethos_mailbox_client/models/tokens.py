@@ -1,5 +1,5 @@
 """API tokens of a user: what each is, and a new one's secret, shown
-once."""
+once. The apps a user connected."""
 
 from __future__ import annotations
 
@@ -31,3 +31,16 @@ class NewToken:
 
     token: Token
     secret: Secret
+
+
+@dataclass(frozen=True, slots=True)
+class Connection:
+    """An app the user allowed to work as it, through the service's
+    authorization server. ``name`` is the one the app gave itself,
+    ``hosts`` where its sign-in goes back to, ``since`` when the user
+    allowed it, None when the server does not say."""
+
+    app_id: str
+    name: str
+    hosts: tuple[str, ...]
+    since: datetime | None

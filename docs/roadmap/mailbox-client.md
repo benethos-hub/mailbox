@@ -21,4 +21,5 @@ section numbers the items name.
 Items of the service that reach this client as well, in
 [the service's roadmap](mailbox-service.md): every operation of the API
 is a method of both clients, among them threads, a link to an
-attachment, the outbox and the summaries of several messages.
+attachment, the outbox, the summaries of several messages and the
+connected apps of a user.

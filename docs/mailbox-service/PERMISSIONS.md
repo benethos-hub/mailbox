@@ -73,8 +73,8 @@ The groups as `domain/rights/permissions.py` holds them:
 | `accounts.connect` | `discover_account`, `start_device_oauth`, `poll_device_oauth`, `create_account` | the service |
 | `webhooks.manage` | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `renew_webhook_secret`, `delete_webhook` | the service |
 | `metrics` | `get_metrics`: the figures of the service for a monitor ([CONCEPT 6.1](concept/api-mail.md#61-accounts)) | the service |
-| `users.read` | `list_users`, `get_user`, `list_tokens`, `get_second_factor`, `list_roles`, `get_role` | the service |
-| `users.manage` | `users.read` and changes to users, tokens, passwords, second factors and roles: eighteen rights | the service |
+| `users.read` | `list_users`, `get_user`, `list_tokens`, `list_connections`, `get_second_factor`, `list_roles`, `get_role` | the service |
+| `users.manage` | `users.read` and changes to users, tokens, connected apps, passwords, second factors and roles: twenty rights | the service |
 | `admin` | everything, and `show_recovery_key` and `read_service_log`, which nothing else gives | the service |
 
 Two kinds of right, kept in two lists of a user or a role (8.1):
@@ -160,9 +160,10 @@ from becoming a way up:
   a password to a user needs the giver to cover that user's effective
   rights. A token or a password for another user means signing in as
   that user, so it is bound by the same rule.
-  Listing a user's tokens is bound by it as well. A caller that does
-  not cover a user sees the user's page without its tokens and
-  without a button to change it.
+  Listing a user's tokens and connected apps, and ending a connection,
+  is bound by it as well. A caller that does not cover a user sees the
+  user's page without its tokens and connected apps and without a
+  button to change it.
 - **A role is changed only by someone who covers it** and every user
   who holds it, since every holder gains what is added and loses what is
   taken. A role in use cannot be deleted.
@@ -181,6 +182,10 @@ from becoming a way up:
   sign-in that answers as a wrong password does.
 - **Both** is a person who also runs a script or the MCP server under
   their own name. The audit then names the token.
+- **Connected apps** work as their user, through the token an
+  authorization server gave them ([CONCEPT 7.9](concept/connect.md)). A
+  user lists and ends its own without a right, another user's with
+  `list_connections` and `end_connection`.
 - **Disabled** ends every credential at once. Rights changes count from
   the next request.
 - A second factor for UI users, TOTP since 2026-10-09 and passkeys
@@ -272,8 +277,8 @@ only where it covers that user (section 5).
 
 | Group | Rights |
 |---|---|
-| `users.read` | `list_users`, `get_user`, `list_tokens`, `get_second_factor`, `list_roles`, `get_role` |
-| `users.manage` | `users.read` and `create_user`, `update_user`, `delete_user`, `create_token`, `revoke_token`, `set_password`, `remove_second_factor`, `remove_totp_device`, `remove_passkey`, `create_role`, `replace_role`, `delete_role` |
+| `users.read` | `list_users`, `get_user`, `list_tokens`, `list_connections`, `get_second_factor`, `list_roles`, `get_role` |
+| `users.manage` | `users.read` and `create_user`, `update_user`, `delete_user`, `create_token`, `revoke_token`, `end_connection`, `set_password`, `remove_second_factor`, `remove_totp_device`, `remove_passkey`, `create_role`, `replace_role`, `delete_role` |
 
 ### 8.3 The last administrator stays
 
