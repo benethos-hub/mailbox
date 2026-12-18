@@ -64,7 +64,7 @@ def app_refusal(
     return OTHER_HOST
 
 
-def _same(address: str) -> str:
+def _comparable(address: str) -> str:
     parts = _parts(address)
     if parts is None or parts.hostname is None:
         return address
@@ -84,10 +84,10 @@ def audience_for(asked: Iterable[str], resources: Collection[str]) -> str | None
     wanted = [a for a in asked if a]
     if not wanted:
         return next(iter(resources)) if len(resources) == 1 else None
-    known = {_same(r): r for r in resources}
+    known = {_comparable(r): r for r in resources}
     for address in wanted:
-        if _same(address) in known:
-            return known[_same(address)]
+        if _comparable(address) in known:
+            return known[_comparable(address)]
     return None
 
 
