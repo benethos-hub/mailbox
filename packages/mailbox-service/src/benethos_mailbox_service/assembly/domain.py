@@ -10,13 +10,13 @@ from functools import partial
 
 from ..common.clock import utc_now
 from ..config import Settings
-from ..data.connect import AuthorizationServer
+from ..data.connect import AuthorizationServer, HandsSignIn
 from ..data.logbook import LogBook
 from ..data.models import OutboxJob, ProviderType
 from ..data.protocols import Lookup, OAuthClient, Resolve, SafeFetcher
 from ..data.providers import ProviderFactory
 from ..data.secrets import CredentialVault, KeyProvider, PasswordHasher
-from ..data.storage import Repositories, open_repositories
+from ..data.storage import Repositories, UserRepository, open_repositories
 from ..domain.accounts import AccountHooks, AccountService, Adapters, OAuthService
 from ..domain.activity import ActivityLog
 from ..domain.auth import (
@@ -31,6 +31,7 @@ from ..domain.auth import (
     Totp,
 )
 from ..domain.changes import ChangeFeed
+from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import (
     AttachmentLinks,
@@ -175,6 +176,7 @@ def build_services(
             activity=records.activity,
             oauth_clients=clients,
             authorization=server,
+            connect=_connect(settings, server, services.auth, repositories.users),
             at_start=(services.sends.settle_interrupted,),
             purges=(
                 records.activity.purge,
@@ -431,4 +433,24 @@ def _worker(base: _Base, adapters: Adapters, sync: SyncService) -> SyncWorker | 
         watchers=settings.sync_watchers,
         clock=base.clock,
         activity=base.activity,
+    )
+
+
+def _connect(
+    settings: Settings,
+    server: AuthorizationServer | None,
+    auth: AuthService,
+    users: UserRepository,
+) -> ConnectService | None:
+    """The sign-in and the consent of connected apps, for a server that
+    hands them to this service."""
+    if not isinstance(server, HandsSignIn):
+        return None
+    return ConnectService(
+        server,
+        auth,
+        users,
+        hosts=settings.connect_redirect_hosts,
+        loopback=settings.connect_loopback,
+        resources=settings.connect_resources,
     )

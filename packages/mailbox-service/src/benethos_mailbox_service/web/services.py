@@ -14,6 +14,7 @@ from fastapi import Depends, Request
 from ..domain.accounts import AccountService, OAuthService
 from ..domain.activity import ActivityLog, Audit
 from ..domain.auth import AuthService
+from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import AttachmentLinks, MailboxService
 from ..domain.system import RecoveryKey, ServiceLog, StatusService
@@ -54,6 +55,7 @@ class Services(Protocol):
     log: ServiceLog
     audit: Audit
     activity: ActivityLog
+    connect: ConnectService | None
 
 
 def services_of(request: Request) -> Services:

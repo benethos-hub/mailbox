@@ -15,6 +15,7 @@ from ..domain.accounts import AccountService, Adapters, OAuthService
 from ..domain.activity import ActivityLog, Audit
 from ..domain.auth import AuthService
 from ..domain.changes import ChangeFeed
+from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import AttachmentLinks, MailboxService, OutboxRunner
 from ..domain.sync import SyncService, SyncWorker
@@ -69,6 +70,9 @@ class Services:
     oauth_clients: Mapping[ProviderType, OAuthClient] = field(default_factory=dict)
     # The authorization server of connected apps, None without one.
     authorization: AuthorizationServer | None = None
+    # The sign-in and the consent of connected apps, None without a
+    # server that hands them to this service.
+    connect: ConnectService | None = None
     # What removes records older than the days to keep: the audit, the
     # change feed, the audit of sends, the ended sends of the outbox, and
     # the links used or ended. Each runs once when the service starts,

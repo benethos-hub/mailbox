@@ -1,0 +1,26 @@
+{% extends "bare.html" %}
+{% from "components/ui.html" import csrf_field, icon, rights_tags with context %}
+{% block title %}Allow an app · {{ APP_NAME }}{% endblock %}
+{% block heading %}Allow this app to reach your mail?{% endblock %}
+{% block content %}
+<dl class="facts">
+  <dt>The app calls itself</dt><dd>{{ ask.name }}</dd>
+  <dt>It goes back to</dt><dd>{% for host in ask.hosts %}<span class="mono">{{ host }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+  <dt>Signed in as</dt><dd>{{ rights.name }}</dd>
+</dl>
+<p>Judge the app by the host it goes back to, not by its name: anyone can give an app any name.</p>
+<p>It will be able to do everything you may do here, until you end the connection:</p>
+<ul class="lines">
+  {% for account in rights.accounts %}<li><span class="mono">{{ account.email }}</span> {{ rights_tags(view.accounts[loop.index0].groups, view.accounts[loop.index0].operations) }}</li>
+  {% else %}<li class="muted">No account yet, or none you may use.</li>{% endfor %}
+  {% if view.groups or view.operations %}<li>Service: {{ rights_tags(view.groups, view.operations) }}</li>{% endif %}
+</ul>
+<form method="post" action="/ui/connect/consent">
+  {{ csrf_field() }}
+  <input type="hidden" name="consent_challenge" value="{{ challenge }}" />
+  <div class="form-actions">
+    <button class="primary" type="submit" name="decision" value="allow">{{ icon("check-lg") }} Allow</button>
+    <button type="submit" name="decision" value="deny">Deny</button>
+  </div>
+</form>
+{% endblock %}
