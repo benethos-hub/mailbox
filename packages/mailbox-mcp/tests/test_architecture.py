@@ -22,7 +22,8 @@ ROOT = Path(__file__).resolve().parents[1] / "src" / PACKAGE
 LINES = (
     {"cli"},
     {"server", "transport"},
-    {"tools", "listeners"},
+    {"instance"},
+    {"tools", "listeners", "callers"},
     {"client", "render", "pdf", "images", "sources"},
     {"models", "errors", "config", "answers"},
     {"addresses"},
