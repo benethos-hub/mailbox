@@ -6,6 +6,7 @@ in memory, its addresses answered by the browser's routes."""
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Page, Route, expect
@@ -17,11 +18,12 @@ from benethos_mailbox_service.data.connect.memory import SERVER
 from benethos_mailbox_service.data.secrets import totp
 
 from ..clocks import Clock
-from ..conftest import CHEAP
-from ..domain.factor_helpers import SECRET, START, add_device, anna, now_code
+from ..conftest import ADMIN, CHEAP
 from .conftest import apart, served, violations
 
 MCP = "https://mcp.example.org/mcp"
+SECRET = "correct horse battery staple"
+START = datetime(2026, 10, 9, 12, 0, 5, tzinfo=UTC)
 BACK = "https://claude.ai/api/mcp/auth_callback"
 
 
@@ -29,6 +31,10 @@ def test_an_app_connects_through_the_sign_in_with_a_code(
     page: Page, master_key: None
 ) -> None:
     clock = Clock(START)
+
+    def code_of(secret: bytes) -> str:
+        return totp.code(secret, totp.step_of(clock()))
+
     server = MemoryAuthorizationServer()
     server.register("Claude", (BACK,), "app-1")
     # A browser new to the service counts every request against its
@@ -46,9 +52,14 @@ def test_an_app_connects_through_the_sign_in_with_a_code(
     services.vault.initialize()
 
     async def ready() -> bytes:
-        user = await anna(services)
-        secret, _ = await add_device(services, user, clock, "Phone")
-        return secret
+        """Anna, with a password and an authenticator app."""
+        user = services.users.create_user(ADMIN, "Anna", [], [], ui_sign_in=True)
+        await services.auth.passwords.set(user.id, "Anna", SECRET, must_change=False)
+        access = services.auth.access_of(user.id)
+        assert access is not None
+        begun = await services.totp.begin(access, "Phone", SECRET, "", None)
+        services.totp.confirm(access, begun.name, begun.secret, code_of(begun.secret))
+        return begun.secret
 
     secret = apart(asyncio.run, ready())
     # The code of setup is taken: the sign-in needs the next one.
@@ -78,7 +89,7 @@ def test_an_app_connects_through_the_sign_in_with_a_code(
         page.fill("#f-password", SECRET)
         page.click('form[action="/ui/login"] button[type="submit"]')
         page.wait_for_url(f"{base}/ui/login/code")
-        page.fill("#f-login-totp", now_code(secret, clock))
+        page.fill("#f-login-totp", code_of(secret))
         page.click('form[action="/ui/login/code"] button[type="submit"]')
         page.wait_for_url(lambda url: "/ui/connect/allow" in url)
         expect(page.get_by_text("The app calls itself")).to_be_visible()
