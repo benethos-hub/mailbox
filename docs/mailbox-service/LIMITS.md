@@ -88,9 +88,11 @@ The limits apply in this order. The first that refuses answers.
    `/v1/health` counts as every route of `/v1`.
    A request to a link, `/v1/links/...`, counts against its address at
    once, whatever it carries, and is answered `404` when none is left.
-   So does a step of a sign-in, `/ui/login`, `/ui/login/code` and the
-   way back from a provider, `/ui/oauth/{provider}/callback`, even
-   with a session, since none of them reads it.
+   So does a step of a sign-in, `/ui/login`, `/ui/login/code`, the
+   way back from a provider, `/ui/oauth/{provider}/callback`, and the
+   way of an app to its sign-in and consent, `/ui/connect/login` and
+   `/ui/connect/consent`, even with a session, since none of them
+   reads it.
    A file a page loads, under `/ui/static` or `/ui/docs/static`, counts
    against a limit of its own per address, four times as large, when the
    request carries no session, and not at all with one. So the files of
