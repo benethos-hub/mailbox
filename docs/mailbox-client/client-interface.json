@@ -30,6 +30,7 @@
       "Marks",
       "Me",
       "MeAccount",
+      "MeConnection",
       "Message",
       "MessageSummary",
       "NewPassword",
@@ -1063,6 +1064,7 @@
       "Marks",
       "Me",
       "MeAccount",
+      "MeConnection",
       "Message",
       "MessageSummary",
       "NewPassword",
@@ -1632,6 +1634,10 @@
         },
         "operations": {
           "type": "frozenset[str]"
+        },
+        "connection": {
+          "type": "MeConnection | None",
+          "default": "None"
         }
       }
     },
@@ -1679,6 +1685,23 @@
         "attention": {
           "type": "bool",
           "default": "False"
+        }
+      }
+    },
+    "MeConnection": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "app_id": {
+          "type": "str"
+        },
+        "app_name": {
+          "type": "str"
+        },
+        "resources": {
+          "type": "tuple[str, ...]"
         }
       }
     },

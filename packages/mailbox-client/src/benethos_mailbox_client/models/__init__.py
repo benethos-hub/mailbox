@@ -19,7 +19,7 @@ from .discovery import (
 from .factors import Passkey, SecondFactor, TotpDevice
 from .folders import Folder
 from .health import Health, ServiceHealth
-from .me import Me, MeAccount, Sending
+from .me import Me, MeAccount, MeConnection, Sending
 from .messages import (
     Address,
     AttachedFile,
@@ -96,6 +96,7 @@ __all__ = [
     "Folder",
     "Me",
     "MeAccount",
+    "MeConnection",
     "NotAnswering",
     "Outcome",
     "OutgoingFile",
