@@ -18,17 +18,20 @@ from .table import drop_where
 class StoredLink:
     """A link: the digest of its secret, the attachment it hands out, the
     API token that made it, when it ends, and when and by which client
-    address it was used."""
+    address it was used. A link a connection made has no token but the
+    user and the app's id of the connection."""
 
     id: str
     secret_hash: str
     account_id: str
     message_id: str
     attachment_id: str
-    token_id: str
+    token_id: str | None
     expires_at: datetime
     redeemed_at: datetime | None = None
     redeemed_by: str | None = None
+    user_id: str | None = None
+    connection: str | None = None
 
 
 class LinkRepository(Protocol):

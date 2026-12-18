@@ -48,14 +48,16 @@ def _bytes(name: str) -> sa.Column[Any]:
     return sa.Column(name, dialect.BYTES, nullable=False)
 
 
-def _ref(name: str, target: str, *, cascade: bool = True) -> sa.Column[Any]:
-    """A column of text that must refer to ``target``, and goes with it
-    when ``cascade``."""
+def _ref(
+    name: str, target: str, *, cascade: bool = True, required: bool = True
+) -> sa.Column[Any]:
+    """A column of text that refers to ``target``, and goes with it when
+    ``cascade``. Without ``required`` it may be empty."""
     return sa.Column(
         name,
         dialect.TEXT,
         sa.ForeignKey(target, ondelete="CASCADE" if cascade else None),
-        nullable=False,
+        nullable=not required,
     )
 
 
@@ -382,10 +384,12 @@ attachment_links = sa.Table(
     _ref("account_id", "accounts.id"),
     _str("message_id", required=True),
     _str("attachment_id", required=True),
-    _ref("token_id", "tokens.id"),
+    _ref("token_id", "tokens.id", required=False),
     _str("expires_at", required=True),
     _str("redeemed_at"),
     _str("redeemed_by"),
+    _ref("user_id", "users.id", required=False),
+    _str("connection"),
     sa.Index("attachment_links_expires", "expires_at"),
 )
 

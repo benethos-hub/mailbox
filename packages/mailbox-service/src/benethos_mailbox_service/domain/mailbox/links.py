@@ -205,6 +205,8 @@ class AttachmentLinks:
             return None, "it was used"
         if link.expires_at <= self._clock():
             return None, "it ended"
+        if link.token_id is None:
+            return None, "it has no token"
         access = self._auth.token_access(link.token_id, source)
         if access is None:
             return None, "its token or the token's user can no longer act"
