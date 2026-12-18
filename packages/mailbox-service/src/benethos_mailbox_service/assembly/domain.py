@@ -176,7 +176,9 @@ def build_services(
             activity=records.activity,
             oauth_clients=clients,
             authorization=server,
-            connect=_connect(settings, server, services.auth, repositories.users),
+            connect=_connect(
+                settings, server, services.auth, repositories.users, records.activity
+            ),
             at_start=(services.sends.settle_interrupted,),
             purges=(
                 records.activity.purge,
@@ -441,6 +443,7 @@ def _connect(
     server: AuthorizationServer | None,
     auth: AuthService,
     users: UserRepository,
+    activity: ActivityLog,
 ) -> ConnectService | None:
     """The sign-in and the consent of connected apps, for a server that
     hands them to this service."""
@@ -450,6 +453,7 @@ def _connect(
         server,
         auth,
         users,
+        activity,
         hosts=settings.connect_redirect_hosts,
         loopback=settings.connect_loopback,
         resources=settings.connect_resources,

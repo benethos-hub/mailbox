@@ -27,6 +27,7 @@ domain/
       auth.py          signed in, failed sign-in, token refused, lockouts
       users.py         user created, token issued, role replaced, ...
       accounts.py      account connected, needs a new sign-in, OAuth
+      connect.py       an app allowed or denied, an app or a user refused
       discovery.py     a lookup, the discovery limit
       mailbox.py       sent, refused, replayed, the send limit, links to
                          attachments shared, used, handed back, refused
@@ -77,8 +78,8 @@ are part of the API. The code's names around them are `ChangeKind` and
 `activity.<area>.<name>`.
 
 - **The area is a package of the domain** ([REFACTORING.md](../../REFACTORING.md)
-  section 4): `auth`, `users`, `accounts`, `discovery`, `mailbox`,
-  `sync`, `changes`, `webhooks`, `system`. An activity belongs to the
+  section 4): `auth`, `users`, `accounts`, `connect`, `discovery`,
+  `mailbox`, `sync`, `changes`, `webhooks`, `system`. An activity belongs to the
   package whose code records it, so a reader finds the code of
   `activity.mailbox.sent` in `domain/mailbox/`. One activity is recorded
   elsewhere: `users.unknown_rights`, which `auth` records when it builds
@@ -142,6 +143,10 @@ and that each is listed here.
 | `auth.locked_out` | a client address locked out after failed sign-ins |
 | `auth.lockout_ended` | its lockout ended |
 | `auth.name_braked` | a user name slowed down after failed sign-ins |
+| `connect.made` | the person allowed an app (CONCEPT 7.9) |
+| `connect.denied` | the person did not allow an app |
+| `connect.app_refused` | an app that goes back to a host not allowed, or asks for an address not served |
+| `connect.user_refused` | a user who may not connect an app now, and what keeps it |
 | `users.created` | a user created |
 | `users.changed` | a user changed |
 | `users.change_refused` | a user a batch could not change |

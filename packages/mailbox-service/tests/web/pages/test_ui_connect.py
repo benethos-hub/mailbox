@@ -4,6 +4,7 @@ each way through the two routes, the authorization server in memory."""
 from __future__ import annotations
 
 import html
+import logging
 import re
 from typing import Any
 
@@ -119,8 +120,8 @@ def test_the_whole_way_allowed(connecting: Connecting) -> None:
     assert connecting.server.accepted == [(connecting.user_id, "app-1", (MCP,))]
 
 
-def consent_page(connecting: Connecting) -> tuple[str, str]:
-    challenge = connecting.server.start_consent("app-1", connecting.user_id, (MCP,))
+def consent_page(connecting: Connecting, app_id: str = "app-1") -> tuple[str, str]:
+    challenge = connecting.server.start_consent(app_id, connecting.user_id, (MCP,))
     page = connecting.client.get(
         "/ui/connect/allow", params={"consent_challenge": challenge}
     )
@@ -227,3 +228,58 @@ def test_the_server_away_answers_503(connecting: Connecting) -> None:
     answer = connecting.login("any")
     assert answer.status_code == 503
     assert answer.headers["retry-after"] == "30"
+
+
+def test_each_outcome_is_logged_and_audited_without_a_challenge(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    connecting = Connecting(connect_second_factor=True).signed_in()
+    connecting.server.register("Other", ("https://example.org/back",), "app-2")
+    challenges = [
+        connecting.server.start_sign_in("app-2", (MCP,)),
+        connecting.server.start_sign_in("app-1", (MCP,)),
+    ]
+    for challenge in challenges:
+        connecting.login(challenge)
+    connecting.services.auth.connect_refusal = lambda user: None  # type: ignore[method-assign]
+    allowed, csrf = consent_page(connecting)
+    connecting.client.post(
+        "/ui/connect/allow",
+        data={"csrf_token": csrf, "consent_challenge": allowed, "decision": "allow"},
+    )
+    connecting.server.register("Third", (BACK,), "app-3")
+    denied, csrf = consent_page(connecting, "app-3")
+    connecting.client.post(
+        "/ui/connect/allow",
+        data={"csrf_token": csrf, "consent_challenge": denied, "decision": "deny"},
+    )
+    who = f"{connecting.name} ({connecting.user_id})"
+    lines = [r.getMessage() for r in caplog.records if " app " in r.getMessage()]
+    assert lines == [
+        f"{who} started app Other (app-2), refused from testclient: "
+        "it goes back to a host this service does not allow",
+        f"{who} may not connect app Claude <b> (app-1) from testclient: "
+        "the user has no second factor",
+        f"{who} connected app Claude <b> (app-1), back to claude.ai from testclient",
+        f"{who} did not allow app Third (app-3) from testclient",
+    ]
+    # The service's own lines: the access log drops the query anyway.
+    service = "\n".join(
+        r.getMessage()
+        for r in caplog.records
+        if r.name.startswith("benethos_mailbox_service")
+    )
+    for challenge in (*challenges, allowed, denied):
+        assert challenge not in service
+    kept = connecting.services.audit.list_activity(
+        connecting.services.auth.access_of(connecting.user_id),  # type: ignore[arg-type]
+        limit=20,
+        matching=None,
+    )
+    assert {r.activity for r in kept.items} >= {
+        "connect.app_refused",
+        "connect.user_refused",
+        "connect.made",
+        "connect.denied",
+    }

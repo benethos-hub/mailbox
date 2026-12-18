@@ -5,13 +5,16 @@ the server's text reaches a page or a log line."""
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
+from typing import TypeVar
 
 from ...data.connect import HandsSignIn
 from ...data.models import ConnectApp
 from ...data.storage import UserRepository
 from ...errors import NotFoundError
+from ..activity import ActivityLog, Actor
+from ..activity import connect as said
 from ..auth import AuthService
 from ..rights import Access
 from .rules import app_hosts, app_name, app_refusal, audience_for
@@ -55,6 +58,9 @@ class Ask:
     audience: str
 
 
+Step = TypeVar("Step", Refused, Missing)
+
+
 @dataclass(frozen=True, slots=True)
 class _Checked:
     app: ConnectApp
@@ -73,6 +79,7 @@ class ConnectService:
         server: HandsSignIn,
         auth: AuthService,
         users: UserRepository,
+        activity: ActivityLog,
         *,
         hosts: Collection[str],
         loopback: bool,
@@ -81,6 +88,7 @@ class ConnectService:
         self._server = server
         self._auth = auth
         self._users = users
+        self._activity = activity
         self._hosts = frozenset(hosts)
         self._loopback = loopback
         self._resources = tuple(resources)
@@ -90,15 +98,16 @@ class ConnectService:
     ) -> Leave | Refused | Missing:
         """The sign-in of an app, for ``access``'s user."""
         request = await self._server.sign_in(_given(challenge))
-        why = app_refusal(request.app.redirects, self._hosts, self._loopback)
+        app = request.app
+        why = app_refusal(app.redirects, self._hosts, self._loopback)
         if why is not None:
             await self._server.refuse_sign_in(challenge, why)
-            return Refused(why)
+            return self._app_refused(access, app, why)
         if request.skip and request.user_id not in (None, access.user_id):
-            return Refused(ANOTHER_USER)
+            return self._user_refused(access, app, ANOTHER_USER, Refused)
         missing = self._missing(access)
         if missing is not None:
-            return Missing(missing)
+            return self._user_refused(access, app, missing, Missing)
         return Leave(await self._server.accept_sign_in(challenge, access.user_id))
 
     async def consent(
@@ -126,28 +135,73 @@ class ConnectService:
         checked = await self._checked(access, challenge)
         if not isinstance(checked, _Checked):
             return checked
+        app = checked.app
+        named = app_name(app.name, app.id)
+        by = Actor.of(access)
         if not allow:
-            return Leave(await self._server.refuse_consent(challenge, NOT_ALLOWED))
-        return Leave(await self._accept(challenge, checked))
+            left = await self._server.refuse_consent(challenge, NOT_ALLOWED)
+            self._activity.record(
+                said.ConnectionDenied(by=by, app_id=app.id, app_name=named)
+            )
+            return Leave(left)
+        left = await self._accept(challenge, checked)
+        self._activity.record(
+            said.ConnectionMade(
+                by=by,
+                app_id=app.id,
+                app_name=named,
+                hosts=tuple(app_hosts(app.redirects)),
+            )
+        )
+        return Leave(left)
 
     async def _checked(
         self, access: Access, challenge: str
     ) -> _Checked | Refused | Missing:
         request = await self._server.consent(_given(challenge))
+        app = request.app
         if request.user_id != access.user_id:
-            return Refused(ANOTHER_USER)
-        why = app_refusal(request.app.redirects, self._hosts, self._loopback)
+            return self._user_refused(access, app, ANOTHER_USER, Refused)
+        why = app_refusal(app.redirects, self._hosts, self._loopback)
         if why is not None:
             await self._server.refuse_consent(challenge, why)
-            return Refused(why)
+            return self._app_refused(access, app, why)
         missing = self._missing(access)
         if missing is not None:
-            return Missing(missing)
+            return self._user_refused(access, app, missing, Missing)
         audience = audience_for(request.resource, self._resources)
         if audience is None:
             await self._server.refuse_consent(challenge, NO_AUDIENCE)
-            return Refused(NO_AUDIENCE)
-        return _Checked(request.app, request.scopes, audience, request.skip)
+            return self._app_refused(access, app, NO_AUDIENCE)
+        return _Checked(app, request.scopes, audience, request.skip)
+
+    def _app_refused(self, access: Access, app: ConnectApp, why: str) -> Refused:
+        self._activity.record(
+            said.AppRefused(
+                by=Actor.of(access),
+                app_id=app.id,
+                app_name=app_name(app.name, app.id),
+                reason=why,
+            )
+        )
+        return Refused(why)
+
+    def _user_refused(
+        self,
+        access: Access,
+        app: ConnectApp,
+        what: str,
+        answer: Callable[[str], Step],
+    ) -> Step:
+        self._activity.record(
+            said.UserRefused(
+                by=Actor.of(access),
+                app_id=app.id,
+                app_name=app_name(app.name, app.id),
+                reason=what,
+            )
+        )
+        return answer(what)
 
     async def _accept(self, challenge: str, checked: _Checked) -> str:
         return await self._server.accept_consent(
