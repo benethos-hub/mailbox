@@ -121,6 +121,9 @@ alone. Before a change in a package, read its file as well as this one:
     [--own-service]`: the test accounts in a running service.
   - `uv run python live/mailbox-mcp/mcp_stdio.py` and `live/mailbox-mcp/mcp_http.py`: the MCP
     server over stdio and over streamable HTTP.
+  - `uv run python live/mailbox-mcp/mcp_oauth.py`: the MCP server in the
+    way oauth, the SDK's own client signed in, against the test
+    authorization server and the test database in containers.
   - `uv run python live/mailbox-service/ui.py`: the configuration UI.
   - `uv run python live/mailbox-service/microsoft.py [--connect] [--project] [--large]
     [--marks] [--outbox-draft]`: the Microsoft test account.
