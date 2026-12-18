@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+import anyio
 import pytest
 from mcp.client import Client
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
@@ -16,9 +17,10 @@ from benethos_mailbox_mcp import server, transport
 
 from .callers_helpers import ALICE, BOB, Service
 from .http_helpers import serving
-from .rights_helpers import ME
+from .rights_helpers import LIST_CHANGED, ME, me_with
 
 FOLDERS = "/v1/accounts/acc_1/folders"
+SHARE = "share_attachment"
 
 
 def app_of(service: Service, every: float = 60) -> Any:
@@ -74,3 +76,38 @@ async def test_each_caller_lists_and_calls_as_itself(service: Service) -> None:
     # list_accounts reads /v1/me: once more for Bob, with Bob's token.
     assert service.calls.count((BOB, "/v1/me")) == 2
     assert service.calls.count((ALICE, "/v1/me")) == 1
+
+
+async def test_a_caller_whose_rights_grew_is_told_alone(service: Service) -> None:
+    """After the interval a caller's next request asks again. Its own
+    connection learns that its list changed, another caller's does not."""
+    received: dict[str, list[str]] = {ALICE: [], BOB: []}
+
+    @asynccontextmanager
+    async def listening(url: str, token: str) -> AsyncIterator[Client]:
+        async def handler(message: Any) -> None:
+            method = getattr(getattr(message, "root", message), "method", None)
+            if method is not None:
+                received[token].append(method)
+
+        http = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
+        connection = streamable_http_client(url, http_client=http)
+        async with (
+            http,
+            Client(connection, mode="legacy", message_handler=handler) as client,
+        ):
+            yield client
+
+    with serving(app_of(service, every=0.3)) as url:
+        async with listening(url, ALICE) as alice, listening(url, BOB) as bob:
+            assert SHARE not in await names(alice)
+            await names(bob)
+            service.answers[ALICE] = (200, {**me_with(SHARE), "user_id": "usr_alice"})
+            await anyio.sleep(0.35)
+            assert SHARE in await names(alice)
+            with anyio.fail_after(3):
+                while LIST_CHANGED not in received[ALICE]:
+                    await anyio.sleep(0.01)
+            await names(bob)
+            await anyio.sleep(0.1)
+    assert LIST_CHANGED not in received[BOB]

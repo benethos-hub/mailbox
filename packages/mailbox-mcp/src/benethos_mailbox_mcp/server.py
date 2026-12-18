@@ -28,12 +28,14 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import Tool as Listed
 from mcp.types import ToolAnnotations
 
+from benethos_mailbox_common.values import text
+
 from . import __version__, sources
 from .callers import IN_SCOPE, Caller, Callers, ConnectAs, of, operations_of, serving
 from .client import Connect, MailboxClient
 from .config import APP, variable
 from .errors import MailboxError, ToolError, for_the_model, reason
-from .instance import Instance, Rights, always, chosen, names, warn
+from .instance import Instance, Rights, always, changes, chosen, names, warn
 from .listeners import Listeners, Middleware, withdrawn
 from .tools import TOOLS, Running, Seen, calling, client, reporting, seen_at_start
 
@@ -118,8 +120,18 @@ def build_passthrough(
     ``every`` seconds. It keeps no token of its own and attaches no file
     from a folder or an address."""
     held = Instance(running=Running(transport, seen=Seen(token_set=True)))
-    listeners = Listeners()
-    store = held.callers = Callers(connect_as, _offer, every)
+    listeners = Listeners(lambda: held.caller().id)
+
+    async def changed(caller: Caller, before: tuple[str, ...]) -> None:
+        told = await listeners.tell(caller.id)
+        logger.info(
+            "tools changed%s, %s told: %s",
+            of(caller),
+            text.plural(told, "client"),
+            changes(before, caller.shown),
+        )
+
+    store = held.callers = Callers(connect_as, _offer, every, changed)
 
     @asynccontextmanager
     async def lifespan(_: MCPServer) -> AsyncIterator[None]:

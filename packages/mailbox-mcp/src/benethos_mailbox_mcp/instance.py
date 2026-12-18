@@ -204,14 +204,19 @@ class Rights:
             return False
         caller.shown = wanted
         told = await self.listeners.tell()
-        changes = [f"+{name}" for name in wanted if name not in before]
-        changes += [f"-{name}" for name in before if name not in wanted]
         logger.info(
             "tools changed, %s told: %s",
             text.plural(told, "client"),
-            ", ".join(changes),
+            changes(before, wanted),
         )
         return True
+
+
+def changes(before: tuple[str, ...], after: tuple[str, ...]) -> str:
+    """The tools added and those taken away, for the log."""
+    found = [f"+{name}" for name in after if name not in before]
+    found += [f"-{name}" for name in before if name not in after]
+    return ", ".join(found)
 
 
 def warn(me: Me) -> None:
