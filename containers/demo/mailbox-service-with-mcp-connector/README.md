@@ -1,0 +1,174 @@
+# <img src="../../../assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Demo with the connector
+
+The mailbox service with the MCP server as a connector, to try from an
+AI assistant such as Claude or ChatGPT. It is no package of its own: it
+is the service with the MCP server in the way `oauth`, where each person
+signs in through the app and allows it, and nobody makes a token by
+hand. Behind one public address the assistant finds the MCP server, the
+sign-in and the consent. The mail in it is invented, as in
+[the demo](../mailbox-service/README.md). No real account belongs in
+it, and no mail leaves it.
+
+**Contents**
+
+- [What runs](#what-runs)
+- [What it needs](#what-it-needs)
+- [Start it](#start-it)
+- [Connect an assistant](#connect-an-assistant)
+- [What is public](#what-is-public)
+- [What stays inside](#what-stays-inside)
+- [End a connection](#end-a-connection)
+- [Remove it](#remove-it)
+- [The files](#the-files)
+
+## What runs
+
+One compose project, `mailbox-demo-connector`:
+
+| Container | What it is |
+|---|---|
+| `stalwart` | the mail server of `demo.test`, with the mailboxes `anna` and `ben` of invented mail |
+| `postgres` | PostgreSQL for the service |
+| `hydra-postgres` | PostgreSQL for the authorization server |
+| `hydra` | Ory Hydra, the authorization server of connected apps |
+| `mailbox-service` | the service on PostgreSQL, with connected apps set up |
+| `mailbox-mcp` | the MCP server with `MAILBOX_MCP_CALLERS=oauth` |
+| `caddy` | the one door, plain HTTP on `127.0.0.1:37443` |
+
+Only Caddy publishes a port, on the loopback address. How connected
+apps work, and what each part does:
+[Connected apps](../../../docs/mailbox-service/concept/connect.md).
+
+## What it needs
+
+- Docker with compose, curl and a POSIX shell: on Linux, in WSL, or in
+  Git Bash with Docker Desktop. A clone of this repository, since the
+  setup uses scripts of [the demo](../mailbox-service/README.md), of the
+  security test and the invented mail of the agents' live setup.
+- **A public HTTPS address,** such as `https://connector.example`,
+  without a path. An assistant reaches the connector from the internet,
+  so a proxy or a tunnel ends TLS for that address and forwards every
+  request to `http://127.0.0.1:37443`. The proxy passes on:
+  - the `Host` of the public address, unchanged, since the MCP server
+    takes no other,
+  - every path, method, header and body as they came,
+  - an answer as it streams, without waiting for its end.
+
+  The door itself tells the parts behind it that the request came over
+  HTTPS.
+
+A sign-in page behind a public address is reachable by anyone who has
+the address. Remove the setup after a trial.
+
+## Start it
+
+```
+MAILBOX_DEMO_SERVICE=local MAILBOX_DEMO_PUBLIC_URL=https://connector.example \
+    sh containers/demo/mailbox-service-with-mcp-connector/setup.sh
+```
+
+`MAILBOX_DEMO_PUBLIC_URL` is the public address. `MAILBOX_DEMO_SERVICE=local`
+builds the images of the service and the MCP server from the checkout.
+Without it the setup takes the release this checkout names, and
+`MAILBOX_VERSION=X.Y.Z` another one. Images without connected apps are
+refused before anything is removed or started. An earlier run is
+removed first, so each run starts anew.
+
+What it makes:
+
+- Stalwart with the mailboxes `anna@demo.test` and `ben@demo.test` and
+  a test CA of its own. `anna` holds the invented mail of the agents'
+  live setup, `ben` three mails of its own.
+- The service with its administrator `admin`, both mailboxes connected,
+  and a user `guest` whose role reads `ben` alone.
+- Hydra and the MCP server, set up for the public address.
+
+At the end the setup checks itself through the door, with the public
+address as the `Host`: the MCP server answers `401` and names the
+document of its sign-in, that document and Hydra's name the public
+address, the sign-in page of the UI answers, and the REST API,
+`/health` and Hydra's admin API answer `404`. The last lines name the
+port, the address for a client, the sign-in and the file that holds
+the password of `admin`, `secrets/service-admin`. The password is never
+printed. The file holds `admin:` and the password after it.
+
+## Connect an assistant
+
+1. **Sign in** at `https://connector.example/ui` as `admin`, with the
+   password from `secrets/service-admin`, and choose a password of
+   your own.
+2. **Add a second factor** on the page Second factor. A connection
+   needs one: the UI is behind a public address here.
+3. **Enter the address** `https://connector.example/mcp` in the
+   assistant as a connector of your own.
+4. **Allow it.** The assistant opens the sign-in of the service. Sign
+   in with the password and the second factor. The consent names the
+   app, the hosts it goes back to and what it will be able to do.
+   Choose **Allow**.
+5. **Try a tool.** Ask the assistant to list the accounts, or to search
+   anna's mail for `Rechnung`.
+
+The hosts a sign-in may go back to are those of Claude and ChatGPT, the
+default of the service. The assistant gets the tools the rights of the
+user who allowed it give, here those of `admin`.
+
+## What is public
+
+Caddy routes by path, and everything else answers `404`:
+
+| Path | Goes to |
+|---|---|
+| `/mcp`, `/.well-known/oauth-protected-resource` and below it | the MCP server |
+| `/oauth2/*`, `/.well-known/oauth-authorization-server`, `/.well-known/openid-configuration`, `/.well-known/jwks.json`, `/userinfo` | Hydra |
+| `/ui`, `/ui/*` | the service: the sign-in, the consent and the configuration UI |
+
+Never public: the REST API under `/v1`, `/health` and `/metrics` of
+the service, and Hydra's admin API. The MCP server reaches the service
+and the service reaches Hydra on networks of the containers alone. Both
+databases and the mail server sit on networks with no way out.
+
+## What stays inside
+
+Stalwart delivers within `demo.test` alone and relays nothing. It
+publishes no port and sits on a network of its own with no way out, so
+no mail leaves it. Before the door opens, a check proves it: a
+recipient outside is refused, a mail from anna to ben arrives, a send
+through the service to the outside is refused, the queue is empty.
+When the check fails, the setup removes everything and stops. The
+same holds for a send an assistant asks for.
+
+## End a connection
+
+On the page of the user, tab Access, the section **Connected apps**
+lists each app the user allowed. **End** locks the app out at once, and
+the sends it left waiting in the outbox are cancelled.
+
+## Remove it
+
+```
+sh containers/demo/mailbox-service-with-mcp-connector/down.sh
+```
+
+It removes the containers, volumes and networks of the project
+`mailbox-demo-connector`, the images built with
+`MAILBOX_DEMO_SERVICE=local`, `secrets/` and `.env`. Images pulled from
+a registry stay. Stop the proxy or the tunnel as well.
+
+## The files
+
+| File | What it is |
+|---|---|
+| `compose.yaml` | the containers above, and the `tools` container (profile `tools`) the setup runs its scripts in |
+| `Caddyfile` | the door: its routes and the `404` for the rest |
+| `setup.sh` | makes the setup anew and checks it |
+| `down.sh` | removes it |
+| `connector.py` | this setup's own steps: the passwords of the databases and Hydra, and whether the service reaches Hydra |
+| `.env` | made by `setup.sh`: the images, the public address and the user the scripts run as. Not versioned |
+| `secrets/` | made by `setup.sh`: passwords, tokens, keys, the test CA. Not versioned |
+
+The setup shares `demo.py` with
+[the demo](../mailbox-service/), and `prepare.py`, `seed.py` and
+`inside.py` with
+[the security test](../../pentest/mailbox-service/). The invented mail
+lives in
+[containers/live/mailbox-agents/mail.py](../../live/mailbox-agents/mail.py).
