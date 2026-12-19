@@ -133,3 +133,56 @@ def test_an_image_without_connected_apps_is_refused_before_anything_goes() -> No
     line = next(ln for ln in setup.splitlines() if "have no connected apps" in ln)
     assert "MAILBOX_DEMO_SERVICE=local" in line
     assert not re.search(r"\d+\.\d+", line)
+
+
+# What the one door routes, and where: the MCP server and its document,
+# Hydra's public paths, the pages of the UI.
+ROUTES = {
+    "mailbox-mcp:8000": {
+        "/mcp",
+        "/mcp/*",
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/*",
+    },
+    "hydra:4444": {
+        "/oauth2/*",
+        "/.well-known/oauth-authorization-server",
+        "/.well-known/openid-configuration",
+        "/.well-known/jwks.json",
+        "/userinfo",
+    },
+    "mailbox-service:8080": {"/ui", "/ui/*"},
+}
+
+
+def _routes() -> tuple[dict[str, set[str]], list[str]]:
+    """The paths each upstream gets, and the blocks of handle without a
+    matcher."""
+    caddy = (CONNECTOR / "Caddyfile").read_text("utf-8")
+    matchers = dict(
+        (name, set(paths.split()))
+        for name, paths in re.findall(r"^\s*@(\w+) path (.+)$", caddy, re.M)
+    )
+    routed: dict[str, set[str]] = {}
+    for name, body in re.findall(
+        r"^\s*handle @(\w+) \{\n(.*?)^\t\}", caddy, re.M | re.S
+    ):
+        upstream = re.search(r"reverse_proxy (\S+)", body)
+        assert upstream, name
+        assert "header_up X-Forwarded-Proto https" in body, name
+        routed.setdefault(upstream.group(1), set()).update(matchers[name])
+    bare = re.findall(r"^\s*handle \{\n(.*?)^\t\}", caddy, re.M | re.S)
+    return routed, bare
+
+
+def test_the_door_routes_the_named_paths_and_no_other() -> None:
+    """The REST API, the health and metrics of the service and Hydra's
+    admin API are never routed, and nothing falls through to the
+    service."""
+    routed, bare = _routes()
+
+    assert routed == ROUTES
+    every = set().union(*routed.values())
+    for path in every:
+        assert not path.startswith(("/v1", "/admin", "/health", "/metrics")), path
+    assert [body.split() for body in bare] == [["respond", "404"]]
