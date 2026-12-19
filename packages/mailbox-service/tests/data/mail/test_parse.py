@@ -233,3 +233,17 @@ def test_an_attachment_keeps_the_charset_of_its_part() -> None:
     found = convert.attachment_of(mail.as_bytes(), "att_0")
     assert (found.content_type, found.charset) == ("text/plain", "iso-8859-1")
     assert found.data == b"Gr\xfc\xdfe"
+
+
+def test_a_type_no_header_can_carry_lists_as_bytes() -> None:
+    """A part's type beyond ASCII would fail the answer that downloads it."""
+    raw = (
+        b"Subject: Hi\r\nMIME-Version: 1.0\r\n"
+        b'Content-Type: multipart/mixed; boundary="b"\r\n\r\n'
+        b"--b\r\nContent-Type: text/plain\r\n\r\nSee the file.\r\n"
+        b"--b\r\nContent-Type: application/p\xc3\xa4df\r\n"
+        b'Content-Disposition: attachment; filename="a.pdf"\r\n\r\n%PDF\r\n'
+        b"--b--\r\n"
+    )
+    (found,) = ParsedMessage(raw).attachments
+    assert found.content_type == "application/octet-stream"

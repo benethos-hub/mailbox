@@ -25,10 +25,10 @@ from imap_tools import MailMessage
 from imap_tools.utils import decode_value, replace_html_ct_charset
 
 from ...common.hosts import ascii_host
+from ...common.media import media_type
 from ..models import Address
 from . import fields
 from .fields import (
-    OCTET_STREAM,
     ThreadHeaders,
     thread_headers,
 )
@@ -215,7 +215,7 @@ class ParsedMessage:
         return [
             ParsedAttachment(
                 filename=part.filename or None,
-                content_type=part.content_type or OCTET_STREAM,
+                content_type=media_type(part.content_type),
                 size=part.size,
                 inline=(part.content_disposition or "").lower() == "inline",
                 payload=part.payload,
