@@ -52,6 +52,15 @@ numbers the items name.
   the MCP server on `127.0.0.1:37000`. The demo shares the provisioning
   of the security test, and each setup proves that no mail leaves its
   mail server ([its README](../../containers/demo/mailbox-service/README.md))
+- **A demo with the connector**, done 2026-12-19:
+  `containers/demo/mailbox-service-with-mcp-connector/` makes the
+  service on PostgreSQL with Ory Hydra, the MCP server in the way
+  `oauth` and the two mailboxes of invented mail, behind one door on
+  `127.0.0.1:37443` for a proxy that ends TLS for a public address.
+  Only the MCP server, Hydra's public paths and the UI are routed. The
+  setup checks itself through the door, and tests hold it to its
+  ports, mounts, mail and routes
+  ([its README](../../containers/demo/mailbox-service-with-mcp-connector/README.md))
 
 ## Open
 

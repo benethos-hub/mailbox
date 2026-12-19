@@ -82,6 +82,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   with the `404` of every link. Where the authorization server cannot
   be reached, the link answers `503` with `Retry-After` and holds.
   Schema 29.
+- A demo with the MCP server as a connector of an assistant, from a
+  clone with Docker:
+  `sh containers/demo/mailbox-service-with-mcp-connector/setup.sh`
+  starts the service on PostgreSQL with Ory Hydra, the MCP server with
+  `MAILBOX_MCP_CALLERS=oauth` and two mailboxes of invented mail,
+  behind one door on `127.0.0.1:37443`. A proxy that ends TLS forwards
+  a public address to it, given as `MAILBOX_DEMO_PUBLIC_URL`. Only the
+  MCP server, the sign-in of Hydra and the UI are behind it, the REST
+  API is not. No mail leaves the demo. `down.sh` removes it.
 
 ### Fixed
 - `benethos-mailbox-service`: the files a page loads without a session,
