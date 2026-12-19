@@ -1,0 +1,59 @@
+# Tool sizes
+
+What the tools of the MCP server cost a client: the size of each
+definition, which a client loads in every session. What the tools do
+stands in the [README](../../packages/mailbox-mcp/README.md#tools) of the
+MCP server, and every definition in full in
+[mcp-tools.json](mcp-tools.json).
+
+## What a tool costs
+
+Every client loads the definition of every tool it is offered in every
+session, whether the model calls the tool or not, so a longer description
+costs something in each conversation. The table counts each entry of
+`tools/list` as the server sends it, in characters of compact JSON: the
+name, the title, the description, the input and output schema and the
+hints. The column Description counts the tool's own description alone,
+and the descriptions of its arguments stand in its schema. That is the
+number `scripts/mailbox-mcp/sync_tool_sizes.py` writes and
+`tests/test_tool_sizes.py` holds, so a changed description, argument or
+title needs the script run again:
+
+    uv run python scripts/mailbox-mcp/sync_tool_sizes.py
+
+The table counts the catalogue, the list `--list-tools` prints, which
+offers every tool. A server whose token may do less offers fewer tools,
+and its client loads less.
+
+The tokens are an estimate, the characters divided by four, a rule of
+thumb for English text. They are no count by a model's tokenizer. A model
+counts in its own tokens, and the client decides how much of a definition
+reaches it, so the estimate gives the order of size and not the bill.
+
+<!-- tool-sizes: written by scripts/mailbox-mcp/sync_tool_sizes.py -->
+
+| Tool | Description | Definition | Tokens, estimated |
+|------|------------:|-----------:|------------------:|
+| `list_accounts` | 636 | 2,076 | 519 |
+| `list_folders` | 329 | 1,469 | 367 |
+| `search_messages` | 509 | 5,312 | 1,328 |
+| `get_message` | 528 | 1,219 | 305 |
+| `get_thread` | 543 | 1,432 | 358 |
+| `whats_new` | 463 | 2,198 | 550 |
+| `get_attachment` | 518 | 1,514 | 378 |
+| `share_attachment` | 567 | 1,500 | 375 |
+| `update_messages` | 657 | 3,153 | 788 |
+| `create_folder` | 353 | 1,195 | 299 |
+| `update_folder` | 430 | 1,489 | 372 |
+| `list_drafts` | 247 | 1,516 | 379 |
+| `create_draft` | 548 | 5,136 | 1,284 |
+| `update_draft` | 632 | 5,572 | 1,393 |
+| `delete_draft` | 271 | 854 | 214 |
+| `send_message` | 686 | 6,570 | 1,642 |
+| `send_draft` | 620 | 2,770 | 692 |
+| `list_outbox` | 312 | 2,283 | 571 |
+| `cancel_send` | 361 | 1,733 | 433 |
+| `server_status` | 486 | 791 | 198 |
+| **20 tools** | 9,696 | **49,782** | **12,446** |
+
+<!-- /tool-sizes -->

@@ -1,7 +1,7 @@
 """Rules for the code across the five packages, held where they all are
 read (docs/mailbox-service/ARCHITECTURE.md 13): the tests of every package, its helpers
 and fixtures, the live checks, the entries of the packages, the size of
-the tests here, of live/ and of the scripts of containers/, and how deep
+the tests here, of live/, scripts/ and the scripts of containers/, and how deep
 a test reads. How the others
 use the common package is in test_common_use.py. Each package's own
 tests hold the rules for its own source and run alone."""
@@ -20,10 +20,10 @@ from .repository_helpers import ROOT
 # its own source and tests.
 MAX_LINES = 500
 MAX_METHODS = 30
-# Where they are held here: the tests of the repository, the live checks
-# and the scripts of the containers. What a folder secrets/ or reports/
-# holds is kept local and not read.
-SIZED = (ROOT / "tests", ROOT / "live", ROOT / "containers")
+# Where they are held here: the tests of the repository, the live checks,
+# the scripts of scripts/ and those of the containers. What a folder
+# secrets/ or reports/ holds is kept local and not read.
+SIZED = (ROOT / "tests", ROOT / "live", ROOT / "scripts", ROOT / "containers")
 LOCAL = frozenset({"secrets", "reports"})
 
 

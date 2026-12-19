@@ -91,6 +91,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   a public address to it, given as `MAILBOX_DEMO_PUBLIC_URL`. Only the
   MCP server, the sign-in of Hydra and the UI are behind it, the REST
   API is not. No mail leaves the demo. `down.sh` removes it.
+- `benethos-mailbox-mcp`: `docs/mailbox-mcp/TOOL-SIZES.md` lists what
+  each tool's definition costs a client in every session, in characters
+  and in tokens by an estimate. `scripts/mailbox-mcp/sync_tool_sizes.py`
+  writes the table and the total in the README.
 
 ### Changed
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and

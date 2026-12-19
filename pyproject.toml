@@ -148,6 +148,8 @@ files = [
     # The security test: its preparation, its seed, its checks of no way out,
     # of mail inside and of the rights, the ids and its summary.
     "containers/pentest/mailbox-service",
+    # What writes a record of the repository, such as the tool sizes.
+    "scripts",
 ]
 # The live checks of the agents import the invented mail of their setup as
 # mail.

@@ -17,7 +17,11 @@ that the API lacks is added to the API first.
 client lists them (golden rule 4). After any change to a tool,
 regenerate it with
 `uv run benethos-mailbox-mcp --list-tools > docs/mailbox-mcp/mcp-tools.json`
-and review the diff of its descriptions like code.
+and review the diff of its descriptions like code. Then write the sizes
+of the definitions anew with
+`uv run python scripts/mailbox-mcp/sync_tool_sizes.py`, the table of
+`docs/mailbox-mcp/TOOL-SIZES.md` and the total in the README, which
+`tests/test_tool_sizes.py` holds.
 
 ## Writing a tool description
 
