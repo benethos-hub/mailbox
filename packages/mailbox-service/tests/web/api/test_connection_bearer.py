@@ -146,16 +146,47 @@ def test_a_refusal_is_logged_and_audited_without_the_token(
     assert lines == [
         f"someone presented the token of a connection of app app-1 for "
         f"{connected.user_id} from testclient: its user may not connect",
-        "someone presented the token of a connection from testclient: it does not hold",
     ]
     for text in (token, digest(token), "not-a-token", digest("not-a-token")):
         assert text not in caplog.text
-    kept = connected.services.audit.list_activity(ADMIN, limit=10, matching=None)
-    refused = [r for r in kept.items if r.activity == "auth.connection_refused"]
-    assert [(r.user_id, r.record, r.outcome) for r in refused] == [
-        (None, None, "refused"),
-        (None, "app-1", "refused"),
+    assert refused_rows(connected) == [(None, "app-1", "refused")]
+
+
+def refused_rows(connected: Connected) -> list[tuple[str | None, str | None, str]]:
+    kept = connected.services.audit.list_activity(ADMIN, limit=100, matching=None)
+    return [
+        (r.user_id, r.record, r.outcome)
+        for r in kept.items
+        if r.activity == "auth.connection_refused"
     ]
+
+
+def test_a_bearer_the_server_does_not_know_leaves_no_trace(
+    connected: Connected, caplog: pytest.LogCaptureFixture
+) -> None:
+    """As an API token the service does not know: no line, no row, but
+    the address counts a failure each time."""
+    answers = [
+        connected.client.get(
+            "/v1/me", headers={"Authorization": f"Bearer x{n:040d}"}
+        ).status_code
+        for n in range(20)
+    ]
+    assert answers == [401] * 10 + [429] * 10
+    assert refused_rows(connected) == []
+    assert "token of a connection" not in caplog.text
+
+
+def test_a_token_for_another_address_leaves_a_row(connected: Connected) -> None:
+    connected.bearer()
+    other = connected.server.issue(
+        connected.user_id, "app-1", ("https://other.example.org/mcp",)
+    )
+    answer = connected.client.get(
+        "/v1/me", headers={"Authorization": f"Bearer {other.get_secret_value()}"}
+    )
+    assert answer.status_code == 401
+    assert refused_rows(connected) == [(None, "app-1", "refused")]
 
 
 def test_the_audit_names_a_connection_as_one(connected: Connected) -> None:

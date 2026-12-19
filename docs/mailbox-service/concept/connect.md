@@ -124,10 +124,12 @@ sign in to the UI, has a password and, unless
 the app acts with every right of its user, as an API token does.
 
 - A token not taken answers as a wrong API token does, `401`, and
-  counts a failure for the address ([LIMITS.md](../LIMITS.md)). The
-  activity `auth.connection_refused` names why, in fixed words: it does
-  not hold, it is for another address, its user may not connect.
-  Never the token or its digest.
+  counts a failure for the address ([LIMITS.md](../LIMITS.md)). A token
+  the authorization server does not take, such as one that ran out,
+  leaves nothing more, as an API token the service does not know. Where
+  the server named a user and an app, the activity
+  `auth.connection_refused` names why, in fixed words: it is for another
+  address, its user may not connect. Never the token or its digest.
 - The authorization server away answers `503 service_unavailable` with
   `Retry-After` and counts nothing. An answer of it the service does
   not understand is `502 connect_error`.

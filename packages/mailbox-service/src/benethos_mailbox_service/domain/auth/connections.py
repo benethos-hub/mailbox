@@ -200,7 +200,10 @@ class ConnectionAuth:
             if access is None:
                 raise ConnectionRefusedError(MAY_NOT_CONNECT, held.app_id, held.user_id)
         except UnauthorizedError as exc:
-            if isinstance(exc, ConnectionRefusedError):
+            # A token the server does not take is told nothing more, as an
+            # API token the service does not know: anyone can send one. A
+            # refusal that names a user and an app is recorded.
+            if isinstance(exc, ConnectionRefusedError) and exc.reason != DOES_NOT_HOLD:
                 self._activity.record(
                     said.ConnectionRefused(
                         by=someone(source),
