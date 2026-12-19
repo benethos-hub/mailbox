@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from mcp import Client
 from mcp.server.mcpserver.exceptions import ToolError as SdkToolError
 
 from benethos_mailbox_client import MailboxClient
@@ -169,6 +170,42 @@ async def test_the_server_refuses_arguments_out_of_bounds(
     with pytest.raises(SdkToolError, match=rf"(?s)validation error.*\n{field}\n"):
         await server.build_server(EVERY_OPERATION).call_tool(tool, arguments)
     assert fake.calls == []
+
+
+# --- what a client receives ---------------------------------------------------------
+
+
+def _through(fake: Callable[[httpx.Request], httpx.Response]) -> Client:
+    """The SDK's own client on a server whose service is ``fake``."""
+
+    def connect() -> MailboxClient:
+        return MailboxClient(
+            "https://mail.test", "tok", transport=httpx.MockTransport(fake)
+        )
+
+    return Client(server.build_server(EVERY_OPERATION, connect))
+
+
+async def test_an_empty_list_reaches_a_client_as_its_text(api: Callable) -> None:
+    """A client that reads only the text sees an empty list, not nothing."""
+    fake = api(routes={"/v1/me": {**ME, "accounts": []}})
+    async with _through(fake) as client:
+        result = await client.call_tool("list_accounts", {})
+    assert not result.is_error
+    assert [block.text for block in result.content] == ["[]"]
+    assert result.structured_content == {"result": []}
+
+
+async def test_an_optional_text_argument_keeps_the_word_null(api: Callable) -> None:
+    """The word a client sends is the word the service gets, also "null"."""
+    fake = api(routes={"/v1/accounts/acc_1/messages": {"items": []}})
+    async with _through(fake) as client:
+        result = await client.call_tool(
+            "search_messages", {"account_id": "acc_1", "subject": "null"}
+        )
+    assert not result.is_error
+    [call] = [c for c in fake.calls if c.path.endswith("/messages")]
+    assert call.params["subject"] == "null"
 
 
 # --- the client of each server -----------------------------------------------------

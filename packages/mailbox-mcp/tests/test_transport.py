@@ -177,6 +177,31 @@ def test_a_foreign_host_is_refused() -> None:
         assert answer.status_code == 421
 
 
+@pytest.mark.parametrize(
+    ("allowed", "host", "status"),
+    [
+        (["mcp.example.org"], "MCP.EXAMPLE.ORG", 200),
+        (["localhost:*"], "localhost:8080", 200),
+        (["localhost:*"], "localhost:80a", 421),
+    ],
+)
+def test_a_listed_host_ignores_case_and_a_wildcard_port_is_digits(
+    allowed: list[str], host: str, status: int
+) -> None:
+    app = transport.http_app(
+        server.build_server([], _client),
+        path="/mcp",
+        host="0.0.0.0",
+        security=transport.transport_security("0.0.0.0", allowed, []),
+        token=None,
+    )
+    with TestClient(app, base_url="http://x") as client:
+        answer = client.post(
+            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "Host": host}
+        )
+        assert answer.status_code == status
+
+
 # --- the command line -----------------------------------------------------------------
 
 
