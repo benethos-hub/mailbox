@@ -100,3 +100,46 @@ def test_the_sdk_in_development_shares_the_window_of_the_runtime() -> None:
     [runtime] = [n for n in needs_of(MCP) if name_of(n) == "mcp"]
     assert development.split("~=")[1] == runtime.split("~=")[1]
     assert development.startswith("mcp[cli]~=")
+
+
+def _dependabot_uv() -> str:
+    """The block of uv in dependabot.yml, as far as the next ecosystem."""
+    text = (ROOT / ".github" / "dependabot.yml").read_text("utf-8")
+    return text.split('package-ecosystem: "uv"', 1)[1].split("package-ecosystem", 1)[0]
+
+
+def _names(after: str) -> set[str]:
+    """The names of the list that follows ``after`` in the block of uv."""
+    found = re.search(after + r"\s*\[(.*?)\]", _dependabot_uv(), re.S)
+    assert found, after
+    return set(re.findall(r'"([^"]+)"', found[1]))
+
+
+def _windowed() -> set[str]:
+    return {
+        name_of(need)
+        for package in PROGRAMS
+        for need in _needs(package)
+        if "~=" in need
+    }
+
+
+def test_dependabot_keeps_the_patch_windows() -> None:
+    """Left to itself it widens a window to a range over two minors."""
+    assert 'versioning-strategy: "increase-if-necessary"' in _dependabot_uv()
+
+
+def test_dependabot_proposes_each_windowed_package_alone() -> None:
+    """The windowed packages are exactly the ones the first group leaves
+    out, and those of the group of patches but mcp, which comes alone
+    whatever the bump. A new window without its line here fails."""
+    windowed = _windowed()
+    assert "mcp" in windowed
+    assert _names(r"exclude-patterns:") == windowed
+    assert _names(r"window-patches:\s*patterns:") | {"mcp"} == windowed
+    assert "mcp" not in _names(r"window-patches:\s*patterns:")
+    assert re.search(
+        r"window-patches:\s*patterns:\s*\[.*?\]\s*update-types: \[\"patch\"\]",
+        _dependabot_uv(),
+        re.S,
+    )
