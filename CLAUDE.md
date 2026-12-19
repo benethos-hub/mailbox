@@ -334,6 +334,8 @@ tests/                    # what the repository holds, across the five
   test_demo.py            # the demo: its ports, its mounts, no
                           #   password printed, its own addresses, the
                           #   check that mail stays inside
+  test_hydra_settings.py  # every Hydra of containers/ keeps the
+                          #   previous refresh token 30 seconds or more
   test_demo_connector.py  # the demo with the connector: the same, its
                           #   one door, its databases without a way out,
                           #   the images refused first

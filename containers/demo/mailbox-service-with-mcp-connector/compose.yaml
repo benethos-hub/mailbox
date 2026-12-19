@@ -128,6 +128,10 @@ services:
       # Opaque tokens, asked for at the server, so an ended connection
       # holds at once.
       STRATEGIES_ACCESS_TOKEN: opaque
+      # The previous refresh token stays good for 30 seconds after a
+      # renewal, so a renewal repeated after a lost answer keeps the
+      # connection. Without it Hydra ends the whole chain.
+      OAUTH2_GRANT_REFRESH_TOKEN_ROTATION_GRACE_PERIOD: 30s
       OIDC_DYNAMIC_CLIENT_REGISTRATION_ENABLED: "true"
       # Without it a client does not find where to register.
       WEBFINGER_OIDC_DISCOVERY_CLIENT_REGISTRATION_URL: ${MAILBOX_DEMO_PUBLIC_URL}/oauth2/register

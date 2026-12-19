@@ -57,6 +57,16 @@ the seam speaks in are the service's own. A token is opaque and asked
 for at the server, not a signed token checked offline: ending a
 connection then holds at once.
 
+Refresh tokens rotate: each renewal gives a new one. The authorization
+server keeps the previous one good for a short grace time, 30 seconds
+in the test authorization server and the demo with the connector, so a
+client that lost the answer to a renewal and repeats it stays
+connected. Without one, Hydra ends every token of the connection when
+the previous one is used once more. An operator who
+runs an authorization server of their own sets the same. Ending a
+connection still ends every token of it at once, inside the grace time
+too.
+
 ### The sign-in and the consent
 
 The authorization server hands the sign-in and the consent of an app

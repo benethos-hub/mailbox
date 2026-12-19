@@ -86,7 +86,10 @@ What it makes:
   live setup, `ben` three mails of its own.
 - The service with its administrator `admin`, both mailboxes connected,
   and a user `guest` whose role reads `ben` alone.
-- Hydra and the MCP server, set up for the public address.
+- Hydra and the MCP server, set up for the public address. Hydra
+  keeps the previous refresh token good for 30 seconds after a
+  renewal, so a client that repeats a renewal whose answer it lost
+  stays connected.
 
 At the end the setup checks itself through the door, with the public
 address as the `Host`: the MCP server answers `401` and names the
