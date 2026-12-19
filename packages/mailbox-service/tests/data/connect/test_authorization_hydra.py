@@ -300,11 +300,15 @@ async def test_a_request_of_another_form_is_an_error_without_its_address() -> No
 
 
 async def test_a_consent_without_a_user_is_refused() -> None:
-    server, _ = server_for(
+    server, admin = server_for(
         lambda r: httpx.Response(200, json={"client": CLIENT, "subject": ""})
     )
     with pytest.raises(ConnectError):
         await server.consent(CHALLENGE)
+    # The request was read, and nothing was accepted.
+    assert [r.method for r in admin.asked] == ["GET"]
+    assert admin.last.url.path == "/admin/oauth2/auth/requests/consent"
+    assert query(admin.last) == {"consent_challenge": CHALLENGE}
 
 
 @pytest.mark.parametrize("status", [400, 404, 409, 410])
