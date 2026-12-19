@@ -83,7 +83,9 @@ What it makes:
 
 - Stalwart with the mailboxes `anna@demo.test` and `ben@demo.test` and
   a test CA of its own. `anna` holds the invented mail of the agents'
-  live setup, `ben` three mails of its own.
+  live setup, `ben` three mails of its own. Each mail arrived at the
+  time it is dated, days back, so a search by day finds it on its day
+  and the newest comes first.
 - The service with its administrator `admin`, both mailboxes connected,
   and a user `guest` whose role reads `ben` alone.
 - Hydra and the MCP server, set up for the public address. Hydra
