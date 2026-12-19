@@ -69,7 +69,7 @@ def test_the_icon_is_the_file_the_package_ships() -> None:
     "build",
     [
         lambda: server.build_server(EVERY_OPERATION),
-        lambda: server.build_catalogue(),
+        server.build_catalogue,
         lambda: server.build_passthrough(lambda token: _client(), 60),
         lambda: server.build_passthrough(
             lambda token: _client(), 60, way=Way("https://mcp.example.org/mcp")
