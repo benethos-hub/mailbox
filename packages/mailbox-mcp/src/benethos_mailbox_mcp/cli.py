@@ -119,7 +119,12 @@ def _unguarded(settings: config.Settings, bearer: str | None) -> str | None:
     """Why the server may not serve as set, else None: the rule of
     ``transport.unguarded``, asked before the service is, and in
     pass-through those of ``_passthrough_refused`` first. A catalogue
-    serves no working tool."""
+    serves no working tool. Origins that name no host are refused over
+    HTTP in every case."""
+    if settings.transport != "stdio":
+        no_host = transport.hostless(settings.allowed_hosts, settings.allowed_origins)
+        if no_host:
+            return no_host
     if settings.catalogue:
         return None
     per_caller = settings.callers in config.PER_CALLER

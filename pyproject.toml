@@ -72,6 +72,8 @@ asyncio_mode = "auto"
 filterwarnings = [
     "error::ResourceWarning",
     "error::pytest.PytestUnraisableExceptionWarning",
+    # A use of the MCP SDK it has marked for removal fails the test.
+    "error::mcp.MCPDeprecationWarning",
 ]
 # Each async fixture gets the loop of its test. Unset, pytest-asyncio warns.
 asyncio_default_fixture_loop_scope = "function"

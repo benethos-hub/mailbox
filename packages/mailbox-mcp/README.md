@@ -479,9 +479,11 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
 - **Host check.** Against DNS rebinding the server checks the `Host` and
   `Origin` headers. On a loopback bind it admits `127.0.0.1`, `localhost`
   and `[::1]`. With `--allowed-hosts` it admits exactly those, and
-  `--allowed-origins` alone admits the hosts of those origins. On a bind
-  such as `0.0.0.0` the server does not start without one of the two
-  lists. A refused host gets `421`, a refused origin `403`.
+  `--allowed-origins` alone admits the hosts of those origins. Only an
+  `http` or `https` origin names a host: when no origin does, the
+  server does not start without `--allowed-hosts`, on every bind. On a
+  bind such as `0.0.0.0` the server does not start without one of the
+  two lists. A refused host gets `421`, a refused origin `403`.
 - Beyond your own machine, put a TLS reverse proxy in front.
 
 ## Several users on one server

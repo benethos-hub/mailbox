@@ -122,6 +122,32 @@ class UnguardedError(ValueError):
     use: ``serve_http`` refuses it."""
 
 
+def hosts_of(allowed_hosts: list[str], allowed_origins: list[str]) -> list[str]:
+    """The Host values a request may carry: ``allowed_hosts`` where set,
+    else the host of each http or https origin. An origin of another
+    form, such as one with a wildcard scheme, names no host."""
+    if allowed_hosts:
+        return allowed_hosts
+    hosts = []
+    for origin in allowed_origins:
+        parts = urlsplit(origin)
+        if parts.scheme in ("http", "https") and parts.netloc:
+            hosts.append(parts.netloc)
+    return hosts
+
+
+def hostless(allowed_hosts: list[str], allowed_origins: list[str]) -> str | None:
+    """Why origins without hosts may not be served, else None: no origin
+    names a host, and the server would refuse every request. Holds on
+    every bind."""
+    if allowed_origins and not hosts_of(allowed_hosts, allowed_origins):
+        return (
+            f"{variable('allowed_origins')} names no http or https origin to "
+            f"take a host from: set {variable('allowed_hosts')} as well"
+        )
+    return None
+
+
 def unguarded(
     host: str,
     token: str | None,
@@ -325,9 +351,7 @@ def transport_security(
         origins = allowed_origins or [
             f"{scheme}://{h}" for h in allowed_hosts for scheme in ("http", "https")
         ]
-        hosts = allowed_hosts or [
-            urlsplit(origin).netloc or origin for origin in allowed_origins
-        ]
+        hosts = hosts_of(allowed_hosts, allowed_origins)
         return TransportSecuritySettings(
             enable_dns_rebinding_protection=True,
             allowed_hosts=hosts,
@@ -408,7 +432,11 @@ def serve_http(
     pass-through and in the way oauth, else behind the bearer guard where
     ``token`` is set. An
     open bind without the guard raises ``UnguardedError``, but for a
-    ``catalogue``, which serves no working tool."""
+    ``catalogue``, which serves no working tool. Origins that name no
+    host raise it on every bind."""
+    no_host = hostless(allowed_hosts, allowed_origins)
+    if no_host:
+        raise UnguardedError(no_host)
     refused = unguarded(
         host,
         token,

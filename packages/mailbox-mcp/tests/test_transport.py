@@ -118,6 +118,36 @@ def test_origins_alone_admit_their_hosts() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("origin", "hosts"),
+    [
+        ("https://mcp.example.org", ["mcp.example.org"]),
+        ("http://box.local:8000", ["box.local:8000"]),
+        ("*://mcp.example.org", []),
+        ("mcp.example.org", []),
+    ],
+)
+def test_only_an_http_or_https_origin_names_a_host(
+    origin: str, hosts: list[str]
+) -> None:
+    assert transport.hosts_of([], [origin]) == hosts
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "0.0.0.0"])
+def test_origins_that_name_no_host_are_refused_on_every_bind(
+    monkeypatch: pytest.MonkeyPatch, host: str
+) -> None:
+    ran = _serving(monkeypatch)
+    with pytest.raises(transport.UnguardedError, match="set MAILBOX_MCP_ALLOWED_HOSTS"):
+        _serve_open(
+            host=host,
+            token="bearer",
+            allowed_origins=["*://mcp.example.org"],
+            catalogue=True,
+        )
+    assert ran == []
+
+
 def test_an_open_bind_without_a_list_checks_nothing() -> None:
     security = transport.transport_security("0.0.0.0", [], [])
     assert not security.enable_dns_rebinding_protection
@@ -175,6 +205,31 @@ def test_a_foreign_host_is_refused() -> None:
     with TestClient(app, base_url="http://evil.example:8000") as client:
         answer = client.post("/mcp", json=INITIALIZE, headers=MCP_HEADERS)
         assert answer.status_code == 421
+
+
+@pytest.mark.parametrize(
+    ("allowed", "host", "status"),
+    [
+        (["mcp.example.org"], "MCP.EXAMPLE.ORG", 200),
+        (["localhost:*"], "localhost:8080", 200),
+        (["localhost:*"], "localhost:80a", 421),
+    ],
+)
+def test_a_listed_host_ignores_case_and_a_wildcard_port_is_digits(
+    allowed: list[str], host: str, status: int
+) -> None:
+    app = transport.http_app(
+        server.build_server([], _client),
+        path="/mcp",
+        host="0.0.0.0",
+        security=transport.transport_security("0.0.0.0", allowed, []),
+        token=None,
+    )
+    with TestClient(app, base_url="http://x") as client:
+        answer = client.post(
+            "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "Host": host}
+        )
+        assert answer.status_code == status
 
 
 # --- the command line -----------------------------------------------------------------
@@ -329,11 +384,11 @@ def _serving(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 def _serve_open(**given: Any) -> None:
     transport.serve_http(
         server.build_catalogue(transport="streamable-http"),
-        host="0.0.0.0",
+        host=given.get("host", "0.0.0.0"),
         port=8000,
         path="/mcp",
         allowed_hosts=given.get("allowed_hosts", []),
-        allowed_origins=[],
+        allowed_origins=given.get("allowed_origins", []),
         log_level="INFO",
         token=given.get("token"),
         catalogue=given.get("catalogue", False),
