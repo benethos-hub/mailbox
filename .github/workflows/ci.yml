@@ -174,14 +174,17 @@ jobs:
           packages/mailbox-agents/tests
 
   # The other side of fresh-install: the lowest versions pyproject.toml
-  # allows, on the oldest supported Python, without the lockfile. An
-  # environment that already holds an older fastapi or defusedxml keeps it,
-  # as long as it meets the minimum. Dependabot moves uv.lock, never the
-  # minimums, so they fall behind the code unnoticed. With audit, those
-  # versions are checked against OSV as well: a minimum with a known
-  # vulnerability lets someone install it. A failure here means raising a
-  # minimum. One job per environment, each a required check. The tests run
-  # from the root, so the pytest settings of pyproject.toml apply.
+  # allows, on the oldest supported Python, without the lockfile. For a
+  # package in a patch window that is the floor of its window, for one
+  # with a floor alone the floor. An environment that already holds an
+  # older version keeps it, as long as it meets the minimum. Dependabot
+  # moves uv.lock inside a window, and the window itself with a minor,
+  # never a floor, so a floor falls behind the code unnoticed. With
+  # audit, those versions are checked against OSV as well: a minimum with
+  # a known vulnerability lets someone install it. A failure here means
+  # raising a minimum, which still rises only with a finding. One job per
+  # environment, each a required check. The tests run from the root, so
+  # the pytest settings of pyproject.toml apply.
   lowest-versions:
     uses: benethos-hub/.github/.github/workflows/python-lowest-versions.yml@main
     with:

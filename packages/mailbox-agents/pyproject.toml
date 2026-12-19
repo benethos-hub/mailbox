@@ -59,26 +59,34 @@ dependencies = [
     # system has none, as the other programs of Mailbox have them.
     # Released with this package under the same version.
     "benethos-mailbox-common[paths,settings,storage,times]==0.18.1",
+    # Every other dependency stays inside a patch window at the version
+    # tested last, `~=x.y.z`: a patch arrives by itself, a minor waits for
+    # a release that raises the window.
     # The entrance for peers over A2A, served only when a port is set.
-    "a2a-sdk[http-server]>=1.4.1",
-    "httpx>=0.28.1",
-    # Spans over OTLP and HTTP, exported only when an endpoint is set.
-    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
-    "opentelemetry-sdk>=1.45.2",
+    "a2a-sdk[http-server]~=1.4.1",
+    "httpx~=0.29.0",
+    # Spans over OTLP and HTTP, exported only when an endpoint is set. The
+    # three packages of opentelemetry pin each other and move together.
+    "opentelemetry-exporter-otlp-proto-http~=1.46.2",
+    "opentelemetry-sdk~=1.46.2",
     # The telemetry of fastapi calls the logger of the API in a form
     # 1.46.0 refused, so every request of the cockpit failed with it.
-    "opentelemetry-api>=1.46.1",
-    "prometheus-client>=0.26.0",
+    "opentelemetry-api~=1.46.2",
+    "prometheus-client~=0.27.0",
     # The session of the OTLP exporter, kept from the environment.
-    "requests>=2.34.2",
-    "pydantic>=2.14.3",
-    "uvicorn>=0.54.0",
+    "requests~=2.34.2",
+    "pydantic~=2.14.4",
+    "uvicorn~=0.58.0",
     # The cockpit, pages read from the state files and started by hand,
     # on the framework of the mailbox service.
-    "fastapi>=0.165.0",
-    "jinja2>=3.1.6",
+    "fastapi~=0.168.3",
+    "jinja2~=3.1.6",
     # The form of the cockpit's sign-in.
-    "python-multipart>=0.0.34",
+    "python-multipart~=0.0.37",
+    # The storage of the state imports them. The common package's extra
+    # storage brings them, named here for their windows, the service's.
+    "sqlalchemy~=2.1.10",
+    "alembic~=1.20.1",
 ]
 
 [project.optional-dependencies]
@@ -86,7 +94,7 @@ dependencies = [
 # SQLAlchemy speaks to it through, with libpq and OpenSSL in its wheel,
 # at the minimum of the extra postgres of mailbox-common. The job
 # lowest-agents checks it against OSV.
-postgres = ["psycopg[binary]>=3.3.10"]
+postgres = ["psycopg[binary]~=3.3.10"]
 
 [project.urls]
 Homepage = "https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-agents#readme"

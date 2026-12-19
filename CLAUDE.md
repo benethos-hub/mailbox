@@ -311,6 +311,9 @@ tests/                    # what the repository holds, across the five
   test_packaging.py       # the LICENSE copies, the Python versions, one
                           #   version and its examples in the
                           #   documentation
+  test_dependency_windows.py  # the patch windows of the three
+                          #   programs, the floors of the libraries
+                          #   and how Dependabot keeps both
   test_cockpit_parity.py  # the agents' cockpit as the pages of the
                           #   service: its stylesheet, its sign-in counts,
                           #   the page of the service it links to

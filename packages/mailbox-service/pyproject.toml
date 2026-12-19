@@ -59,63 +59,71 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    # Each minimum is a version without a known vulnerability: the job
-    # lowest-versions of ci.yml checks them against OSV.
-    "fastapi>=0.133.0",
+    # A dependency stays inside a patch window at the version tested last,
+    # `~=x.y.z`. An install from the index takes the newest version a
+    # window allows, so a patch reaches it by itself. A minor waits for a
+    # release that raises the window. The floor of a window is a version
+    # without a known vulnerability: the job lowest-versions of ci.yml
+    # checks it against OSV. opentelemetry-api and publicsuffixlist keep a
+    # floor without a window, as their lines say.
+    "fastapi~=0.168.3",
     # fastapi brings it, but asks for no version without known
     # vulnerabilities. The UI's sessions check request.url.path.
-    "starlette>=1.3.1",
-    # fastapi brings it as well. Its telemetry calls the logger of the
-    # API in a form 1.46.0 refused, so every request failed with it.
+    "starlette~=1.11.1",
+    # fastapi brings it as well, and nothing here imports it: a floor, no
+    # window. Its telemetry calls the logger of the API in a form 1.46.0
+    # refused, so every request failed with it.
     "opentelemetry-api>=1.46.1",
-    "uvicorn>=0.38",
+    "uvicorn~=0.58.0",
     # The configuration UI: server-rendered pages (web/pages/) and their
     # forms.
-    "jinja2>=3.1.6",
-    "python-multipart>=0.0.31",
-    "pydantic>=2.12",
+    "jinja2~=3.1.6",
+    "python-multipart~=0.0.37",
+    "pydantic~=2.14.4",
     # Outbound HTTP: autodiscovery, the JMAP, Gmail and Microsoft Graph
     # adapters, webhooks.
-    "httpx>=0.28",
+    "httpx~=0.29.0",
     # AES-256-GCM for stored credentials.
-    "cryptography>=50",
+    "cryptography~=51.0.1",
     # The OS credential store that holds the master key on a host.
-    "keyring>=25",
+    "keyring~=25.7.0",
     # The mail parser of data/mail/parse.py.
-    "imap-tools>=1.10",
+    "imap-tools~=1.17.2",
     # Worker threads for the synchronous IMAP library.
-    "anyio>=4.14.2",
+    "anyio~=4.16.0",
     # Autodiscovery: MX and SRV lookups.
-    "dnspython>=2.9.2",
+    "dnspython~=2.9.2",
     # Autodiscovery: autoconfig XML without entity expansion.
-    "defusedxml>=0.7.1",
-    # Autodiscovery: where a domain ends. Ships its own copy of the list.
+    "defusedxml~=0.7.1",
+    # Autodiscovery: where a domain ends. Ships its own copy of the list,
+    # data, so a floor and no window.
     "publicsuffixlist>=1.0",
     # Internationalised domains as IDNA 2008 (common/hosts.py). Python's
-    # own codec is IDNA 2003 and makes "ss" of an "ß".
-    "idna>=3.15",
+    # own codec is IDNA 2003 and makes "ss" of an "ß". Its versions have
+    # two parts, so its window holds the major line.
+    "idna~=3.22",
     # 4.2.0 brings `literal`, a value the library always sends as one.
-    "imapclient>=4.2.0",
+    "imapclient~=4.3.0",
     # What the service shares with the MCP server, with the folders of
     # the system and its settings file, and the zone the UI shows its
     # times in with its zone data where the system has none. Released
     # with this package under the same version.
     "benethos-mailbox-common[paths,settings,storage,times]==0.18.1",
     # The QR code a person scans to set up a second factor (web/pages/qr.py).
-    "segno>=1.6",
+    "segno~=1.6.6",
     # Passkeys (WebAuthn), a method of the second factor
     # (data/secrets/passkeys.py). 2.3.0 refuses an answer from a frame
     # inside another site.
-    "fido2>=2.3.0",
+    "fido2~=2.3.0",
     # The metrics of `GET /v1/metrics` in the text format of Prometheus
     # (web/api/exposition.py).
-    "prometheus-client>=0.26",
+    "prometheus-client~=0.27.0",
     # The storage speaks SQL through SQLAlchemy Core (data/storage/sql/),
     # so the database can be exchanged.
-    "sqlalchemy>=2.1",
+    "sqlalchemy~=2.1.10",
     # The steps of the schema from schema 26 on, run inside the process
     # (data/storage/sql/revisions/).
-    "alembic>=1.14",
+    "alembic~=1.20.1",
 ]
 
 [project.optional-dependencies]
@@ -124,7 +132,7 @@ dependencies = [
 # The minimum is the lowest version the suite against a server passed
 # with, without a known vulnerability: the job lowest-service checks it
 # against OSV.
-postgres = ["psycopg[binary]>=3.3.10"]
+postgres = ["psycopg[binary]~=3.3.10"]
 
 [project.urls]
 Homepage = "https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-service#readme"
