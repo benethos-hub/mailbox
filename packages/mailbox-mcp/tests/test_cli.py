@@ -243,6 +243,27 @@ def test_http_on_an_open_address_serves_with_the_token_and_the_hosts(
     assert [call["host"] for call in served] == ["0.0.0.0"]
 
 
+@pytest.mark.parametrize("host", ["127.0.0.1", "0.0.0.0"])
+def test_origins_that_name_no_host_refuse_the_start(
+    monkeypatch: pytest.MonkeyPatch, host: str
+) -> None:
+    """Without a host to check, every request would be refused: the start
+    says so before it asks the service."""
+    served = _serving_http(monkeypatch)
+    asked: list[bool] = []
+
+    async def operations() -> set[str]:
+        asked.append(True)
+        return ALLOWED
+
+    monkeypatch.setattr(server, "allowed_operations", operations)
+    monkeypatch.setenv("MAILBOX_MCP_BEARER_TOKEN", "bearer")
+    monkeypatch.setenv("MAILBOX_MCP_ALLOWED_ORIGINS", "*://mcp.example.org")
+    with pytest.raises(SystemExit, match="set MAILBOX_MCP_ALLOWED_HOSTS"):
+        cli.main(["--transport", "streamable-http", "--host", host])
+    assert (served, asked) == ([], [])
+
+
 def test_http_on_loopback_serves_without_them(monkeypatch: pytest.MonkeyPatch) -> None:
     served = _serving_http(monkeypatch)
     cli.main(["--transport", "streamable-http", "--host", "127.0.0.1"])

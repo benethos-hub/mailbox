@@ -119,6 +119,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `passwd` and `login.defs` to 4.17.5.
 
 ### Fixed
+- `benethos-mailbox-mcp` takes a host from `MAILBOX_MCP_ALLOWED_ORIGINS`
+  only where an origin is `http` or `https`. When no origin names a
+  host and `MAILBOX_MCP_ALLOWED_HOSTS` is unset, the server does not
+  start over HTTP and names that setting, where it refused every
+  request before.
 - `benethos-mailbox-service`: the files a page loads without a session,
   its stylesheets, scripts and images, count against a limit of their
   own per client address, four times the requests without a
