@@ -1,0 +1,135 @@
+"""The demo with the connector of
+containers/demo/mailbox-service-with-mcp-connector: where it listens,
+what its scripts need, what it prints, which addresses it writes to and
+what it lets out."""
+
+from __future__ import annotations
+
+import re
+import sys
+
+from .content_helpers import ADDRESS
+from .demo_helpers import (
+    CONTAINERS,
+    imports,
+    internal,
+    mounts,
+    networks_of,
+    ports_elsewhere,
+    published,
+)
+
+CONNECTOR = CONTAINERS / "demo/mailbox-service-with-mcp-connector"
+DOOR = 37443
+# A secret setup.sh holds in a variable while it runs.
+SECRETS = ("$one_time", "$stalwart_admin", "$role")
+
+
+def _compose() -> str:
+    return (CONNECTOR / "compose.yaml").read_text("utf-8")
+
+
+def _setup() -> str:
+    return (CONNECTOR / "setup.sh").read_text("utf-8")
+
+
+def test_only_caddy_listens_and_on_the_loopback_address_alone() -> None:
+    """One door, for the proxy that ends TLS on this machine, and no
+    other port."""
+    compose = _compose()
+
+    assert published(compose) == [f"127.0.0.1:{DOOR}:8080"]
+    _, caddy = networks_of(compose, "caddy")
+    assert "ports:" in caddy
+
+
+def test_it_meets_no_port_of_another_folder() -> None:
+    """It may run beside every other setup of containers/, the demo
+    among them."""
+    taken = ports_elsewhere(CONNECTOR)
+
+    assert len(taken) > 10, taken
+    assert DOOR not in taken, taken.get(DOOR)
+
+
+def test_the_mail_server_has_no_way_out() -> None:
+    """Stalwart is on an internal network alone and publishes no port,
+    so no mail leaves it whatever its own rule says."""
+    compose = _compose()
+    joined, stalwart = networks_of(compose, "stalwart")
+
+    assert joined == ["mail"]
+    assert "ports:" not in stalwart
+    assert internal(compose, "mail")
+
+
+def test_the_databases_have_no_way_out() -> None:
+    compose = _compose()
+    for name in ("postgres", "hydra-postgres"):
+        joined, block = networks_of(compose, name)
+        assert joined == ["inside"], name
+        assert "ports:" not in block, name
+    assert internal(compose, "inside")
+
+
+def test_every_module_a_script_imports_is_mounted() -> None:
+    """The scripts run from /env of the tools container on the service's
+    image: the standard library, cryptography of the service, and what
+    is mounted beside them at /env."""
+    mounted = mounts(CONNECTOR)
+    assert {"connector", "demo", "prepare", "seed", "inside", "mail"} <= set(mounted)
+    for name, source in sorted(mounted.items()):
+        assert (CONNECTOR / source).is_file(), source
+        own = imports(CONNECTOR, source) - set(sys.stdlib_module_names)
+        own -= {"__future__", "cryptography"}
+        assert own <= set(mounted), f"{name}.py imports {own}"
+
+
+def test_the_setup_prints_no_password_and_names_its_file() -> None:
+    """The administrator's password stays in secrets/service-admin, which
+    the closing lines name. No line that prints shows a secret."""
+    setup = _setup()
+    closing = setup[setup.rindex("cat >&2 <<DONE") :]
+
+    assert "secrets/service-admin" in closing
+    for line in setup.splitlines():
+        if re.match(r"\s*(say|echo|printf)\b", line):
+            assert not any(secret in line for secret in SECRETS), line
+    assert not any(secret in closing for secret in SECRETS)
+
+
+def test_it_names_its_own_addresses_alone() -> None:
+    """Every mail address of its files is on the demo's own domain."""
+    found = {
+        (path.name, match.group(0))
+        for path in sorted(CONNECTOR.iterdir())
+        if path.is_file()
+        for match in ADDRESS.finditer(path.read_text("utf-8"))
+        if match.group(2).lower() != "demo.test"
+    }
+
+    assert found == set()
+
+
+def test_it_checks_its_mail_stays_inside_after_the_seed() -> None:
+    """setup.sh runs inside.py after the seed and removes the setup when
+    it fails."""
+    setup = _setup()
+
+    assert setup.index("/env/demo.py seed") < setup.index("/env/inside.py")
+    after = setup[setup.index("/env/inside.py") :]
+    assert after.index("down --volumes") < after.index("exit 1")
+    assert "MAIL_DOMAIN: demo.test" in _compose()
+
+
+def test_an_image_without_connected_apps_is_refused_before_anything_goes() -> None:
+    """The check comes before an earlier run is removed or anything
+    starts, and names no version."""
+    setup = _setup()
+    refused = setup.index("have no connected apps")
+
+    assert refused < setup.index('say "removing an earlier run"')
+    assert refused < setup.index(" up -d")
+    line = next(ln for ln in setup.splitlines() if "have no connected apps" in ln)
+    assert "MAILBOX_DEMO_SERVICE=local" in line
+    assert not re.search(r"\d+\.\d+", line)

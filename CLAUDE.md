@@ -313,6 +313,9 @@ tests/                    # what the repository holds, across the five
   test_demo.py            # the demo: its ports, its mounts, no
                           #   password printed, its own addresses, the
                           #   check that mail stays inside
+  test_demo_connector.py  # the demo with the connector: the same, its
+                          #   one door, its databases without a way out,
+                          #   the images refused first
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
   test_pentest_tokens.py  # the same scripts and their tokens: the
