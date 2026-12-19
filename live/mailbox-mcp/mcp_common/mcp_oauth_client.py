@@ -153,6 +153,7 @@ def oauth_client(
         storage=kept,
         redirect_handler=redirect,
         callback_handler=callback,
+        select_scopes=_scopes,
     )
     return httpx2.AsyncClient(
         auth=provider,
@@ -160,6 +161,15 @@ def oauth_client(
         timeout=httpx2.Timeout(30, read=300),
         event_hooks={"request": [note], "response": [answered]},
     )
+
+
+async def _scopes(offered: list[str]) -> list[str]:
+    """The scopes the client asks for. The MCP server names none, since
+    the rights are the person's. ``offline_access`` alone, for the
+    refresh token the check renews with. Without a callback the SDK
+    asks for every scope the authorization server lists, and warns that
+    it will stop doing so."""
+    return ["offline_access"]
 
 
 def _walk(browser: httpx.Client, authorization_url: str) -> tuple[str, str, str]:
