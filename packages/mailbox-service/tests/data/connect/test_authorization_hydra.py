@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
@@ -449,6 +449,33 @@ async def test_an_answer_of_another_form_is_an_error_without_its_text(
     assert not isinstance(raised.value, ConnectUnavailableError)
     assert "secret detail" not in str(raised.value)
     assert TOKEN not in str(raised.value)
+
+
+async def test_a_busy_server_without_retry_after_is_asked_in_30_seconds() -> None:
+    server, _ = server_for(lambda r: httpx.Response(503))
+    with pytest.raises(ConnectUnavailableError) as raised:
+        await server.token(SecretStr(TOKEN))
+    assert raised.value.retry_after == 30
+
+
+async def test_an_answer_that_cannot_be_read_is_no_outage() -> None:
+    """An answer past the bound of bytes: the server cannot be called,
+    and the text names no host."""
+    admin = Admin(lambda r: httpx.Response(200, content=b"x" * 100))
+    client = BesideClient(transport=httpx.MockTransport(admin), max_bytes=10)
+    server = HydraAuthorizationServer(ADMIN + "/", client)
+    with pytest.raises(ConnectError) as raised:
+        await server.token(SecretStr(TOKEN))
+    assert not isinstance(raised.value, ConnectUnavailableError)
+    assert str(raised.value) == "the authorization server cannot be called"
+    assert urlsplit(ADMIN).hostname not in str(raised.value)
+
+
+async def test_connections_that_are_no_list_are_refused() -> None:
+    server, _ = server_for(lambda r: httpx.Response(200, json={"a": 1}))
+    with pytest.raises(ConnectError) as raised:
+        await server.connections("usr_1")
+    assert "no list" in str(raised.value)
 
 
 async def test_close_closes_the_client() -> None:
