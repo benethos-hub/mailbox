@@ -40,6 +40,13 @@ containers/
                                  #   with the profile mcp
       README.md                  #   how to start it, a tour, how to
                                  #   remove it
+    mailbox-service-with-mcp-connector/
+                                 # the service on PostgreSQL with Hydra
+                                 #   and the MCP server in the way
+                                 #   oauth, behind one door for a proxy
+                                 #   that ends TLS
+      README.md                  #   what it needs, how to connect an
+                                 #   assistant, how to remove it
   live/
     mailbox-agents/              # a mail server, a mailbox service and a
                                  #   model gateway of the agents' own,
@@ -65,6 +72,7 @@ containers/
 | `production/mailbox-service/` | running Mailbox, without a clone of the repository | from the GitHub container registry, the version named in `.env` |
 | `development/mailbox-service/` | trying a change in a container | built from this repository |
 | `demo/mailbox-service/` | trying Mailbox with invented mail, from a clone | Stalwart, the published images of the service and the MCP server (built from this repository with `MAILBOX_DEMO_SERVICE=local`) |
+| `demo/mailbox-service-with-mcp-connector/` | trying the MCP server as a connector of an assistant, behind a public address | Stalwart, PostgreSQL, Ory Hydra, Caddy, the service and the MCP server built from this repository with `MAILBOX_DEMO_SERVICE=local` (a release with connected apps without it) |
 | `test-mail-server/` | the adapters against a mail server of our own | Stalwart |
 | `test-database/` | the storage against PostgreSQL | PostgreSQL |
 | `pentest/mailbox-service/` | a security test of the service, closed off | Stalwart, the mailbox service built from this repository, ZAP, nuclei, schemathesis, Ruff, Bandit and Semgrep |

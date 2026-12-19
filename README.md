@@ -257,7 +257,9 @@ for clients: [packages/mailbox-mcp](packages/mailbox-mcp/README.md#tools).
 
 To try it first with two mailboxes of invented mail and a mail server
 of their own, from a clone with Docker:
-[the demo](containers/demo/mailbox-service/README.md).
+[the demo](containers/demo/mailbox-service/README.md). The same with the
+MCP server as a connector of an assistant, behind a public address:
+[the demo with the connector](containers/demo/mailbox-service-with-mcp-connector/README.md).
 
 ## Documentation
 

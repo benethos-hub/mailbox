@@ -31,6 +31,10 @@ before.
   connection is seen and ended.
 - **The MCP server** carries the caller's token to the service.
 
+The three parts set up together behind one public address, with
+invented mail:
+[the demo with the connector](../../../containers/demo/mailbox-service-with-mcp-connector/README.md).
+
 ### The seam
 
 The service reaches the authorization server through a seam of its own
