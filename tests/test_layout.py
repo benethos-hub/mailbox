@@ -85,3 +85,15 @@ def test_a_file_of_the_roadmap_is_named_after_a_package() -> None:
     assert files == allowed, "a package without its roadmap: " + ", ".join(
         sorted(allowed - files)
     )
+
+
+def test_every_demo_is_named_and_its_images_watched() -> None:
+    """A folder of containers/demo/ is named in CLAUDE.md, and
+    Dependabot watches the images of its compose file."""
+    dependabot = (ROOT / ".github/dependabot.yml").read_text("utf-8")
+    for folder in sorted((ROOT / "containers/demo").iterdir()):
+        if not (folder / "compose.yaml").is_file():
+            continue
+        path = f"containers/demo/{folder.name}"
+        assert f"`{path}/" in CLAUDE, path
+        assert f'- "/{path}"' in dependabot, path

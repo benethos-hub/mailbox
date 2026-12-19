@@ -74,14 +74,17 @@ updates:
 
   # The images of the agents' live setup: Stalwart, LiteLLM with Postgres
   # and llama.cpp, of the security test: Stalwart, the scanners and the
-  # static checks, and of the demo: Stalwart, each pinned by digest beside
-  # its tag. The mailbox service in the first two is built from the
-  # checkout, the demo's setup.sh names its image.
+  # static checks, and of the two demos: Stalwart, each pinned by digest
+  # beside its tag. The demo with the connector names PostgreSQL, Hydra
+  # and Caddy by their tags, as the test authorization server and
+  # production do. The mailbox service in the first two is built from the
+  # checkout, the demos' setup.sh names its image.
   - package-ecosystem: "docker-compose"
     directories:
       - "/containers/live/mailbox-agents"
       - "/containers/pentest/mailbox-service"
       - "/containers/demo/mailbox-service"
+      - "/containers/demo/mailbox-service-with-mcp-connector"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
