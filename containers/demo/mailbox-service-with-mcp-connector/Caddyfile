@@ -1,0 +1,42 @@
+# The one door of the demo with the connector: plain HTTP on port 8080
+# of the container, which compose.yaml publishes on 127.0.0.1:37443. A
+# proxy in front ends TLS for the public address. Caddy passes the Host
+# header on and tells the service and Hydra that the request came over
+# HTTPS, since the public address is HTTPS.
+#
+# Routed: the MCP server and its document, Hydra's public paths, the
+# pages of the UI. Everything else answers 404, so the REST API, the
+# health and metrics of the service and Hydra's admin API are never
+# reached from the public address.
+
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	@mcp path /mcp /mcp/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @mcp {
+		reverse_proxy mailbox-mcp:8000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@hydra path /oauth2/* /.well-known/oauth-authorization-server /.well-known/openid-configuration /.well-known/jwks.json /userinfo
+	handle @hydra {
+		reverse_proxy hydra:4444 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	@ui path /ui /ui/*
+	handle @ui {
+		reverse_proxy mailbox-service:8080 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}
