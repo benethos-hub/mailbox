@@ -27,7 +27,7 @@ from ...data.models import User
 from ...errors import ConnectError, UnauthorizedError
 from ..activity import ActivityLog, someone
 from ..activity import auth as said
-from ..rights import CONNECTION, Access
+from ..rights import Access
 from .lockouts import Lockouts
 
 # How long what the server said of a token is kept, at most.
@@ -246,7 +246,7 @@ class ConnectionAuth:
     ) -> Access | None:
         """What the user of a connection may do now, as long as the user
         could make the connection now, None else. ``connection`` is what
-        the authorization server answered, or the credential of work the
+        the authorization server answered, or the app's id of work the
         connection left to be done, such as a send in the outbox. Asks no
         server."""
         try:
@@ -256,8 +256,7 @@ class ConnectionAuth:
         if self.refusal(user) is not None:
             return None
         if isinstance(connection, str):
-            app_id = connection.removeprefix(CONNECTION)
-            connection = Held(user_id, app_id, app_id, self._clock())
+            connection = Held(user_id, connection, connection, self._clock())
         return self._access(user, source, connection)
 
     def refusal(self, user: User) -> str | None:

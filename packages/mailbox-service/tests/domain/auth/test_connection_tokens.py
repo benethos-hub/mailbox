@@ -347,11 +347,11 @@ async def test_without_an_authorization_server_every_such_token_is_refused(
 async def test_work_a_connection_left_runs_while_its_user_could_connect(
     setup: Setup,
 ) -> None:
-    access = setup.auth.connected.access("usr_1", "connect:app-1")
+    access = setup.auth.connected.access("usr_1", "app-1")
     assert access is not None and access.connection == "app-1"
     setup.factors.held.clear()
-    assert setup.auth.connected.access("usr_1", "connect:app-1") is None
-    assert setup.auth.connected.access("usr_9", "connect:app-1") is None
+    assert setup.auth.connected.access("usr_1", "app-1") is None
+    assert setup.auth.connected.access("usr_9", "app-1") is None
 
 
 def test_what_keeps_a_user_from_a_connection_is_named(setup: Setup) -> None:

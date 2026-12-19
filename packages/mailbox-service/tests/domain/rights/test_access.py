@@ -5,7 +5,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from benethos_mailbox_service.data.models import Grant, Role, User
-from benethos_mailbox_service.domain.rights.access import Access
+from benethos_mailbox_service.domain.rights.access import (
+    Access,
+    connection_of,
+    through_connection,
+)
 from benethos_mailbox_service.errors import ForbiddenError, NotFoundError
 
 from ...conftest import admin_access
@@ -262,3 +266,12 @@ def test_a_grant_on_every_account_is_named() -> None:
     assert not some.on_every_account()
     assert every.on_every_account()
     assert admin_access("usr_b", "b").on_every_account()
+
+
+def test_the_credential_of_a_connection_goes_and_comes_back() -> None:
+    """The form stored in jobs, sends and the audit stays byte for byte."""
+    assert through_connection("app-1") == "connect:app-1"
+    assert connection_of(through_connection("app-1")) == "app-1"
+    assert connection_of("connect:") == ""
+    assert connection_of("tok_1") is None
+    assert connection_of(None) is None

@@ -38,7 +38,7 @@ def connecting(
 
 def shared(link: Linked, app_id: str = "app-1") -> str:
     """The secret of a link the app ``app_id`` made for the user."""
-    access = link.services.auth.connected.access(link.user_id, CONNECTION + app_id)
+    access = link.services.auth.connected.access(link.user_id, app_id)
     assert access is not None
     made = asyncio.run(
         link.services.links.share(access, link.account_id, "m0", "att_0")

@@ -20,7 +20,7 @@ from ....data.models import OutboxJob, OutboxState, Page
 from ....data.storage import OutboxRepository
 from ....errors import ConflictError, ForbiddenError, missing
 from ... import changes, paging
-from ...rights import CONNECTION, Access
+from ...rights import Access, connection_of
 from ..calls import Calls
 from .sending import SendControl
 
@@ -107,7 +107,7 @@ class OutboxJobs:
             if job.user_id != user_id or job.state not in ("queued", "sending"):
                 continue
             if through != credential and not (
-                credential is None and through.startswith(CONNECTION)
+                credential is None and connection_of(through) is not None
             ):
                 continue
             if job.state == "sending":

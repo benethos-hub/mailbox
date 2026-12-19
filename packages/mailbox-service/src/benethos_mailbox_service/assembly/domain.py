@@ -40,7 +40,7 @@ from ..domain.mailbox import (
     OutboxRunner,
     SendControl,
 )
-from ..domain.rights import CONNECTION, Access
+from ..domain.rights import Access, connection_of
 from ..domain.sync import SyncService, SyncWorker
 from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
@@ -343,8 +343,9 @@ class _Domain:
         long as its user could connect now, or as the user of the UI."""
         if job.credential_id is None:
             return self.auth.access_of(job.user_id)
-        if job.credential_id.startswith(CONNECTION):
-            return self.auth.connected.access(job.user_id, job.credential_id)
+        app_id = connection_of(job.credential_id)
+        if app_id is not None:
+            return self.auth.connected.access(job.user_id, app_id)
         access = self.auth.token_access(job.credential_id, "the outbox")
         if access is None or access.user_id != job.user_id:
             return None
