@@ -1,5 +1,9 @@
 # <img src="../../../assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Mailbox in operation with connected apps
 
+> **Beta, version 0.18.1.** Usable with real accounts. A breaking change
+> of the API or the configuration is announced in the changelog. Stored
+> data is carried forward by migrations.
+
 The published images from the GitHub container registry, run with
 compose, set up so that an AI assistant such as Claude or ChatGPT is
 added by the address of the MCP server alone. Each person signs in

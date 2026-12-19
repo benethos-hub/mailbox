@@ -283,6 +283,7 @@ VERSION_EXAMPLES = [
     ("README.md", "status"),
     ("containers/README.md", "status"),
     ("containers/production/mailbox-service/README.md", "status"),
+    ("containers/production/mailbox-service-with-mcp-connector/README.md", "status"),
     ("containers/production/mailbox-service/.env.example", "env"),
     ("containers/production/mailbox-agents/.env.example", "env"),
     ("containers/live/mailbox-agents/README.md", "env"),
