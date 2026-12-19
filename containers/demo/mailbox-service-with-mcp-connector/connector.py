@@ -10,6 +10,9 @@ One step per call:
   role, and Hydra's system secret, with ``secrets`` of the standard
   library, so the host needs no openssl. ``secrets/hydra.env`` holds
   Hydra's database address with its password, and its system secret.
+- ``status``: whether the service reaches the authorization server, as
+  ``GET /v1/status`` says inside the network, with the administrator's
+  token.
 
 Every secret goes to a file under ``secrets/``, none to the terminal.
 """
@@ -54,7 +57,17 @@ def make_secrets() -> None:
     say("the passwords of both databases and Hydra's system secret")
 
 
-STEPS = {"secrets": make_secrets}
+def status() -> None:
+    admin = (SECRETS / "token-admin").read_text(encoding="utf-8").strip()
+    said = prepare.api(admin, "GET", "/v1/status")
+    if said.get("authorization_server") is not True:
+        raise SystemExit(
+            "connector: the service does not reach the authorization server"
+        )
+    say("the service reaches the authorization server")
+
+
+STEPS = {"secrets": make_secrets, "status": status}
 
 
 def main() -> None:

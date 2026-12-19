@@ -4,9 +4,9 @@
 # an administrator, Ory Hydra with a PostgreSQL of its own, the MCP
 # server in the way oauth, and Caddy as the one door on
 # 127.0.0.1:37443. It shows that no mail leaves the mail server, and
-# removes the setup if one could.
+# removes the setup if one could. Last it checks itself through Caddy.
 #
-# Needs Docker with compose and a POSIX shell: on Linux, in WSL,
+# Needs Docker with compose, curl and a POSIX shell: on Linux, in WSL,
 # or in Git Bash with Docker Desktop. The public address is the https
 # address a proxy that ends TLS forwards to 127.0.0.1:37443 (README.md):
 #   MAILBOX_DEMO_PUBLIC_URL=https://connector.example \
@@ -57,6 +57,7 @@ case "$host" in
 esac
 
 command -v docker >/dev/null || { say "docker is missing"; exit 1; }
+command -v curl >/dev/null || { say "curl is missing"; exit 1; }
 $compose version >/dev/null 2>&1 || { say "docker compose is missing"; exit 1; }
 
 version=${MAILBOX_VERSION:-$(sed -n 's/^version = "\(.*\)"$/\1/p' \
@@ -174,6 +175,46 @@ fi
 
 say "the MCP server and Caddy"
 quiet $compose up -d --wait mailbox-mcp caddy
+
+say "it checks itself, through Caddy on $door with the public host"
+$compose run --rm --no-deps -T tools /env/connector.py status
+fail() {
+    say "FAIL  $1"
+    exit 1
+}
+ask() {
+    # The status, then the headers and the body, of a request through
+    # Caddy as the public address reaches it.
+    curl -s -i -H "Host: $host" "$@"
+}
+answer=$(ask -X POST -H "Content-Type: application/json" \
+    -H "Accept: application/json, text/event-stream" \
+    -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"setup","version":"0"}}}' \
+    "$door/mcp")
+printf '%s' "$answer" | head -n 1 | grep -q " 401" ||
+    fail "/mcp without a token answers 401"
+printf '%s' "$answer" | grep -i '^www-authenticate:' |
+    grep -q "resource_metadata=\"$public/.well-known/oauth-protected-resource/mcp\"" ||
+    fail "the 401 of /mcp names the document"
+say "ok    /mcp without a token answers 401 and names the document"
+answer=$(ask "$door/.well-known/oauth-protected-resource/mcp")
+printf '%s' "$answer" | grep -q "\"resource\":\"$public/mcp\"" &&
+    printf '%s' "$answer" | grep -q "\"authorization_servers\":\[\"$public/\"\]" ||
+    fail "the document names the public address and the authorization server"
+say "ok    the document names the public address and the authorization server"
+answer=$(ask "$door/.well-known/oauth-authorization-server")
+printf '%s' "$answer" | head -n 1 | grep -q " 200" &&
+    printf '%s' "$answer" | grep -q "\"issuer\":\"$public/\"" ||
+    fail "Hydra's document answers and names the public address"
+say "ok    Hydra's document answers and names the public address"
+ask -o /dev/null -w '%{http_code}' "$door/ui/login" | grep -q '^200$' ||
+    fail "/ui/login answers"
+say "ok    /ui/login answers"
+for path in /v1/me /v1/status /health /admin/clients /admin/oauth2/introspect; do
+    ask -o /dev/null -w '%{http_code}' "$door$path" | grep -q '^404$' ||
+        fail "$path answers 404"
+done
+say "ok    the REST API, the health and Hydra's admin API answer 404"
 
 cat >&2 <<DONE
 
