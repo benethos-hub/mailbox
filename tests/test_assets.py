@@ -149,6 +149,26 @@ def test_the_png_icon_is_square_and_transparent() -> None:
     assert png[25] == 6
 
 
+def test_the_mcp_icon_is_small_square_and_transparent() -> None:
+    # After a change of the 3D icon: uv run python assets/build.py --icon
+    build = _build()
+    png = build.MCP_ICON.read_bytes()
+    width, height = (int.from_bytes(png[at : at + 4], "big") for at in (16, 20))
+    assert (width, height) == build.MCP_ICON_SIZE
+    assert 64 <= width <= 128
+    assert png[25] == 6
+    # Inline in the server info, which a client drops when it is large.
+    assert len(png) < 8_000
+
+
+def test_the_mcp_icon_places_the_3d_icon_as_the_large_one() -> None:
+    build = _build()
+    page = build.icon(build.ICON_SOURCE.read_text("utf-8"), 64)
+    # 216 by 224 drawn 64 high: 61.7 wide, 1.1 from the left.
+    assert 'x="1.14286" y="0" width="61.7143" height="64"' in page
+    assert 'viewBox="0 0 64 64"' in page
+
+
 def test_the_png_icon_places_the_3d_icon_in_the_middle() -> None:
     build = _build()
     page = build.icon(build.ICON_SOURCE.read_text("utf-8"))

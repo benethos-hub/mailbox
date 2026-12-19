@@ -33,7 +33,10 @@ packages/mailbox-mcp/
                         #   build_catalogue: every tool, none run but
                         #   server_status (CATALOGUE).
                         #   tools_json: the tools as a client lists
-                        #   them, docs/mailbox-mcp/mcp-tools.json
+                        #   them, docs/mailbox-mcp/mcp-tools.json.
+                        #   icon: icon.png as the server info names it
+    icon.png            # the server's icon, 64 by 64, made by
+                        #   assets/build.py --icon
     instance.py         # what one server knows while it runs
                         #   (Instance): server_status's view of it,
                         #   where files are attached from, the caller of

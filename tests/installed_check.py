@@ -315,6 +315,11 @@ async def converse(scratch: Path, url: str) -> None:
             init.server_info.name == MCP,
             f"the server introduced itself as {init.server_info.name!r}",
         )
+        icons = init.server_info.icons or []
+        check(
+            len(icons) == 1 and icons[0].src.startswith("data:image/png;base64,"),
+            f"the server named {len(icons)} icons",
+        )
 
         listed = (await session.list_tools()).tools
         names = {tool.name for tool in listed}

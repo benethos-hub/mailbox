@@ -95,6 +95,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   each tool's definition costs a client in every session, in characters
   and in tokens by an estimate. `scripts/mailbox-mcp/sync_tool_sizes.py`
   writes the table and the total in the README.
+- `benethos-mailbox-mcp`: the server names its icon in its server
+  info, a PNG of 64 by 64 pixels inline as a `data:` URI. A client
+  that shows icons can show it.
 
 ### Changed
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and

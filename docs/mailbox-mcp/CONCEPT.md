@@ -187,6 +187,12 @@ and in the entry. The entry and the manifest of the extension live in
 `.github/publish/`, each held by a test, and `publish.yml` builds the
 extension after the PyPI upload and publishes the entry last.
 
+The server names its icon in its server info, the same in every way and
+over stdio: the 3D icon as a PNG of 64 by 64 pixels, inline as a
+`data:` URI. `assets/build.py --icon` makes it from
+`assets/brand/icon.svg`, and it ships in the package. A client that
+shows icons can show it.
+
 **Decided 2026-11-30:** the container image is the entry's third
 package, started by `docker run` over stdio, read-only, without
 capabilities and with `host.docker.internal` named. In the container
