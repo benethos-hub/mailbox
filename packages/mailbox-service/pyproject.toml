@@ -68,8 +68,9 @@ dependencies = [
     # floor without a window, as their lines say.
     "fastapi~=0.168.3",
     # fastapi brings it, but asks for no version without known
-    # vulnerabilities. The UI's sessions check request.url.path.
-    "starlette~=1.11.1",
+    # vulnerabilities. The UI's sessions check request.url.path. 1.11.2
+    # fixes GHSA-c375-xmjr-3hg8 and GHSA-x93w-7jmp-whwp.
+    "starlette~=1.11.2",
     # fastapi brings it as well, and nothing here imports it: a floor, no
     # window. Its telemetry calls the logger of the API in a form 1.46.0
     # refused, so every request failed with it.
