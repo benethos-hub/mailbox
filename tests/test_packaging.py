@@ -37,6 +37,11 @@ def _version() -> str:
     return str(project_of(PACKAGES[0])["version"])
 
 
+def _numbers(version: str) -> tuple[int, ...]:
+    """A version of plain numbers, comparable as numbers."""
+    return tuple(int(part) for part in version.split("."))
+
+
 def test_every_package_of_the_workspace_is_checked() -> None:
     """A package added under packages/ is in every test here."""
     found = {
@@ -75,17 +80,22 @@ def test_a_package_needs_another_of_its_own_version(
 
 def test_the_programs_bring_the_driver_of_postgresql() -> None:
     """The service and the agents bring the driver with their extra
-    ``postgres``, at the minimum of the common package's, their images
-    install it, the job lowest-agents audits it, and the job postgres
-    runs the suites of the three against the server."""
-    driver = project_of(COMMON)["optional-dependencies"]["postgres"]
+    ``postgres``, as a window not below the minimum of the common
+    package's, their images install it, the job lowest-agents audits it,
+    and the job postgres runs the suites of the three against the
+    server."""
+    [driver] = project_of(COMMON)["optional-dependencies"]["postgres"]
+    name, floor = driver.split(">=")
     ci = _ci()
     job = re.search(r"^  postgres:\n(.*?)(?=^  [\w-]+:\n|^  # )", ci, re.M | re.S)
     assert job is not None
     for package in (SERVICE, AGENTS, COMMON):
         assert f"{package.relative_to(ROOT).as_posix()}/tests" in job[1]
     for package in (SERVICE, AGENTS):
-        assert project_of(package)["optional-dependencies"]["postgres"] == driver
+        [brought] = project_of(package)["optional-dependencies"]["postgres"]
+        brings, window = brought.split("~=")
+        assert brings == name
+        assert _numbers(window) >= _numbers(floor)
         image = ROOT / "containers/images" / package.name / "Dockerfile"
         assert "--extra postgres" in image.read_text("utf-8")
     assert "packages/mailbox-agents[postgres]" in ci

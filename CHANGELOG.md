@@ -93,6 +93,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   API is not. No mail leaves the demo. `down.sh` removes it.
 
 ### Changed
+- `benethos-mailbox-service`, `benethos-mailbox-mcp` and
+  `benethos-mailbox-agents` hold their dependencies in patch windows,
+  `~=x.y.z` at the versions tested last. An install from PyPI takes a
+  patch of a dependency by itself and a new minor with a release of
+  these packages. An environment that holds another minor of one of
+  them no longer resolves. The images run the locked versions as
+  before. `benethos-mailbox-client` and `benethos-mailbox-common` keep
+  their floors.
 - `benethos-mailbox-mcp` requires mcp 2.4.0 or newer. The schemas of its
   tools no longer carry the titles the SDK generated, such as
   `list_accountsArguments` or `Account Id`. The titles of the answer
