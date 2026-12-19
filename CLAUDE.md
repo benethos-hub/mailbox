@@ -109,6 +109,13 @@ alone. Before a change in a package, read its file as well as this one:
   mail, the UI on `127.0.0.1:37080`, the MCP server with the profile
   `mcp` on `127.0.0.1:37000`, `down.sh` removes it
   (`containers/demo/mailbox-service/README.md`).
+- A demo with the connector:
+  `MAILBOX_DEMO_SERVICE=local MAILBOX_DEMO_PUBLIC_URL=https://... sh
+  containers/demo/mailbox-service-with-mcp-connector/setup.sh` makes the
+  service on PostgreSQL with Hydra, the MCP server in the way oauth and
+  two mailboxes of invented mail, behind one door on `127.0.0.1:37443`
+  for a proxy that ends TLS for the public address, `down.sh` removes it
+  (`containers/demo/mailbox-service-with-mcp-connector/README.md`).
 - Live checks: manual scripts in a folder per package under `live/`,
   against the test accounts of
   `live/.env` (not versioned, template `live/.env.example`). What each
@@ -206,7 +213,8 @@ live/                     # manual checks against the test accounts, a
                           #   into the development environment
 containers/               # images/ (one folder per image), and one folder
                           #   per place they run, with a folder per
-                          #   package under it: production/ (the
+                          #   package under it, or per setup of several
+                          #   packages: production/ (the
                           #   published images, Caddy, MCP instances),
                           #   development/ (built from the repository),
                           #   live/ (the agents' mail server, service
@@ -217,7 +225,8 @@ containers/               # images/ (one folder per image), and one folder
                           #   the live check of connected apps),
                           #   pentest/ (a security test, closed off),
                           #   demo/ (the service to try, with
-                          #   invented mail).
+                          #   invented mail, alone and with the MCP
+                          #   server as a connector).
                           #   Each keeps its secrets/ local, the
                           #   security test its reports/ as well
 .githooks/                # pre-commit: refuses staged settings, keys,
@@ -313,6 +322,9 @@ tests/                    # what the repository holds, across the five
   test_demo.py            # the demo: its ports, its mounts, no
                           #   password printed, its own addresses, the
                           #   check that mail stays inside
+  test_demo_connector.py  # the demo with the connector: the same, its
+                          #   one door, its databases without a way out,
+                          #   the images refused first
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
   test_pentest_tokens.py  # the same scripts and their tokens: the
@@ -484,7 +496,8 @@ itself without credentials. Live checks are manual scripts in `live/`, outside
 `live/.env`, the account `containers/live/mailbox-agents/` makes for
 the agents, the accounts `containers/pentest/mailbox-service/` makes
 for the security test, and the accounts `containers/demo/mailbox-service/`
-makes for the demo count as confirmed test accounts for golden rule 1.
+and `containers/demo/mailbox-service-with-mcp-connector/` make for the
+demos count as confirmed test accounts for golden rule 1.
 
 ## Conventions
 
