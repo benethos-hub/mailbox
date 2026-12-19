@@ -186,7 +186,10 @@ assets/                   # brand/: the organisation's brand assets,
                           #   Registry and the Claude Desktop bundle.
                           #   mailbox-service/, mailbox-client/,
                           #   mailbox-mcp/: architecture/, the diagram
-                          #   of each package's README.
+                          #   of each package's README. demo/: a folder
+                          #   per demo, named as under containers/demo/,
+                          #   with architecture/, the diagram of that
+                          #   demo's README.
                           #   mailbox-service/: icons.py makes the UI's
                           #   icon sprite from a pinned Bootstrap Icons
                           #   package. vendor/: the versions of the

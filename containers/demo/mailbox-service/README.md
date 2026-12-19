@@ -8,6 +8,11 @@ account belongs in it, and no mail leaves it. To try the MCP server as
 a connector of an assistant, behind a public address:
 [the demo with the connector](../mailbox-service-with-mcp-connector/README.md).
 
+<picture>
+  <source srcset="../../../assets/demo/mailbox-service/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
+  <img src="../../../assets/demo/mailbox-service/architecture/architecture.png" alt="The demo is one compose project on your machine, reachable on the loopback address alone. A browser, scripts and apps reach the mailbox service over HTTP, its UI and its REST API. An MCP client reaches the MCP server, which starts with the profile mcp. The service reaches Stalwart, the mail server of demo.test, over IMAP and SMTP. Scripts with the profile tools make the mailboxes anna and ben, fill them with invented mail and check that no mail leaves. The mail network has no way out.">
+</picture>
+
 **Contents**
 
 - [What it needs](#what-it-needs)

@@ -189,6 +189,31 @@ def test_each_package_diagram_has_the_size_of_its_page() -> None:
             assert size == (width * build.DIAGRAM_SCALE, height * build.DIAGRAM_SCALE)
 
 
+def test_each_demo_diagram_has_the_size_of_its_page() -> None:
+    # After a change of a diagram: uv run python assets/build.py --diagram
+    build = _build()
+    width, height = build.PACKAGE_DIAGRAM_SIZE
+    for source in build.DEMO_DIAGRAM_SOURCES:
+        page = source.read_text("utf-8")
+        assert f"width: {width}px; height: {height}px;" in page, source
+        assert f'viewBox="0 0 {width} {height}"' in page, source
+        for image in build.package_diagrams(source):
+            png = image.read_bytes()
+            assert png.startswith(b"\x89PNG\r\n\x1a\n"), image
+            size = tuple(int.from_bytes(png[at : at + 4], "big") for at in (16, 20))
+            assert size == (width * build.DIAGRAM_SCALE, height * build.DIAGRAM_SCALE)
+
+
+def test_every_demo_has_a_diagram_in_a_folder_of_its_name() -> None:
+    build = _build()
+    demos = {folder.name for folder in (ROOT / "containers/demo").iterdir()}
+    drawn = {
+        source.relative_to(ROOT / "assets/demo").as_posix()
+        for source in build.DEMO_DIAGRAM_SOURCES
+    }
+    assert drawn == {f"{demo}/architecture/architecture.html" for demo in demos}
+
+
 def test_no_diagram_is_rendered_while_a_package_page_is_missing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

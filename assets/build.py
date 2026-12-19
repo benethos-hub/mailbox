@@ -22,8 +22,9 @@ without it:
   diagram of the repository's README, from
   ``architecture/architecture.html``, and the same three files in
   ``mailbox-service/``, ``mailbox-client/`` and ``mailbox-mcp/`` for the
-  README of each. ``--diagram`` renders them the same way, at twice the
-  size for sharp text.
+  README of each, and in ``demo/`` in a folder per demo, named as the
+  demo's under ``containers/demo/``. ``--diagram`` renders them the same
+  way, at twice the size for sharp text.
 """
 
 from __future__ import annotations
@@ -506,8 +507,17 @@ PACKAGE_DIAGRAM_SOURCES = tuple(
 )
 
 
+# The diagram of a demo's README, a page each in a folder named as the
+# demo's under containers/demo/, as large as a package's.
+DEMO_DIAGRAM_SOURCES = tuple(
+    ASSETS / "demo" / demo / "architecture/architecture.html"
+    for demo in ("mailbox-service", "mailbox-service-with-mcp-connector")
+)
+
+
 def package_diagrams(source: Path) -> dict[Path, str]:
-    """The images of a package's diagram page and their fragments."""
+    """The images of a package's or a demo's diagram page and their
+    fragments."""
     return {
         source.with_name("architecture.png"): "",
         source.with_name("architecture-dark.png"): "#dark",
@@ -518,7 +528,7 @@ def render_diagram() -> None:
     """Render the architecture diagrams as PNGs, light and dark."""
     pages = {DIAGRAM_SOURCE: (DIAGRAMS, DIAGRAM_SIZE)} | {
         source: (package_diagrams(source), PACKAGE_DIAGRAM_SIZE)
-        for source in PACKAGE_DIAGRAM_SOURCES
+        for source in (*PACKAGE_DIAGRAM_SOURCES, *DEMO_DIAGRAM_SOURCES)
     }
     for source in pages:
         if not source.is_file():

@@ -9,6 +9,11 @@ sign-in and the consent. The mail in it is invented, as in
 [the demo](../mailbox-service/README.md). No real account belongs in
 it, and no mail leaves it.
 
+<picture>
+  <source srcset="../../../assets/demo/mailbox-service-with-mcp-connector/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
+  <img src="../../../assets/demo/mailbox-service-with-mcp-connector/architecture/architecture.png" alt="An AI assistant such as Claude or ChatGPT reaches the demo through a tunnel or a proxy that ends TLS, at one public address. Caddy routes by path: /mcp to the MCP server in the way oauth, /oauth2 to Ory Hydra, which registers the app and issues and renews its tokens, and /ui to the mailbox service, where the person signs in with a second factor and allows the app. Never public are the REST API, which the MCP server calls, Hydra's admin API, which the service asks, the two PostgreSQL servers and the mail network, on which the service reaches Stalwart over IMAP and SMTP. The mailboxes anna and ben hold invented mail.">
+</picture>
+
 **Contents**
 
 - [What runs](#what-runs)
