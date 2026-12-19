@@ -99,6 +99,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   types, such as `Page` or `Draft`, stay. A tool that answers with
   structured content gives its JSON text without indentation. The
   structured content is the same.
+  `list_accounts` and `list_folders` answer an empty list with the
+  text `[]`, where there was no text. An optional text argument takes
+  its text as it came: `"null"` is that word and no longer nothing, and
+  a text that reads as JSON is no longer refused. The message of a
+  refused argument no longer repeats its value. Over HTTP the lists of
+  `MAILBOX_MCP_ALLOWED_HOSTS` and `MAILBOX_MCP_ALLOWED_ORIGINS` no
+  longer tell upper from lower case, `:*` stands for a port of digits
+  alone, and a request with two `Host` or two `Origin` headers is
+  refused.
 - The images of the service, the MCP server and the agents install
   starlette 1.11.1 and python-multipart 0.0.37 from the lockfile.
   starlette 1.11.1 no longer matches a route to a path that ends in an
