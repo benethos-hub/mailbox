@@ -10,7 +10,7 @@ from pydantic import Field
 
 from benethos_mailbox_common.values import canonical, secret
 
-from .. import answers, render
+from .. import answers, render, render_outbox
 from .base import AccountId, Cursor, DraftId, Limit, changes, client, reads
 from .compose import (
     Action,
@@ -114,7 +114,7 @@ async def send_message(
         when = send_at.isoformat() if send_at else None
         key = _idempotency_key("queue_message", account_id, [body, when])
         queued = await client().queue_message(account_id, body, key, send_at)
-        return render.queued(queued)
+        return render_outbox.queued(queued)
     key = _idempotency_key("send_message", account_id, body)
     return render.sent(await client().send_message(account_id, body, key))
 
@@ -139,7 +139,7 @@ async def send_draft(
         when = send_at.isoformat() if send_at else None
         key = _idempotency_key("queue_draft", account_id, [draft_id, when])
         queued = await client().queue_draft(account_id, draft_id, key, send_at)
-        return render.queued(queued)
+        return render_outbox.queued(queued)
     key = _idempotency_key("send_draft", account_id, draft_id)
     return render.sent(await client().send_draft(account_id, draft_id, key))
 
@@ -155,7 +155,7 @@ async def list_outbox(
     queued by send_message or send_draft went out, or to find a job_id for
     cancel_send. A send in the state unknown is not sent again: ask the user
     to look whether it arrived."""
-    return render.outbox(
+    return render_outbox.outbox(
         await client().list_outbox(account_id, state=state, limit=limit, cursor=cursor)
     )
 
@@ -167,7 +167,7 @@ async def cancel_send(account_id: AccountId, job_id: JobId) -> answers.OutboxJob
     too, is refused. One whose earlier attempt may have gone out ends as
     unknown, not cancelled, and is not sent again. Needs `send` in the
     account's `can`."""
-    return render.outbox_job(await client().cancel_send(account_id, job_id))
+    return render_outbox.outbox_job(await client().cancel_send(account_id, job_id))
 
 
 TOOLS = (

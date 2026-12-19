@@ -24,7 +24,7 @@ LINES = (
     {"server", "transport"},
     {"instance"},
     {"tools", "listeners", "callers"},
-    {"client", "render", "pdf", "images", "sources"},
+    {"client", "render", "render_outbox", "pdf", "images", "sources"},
     {"models", "errors", "config", "answers"},
     {"addresses"},
 )
