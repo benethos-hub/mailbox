@@ -1,0 +1,330 @@
+# Mailbox in operation with connected apps: the published images from
+# the GitHub container registry, nothing built. An assistant such as
+# Claude or ChatGPT is added by the address of the MCP server alone, and
+# each person signs in through it and allows it in the service's UI. It
+# needs no clone of the repository, only this folder: this file, an .env
+# beside it (template .env.example), the Caddyfile and caddy.d/,
+# mcp.yaml and the secrets setup.sh makes. README.md says how to set it
+# up, setup.sh does the first start.
+#
+# What runs: the service on PostgreSQL, Caddy for HTTPS on the ports 80
+# and 443, Ory Hydra with a PostgreSQL of its own, which registers an
+# assistant and issues and renews its tokens, and the MCP server in the
+# way oauth at /mcp/connector. Only Caddy listens on every address, the
+# service on the loopback address of the host. The databases, Hydra and
+# the MCP server listen on no port of the host and reach nothing
+# outside their networks. Hydra's admin API is reached by the service
+# alone.
+#
+# It is an alternative to containers/production/mailbox-service on a
+# host, not a second one beside it: both take the ports 80, 443 and the
+# service's port.
+
+name: benethos-mailbox-connector
+
+# Docker keeps what a container writes to stderr, and the service writes a
+# line per request. Without a cap the log grows for as long as the container
+# runs: at most 5 files of 10 MB each, the oldest dropped first.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Nothing written but /tmp, no capabilities.
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+# How long Hydra's tokens live, named so that a later default of Hydra
+# changes nothing: an access token an hour, a refresh token 30 days, and
+# each renewal gives a new one for 30 days. Hydra and its janitor read
+# the same.
+x-hydra-lifetimes: &hydra-lifetimes
+  TTL_ACCESS_TOKEN: 1h
+  TTL_REFRESH_TOKEN: 720h
+
+services:
+  mailbox-service:
+    <<: *hardened
+    image: ghcr.io/benethos-hub/benethos-mailbox-service:${MAILBOX_VERSION:?set MAILBOX_VERSION in .env}
+    logging: *logging
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILBOX_SERVICE_HOST_PORT:-8080}:8080"
+    volumes:
+      - data:/data
+    secrets:
+      - master_key
+      - database_password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      hydra:
+        condition: service_healthy
+    # Every other setting of the service, MAILBOX_SERVICE_*, if the file
+    # exists. Template: service.env.example.
+    env_file:
+      - path: service.env
+        required: false
+    environment:
+      MAILBOX_SERVICE_PUBLIC_URL: https://${MAILBOX_DOMAIN:?set MAILBOX_DOMAIN in .env}
+      # Caddy's address: the one proxy whose X-Forwarded-* headers count.
+      MAILBOX_SERVICE_FORWARDED_ALLOW_IPS: 10.233.81.200
+      # PostgreSQL, which connected apps need. setup.sh makes the role
+      # mailbox. TLS is off: the database is reached in the network
+      # database alone, which has no way out.
+      MAILBOX_SERVICE_STORAGE: postgres
+      MAILBOX_SERVICE_DATABASE_URL: postgresql://mailbox@postgres:5432/mailbox
+      MAILBOX_SERVICE_DATABASE_PASSWORD_FILE: /run/secrets/database_password
+      MAILBOX_SERVICE_DATABASE_TLS: "off"
+      # Connected apps: Hydra signs an assistant in, the service asks the
+      # person. Plain HTTP to Hydra's admin API, in the network inside,
+      # which has no way out.
+      MAILBOX_SERVICE_CONNECT_SERVER: hydra
+      MAILBOX_SERVICE_CONNECT_ADMIN_URL: http://hydra:4445
+      MAILBOX_SERVICE_CONNECT_ALLOW_HTTP: "true"
+      # The public address of the MCP server below, whose tokens the
+      # service takes.
+      MAILBOX_SERVICE_CONNECT_RESOURCES: '["https://${MAILBOX_DOMAIN}/mcp/connector"]'
+      # A connection needs a second factor of its user.
+      MAILBOX_SERVICE_CONNECT_SECOND_FACTOR: "true"
+    networks:
+      - mailbox
+      - database
+      - inside
+
+  # HTTPS in front: Caddy gets a certificate for MAILBOX_DOMAIN as
+  # MAILBOX_TLS says (Caddyfile) and routes by path to the MCP server,
+  # to Hydra's public paths and to the service.
+  caddy:
+    image: caddy:2
+    logging: *logging
+    restart: unless-stopped
+    depends_on:
+      mailbox-service:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      MAILBOX_DOMAIN: ${MAILBOX_DOMAIN:?set MAILBOX_DOMAIN in .env}
+      MAILBOX_TLS: ${MAILBOX_TLS:-acme}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy.d:/etc/caddy/caddy.d:ro
+      # The certificate of your own, for MAILBOX_TLS=files.
+      - ./secrets/tls:/certs:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      mailbox:
+        ipv4_address: 10.233.81.200
+      routes:
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+
+  # The service's database: the service alone reaches it, in a network
+  # without a way out and without a port on the host. setup.sh makes the
+  # role mailbox with a schema of its own.
+  postgres:
+    image: postgres:19
+    logging: *logging
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mailbox
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_admin_password
+    secrets:
+      - database_admin_password
+    volumes:
+      - database:/var/lib/postgresql
+    networks:
+      - database
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "mailbox"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    security_opt:
+      - no-new-privileges:true
+
+  # Hydra's database: Hydra alone reaches it, in a network without a way
+  # out and without a port on the host. setup.sh makes the role hydra,
+  # which owns it, and closes it to every other role.
+  hydra-postgres:
+    image: postgres:19
+    logging: *logging
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hydra
+      POSTGRES_PASSWORD_FILE: /run/secrets/hydra_database_admin_password
+    secrets:
+      - hydra_database_admin_password
+    volumes:
+      - hydra-database:/var/lib/postgresql
+    networks:
+      - hydra-database
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "hydra"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    security_opt:
+      - no-new-privileges:true
+
+  # Hydra's tables, made or brought up to date at each start, then it
+  # ends.
+  hydra-migrate:
+    <<: *hardened
+    image: oryd/hydra:v26.2.0
+    command: ["migrate", "sql", "up", "-e", "--yes"]
+    logging: *logging
+    # DSN and SECRETS_SYSTEM, which setup.sh writes. Compose reads the
+    # file, no container mounts it.
+    env_file:
+      - path: secrets/hydra.env
+        required: false
+    depends_on:
+      hydra-postgres:
+        condition: service_healthy
+    networks:
+      - hydra-database
+
+  # Ory Hydra: it registers an assistant and issues and renews its
+  # tokens, the service's pages at the public address ask the person.
+  # Its public API on 4444 is reached through Caddy, its admin API on
+  # 4445 by the service, never from outside.
+  hydra:
+    <<: *hardened
+    image: oryd/hydra:v26.2.0
+    command: ["serve", "all"]
+    logging: *logging
+    restart: unless-stopped
+    env_file:
+      - path: secrets/hydra.env
+        required: false
+    environment:
+      <<: *hydra-lifetimes
+      # The public address, and the two pages of the service at it.
+      URLS_SELF_ISSUER: https://${MAILBOX_DOMAIN:?set MAILBOX_DOMAIN in .env}/
+      URLS_LOGIN: https://${MAILBOX_DOMAIN}/ui/connect/login
+      URLS_CONSENT: https://${MAILBOX_DOMAIN}/ui/connect/consent
+      # Opaque tokens, asked for at Hydra, so an ended connection holds
+      # at once.
+      STRATEGIES_ACCESS_TOKEN: opaque
+      # The previous refresh token stays good for 30 seconds after a
+      # renewal, so a renewal repeated after a lost answer keeps the
+      # connection. Without it Hydra ends the whole chain.
+      OAUTH2_GRANT_REFRESH_TOKEN_ROTATION_GRACE_PERIOD: 30s
+      # An assistant registers itself before it signs in.
+      OIDC_DYNAMIC_CLIENT_REGISTRATION_ENABLED: "true"
+      WEBFINGER_OIDC_DISCOVERY_CLIENT_REGISTRATION_URL: https://${MAILBOX_DOMAIN}/oauth2/register
+    depends_on:
+      hydra-migrate:
+        condition: service_completed_successfully
+    networks:
+      - hydra-database
+      - routes
+      - inside
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4445/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Hydra's janitor, with a profile of its own: it removes expired
+  # tokens and failed sign-ins, never a connection and never a client,
+  # then ends. From a scheduler of the host, e.g. once a day:
+  #   docker compose run --rm hydra-janitor
+  hydra-janitor:
+    <<: *hardened
+    profiles: [janitor]
+    image: oryd/hydra:v26.2.0
+    command: ["janitor", "-e", "--tokens", "--requests", "--grants"]
+    logging: *logging
+    env_file:
+      - path: secrets/hydra.env
+        required: false
+    environment:
+      <<: *hydra-lifetimes
+    depends_on:
+      hydra-postgres:
+        condition: service_healthy
+    networks:
+      - hydra-database
+
+  # The MCP server in the way oauth: each person signs in through the
+  # assistant and allows it, the server keeps no token of its own. Its
+  # address: https://MAILBOX_DOMAIN/mcp/connector, routed by Caddyfile.
+  mcp-connector:
+    extends:
+      file: mcp.yaml
+      service: mailbox-mcp
+    depends_on:
+      mailbox-service:
+        condition: service_healthy
+    environment:
+      MAILBOX_MCP_CALLERS: oauth
+      MAILBOX_MCP_PATH: /mcp/connector
+      MAILBOX_MCP_PUBLIC_URL: https://${MAILBOX_DOMAIN:?set MAILBOX_DOMAIN in .env}/mcp/connector
+      MAILBOX_MCP_AUTHORIZATION_SERVER: https://${MAILBOX_DOMAIN}
+      # The public host, as Caddy passes it on.
+      MAILBOX_MCP_ALLOWED_HOSTS: ${MAILBOX_DOMAIN}
+    networks:
+      - routes
+      - inside
+
+secrets:
+  master_key:
+    file: ./secrets/master_key
+  database_password:
+    file: ./secrets/database_password
+  database_admin_password:
+    file: ./secrets/database_admin_password
+  hydra_database_admin_password:
+    file: ./secrets/hydra_database_admin_password
+
+volumes:
+  data:
+  caddy-data:
+  caddy-config:
+  database:
+  hydra-database:
+
+networks:
+  # The service and Caddy. A fixed address range, so the service can
+  # name Caddy's address as the one proxy it believes. Docker hands out
+  # the lower half itself, Caddy's address lies above it. It is the one
+  # network with a way out: the service reaches the mail servers, Caddy
+  # its certificate.
+  mailbox:
+    ipam:
+      config:
+        - subnet: 10.233.81.0/24
+          ip_range: 10.233.81.0/25
+  # The service and its database alone, with no way out.
+  database:
+    internal: true
+  # Hydra and its database alone, with no way out.
+  hydra-database:
+    internal: true
+  # Caddy to Hydra's public API and to the MCP server, with no way out.
+  routes:
+    internal: true
+  # The service, Hydra's admin API and the MCP server, which calls the
+  # service, with no way out.
+  inside:
+    internal: true

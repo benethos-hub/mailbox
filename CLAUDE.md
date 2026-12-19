@@ -225,7 +225,9 @@ containers/               # images/ (one folder per image), and one folder
                           #   per place they run, with a folder per
                           #   package under it, or per setup of several
                           #   packages: production/ (the
-                          #   published images, Caddy, MCP instances),
+                          #   published images, Caddy, MCP instances,
+                          #   and beside it the same with Hydra and
+                          #   the MCP server in the way oauth),
                           #   development/ (built from the repository),
                           #   live/ (the agents' mail server, service
                           #   and model gateway of their own),
@@ -341,6 +343,11 @@ tests/                    # what the repository holds, across the five
   test_demo_connector.py  # the demo with the connector: the same, its
                           #   one door, its databases without a way out,
                           #   the images refused first
+  test_production_connector.py
+                          # production with connected apps: its ports,
+                          #   its networks without a way out, the
+                          #   settings it names, Hydra's lifetimes, its
+                          #   routes, no two fixed networks that meet
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
   test_pentest_tokens.py  # the same scripts and their tokens: the

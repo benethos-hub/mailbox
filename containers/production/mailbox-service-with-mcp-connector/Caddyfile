@@ -1,0 +1,51 @@
+# HTTPS in front of Mailbox with connected apps. Caddy sets
+# X-Forwarded-For and -Proto, which the service believes from Caddy's
+# address alone, and passes the Host header on.
+#
+# Routed by path: the MCP server at /mcp/connector and its document,
+# Hydra's public paths, then everything else to the service. Hydra's
+# admin API is never routed.
+#
+# MAILBOX_TLS in .env says where the certificate comes from:
+#   acme      Let's Encrypt, the default. The ports 80 and 443 must reach
+#             this host from the internet.
+#   internal  the CA of Caddy, for a network without access from the
+#             internet. Clients must trust its root certificate.
+#   files     a certificate of your own, e.g. of a company CA:
+#             secrets/tls/server.pem (with its chain) and server.key.
+
+(tls-acme) {
+}
+
+(tls-internal) {
+	tls internal
+}
+
+(tls-files) {
+	tls /certs/server.pem /certs/server.key
+}
+
+{$MAILBOX_DOMAIN} {
+	import tls-{$MAILBOX_TLS}
+
+	# The MCP server in the way oauth, and the document that names its
+	# authorization server, on the two paths a client asks.
+	@mcp-connector path /mcp/connector /mcp/connector/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @mcp-connector {
+		reverse_proxy mcp-connector:8000
+	}
+
+	# Hydra's public paths: registration, sign-in, tokens and the
+	# documents that describe them.
+	@hydra path /oauth2/* /.well-known/oauth-authorization-server /.well-known/openid-configuration /.well-known/jwks.json /userinfo
+	handle @hydra {
+		reverse_proxy hydra:4444
+	}
+
+	# The routes of further MCP server instances, one file each.
+	import /etc/caddy/caddy.d/*.caddy
+
+	handle {
+		reverse_proxy mailbox-service:8080
+	}
+}

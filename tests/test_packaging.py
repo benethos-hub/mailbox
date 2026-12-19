@@ -357,6 +357,23 @@ def _text_files() -> list[Path]:
     ]
 
 
+# The compose files of operation that name no version until a release
+# that holds what they run sets it.
+UNSET_UNTIL_RELEASE = (
+    "containers/production/mailbox-service-with-mcp-connector/.env.example",
+)
+
+
+@pytest.mark.parametrize("relative", UNSET_UNTIL_RELEASE)
+def test_a_version_left_empty_is_empty_or_the_current_one(relative: str) -> None:
+    """MAILBOX_VERSION stands there, empty or the current version, never
+    another. docs/RELEASING.md names the file, so a release sets it."""
+    found = re.findall(
+        r"^MAILBOX_VERSION=(.*)$", (ROOT / relative).read_text("utf-8"), re.M
+    )
+    assert found in ([""], [_version()]), found
+
+
 def test_no_file_names_another_version() -> None:
     """A place that names the version anywhere in the repository, also
     one not in the lists above, names the current one."""

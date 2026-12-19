@@ -52,10 +52,18 @@ def test_the_agents_folders_publish_ports_apart() -> None:
         assert not found[one] & found[other], (one, other, found[one] & found[other])
 
 
-def test_the_production_readme_downloads_every_file_of_its_folder() -> None:
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "containers/production/mailbox-service",
+        "containers/production/mailbox-service-with-mcp-connector",
+    ],
+)
+def test_the_production_readme_downloads_every_file_of_its_folder(
+    folder: str,
+) -> None:
     """The loop of "Get the folder" names the files of the folder as git
     keeps them, no more and no fewer."""
-    folder = "containers/production/mailbox-service"
     readme = (ROOT / folder / "README.md").read_text("utf-8")
     found = re.search(r"^for file in (.*?); do$", readme, re.M | re.S)
     assert found, "the README has no loop over its files"

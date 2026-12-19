@@ -42,6 +42,11 @@ this folder is enough.
 
 Needs Docker with compose 2.24 or newer (`docker compose version`).
 
+To add an AI assistant such as Claude or ChatGPT by the address of the
+MCP server alone, with each person signing in through it, take
+[Mailbox in operation with connected apps](../mailbox-service-with-mcp-connector/README.md)
+in place of this folder.
+
 ## Get the folder
 
 Into an empty folder, from the repository. The files at a release tag
