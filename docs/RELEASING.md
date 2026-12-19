@@ -6,7 +6,14 @@ common package to it, the service the common package, the agents the
 client and the common package.
 
 1. `uv lock --upgrade --dry-run`. If it moves anything, run
-   `uv lock --upgrade` as a commit of its own, then all checks. Check
+   `uv lock --upgrade` as a commit of its own, then all checks. It stays
+   inside the patch windows of the service, the MCP server and the
+   agents, so it shows no new minor of a windowed package.
+   `uv tree --outdated --depth 1` and the issue "Pinned versions have
+   newer releases" show them. A minor is taken by hand, on its own, with
+   the check its kind needs, and its window raised in every program
+   that names it. A major is asked about first. A security fix past a
+   window reaches nobody who installs from PyPI until a release. Check
    the other pins as well: the base images of the Dockerfiles and the images of
    `containers/live/mailbox-agents/compose.yaml`,
    `containers/pentest/mailbox-service/compose.yaml`,

@@ -220,6 +220,12 @@ uv tool install benethos-mailbox-mcp==<version>   # or: pipx install benethos-ma
 benethos-mailbox-mcp --version
 ```
 
+Its dependencies stay inside patch windows at the versions tested
+last. An install from PyPI, with `uvx`, `pip` or the Claude Desktop
+extension, takes a patch of one of them by itself and a new minor with
+a release of this package. The container image runs the versions of
+the lockfile.
+
 From a clone of the repository: `uv run --directory <path to the clone>
 benethos-mailbox-mcp`. The path is the folder with `pyproject.toml` and
 `uv.lock` at its top.
