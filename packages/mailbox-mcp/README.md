@@ -705,6 +705,12 @@ beside `server_status`, and it lists no account. The tools:
 | `cancel_send` | `send` | cancels a send of the outbox that still waits. Its draft stays |
 | `server_status` | – | what runs: the name and version of this server, the transport, Python, the MCP library and the uptime. With `details` the service as this server last saw it: whether it answered and how long ago, its version and whether it matches, whether it took the token, unknown where the service answered before it looked at it (a limit on the address, no user yet, or its database away for now), and the tools offered. Offered always, also when the service refuses the token, and asks the service nothing |
 
+Every client loads these definitions in every session.
+The 20 tool definitions come to 49,782 characters, about 12,446 tokens
+by an estimate, the characters divided by four. Their sizes one by one
+stand in
+[TOOL-SIZES.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-mcp/TOOL-SIZES.md).
+
 Each tool has a title for display and the standard MCP hints. Clients
 can use them to decide when to ask the person before a call.
 
