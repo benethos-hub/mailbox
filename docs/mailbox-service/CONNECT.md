@@ -143,7 +143,9 @@ docker compose exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.d
 
 The backup of the service opens only with its master key or the
 recovery key. Hydra seals its data with the secret in
-`secrets/hydra.env`: keep that file with the dump.
+`secrets/hydra.env`: keep that file with the dump. Hydra's dump goes
+back over its tables while Hydra is stopped, and with the same
+`secrets/hydra.env` the connections work on and renew.
 A restore goes into an empty schema, as the folder's README shows
 under
 [Operation](../../containers/production/mailbox-service-with-mcp-connector/README.md#operation).

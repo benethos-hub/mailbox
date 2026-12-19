@@ -264,3 +264,12 @@ def test_the_live_check_meets_no_port_or_project_of_another_setup() -> None:
         for found in re.findall(r"^name: (\S+)$", compose.read_text("utf-8"), re.M)
     }
     assert check.PROJECT not in names
+
+
+def test_the_readme_backs_hydra_up_and_restores_it_as_the_live_check_does() -> None:
+    """The live check measures Hydra's dump and its restore with these
+    commands, and the README tells an operator the same."""
+    check = _live_check()
+    readme = (FOLDER / "README.md").read_text("utf-8").replace("\\\n  ", "")
+    for step in (check.HYDRA_DUMP, check.HYDRA_RESTORE):
+        assert f"docker compose {step}" in readme, step

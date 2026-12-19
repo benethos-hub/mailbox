@@ -176,6 +176,12 @@ docker compose cp mailbox-service:/data/backup.mbx .
 
 # backup of Hydra's database, while it runs
 docker compose exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.dump
+
+# restore of Hydra's database, over its tables, with Hydra stopped
+docker compose stop hydra
+docker compose exec -T hydra-postgres pg_restore -U postgres -d hydra \
+  --clean --if-exists < hydra.dump
+docker compose up -d
 ```
 
 The backup of the service holds its database. Hydra's dump holds the
