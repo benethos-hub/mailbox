@@ -142,11 +142,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   alone, and a request with two `Host` or two `Origin` headers is
   refused.
 - The images of the service, the MCP server and the agents install
-  starlette 1.11.1 and python-multipart 0.0.37 from the lockfile.
-  starlette 1.11.1 no longer matches a route to a path that ends in an
-  encoded line break. The image of the service installs
+  starlette 1.11.2 and python-multipart 0.0.37 from the lockfile.
+  Since 1.11.1 starlette no longer matches a route to a path that ends
+  in an encoded line break. The image of the service installs
   publicsuffixlist 1.1.2.20261218, the image of the agents
   protobuf 7.37.1.
+- `benethos-mailbox-service` and `benethos-mailbox-mcp` need starlette
+  1.11.2 or newer, the first version without a known vulnerability. Of
+  its two advisories, one concerns routes with several parameters in
+  one segment, which neither has. The other concerns `StaticFiles` on
+  Windows, which serves the pages of the service and of the agents'
+  cockpit: there a path with a colon is now refused.
 - The images of the service, the MCP server and the agents build on a
   rebuild of `python:3.15-slim` with the Debian security update of
   `passwd` and `login.defs` to 4.17.5.
