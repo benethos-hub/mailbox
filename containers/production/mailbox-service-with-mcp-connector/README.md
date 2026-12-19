@@ -17,6 +17,9 @@ PostgreSQL, Ory Hydra, which registers an assistant and issues and
 renews its tokens, and the MCP server in the way `oauth`, where each
 caller brings a token of their own. The two folders are alternatives:
 both take the ports 80, 443 and the service's port.
+[Connected apps in operation](../../../docs/mailbox-service/CONNECT.md)
+describes running it, and the move of an installation from the other
+folder.
 
 **Contents**
 

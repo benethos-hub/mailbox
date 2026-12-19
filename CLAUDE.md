@@ -407,6 +407,9 @@ docs/
     ui/                   #   the pages, the workflows, the look
     MICROSOFT.md          # connecting Microsoft accounts, an app of your own
     GOOGLE.md             # connecting Gmail accounts, the Google client
+    CONNECT.md            # connected apps in operation: the folder, an
+                          #   assistant, the lifetimes, the move of an
+                          #   installation
     AUTHENTICATION.md     # the factors of the UI sign-in: password,
                           #   TOTP, passkeys, and where each section is
     authentication/       #   the methods and the sign-in, devices and

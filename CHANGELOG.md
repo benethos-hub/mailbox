@@ -105,6 +105,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `docker compose run`, Caddy, and the MCP server in the way `oauth` at
   `/mcp/connector`. An assistant is added by that address alone.
   `setup.sh` makes the secrets, both roles and the first administrator.
+- `docs/mailbox-service/CONNECT.md`: connected apps in operation. What
+  they need, switching them on with the folder above, adding an
+  assistant, seeing and ending a connection, its lifetimes, Hydra's
+  janitor, backup and update, the move of an installation from
+  `containers/production/mailbox-service/`, and what to check when an
+  assistant does not connect.
 
 ### Changed
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and

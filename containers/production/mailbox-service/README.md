@@ -46,6 +46,8 @@ To add an AI assistant such as Claude or ChatGPT by the address of the
 MCP server alone, with each person signing in through it, take
 [Mailbox in operation with connected apps](../mailbox-service-with-mcp-connector/README.md)
 in place of this folder.
+[Connected apps in operation](../../../docs/mailbox-service/CONNECT.md)
+moves an installation from here there.
 
 ## Get the folder
 
