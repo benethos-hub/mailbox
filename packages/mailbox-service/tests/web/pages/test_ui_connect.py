@@ -7,6 +7,7 @@ import html
 import logging
 import re
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,7 +20,8 @@ from benethos_mailbox_service.domain.connect import OTHER_HOST
 from benethos_mailbox_service.domain.connect.service import NOT_ALLOWED
 
 from ...conftest import CHEAP, browser_admin
-from ...ui_helpers import csrf_of, sign_in
+from ...ui_helpers import csrf_of, sign_in, try_sign_in
+from .factor_page_helpers import code_after, code_form, with_factor
 
 MCP = "https://mcp.example.org/mcp"
 BACK = "https://claude.ai/api/mcp/auth_callback"
@@ -94,6 +96,28 @@ def test_without_a_session_the_sign_in_comes_first() -> None:
     assert answer.status_code == 303
     assert answer.headers["location"].startswith("/ui/login?next=/ui/connect/sign-in")
     assert connecting.server.refused == []
+
+
+@pytest.mark.usefixtures("master_key")
+def test_the_challenge_comes_back_through_the_password_and_the_code() -> None:
+    """The sign-in of an app without a session: the password, the code
+    of a second factor, and back to the app's sign-in with its own
+    challenge."""
+    connecting = Connecting()
+    connecting.services.vault.initialize()
+    secret, _ = with_factor(connecting.services, connecting.name)
+    challenge = connecting.server.start_sign_in("app-1", (MCP,))
+    first = connecting.login(challenge)
+    assert first.status_code == 303
+    (next_page,) = parse_qs(urlsplit(first.headers["location"]).query)["next"]
+    signed = try_sign_in(
+        connecting.client, connecting.name, connecting.password, next_page
+    )
+    assert signed.status_code == 303
+    assert signed.headers["location"].startswith("/ui/login/code")
+    back = code_form(connecting.client, code_after(secret))
+    assert urlsplit(back).path == "/ui/connect/sign-in"
+    assert parse_qs(urlsplit(back).query) == {"login_challenge": [challenge]}
 
 
 def test_the_whole_way_allowed(connecting: Connecting) -> None:
