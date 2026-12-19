@@ -136,3 +136,39 @@ def test_filters_narrow_the_audit(
     assert "bob@example.org" not in later
     bad = ui.get("/ui/sends", params={"after": "someday"}).text
     assert "Filter:" in bad
+
+
+@pytest.mark.parametrize(
+    ("credential", "shown"),
+    [
+        ("connect:app-1", 'the app <span class="mono">app-1</span>'),
+        (
+            "tok_0123456789abcdefXYZ",
+            'token <span class="mono">tok_0123456789ab…</span>',
+        ),
+        (None, "the UI"),
+    ],
+)
+def test_a_send_names_how_its_caller_came(
+    ui: TestClient,
+    services: Services,
+    account_id: str,
+    credential: str | None,
+    shown: str,
+) -> None:
+    services.repositories.sends.add(
+        SendRecord(
+            id="snd_1",
+            created_at=datetime(2026, 12, 17, 12, tzinfo=UTC),
+            user_id="usr_1",
+            credential_id=credential,
+            account_id=account_id,
+            operation="send_message",
+            recipients=["bob@example.org"],
+            outcome="sent",
+        )
+    )
+    page = ui.get(f"/ui/sends?account={account_id}").text
+    assert shown in page
+    if credential is not None and credential.startswith("connect:"):
+        assert "token <span" not in page
