@@ -119,8 +119,13 @@ newer:
 uvx benethos-mailbox-agents --version
 ```
 
+Its dependencies stay inside patch windows at the versions tested
+last. An install from PyPI, with `uvx` or `pip`, takes a patch of one
+of them by itself and a new minor with a release of this package.
+
 In operation each agent runs as a container of the image
-`ghcr.io/benethos-hub/benethos-mailbox-agents`.
+`ghcr.io/benethos-hub/benethos-mailbox-agents`, with the versions of
+the lockfile.
 [containers/production](https://github.com/benethos-hub/mailbox/blob/main/containers/production/mailbox-agents/README.md)
 holds the compose file and says how to set it up. Every setting is listed
 in

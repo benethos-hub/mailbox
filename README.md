@@ -335,8 +335,11 @@ and the JavaScript the service ships, for the UI and the page `/ui/docs`. A seco
 versions the ranges in `pyproject.toml` allow break the tests or
 `tests/installed_check.py`, or when a published package no longer installs
 or starts from PyPI. An install without the lockfile, such as `uvx` or
-`pip install`, gets those versions, so this can change on any day without a
-release here. That check sees neither a real mailbox nor the MCP server in
+`pip install`, gets those versions. The service, the MCP server and the
+agents hold their dependencies in patch windows, so a patch of one of
+them and any release of a package beneath them can arrive on any day
+without a release here. A new minor of a dependency they name cannot.
+That check sees neither a real mailbox nor the MCP server in
 front of the real service.
 
 Manual checks against real test accounts live in `live/` and are

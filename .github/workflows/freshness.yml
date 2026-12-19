@@ -21,8 +21,9 @@ name: Freshness
 #
 #   "Newest dependency versions break the server", this repository's
 #   question. uvx without a pin and pip install resolve the newest versions
-#   the ranges allow, not the ones in uv.lock, so what a user runs can change
-#   on any day without a release here. Two jobs feed it: newest, the
+#   the patch windows and ranges allow, not the ones in uv.lock, so a patch
+#   of a named package and any release of a package beneath can change
+#   what a user runs on any day without a release here. Two jobs feed it: newest, the
 #   organisation's ready-made job of the repository, upgrades the lockfile
 #   inside the runner, runs the suite on those versions and then
 #   tests/installed_check.py, the programs as real processes, without an

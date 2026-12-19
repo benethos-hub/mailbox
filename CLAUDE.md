@@ -521,6 +521,12 @@ demos count as confirmed test accounts for golden rule 1.
   `assets/mailbox-service/vendor/`. A page a framework adds by itself
   counts as well, and is switched off or replaced by a page of our own.
   `tests/test_no_other_host.py` holds the service and the cockpit to it.
+- Patch windows (2026-12-19): every runtime dependency of the service,
+  the MCP server and the agents is `~=x.y.z` at the version `uv.lock`
+  holds, but for the exceptions named in the test. A minor raises the
+  window in every program that names it. The client, the common package
+  and the data packages keep floors. A floor rises only with a finding.
+  `tests/test_dependency_windows.py` holds it, Dependabot as well.
 
 ## Git and commits
 
