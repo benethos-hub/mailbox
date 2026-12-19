@@ -2,9 +2,12 @@
 server issued to an app a person connected, asked for at the server.
 
 What the server said of a token that holds is kept a short while, found
-by a digest of the token, so not every request asks the server. A token
-that does not hold is never kept: it is asked for again each time and
-counts against its source each time, as a wrong API token does."""
+by a digest of the token, so not every request asks the server: 30
+seconds at most, and no longer than the token holds. A connection ended
+through the service is dropped from it at once. One ended at the server
+alone shows when its answer runs out. A token that does not hold is
+never kept: it is asked for again each time and counts against its
+source each time, as a wrong API token does."""
 
 from __future__ import annotations
 

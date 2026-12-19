@@ -81,7 +81,8 @@ password or remove a second factor, also where the user may.
 On the page of the user, tab Access, the section **Connected apps**
 lists each assistant the user allowed, since when, and the hosts its
 sign-in goes back to. **End** locks it out at once, and the sends it
-left waiting in the outbox are cancelled. A user ends their own
+left waiting in the outbox are cancelled. A connection ended at Hydra
+alone, not through the service, is locked out within 30 seconds. A user ends their own
 connections without a right. An administrator ends another user's with
 the right `end_connection`, in `users.manage`
 ([PERMISSIONS.md](PERMISSIONS.md)).

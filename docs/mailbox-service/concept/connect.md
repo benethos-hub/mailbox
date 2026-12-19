@@ -114,7 +114,11 @@ An app calls the REST API with the token the authorization server gave
 it, as a bearer. A bearer that starts with `mbx_` is an API token and
 goes the way it always went. Any other goes to the authorization
 server, which says whether it holds. Its answer is kept for 30 seconds
-at most, 10,000 answers at most, found by a digest of the token.
+at most, and no longer than the token holds, 10,000 answers at most,
+found by a digest of the token. A connection ended through the service,
+by its API or its UI, is refused at once, since the service drops what
+it kept for it. One ended at the authorization server alone is refused
+within 30 seconds at most, sooner for a token near its expiry.
 
 The token is taken when it holds, names one of
 `MAILBOX_SERVICE_CONNECT_RESOURCES` among its addresses, and its user

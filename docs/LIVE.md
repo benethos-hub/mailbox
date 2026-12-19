@@ -425,8 +425,10 @@ refused as a bearer. The authorization server
 renews the token, and `/v1/me` names the address for the renewed one
 too. The previous refresh token renews once more inside the grace time
 the authorization server keeps it for. The connection is listed by REST
-and ended, the renewed token is refused at once, and neither the newest
-nor the previous refresh token renews. A second
+and ended, the renewed token is refused at once, since an end through
+the service drops what it kept (one at the authorization server alone
+shows within 30 seconds), and neither the newest nor the previous
+refresh token renews. A second
 app is allowed and stays. An app that goes back to a host not allowed
 is refused on a page of the service, and a user without a second factor
 reads what is missing. Last, what the admin API answers where the

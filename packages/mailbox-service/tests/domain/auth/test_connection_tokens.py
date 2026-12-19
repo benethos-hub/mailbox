@@ -8,9 +8,10 @@ import asyncio
 from datetime import timedelta
 
 import pytest
+from pydantic import SecretStr
 
 from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
-from benethos_mailbox_service.data.models import AppConnection, User
+from benethos_mailbox_service.data.models import AppConnection, ConnectToken, User
 from benethos_mailbox_service.data.storage import (
     InMemoryPasswordRepository,
     InMemoryRoleRepository,
@@ -214,6 +215,45 @@ async def test_a_check_in_flight_keeps_no_token_of_a_connection_ended(
     with pytest.raises(ConnectionRefusedError):
         await tokens.checked(token)
     assert server.asked > asked
+
+
+class Expiring(MemoryAuthorizationServer):
+    """Says every token holds for ten seconds more by the test's clock."""
+
+    def __init__(self, clock: Clock) -> None:
+        super().__init__()
+        self.clock = clock
+
+    async def token(self, token: SecretStr) -> ConnectToken:
+        said = await super().token(token)
+        if not said.active:
+            return said
+        return said.model_copy(
+            update={"expires_at": self.clock() + timedelta(seconds=10)}
+        )
+
+
+async def test_a_token_near_its_expiry_is_kept_no_longer_than_it_holds(
+    clock: Clock,
+) -> None:
+    """An end at the server alone shows within 30 seconds at most, and
+    sooner for a token near its expiry."""
+    server = Expiring(clock)
+    server.register("An app", ("https://claude.example/back",), "app-1")
+    consent = server.start_consent("app-1", "usr_1")
+    await server.accept_consent(consent, ("mail",), (MCP,))
+    token = server.issue("usr_1", "app-1", (MCP,)).get_secret_value()
+    tokens = ConnectionTokens(server, (MCP,), clock=clock)
+    await tokens.checked(token)
+    await server.end("usr_1", "app-1")
+    asked = server.asked
+    clock.tick(seconds=9)
+    assert (await tokens.checked(token)).user_id == "usr_1"
+    assert server.asked == asked
+    clock.tick(seconds=2)
+    with pytest.raises(ConnectionRefusedError):
+        await tokens.checked(token)
+    assert server.asked == asked + 1
 
 
 async def test_what_is_kept_is_still_checked_against_the_user(
