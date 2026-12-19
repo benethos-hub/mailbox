@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from ...common.names import app_name
 from ...data.connect import KeepsConnections
 from ...data.models import AppConnection, Page, User
 from ...data.storage import UserRepository
@@ -16,7 +17,6 @@ from .. import paging
 from ..activity import ActivityLog, Actor
 from ..activity import connect as said
 from ..auth import ConnectionTokens
-from ..connect import app_name
 from ..rights import CONNECTION, Access
 from .rules import UserRules
 

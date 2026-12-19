@@ -21,6 +21,7 @@ from benethos_mailbox_common.values import secret
 
 from ...common import bounded
 from ...common.clock import utc_now
+from ...common.names import app_name
 from ...data.connect import AuthorizationServer, KeepsConnections
 from ...data.models import User
 from ...errors import ConnectError, UnauthorizedError
@@ -164,7 +165,7 @@ class ConnectionTokens:
             return app_id
         for connection in listed:
             if connection.app.id == app_id:
-                return connection.app.name or app_id
+                return app_name(connection.app.name, app_id)
         return app_id
 
 

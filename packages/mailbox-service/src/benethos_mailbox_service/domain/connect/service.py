@@ -9,6 +9,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import TypeVar
 
+from ...common.names import app_name
 from ...data.connect import HandsSignIn
 from ...data.models import ConnectApp
 from ...data.storage import UserRepository
@@ -17,7 +18,7 @@ from ..activity import ActivityLog, Actor
 from ..activity import connect as said
 from ..auth import AuthService
 from ..rights import Access
-from .rules import app_hosts, app_name, app_refusal, audience_for
+from .rules import app_hosts, app_refusal, audience_for
 
 ANOTHER_USER = "it was started for another user"
 NO_AUDIENCE = "it asks for an address this service does not serve"
