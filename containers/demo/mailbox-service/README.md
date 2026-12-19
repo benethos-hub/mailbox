@@ -4,7 +4,9 @@ The mailbox service to try on your own machine, with two mailboxes of
 invented mail. One command makes it all: a mail server of its own,
 the service in front of it, a second user with narrower rights, and
 the MCP server when you want it. Every mail in it is invented. No real
-account belongs in it, and no mail leaves it.
+account belongs in it, and no mail leaves it. To try the MCP server as
+a connector of an assistant, behind a public address:
+[the demo with the connector](../mailbox-service-with-mcp-connector/README.md).
 
 **Contents**
 
