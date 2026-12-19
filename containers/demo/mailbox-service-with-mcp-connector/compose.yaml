@@ -1,0 +1,282 @@
+# The mailbox service with the MCP server as a connector, on one
+# machine: Stalwart with two mailboxes of invented mail, the service on
+# PostgreSQL, Ory Hydra as the authorization server of connected apps,
+# the MCP server in the way oauth, and Caddy as the one door. setup.sh
+# makes it, down.sh removes it, README.md says how to use it.
+#
+# setup.sh writes .env beside this file: the images to run, the public
+# address, and the user the scripts run as. Run compose from this
+# folder, so it reads that file. Only Caddy publishes a port, on the
+# loopback address of the host: a proxy that ends TLS for the public
+# address forwards to it. Caddy routes the MCP server, Hydra's public
+# paths and the pages of the UI. The REST API, the health and metrics
+# of the service and Hydra's admin API are never routed. The mail server
+# publishes no port, refuses every recipient outside demo.test, and
+# sits on the network mail alone, which has no way out, so no mail
+# leaves it. Both databases sit on the network inside, which has no way
+# out either.
+name: mailbox-demo-connector
+
+# Docker keeps what a container writes to stderr: at most 3 files of
+# 10 MB each.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  stalwart:
+    image: stalwartlabs/stalwart:v1.3.1@sha256:da0483a0799aee8ceba5233e85c89ca7aff26ad07c4b14aeab4c56a2e37d402a
+    init: true
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # Set by setup.sh for the first start only, then empty.
+      STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
+    networks:
+      mail:
+        aliases:
+          - mail.demo.test
+    volumes:
+      - stalwart-etc:/etc/stalwart
+      - stalwart-data:/var/lib/stalwart
+
+  # The service's database. setup.sh makes the role mailbox with a
+  # schema of its own, as the production setup does.
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_DB: mailbox
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_admin_password
+    networks:
+      - inside
+    volumes:
+      - database:/var/lib/postgresql
+      - ./secrets/database_admin_password:/run/secrets/database_admin_password:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "mailbox"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    security_opt:
+      - no-new-privileges:true
+
+  # Hydra's database, a server of its own.
+  hydra-postgres:
+    image: postgres:19
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: hydra
+      POSTGRES_DB: hydra
+      POSTGRES_PASSWORD_FILE: /run/secrets/hydra_database_password
+    networks:
+      - inside
+    volumes:
+      - hydra-database:/var/lib/postgresql
+      - ./secrets/hydra_database_password:/run/secrets/hydra_database_password:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "hydra", "-d", "hydra"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    security_opt:
+      - no-new-privileges:true
+
+  # Hydra's tables, made or brought up to date, then it ends.
+  hydra-migrate:
+    <<: *hardened
+    image: oryd/hydra:v26.2.0
+    command: ["migrate", "sql", "up", "-e", "--yes"]
+    env_file:
+      - path: ./secrets/hydra.env
+        required: false
+    depends_on:
+      hydra-postgres:
+        condition: service_healthy
+    networks:
+      - inside
+
+  # Ory Hydra without --dev: it serves plain HTTP behind Caddy and
+  # builds every address it names from the public issuer.
+  hydra:
+    <<: *hardened
+    image: oryd/hydra:v26.2.0
+    command: ["serve", "all"]
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+      - path: ./secrets/hydra.env
+        required: false
+    environment:
+      URLS_SELF_ISSUER: ${MAILBOX_DEMO_PUBLIC_URL:?run setup.sh first, it writes .env}/
+      # The two pages of the service, at the public address.
+      URLS_LOGIN: ${MAILBOX_DEMO_PUBLIC_URL}/ui/connect/login
+      URLS_CONSENT: ${MAILBOX_DEMO_PUBLIC_URL}/ui/connect/consent
+      # Opaque tokens, asked for at the server, so an ended connection
+      # holds at once.
+      STRATEGIES_ACCESS_TOKEN: opaque
+      OIDC_DYNAMIC_CLIENT_REGISTRATION_ENABLED: "true"
+      # Without it a client does not find where to register.
+      WEBFINGER_OIDC_DISCOVERY_CLIENT_REGISTRATION_URL: ${MAILBOX_DEMO_PUBLIC_URL}/oauth2/register
+    depends_on:
+      hydra-migrate:
+        condition: service_completed_successfully
+    networks:
+      - inside
+      - front
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4445/health/ready"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mailbox-service:
+    <<: *hardened
+    image: ${MAILBOX_DEMO_SERVICE_IMAGE:?run setup.sh first, it writes .env}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      MAILBOX_SERVICE_STORAGE: postgres
+      MAILBOX_SERVICE_DATABASE_URL: postgresql://mailbox@postgres:5432/mailbox
+      MAILBOX_SERVICE_DATABASE_PASSWORD_FILE: /run/secrets/database_password
+      # The database is reached on the network inside alone, which has
+      # no way out.
+      MAILBOX_SERVICE_DATABASE_TLS: "off"
+      MAILBOX_SERVICE_PUBLIC_URL: ${MAILBOX_DEMO_PUBLIC_URL:?run setup.sh first, it writes .env}
+      # Caddy's address: the one proxy whose forwarded headers count.
+      MAILBOX_SERVICE_FORWARDED_ALLOW_IPS: 10.233.92.10
+      MAILBOX_SERVICE_CONNECT_SERVER: hydra
+      MAILBOX_SERVICE_CONNECT_ADMIN_URL: http://hydra:4445
+      # Plain HTTP to Hydra's admin API, between containers on the
+      # network inside.
+      MAILBOX_SERVICE_CONNECT_ALLOW_HTTP: "true"
+      MAILBOX_SERVICE_CONNECT_RESOURCES: '["${MAILBOX_DEMO_PUBLIC_URL}/mcp"]'
+      # The UI is behind a public address: a connection needs a second
+      # factor of its user.
+      MAILBOX_SERVICE_CONNECT_SECOND_FACTOR: "true"
+      # The mail server's name resolves to a private address, which the
+      # service refuses unless it is named here.
+      MAILBOX_SERVICE_DISCOVERY_INTERNAL_HOSTS: '["mail.demo.test"]'
+      # The service checks every certificate. This one trusts the demo's
+      # own CA alone.
+      SSL_CERT_FILE: /run/secrets/ca.pem
+    depends_on:
+      postgres:
+        condition: service_healthy
+      hydra:
+        condition: service_healthy
+    networks:
+      - front
+      - inside
+      - mail
+    volumes:
+      - service-data:/data
+      - ./secrets/master_key:/run/secrets/master_key:ro
+      - ./secrets/database_password:/run/secrets/database_password:ro
+      - ./secrets/tls/ca.pem:/run/secrets/ca.pem:ro
+
+  # The MCP server in the way oauth: each person signs in through the
+  # browser, and the server keeps no token of its own.
+  mailbox-mcp:
+    <<: *hardened
+    image: ${MAILBOX_DEMO_MCP_IMAGE:?run setup.sh first, it writes .env}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      MAILBOX_SERVICE_URL: http://mailbox-service:8080
+      # Plain http inside the network front.
+      MAILBOX_SERVICE_ALLOW_HTTP: "1"
+      MAILBOX_MCP_CALLERS: oauth
+      MAILBOX_MCP_PUBLIC_URL: ${MAILBOX_DEMO_PUBLIC_URL:?run setup.sh first, it writes .env}/mcp
+      MAILBOX_MCP_AUTHORIZATION_SERVER: ${MAILBOX_DEMO_PUBLIC_URL}
+      # The public host, as Caddy passes it on.
+      MAILBOX_MCP_ALLOWED_HOSTS: ${MAILBOX_DEMO_PUBLIC_HOST:?run setup.sh first, it writes .env}
+    depends_on:
+      mailbox-service:
+        condition: service_healthy
+    networks:
+      - front
+
+  # The one door: plain HTTP on the loopback address of the host. The
+  # routes are in Caddyfile.
+  caddy:
+    <<: *hardened
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    tmpfs:
+      - /tmp
+      - /data
+      - /config
+    ports:
+      - "127.0.0.1:37443:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      mailbox-mcp:
+        condition: service_healthy
+    networks:
+      front:
+        ipv4_address: 10.233.92.10
+
+  # The scripts that set it up, in the service's own image, which has
+  # Python. They are the security test's, the live setup's and the
+  # demo's, and connector.py for what is this setup's alone. setup.sh
+  # sets the user, so what they write to secrets/ belongs to whoever
+  # ran it.
+  tools:
+    <<: *hardened
+    profiles: ["tools"]
+    image: ${MAILBOX_DEMO_SERVICE_IMAGE:?run setup.sh first, it writes .env}
+    pull_policy: never
+    user: "${MAILBOX_DEMO_USER:-0:0}"
+    entrypoint: ["python", "-I", "-B"]
+    environment:
+      MAIL_DOMAIN: demo.test
+      MAIL_ACCOUNTS: anna ben
+      MAIL_ACCOUNT_NOTE: made for the demo, invented mail only
+    networks:
+      - mail
+      - inside
+    volumes:
+      - ./connector.py:/env/connector.py:ro
+      - ../mailbox-service/demo.py:/env/demo.py:ro
+      - ../../pentest/mailbox-service/prepare.py:/env/prepare.py:ro
+      - ../../pentest/mailbox-service/seed.py:/env/seed.py:ro
+      - ../../pentest/mailbox-service/inside.py:/env/inside.py:ro
+      - ../../live/mailbox-agents/mail.py:/env/mail.py:ro
+      - ./secrets:/secrets
+
+networks:
+  # Caddy, the MCP server, Hydra's public side and the service. A range
+  # Docker does not hand out by itself, so Caddy's address stays fixed.
+  front:
+    ipam:
+      config:
+        - subnet: 10.233.92.0/24
+  # The databases, Hydra and the service, with no way out.
+  inside:
+    internal: true
+  # The mail server's, with no way out.
+  mail:
+    internal: true
+
+volumes:
+  stalwart-etc:
+  stalwart-data:
+  database:
+  hydra-database:
+  service-data:
