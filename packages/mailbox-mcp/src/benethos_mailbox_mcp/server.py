@@ -14,6 +14,7 @@ runs none but ``server_status``, and ``tools_json`` writes that list.
 
 from __future__ import annotations
 
+import base64
 import functools
 import inspect
 import json
@@ -21,13 +22,14 @@ import logging
 from collections.abc import AsyncIterator, Callable, Collection, Iterable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from importlib import resources
 from typing import Any
 
 import anyio
 from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.mcpserver import MCPServer
+from mcp.types import Icon, ToolAnnotations
 from mcp.types import Tool as Listed
-from mcp.types import ToolAnnotations
 
 from benethos_mailbox_common.values import text
 
@@ -197,9 +199,23 @@ def _as_caller(held: Instance, every: float) -> Middleware:
     return middleware
 
 
+@functools.cache
+def icon() -> Icon:
+    """The server's icon, the small PNG of the package inline as a data:
+    URI, as a client that shows icons takes it. Its size comes from the
+    file's header."""
+    png = resources.files(__package__).joinpath("icon.png").read_bytes()
+    width, height = (int.from_bytes(png[at : at + 4], "big") for at in (16, 20))
+    return Icon(
+        src="data:image/png;base64," + base64.b64encode(png).decode("ascii"),
+        mime_type="image/png",
+        sizes=[f"{width}x{height}"],
+    )
+
+
 class _Offering(MCPServer):
-    """The MCP library's server under this server's name, version and
-    instructions. Every tool is registered once. ``offered``, where given,
+    """The MCP library's server under this server's name, version,
+    instructions and icon. Every tool is registered once. ``offered``, where given,
     names those the caller of a request is offered, and the list a client
     reads holds those alone. A call of another is ``withdrawn``'s."""
 
@@ -211,6 +227,7 @@ class _Offering(MCPServer):
             title="mailbox-mcp",
             version=__version__,
             instructions=_INSTRUCTIONS,
+            icons=[icon()],
             **extra,
         )
         self._offered = offered

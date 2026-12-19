@@ -183,7 +183,9 @@ assets/                   # brand/: the organisation's brand assets,
                           #   static/img/, with --social the social
                           #   preview, with --diagram the diagrams,
                           #   with --icon brand/icon.png for the MCP
-                          #   Registry and the Claude Desktop bundle.
+                          #   Registry and the Claude Desktop bundle,
+                          #   and the MCP server's small icon.png for
+                          #   its server info.
                           #   mailbox-service/, mailbox-client/,
                           #   mailbox-mcp/: architecture/, the diagram
                           #   of each package's README. demo/: a folder

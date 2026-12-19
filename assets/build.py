@@ -16,8 +16,9 @@ without it:
   Chromium), which ``--check`` cannot repeat byte for byte. It goes up
   by hand, under Settings, General, Social preview.
 - ``brand/icon.png``, the 3D icon at 512 by 512 on no background, for
-  the MCP Registry and the Claude Desktop bundle. ``--icon`` renders it
-  the same way.
+  the MCP Registry and the Claude Desktop bundle, and the same at 64 by
+  64 in the MCP package, which the server names in its server info.
+  ``--icon`` renders both the same way.
 - ``architecture/architecture.png`` and ``architecture-dark.png``, the
   diagram of the repository's README, from
   ``architecture/architecture.html``, and the same three files in
@@ -456,16 +457,19 @@ def render_social() -> None:
 ICON = ASSETS / "brand/icon.png"
 ICON_SOURCE = ASSETS / "brand/icon.svg"
 ICON_SIZE = (512, 512)
+# The small one the MCP server names in its server info, inline as a
+# data: URI, so it ships in the package and stays small.
+MCP_ICON = REPOSITORY / "packages/mailbox-mcp/src/benethos_mailbox_mcp/icon.png"
+MCP_ICON_SIZE = (64, 64)
 
 
-def icon(svg: str) -> str:
-    """The 3D icon in the middle of a square page, as high as the page,
-    on no background."""
+def icon(svg: str, size: int = ICON_SIZE[0]) -> str:
+    """The 3D icon in the middle of a square page of ``size`` pixels, as
+    high as the page, on no background."""
     drawn = plain(svg)
     found = _ROOT_SIZE.match(drawn)
     if not found:
         raise ValueError("the icon names no width and height")
-    size, _ = ICON_SIZE
     width = size * float(found[2]) / float(found[3])
     placed = (
         f'{found[1]}x="{(size - width) / 2:g}" y="0" width="{width:g}" '
@@ -478,11 +482,13 @@ def icon(svg: str) -> str:
 
 
 def render_icon() -> None:
-    """Render the icon as a PNG with a transparent background."""
+    """Render the icons as PNGs with a transparent background."""
+    svg = ICON_SOURCE.read_text("utf-8")
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
-        page = Path(folder) / "icon.svg"
-        page.write_text(icon(ICON_SOURCE.read_text("utf-8")), "utf-8")
-        _screenshot(page.as_uri(), ICON, ICON_SIZE, transparent=True)
+        for target, size in ((ICON, ICON_SIZE), (MCP_ICON, MCP_ICON_SIZE)):
+            page = Path(folder) / f"icon-{size[0]}.svg"
+            page.write_text(icon(svg, size[0]), "utf-8")
+            _screenshot(page.as_uri(), target, size, transparent=True)
 
 
 # --- the architecture diagram ---------------------------------------------
