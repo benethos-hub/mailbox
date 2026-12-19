@@ -109,8 +109,9 @@ The limits apply in this order. The first that refuses answers.
      counts against the token.
    - API with the token of a connected app
      ([concept/connect.md](concept/connect.md)): as with an API token, and a valid one counts against its user and
-     app. The authorization server away answers `503` and counts no
-     failure.
+     app. A refused one answers `401` also while the address is locked
+     out, so that its app renews it, and still counts a failure. The
+     authorization server away answers `503` and counts no failure.
    - A link to an attachment: an address locked out gets `404`, for a
      valid link too. A link that does not hold counts a failure for the
      address and answers the same `404`. A link a connected app made
@@ -139,7 +140,10 @@ server.
 
 **A wrong token.** A request with a bearer token under `/v1` passes the
 limit per address, and a wrong token is left to the sign-in throttle.
-The token of a connected app that is not taken counts as a wrong token.
+The token of a connected app that is not taken counts as a wrong token,
+but answers `401` also from an address locked out: many apps reach the
+service through one MCP server, and an app renews its token only when it
+reads `401`.
 After 10 failures within 15 minutes the address is locked out for 15
 minutes: every wrong token from it answers `429`, without being told
 that it is wrong. A valid token passes during the lockout and clears no
@@ -192,7 +196,11 @@ own, and each token has its own 120 a minute. The server asks
 `/v1/me` once per token and interval. A wrong token of a client counts
 as a failed sign-in of the MCP server's address, so a lockout of that
 address stops wrong tokens alone, and a valid one passes, as for many
-clients behind one address above.
+clients behind one address above. In the way `oauth` each assistant
+brings the token of its connection, and all of them reach the service
+from the MCP server's address. A token of a connection that is not
+taken answers `401` also while that address is locked out, so an
+assistant renews it.
 
 **A monitor.** Prometheus asks `GET /v1/metrics` with one token, and
 each scrape counts against it like any call: one every 15 seconds takes

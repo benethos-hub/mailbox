@@ -185,7 +185,12 @@ from becoming a way up:
 - **Connected apps** work as their user, through the token an
   authorization server gave them ([CONCEPT 7.9](concept/connect.md)). A
   user lists and ends its own without a right, another user's with
-  `list_connections` and `end_connection`.
+  `list_connections` and `end_connection`. A connected app makes no way
+  to sign in and removes none, for any user, its own included: no API
+  token, no password, no second factor or device of it removed
+  (`create_token`, `set_password`, `remove_second_factor`,
+  `remove_totp_device`, `remove_passkey` answer `403`). So nothing it
+  did outlives its connection.
 - **Disabled** ends every credential at once. Rights changes count from
   the next request.
 - A second factor for UI users, TOTP since 2026-10-09 and passkeys

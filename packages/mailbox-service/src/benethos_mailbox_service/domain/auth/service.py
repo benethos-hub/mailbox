@@ -24,14 +24,7 @@ from ..activity import PASSWORD, SERVICE, ActivityLog, Actor, someone
 from ..activity import auth as said
 from ..activity import users as users_said
 from ..rights import CONNECTION, Access
-from .connections import (
-    MAY_NOT_CONNECT,
-    REFUSED,
-    ConnectionRefusedError,
-    ConnectionTokens,
-    Held,
-    refusal,
-)
+from .connections import ConnectionAuth, ConnectionTokens, Held
 from .factors import SecondFactors, Taken
 from .lockouts import Lockouts
 from .passkeys import Answer
@@ -83,7 +76,20 @@ class AuthService:
         self.lockouts = Lockouts(self.activity, throttle, names, clock)
         self._api_tokens = ApiTokens(tokens, users, clock, self.activity)
         self.connections = connections
-        self._connect_factor = connect_second_factor
+        self.connected = ConnectionAuth(
+            connections,
+            lockouts=self.lockouts,
+            activity=self.activity,
+            require_users=self._require_users,
+            live_user=self._live_user,
+            access=lambda user, source, held: self._access(
+                user, source=source, connection=held
+            ),
+            password_held=lambda user_id: self.passwords.stored(user_id) is not None,
+            has_factor=self.has_second_factor,
+            needs_factor=connect_second_factor,
+            clock=clock,
+        )
         # The unknown rights already logged, per user and names.
         self._told_unknown: set[tuple[str, frozenset[str]]] = set()
 
@@ -306,66 +312,6 @@ class AuthService:
                 self.lockouts.check(source)
                 self.lockouts.failed(source)
             raise
-
-    async def authenticate_connection(
-        self, presented: str, *, source: str | None = None
-    ) -> Access:
-        """Whose rights the token of a connection carries (CONCEPT 7.9),
-        refused and counted against ``source`` as a wrong API token is.
-        The authorization server away raises its own error, and nothing
-        counts."""
-        self._require_users()
-        try:
-            if self.connections is None:
-                raise UnauthorizedError(REFUSED)
-            held = await self.connections.checked(presented)
-            access = self.connection_access(held.user_id, held, source)
-            if access is None:
-                raise ConnectionRefusedError(MAY_NOT_CONNECT, held.app_id, held.user_id)
-        except UnauthorizedError as exc:
-            if isinstance(exc, ConnectionRefusedError):
-                self.activity.record(
-                    said.ConnectionRefused(
-                        by=someone(source),
-                        app_id=exc.app_id,
-                        user_id=exc.user_id,
-                        reason=exc.reason,
-                    )
-                )
-            if source is not None:
-                self.lockouts.check(source)
-                self.lockouts.failed(source)
-            raise
-        return access
-
-    def connection_access(
-        self, user_id: str, connection: Held | str, source: str | None = None
-    ) -> Access | None:
-        """What the user of a connection may do now, as long as the user
-        could make the connection now, None else. ``connection`` is what
-        the authorization server answered, or the credential of work the
-        connection left to be done, such as a send in the outbox. Asks no
-        server."""
-        try:
-            user = self._live_user(user_id)
-        except UnauthorizedError:
-            return None
-        if self.connect_refusal(user) is not None:
-            return None
-        if isinstance(connection, str):
-            app_id = connection.removeprefix(CONNECTION)
-            connection = Held(user_id, app_id, app_id, self._clock())
-        return self._access(user, source=source, connection=connection)
-
-    def connect_refusal(self, user: User) -> str | None:
-        """What keeps ``user`` from a connection now, None when nothing
-        does (``connections.refusal``)."""
-        return refusal(
-            user,
-            has_password=self.passwords.stored(user.id) is not None,
-            has_factor=self.has_second_factor(user.id),
-            needs_factor=self._connect_factor,
-        )
 
     def token_access(self, token_id: str, source: str) -> Access | None:
         """What the user of a token may do now, for a request that brings

@@ -36,7 +36,7 @@ the audit keeps as well are listed in [AUDIT.md](../AUDIT.md) section 2.
 | WARNING | X signed in to the UI, which ended its oldest session / its N oldest sessions: at most M at once | user, count, limit, source | a user holds a few sessions at most ([LIMITS.md](../LIMITS.md)). Many in a row may be a stolen password |
 | INFO | signed out | user | |
 | WARNING | someone presented token T of U: reason | token name and id, user id, source, reason: revoked, expired or its user disabled | a token the service does not know counts against the sign-in throttle alone |
-| WARNING | someone presented the token of a connection of app A for U: reason | app id and user id where the authorization server named them, source, reason: it does not hold, it is for another address, its user may not connect | never the token or its digest. It counts against the sign-in throttle as a wrong token does ([concept/connect.md](../concept/connect.md)) |
+| WARNING | someone presented the token of a connection of app A for U: reason | app id and user id, source, reason: it is for another address, its user may not connect | never the token or its digest. It counts against the sign-in throttle as a wrong token does. A token the authorization server does not take writes no line, as an API token the service does not know ([concept/connect.md](../concept/connect.md)) |
 | WARNING | a wrong password or code to confirm a step | user | |
 | INFO | X connected app N (A), back to H | user, the app's id and the name it gave itself, the hosts it goes back to | the person allowed it on the consent page ([concept/connect.md](../concept/connect.md)) |
 | INFO | X did not allow app N (A) | user, app | |

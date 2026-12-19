@@ -230,7 +230,7 @@ class AttachmentLinks:
         if link.expires_at <= self._clock():
             return None, "it ended"
         if link.connection is not None and link.user_id is not None:
-            access = self._auth.connection_access(
+            access = self._auth.connected.access(
                 link.user_id, CONNECTION + link.connection, source
             )
             if access is None:

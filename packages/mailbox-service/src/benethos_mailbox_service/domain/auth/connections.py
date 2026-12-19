@@ -2,9 +2,12 @@
 server issued to an app a person connected, asked for at the server.
 
 What the server said of a token that holds is kept a short while, found
-by a digest of the token, so not every request asks the server. A token
-that does not hold is never kept: it is asked for again each time and
-counts against its source each time, as a wrong API token does."""
+by a digest of the token, so not every request asks the server: 30
+seconds at most, and no longer than the token holds. A connection ended
+through the service is dropped from it at once. One ended at the server
+alone shows when its answer runs out. A token that does not hold is
+never kept: it is asked for again each time and counts against its
+source each time, as a wrong API token does."""
 
 from __future__ import annotations
 
@@ -21,6 +24,10 @@ from ...common.clock import utc_now
 from ...data.connect import AuthorizationServer, KeepsConnections
 from ...data.models import User
 from ...errors import UnauthorizedError
+from ..activity import ActivityLog, someone
+from ..activity import auth as said
+from ..rights import CONNECTION, Access
+from .lockouts import Lockouts
 
 # How long what the server said of a token is kept, at most.
 KEEP = timedelta(seconds=30)
@@ -97,6 +104,9 @@ class ConnectionTokens:
         self._clock = clock
         self._most = most
         self._kept: dict[str, Held] = {}
+        # How often something was forgotten: a check that began before a
+        # forget does not keep what it learned.
+        self._forgets = 0
 
     async def checked(self, token: str) -> Held:
         """Whose ``token`` is, or ``ConnectionRefusedError``. The server
@@ -106,6 +116,7 @@ class ConnectionTokens:
         kept = self._kept.get(key)
         if kept is not None and kept.until > now:
             return kept
+        forgets = self._forgets
         said = await self._server.token(SecretStr(token))
         if not said.active or not said.user_id or not said.app_id:
             self._kept.pop(key, None)
@@ -120,6 +131,10 @@ class ConnectionTokens:
             until = min(until, said.expires_at)
         name = await self._name(said.user_id, said.app_id)
         held = Held(said.user_id, said.app_id, name, until, resources)
+        if forgets != self._forgets:
+            # A connection ended while the server was asked: this answer
+            # holds for this call alone, the next one asks again.
+            return held
         self._kept[key] = held
         bounded.trim(
             self._kept,
@@ -132,6 +147,7 @@ class ConnectionTokens:
     def forget(self, user_id: str, app_id: str | None = None) -> None:
         """What is kept for the tokens of a user's connection, or of all
         its connections, dropped at once."""
+        self._forgets += 1
         for key, held in list(self._kept.items()):
             if held.user_id == user_id and app_id in (None, held.app_id):
                 del self._kept[key]
@@ -145,3 +161,105 @@ class ConnectionTokens:
             if connection.app.id == app_id:
                 return connection.app.name or app_id
         return app_id
+
+
+class ConnectionAuth:
+    """Who calls with the token of a connection (CONCEPT 7.9), and what
+    the user of a connection may do now. ``AuthService`` keeps one as
+    ``connected``, and lends it what it knows of users."""
+
+    def __init__(
+        self,
+        tokens: ConnectionTokens | None,
+        *,
+        lockouts: Lockouts,
+        activity: ActivityLog,
+        require_users: Callable[[], None],
+        live_user: Callable[[str], User],
+        access: Callable[[User, str | None, Held], Access],
+        password_held: Callable[[str], bool],
+        has_factor: Callable[[str], bool],
+        needs_factor: bool,
+        clock: Callable[[], datetime] = utc_now,
+    ) -> None:
+        """``tokens``: None without an authorization server.
+        ``needs_factor``: whether a connection needs a second factor of
+        its user."""
+        self._tokens = tokens
+        self._lockouts = lockouts
+        self._activity = activity
+        self._require_users = require_users
+        self._live_user = live_user
+        self._access = access
+        self._password_held = password_held
+        self._has_factor = has_factor
+        self._needs_factor = needs_factor
+        self._clock = clock
+
+    async def authenticate(
+        self, presented: str, *, source: str | None = None
+    ) -> Access:
+        """Whose rights the token of a connection carries, refused and
+        counted against ``source`` as a wrong API token is. The
+        authorization server away raises its own error, and nothing
+        counts."""
+        self._require_users()
+        try:
+            if self._tokens is None:
+                raise UnauthorizedError(REFUSED)
+            held = await self._tokens.checked(presented)
+            access = self.access(held.user_id, held, source)
+            if access is None:
+                raise ConnectionRefusedError(MAY_NOT_CONNECT, held.app_id, held.user_id)
+        except UnauthorizedError as exc:
+            # A token the server does not take is told nothing more, as an
+            # API token the service does not know: anyone can send one. A
+            # refusal that names a user and an app is recorded.
+            if isinstance(exc, ConnectionRefusedError) and exc.reason != DOES_NOT_HOLD:
+                self._activity.record(
+                    said.ConnectionRefused(
+                        by=someone(source),
+                        app_id=exc.app_id,
+                        user_id=exc.user_id,
+                        reason=exc.reason,
+                    )
+                )
+            if source is not None:
+                # With connected apps a refused token answers 401 also from
+                # an address locked out, so an app knows to renew it: many
+                # apps share one address behind an MCP server. The failure
+                # still counts, and stops API tokens from that address.
+                if self._tokens is None:
+                    self._lockouts.check(source)
+                self._lockouts.failed(source)
+            raise
+        return access
+
+    def access(
+        self, user_id: str, connection: Held | str, source: str | None = None
+    ) -> Access | None:
+        """What the user of a connection may do now, as long as the user
+        could make the connection now, None else. ``connection`` is what
+        the authorization server answered, or the credential of work the
+        connection left to be done, such as a send in the outbox. Asks no
+        server."""
+        try:
+            user = self._live_user(user_id)
+        except UnauthorizedError:
+            return None
+        if self.refusal(user) is not None:
+            return None
+        if isinstance(connection, str):
+            app_id = connection.removeprefix(CONNECTION)
+            connection = Held(user_id, app_id, app_id, self._clock())
+        return self._access(user, source, connection)
+
+    def refusal(self, user: User) -> str | None:
+        """What keeps ``user`` from a connection now, None when nothing
+        does (``refusal`` of this module)."""
+        return refusal(
+            user,
+            has_password=self._password_held(user.id),
+            has_factor=self._has_factor(user.id),
+            needs_factor=self._needs_factor,
+        )

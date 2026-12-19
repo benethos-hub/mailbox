@@ -114,20 +114,32 @@ An app calls the REST API with the token the authorization server gave
 it, as a bearer. A bearer that starts with `mbx_` is an API token and
 goes the way it always went. Any other goes to the authorization
 server, which says whether it holds. Its answer is kept for 30 seconds
-at most, 10,000 answers at most, found by a digest of the token.
+at most, and no longer than the token holds, 10,000 answers at most,
+found by a digest of the token. A connection ended through the service,
+by its API or its UI, is refused at once, since the service drops what
+it kept for it. One ended at the authorization server alone is refused
+within 30 seconds at most, sooner for a token near its expiry.
 
 The token is taken when it holds, names one of
 `MAILBOX_SERVICE_CONNECT_RESOURCES` among its addresses, and its user
 could make the connection now: the user exists, is not disabled, may
 sign in to the UI, has a password and, unless
 `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` is off, a second factor. Then
-the app acts with every right of its user, as an API token does.
+the app acts with every right of its user, as an API token does, but
+for one thing: it makes no way to sign in and removes none. An API
+token, a password, the second factor and its devices answer `403`
+through a connection, for every user, its own included
+([PERMISSIONS.md](../PERMISSIONS.md)).
 
 - A token not taken answers as a wrong API token does, `401`, and
-  counts a failure for the address ([LIMITS.md](../LIMITS.md)). The
-  activity `auth.connection_refused` names why, in fixed words: it does
-  not hold, it is for another address, its user may not connect.
-  Never the token or its digest.
+  counts a failure for the address ([LIMITS.md](../LIMITS.md)). It
+  answers `401` also while the address is locked out, so that its app
+  renews it. A token
+  the authorization server does not take, such as one that ran out,
+  leaves nothing more, as an API token the service does not know. Where
+  the server named a user and an app, the activity
+  `auth.connection_refused` names why, in fixed words: it is for another
+  address, its user may not connect. Never the token or its digest.
 - The authorization server away answers `503 service_unavailable` with
   `Retry-After` and counts nothing. An answer of it the service does
   not understand is `502 connect_error`.

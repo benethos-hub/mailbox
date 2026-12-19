@@ -40,13 +40,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, and on SQLite or in
   memory.
 - `benethos-mailbox-service`: with connected apps set up, the REST API
-  takes the token of a connected app as a bearer. It carries the rights
+  takes the token of a connected app as a bearer, its access token
+  alone, never its refresh token. It carries the rights
   of its user while that user may sign in to the UI, with a password
   and a second factor. A refused token answers `401` as a wrong token
-  does and is logged and audited as `auth.connection_refused`. The
+  does, also from an address locked out. Where the authorization server named its user and app, it is
+  logged and audited as `auth.connection_refused`. The
   authorization server away answers `503` with `Retry-After`. The audit
   names such a caller `connect:<app>`. A link to an attachment is made
-  with an API token only. API tokens work as before.
+  with an API token only. Such a token makes no API token, sets no
+  password and removes no second factor or device of it, for any user:
+  these answer `403`. API tokens work as before.
 - `benethos-mailbox-service`: with connected apps set up, the UI signs
   an app in and asks the person: `/ui/connect/login` and
   `/ui/connect/consent` for the authorization server, the sign-in of the

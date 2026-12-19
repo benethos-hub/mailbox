@@ -132,7 +132,7 @@ async def authenticate(
         and auth.connections is not None
         and not is_api_token(credentials.credentials)
     ):
-        access = await auth.authenticate_connection(
+        access = await auth.connected.authenticate(
             credentials.credentials, source=source
         )
         signed_in(request, f"connect:{access.user_id}:{access.connection}", access)

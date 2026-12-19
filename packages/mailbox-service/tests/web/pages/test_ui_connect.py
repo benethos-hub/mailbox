@@ -242,7 +242,7 @@ def test_each_outcome_is_logged_and_audited_without_a_challenge(
     ]
     for challenge in challenges:
         connecting.login(challenge)
-    connecting.services.auth.connect_refusal = lambda user: None  # type: ignore[method-assign]
+    connecting.services.auth.connected.refusal = lambda user: None  # type: ignore[method-assign]
     allowed, csrf = consent_page(connecting)
     connecting.client.post(
         "/ui/connect/allow",

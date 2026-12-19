@@ -38,7 +38,7 @@ def connecting(
 
 def shared(link: Linked, app_id: str = "app-1") -> str:
     """The secret of a link the app ``app_id`` made for the user."""
-    access = link.services.auth.connection_access(link.user_id, CONNECTION + app_id)
+    access = link.services.auth.connected.access(link.user_id, CONNECTION + app_id)
     assert access is not None
     made = asyncio.run(
         link.services.links.share(access, link.account_id, "m0", "att_0")
@@ -87,10 +87,11 @@ def test_a_user_who_lost_the_second_factor_ends_them(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     link = connecting(second_factor=True)
-    auth = link.services.auth
-    monkeypatch.setattr(auth, "has_second_factor", lambda _: True)
+    factors = link.services.auth.factors
+    assert factors is not None
+    monkeypatch.setattr(factors, "has", lambda _: True)
     plain = shared(link)
-    monkeypatch.setattr(auth, "has_second_factor", lambda _: False)
+    monkeypatch.setattr(factors, "has", lambda _: False)
     assert link.fetch(plain).json() == GONE
 
 

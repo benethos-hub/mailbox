@@ -215,7 +215,7 @@ class ConnectService:
             return GONE
         if user.disabled:
             return "the user is disabled"
-        return self._auth.connect_refusal(user)
+        return self._auth.connected.refusal(user)
 
 
 def _given(challenge: str) -> str:

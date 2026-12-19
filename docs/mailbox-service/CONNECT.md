@@ -73,14 +73,16 @@ its sign-in goes back to and what it will be able to do. **Allow**
 connects it.
 
 The assistant then gets the tools the rights of that user give, as an
-API token of the same user would.
+API token of the same user would. It cannot make an API token, set a
+password or remove a second factor, also where the user may.
 
 ## See and end a connection
 
 On the page of the user, tab Access, the section **Connected apps**
 lists each assistant the user allowed, since when, and the hosts its
 sign-in goes back to. **End** locks it out at once, and the sends it
-left waiting in the outbox are cancelled. A user ends their own
+left waiting in the outbox are cancelled. A connection ended at Hydra
+alone, not through the service, is locked out within 30 seconds. A user ends their own
 connections without a right. An administrator ends another user's with
 the right `end_connection`, in `users.manage`
 ([PERMISSIONS.md](PERMISSIONS.md)).
@@ -237,9 +239,11 @@ shows.
   `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` in `service.env`. The audit
   keeps `connect.app_refused`.
 - **Every call answers `401` after the sign-in.** The service did not
-  take the token. The service log names why in `auth.connection_refused`:
-  it does not hold, it is for another address, or its user may not
-  connect now. `docker compose logs mailbox-service` shows it.
+  take the token. Where Hydra named a user and an app, the service log
+  names why in `auth.connection_refused`: it is for another address, or
+  its user may not connect now. `docker compose logs mailbox-service`
+  shows it. A token Hydra does not take, such as one that ran out,
+  leaves no line, as a wrong API token does.
 - **The service answers `503`.** Hydra does not answer. `GET /v1/status` says
   so in `authorization_server`, and the card Service of the overview
   names it. `docker compose ps` shows whether Hydra runs.
