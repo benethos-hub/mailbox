@@ -131,6 +131,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `passwd` and `login.defs` to 4.17.5.
 
 ### Fixed
+- The test authorization server (`containers/test-authorization-server/`)
+  and the demo with the connector keep the previous refresh token good
+  for 30 seconds after a renewal. A client that repeats a renewal whose
+  answer it lost stays connected, where Hydra ended the connection
+  before. Make them anew with their `setup.sh` to take it.
 - `benethos-mailbox-mcp`: `server_status` with details names the
   service's version from the first call. Over stdio a first call could
   come before the server had asked, and named it `unknown`.

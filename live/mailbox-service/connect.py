@@ -17,8 +17,10 @@ person do it:
    and the app takes its token,
 3. the token reads ``/v1/me``, which names the address it is for, the
    authorization server renews it and ``/v1/me`` names the address
-   again, the connection is listed by REST, it is ended, and the
-   renewed token is refused at once,
+   again, the previous refresh token renews once more inside the
+   authorization server's grace time, the connection is listed by REST,
+   it is ended, the renewed token is refused at once, and neither the
+   newest nor the previous refresh token renews,
 4. an app that goes back to a host not allowed is refused, and the app
    reads ``access_denied``,
 5. a user without a second factor reads what is missing,
@@ -98,8 +100,15 @@ def connects(run: Run, browser: httpx.Client, mailbox: SyncMailboxClient) -> Non
     )
     run.check("the token reads /v1/me", me(token) == 200)
     made_for(run, token, "the token")
-    token = renewed(run, app, issued)
+    token, newest = renewed(run, app, issued)
     made_for(run, token, "the renewed token")
+    previous = str(issued.get("refresh_token", ""))
+    again = _renew(app, previous)
+    run.check(
+        "the previous refresh token renews once more inside the grace time",
+        again.is_success and "refresh_token" in again.json(),
+        f"{again.status_code}, error {again.json().get('error')}",
+    )
     user = mailbox.get_me().user_id
     listed = mailbox.list_connections(user)
     names = [c.app_id for c in listed.items]
@@ -113,6 +122,13 @@ def connects(run: Run, browser: httpx.Client, mailbox: SyncMailboxClient) -> Non
     )
     mailbox.end_connection(user, app["client_id"])
     run.check("the ended token is refused at once", me(token) == 401)
+    for which, refresh in (("newest", newest), ("previous", previous)):
+        answer = _renew(app, refresh)
+        run.check(
+            f"the {which} refresh token renews no more after the end",
+            answer.status_code == 400 and answer.json().get("error") == "invalid_grant",
+            f"{answer.status_code}, error {answer.json().get('error')}",
+        )
     print(f"      a consent request holds: {consent}")
     used_again(run, way, challenge)
     login = way.challenges.get("login_challenge", "")
@@ -175,19 +191,27 @@ def made_for(run: Run, token: str, which: str) -> None:
     run.check(f"/v1/me names the address of {which}", held == (MCP,), f"{list(held)}")
 
 
-def renewed(run: Run, app: dict[str, object], issued: dict[str, object]) -> str:
-    """The token the authorization server gives on renewal, or the first
-    one where it gives none."""
-    first = str(issued["access_token"])
-    answer = httpx.post(
+def _renew(app: dict[str, object], refresh: str) -> httpx.Response:
+    """The authorization server's answer to a renewal with ``refresh``."""
+    return httpx.post(
         f"{PUBLIC}/oauth2/token",
         data={
             "grant_type": "refresh_token",
-            "refresh_token": str(issued.get("refresh_token", "")),
+            "refresh_token": refresh,
             "client_id": str(app["client_id"]),
         },
         timeout=30,
     )
+
+
+def renewed(
+    run: Run, app: dict[str, object], issued: dict[str, object]
+) -> tuple[str, str]:
+    """The access token and the refresh token the authorization server
+    gives on renewal, or the first access token and none where it gives
+    none."""
+    first = str(issued["access_token"])
+    answer = _renew(app, str(issued.get("refresh_token", "")))
     said = answer.json()
     token = str(said.get("access_token", "")) if answer.is_success else ""
     run.check(
@@ -195,7 +219,7 @@ def renewed(run: Run, app: dict[str, object], issued: dict[str, object]) -> str:
         bool(token) and token != first,
         f"{answer.status_code}, error {said.get('error')}",
     )
-    return token or first
+    return token or first, str(said.get("refresh_token", ""))
 
 
 def _challenge(page: str) -> str:

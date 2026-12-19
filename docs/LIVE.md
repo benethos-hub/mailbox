@@ -378,8 +378,10 @@ the service signs the person in and asks, the person allows, and the
 app takes its token. The token reads `/v1/me`, which names the one
 address set, since the app asked for none. The authorization server
 renews the token, and `/v1/me` names the address for the renewed one
-too. The connection is listed by REST and ended, and the renewed token
-is refused at once. A second
+too. The previous refresh token renews once more inside the grace time
+the authorization server keeps it for. The connection is listed by REST
+and ended, the renewed token is refused at once, and neither the newest
+nor the previous refresh token renews. A second
 app is allowed and stays. An app that goes back to a host not allowed
 is refused on a page of the service, and a user without a second factor
 reads what is missing. Last, what the admin API answers where the

@@ -44,6 +44,10 @@ What it keeps in `secrets/` beside it (not versioned):
   on `127.0.0.1:34480`: `/ui/connect/login` and `/ui/connect/consent`.
 - Access tokens are opaque and asked for at the server, so a
   connection ended holds at once.
+- Refresh tokens rotate. The previous one stays good for 30 seconds
+  after a renewal (`OAUTH2_GRANT_REFRESH_TOKEN_ROTATION_GRACE_PERIOD`),
+  so a renewal repeated after a lost answer keeps the connection. An
+  ended connection takes both with it.
 - An app registers itself (`/oauth2/register`), and the discovery names
   where.
 
