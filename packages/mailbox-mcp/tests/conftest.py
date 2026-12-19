@@ -12,7 +12,7 @@ import httpx
 import pytest
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import config, sources, tools
+from benethos_mailbox_mcp import config, server, sources, tools
 
 Handler = Callable[[httpx.Request], httpx.Response]
 
@@ -29,6 +29,19 @@ def no_configuration_from_this_machine(
     monkeypatch.setattr(config, "ENV_FILE", f"config/{config.APP}/no-such.env")
     system = tmp_path_factory.mktemp("system")
     monkeypatch.setattr(config, "config_folder", lambda: system)
+
+
+@pytest.fixture(autouse=True)
+def no_version_asked_at_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A start asks the service's version after what the token may do.
+    Tests of the start answer the second with a fake and build a client
+    for the address of the settings, so the version is asked of no one. A
+    test of the version at start puts ``server.service_version`` back."""
+
+    async def unknown() -> None:
+        return None
+
+    monkeypatch.setattr(server, "service_version", unknown)
 
 
 @pytest.fixture

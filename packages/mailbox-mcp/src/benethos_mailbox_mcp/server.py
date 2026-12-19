@@ -20,6 +20,7 @@ import json
 import logging
 from collections.abc import AsyncIterator, Callable, Collection, Iterable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from typing import Any
 
 import anyio
@@ -356,13 +357,34 @@ async def allowed_operations() -> set[str]:
     return operations_of(me)
 
 
-async def _at_start(connect: Connect) -> set[str]:
-    """What the token may do, asked before the server runs. Its client
-    belongs to this event loop, which ends here: the server makes its own
-    in its lifespan."""
+async def service_version() -> str | None:
+    """The service's version, None where it cannot be asked: the start
+    goes on without it."""
+    try:
+        return (await client().get_health()).version
+    except MailboxError as exc:
+        logger.debug("could not ask the service's version: %s", reason(exc))
+        return None
+
+
+@dataclass(frozen=True, slots=True)
+class AtStart:
+    """What the service answered before the server runs: what the token
+    may do, and its version where it named one."""
+
+    operations: set[str]
+    version: str | None
+
+
+async def _at_start(connect: Connect) -> AtStart:
+    """What the token may do and the service's version, asked before the
+    server runs, so that a first call of server_status finds the version.
+    Its client belongs to this event loop, which ends here: the server
+    makes its own in its lifespan."""
     async with connect() as made:
         with calling(made):
-            return await allowed_operations()
+            operations = await allowed_operations()
+            return AtStart(operations, await service_version())
 
 
 def start(
@@ -378,14 +400,14 @@ def start(
     ``url`` answers at start, asked again every ``every`` seconds, its
     files attached from where ``allowed`` says. Raises ``MailboxError``
     or ``ToolError`` when the service cannot be asked."""
-    operations = anyio.run(_at_start, connect)
+    found = anyio.run(_at_start, connect)
     built = build_server(
-        operations,
+        found.operations,
         connect,
         every,
         transport=transport,
-        seen=seen_at_start(token_set),
+        seen=seen_at_start(token_set, found.version),
         allowed=allowed,
     )
-    started(operations, transport, url)
+    started(found.operations, transport, url)
     return built
