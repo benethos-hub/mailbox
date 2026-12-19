@@ -46,6 +46,8 @@ To add an AI assistant such as Claude or ChatGPT by the address of the
 MCP server alone, with each person signing in through it, take
 [Mailbox in operation with connected apps](../mailbox-service-with-mcp-connector/README.md)
 in place of this folder.
+[Connected apps in operation](../../../docs/mailbox-service/CONNECT.md)
+moves an installation from here there.
 
 ## Get the folder
 
@@ -334,10 +336,14 @@ docker compose cp mailbox-service:/data/backup.mbx .
 
 # restore, into a stopped service
 docker compose stop mailbox-service
-docker compose cp backup.mbx mailbox-service:/data/backup.mbx
+docker compose run --rm -T --entrypoint sh mailbox-service \
+  -c 'umask 077 && cat > /data/backup.mbx' < backup.mbx
 docker compose run --rm mailbox-service restore /data/backup.mbx
 docker compose up -d
 ```
+
+The backup goes into the volume through the service's own user, so
+`restore` can read it, readable by that user alone.
 
 Docker keeps at most 5 log files of 10 MB per container, the oldest
 dropped first. Should the sync or the delivery of webhooks end with an

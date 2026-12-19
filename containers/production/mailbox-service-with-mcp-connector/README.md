@@ -17,6 +17,9 @@ PostgreSQL, Ory Hydra, which registers an assistant and issues and
 renews its tokens, and the MCP server in the way `oauth`, where each
 caller brings a token of their own. The two folders are alternatives:
 both take the ports 80, 443 and the service's port.
+[Connected apps in operation](../../../docs/mailbox-service/CONNECT.md)
+describes running it, and the move of an installation from the other
+folder.
 
 **Contents**
 
@@ -177,9 +180,27 @@ docker compose exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.d
 
 The backup of the service holds its database. Hydra's dump holds the
 registered assistants and the connections, sealed with the secret in
-`secrets/hydra.env`: keep that file with the dump. A restore of the
-service goes as under
-[Backup and restore on PostgreSQL](../mailbox-service/README.md#backup-and-restore-on-postgresql).
+`secrets/hydra.env`: keep that file with the dump.
+
+A restore of the service goes into an empty schema, with the service
+stopped. The old schema is set aside first, then dropped once the
+service runs on the restored one and a new backup is taken:
+
+```sh
+docker compose stop mailbox-service mcp-connector
+docker compose exec postgres psql -U postgres -d mailbox \
+  -c "ALTER SCHEMA mailbox RENAME TO mailbox_before" \
+  -c "CREATE SCHEMA mailbox AUTHORIZATION mailbox"
+docker compose run --rm -T --entrypoint sh mailbox-service \
+  -c 'umask 077 && cat > /data/backup.mbx' < backup.mbx
+docker compose run --rm mailbox-service restore /data/backup.mbx
+docker compose up -d
+docker compose exec postgres psql -U postgres -d mailbox \
+  -c "DROP SCHEMA mailbox_before CASCADE"
+```
+
+The backup goes into the volume through the service's own user, so
+`restore` can read it, readable by that user alone.
 
 Docker keeps at most 5 log files of 10 MB per container, the oldest
 dropped first.

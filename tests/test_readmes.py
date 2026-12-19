@@ -12,7 +12,8 @@ moved file goes unnoticed. Checked here, without the network:
   without the repository around them. A link to a heading is fine there:
   PyPI keeps it on the page;
 - a README with two sections or more lists them all, in order, in its
-  contents after the title and the short description.
+  contents after the title and the short description;
+- no document copies a file into a container with `docker compose cp`.
 """
 
 from __future__ import annotations
@@ -300,3 +301,21 @@ def test_every_readme_is_named() -> None:
         if "vendor" not in path.parts
     }
     assert found == set(READMES)
+
+
+# `docker compose cp` into a container: a source without a colon, a
+# target with one.
+COPY_IN = re.compile(r"compose cp (?:-\S+ )*[^\s:]+ [\w.-]+:")
+
+
+def test_no_document_copies_a_file_into_a_container_with_compose_cp() -> None:
+    """A file docker compose cp puts into a container belongs to root
+    there, and the service, which runs as a user of its own, cannot read
+    it. A document passes a file in on stdin, through that user."""
+    found = [
+        f"{path.relative_to(ROOT).as_posix()}: {match.group(0)}"
+        for path in repository_files()
+        if path.suffix == ".md"
+        for match in COPY_IN.finditer(path.read_text("utf-8"))
+    ]
+    assert not found, "\n  ".join(["copies into a container:", *found])

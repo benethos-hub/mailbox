@@ -303,7 +303,9 @@ tests/                    # what the repository holds, across the five
   test_readmes.py         # the links of every README, of docs/ and of
                           #   every CLAUDE.md lead somewhere, and a README of
                           #   two sections or more lists them in its
-                          #   contents at the top, under the 3D icon
+                          #   contents at the top, under the 3D icon. No
+                          #   document copies a file into a container
+                          #   with docker compose cp
   test_module_tree.py     # the trees of docs/mailbox-service/ARCHITECTURE.md section 3
                           #   against the disk, the seams of its
                           #   section 8 against the code
@@ -405,6 +407,9 @@ docs/
     ui/                   #   the pages, the workflows, the look
     MICROSOFT.md          # connecting Microsoft accounts, an app of your own
     GOOGLE.md             # connecting Gmail accounts, the Google client
+    CONNECT.md            # connected apps in operation: the folder, an
+                          #   assistant, the lifetimes, the move of an
+                          #   installation
     AUTHENTICATION.md     # the factors of the UI sign-in: password,
                           #   TOTP, passkeys, and where each section is
     authentication/       #   the methods and the sign-in, devices and

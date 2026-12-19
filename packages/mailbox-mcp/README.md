@@ -555,6 +555,8 @@ MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_MCP_CALLERS=oauth \
   `MAILBOX_SERVICE_CONNECT_RESOURCES` holds the public address of this
   server. The whole setup:
   [Connected apps](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/concept/connect.md).
+  In operation with the published images:
+  [Connected apps in operation](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/CONNECT.md).
   All parts together behind one public address, with invented mail:
   [the demo with the connector](https://github.com/benethos-hub/mailbox/blob/main/containers/demo/mailbox-service-with-mcp-connector/README.md).
 - **The two addresses.** `MAILBOX_MCP_PUBLIC_URL` is where clients reach

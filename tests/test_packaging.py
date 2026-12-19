@@ -294,6 +294,7 @@ VERSION_EXAMPLES = [
     ("docs/ROADMAP.md", "status"),
     ("docs/mailbox-service/MICROSOFT.md", "status"),
     ("docs/mailbox-service/GOOGLE.md", "status"),
+    ("docs/mailbox-service/CONNECT.md", "status"),
     ("packages/mailbox-service/README.md", "status"),
     ("packages/mailbox-service/README.md", "tag"),
     ("packages/mailbox-service/README.md", "image"),

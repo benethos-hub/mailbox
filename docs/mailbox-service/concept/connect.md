@@ -34,6 +34,8 @@ before.
 The three parts set up together behind one public address, with
 invented mail:
 [the demo with the connector](../../../containers/demo/mailbox-service-with-mcp-connector/README.md).
+In operation, with the published images:
+[CONNECT.md](../CONNECT.md).
 
 ### The seam
 
@@ -59,7 +61,8 @@ connection then holds at once.
 
 Refresh tokens rotate: each renewal gives a new one. The authorization
 server keeps the previous one good for a short grace time, 30 seconds
-in the test authorization server and the demo with the connector, so a
+in the test authorization server, the demo with the connector and the
+production folder with connected apps, so a
 client that lost the answer to a renewal and repeats it stays
 connected. Without one, Hydra ends every token of the connection when
 the previous one is used once more. An operator who
@@ -214,6 +217,13 @@ sign-in going back, as read on 2026-12-18: the hosted Claude apps use
 `https://claude.ai/api/mcp/auth_callback`, ChatGPT
 `https://chatgpt.com/connector_platform_oauth_redirect` or an address
 per connection under `https://chatgpt.com/connector/oauth/`.
+
+### In operation
+
+[CONNECT.md](../CONNECT.md) is the operator's document: the production
+folder with connected apps, adding an assistant, the lifetimes of a
+connection, Hydra's janitor, backup and update, the move of an
+installation, and what to check when an assistant does not connect.
 
 ### Decided
 

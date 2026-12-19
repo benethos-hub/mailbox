@@ -105,6 +105,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `docker compose run`, Caddy, and the MCP server in the way `oauth` at
   `/mcp/connector`. An assistant is added by that address alone.
   `setup.sh` makes the secrets, both roles and the first administrator.
+- `docs/mailbox-service/CONNECT.md`: connected apps in operation. What
+  they need, switching them on with the folder above, adding an
+  assistant, seeing and ending a connection, its lifetimes, Hydra's
+  janitor, backup and update, the move of an installation from
+  `containers/production/mailbox-service/`, and what to check when an
+  assistant does not connect.
 
 ### Changed
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and
@@ -141,6 +147,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   `passwd` and `login.defs` to 4.17.5.
 
 ### Fixed
+- `containers/production/mailbox-service/`: the restore of its README
+  works on Linux. The backup was copied into the stopped container
+  with `docker compose cp`, which leaves it to root there, and
+  `restore`, which runs as the service's own user, could not read it.
+  The README now passes the file in on stdin through that user, as
+  the folder with connected apps does.
 - The test authorization server (`containers/test-authorization-server/`)
   and the demo with the connector keep the previous refresh token good
   for 30 seconds after a renewal. A client that repeats a renewal whose
