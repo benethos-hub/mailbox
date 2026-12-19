@@ -67,7 +67,7 @@ services:
   # database client built in: the web interface signs in only with a
   # database, and the gateway sets its tables up itself when it starts.
   gateway:
-    image: ghcr.io/berriai/litellm:1.114.1@sha256:978a6546f3789c5632eed2416c3fd9e908632d7ce330ab9ba3d48fe1022029d6
+    image: ghcr.io/berriai/litellm:1.114.2@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     restart: unless-stopped
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     env_file: ./secrets/gateway.env
@@ -123,7 +123,7 @@ services:
   # Toolkit and its CDI spec on the host (README.md).
   llama-gpu:
     profiles: ["gpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13449@sha256:f332d5c5c4e4372fdd5c9fa44e8de2f8fc26a238e0ac6129c4d1080a8cfeccc4
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13499@sha256:be3d4d956db624268f4d5cbe265b699a2b24c0c23e3fb24e578dcae5b06c89d5
     restart: unless-stopped
     command: &llama-command
       - --models-preset
@@ -151,7 +151,7 @@ services:
   # On the CPU, with the profile cpu: what a server without a card would do.
   llama-cpu:
     profiles: ["cpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-b13449@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
+    image: ghcr.io/ggml-org/llama.cpp:server-b13499@sha256:1643806f19c11bb7fbc84716d09ca3a7ee66b39b944e53d05e84e7e8d04340c6
     restart: unless-stopped
     command: *llama-command
     networks:
@@ -168,7 +168,7 @@ services:
   # fetches with the word embeddings. No port and no way out, as above.
   llama-embed-gpu:
     profiles: ["embed-gpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13449@sha256:f332d5c5c4e4372fdd5c9fa44e8de2f8fc26a238e0ac6129c4d1080a8cfeccc4
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda-b13499@sha256:be3d4d956db624268f4d5cbe265b699a2b24c0c23e3fb24e578dcae5b06c89d5
     restart: unless-stopped
     command: &llama-embed-command
       - --models-preset
@@ -191,7 +191,7 @@ services:
 
   llama-embed-cpu:
     profiles: ["embed-cpu"]
-    image: ghcr.io/ggml-org/llama.cpp:server-b13449@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
+    image: ghcr.io/ggml-org/llama.cpp:server-b13499@sha256:1643806f19c11bb7fbc84716d09ca3a7ee66b39b944e53d05e84e7e8d04340c6
     restart: unless-stopped
     command: *llama-embed-command
     networks:

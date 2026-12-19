@@ -92,6 +92,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   MCP server, the sign-in of Hydra and the UI are behind it, the REST
   API is not. No mail leaves the demo. `down.sh` removes it.
 
+### Changed
+- The images of the service, the MCP server and the agents install
+  starlette 1.11.1 and python-multipart 0.0.37 from the lockfile.
+  starlette 1.11.1 no longer matches a route to a path that ends in an
+  encoded line break. The image of the service installs
+  publicsuffixlist 1.1.2.20261218, the image of the agents
+  protobuf 7.37.1.
+- The images of the service, the MCP server and the agents build on a
+  rebuild of `python:3.15-slim` with the Debian security update of
+  `passwd` and `login.defs` to 4.17.5.
+
 ### Fixed
 - `benethos-mailbox-service`: the files a page loads without a session,
   its stylesheets, scripts and images, count against a limit of their
