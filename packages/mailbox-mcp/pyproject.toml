@@ -57,7 +57,7 @@ dependencies = [
     # lowest-versions of ci.yml checks them against OSV.
     # Plain `mcp`, not `mcp[cli]`: the extra only adds the `mcp` command and
     # its dependencies. It lives in the workspace dev group.
-    "mcp>=2.3.0,<3",
+    "mcp>=2.4.0,<3",
     # The REST client. Released with this package under the same version.
     "benethos-mailbox-client==0.18.1",
     # What the MCP server shares with the service, with the folders of
