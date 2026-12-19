@@ -15,10 +15,11 @@ person do it:
 2. an app registers at the authorization server, starts a sign-in with
    PKCE, the person is signed in by the service and allows the app,
    and the app takes its token,
-3. the token reads ``/v1/me``, which names the address it is for, the
-   authorization server renews it and ``/v1/me`` names the address
-   again, the previous refresh token renews once more inside the
-   authorization server's grace time, the connection is listed by REST,
+3. the token reads ``/v1/me``, which names the address it is for, its
+   refresh token is refused as a bearer, the authorization server renews
+   it and ``/v1/me`` names the address again, the previous refresh
+   token renews once more inside the authorization server's grace time,
+   the connection is listed by REST,
    it is ended, the renewed token is refused at once, and neither the
    newest nor the previous refresh token renews,
 4. an app that goes back to a host not allowed is refused, and the app
@@ -99,6 +100,10 @@ def connects(run: Run, browser: httpx.Client, mailbox: SyncMailboxClient) -> Non
         f"type {issued.get('token_type')}, scope {issued.get('scope')}",
     )
     run.check("the token reads /v1/me", me(token) == 200)
+    run.check(
+        "its refresh token is refused as a bearer",
+        me(str(issued.get("refresh_token", ""))) == 401,
+    )
     made_for(run, token, "the token")
     token, newest = renewed(run, app, issued)
     made_for(run, token, "the renewed token")

@@ -74,6 +74,9 @@ LONGEST_RESOURCE = 2048
 # under ``ext``. Hydra's own audience is not used, since it checks that
 # against the app's registration when a token is renewed.
 RESOURCES = "mailbox_resources"
+# The kind of token a request may carry: an access token, never a refresh
+# token.
+ACCESS = "access_token"
 _NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="?next"?')
 
 
@@ -125,6 +128,8 @@ class _Redirect(_Wire):
 
 class _Introspection(_Wire):
     active: bool
+    # Hydra answers a refresh token as well, named here.
+    token_use: str | None = None
     sub: str | None = None
     client_id: str | None = None
     ext: dict[str, Any] | None = None
@@ -157,10 +162,12 @@ class HydraAuthorizationServer:
         answer = await self._call(
             "POST",
             f"{ADMIN}/introspect",
-            form={"token": token.get_secret_value()},
+            form={"token": token.get_secret_value(), "token_type_hint": ACCESS},
         )
         said = _read(_Introspection, self._ok(answer))
-        if not said.active:
+        # The hint alone does not hold: Hydra falls back to a refresh
+        # token, which must never act as a bearer.
+        if not said.active or said.token_use != ACCESS:
             return ConnectToken(active=False)
         return ConnectToken(
             active=True,

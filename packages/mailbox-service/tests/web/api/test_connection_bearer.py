@@ -7,16 +7,22 @@ from __future__ import annotations
 
 import asyncio
 
+import httpx
 import pytest
+from fastapi.testclient import TestClient
 
 from benethos_mailbox_common.values.secret import digest
+from benethos_mailbox_service.assembly import build_services, create_app
+from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.connect import HydraAuthorizationServer
 from benethos_mailbox_service.data.models import Grant, ProviderType
+from benethos_mailbox_service.data.protocols import BesideClient
 from benethos_mailbox_service.domain.activity import Actor
 from benethos_mailbox_service.errors import ConnectError, ConnectUnavailableError
 from benethos_mailbox_service.web.errors import retry_after, status_of
 
-from ...conftest import ADMIN, admin_bearer, create_account
-from .connect_helpers import Connected
+from ...conftest import ADMIN, CHEAP, admin_bearer, create_account
+from .connect_helpers import MCP, Connected
 
 
 @pytest.fixture
@@ -56,6 +62,38 @@ def test_a_refused_token_reads_as_a_wrong_api_token(connected: Connected) -> Non
     assert wrong.status_code == api_token.status_code == 401
     assert wrong.json() == api_token.json()
     assert wrong.headers["www-authenticate"] == "Bearer"
+
+
+def test_a_refresh_token_is_no_bearer() -> None:
+    """Hydra answers a refresh token of a connection as active, with the
+    same user, app and addresses. The API refuses it as a wrong token."""
+    said: dict[str, object] = {
+        "active": True,
+        "token_use": "refresh_token",
+        "client_id": "app-1",
+        "ext": {"mailbox_resources": [MCP]},
+    }
+    hydra = HydraAuthorizationServer(
+        "http://127.0.0.1:4445/",
+        BesideClient(
+            transport=httpx.MockTransport(lambda r: httpx.Response(200, json=said))
+        ),
+    )
+    chosen = Settings(
+        storage="memory",
+        sync_interval=0,
+        connect_resources=[MCP],
+        connect_second_factor=False,
+    )
+    services = build_services(chosen, password_hasher=CHEAP, authorization=hydra)
+    admin_bearer(services)
+    user = services.users.create_user(ADMIN, "reader", [], [], ui_sign_in=True)
+    services.auth.passwords.keep(user.id, "hashed", must_change=False)
+    said["sub"] = user.id
+    answer = TestClient(create_app(chosen, services)).get(
+        "/v1/me", headers={"Authorization": "Bearer a-refresh-token"}
+    )
+    assert answer.status_code == 401
 
 
 def test_an_ended_connection_is_refused(connected: Connected) -> None:

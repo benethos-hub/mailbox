@@ -80,6 +80,7 @@ async def test_a_token_is_introspected() -> None:
             200,
             json={
                 "active": True,
+                "token_use": "access_token",
                 "sub": "usr_1",
                 "client_id": "app-1",
                 "aud": [],
@@ -94,7 +95,10 @@ async def test_a_token_is_introspected() -> None:
         "POST",
         "/admin/oauth2/introspect",
     )
-    assert parse_qs(admin.last.content.decode()) == {"token": [TOKEN]}
+    assert parse_qs(admin.last.content.decode()) == {
+        "token": [TOKEN],
+        "token_type_hint": ["access_token"],
+    }
     assert (said.active, said.user_id, said.app_id) == (True, "usr_1", "app-1")
     assert said.audience == (MCP,)
     assert said.expires_at == datetime.fromtimestamp(exp, UTC)
@@ -106,6 +110,23 @@ async def test_an_inactive_token_says_nothing_more() -> None:
     )
     said = await server.token(SecretStr(TOKEN))
     assert said.active is False and said.user_id is None
+
+
+@pytest.mark.parametrize("use", ["refresh_token", None, "other"])
+async def test_only_an_access_token_holds(use: str | None) -> None:
+    """Hydra answers a refresh token as active, with the same user, app
+    and addresses: it must not act as a bearer."""
+    body: dict[str, object] = {
+        "active": True,
+        "sub": "usr_1",
+        "client_id": "app-1",
+        "ext": {"mailbox_resources": [MCP]},
+    }
+    if use is not None:
+        body["token_use"] = use
+    server, _ = server_for(lambda r: httpx.Response(200, json=body))
+    said = await server.token(SecretStr(TOKEN))
+    assert said.active is False and said.user_id is None and said.audience == ()
 
 
 @pytest.mark.parametrize(
@@ -123,7 +144,10 @@ async def test_a_token_without_addresses_of_ours_is_for_none(
     said: dict[str, object],
 ) -> None:
     server, _ = server_for(
-        lambda r: httpx.Response(200, json={"active": True, "sub": "u", **said})
+        lambda r: httpx.Response(
+            200,
+            json={"active": True, "token_use": "access_token", "sub": "u", **said},
+        )
     )
     assert (await server.token(SecretStr(TOKEN))).audience == ()
 

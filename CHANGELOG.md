@@ -40,7 +40,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, and on SQLite or in
   memory.
 - `benethos-mailbox-service`: with connected apps set up, the REST API
-  takes the token of a connected app as a bearer. It carries the rights
+  takes the token of a connected app as a bearer, its access token
+  alone, never its refresh token. It carries the rights
   of its user while that user may sign in to the UI, with a password
   and a second factor. A refused token answers `401` as a wrong token
   does and is logged and audited as `auth.connection_refused`. The

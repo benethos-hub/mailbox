@@ -420,7 +420,8 @@ app on the page Second factor and signs in again with a code. An app
 registers at the authorization server and starts a sign-in with PKCE,
 the service signs the person in and asks, the person allows, and the
 app takes its token. The token reads `/v1/me`, which names the one
-address set, since the app asked for none. The authorization server
+address set, since the app asked for none. Its refresh token is
+refused as a bearer. The authorization server
 renews the token, and `/v1/me` names the address for the renewed one
 too. The previous refresh token renews once more inside the grace time
 the authorization server keeps it for. The connection is listed by REST
