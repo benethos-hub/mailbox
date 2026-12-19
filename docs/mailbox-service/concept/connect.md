@@ -211,7 +211,7 @@ since when it is allowed.
 | `MAILBOX_SERVICE_CONNECT_ADMIN_URL` | unset | where the service reaches the server's admin API |
 | `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` | `false` | plain HTTP to another host for that address, as between containers on one network. HTTP to this computer is always allowed |
 | `MAILBOX_SERVICE_CONNECT_RESOURCES` | unset | the public addresses of the MCP servers whose tokens the service takes, a JSON list |
-| `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` | `["claude.ai","chatgpt.com"]` | the hosts an app's sign-in may go back to over HTTPS |
+| `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` | `["claude.ai","chatgpt.com"]` | the hosts an app's sign-in may go back to over HTTPS, each a bare name or IPv4 address: a scheme, a port, a path or a wildcard stops the start |
 | `MAILBOX_SERVICE_CONNECT_LOOPBACK` | `false` | whether an app may go back to this computer over HTTP, as a program on a person's own computer does |
 | `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` | `true` | whether a connection needs a second factor of its user |
 

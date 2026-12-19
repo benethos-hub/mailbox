@@ -37,8 +37,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   checks the others at start and refuses to start without the admin
   address, the resources or `MAILBOX_SERVICE_PUBLIC_URL`, with an admin
   address on plain HTTP to another host unless
-  `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, and on SQLite or in
-  memory.
+  `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, on SQLite or in
+  memory, and with an entry of `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS`
+  that is no bare host name or IPv4 address, such as a wildcard.
 - `benethos-mailbox-service`: with connected apps set up, the REST API
   takes the token of a connected app as a bearer, its access token
   alone, never its refresh token. It carries the rights
