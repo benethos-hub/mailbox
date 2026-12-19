@@ -21,6 +21,10 @@ from ...common.clock import utc_now
 from ...data.connect import AuthorizationServer, KeepsConnections
 from ...data.models import User
 from ...errors import UnauthorizedError
+from ..activity import ActivityLog, someone
+from ..activity import auth as said
+from ..rights import CONNECTION, Access
+from .lockouts import Lockouts
 
 # How long what the server said of a token is kept, at most.
 KEEP = timedelta(seconds=30)
@@ -145,3 +149,97 @@ class ConnectionTokens:
             if connection.app.id == app_id:
                 return connection.app.name or app_id
         return app_id
+
+
+class ConnectionAuth:
+    """Who calls with the token of a connection (CONCEPT 7.9), and what
+    the user of a connection may do now. ``AuthService`` keeps one as
+    ``connected``, and lends it what it knows of users."""
+
+    def __init__(
+        self,
+        tokens: ConnectionTokens | None,
+        *,
+        lockouts: Lockouts,
+        activity: ActivityLog,
+        require_users: Callable[[], None],
+        live_user: Callable[[str], User],
+        access: Callable[[User, str | None, Held], Access],
+        password_held: Callable[[str], bool],
+        has_factor: Callable[[str], bool],
+        needs_factor: bool,
+        clock: Callable[[], datetime] = utc_now,
+    ) -> None:
+        """``tokens``: None without an authorization server.
+        ``needs_factor``: whether a connection needs a second factor of
+        its user."""
+        self._tokens = tokens
+        self._lockouts = lockouts
+        self._activity = activity
+        self._require_users = require_users
+        self._live_user = live_user
+        self._access = access
+        self._password_held = password_held
+        self._has_factor = has_factor
+        self._needs_factor = needs_factor
+        self._clock = clock
+
+    async def authenticate(
+        self, presented: str, *, source: str | None = None
+    ) -> Access:
+        """Whose rights the token of a connection carries, refused and
+        counted against ``source`` as a wrong API token is. The
+        authorization server away raises its own error, and nothing
+        counts."""
+        self._require_users()
+        try:
+            if self._tokens is None:
+                raise UnauthorizedError(REFUSED)
+            held = await self._tokens.checked(presented)
+            access = self.access(held.user_id, held, source)
+            if access is None:
+                raise ConnectionRefusedError(MAY_NOT_CONNECT, held.app_id, held.user_id)
+        except UnauthorizedError as exc:
+            if isinstance(exc, ConnectionRefusedError):
+                self._activity.record(
+                    said.ConnectionRefused(
+                        by=someone(source),
+                        app_id=exc.app_id,
+                        user_id=exc.user_id,
+                        reason=exc.reason,
+                    )
+                )
+            if source is not None:
+                self._lockouts.check(source)
+                self._lockouts.failed(source)
+            raise
+        return access
+
+    def access(
+        self, user_id: str, connection: Held | str, source: str | None = None
+    ) -> Access | None:
+        """What the user of a connection may do now, as long as the user
+        could make the connection now, None else. ``connection`` is what
+        the authorization server answered, or the credential of work the
+        connection left to be done, such as a send in the outbox. Asks no
+        server."""
+        try:
+            user = self._live_user(user_id)
+        except UnauthorizedError:
+            return None
+        if self.refusal(user) is not None:
+            return None
+        if isinstance(connection, str):
+            app_id = connection.removeprefix(CONNECTION)
+            connection = Held(user_id, app_id, app_id, self._clock())
+        return self._access(user, source, connection)
+
+    def refusal(self, user: User) -> str | None:
+        """What keeps ``user`` from a connection now, None when nothing
+        does (``refusal`` of this module)."""
+        return refusal(
+            user,
+            has_password=self._password_held(user.id),
+            has_factor=self._has_factor(user.id),
+            needs_factor=self._needs_factor,
+        )

@@ -344,7 +344,7 @@ class _Domain:
         if job.credential_id is None:
             return self.auth.access_of(job.user_id)
         if job.credential_id.startswith(CONNECTION):
-            return self.auth.connection_access(job.user_id, job.credential_id)
+            return self.auth.connected.access(job.user_id, job.credential_id)
         access = self.auth.token_access(job.credential_id, "the outbox")
         if access is None or access.user_id != job.user_id:
             return None

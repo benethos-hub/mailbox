@@ -170,7 +170,10 @@ packages/mailbox-service/
                         #   (devices.py),
                         #   ApiTokens (tokens.py: issued, revoked, the
                         #   one presented), what a sign-in to the UI
-                        #   answers (signin.py)
+                        #   answers (signin.py), the token of a
+                        #   connection and what its user may do
+                        #   (connections.py: ConnectionTokens,
+                        #   ConnectionAuth)
       users/            # UserService, RoleService, TokenService,
                         #   PasswordService, SecondFactorService,
                         #   TotpService, PasskeyService,

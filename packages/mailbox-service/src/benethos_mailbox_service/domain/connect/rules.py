@@ -1,6 +1,6 @@
 """What a connection may, decided without the network (CONCEPT 7.9):
 which app may start, what its token is for, and how its name is shown.
-Whether a user may connect is ``AuthService.connect_refusal``.
+Whether a user may connect is ``ConnectionAuth.refusal`` of ``domain/auth``.
 
 An app's name and addresses come from whoever registered it: text of a
 stranger. Its addresses are taken apart and compared by their host,

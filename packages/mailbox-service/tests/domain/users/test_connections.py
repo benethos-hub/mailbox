@@ -166,11 +166,11 @@ async def test_reading_users_does_not_end_their_connections(setup: Setup) -> Non
 
 async def test_an_end_refuses_the_token_at_once(setup: Setup) -> None:
     token = await setup.connect()
-    await setup.auth.authenticate_connection(token)
+    await setup.auth.connected.authenticate(token)
     await setup.service.end_connection(owner(), "usr_1", "app-1")
     # Without the forgetting, the answer kept 30 seconds would still hold.
     with pytest.raises(ConnectionRefusedError):
-        await setup.auth.authenticate_connection(token)
+        await setup.auth.connected.authenticate(token)
 
 
 async def test_an_end_cancels_the_sends_of_that_connection(setup: Setup) -> None:
@@ -214,7 +214,7 @@ async def test_without_a_server_there_are_no_connections(setup: Setup) -> None:
 async def test_a_deleted_users_connections_end_with_it(setup: Setup) -> None:
     token = await setup.connect()
     await setup.connect("app-2")
-    await setup.auth.authenticate_connection(token)
+    await setup.auth.connected.authenticate(token)
     user = setup.users.get("usr_1")
     await setup.service.user_deleted(manager("users.manage"), user)
     assert await setup.server.connections("usr_1") == []

@@ -97,7 +97,7 @@ async def test_a_token_of_a_connection_carries_its_users_rights(
     setup: Setup,
 ) -> None:
     token = await setup.connected()
-    access = await setup.auth.authenticate_connection(token, source=SOURCE)
+    access = await setup.auth.connected.authenticate(token, source=SOURCE)
     assert access.user_id == "usr_1"
     assert access.allows("list_users")
     assert access.connection == "app-1"
@@ -109,14 +109,14 @@ async def test_a_token_that_does_not_hold_is_refused_as_a_wrong_token(
     setup: Setup,
 ) -> None:
     with pytest.raises(ConnectionRefusedError) as refused:
-        await setup.auth.authenticate_connection("not-a-token", source=SOURCE)
+        await setup.auth.connected.authenticate("not-a-token", source=SOURCE)
     assert (refused.value.reason, str(refused.value)) == (DOES_NOT_HOLD, REFUSED)
 
 
 async def test_a_token_for_another_address_is_refused(setup: Setup) -> None:
     token = await setup.connected(("https://other.example/mcp",))
     with pytest.raises(ConnectionRefusedError) as refused:
-        await setup.auth.authenticate_connection(token)
+        await setup.auth.connected.authenticate(token)
     assert (refused.value.reason, refused.value.app_id) == (OTHER_ADDRESS, "app-1")
 
 
@@ -140,7 +140,7 @@ async def test_a_token_whose_user_may_not_connect_is_refused(
     else:
         setup.factors.held.clear()
     with pytest.raises(ConnectionRefusedError) as refused:
-        await setup.auth.authenticate_connection(token)
+        await setup.auth.connected.authenticate(token)
     assert refused.value.reason == MAY_NOT_CONNECT
 
 
@@ -148,20 +148,20 @@ async def test_without_the_setting_no_second_factor_is_needed(clock: Clock) -> N
     setup = Setup(clock, second_factor=False)
     setup.factors.held.clear()
     token = await setup.connected()
-    assert (await setup.auth.authenticate_connection(token)).user_id == "usr_1"
+    assert (await setup.auth.connected.authenticate(token)).user_id == "usr_1"
 
 
 async def test_a_token_that_holds_is_kept_thirty_seconds(
     setup: Setup, clock: Clock
 ) -> None:
     token = await setup.connected()
-    await setup.auth.authenticate_connection(token)
+    await setup.auth.connected.authenticate(token)
     asked = setup.server.asked
     clock.tick(seconds=29)
-    await setup.auth.authenticate_connection(token)
+    await setup.auth.connected.authenticate(token)
     assert setup.server.asked == asked
     clock.tick(seconds=2)
-    await setup.auth.authenticate_connection(token)
+    await setup.auth.connected.authenticate(token)
     assert setup.server.asked > asked
 
 
@@ -169,21 +169,21 @@ async def test_a_connection_ended_and_forgotten_is_refused_at_once(
     setup: Setup,
 ) -> None:
     token = await setup.connected()
-    await setup.auth.authenticate_connection(token)
+    await setup.auth.connected.authenticate(token)
     await setup.server.end("usr_1", "app-1")
     setup.tokens.forget("usr_1", "app-1")
     with pytest.raises(ConnectionRefusedError):
-        await setup.auth.authenticate_connection(token)
+        await setup.auth.connected.authenticate(token)
 
 
 async def test_what_is_kept_is_still_checked_against_the_user(
     setup: Setup,
 ) -> None:
     token = await setup.connected()
-    await setup.auth.authenticate_connection(token)
+    await setup.auth.connected.authenticate(token)
     setup.factors.held.clear()
     with pytest.raises(ConnectionRefusedError):
-        await setup.auth.authenticate_connection(token)
+        await setup.auth.connected.authenticate(token)
 
 
 async def test_ten_refused_tokens_lock_the_source_a_good_one_passes(
@@ -191,11 +191,11 @@ async def test_ten_refused_tokens_lock_the_source_a_good_one_passes(
 ) -> None:
     for _ in range(10):
         with pytest.raises(UnauthorizedError):
-            await setup.auth.authenticate_connection("wrong", source=SOURCE)
+            await setup.auth.connected.authenticate("wrong", source=SOURCE)
     with pytest.raises(RateLimitedError):
-        await setup.auth.authenticate_connection("wrong", source=SOURCE)
+        await setup.auth.connected.authenticate("wrong", source=SOURCE)
     token = await setup.connected()
-    access = await setup.auth.authenticate_connection(token, source=SOURCE)
+    access = await setup.auth.connected.authenticate(token, source=SOURCE)
     assert access.user_id == "usr_1"
 
 
@@ -203,10 +203,10 @@ async def test_a_server_away_counts_nothing(setup: Setup) -> None:
     setup.server.away = True
     for _ in range(12):
         with pytest.raises(ConnectUnavailableError):
-            await setup.auth.authenticate_connection("any", source=SOURCE)
+            await setup.auth.connected.authenticate("any", source=SOURCE)
     setup.server.away = False
     with pytest.raises(ConnectionRefusedError):
-        await setup.auth.authenticate_connection("wrong", source=SOURCE)
+        await setup.auth.connected.authenticate("wrong", source=SOURCE)
 
 
 async def test_without_an_authorization_server_every_such_token_is_refused(
@@ -221,24 +221,24 @@ async def test_without_an_authorization_server_every_such_token_is_refused(
         clock=clock,
     )
     with pytest.raises(UnauthorizedError) as refused:
-        await auth.authenticate_connection("any")
+        await auth.connected.authenticate("any")
     assert str(refused.value) == REFUSED
 
 
 async def test_work_a_connection_left_runs_while_its_user_could_connect(
     setup: Setup,
 ) -> None:
-    access = setup.auth.connection_access("usr_1", "connect:app-1")
+    access = setup.auth.connected.access("usr_1", "connect:app-1")
     assert access is not None and access.connection == "app-1"
     setup.factors.held.clear()
-    assert setup.auth.connection_access("usr_1", "connect:app-1") is None
-    assert setup.auth.connection_access("usr_9", "connect:app-1") is None
+    assert setup.auth.connected.access("usr_1", "connect:app-1") is None
+    assert setup.auth.connected.access("usr_9", "connect:app-1") is None
 
 
 def test_what_keeps_a_user_from_a_connection_is_named(setup: Setup) -> None:
     user = setup.users.get("usr_1")
-    assert setup.auth.connect_refusal(user) is None
+    assert setup.auth.connected.refusal(user) is None
     setup.factors.held.clear()
-    assert setup.auth.connect_refusal(user) == "the user has no second factor"
+    assert setup.auth.connected.refusal(user) == "the user has no second factor"
     api_only = user.model_copy(update={"ui_sign_in": False})
-    assert setup.auth.connect_refusal(api_only) == "the user signs in to the API only"
+    assert setup.auth.connected.refusal(api_only) == "the user signs in to the API only"

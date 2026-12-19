@@ -42,7 +42,7 @@ def connected(messages: list[Message], factor: Factor) -> Outbox:
 
 
 def through_connection(box: Outbox, app_id: str = "app-1") -> Access:
-    access = box.services.auth.connection_access(box.user_id, "connect:" + app_id)
+    access = box.services.auth.connected.access(box.user_id, "connect:" + app_id)
     assert access is not None
     return access
 
