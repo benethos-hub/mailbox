@@ -93,9 +93,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   API is not. No mail leaves the demo. `down.sh` removes it.
 - `benethos-mailbox-mcp`: `docs/mailbox-mcp/TOOL-SIZES.md` lists what
   each tool's definition costs a client in every session, in characters
-  and in tokens by an estimate. The 20 tools come to about 12,400 tokens.
-  `scripts/mailbox-mcp/sync_tool_sizes.py` writes the table and the total
-  in the README.
+  and in tokens by an estimate. `scripts/mailbox-mcp/sync_tool_sizes.py`
+  writes the table and the total in the README.
 
 ### Changed
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and
