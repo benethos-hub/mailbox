@@ -262,6 +262,7 @@ READMES = {
     "README.md": "",
     "containers/README.md": "../",
     "containers/production/mailbox-service/README.md": "../../../",
+    "containers/production/mailbox-service-with-mcp-connector/README.md": "../../../",
     "containers/test-mail-server/README.md": "../../",
     "containers/test-database/README.md": "../../",
     "containers/test-authorization-server/README.md": "../../",

@@ -16,6 +16,11 @@ numbers the items name.
   `mcp.yaml` with the profile `mcp`, reached on `127.0.0.1` or through a
   route of Caddy each. `MAILBOX_TLS` picks Let's Encrypt, Caddy's CA or
   a certificate of your own
+- **Connected apps in operation (7.9, 8.1)**, done 2026-12-19:
+  `containers/production/mailbox-service-with-mcp-connector/` runs the
+  published images with the service on PostgreSQL, Ory Hydra with a
+  PostgreSQL of its own and its janitor, Caddy, and the MCP server in
+  the way `oauth`, in place of `containers/production/mailbox-service/`
 - **The agents in operation**, done in 0.12.0:
   `containers/production/mailbox-agents/` runs the published image of
   the agents, a service for each agent, each with its own settings,

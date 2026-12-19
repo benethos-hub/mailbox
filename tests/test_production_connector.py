@@ -1,0 +1,220 @@
+"""containers/production/mailbox-service-with-mcp-connector: Mailbox in
+operation with connected apps. Its ports, its networks, the settings it
+names, Hydra's lifetimes, the routes of its Caddyfile, and a setup that
+prints no secret."""
+
+from __future__ import annotations
+
+import ipaddress
+import itertools
+import re
+
+import pytest
+
+from benethos_mailbox_mcp.config import Settings as McpSettings
+from benethos_mailbox_service.config import Settings as ServiceSettings
+
+from .demo_helpers import CONTAINERS, internal, networks_of, published, section
+
+FOLDER = CONTAINERS / "production/mailbox-service-with-mcp-connector"
+OTHER = CONTAINERS / "production/mailbox-service"
+PATH = "/mcp/connector"
+# What the setup makes and keeps to itself.
+SECRETS = ("$role", "$dsn")
+
+
+def _compose() -> str:
+    return (FOLDER / "compose.yaml").read_text("utf-8")
+
+
+def _services() -> list[str]:
+    services = "\n".join(section(_compose(), 0, "services"))
+    return [
+        line.strip().removesuffix(":")
+        for line in services.splitlines()
+        if len(line) - len(line.lstrip()) == 2
+    ]
+
+
+def _block(service: str) -> str:
+    services = "\n".join(section(_compose(), 0, "services"))
+    return "\n".join(section(services, 2, service))
+
+
+def _environment(service: str) -> dict[str, str]:
+    lines = section(_block(service), 4, "environment")
+    found: dict[str, str] = {}
+    for line in lines:
+        key, _, value = line.strip().partition(":")
+        if key != "<<":
+            found[key] = value.strip().strip("'\"")
+    return found
+
+
+def test_the_template_of_an_instance_is_the_other_folders() -> None:
+    """Further instances are added the same way in both folders."""
+    mine = (FOLDER / "mcp.yaml").read_text("utf-8")
+    assert mine == (OTHER / "mcp.yaml").read_text("utf-8")
+
+
+def test_only_caddy_and_the_service_publish_a_port() -> None:
+    """Hydra's admin API, the databases and the MCP server have no port
+    on the host. The service has one on the loopback address alone."""
+    found = {
+        service: published(_block(service) + "\n")
+        for service in _services()
+        if "ports:" in _block(service)
+    }
+    assert found == {
+        "mailbox-service": ["127.0.0.1:${MAILBOX_SERVICE_HOST_PORT:-8080}:8080"],
+        "caddy": ["80:80", "443:443", "443:443/udp"],
+    }
+    assert "4445" not in "".join(published(_compose()))
+
+
+def test_the_two_production_folders_are_alternatives_on_a_host() -> None:
+    """Both take the ports 80, 443 and the service's port. The README
+    says a host runs one of them."""
+    mine = set(published(_compose()))
+    other = set(published((OTHER / "compose.yaml").read_text("utf-8")))
+    assert mine == other
+    readme = (FOLDER / "README.md").read_text("utf-8")
+    assert "The two folders are alternatives" in readme
+
+
+@pytest.mark.parametrize(
+    "service",
+    [
+        "postgres",
+        "hydra-postgres",
+        "hydra-migrate",
+        "hydra",
+        "hydra-janitor",
+        "mcp-connector",
+    ],
+)
+def test_what_needs_no_way_out_has_none(service: str) -> None:
+    joined, _ = networks_of(_compose(), service)
+    assert joined
+    for network in joined:
+        assert internal(_compose(), network), (service, network)
+
+
+def test_caddy_and_the_service_meet_on_one_network_alone() -> None:
+    """The service believes Caddy's fixed address on that network. On a
+    second shared network Caddy's requests could come from another."""
+    caddy, _ = networks_of(_compose(), "caddy")
+    service, _ = networks_of(_compose(), "mailbox-service")
+    assert set(caddy) & set(service) == {"mailbox"}
+    address = re.search(r"ipv4_address: (\S+)", _block("caddy"))
+    assert address
+    assert _environment("mailbox-service")["MAILBOX_SERVICE_FORWARDED_ALLOW_IPS"] == (
+        address.group(1)
+    )
+
+
+def test_every_setting_it_names_is_read() -> None:
+    """A misspelt name would be dropped without a word."""
+    service = {
+        f"MAILBOX_SERVICE_{name.upper()}" for name in ServiceSettings.model_fields
+    }
+    mcp = {f"MAILBOX_MCP_{name.upper()}" for name in McpSettings.model_fields}
+    client = {"MAILBOX_SERVICE_URL", "MAILBOX_SERVICE_ALLOW_HTTP"}
+    named = set(_environment("mailbox-service")) | set(
+        re.findall(
+            r"^# (MAILBOX_SERVICE_[A-Z_]+)=",
+            (FOLDER / "service.env.example").read_text("utf-8"),
+            re.M,
+        )
+    )
+    assert named <= service, named - service
+    instance = set(_environment("mcp-connector"))
+    assert instance <= mcp | client, instance - mcp - client
+
+
+def test_hydra_and_its_janitor_read_the_same_lifetimes_by_name() -> None:
+    block = re.search(
+        r"^x-hydra-lifetimes: &hydra-lifetimes\n((?:  .+\n)+)", _compose(), re.M
+    )
+    assert block
+    lifetimes = dict(line.strip().split(": ") for line in block.group(1).splitlines())
+    assert lifetimes == {"TTL_ACCESS_TOKEN": "1h", "TTL_REFRESH_TOKEN": "720h"}
+    for service in ("hydra", "hydra-janitor"):
+        assert "<<: *hydra-lifetimes" in _block(service), service
+    assert "profiles: [janitor]" in _block("hydra-janitor")
+
+
+def test_the_instance_the_caddyfile_routes_is_the_one_the_service_takes() -> None:
+    instance = _environment("mcp-connector")
+    assert instance["MAILBOX_MCP_CALLERS"] == "oauth"
+    assert instance["MAILBOX_MCP_PATH"] == PATH
+    assert instance["MAILBOX_MCP_PUBLIC_URL"].endswith(PATH)
+    resources = _environment("mailbox-service")["MAILBOX_SERVICE_CONNECT_RESOURCES"]
+    assert resources == f'["https://${{MAILBOX_DOMAIN}}{PATH}"]'
+    caddy = (FOLDER / "Caddyfile").read_text("utf-8")
+    routed = re.search(r"^\s*@mcp-connector path (.+)$", caddy, re.M)
+    assert routed
+    assert set(routed.group(1).split()) == {
+        PATH,
+        f"{PATH}/*",
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/*",
+    }
+    assert "reverse_proxy mcp-connector:8000" in caddy
+
+
+def test_the_caddyfile_routes_hydras_public_paths_and_not_its_admin_api() -> None:
+    caddy = (FOLDER / "Caddyfile").read_text("utf-8")
+    routed = re.search(r"^\s*@hydra path (.+)$", caddy, re.M)
+    assert routed
+    assert set(routed.group(1).split()) == {
+        "/oauth2/*",
+        "/.well-known/oauth-authorization-server",
+        "/.well-known/openid-configuration",
+        "/.well-known/jwks.json",
+        "/userinfo",
+    }
+    assert "hydra:4445" not in caddy
+    assert "/admin" not in caddy
+
+
+def test_the_setup_prints_no_secret() -> None:
+    setup = (FOLDER / "setup.sh").read_text("utf-8")
+    for line in setup.splitlines():
+        if re.match(r"\s*(say|echo)\b", line):
+            assert not any(secret in line for secret in SECRETS), line
+
+
+@pytest.mark.parametrize("role", ["mailbox", "hydra"])
+def test_a_role_password_stands_in_no_log_of_its_database(role: str) -> None:
+    script = (FOLDER / "setup.sh").read_text("utf-8")
+    sql = re.findall(r'^\s*"([^"]*;)" \\$', script, re.M)
+    create = next(i for i, line in enumerate(sql) if f"CREATE ROLE {role} " in line)
+    begin = max(i for i, line in enumerate(sql[:create]) if line == "BEGIN;")
+    assert sql[begin + 1 : create] == [
+        "SET LOCAL log_statement = 'none';",
+        "SET LOCAL log_min_duration_statement = -1;",
+        "SET LOCAL log_min_error_statement = 'panic';",
+    ]
+    assert sql[create + 1] == "COMMIT;"
+    database = "mailbox" if role == "mailbox" else "hydra"
+    assert f"REVOKE CONNECT, TEMPORARY ON DATABASE {database} FROM PUBLIC;" in sql
+
+
+def _subnets() -> dict[str, ipaddress.IPv4Network]:
+    return {
+        compose.relative_to(CONTAINERS).as_posix(): ipaddress.ip_network(subnet)
+        for compose in sorted(CONTAINERS.rglob("compose*.yaml"))
+        for subnet in re.findall(
+            r"^\s*- subnet: (\S+)$", compose.read_text("utf-8"), re.M
+        )
+    }
+
+
+def test_no_two_fixed_networks_meet() -> None:
+    """A fixed address range of one compose file would keep another from
+    starting on the same host."""
+    found = _subnets()
+    assert "production/mailbox-service-with-mcp-connector/compose.yaml" in found
+    for (one, a), (other, b) in itertools.combinations(found.items(), 2):
+        assert not a.overlaps(b), (one, other)

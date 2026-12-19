@@ -103,6 +103,20 @@ def _unfrozen(changelog: str, released: dict[str, set[int]]) -> list[str]:
     ]
 
 
+def test_the_versions_step_names_every_settings_file_of_operation() -> None:
+    """Each .env.example of containers/production that names
+    MAILBOX_VERSION is set in step 2, also one left empty until then."""
+    step = re.sub(r"\s+", " ", _step(2))
+    named = {
+        path.relative_to(ROOT).as_posix()
+        for path in (ROOT / "containers/production").glob("*/.env.example")
+        if re.search(r"^MAILBOX_VERSION=", path.read_text("utf-8"), re.M)
+    }
+    assert len(named) == 3, named
+    for path in sorted(named):
+        assert f"`{path}`" in step, path
+
+
 def test_after_a_release_every_revision_is_frozen() -> None:
     changelog = (ROOT / "CHANGELOG.md").read_text("utf-8")
     released = {folder: _released(test) for folder, test in REVISIONS.items()}

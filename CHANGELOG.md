@@ -98,6 +98,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: the server names its icon in its server
   info, a PNG of 64 by 64 pixels inline as a `data:` URI. A client
   that shows icons can show it.
+- `containers/production/mailbox-service-with-mcp-connector/`: Mailbox in
+  operation with connected apps, in place of
+  `containers/production/mailbox-service/`. The service on PostgreSQL,
+  Ory Hydra with a PostgreSQL of its own, its janitor for
+  `docker compose run`, Caddy, and the MCP server in the way `oauth` at
+  `/mcp/connector`. An assistant is added by that address alone.
+  `setup.sh` makes the secrets, both roles and the first administrator.
 
 ### Changed
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and

@@ -80,6 +80,7 @@ updates:
         update-types: ["minor", "patch"]
 
   # The images of the compose files: Caddy and PostgreSQL in production,
+  # with Hydra in production with connected apps,
   # Stalwart for the test mail server, PostgreSQL for the test database,
   # Hydra and PostgreSQL for the test authorization server. Their tags name a
   # line without a digest, so a pull brings each fix within the line, also
@@ -90,6 +91,7 @@ updates:
   - package-ecosystem: "docker-compose"
     directories:
       - "/containers/production/mailbox-service"
+      - "/containers/production/mailbox-service-with-mcp-connector"
       - "/containers/test-mail-server"
       - "/containers/test-database"
       - "/containers/test-authorization-server"
