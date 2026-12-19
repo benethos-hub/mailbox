@@ -10,20 +10,45 @@ updates:
   # request rewrites uv.lock, so separate ones conflict after every merge.
   - package-ecosystem: "uv"
     directory: "/"
-    # A version range stays as it is while it allows the new release, and
-    # only uv.lock moves. A release outside the range changes the range.
+    # The runtime dependencies of the service, the MCP server and the agents
+    # stay inside patch windows, ~=x.y.z. A release the window allows
+    # changes uv.lock alone. One past it moves the window, as ~= again: left
+    # to itself Dependabot would widen it to a range over two minors.
     versioning-strategy: "increase-if-necessary"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
     groups:
+      # What has no window: the test tools, what the libraries need, the
+      # data packages.
       minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-        # Always alone, whatever the size of the bump: the suite mocks the
-        # REST API and does not see what the SDK changes, so it needs the
-        # live check live/mailbox-mcp/mcp_stdio.py.
-        exclude-patterns: ["mcp"]
+        exclude-patterns:
+          ["a2a-sdk", "alembic", "anyio", "cryptography", "defusedxml",
+           "dnspython", "fastapi", "fido2", "httpx", "idna", "imap-tools",
+           "imapclient", "jinja2", "keyring", "mcp", "opentelemetry-api",
+           "opentelemetry-exporter-otlp-proto-http", "opentelemetry-sdk",
+           "prometheus-client", "psycopg", "pydantic", "pypdfium2",
+           "python-multipart", "requests", "segno", "sqlalchemy", "starlette",
+           "uvicorn"]
+      # The patches of the windowed packages together: each stays inside
+      # its window and moves uv.lock alone. A minor of one of them matches
+      # no group and comes alone, since it moves a window and reaches the
+      # index only with a release. mcp is in no group and comes alone
+      # whatever the bump: the suite mocks the REST API and does not see
+      # what the SDK changes, so it needs the live check
+      # live/mailbox-mcp/mcp_stdio.py.
+      window-patches:
+        patterns:
+          ["a2a-sdk", "alembic", "anyio", "cryptography", "defusedxml",
+           "dnspython", "fastapi", "fido2", "httpx", "idna", "imap-tools",
+           "imapclient", "jinja2", "keyring", "opentelemetry-api",
+           "opentelemetry-exporter-otlp-proto-http", "opentelemetry-sdk",
+           "prometheus-client", "psycopg", "pydantic", "pypdfium2",
+           "python-multipart", "requests", "segno", "sqlalchemy", "starlette",
+           "uvicorn"]
+        update-types: ["patch"]
 
   # The actions the workflows use, each pinned to a commit with its version
   # in a comment beside it. Dependabot raises the commit and the comment
