@@ -99,6 +99,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   encoded line break. The image of the service installs
   publicsuffixlist 1.1.2.20261218, the image of the agents
   protobuf 7.37.1.
+- The images of the service, the MCP server and the agents build on a
+  rebuild of `python:3.15-slim` with the Debian security update of
+  `passwd` and `login.defs` to 4.17.5.
 
 ### Fixed
 - `benethos-mailbox-service`: the files a page loads without a session,
