@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from benethos_mailbox_mcp import render
+from benethos_mailbox_mcp import render_outbox
 from benethos_mailbox_mcp.tools import sending
 
 JOB = {
@@ -50,8 +50,8 @@ async def test_a_repeated_send_tells_how_its_first_stands(api: Callable) -> None
         "acc_1", to=["bob@example.com"], text="Hello", outbox=True
     )
     assert result["queued"] is False and result["sent"] is False
-    assert result["note"] != render.QUEUED_NOTE
-    assert "cancelled" in result["note"] and render.OUTBOX_NOTE in result["note"]
+    assert result["note"] != render_outbox.QUEUED_NOTE
+    assert "cancelled" in result["note"] and render_outbox.OUTBOX_NOTE in result["note"]
     api({**JOB, "state": "copying"})
     went = await sending.send_message(
         "acc_1", to=["bob@example.com"], text="Hello", outbox=True

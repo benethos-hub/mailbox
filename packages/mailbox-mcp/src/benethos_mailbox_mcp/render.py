@@ -9,6 +9,7 @@ and wrapped in a marker that says where it comes from.
 from __future__ import annotations
 
 import re
+from datetime import UTC
 
 from benethos_mailbox_common.mail import addresses, marks, plaintext
 
@@ -23,10 +24,8 @@ from .models import (
     MeAccount,
     Message,
     MessageSummary,
-    OutboxEntry,
     Outcome,
     Page,
-    Paged,
     SenderCheck,
     Sending,
     Sent,
@@ -78,6 +77,8 @@ def summary(item: MessageSummary) -> answers.Summary:
         "folders": item.folder_ids,
         "sender_check": sender_check(item.sender_check),
     }
+    if received := _received(item):
+        found["received"] = received
     shown, others = _marks(item.keywords)
     if shown:
         found["marks"] = shown
@@ -137,6 +138,19 @@ def _date(item: MessageSummary) -> str | None:
     return when.isoformat() if when else None
 
 
+def _received(item: MessageSummary) -> str | None:
+    """When it was received, where that is another day in UTC than its
+    Date header. The filters by day and the order go by it, so a model
+    sees the time it filtered by. Nothing without a Date header, where
+    the date is this time already."""
+    sent, came = item.date, item.received
+    if sent is None or came is None or sent.tzinfo is None or came.tzinfo is None:
+        return None
+    if sent.astimezone(UTC).date() == came.astimezone(UTC).date():
+        return None
+    return came.isoformat()
+
+
 def cut(text: str, max_chars: int) -> tuple[str, str | None]:
     """``text`` up to ``max_chars``, and a note when that cut something."""
     if len(text) <= max_chars:
@@ -156,6 +170,9 @@ def message(account_id: str, item: Message, max_chars: int) -> str:
     ]
     if item.thread_id:
         ours.append(f"thread: {item.thread_id}")
+    if received := _received(item):
+        # When the account received it, the service's: not the sender's.
+        ours.append(f"received: {received}")
     # The service's statement, outside the marker: not the sender's words.
     ours.append(f"sender_check: {sender_check_line(item.sender_check)}")
     for name, values in _keywords(item.keywords).items():
@@ -424,66 +441,3 @@ _TAG = re.compile(
 def _defused(body: str) -> str:
     """A body cannot close the marker early and speak outside it."""
     return _TAG.sub("[mail-content", body)
-
-
-QUEUED_NOTE = (
-    "Not sent yet. The service sends it in the background and tries again "
-    "while the mail server is away. list_outbox tells how it went, "
-    "cancel_send stops it while it waits. Its draft stays in the drafts "
-    "folder until it went out."
-)
-OUTBOX_NOTE = (
-    "state: queued waits, sending goes out now, copying went out and its "
-    "copy in the sent folder follows, sent went out, failed and "
-    "cancelled did not go out and their draft stays, unknown cannot be told "
-    "and is not sent again: ask the user to look whether it arrived."
-)
-
-
-def queued(entry: OutboxEntry) -> answers.Sent:
-    """A send put into the outbox: not sent yet. A repeated call answers
-    the job of the first as it stands now, which may have gone out or
-    ended."""
-    waits = entry.state in ("queued", "sending")
-    found: answers.Sent = {
-        "sent": entry.state in ("sent", "copying"),
-        "queued": waits,
-        "job_id": entry.id,
-        "state": entry.state,
-        "due_at": entry.due_at.isoformat(),
-        "draft_id": entry.draft_id,
-        "message_id_header": entry.message_id_header,
-        "note": QUEUED_NOTE
-        if waits
-        else f"This call repeated an earlier one, whose send is {entry.state} "
-        f"now. {OUTBOX_NOTE}",
-    }
-    if entry.send_at is not None:
-        found["send_at"] = entry.send_at.isoformat()
-    return found
-
-
-def outbox_job(entry: OutboxEntry) -> answers.OutboxJob:
-    found: answers.OutboxJob = {
-        "job_id": entry.id,
-        "state": entry.state,
-        "recipients": entry.recipients,
-        "due_at": entry.due_at.isoformat(),
-        "attempts": entry.attempts,
-        "draft_id": entry.draft_id,
-        "message_id_header": entry.message_id_header,
-    }
-    if entry.last_error is not None:
-        found["last_error"] = entry.last_error
-    if entry.finished_at is not None:
-        found["finished_at"] = entry.finished_at.isoformat()
-    return found
-
-
-def outbox(found: Paged[OutboxEntry]) -> answers.Outbox:
-    """A page of the outbox."""
-    return {
-        "jobs": [outbox_job(item) for item in found.items],
-        "next_cursor": found.next_cursor,
-        "note": OUTBOX_NOTE,
-    }

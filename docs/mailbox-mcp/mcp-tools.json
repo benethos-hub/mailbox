@@ -477,6 +477,10 @@
             "sender_check": {
               "$ref": "#/$defs/SenderCheck"
             },
+            "received": {
+              "description": "When it arrived, named where that is another day than date. The filters by day and the order go by it",
+              "type": "string"
+            },
             "marks": {
               "description": "Marks a mail program shows, in words",
               "items": {

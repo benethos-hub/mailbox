@@ -70,6 +70,15 @@ Summary = TypedDict(
             list[str], Field(description="Ids of the folders it is in")
         ],
         "sender_check": SenderCheck,
+        "received": NotRequired[
+            Annotated[
+                str,
+                Field(
+                    description="When it arrived, named where that is another "
+                    "day than date. The filters by day and the order go by it"
+                ),
+            ]
+        ],
         "marks": NotRequired[
             Annotated[
                 list[str], Field(description="Marks a mail program shows, in words")

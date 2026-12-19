@@ -105,8 +105,9 @@ async def test_server_status_tells_each_caller_its_tools(
 ) -> None:
     with serving(app_of(alice_and_bob)) as url:
         async with connected(url, ALICE) as alice, connected(url, BOB) as bob:
-            told = {}
+            told, listed = {}, {}
             for name, client in (("alice", alice), ("bob", bob)):
+                listed[name] = await names(client)
                 result = await client.call_tool("server_status", {"details": True})
                 text = "".join(getattr(part, "text", "") for part in result.content)
                 told[name] = dict(
@@ -116,7 +117,8 @@ async def test_server_status_tells_each_caller_its_tools(
                 )
     assert "list_folders" in told["alice"]["tools_offered"]
     assert "list_folders" not in told["bob"]["tools_offered"]
-    for each in told.values():
+    for name, each in told.items():
+        assert each["tools_offered"].split(", ") == listed[name]
         assert each["token_set"] == "yes"
         assert each["token_valid"] == "yes"
         assert each["reachable"] == "yes"

@@ -88,6 +88,8 @@ packages/mailbox-mcp/
                         #   (Running, Seen), which saw and
                         #   seen_at_start keep
     render.py           # what the model sees of mail, marked as foreign
+    render_outbox.py    # what the model sees of the outbox: a send put
+                        #   into it, its jobs and what their states mean
     answers.py          # what a tool answers as JSON, by name: one
                         #   TypedDict per answer, the output schema
     pdf.py              # PDF pages as PNG (pypdfium2)
@@ -125,7 +127,7 @@ The modules stand in lines, each importing only lines below:
  server · transport
  instance
  tools · listeners · callers
- client · render · pdf · images · sources
+ client · render · render_outbox · pdf · images · sources
  models · errors · config · answers
  addresses
 ```
@@ -143,7 +145,8 @@ one of those rights. The catalogue offers every tool. The
 function is thin: it names what it wants in its own terms, the client
 package makes the request, and `render.py` shapes what the model sees, with
 mail content inside the foreign-content marker. An answer in JSON is a
-`TypedDict` of `answers.py`, filled by `render.py`. A tool never spells
+`TypedDict` of `answers.py`, filled by `render.py`, and for the outbox by
+`render_outbox.py`. A tool never spells
 out a path, a query name or a field of the API, and never speaks HTTP
 itself. Its docstring is the description the model reads. An argument
 may carry a description of its own and its bounds, in `Annotated` with

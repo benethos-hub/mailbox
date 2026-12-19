@@ -65,8 +65,9 @@ service that cannot be asked as `503`, each with `Retry-After`. At most
 1,000 callers and 10,000 refused tokens are kept, the one idle longest
 forgotten first, and at most 8 unknown tokens are asked for at once.
 An MCP session belongs to the caller that opened it, and another gets
-`404`. `server_status` tells each caller its own tools and whether the
-service took its token, the rest is the server's. A line of the log
+`404`. `server_status` tells each caller its own tools, itself among
+them, and whether the service took its token, the rest is the
+server's. A line of the log
 names a caller by its user id, never by its token.
 
 With `oauth` one server serves several users as well, and each client
@@ -161,6 +162,10 @@ Principles:
   Whether the model may send or only draft is the operator's choice, both
   are supported equally (7.7).
 - Mail content in tool output is marked as foreign content (7.7).
+- A mail's `date` is its Date header. Where the time it was received
+  falls on another day in UTC, a summary names that time as `received`
+  and a mail's text as a line of ours before the marker, since the
+  filters by day and the order go by it (UNIFORM 4.3).
 - Descriptions under 700 characters that say what a tool does, when to
   use it and what limits it (the rules: the MCP server's CLAUDE.md),
   compact output (no headers the model does not need, bodies
