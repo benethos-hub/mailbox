@@ -5,12 +5,13 @@ import contextvars
 import json
 import logging
 import re
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 
 import httpx
 import pytest
-from mcp import Client
+from mcp import Client, MCPDeprecationWarning
 from mcp.server.mcpserver.exceptions import ToolError as SdkToolError
 
 from benethos_mailbox_client import MailboxClient
@@ -170,6 +171,13 @@ async def test_the_server_refuses_arguments_out_of_bounds(
     with pytest.raises(SdkToolError, match=rf"(?s)validation error.*\n{field}\n"):
         await server.build_server(EVERY_OPERATION).call_tool(tool, arguments)
     assert fake.calls == []
+
+
+def test_a_deprecated_use_of_the_sdk_fails_a_test() -> None:
+    """The suite turns the SDK's deprecation warning into an error, so a
+    use it will drop is seen before it is gone."""
+    with pytest.raises(MCPDeprecationWarning):
+        warnings.warn("going", MCPDeprecationWarning, stacklevel=1)
 
 
 # --- what a client receives ---------------------------------------------------------
