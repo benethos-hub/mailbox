@@ -3,6 +3,8 @@
 No escalation: a caller can only hand out rights it holds itself, and can
 only manage a user whose rights it holds itself. A change never leaves
 the service without an enabled administrator who can sign in to the UI.
+A connected app makes no way to sign in and removes none, so nothing it
+did outlives its connection.
 """
 
 from __future__ import annotations
@@ -17,6 +19,18 @@ from ...errors import BadRequestError, ConflictError, ForbiddenError, NotFoundEr
 from ..auth import MAX_NAME
 from ..rights import Access, permissions
 
+# What makes or removes a way to sign in: refused to a connected app,
+# for every user, its own included.
+SIGN_IN_WAYS = frozenset(
+    {
+        "create_token",
+        "set_password",
+        "remove_second_factor",
+        "remove_totp_device",
+        "remove_passkey",
+    }
+)
+
 
 class UserRules:
     """The rules, over the users and roles stored now."""
@@ -27,7 +41,12 @@ class UserRules:
 
     def managed(self, access: Access, operation: str, user_id: str) -> User:
         """The user the caller does ``operation`` on: with the right to it,
-        and holding every right the user has."""
+        and holding every right the user has. A connected app is refused
+        what makes or removes a way to sign in."""
+        if operation in SIGN_IN_WAYS and access.connection is not None:
+            raise ForbiddenError(
+                "a connected app cannot make or remove a way to sign in"
+            )
         access.require(operation)
         user = self._users.get(user_id)
         self.require_covers_user(access, user)

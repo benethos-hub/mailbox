@@ -73,7 +73,8 @@ its sign-in goes back to and what it will be able to do. **Allow**
 connects it.
 
 The assistant then gets the tools the rights of that user give, as an
-API token of the same user would.
+API token of the same user would. It cannot make an API token, set a
+password or remove a second factor, also where the user may.
 
 ## See and end a connection
 

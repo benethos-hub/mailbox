@@ -48,7 +48,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   logged and audited as `auth.connection_refused`. The
   authorization server away answers `503` with `Retry-After`. The audit
   names such a caller `connect:<app>`. A link to an attachment is made
-  with an API token only. API tokens work as before.
+  with an API token only. Such a token makes no API token, sets no
+  password and removes no second factor or device of it, for any user:
+  these answer `403`. API tokens work as before.
 - `benethos-mailbox-service`: with connected apps set up, the UI signs
   an app in and asks the person: `/ui/connect/login` and
   `/ui/connect/consent` for the authorization server, the sign-in of the
