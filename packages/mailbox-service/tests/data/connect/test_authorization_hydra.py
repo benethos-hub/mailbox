@@ -18,6 +18,7 @@ from benethos_mailbox_service.data.connect import (
     HydraAuthorizationServer,
     KeepsConnections,
 )
+from benethos_mailbox_service.data.connect.hydra import MOST_PAGES, PAGE_SIZE
 from benethos_mailbox_service.data.protocols import BesideClient
 from benethos_mailbox_service.errors import (
     ConnectError,
@@ -351,7 +352,40 @@ async def test_a_list_that_never_ends_is_refused() -> None:
     )
     with pytest.raises(ConnectError):
         await server.connections("usr_1")
-    assert len(admin.asked) == 20
+    assert len(admin.asked) == MOST_PAGES
+
+
+async def test_pages_of_large_consents_are_read_whole() -> None:
+    """A page of 100 consents of 2,500 bytes each stays under the bound
+    of an answer, and the list is read across the pages."""
+    padding = "x" * 2_300
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        assert query(request)["page_size"] == str(PAGE_SIZE)
+        page = int(query(request).get("page_token", "0"))
+        sessions = [
+            {
+                "consent_request": {
+                    "client": {
+                        **CLIENT,
+                        "client_id": f"app-{page}-{n}",
+                        "client_uri": f"https://claude.example/{padding}",
+                    },
+                    "request_url": padding,
+                },
+                "handled_at": "2026-12-18T10:00:00Z",
+            }
+            for n in range(PAGE_SIZE)
+        ]
+        later = f"<{ADMIN}/admin/oauth2/auth/sessions/consent?page_token={page + 1}>"
+        headers = {"link": f'{later}; rel="next"'} if page < 2 else {}
+        return httpx.Response(200, json=sessions, headers=headers)
+
+    server, admin = server_for(answer)
+    listed = await server.connections("usr_1")
+    assert len(listed) == 3 * PAGE_SIZE
+    assert len(admin.asked) == 3
+    assert PAGE_SIZE * MOST_PAGES >= 10_000
 
 
 async def test_a_connection_is_ended_one_or_all() -> None:

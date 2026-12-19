@@ -60,9 +60,11 @@ GONE = frozenset({400, 404, 409, 410})
 # A server that asks to be asked again later, or a gateway before it.
 BUSY = frozenset({429, 502, 503, 504})
 # The connections of a user, asked for in pages of this size, at most
-# this many pages.
-PAGE_SIZE = 500
-MOST_PAGES = 20
+# this many pages: 10,000 connections. One remembered consent carries the
+# whole client and its request, about 2.4 KB measured on Hydra v26.2.0,
+# so a page of 100 stays well below the 1 MiB an answer may have.
+PAGE_SIZE = 100
+MOST_PAGES = 100
 # The error an app is told when a sign-in or a consent is refused.
 DENIED = "access_denied"
 # The addresses an app asked a token for: at most this many, each at
@@ -238,6 +240,8 @@ class HydraAuthorizationServer:
     # --- KeepsConnections ---------------------------------------------------
 
     async def connections(self, user_id: str) -> list[AppConnection]:
+        """Read page by page. A list longer than ``MOST_PAGES`` pages
+        fails whole with ``ConnectError``."""
         found: list[AppConnection] = []
         params: dict[str, str] = {"subject": user_id, "page_size": str(PAGE_SIZE)}
         for _ in range(MOST_PAGES):
