@@ -85,4 +85,4 @@ def test_a_start_goes_on_without_the_version(monkeypatch: pytest.MonkeyPatch) ->
     )
     status = anyio.run(_first_status, built)
     assert "service_version: unknown" in status
-    assert "tools_offered: list_accounts, list_folders" in status
+    assert "tools_offered: list_accounts, list_folders, server_status" in status

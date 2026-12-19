@@ -80,12 +80,10 @@ class Instance:
 
     def report(self, caller: Caller) -> Running:
         """What ``server_status`` tells ``caller``: the instance, with
-        whether the service took the caller's token and the tools it is
-        offered beside server_status."""
-        always = {tool.fn.__name__ for tool in TOOLS if tool.always}
+        whether the service took the caller's token and every tool it is
+        offered, server_status among them, in the order they are listed."""
         seen = replace(self.running.seen, token_valid=caller.token_valid)
-        offered = tuple(name for name in caller.shown if name not in always)
-        return replace(self.running, seen=seen, offered=offered)
+        return replace(self.running, seen=seen, offered=caller.shown)
 
 
 def chosen(allowed: set[str]) -> list[Tool]:

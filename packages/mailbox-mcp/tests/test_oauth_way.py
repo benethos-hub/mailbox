@@ -158,12 +158,14 @@ async def test_a_changed_list_reaches_both_tokens_of_an_app(
 async def test_server_status_tells_a_connection_its_tools(two_apps: Service) -> None:
     with serving(_app(two_apps)) as url:
         async with connected(url, FIRST) as first:
+            listed = await names(first)
             result = await first.call_tool("server_status", {"details": True})
     text = "".join(getattr(part, "text", "") for part in result.content)
     told = dict(
         line.strip().split(": ", 1) for line in text.splitlines() if ": " in line
     )
     assert "list_folders" in told["tools_offered"]
+    assert told["tools_offered"].split(", ") == listed
     assert told["token_set"] == "yes"
     assert told["token_valid"] == "yes"
     assert PUBLIC not in text

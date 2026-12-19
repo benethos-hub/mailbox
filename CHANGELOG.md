@@ -146,6 +146,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - The images of the service, the MCP server and the agents build on a
   rebuild of `python:3.15-slim` with the Debian security update of
   `passwd` and `login.defs` to 4.17.5.
+- `benethos-mailbox-mcp`: `tools_offered` of `server_status` names
+  every tool the client is offered, `server_status` among them, in the
+  order they are listed. With a refused token it reads
+  `server_status`, where it read `none`.
 
 ### Fixed
 - `containers/production/mailbox-service/`: the restore of its README

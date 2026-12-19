@@ -18,6 +18,7 @@ from benethos_mailbox_mcp.callers import (
     TokenRefusedError,
 )
 from benethos_mailbox_mcp.errors import ApiError, ServiceUnavailableError
+from benethos_mailbox_mcp.instance import Instance
 
 from .callers_helpers import ALICE, BOB, Service
 from .clocks import Seconds
@@ -109,6 +110,17 @@ async def test_a_403_keeps_the_tools_offered_always(
     caller = await store.ask(ALICE)
     assert caller.shown == ("server_status",)
     assert store.known(ALICE) is caller
+
+
+async def test_server_status_names_every_tool_a_caller_is_offered(
+    store: Callers, service: Service
+) -> None:
+    """Itself among them, for a caller with rights and one without."""
+    service.answers[BOB] = (403, {"error": {"code": "forbidden", "message": "no"}})
+    for token in (ALICE, BOB):
+        caller = await store.ask(token)
+        assert "server_status" in caller.shown
+        assert Instance().report(caller).offered == caller.shown
 
 
 @pytest.mark.parametrize("down", [True, False])

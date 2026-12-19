@@ -94,11 +94,13 @@ async def test_details_add_the_upstream_block_and_ask_no_one() -> None:
     ]
 
 
-async def test_the_tools_offered_leave_the_status_tool_out() -> None:
+async def test_the_tools_offered_are_the_tools_listed() -> None:
+    """server_status among them, in the order the client is listed them."""
     async with connected(following(Service(ME), READ, every=0)) as client:
         offered = fields(await answer_of(client, details=True))["    tools_offered"]
         tools = await client.tools()
-    assert offered.split(", ") == [name for name in tools if name != "server_status"]
+    assert "server_status" in tools
+    assert offered.split(", ") == tools
 
 
 async def test_it_is_offered_without_any_right() -> None:
@@ -208,7 +210,7 @@ async def test_a_refused_token() -> None:
         found = await settled(client, "token_valid", "no")
         assert await client.tools() == ["server_status"]
     assert found["reachable"] == "yes"
-    assert found["tools_offered"] == "none"
+    assert found["tools_offered"] == "server_status"
 
 
 async def test_a_token_refused_at_the_start_leaves_the_version_unknown() -> None:
