@@ -9,6 +9,7 @@ and wrapped in a marker that says where it comes from.
 from __future__ import annotations
 
 import re
+from datetime import UTC
 
 from benethos_mailbox_common.mail import addresses, marks, plaintext
 
@@ -76,6 +77,8 @@ def summary(item: MessageSummary) -> answers.Summary:
         "folders": item.folder_ids,
         "sender_check": sender_check(item.sender_check),
     }
+    if received := _received(item):
+        found["received"] = received
     shown, others = _marks(item.keywords)
     if shown:
         found["marks"] = shown
@@ -135,6 +138,19 @@ def _date(item: MessageSummary) -> str | None:
     return when.isoformat() if when else None
 
 
+def _received(item: MessageSummary) -> str | None:
+    """When it was received, where that is another day in UTC than its
+    Date header. The filters by day and the order go by it, so a model
+    sees the time it filtered by. Nothing without a Date header, where
+    the date is this time already."""
+    sent, came = item.date, item.received
+    if sent is None or came is None or sent.tzinfo is None or came.tzinfo is None:
+        return None
+    if sent.astimezone(UTC).date() == came.astimezone(UTC).date():
+        return None
+    return came.isoformat()
+
+
 def cut(text: str, max_chars: int) -> tuple[str, str | None]:
     """``text`` up to ``max_chars``, and a note when that cut something."""
     if len(text) <= max_chars:
@@ -154,6 +170,9 @@ def message(account_id: str, item: Message, max_chars: int) -> str:
     ]
     if item.thread_id:
         ours.append(f"thread: {item.thread_id}")
+    if received := _received(item):
+        # When the account received it, the service's: not the sender's.
+        ours.append(f"received: {received}")
     # The service's statement, outside the marker: not the sender's words.
     ours.append(f"sender_check: {sender_check_line(item.sender_check)}")
     for name, values in _keywords(item.keywords).items():

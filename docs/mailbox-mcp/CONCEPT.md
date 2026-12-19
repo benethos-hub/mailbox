@@ -162,6 +162,10 @@ Principles:
   Whether the model may send or only draft is the operator's choice, both
   are supported equally (7.7).
 - Mail content in tool output is marked as foreign content (7.7).
+- A mail's `date` is its Date header. Where the time it was received
+  falls on another day in UTC, a summary names that time as `received`
+  and a mail's text as a line of ours before the marker, since the
+  filters by day and the order go by it (UNIFORM 4.3).
 - Descriptions under 700 characters that say what a tool does, when to
   use it and what limits it (the rules: the MCP server's CLAUDE.md),
   compact output (no headers the model does not need, bodies

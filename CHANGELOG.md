@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-mcp`: `search_messages` names when a mail was
+  received as `received`, and `get_message` and `get_thread` as a line
+  `received:`, where that time falls on another day in UTC than the
+  mail's Date header. The filters by day and the order go by it.
 - `benethos-mailbox-mcp`: one server for several users over HTTP, with
   `MAILBOX_MCP_CALLERS=passthrough`. Each client sends an API token of
   the service as its bearer, the server calls the service with that

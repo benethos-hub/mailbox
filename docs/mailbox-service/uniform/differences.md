@@ -57,6 +57,10 @@ it is.
   message older than one of the next page.
 - **Days count in UTC** on Gmail, Microsoft and JMAP, and in the
   server's day on IMAP. Left so: a day is the provider's unit.
+- **The MCP server names `received` beside `date`** where the two fall
+  on another day in UTC, so a model sees the time its filter compared.
+  On IMAP, where the server counts its own day, the rule comes close
+  without being exact.
 
 ### 4.4 Search and attachments
 
