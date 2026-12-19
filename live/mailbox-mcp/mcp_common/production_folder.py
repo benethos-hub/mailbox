@@ -1,0 +1,263 @@
+"""The production folder with connected apps
+(containers/production/mailbox-service-with-mcp-connector/) set up once
+as a project of its own on the Docker host, for ``mcp_production.py``.
+
+The Docker host is reached by the shell ``LIVE_DOCKER_SHELL`` names, such
+as ``wsl -d Ubuntu-24.04 -u root --``, or this machine when it is empty.
+The folder's files go there as a tar on stdin, into a folder of its own
+in the home of that shell, and so do the build contexts of the images:
+no path of this machine stands in a file. The project publishes its
+ports on 127.0.0.1 alone, and everything the check does touches this
+project alone. Nothing setup.sh prints is shown: a one-time password
+stands in it.
+"""
+
+from __future__ import annotations
+
+import io
+import re
+import shlex
+import subprocess
+import tarfile
+from pathlib import Path
+
+ROOT = Path(__file__).parents[3]
+FOLDER = "containers/production/mailbox-service-with-mcp-connector"
+# The project, its folder in the home of the Docker host's shell, and
+# the tag of the images built from the checkout.
+PROJECT = "mailbox-production-check"
+HOME_FOLDER = "mailbox-production-check"
+TAG = "live-check"
+IMAGES = {
+    "mailbox-service": "ghcr.io/benethos-hub/benethos-mailbox-service",
+    "mailbox-mcp": "ghcr.io/benethos-hub/benethos-mailbox-mcp",
+}
+# The two host ports of the project, on 127.0.0.1 alone, whatever
+# address the folder is set up for. A proxy in front of Caddy's port
+# makes a public address, never the check.
+CADDY_PORT = 36443
+SERVICE_PORT = 36080
+OVERRIDE = f"""services:
+  mailbox-service:
+    ports: !override
+      - "127.0.0.1:{SERVICE_PORT}:8080"
+  caddy:
+    ports: !override
+      - "127.0.0.1:{CADDY_PORT}:443"
+  mcp-connector:
+    environment:
+      MAILBOX_MCP_RIGHTS_SECONDS: "2"
+"""
+# The check's app goes back to this computer, as the MCP SDK's client
+# does in mcp_oauth.py.
+SERVICE_ENV = "MAILBOX_SERVICE_CONNECT_LOOPBACK=true\n"
+HERE = f'"$HOME/{HOME_FOLDER}"'
+# What setup.sh prints just before the one-time password of admin.
+FIRST_ADMIN = "The first administrator, with a one-time password:"
+
+
+class DockerHost:
+    """The shell of the Docker host, each command a script of ``sh -c``,
+    its output kept and never printed."""
+
+    def __init__(self, shell: str) -> None:
+        self._prefix = shlex.split(shell)
+
+    def run(
+        self, script: str, stdin: bytes | None = None
+    ) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            [*self._prefix, "sh", "-c", script],
+            input=stdin,
+            capture_output=True,
+            check=False,
+        )
+
+    def in_folder(self, script: str) -> subprocess.CompletedProcess[bytes]:
+        return self.run(f"cd {HERE} && {script}")
+
+    def compose(self, arguments: str) -> subprocess.CompletedProcess[bytes]:
+        return self.in_folder(f"docker compose {arguments}")
+
+
+def _tar(files: dict[str, bytes]) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w") as archive:
+        for name, data in sorted(files.items()):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            info.mode = 0o755 if name.endswith(".sh") else 0o644
+            archive.addfile(info, io.BytesIO(data))
+    return buffer.getvalue()
+
+
+def _versioned(folder: str) -> list[str]:
+    listed = subprocess.run(
+        ["git", "ls-files", folder],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return listed.stdout.split()
+
+
+def context() -> bytes:
+    """The build context of the two images, as .dockerignore lets it
+    through: pyproject.toml, uv.lock and packages/ without their tests,
+    and the two Dockerfiles."""
+    files: dict[str, bytes] = {}
+    for path in _versioned("pyproject.toml") + _versioned("uv.lock"):
+        files[path] = (ROOT / path).read_bytes()
+    for path in _versioned("packages"):
+        parts = Path(path).parts
+        if "tests" in parts or "__pycache__" in parts:
+            continue
+        files[path] = (ROOT / path).read_bytes()
+    for image in IMAGES:
+        path = f"containers/images/{image}/Dockerfile"
+        files[path] = (ROOT / path).read_bytes()
+    return _tar(files)
+
+
+def build(host: DockerHost) -> list[str]:
+    """The two images built from the checkout, tagged as the folder names
+    them. The images that failed, by name."""
+    tar = context()
+    failed = []
+    for image, name in IMAGES.items():
+        made = host.run(
+            f"docker build -q -f containers/images/{image}/Dockerfile "
+            f"-t {name}:{TAG} -",
+            stdin=tar,
+        )
+        if made.returncode != 0:
+            failed.append(image)
+    return failed
+
+
+def settings(domain: str, version: str) -> str:
+    """``.env`` from the folder's template: the version, the address,
+    Caddy's own certificate authority, and the project's name."""
+    text = (ROOT / FOLDER / ".env.example").read_text("utf-8")
+    values = {"MAILBOX_VERSION": version, "MAILBOX_DOMAIN": domain}
+    values["MAILBOX_TLS"] = "internal"
+    for name, value in values.items():
+        text, count = re.subn(rf"^{name}=.*$", f"{name}={value}", text, flags=re.M)
+        if count != 1:
+            raise RuntimeError(f"the template names {name} {count} times")
+    return text + f"COMPOSE_PROJECT_NAME={PROJECT}\n"
+
+
+def exists(host: DockerHost) -> bool:
+    return host.run(f"test -e {HERE}").returncode == 0
+
+
+def send(host: DockerHost, domain: str, version: str, loopback: bool) -> bool:
+    """The folder's versioned files into its own folder on the Docker
+    host, with ``.env``, ``service.env`` and the override of the ports.
+    ``loopback`` lets an app go back to this computer, as the check's
+    does."""
+    files = {
+        path.removeprefix(f"{FOLDER}/"): (ROOT / path).read_bytes()
+        for path in _versioned(FOLDER)
+    }
+    files[".env"] = settings(domain, version).encode()
+    files["service.env"] = (SERVICE_ENV if loopback else "").encode()
+    files["compose.override.yaml"] = OVERRIDE.encode()
+    sent = host.run(f"mkdir -p {HERE} && tar -xf - -C {HERE}", stdin=_tar(files))
+    return sent.returncode == 0
+
+
+def setup(host: DockerHost, keep_log: bool) -> tuple[bool, str]:
+    """``sh setup.sh``, and the one-time password of admin it printed.
+    With ``keep_log`` its output stays in ``setup.log`` beside it, readable
+    by the shell's user alone, for a person who signs in later."""
+    if keep_log:
+        done = host.in_folder(
+            "umask 077 && sh setup.sh > setup.log 2>&1; code=$?; cat setup.log; "
+            "exit $code"
+        )
+    else:
+        done = host.in_folder("sh setup.sh")
+    lines = done.stdout.decode("utf-8", "replace").splitlines()
+    password = ""
+    if FIRST_ADMIN in lines:
+        after = [ln.strip() for ln in lines[lines.index(FIRST_ADMIN) + 1 :]]
+        password = next((ln for ln in after if ln), "")
+    return done.returncode == 0, password
+
+
+def said(done: subprocess.CompletedProcess[bytes]) -> str:
+    """The last line of a command that failed, for a check's detail.
+    Only for commands that print no secret."""
+    text = (done.stderr or done.stdout).decode("utf-8", "replace").strip()
+    return text.splitlines()[-1][:200] if text else f"exit {done.returncode}"
+
+
+def published(host: DockerHost) -> list[tuple[str, str]]:
+    """The host addresses the project's containers publish, each as its
+    address and port."""
+    listed = host.run(
+        f"docker ps --filter label=com.docker.compose.project={PROJECT} "
+        "--format '{{.Ports}}'"
+    )
+    text = listed.stdout.decode("utf-8", "replace")
+    return re.findall(r"([0-9.]+|\[?[0-9a-f:]*\]?):(\d+)->", text)
+
+
+def root_certificate(host: DockerHost) -> str:
+    """The certificate of Caddy's own authority, which signed the
+    project's certificate."""
+    done = host.compose("exec -T caddy cat /data/caddy/pki/authorities/local/root.crt")
+    return done.stdout.decode("ascii", "replace") if done.returncode == 0 else ""
+
+
+def restart(host: DockerHost, services: str) -> bool:
+    done = host.compose(f"restart {services}")
+    if done.returncode != 0:
+        return False
+    return host.compose("up -d --wait").returncode == 0
+
+
+def janitor(host: DockerHost) -> bool:
+    return host.compose("run --rm hydra-janitor").returncode == 0
+
+
+# Hydra's dump and its restore, as the folder's README writes them.
+HYDRA_DUMP = "exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.dump"
+HYDRA_RESTORE = (
+    "exec -T hydra-postgres pg_restore -U postgres -d hydra --clean --if-exists"
+    " < hydra.dump"
+)
+
+
+def hydra_restored(host: DockerHost) -> tuple[bool, str]:
+    """Hydra's database dumped, Hydra stopped, the dump restored over its
+    tables, Hydra started. Whether all of it went, else the step that
+    failed."""
+    for step, arguments in (
+        ("the dump", HYDRA_DUMP),
+        ("the stop", "stop hydra"),
+        ("the restore", HYDRA_RESTORE),
+        ("the start", "up -d --wait"),
+    ):
+        done = host.compose(arguments)
+        if done.returncode != 0:
+            return False, f"{step}: {said(done)}"
+    return True, ""
+
+
+def remove(host: DockerHost, built: bool) -> bool:
+    """The project with its volumes and networks, its folder with the
+    secrets, and the images built from the checkout. Nothing else."""
+    host.in_folder("docker compose --profile janitor down -v --remove-orphans")
+    host.run(f"rm -rf {HERE}")
+    if built:
+        names = " ".join(f"{name}:{TAG}" for name in IMAGES.values())
+        host.run(f"docker rmi {names}")
+    left = host.run(
+        f"docker ps -aq --filter label=com.docker.compose.project={PROJECT}; "
+        f"docker volume ls -q --filter label=com.docker.compose.project={PROJECT}"
+    )
+    return not left.stdout.strip() and not exists(host)

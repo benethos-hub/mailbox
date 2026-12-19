@@ -46,10 +46,18 @@ def register(name: str, redirect: str) -> dict[str, Any]:
 class Way:
     """One sign-in of an app, followed as a browser follows it: the
     pages of the service send it on by a refresh, the authorization
-    server by a redirect. Stops at the app's own address."""
+    server by a redirect. Stops at the app's own address. ``service`` is
+    where a page of the service sends it on with a path alone."""
 
-    def __init__(self, browser: httpx.Client, app: dict[str, Any], redirect: str):
+    def __init__(
+        self,
+        browser: httpx.Client,
+        app: dict[str, Any],
+        redirect: str,
+        service: str = SERVICE,
+    ):
         self.browser = browser
+        self.service = service
         self.app = app
         self.redirect = redirect
         self.verifier = secrets.token_urlsafe(48)
@@ -94,7 +102,7 @@ class Way:
                 return str(answer.url)
             url = html.unescape(on.group(1))
             if url.startswith("/"):
-                url = SERVICE + url
+                url = self.service + url
         sys.exit("connect: the way did not end")
 
     def allow(self, page_url: str) -> str:

@@ -33,6 +33,7 @@ checks of the agents run against a setup of their own
 | [`mcp_http.py`](#mcp_httppy) | the test accounts, a service of its own | nothing |
 | [`mcp_passthrough.py`](#mcp_passthroughpy) | the test accounts, a service of its own | nothing |
 | [`mcp_oauth.py`](#mcp_oauthpy) | the test authorization server and the test database in containers, the test accounts | a role with a schema, removed. Two apps and their connections at the authorization server, kept until its `setup.sh` |
+| [`mcp_production.py`](#mcp_productionpy) | the Docker host of `LIVE_DOCKER_SHELL`, the first two test accounts | the production folder with connected apps as a project of its own, its images built, the two accounts added through its API, an app and its connection in its Hydra. All removed at the end |
 | [`ui.py`](#uipy) | the test accounts, a service of its own | mail, a folder, drafts, all removed |
 | [`microsoft.py`](#microsoftpy) | the Microsoft test account | mail to the first test account, a folder and a reply draft, all deleted for good |
 | [`gmail.py`](#gmailpy) | the Gmail test account | mail to and from the first test account, deleted for good, and the label of one keyword, kept |
@@ -194,6 +195,49 @@ request asks for, and the addresses `/v1/me` names for the token. No token, code
 challenge, secret or mail content is printed. The app and its
 connection stay at the authorization server until its `setup.sh` makes
 it anew.
+
+## `mcp_production.py`
+
+`uv run python live/mailbox-mcp/mcp_production.py [--published] [--keep]`
+
+Sets up the production folder with connected apps,
+`containers/production/mailbox-service-with-mcp-connector/`, for real,
+as its README says, and removes it again. The Docker host is the shell
+`LIVE_DOCKER_SHELL` of `live/.env` names, such as
+`wsl -d Ubuntu-24.04 -u root --`, or this machine without it. The
+folder's versioned files go there as a tar on stdin, into
+`~/mailbox-production-check`, with an `.env` for the address
+`https://production-check.example`, Caddy's own certificate authority
+and the project `mailbox-production-check`. An override publishes
+Caddy on `127.0.0.1:36443` and the service on `127.0.0.1:36080`, and
+nothing else, and the check confirms it. The two images are built from
+the checkout and removed at the end, or with `--published` are those of
+the checkout's version. The check routes the address to Caddy's port
+itself, with TLS and the name as the server name, so no request of it
+leaves this machine. Nothing `setup.sh` prints is shown.
+
+It adds the first two test accounts through the API of the project's
+service and calls only `list_accounts` and `list_folders`: no mail is
+opened, marked, sent, moved or deleted. Their passwords go into that
+service alone and end with its volumes. Then, through Caddy: the MCP
+server's `401` and its document, Hydra's document, and no admin API.
+`admin` signs in with the one-time password of `setup.sh`, chooses a
+password, makes a token and adds an authenticator app. The MCP SDK's
+own client signs in as an app and lists the tools. Hydra, the service
+and the MCP instance are restarted: the same token works on, and Hydra
+renews it. After Hydra's janitor the connection works on. Hydra's
+database is dumped and restored as the folder's README says: the token
+works on and renews. Last the connection is ended through the API, and
+the next request is refused. No token, code, challenge, secret or mail
+content is printed.
+
+At the end the project goes with its volumes and networks, its folder
+with the secrets and the images built, also after a failure. `--keep`
+leaves it, `--down` removes it later. `--public HOST` sets the folder up
+for that address and stops after the setup, for a person to add the
+connector from an assistant through a proxy in front of Caddy's port.
+The ports stay on `127.0.0.1`. The one-time password of `admin` stays
+in `setup.log` of that folder, readable by the shell's user alone.
 
 ## `ui.py`
 
