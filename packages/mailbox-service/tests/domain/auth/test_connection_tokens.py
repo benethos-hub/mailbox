@@ -32,6 +32,7 @@ from benethos_mailbox_service.domain.auth.connections import (
     REFUSED,
 )
 from benethos_mailbox_service.errors import (
+    ConnectError,
     ConnectUnavailableError,
     RateLimitedError,
     UnauthorizedError,
@@ -254,6 +255,25 @@ async def test_a_token_near_its_expiry_is_kept_no_longer_than_it_holds(
     with pytest.raises(ConnectionRefusedError):
         await tokens.checked(token)
     assert server.asked == asked + 1
+
+
+class Unlisted(MemoryAuthorizationServer):
+    """Takes tokens but cannot list the connections."""
+
+    async def connections(self, user_id: str) -> list[AppConnection]:
+        raise ConnectError("the authorization server sent too many pages")
+
+
+async def test_a_list_that_cannot_be_read_names_the_app_by_its_id(
+    clock: Clock,
+) -> None:
+    server = Unlisted()
+    server.register("An app", ("https://claude.example/back",), "app-1")
+    consent = server.start_consent("app-1", "usr_1")
+    await server.accept_consent(consent, ("mail",), (MCP,))
+    token = server.issue("usr_1", "app-1", (MCP,)).get_secret_value()
+    held = await ConnectionTokens(server, (MCP,), clock=clock).checked(token)
+    assert (held.user_id, held.app_id, held.app_name) == ("usr_1", "app-1", "app-1")
 
 
 async def test_what_is_kept_is_still_checked_against_the_user(

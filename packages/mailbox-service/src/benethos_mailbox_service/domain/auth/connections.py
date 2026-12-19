@@ -23,7 +23,7 @@ from ...common import bounded
 from ...common.clock import utc_now
 from ...data.connect import AuthorizationServer, KeepsConnections
 from ...data.models import User
-from ...errors import UnauthorizedError
+from ...errors import ConnectError, UnauthorizedError
 from ..activity import ActivityLog, someone
 from ..activity import auth as said
 from ..rights import CONNECTION, Access
@@ -154,10 +154,15 @@ class ConnectionTokens:
 
     async def _name(self, user_id: str, app_id: str) -> str:
         """The name the app gave itself, where the server lists the
-        connections, else its id."""
+        connections, else its id. A list that cannot be read gives the
+        id too: the token held, and the name only labels the caller."""
         if not isinstance(self._server, KeepsConnections):
             return app_id
-        for connection in await self._server.connections(user_id):
+        try:
+            listed = await self._server.connections(user_id)
+        except ConnectError:
+            return app_id
+        for connection in listed:
             if connection.app.id == app_id:
                 return connection.app.name or app_id
         return app_id
