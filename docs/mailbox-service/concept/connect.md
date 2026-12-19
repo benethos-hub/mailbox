@@ -124,7 +124,9 @@ sign in to the UI, has a password and, unless
 the app acts with every right of its user, as an API token does.
 
 - A token not taken answers as a wrong API token does, `401`, and
-  counts a failure for the address ([LIMITS.md](../LIMITS.md)). A token
+  counts a failure for the address ([LIMITS.md](../LIMITS.md)). It
+  answers `401` also while the address is locked out, so that its app
+  renews it. A token
   the authorization server does not take, such as one that ran out,
   leaves nothing more, as an API token the service does not know. Where
   the server named a user and an app, the activity

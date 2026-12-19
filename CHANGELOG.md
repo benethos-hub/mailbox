@@ -44,7 +44,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   alone, never its refresh token. It carries the rights
   of its user while that user may sign in to the UI, with a password
   and a second factor. A refused token answers `401` as a wrong token
-  does. Where the authorization server named its user and app, it is
+  does, also from an address locked out. Where the authorization server named its user and app, it is
   logged and audited as `auth.connection_refused`. The
   authorization server away answers `503` with `Retry-After`. The audit
   names such a caller `connect:<app>`. A link to an attachment is made

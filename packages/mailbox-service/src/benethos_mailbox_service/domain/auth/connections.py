@@ -213,7 +213,12 @@ class ConnectionAuth:
                     )
                 )
             if source is not None:
-                self._lockouts.check(source)
+                # With connected apps a refused token answers 401 also from
+                # an address locked out, so an app knows to renew it: many
+                # apps share one address behind an MCP server. The failure
+                # still counts, and stops API tokens from that address.
+                if self._tokens is None:
+                    self._lockouts.check(source)
                 self._lockouts.failed(source)
             raise
         return access

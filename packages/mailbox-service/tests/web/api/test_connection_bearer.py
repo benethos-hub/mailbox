@@ -165,14 +165,16 @@ def test_a_bearer_the_server_does_not_know_leaves_no_trace(
     connected: Connected, caplog: pytest.LogCaptureFixture
 ) -> None:
     """As an API token the service does not know: no line, no row, but
-    the address counts a failure each time."""
+    the address counts a failure each time, which stops API tokens."""
     answers = [
         connected.client.get(
             "/v1/me", headers={"Authorization": f"Bearer x{n:040d}"}
         ).status_code
-        for n in range(20)
+        for n in range(12)
     ]
-    assert answers == [401] * 10 + [429] * 10
+    assert answers == [401] * 12
+    api_token = {"Authorization": "Bearer mbx_" + "x" * 40}
+    assert connected.client.get("/v1/me", headers=api_token).status_code == 429
     assert refused_rows(connected) == []
     assert "token of a connection" not in caplog.text
 

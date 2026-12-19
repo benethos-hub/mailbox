@@ -4,6 +4,8 @@ is, and its user's rights as long as the user could connect now."""
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 
 from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
@@ -193,10 +195,29 @@ async def test_ten_refused_tokens_lock_the_source_a_good_one_passes(
         with pytest.raises(UnauthorizedError):
             await setup.auth.connected.authenticate("wrong", source=SOURCE)
     with pytest.raises(RateLimitedError):
-        await setup.auth.connected.authenticate("wrong", source=SOURCE)
+        setup.auth.authenticate("mbx_" + "x" * 40, source=SOURCE)
     token = await setup.connected()
     access = await setup.auth.connected.authenticate(token, source=SOURCE)
     assert access.user_id == "usr_1"
+
+
+async def test_a_token_that_ran_out_is_told_so_from_a_locked_out_source(
+    setup: Setup,
+) -> None:
+    """Behind an MCP server many apps share one address: a token that
+    ran out answers 401, so its app renews it, and not 429."""
+    for _ in range(10):
+        with pytest.raises(UnauthorizedError):
+            await setup.auth.connected.authenticate("wrong", source=SOURCE)
+    consent = setup.server.start_consent("app-1", "usr_1")
+    await setup.server.accept_consent(consent, ("mail",), (MCP,))
+    ran_out = setup.server.issue("usr_1", "app-1", (MCP,), timedelta(seconds=-1))
+    with pytest.raises(ConnectionRefusedError):
+        await setup.auth.connected.authenticate(
+            ran_out.get_secret_value(), source=SOURCE
+        )
+    with pytest.raises(RateLimitedError):
+        setup.auth.authenticate("mbx_" + "x" * 40, source=SOURCE)
 
 
 async def test_a_server_away_counts_nothing(setup: Setup) -> None:
