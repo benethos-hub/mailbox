@@ -321,7 +321,8 @@ The apps a user connected are on the tab Access of its page, in the
 section **Connected apps**: the name each gave itself, the hosts it
 goes back to, since when it is allowed, and **End** with the
 confirmation every removal has. Ended, the app is locked out at once
-and what it left waiting in the outbox is cancelled. The section shows
+and what it left waiting in the outbox is cancelled, a send in its
+attempt at that moment once the attempt did not send. The section shows
 to the user itself and to a caller who covers the user, the button to
 whom may end it. While the authorization server does not answer the
 section says so, and the rest of the page stands. Deleting a user ends

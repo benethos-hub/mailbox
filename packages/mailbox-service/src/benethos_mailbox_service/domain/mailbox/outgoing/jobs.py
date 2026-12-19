@@ -98,17 +98,22 @@ class OutboxJobs:
         """Cancel the jobs ``user_id`` queued through a connection that
         wait, by the way ``cancel_send`` goes: those of ``credential``,
         or of every connection when None. How many. The connection
-        ended, so what it left to be done goes no more."""
+        ended, so what it left to be done goes no more. A job in an
+        attempt now gets a stop mark: the runner ends it once the attempt
+        did not send, instead of letting it wait. It is not counted."""
         cancelled = 0
         for job in self._jobs.open():
             through = job.credential_id or ""
-            if job.user_id != user_id or job.state != "queued":
+            if job.user_id != user_id or job.state not in ("queued", "sending"):
                 continue
             if through != credential and not (
                 credential is None and through.startswith(CONNECTION)
             ):
                 continue
-            if self._cancel(job) is not None:
+            if job.state == "sending":
+                marked = job.model_copy(update={"last_error": CANCELLED})
+                self._jobs.update(marked, was="sending")
+            elif self._cancel(job) is not None:
                 cancelled += 1
         return cancelled
 

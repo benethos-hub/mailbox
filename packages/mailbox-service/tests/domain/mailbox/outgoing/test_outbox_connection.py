@@ -7,8 +7,13 @@ from __future__ import annotations
 
 import pytest
 
-from benethos_mailbox_service.data.models import Message
+from benethos_mailbox_service.data.models import Message, SentMessage
 from benethos_mailbox_service.domain.rights import Access
+from benethos_mailbox_service.errors import (
+    MailboxServiceError,
+    OutcomeUnknownError,
+    ProviderUnavailableError,
+)
 
 from .outbox_helpers import Outbox, build
 
@@ -108,3 +113,51 @@ def test_an_ended_connection_cancels_what_it_left_waiting(connected: Outbox) -> 
     assert jobs.cancel_connection(connected.user_id) == 1
     assert connected.job(other.id).state == "cancelled"
     assert connected.job(by_ui.id).state == "queued"
+
+
+def ended_during_the_attempt(box: Outbox, error: MailboxServiceError) -> None:
+    """The provider's first send ends the connection while the job is in
+    its attempt, then raises ``error``. Later sends go out."""
+    provider = box.memory()
+    real = provider.send
+    jobs = box.services.mailbox.outgoing.jobs
+    calls: list[int] = []
+
+    async def send(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
+        if not calls:
+            calls.append(1)
+            assert jobs.cancel_connection(box.user_id, "connect:app-1") == 0
+            raise error
+        return await real(raw, sender, recipients)
+
+    provider.send = send  # type: ignore[method-assign]
+
+
+def test_a_send_in_its_attempt_when_the_connection_ends_goes_no_more(
+    connected: Outbox,
+) -> None:
+    connected.access = through_connection(connected)
+    job = connected.queue()
+    ended_during_the_attempt(connected, ProviderUnavailableError("away"))
+    connected.round()
+    ended = connected.job(job.id)
+    assert (ended.state, ended.last_error) == ("cancelled", "cancelled_by_user")
+    connected.clock.tick(seconds=61)
+    connected.round()
+    assert connected.sent() == []
+    outcomes = connected.outcomes()
+    assert outcomes.count(("cancelled", "cancelled_by_user")) == 1
+    assert ("sent", None) not in outcomes
+
+
+def test_an_unclear_send_when_the_connection_ends_ends_unknown(
+    connected: Outbox,
+) -> None:
+    connected.access = through_connection(connected)
+    job = connected.queue()
+    ended_during_the_attempt(connected, OutcomeUnknownError("lost"))
+    connected.round()
+    assert connected.job(job.id).state == "unknown"
+    connected.clock.tick(minutes=30)
+    connected.round()
+    assert connected.sent() == []

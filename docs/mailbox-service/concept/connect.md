@@ -189,8 +189,11 @@ since when it is allowed.
   stands.
 - An ended connection is refused at once here, not after the 30
   seconds an answer is kept. The sends it left waiting in the outbox
-  are cancelled, as a person cancels one (`cancelled_by_user`). The
-  audit keeps `connect.ended`.
+  are cancelled, as a person cancels one (`cancelled_by_user`). A send
+  in an attempt at that moment ends with it once the attempt did not
+  send: `cancelled`, or `unknown` where it may have gone out. One that
+  went out stays sent. The count the end names holds the sends
+  cancelled at once. The audit keeps `connect.ended`.
 - A deleted user's connections end with it, after the deletion, and
   the sends they left waiting are cancelled. A server away does not
   hold the deletion up: the user is gone, so its tokens are refused

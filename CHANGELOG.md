@@ -67,7 +67,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   ends its own without a right, another user's with the new rights
   `list_connections` (in `users.read` and `users.manage`) and
   `end_connection` (in `users.manage`). An ended connection is refused
-  at once, and the sends it left waiting in the outbox are cancelled.
+  at once, and the sends it left waiting in the outbox are cancelled,
+  one in an attempt at that moment once the attempt did not send.
   Deleting a user ends its connections. The audit keeps
   `connect.ended` and `connect.gone_with_user`. Without an
   authorization server both routes answer `404`.
