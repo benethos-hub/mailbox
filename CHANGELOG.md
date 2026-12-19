@@ -156,6 +156,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   `server_status`, where it read `none`.
 
 ### Fixed
+- The demos and the security test: the invented mail arrives at the
+  time it is dated, the oldest first. It arrived at the moment of the
+  setup, so a search by day found every mail on that day, and the
+  order was that of the list.
 - `containers/production/mailbox-service/`: the restore of its README
   works on Linux. The backup was copied into the stopped container
   with `docker compose cp`, which leaves it to root there, and

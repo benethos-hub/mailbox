@@ -52,7 +52,9 @@ What it makes:
 - The service with its administrator `admin` and both mailboxes
   connected. `anna` holds the invented mail of the agents' live setup:
   folders, a thread, an attachment, an invoice that passes the sender
-  check. `ben` holds three mails of its own.
+  check. `ben` holds three mails of its own. Each mail arrived at the
+  time it is dated, days back, so a search by day finds it on its day
+  and the newest comes first.
 - A user `guest` whose role reads `ben` alone.
 
 The last lines name the address, `http://127.0.0.1:37080/ui`, the user
