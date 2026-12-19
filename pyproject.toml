@@ -44,7 +44,7 @@ dev = [
     "mypy>=2.1.0",
     # Gives back the `mcp` command, whose `mcp dev` runs a server against the
     # MCP Inspector.
-    "mcp[cli]>=2.3.0,<3",
+    "mcp[cli]>=2.4.0,<3",
     "types-defusedxml>=0.7",
     # What the live checks share, importable from every folder of live/.
     "mailbox-live",

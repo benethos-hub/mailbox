@@ -93,6 +93,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   API is not. No mail leaves the demo. `down.sh` removes it.
 
 ### Changed
+- `benethos-mailbox-mcp` requires mcp 2.4.0 or newer. The schemas of its
+  tools no longer carry the titles the SDK generated, such as
+  `list_accountsArguments` or `Account Id`. The titles of the answer
+  types, such as `Page` or `Draft`, stay. A tool that answers with
+  structured content gives its JSON text without indentation. The
+  structured content is the same.
 - The images of the service, the MCP server and the agents install
   starlette 1.11.1 and python-multipart 0.0.37 from the lockfile.
   starlette 1.11.1 no longer matches a route to a path that ends in an

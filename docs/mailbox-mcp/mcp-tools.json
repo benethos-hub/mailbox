@@ -5,7 +5,6 @@
     "description": "List the mail accounts this token may use: id, address and what it\nmay do on each, in `can` (read, write, drafts, send, share). Every other\ntool takes an account id from here, so call it first. Where you may\nsend, `sending` names the limits, one entry per grant: to whom, how many\na day and how many are left. A send passes when one of them allows it.\n`warning` marks an account where you may read mail and send it anywhere.\n`unsupported` names what an account cannot do, such as folders on a\nmailbox without them: tools for that fail there. `status` and\n`attention` mark an account that waits for a person: tell the user, do\nnot retry.",
     "inputSchema": {
       "properties": {},
-      "title": "list_accountsArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -14,11 +13,9 @@
           "description": "An account, what the caller may do there, and what it lacks.",
           "properties": {
             "id": {
-              "title": "Id",
               "type": "string"
             },
             "email": {
-              "title": "Email",
               "type": "string"
             },
             "name": {
@@ -29,15 +26,13 @@
                 {
                   "type": "null"
                 }
-              ],
-              "title": "Name"
+              ]
             },
             "can": {
               "description": "What this token may do here: read, write, drafts, send, share",
               "items": {
                 "type": "string"
               },
-              "title": "Can",
               "type": "array"
             },
             "unsupported": {
@@ -45,7 +40,6 @@
               "items": {
                 "type": "string"
               },
-              "title": "Unsupported",
               "type": "array"
             },
             "marks_written": {
@@ -53,7 +47,6 @@
               "items": {
                 "type": "string"
               },
-              "title": "Marks Written",
               "type": "array"
             },
             "sending": {
@@ -61,26 +54,21 @@
               "items": {
                 "type": "string"
               },
-              "title": "Sending",
               "type": "array"
             },
             "warning": {
               "description": "Set where the token may read mail and send it anywhere",
-              "title": "Warning",
               "type": "string"
             },
             "status": {
               "description": "Left out while the account is connected",
-              "title": "Status",
               "type": "string"
             },
             "attention": {
               "description": "What a person has to do before its tools work again",
-              "title": "Attention",
               "type": "string"
             },
             "last_sync": {
-              "title": "Last Sync",
               "type": "string"
             }
           },
@@ -99,14 +87,12 @@
           "items": {
             "$ref": "#/$defs/Account"
           },
-          "title": "Result",
           "type": "array"
         }
       },
       "required": [
         "result"
       ],
-      "title": "list_accountsOutput",
       "type": "object"
     },
     "annotations": {
@@ -123,14 +109,12 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         }
       },
       "required": [
         "account_id"
       ],
-      "title": "list_foldersArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -139,11 +123,9 @@
           "description": "A folder of an account.",
           "properties": {
             "id": {
-              "title": "Id",
               "type": "string"
             },
             "name": {
-              "title": "Name",
               "type": "string"
             },
             "role": {
@@ -155,8 +137,7 @@
                   "type": "null"
                 }
               ],
-              "description": "inbox, sent, drafts, trash, junk, archive or all. null for a folder without a role",
-              "title": "Role"
+              "description": "inbox, sent, drafts, trash, junk, archive or all. null for a folder without a role"
             },
             "parent": {
               "anyOf": [
@@ -167,8 +148,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Id of the folder it is in. null at the top",
-              "title": "Parent"
+              "description": "Id of the folder it is in. null at the top"
             },
             "unread": {
               "anyOf": [
@@ -179,8 +159,7 @@
                   "type": "null"
                 }
               ],
-              "description": "null where the mail server names none",
-              "title": "Unread"
+              "description": "null where the mail server names none"
             },
             "total": {
               "anyOf": [
@@ -191,8 +170,7 @@
                   "type": "null"
                 }
               ],
-              "description": "null where the mail server names none",
-              "title": "Total"
+              "description": "null where the mail server names none"
             }
           },
           "required": [
@@ -212,14 +190,12 @@
           "items": {
             "$ref": "#/$defs/Folder"
           },
-          "title": "Result",
           "type": "array"
         }
       },
       "required": [
         "result"
       ],
-      "title": "list_foldersOutput",
       "type": "object"
     },
     "annotations": {
@@ -244,8 +220,7 @@
             }
           ],
           "default": null,
-          "description": "One account, by the id list_accounts names. Left out: every account, or those of account_ids",
-          "title": "Account Id"
+          "description": "One account, by the id list_accounts names. Left out: every account, or those of account_ids"
         },
         "account_ids": {
           "anyOf": [
@@ -262,8 +237,7 @@
             }
           ],
           "default": null,
-          "description": "Several accounts, not beside account_id. Left out: every account",
-          "title": "Account Ids"
+          "description": "Several accounts, not beside account_id. Left out: every account"
         },
         "folder": {
           "anyOf": [
@@ -275,8 +249,7 @@
             }
           ],
           "default": null,
-          "description": "Folder id, or a role such as inbox, sent, archive. Left out: the inbox. all: every folder but the trash and junk, where the account has it",
-          "title": "Folder"
+          "description": "Folder id, or a role such as inbox, sent, archive. Left out: the inbox. all: every folder but the trash and junk, where the account has it"
         },
         "text": {
           "anyOf": [
@@ -291,8 +264,7 @@
             }
           ],
           "default": null,
-          "description": "Words anywhere in the mail, headers and body. One line, at most 200 characters",
-          "title": "Text"
+          "description": "Words anywhere in the mail, headers and body. One line, at most 200 characters"
         },
         "sender": {
           "anyOf": [
@@ -307,8 +279,7 @@
             }
           ],
           "default": null,
-          "description": "Part of the sender's address or name. One line, at most 200 characters",
-          "title": "Sender"
+          "description": "Part of the sender's address or name. One line, at most 200 characters"
         },
         "to": {
           "anyOf": [
@@ -323,8 +294,7 @@
             }
           ],
           "default": null,
-          "description": "Part of a To address. One line, at most 200 characters",
-          "title": "To"
+          "description": "Part of a To address. One line, at most 200 characters"
         },
         "subject": {
           "anyOf": [
@@ -339,8 +309,7 @@
             }
           ],
           "default": null,
-          "description": "Part of the subject. One line, at most 200 characters",
-          "title": "Subject"
+          "description": "Part of the subject. One line, at most 200 characters"
         },
         "after": {
           "anyOf": [
@@ -352,8 +321,7 @@
             }
           ],
           "default": null,
-          "description": "Received from this day on, including it, YYYY-MM-DD",
-          "title": "After"
+          "description": "Received from this day on, including it, YYYY-MM-DD"
         },
         "before": {
           "anyOf": [
@@ -365,8 +333,7 @@
             }
           ],
           "default": null,
-          "description": "Received before this day, not including it, YYYY-MM-DD",
-          "title": "Before"
+          "description": "Received before this day, not including it, YYYY-MM-DD"
         },
         "unread": {
           "anyOf": [
@@ -378,8 +345,7 @@
             }
           ],
           "default": null,
-          "description": "true: unread mail only. false: read mail only",
-          "title": "Unread"
+          "description": "true: unread mail only. false: read mail only"
         },
         "starred": {
           "anyOf": [
@@ -391,8 +357,7 @@
             }
           ],
           "default": null,
-          "description": "true: starred mail only. false: the rest only",
-          "title": "Starred"
+          "description": "true: starred mail only. false: the rest only"
         },
         "has_attachments": {
           "anyOf": [
@@ -404,15 +369,13 @@
             }
           ],
           "default": null,
-          "description": "true: mail with attachments only. false: without. By the mail server's own search, which can differ from has_attachments of a summary",
-          "title": "Has Attachments"
+          "description": "true: mail with attachments only. false: without. By the mail server's own search, which can differ from has_attachments of a summary"
         },
         "limit": {
           "default": 20,
           "description": "At most this many in one answer",
           "maximum": 50,
           "minimum": 1,
-          "title": "Limit",
           "type": "integer"
         },
         "cursor": {
@@ -425,11 +388,9 @@
             }
           ],
           "default": null,
-          "description": "next_cursor of the previous call, for more",
-          "title": "Cursor"
+          "description": "next_cursor of the previous call, for more"
         }
       },
-      "title": "search_messagesArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -439,17 +400,14 @@
           "properties": {
             "result": {
               "description": "pass, fail or unknown",
-              "title": "Result",
               "type": "string"
             },
             "domain": {
               "description": "The domain the receiving server checked",
-              "title": "Domain",
               "type": "string"
             },
             "reason": {
               "description": "Why the result is unknown",
-              "title": "Reason",
               "type": "string"
             }
           },
@@ -462,7 +420,6 @@
         "Summary": {
           "properties": {
             "id": {
-              "title": "Id",
               "type": "string"
             },
             "account_id": {
@@ -474,8 +431,7 @@
                   "type": "null"
                 }
               ],
-              "description": "The account the mail is in",
-              "title": "Account Id"
+              "description": "The account the mail is in"
             },
             "date": {
               "anyOf": [
@@ -486,12 +442,10 @@
                   "type": "null"
                 }
               ],
-              "description": "The Date header, else when it was received",
-              "title": "Date"
+              "description": "The Date header, else when it was received"
             },
             "from": {
               "description": "The sender as the mail names it",
-              "title": "From",
               "type": "string"
             },
             "subject": {
@@ -502,19 +456,15 @@
                 {
                   "type": "null"
                 }
-              ],
-              "title": "Subject"
+              ]
             },
             "unread": {
-              "title": "Unread",
               "type": "boolean"
             },
             "starred": {
-              "title": "Starred",
               "type": "boolean"
             },
             "has_attachments": {
-              "title": "Has Attachments",
               "type": "boolean"
             },
             "folders": {
@@ -522,7 +472,6 @@
               "items": {
                 "type": "string"
               },
-              "title": "Folders",
               "type": "array"
             },
             "sender_check": {
@@ -533,7 +482,6 @@
               "items": {
                 "type": "string"
               },
-              "title": "Marks",
               "type": "array"
             },
             "keywords": {
@@ -541,17 +489,14 @@
               "items": {
                 "type": "string"
               },
-              "title": "Keywords",
               "type": "array"
             },
             "thread_id": {
               "description": "Its conversation, for get_thread",
-              "title": "Thread Id",
               "type": "string"
             },
             "snippet": {
               "description": "The start of its text",
-              "title": "Snippet",
               "type": "string"
             }
           },
@@ -577,7 +522,6 @@
           "items": {
             "$ref": "#/$defs/Summary"
           },
-          "title": "Messages",
           "type": "array"
         },
         "next_cursor": {
@@ -589,11 +533,9 @@
               "type": "null"
             }
           ],
-          "description": "Pass it as cursor for the next page. null at the end",
-          "title": "Next Cursor"
+          "description": "Pass it as cursor for the next page. null at the end"
         },
         "note": {
-          "title": "Note",
           "type": "string"
         },
         "accounts_not_answering": {
@@ -601,7 +543,6 @@
           "items": {
             "type": "string"
           },
-          "title": "Accounts Not Answering",
           "type": "array"
         }
       },
@@ -627,12 +568,10 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "message_id": {
           "description": "A mail of that account, by the id search_messages, whats_new or get_thread answers",
-          "title": "Message Id",
           "type": "string"
         },
         "max_chars": {
@@ -640,7 +579,6 @@
           "description": "The body is cut after this many characters",
           "maximum": 50000,
           "minimum": 200,
-          "title": "Max Chars",
           "type": "integer"
         }
       },
@@ -648,20 +586,17 @@
         "account_id",
         "message_id"
       ],
-      "title": "get_messageArguments",
       "type": "object"
     },
     "outputSchema": {
       "properties": {
         "result": {
-          "title": "Result",
           "type": "string"
         }
       },
       "required": [
         "result"
       ],
-      "title": "get_messageOutput",
       "type": "object"
     },
     "annotations": {
@@ -678,7 +613,6 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "message_id": {
@@ -691,8 +625,7 @@
             }
           ],
           "default": null,
-          "description": "A mail of the thread, such as a search hit",
-          "title": "Message Id"
+          "description": "A mail of the thread, such as a search hit"
         },
         "thread_id": {
           "anyOf": [
@@ -704,35 +637,30 @@
             }
           ],
           "default": null,
-          "description": "The thread a mail names, as thread_id in a search hit or as thread in get_message",
-          "title": "Thread Id"
+          "description": "The thread a mail names, as thread_id in a search hit or as thread in get_message"
         },
         "max_chars": {
           "default": 12000,
           "description": "The bodies share this many characters, each mail keeps at least 200",
           "maximum": 100000,
           "minimum": 1000,
-          "title": "Max Chars",
           "type": "integer"
         }
       },
       "required": [
         "account_id"
       ],
-      "title": "get_threadArguments",
       "type": "object"
     },
     "outputSchema": {
       "properties": {
         "result": {
-          "title": "Result",
           "type": "string"
         }
       },
       "required": [
         "result"
       ],
-      "title": "get_threadOutput",
       "type": "object"
     },
     "annotations": {
@@ -757,8 +685,7 @@
             }
           ],
           "default": null,
-          "description": "state of the previous call. Left out: no changes, only the state to start from",
-          "title": "Since"
+          "description": "state of the previous call. Left out: no changes, only the state to start from"
         },
         "account_id": {
           "anyOf": [
@@ -770,8 +697,7 @@
             }
           ],
           "default": null,
-          "description": "One account, by the id list_accounts names. Left out: every account, or those of account_ids",
-          "title": "Account Id"
+          "description": "One account, by the id list_accounts names. Left out: every account, or those of account_ids"
         },
         "account_ids": {
           "anyOf": [
@@ -788,19 +714,16 @@
             }
           ],
           "default": null,
-          "description": "Several accounts, not beside account_id. Left out: every account",
-          "title": "Account Ids"
+          "description": "Several accounts, not beside account_id. Left out: every account"
         },
         "limit": {
           "default": 50,
           "description": "At most this many changes in one answer",
           "maximum": 200,
           "minimum": 1,
-          "title": "Limit",
           "type": "integer"
         }
       },
-      "title": "whats_newArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -810,21 +733,17 @@
           "properties": {
             "type": {
               "description": "What happened, such as message.created",
-              "title": "Type",
               "type": "string"
             },
             "id": {
               "description": "The mail, for get_message",
-              "title": "Id",
               "type": "string"
             },
             "account_id": {
-              "title": "Account Id",
               "type": "string"
             },
             "at": {
               "description": "When the service noticed the change",
-              "title": "At",
               "type": "string"
             }
           },
@@ -844,21 +763,17 @@
           "items": {
             "$ref": "#/$defs/Change"
           },
-          "title": "Changes",
           "type": "array"
         },
         "state": {
           "description": "Pass it as since the next time",
-          "title": "State",
           "type": "string"
         },
         "more": {
           "description": "true: more changes wait, call again with state",
-          "title": "More",
           "type": "boolean"
         },
         "note": {
-          "title": "Note",
           "type": "string"
         }
       },
@@ -885,24 +800,20 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "message_id": {
           "description": "A mail of that account, by the id search_messages, whats_new or get_thread answers",
-          "title": "Message Id",
           "type": "string"
         },
         "attachment_id": {
           "description": "An attachment of that mail, by the id get_message lists",
-          "title": "Attachment Id",
           "type": "string"
         },
         "first_page": {
           "default": 1,
           "description": "PDF only: the first page to hand over, counted from 1",
           "minimum": 1,
-          "title": "First Page",
           "type": "integer"
         },
         "pages": {
@@ -910,7 +821,6 @@
           "description": "PDF only: how many pages, from first_page on",
           "maximum": 10,
           "minimum": 1,
-          "title": "Pages",
           "type": "integer"
         },
         "max_chars": {
@@ -918,7 +828,6 @@
           "description": "Text and HTML attachments are cut after this many characters",
           "maximum": 100000,
           "minimum": 200,
-          "title": "Max Chars",
           "type": "integer"
         }
       },
@@ -927,7 +836,6 @@
         "message_id",
         "attachment_id"
       ],
-      "title": "get_attachmentArguments",
       "type": "object"
     },
     "annotations": {
@@ -944,17 +852,14 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "message_id": {
           "description": "A mail of that account, by the id search_messages, whats_new or get_thread answers",
-          "title": "Message Id",
           "type": "string"
         },
         "attachment_id": {
           "description": "An attachment of that mail, by the id get_message lists",
-          "title": "Attachment Id",
           "type": "string"
         },
         "expires_in": {
@@ -969,8 +874,7 @@
             }
           ],
           "default": null,
-          "description": "Seconds until the link ends, to end it sooner than the service does. Leave it out otherwise: the service's lifetime, 120 seconds unless set otherwise, is also the most",
-          "title": "Expires In"
+          "description": "Seconds until the link ends, to end it sooner than the service does. Leave it out otherwise: the service's lifetime, 120 seconds unless set otherwise, is also the most"
         }
       },
       "required": [
@@ -978,7 +882,6 @@
         "message_id",
         "attachment_id"
       ],
-      "title": "share_attachmentArguments",
       "type": "object"
     },
     "annotations": {
@@ -997,7 +900,6 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "message_ids": {
@@ -1007,7 +909,6 @@
           },
           "maxItems": 100,
           "minItems": 1,
-          "title": "Message Ids",
           "type": "array"
         },
         "unread": {
@@ -1020,8 +921,7 @@
             }
           ],
           "default": null,
-          "description": "true: mark unread. false: mark read",
-          "title": "Unread"
+          "description": "true: mark unread. false: mark read"
         },
         "starred": {
           "anyOf": [
@@ -1033,8 +933,7 @@
             }
           ],
           "default": null,
-          "description": "true: star. false: take the star off",
-          "title": "Starred"
+          "description": "true: star. false: take the star off"
         },
         "move_to": {
           "anyOf": [
@@ -1046,8 +945,7 @@
             }
           ],
           "default": null,
-          "description": "Folder id, or a role such as archive, inbox, junk. Not drafts",
-          "title": "Move To"
+          "description": "Folder id, or a role such as archive, inbox, junk. Not drafts"
         },
         "add_folders": {
           "anyOf": [
@@ -1063,8 +961,7 @@
             }
           ],
           "default": null,
-          "description": "Folder ids or roles. Only where a mail can be in several folders at once",
-          "title": "Add Folders"
+          "description": "Folder ids or roles. Only where a mail can be in several folders at once"
         },
         "remove_folders": {
           "anyOf": [
@@ -1080,8 +977,7 @@
             }
           ],
           "default": null,
-          "description": "Folder ids or roles. Only where a mail can be in several folders at once",
-          "title": "Remove Folders"
+          "description": "Folder ids or roles. Only where a mail can be in several folders at once"
         },
         "add_keywords": {
           "anyOf": [
@@ -1097,8 +993,7 @@
             }
           ],
           "default": null,
-          "description": "Keywords: a word of your own, or a mark among the account's marks_written, such as $junk",
-          "title": "Add Keywords"
+          "description": "Keywords: a word of your own, or a mark among the account's marks_written, such as $junk"
         },
         "remove_keywords": {
           "anyOf": [
@@ -1114,13 +1009,11 @@
             }
           ],
           "default": null,
-          "description": "Keywords: a word of your own, or a mark among the account's marks_written, such as $junk",
-          "title": "Remove Keywords"
+          "description": "Keywords: a word of your own, or a mark among the account's marks_written, such as $junk"
         },
         "trash": {
           "default": false,
           "description": "Into the trash, alone and without other changes",
-          "title": "Trash",
           "type": "boolean"
         }
       },
@@ -1128,7 +1021,6 @@
         "account_id",
         "message_ids"
       ],
-      "title": "update_messagesArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -1137,12 +1029,10 @@
           "description": "A message a batch could not change, and why.",
           "properties": {
             "id": {
-              "title": "Id",
               "type": "string"
             },
             "error": {
               "description": "Why it was not changed",
-              "title": "Error",
               "type": "string"
             }
           },
@@ -1161,7 +1051,6 @@
           "items": {
             "type": "string"
           },
-          "title": "Done",
           "type": "array"
         },
         "failed": {
@@ -1169,7 +1058,6 @@
           "items": {
             "$ref": "#/$defs/Failure"
           },
-          "title": "Failed",
           "type": "array"
         }
       },
@@ -1196,13 +1084,11 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "name": {
           "description": "The new folder's name",
           "maxLength": 200,
-          "title": "Name",
           "type": "string"
         },
         "parent": {
@@ -1215,15 +1101,13 @@
             }
           ],
           "default": null,
-          "description": "Folder id or role to create it in. Left out: the top",
-          "title": "Parent"
+          "description": "Folder id or role to create it in. Left out: the top"
         }
       },
       "required": [
         "account_id",
         "name"
       ],
-      "title": "create_folderArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -1231,11 +1115,9 @@
       "properties": {
         "id": {
           "description": "Its id from now on",
-          "title": "Id",
           "type": "string"
         },
         "name": {
-          "title": "Name",
           "type": "string"
         }
       },
@@ -1262,12 +1144,10 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "folder_id": {
           "description": "A folder of that account, by the id list_folders answers",
-          "title": "Folder Id",
           "type": "string"
         },
         "name": {
@@ -1281,8 +1161,7 @@
             }
           ],
           "default": null,
-          "description": "The new name",
-          "title": "Name"
+          "description": "The new name"
         },
         "parent": {
           "anyOf": [
@@ -1294,13 +1173,11 @@
             }
           ],
           "default": null,
-          "description": "Folder id or role to move it into",
-          "title": "Parent"
+          "description": "Folder id or role to move it into"
         },
         "to_top": {
           "default": false,
           "description": "Move it to the top",
-          "title": "To Top",
           "type": "boolean"
         }
       },
@@ -1308,7 +1185,6 @@
         "account_id",
         "folder_id"
       ],
-      "title": "update_folderArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -1316,11 +1192,9 @@
       "properties": {
         "id": {
           "description": "Its id from now on",
-          "title": "Id",
           "type": "string"
         },
         "name": {
-          "title": "Name",
           "type": "string"
         }
       },
@@ -1347,7 +1221,6 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "limit": {
@@ -1355,7 +1228,6 @@
           "description": "At most this many in one answer",
           "maximum": 50,
           "minimum": 1,
-          "title": "Limit",
           "type": "integer"
         },
         "cursor": {
@@ -1368,14 +1240,12 @@
             }
           ],
           "default": null,
-          "description": "next_cursor of the previous call, for more",
-          "title": "Cursor"
+          "description": "next_cursor of the previous call, for more"
         }
       },
       "required": [
         "account_id"
       ],
-      "title": "list_draftsArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -1384,7 +1254,6 @@
           "description": "A draft in a list, or the one just written.",
           "properties": {
             "id": {
-              "title": "Id",
               "type": "string"
             },
             "date": {
@@ -1395,12 +1264,10 @@
                 {
                   "type": "null"
                 }
-              ],
-              "title": "Date"
+              ]
             },
             "to": {
               "description": "The recipients, in one line",
-              "title": "To",
               "type": "string"
             },
             "subject": {
@@ -1411,8 +1278,7 @@
                 {
                   "type": "null"
                 }
-              ],
-              "title": "Subject"
+              ]
             }
           },
           "required": [
@@ -1431,7 +1297,6 @@
           "items": {
             "$ref": "#/$defs/Draft"
           },
-          "title": "Drafts",
           "type": "array"
         },
         "next_cursor": {
@@ -1443,11 +1308,9 @@
               "type": "null"
             }
           ],
-          "description": "Pass it as cursor for the next page. null at the end",
-          "title": "Next Cursor"
+          "description": "Pass it as cursor for the next page. null at the end"
         },
         "note": {
-          "title": "Note",
           "type": "string"
         }
       },
@@ -1476,12 +1339,10 @@
           "properties": {
             "message_id": {
               "description": "The mail that carries it",
-              "title": "Message Id",
               "type": "string"
             },
             "attachment_id": {
               "description": "As get_message lists it",
-              "title": "Attachment Id",
               "type": "string"
             }
           },
@@ -1499,7 +1360,6 @@
               "description": "The name the recipient sees",
               "maxLength": 200,
               "minLength": 1,
-              "title": "Filename",
               "type": "string"
             },
             "content_type": {
@@ -1512,8 +1372,7 @@
                 }
               ],
               "default": null,
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
-              "title": "Content Type"
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream"
             },
             "data": {
               "anyOf": [
@@ -1525,8 +1384,7 @@
                 }
               ],
               "default": null,
-              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
-              "title": "Data"
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation"
             },
             "source": {
               "anyOf": [
@@ -1540,8 +1398,7 @@
                 }
               ],
               "default": null,
-              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folders and the addresses its operator allowed, a bare file name looked for in each folder. A refusal names them. In place of data, for a file that exists already",
-              "title": "Source"
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folders and the addresses its operator allowed, a bare file name looked for in each folder. A refusal names them. In place of data, for a file that exists already"
             }
           },
           "required": [
@@ -1554,7 +1411,6 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "to": {
@@ -1571,8 +1427,7 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "To"
+          "description": "Addresses, plain or as Name <address>"
         },
         "cc": {
           "anyOf": [
@@ -1588,8 +1443,7 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "Cc"
+          "description": "Addresses, plain or as Name <address>"
         },
         "bcc": {
           "anyOf": [
@@ -1605,19 +1459,16 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "Bcc"
+          "description": "Addresses, plain or as Name <address>"
         },
         "subject": {
           "default": "",
           "description": "The subject. Left empty with original_id: the original's, after Re: or Fwd:",
-          "title": "Subject",
           "type": "string"
         },
         "text": {
           "default": "",
           "description": "The body as plain text",
-          "title": "Text",
           "type": "string"
         },
         "html": {
@@ -1630,8 +1481,7 @@
             }
           ],
           "default": null,
-          "description": "The body as HTML, for formatting. Inline styles only (style=...), since many mail programs drop <style> blocks. Without text, the text part is made from it",
-          "title": "Html"
+          "description": "The body as HTML, for formatting. Inline styles only (style=...), since many mail programs drop <style> blocks. Without text, the text part is made from it"
         },
         "original_id": {
           "anyOf": [
@@ -1643,8 +1493,7 @@
             }
           ],
           "default": null,
-          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it",
-          "title": "Original Id"
+          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it"
         },
         "action": {
           "default": "reply",
@@ -1654,13 +1503,11 @@
             "reply_all",
             "forward"
           ],
-          "title": "Action",
           "type": "string"
         },
         "quote": {
           "default": true,
           "description": "With original_id: false adds nothing of the original, no quote of a reply and no forwarded message. The link to it stays",
-          "title": "Quote",
           "type": "boolean"
         },
         "forward_as": {
@@ -1670,7 +1517,6 @@
             "inline",
             "attachment"
           ],
-          "title": "Forward As",
           "type": "string"
         },
         "reply_to": {
@@ -1687,8 +1533,7 @@
             }
           ],
           "default": null,
-          "description": "Where answers should go instead of this account's address",
-          "title": "Reply To"
+          "description": "Where answers should go instead of this account's address"
         },
         "attachments": {
           "anyOf": [
@@ -1704,8 +1549,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
-          "title": "Attachments"
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most"
         },
         "attach_from": {
           "anyOf": [
@@ -1721,21 +1565,18 @@
             }
           ],
           "default": null,
-          "description": "Attachments of other mail of this account, attached as they are, before attachments. Needs the right to read that mail",
-          "title": "Attach From"
+          "description": "Attachments of other mail of this account, attached as they are, before attachments. Needs the right to read that mail"
         }
       },
       "required": [
         "account_id"
       ],
-      "title": "create_draftArguments",
       "type": "object"
     },
     "outputSchema": {
       "description": "A draft in a list, or the one just written.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "date": {
@@ -1746,12 +1587,10 @@
             {
               "type": "null"
             }
-          ],
-          "title": "Date"
+          ]
         },
         "to": {
           "description": "The recipients, in one line",
-          "title": "To",
           "type": "string"
         },
         "subject": {
@@ -1762,8 +1601,7 @@
             {
               "type": "null"
             }
-          ],
-          "title": "Subject"
+          ]
         }
       },
       "required": [
@@ -1794,12 +1632,10 @@
           "properties": {
             "message_id": {
               "description": "The mail that carries it",
-              "title": "Message Id",
               "type": "string"
             },
             "attachment_id": {
               "description": "As get_message lists it",
-              "title": "Attachment Id",
               "type": "string"
             }
           },
@@ -1817,7 +1653,6 @@
               "description": "The name the recipient sees",
               "maxLength": 200,
               "minLength": 1,
-              "title": "Filename",
               "type": "string"
             },
             "content_type": {
@@ -1830,8 +1665,7 @@
                 }
               ],
               "default": null,
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
-              "title": "Content Type"
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream"
             },
             "data": {
               "anyOf": [
@@ -1843,8 +1677,7 @@
                 }
               ],
               "default": null,
-              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
-              "title": "Data"
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation"
             },
             "source": {
               "anyOf": [
@@ -1858,8 +1691,7 @@
                 }
               ],
               "default": null,
-              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folders and the addresses its operator allowed, a bare file name looked for in each folder. A refusal names them. In place of data, for a file that exists already",
-              "title": "Source"
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folders and the addresses its operator allowed, a bare file name looked for in each folder. A refusal names them. In place of data, for a file that exists already"
             }
           },
           "required": [
@@ -1872,12 +1704,10 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "draft_id": {
           "description": "A draft of that account, by the id list_drafts or create_draft answers",
-          "title": "Draft Id",
           "type": "string"
         },
         "to": {
@@ -1894,8 +1724,7 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "To"
+          "description": "Addresses, plain or as Name <address>"
         },
         "cc": {
           "anyOf": [
@@ -1911,8 +1740,7 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "Cc"
+          "description": "Addresses, plain or as Name <address>"
         },
         "bcc": {
           "anyOf": [
@@ -1928,19 +1756,16 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "Bcc"
+          "description": "Addresses, plain or as Name <address>"
         },
         "subject": {
           "default": "",
           "description": "The subject. Left empty with original_id: the original's, after Re: or Fwd:",
-          "title": "Subject",
           "type": "string"
         },
         "text": {
           "default": "",
           "description": "The body as plain text",
-          "title": "Text",
           "type": "string"
         },
         "html": {
@@ -1953,8 +1778,7 @@
             }
           ],
           "default": null,
-          "description": "The body as HTML, for formatting. Inline styles only (style=...), since many mail programs drop <style> blocks. Without text, the text part is made from it",
-          "title": "Html"
+          "description": "The body as HTML, for formatting. Inline styles only (style=...), since many mail programs drop <style> blocks. Without text, the text part is made from it"
         },
         "original_id": {
           "anyOf": [
@@ -1966,8 +1790,7 @@
             }
           ],
           "default": null,
-          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it",
-          "title": "Original Id"
+          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it"
         },
         "action": {
           "default": "reply",
@@ -1977,13 +1800,11 @@
             "reply_all",
             "forward"
           ],
-          "title": "Action",
           "type": "string"
         },
         "quote": {
           "default": true,
           "description": "With original_id: false adds nothing of the original, no quote of a reply and no forwarded message. The link to it stays",
-          "title": "Quote",
           "type": "boolean"
         },
         "forward_as": {
@@ -1993,7 +1814,6 @@
             "inline",
             "attachment"
           ],
-          "title": "Forward As",
           "type": "string"
         },
         "reply_to": {
@@ -2010,8 +1830,7 @@
             }
           ],
           "default": null,
-          "description": "Where answers should go instead of this account's address",
-          "title": "Reply To"
+          "description": "Where answers should go instead of this account's address"
         },
         "attachments": {
           "anyOf": [
@@ -2027,8 +1846,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
-          "title": "Attachments"
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most"
         },
         "attach_from": {
           "anyOf": [
@@ -2044,8 +1862,7 @@
             }
           ],
           "default": null,
-          "description": "Attachments of other mail of this account, attached as they are, before attachments. Needs the right to read that mail",
-          "title": "Attach From"
+          "description": "Attachments of other mail of this account, attached as they are, before attachments. Needs the right to read that mail"
         },
         "keep_attachments": {
           "anyOf": [
@@ -2060,22 +1877,19 @@
             }
           ],
           "default": null,
-          "description": "Attachments of the stored draft to keep, by the ids get_message lists for it. Left out: none is kept",
-          "title": "Keep Attachments"
+          "description": "Attachments of the stored draft to keep, by the ids get_message lists for it. Left out: none is kept"
         }
       },
       "required": [
         "account_id",
         "draft_id"
       ],
-      "title": "update_draftArguments",
       "type": "object"
     },
     "outputSchema": {
       "description": "A draft in a list, or the one just written.",
       "properties": {
         "id": {
-          "title": "Id",
           "type": "string"
         },
         "date": {
@@ -2086,12 +1900,10 @@
             {
               "type": "null"
             }
-          ],
-          "title": "Date"
+          ]
         },
         "to": {
           "description": "The recipients, in one line",
-          "title": "To",
           "type": "string"
         },
         "subject": {
@@ -2102,8 +1914,7 @@
             {
               "type": "null"
             }
-          ],
-          "title": "Subject"
+          ]
         }
       },
       "required": [
@@ -2131,12 +1942,10 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "draft_id": {
           "description": "A draft of that account, by the id list_drafts or create_draft answers",
-          "title": "Draft Id",
           "type": "string"
         }
       },
@@ -2144,20 +1953,17 @@
         "account_id",
         "draft_id"
       ],
-      "title": "delete_draftArguments",
       "type": "object"
     },
     "outputSchema": {
       "properties": {
         "result": {
-          "title": "Result",
           "type": "string"
         }
       },
       "required": [
         "result"
       ],
-      "title": "delete_draftOutput",
       "type": "object"
     },
     "annotations": {
@@ -2179,12 +1985,10 @@
           "properties": {
             "message_id": {
               "description": "The mail that carries it",
-              "title": "Message Id",
               "type": "string"
             },
             "attachment_id": {
               "description": "As get_message lists it",
-              "title": "Attachment Id",
               "type": "string"
             }
           },
@@ -2202,7 +2006,6 @@
               "description": "The name the recipient sees",
               "maxLength": 200,
               "minLength": 1,
-              "title": "Filename",
               "type": "string"
             },
             "content_type": {
@@ -2215,8 +2018,7 @@
                 }
               ],
               "default": null,
-              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream",
-              "title": "Content Type"
+              "description": "Its type, e.g. text/calendar, text/csv, application/pdf. Left out, it follows from the ending of filename, else application/octet-stream"
             },
             "data": {
               "anyOf": [
@@ -2228,8 +2030,7 @@
                 }
               ],
               "default": null,
-              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation",
-              "title": "Data"
+              "description": "The content, base64-encoded. In place of source, for a small file you made, such as an invitation"
             },
             "source": {
               "anyOf": [
@@ -2243,8 +2044,7 @@
                 }
               ],
               "default": null,
-              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folders and the addresses its operator allowed, a bare file name looked for in each folder. A refusal names them. In place of data, for a file that exists already",
-              "title": "Source"
+              "description": "A path on the machine this server runs on, or an https URL another service handed out. The server reads the file itself, so its content does not pass through you. Only from the folders and the addresses its operator allowed, a bare file name looked for in each folder. A refusal names them. In place of data, for a file that exists already"
             }
           },
           "required": [
@@ -2257,7 +2057,6 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "to": {
@@ -2274,8 +2073,7 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "To"
+          "description": "Addresses, plain or as Name <address>"
         },
         "cc": {
           "anyOf": [
@@ -2291,8 +2089,7 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "Cc"
+          "description": "Addresses, plain or as Name <address>"
         },
         "bcc": {
           "anyOf": [
@@ -2308,19 +2105,16 @@
             }
           ],
           "default": null,
-          "description": "Addresses, plain or as Name <address>",
-          "title": "Bcc"
+          "description": "Addresses, plain or as Name <address>"
         },
         "subject": {
           "default": "",
           "description": "The subject. Left empty with original_id: the original's, after Re: or Fwd:",
-          "title": "Subject",
           "type": "string"
         },
         "text": {
           "default": "",
           "description": "The body as plain text",
-          "title": "Text",
           "type": "string"
         },
         "html": {
@@ -2333,8 +2127,7 @@
             }
           ],
           "default": null,
-          "description": "The body as HTML, for formatting. Inline styles only (style=...), since many mail programs drop <style> blocks. Without text, the text part is made from it",
-          "title": "Html"
+          "description": "The body as HTML, for formatting. Inline styles only (style=...), since many mail programs drop <style> blocks. Without text, the text part is made from it"
         },
         "original_id": {
           "anyOf": [
@@ -2346,8 +2139,7 @@
             }
           ],
           "default": null,
-          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it",
-          "title": "Original Id"
+          "description": "A mail of that account to answer or forward, by its id. The recipients of a reply and the quote follow from it"
         },
         "action": {
           "default": "reply",
@@ -2357,13 +2149,11 @@
             "reply_all",
             "forward"
           ],
-          "title": "Action",
           "type": "string"
         },
         "quote": {
           "default": true,
           "description": "With original_id: false adds nothing of the original, no quote of a reply and no forwarded message. The link to it stays",
-          "title": "Quote",
           "type": "boolean"
         },
         "forward_as": {
@@ -2373,7 +2163,6 @@
             "inline",
             "attachment"
           ],
-          "title": "Forward As",
           "type": "string"
         },
         "reply_to": {
@@ -2390,8 +2179,7 @@
             }
           ],
           "default": null,
-          "description": "Where answers should go instead of this account's address",
-          "title": "Reply To"
+          "description": "Where answers should go instead of this account's address"
         },
         "attachments": {
           "anyOf": [
@@ -2407,8 +2195,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most",
-          "title": "Attachments"
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most"
         },
         "attach_from": {
           "anyOf": [
@@ -2424,13 +2211,11 @@
             }
           ],
           "default": null,
-          "description": "Attachments of other mail of this account, attached as they are, before attachments. Needs the right to read that mail",
-          "title": "Attach From"
+          "description": "Attachments of other mail of this account, attached as they are, before attachments. Needs the right to read that mail"
         },
         "outbox": {
           "default": false,
           "description": "Put it into the outbox instead of sending at once: the service keeps it as a draft and sends it in the background, trying again while the mail server is away, so it is not lost. The answer says it is queued, not sent",
-          "title": "Outbox",
           "type": "boolean"
         },
         "send_at": {
@@ -2444,14 +2229,12 @@
             }
           ],
           "default": null,
-          "description": "When to send it, ISO 8601 with a time zone, at most 30 days ahead. Puts it into the outbox",
-          "title": "Send At"
+          "description": "When to send it, ISO 8601 with a time zone, at most 30 days ahead. Puts it into the outbox"
         }
       },
       "required": [
         "account_id"
       ],
-      "title": "send_messageArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -2459,17 +2242,14 @@
       "properties": {
         "sent": {
           "description": "false: not sent, or queued and not yet",
-          "title": "Sent",
           "type": "boolean"
         },
         "message_id_header": {
           "description": "The Message-ID header of the mail",
-          "title": "Message Id Header",
           "type": "string"
         },
         "sent_copy_id": {
           "description": "The copy in the sent folder, for get_message",
-          "title": "Sent Copy Id",
           "type": "string"
         },
         "refused": {
@@ -2477,45 +2257,36 @@
           "items": {
             "type": "string"
           },
-          "title": "Refused",
           "type": "array"
         },
         "original_marked": {
           "description": "Of a reply or a forward: whether the original carries the mark now",
-          "title": "Original Marked",
           "type": "boolean"
         },
         "queued": {
-          "title": "Queued",
           "type": "boolean"
         },
         "job_id": {
           "description": "For cancel_send and list_outbox",
-          "title": "Job Id",
           "type": "string"
         },
         "state": {
           "description": "queued, sending, copying, sent, failed, unknown or cancelled",
-          "title": "State",
           "type": "string"
         },
         "due_at": {
           "description": "When the next attempt is due",
-          "title": "Due At",
           "type": "string"
         },
         "send_at": {
           "description": "The time asked for",
-          "title": "Send At",
           "type": "string"
         },
         "draft_id": {
           "description": "The draft kept until the mail went out",
-          "title": "Draft Id",
           "type": "string"
         },
         "note": {
-          "title": "Note",
           "type": "string"
         }
       },
@@ -2542,18 +2313,15 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "draft_id": {
           "description": "A draft of that account, by the id list_drafts or create_draft answers",
-          "title": "Draft Id",
           "type": "string"
         },
         "outbox": {
           "default": false,
           "description": "Put it into the outbox instead of sending at once: the service keeps it as a draft and sends it in the background, trying again while the mail server is away, so it is not lost. The answer says it is queued, not sent",
-          "title": "Outbox",
           "type": "boolean"
         },
         "send_at": {
@@ -2567,15 +2335,13 @@
             }
           ],
           "default": null,
-          "description": "When to send it, ISO 8601 with a time zone, at most 30 days ahead. Puts it into the outbox",
-          "title": "Send At"
+          "description": "When to send it, ISO 8601 with a time zone, at most 30 days ahead. Puts it into the outbox"
         }
       },
       "required": [
         "account_id",
         "draft_id"
       ],
-      "title": "send_draftArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -2583,17 +2349,14 @@
       "properties": {
         "sent": {
           "description": "false: not sent, or queued and not yet",
-          "title": "Sent",
           "type": "boolean"
         },
         "message_id_header": {
           "description": "The Message-ID header of the mail",
-          "title": "Message Id Header",
           "type": "string"
         },
         "sent_copy_id": {
           "description": "The copy in the sent folder, for get_message",
-          "title": "Sent Copy Id",
           "type": "string"
         },
         "refused": {
@@ -2601,45 +2364,36 @@
           "items": {
             "type": "string"
           },
-          "title": "Refused",
           "type": "array"
         },
         "original_marked": {
           "description": "Of a reply or a forward: whether the original carries the mark now",
-          "title": "Original Marked",
           "type": "boolean"
         },
         "queued": {
-          "title": "Queued",
           "type": "boolean"
         },
         "job_id": {
           "description": "For cancel_send and list_outbox",
-          "title": "Job Id",
           "type": "string"
         },
         "state": {
           "description": "queued, sending, copying, sent, failed, unknown or cancelled",
-          "title": "State",
           "type": "string"
         },
         "due_at": {
           "description": "When the next attempt is due",
-          "title": "Due At",
           "type": "string"
         },
         "send_at": {
           "description": "The time asked for",
-          "title": "Send At",
           "type": "string"
         },
         "draft_id": {
           "description": "The draft kept until the mail went out",
-          "title": "Draft Id",
           "type": "string"
         },
         "note": {
-          "title": "Note",
           "type": "string"
         }
       },
@@ -2666,7 +2420,6 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "state": {
@@ -2688,15 +2441,13 @@
             }
           ],
           "default": null,
-          "description": "Only the sends in this state",
-          "title": "State"
+          "description": "Only the sends in this state"
         },
         "limit": {
           "default": 20,
           "description": "At most this many in one answer",
           "maximum": 50,
           "minimum": 1,
-          "title": "Limit",
           "type": "integer"
         },
         "cursor": {
@@ -2709,14 +2460,12 @@
             }
           ],
           "default": null,
-          "description": "next_cursor of the previous call, for more",
-          "title": "Cursor"
+          "description": "next_cursor of the previous call, for more"
         }
       },
       "required": [
         "account_id"
       ],
-      "title": "list_outboxArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -2726,48 +2475,39 @@
           "properties": {
             "job_id": {
               "description": "For cancel_send and list_outbox",
-              "title": "Job Id",
               "type": "string"
             },
             "state": {
               "description": "queued, sending, copying, sent, failed, unknown or cancelled",
-              "title": "State",
               "type": "string"
             },
             "recipients": {
               "items": {
                 "type": "string"
               },
-              "title": "Recipients",
               "type": "array"
             },
             "due_at": {
               "description": "When the next attempt is due",
-              "title": "Due At",
               "type": "string"
             },
             "attempts": {
               "description": "Tries so far",
-              "title": "Attempts",
               "type": "integer"
             },
             "draft_id": {
               "description": "The draft kept until the mail went out",
-              "title": "Draft Id",
               "type": "string"
             },
             "message_id_header": {
               "description": "The Message-ID header of the mail",
-              "title": "Message Id Header",
               "type": "string"
             },
             "last_error": {
               "description": "Why the last try failed",
-              "title": "Last Error",
               "type": "string"
             },
             "finished_at": {
-              "title": "Finished At",
               "type": "string"
             }
           },
@@ -2790,7 +2530,6 @@
           "items": {
             "$ref": "#/$defs/OutboxJob"
           },
-          "title": "Jobs",
           "type": "array"
         },
         "next_cursor": {
@@ -2802,11 +2541,9 @@
               "type": "null"
             }
           ],
-          "description": "Pass it as cursor for the next page. null at the end",
-          "title": "Next Cursor"
+          "description": "Pass it as cursor for the next page. null at the end"
         },
         "note": {
-          "title": "Note",
           "type": "string"
         }
       },
@@ -2832,12 +2569,10 @@
       "properties": {
         "account_id": {
           "description": "The account, by the id list_accounts names",
-          "title": "Account Id",
           "type": "string"
         },
         "job_id": {
           "description": "A send of the outbox, by the job_id that send_message, send_draft or list_outbox answers",
-          "title": "Job Id",
           "type": "string"
         }
       },
@@ -2845,7 +2580,6 @@
         "account_id",
         "job_id"
       ],
-      "title": "cancel_sendArguments",
       "type": "object"
     },
     "outputSchema": {
@@ -2853,48 +2587,39 @@
       "properties": {
         "job_id": {
           "description": "For cancel_send and list_outbox",
-          "title": "Job Id",
           "type": "string"
         },
         "state": {
           "description": "queued, sending, copying, sent, failed, unknown or cancelled",
-          "title": "State",
           "type": "string"
         },
         "recipients": {
           "items": {
             "type": "string"
           },
-          "title": "Recipients",
           "type": "array"
         },
         "due_at": {
           "description": "When the next attempt is due",
-          "title": "Due At",
           "type": "string"
         },
         "attempts": {
           "description": "Tries so far",
-          "title": "Attempts",
           "type": "integer"
         },
         "draft_id": {
           "description": "The draft kept until the mail went out",
-          "title": "Draft Id",
           "type": "string"
         },
         "message_id_header": {
           "description": "The Message-ID header of the mail",
-          "title": "Message Id Header",
           "type": "string"
         },
         "last_error": {
           "description": "Why the last try failed",
-          "title": "Last Error",
           "type": "string"
         },
         "finished_at": {
-          "title": "Finished At",
           "type": "string"
         }
       },
@@ -2927,11 +2652,9 @@
         "details": {
           "default": false,
           "description": "Also the service as this server last saw it",
-          "title": "Details",
           "type": "boolean"
         }
       },
-      "title": "server_statusArguments",
       "type": "object"
     },
     "annotations": {
