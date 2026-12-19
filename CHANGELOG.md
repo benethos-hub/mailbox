@@ -105,6 +105,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   `docker compose run`, Caddy, and the MCP server in the way `oauth` at
   `/mcp/connector`. An assistant is added by that address alone.
   `setup.sh` makes the secrets, both roles and the first administrator.
+  Its README backs up and restores the service and Hydra's database.
 - `docs/mailbox-service/CONNECT.md`: connected apps in operation. What
   they need, switching them on with the folder above, adding an
   assistant, seeing and ending a connection, its lifetimes, Hydra's

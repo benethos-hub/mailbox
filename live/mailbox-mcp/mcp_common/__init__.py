@@ -12,5 +12,8 @@ What every package's checks share is in ``live/common/``.
   ``mcp_stdio.py``, ``mcp_http.py`` and ``mcp_oauth.py``.
 - ``mcp_oauth_client``: the MCP SDK's own OAuth client as an app goes
   the way, the person's browser driven through the consent, for
-  ``mcp_oauth.py``.
+  ``mcp_oauth.py`` and ``mcp_production.py``.
+- ``production_folder``: the production folder with connected apps set
+  up as a project of its own on the Docker host, for
+  ``mcp_production.py``.
 """

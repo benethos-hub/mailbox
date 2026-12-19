@@ -1,20 +1,29 @@
 """containers/production/mailbox-service-with-mcp-connector: Mailbox in
 operation with connected apps. Its ports, its networks, the settings it
-names, Hydra's lifetimes, the routes of its Caddyfile, and a setup that
-prints no secret."""
+names, Hydra's lifetimes, the routes of its Caddyfile, a setup that
+prints no secret, and its live check on 127.0.0.1 alone."""
 
 from __future__ import annotations
 
+import importlib.util
 import ipaddress
 import itertools
 import re
+from types import ModuleType
 
 import pytest
 
 from benethos_mailbox_mcp.config import Settings as McpSettings
 from benethos_mailbox_service.config import Settings as ServiceSettings
 
-from .demo_helpers import CONTAINERS, internal, networks_of, published, section
+from .demo_helpers import (
+    CONTAINERS,
+    internal,
+    networks_of,
+    ports_elsewhere,
+    published,
+    section,
+)
 
 FOLDER = CONTAINERS / "production/mailbox-service-with-mcp-connector"
 OTHER = CONTAINERS / "production/mailbox-service"
@@ -218,3 +227,49 @@ def test_no_two_fixed_networks_meet() -> None:
     assert "production/mailbox-service-with-mcp-connector/compose.yaml" in found
     for (one, a), (other, b) in itertools.combinations(found.items(), 2):
         assert not a.overlaps(b), (one, other)
+
+
+def _live_check() -> ModuleType:
+    """The module that sets the folder up for its live check,
+    live/mailbox-mcp/mcp_common/production_folder.py, which needs the
+    standard library alone."""
+    path = CONTAINERS.parent / "live/mailbox-mcp/mcp_common/production_folder.py"
+    spec = importlib.util.spec_from_file_location("production_folder", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_live_check_publishes_on_loopback_alone() -> None:
+    """Whatever address the live check sets the folder up for, its
+    override replaces both lists of ports with one on 127.0.0.1 each, so
+    the check makes nothing reachable from outside."""
+    check = _live_check()
+    assert check.FOLDER == FOLDER.relative_to(CONTAINERS.parent).as_posix()
+    assert check.OVERRIDE.count("ports: !override") == 2
+    assert re.findall(r'- "([^"]+)"', check.OVERRIDE) == [
+        f"127.0.0.1:{check.SERVICE_PORT}:8080",
+        f"127.0.0.1:{check.CADDY_PORT}:443",
+    ]
+
+
+def test_the_live_check_meets_no_port_or_project_of_another_setup() -> None:
+    check = _live_check()
+    taken = ports_elsewhere(CONTAINERS / "no folder")
+    assert not {check.CADDY_PORT, check.SERVICE_PORT} & set(taken)
+    names = {
+        found
+        for compose in CONTAINERS.rglob("compose*.yaml")
+        for found in re.findall(r"^name: (\S+)$", compose.read_text("utf-8"), re.M)
+    }
+    assert check.PROJECT not in names
+
+
+def test_the_readme_backs_hydra_up_and_restores_it_as_the_live_check_does() -> None:
+    """The live check measures Hydra's dump and its restore with these
+    commands, and the README tells an operator the same."""
+    check = _live_check()
+    readme = (FOLDER / "README.md").read_text("utf-8").replace("\\\n  ", "")
+    for step in (check.HYDRA_DUMP, check.HYDRA_RESTORE):
+        assert f"docker compose {step}" in readme, step

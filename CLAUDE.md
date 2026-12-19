@@ -131,6 +131,10 @@ alone. Before a change in a package, read its file as well as this one:
   - `uv run python live/mailbox-mcp/mcp_oauth.py`: the MCP server in the
     way oauth, the SDK's own client signed in, against the test
     authorization server and the test database in containers.
+  - `uv run python live/mailbox-mcp/mcp_production.py [--published]
+    [--keep]`, `--public HOST` and `--down`: the production folder with
+    connected apps set up for real on the Docker host of
+    `LIVE_DOCKER_SHELL`, the SDK's own client signed in through Caddy.
   - `uv run python live/mailbox-service/ui.py`: the configuration UI.
   - `uv run python live/mailbox-service/microsoft.py [--connect] [--project] [--large]
     [--marks] [--outbox-draft]`: the Microsoft test account.
@@ -349,7 +353,8 @@ tests/                    # what the repository holds, across the five
                           # production with connected apps: its ports,
                           #   its networks without a way out, the
                           #   settings it names, Hydra's lifetimes, its
-                          #   routes, no two fixed networks that meet
+                          #   routes, no two fixed networks that meet,
+                          #   its live check on 127.0.0.1 alone
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
   test_pentest_tokens.py  # the same scripts and their tokens: the
