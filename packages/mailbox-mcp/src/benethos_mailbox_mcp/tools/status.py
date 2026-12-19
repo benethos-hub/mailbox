@@ -117,10 +117,11 @@ def _not_the_service(exc: ApiError) -> bool:
     return exc.status in _FROM_A_GATEWAY and exc.code == "unexpected_response"
 
 
-def seen_at_start(token_set: bool) -> Seen:
+def seen_at_start(token_set: bool, version: str | None = None) -> Seen:
     """The service as the server found it at start, asking what its
-    token may do: it answered and took the token."""
-    return saw(Running(seen=Seen(token_set=token_set))).seen
+    token may do: it answered, took the token and named ``version``
+    where it could be asked."""
+    return saw(Running(seen=Seen(token_set=token_set)), version=version).seen
 
 
 # The server whose status tool runs now, set around each call as

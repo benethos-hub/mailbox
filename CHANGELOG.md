@@ -119,6 +119,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `passwd` and `login.defs` to 4.17.5.
 
 ### Fixed
+- `benethos-mailbox-mcp`: `server_status` with details names the
+  service's version from the first call. Over stdio a first call could
+  come before the server had asked, and named it `unknown`.
 - `benethos-mailbox-mcp` takes a host from `MAILBOX_MCP_ALLOWED_ORIGINS`
   only where an origin is `http` or `https`. When no origin names a
   host and `MAILBOX_MCP_ALLOWED_HOSTS` is unset, the server does not
