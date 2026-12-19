@@ -87,10 +87,11 @@ def test_a_user_who_lost_the_second_factor_ends_them(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     link = connecting(second_factor=True)
-    auth = link.services.auth
-    monkeypatch.setattr(auth, "has_second_factor", lambda _: True)
+    factors = link.services.auth.factors
+    assert factors is not None
+    monkeypatch.setattr(factors, "has", lambda _: True)
     plain = shared(link)
-    monkeypatch.setattr(auth, "has_second_factor", lambda _: False)
+    monkeypatch.setattr(factors, "has", lambda _: False)
     assert link.fetch(plain).json() == GONE
 
 

@@ -86,7 +86,7 @@ class AuthService:
                 user, source=source, connection=held
             ),
             password_held=lambda user_id: self.passwords.stored(user_id) is not None,
-            has_factor=lambda user_id: self.has_second_factor(user_id),
+            has_factor=self.has_second_factor,
             needs_factor=connect_second_factor,
             clock=clock,
         )
