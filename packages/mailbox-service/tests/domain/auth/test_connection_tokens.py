@@ -4,12 +4,13 @@ is, and its user's rights as long as the user could connect now."""
 
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 import pytest
 
 from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
-from benethos_mailbox_service.data.models import User
+from benethos_mailbox_service.data.models import AppConnection, User
 from benethos_mailbox_service.data.storage import (
     InMemoryPasswordRepository,
     InMemoryRoleRepository,
@@ -176,6 +177,43 @@ async def test_a_connection_ended_and_forgotten_is_refused_at_once(
     setup.tokens.forget("usr_1", "app-1")
     with pytest.raises(ConnectionRefusedError):
         await setup.auth.connected.authenticate(token)
+
+
+class Holding(MemoryAuthorizationServer):
+    """Lists the connections only once ``go`` is set, so a check stays
+    in flight while a connection ends."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.go = asyncio.Event()
+        self.listing = asyncio.Event()
+
+    async def connections(self, user_id: str) -> list[AppConnection]:
+        self.listing.set()
+        await self.go.wait()
+        return await super().connections(user_id)
+
+
+async def test_a_check_in_flight_keeps_no_token_of_a_connection_ended(
+    clock: Clock,
+) -> None:
+    server = Holding()
+    server.register("An app", ("https://claude.example/back",), "app-1")
+    consent = server.start_consent("app-1", "usr_1")
+    await server.accept_consent(consent, ("mail",), (MCP,))
+    token = server.issue("usr_1", "app-1", (MCP,)).get_secret_value()
+    tokens = ConnectionTokens(server, (MCP,), clock=clock)
+    in_flight = asyncio.create_task(tokens.checked(token))
+    await server.listing.wait()
+    await server.end("usr_1", "app-1")
+    tokens.forget("usr_1", "app-1")
+    server.go.set()
+    # The check began before the end and answers for its own call.
+    assert (await in_flight).user_id == "usr_1"
+    asked = server.asked
+    with pytest.raises(ConnectionRefusedError):
+        await tokens.checked(token)
+    assert server.asked > asked
 
 
 async def test_what_is_kept_is_still_checked_against_the_user(

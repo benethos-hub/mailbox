@@ -101,6 +101,9 @@ class ConnectionTokens:
         self._clock = clock
         self._most = most
         self._kept: dict[str, Held] = {}
+        # How often something was forgotten: a check that began before a
+        # forget does not keep what it learned.
+        self._forgets = 0
 
     async def checked(self, token: str) -> Held:
         """Whose ``token`` is, or ``ConnectionRefusedError``. The server
@@ -110,6 +113,7 @@ class ConnectionTokens:
         kept = self._kept.get(key)
         if kept is not None and kept.until > now:
             return kept
+        forgets = self._forgets
         said = await self._server.token(SecretStr(token))
         if not said.active or not said.user_id or not said.app_id:
             self._kept.pop(key, None)
@@ -124,6 +128,10 @@ class ConnectionTokens:
             until = min(until, said.expires_at)
         name = await self._name(said.user_id, said.app_id)
         held = Held(said.user_id, said.app_id, name, until, resources)
+        if forgets != self._forgets:
+            # A connection ended while the server was asked: this answer
+            # holds for this call alone, the next one asks again.
+            return held
         self._kept[key] = held
         bounded.trim(
             self._kept,
@@ -136,6 +144,7 @@ class ConnectionTokens:
     def forget(self, user_id: str, app_id: str | None = None) -> None:
         """What is kept for the tokens of a user's connection, or of all
         its connections, dropped at once."""
+        self._forgets += 1
         for key, held in list(self._kept.items()):
             if held.user_id == user_id and app_id in (None, held.app_id):
                 del self._kept[key]
