@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 import sqlalchemy as sa
 
-from benethos_mailbox_agents.records import MessageRef
+from benethos_mailbox_agents.records import MessageRef, StepResult
 from benethos_mailbox_agents.store import MIGRATIONS, SCHEMA_VERSION, Store
 from benethos_mailbox_agents.store.revisions import BASELINE, REVISIONS
 from benethos_mailbox_agents.store.schema import METADATA
@@ -220,7 +220,7 @@ def test_a_file_of_schema_9_keeps_its_messages_none_cut_off(tmp_path: Path) -> N
         )
 
     with Store.open(path) as store:
-        assert store.version == SCHEMA_VERSION == 10
+        assert store.version == SCHEMA_VERSION
         assert not store.cut_off(REF)
         store.set_cut_off(REF, True)
         assert store.cut_off(REF)
@@ -228,3 +228,42 @@ def test_a_file_of_schema_9_keeps_its_messages_none_cut_off(tmp_path: Path) -> N
 
     assert row is not None
     assert row.state == "pending"
+
+
+def test_a_file_of_schema_10_keeps_its_rows_and_counts_on(tmp_path: Path) -> None:
+    """Schema 11 sets the counting keys of a moved state on. A file of
+    SQLite counts on by itself: its rows stay, and the next step takes
+    the number after them."""
+    path = tmp_path / "categorization.db"
+    engine = sa.create_engine(f"sqlite:///{path.as_posix()}")
+    with engine.connect() as conn:
+        REVISIONS.upgrade(conn, 10)
+    engine.dispose()
+    at = NOW.isoformat()
+    with closing(sqlite3.connect(path)) as raw, raw:
+        raw.execute(
+            "INSERT INTO messages (account_id, message_id, state, attempts, "
+            "next_attempt, created, updated) VALUES "
+            "('acc', 'm1', 'pending', 0, ?, ?, ?)",
+            (at, at, at),
+        )
+        for n in (1, 2, 3):
+            raw.execute(
+                "INSERT INTO steps (id, account_id, message_id, step, "
+                "prompt_version, model_alias, model, result, at) VALUES "
+                "(?, 'acc', 'm1', 'decision', '1', 'alias', 'model', ?, ?)",
+                (n, f'{{"n": {n}}}', at),
+            )
+
+    with Store.open(path) as store:
+        assert store.version == SCHEMA_VERSION == 11
+        assert len(store.steps(REF)) == 3
+        store.add_step(REF, StepResult(step="decision", result={"n": 4}, at=NOW), "a")
+        assert [s.result for s in store.steps(REF)][-1] == {"n": 4}
+    with closing(sqlite3.connect(path)) as raw:
+        assert [row[0] for row in raw.execute("SELECT id FROM steps ORDER BY id")] == [
+            1,
+            2,
+            3,
+            4,
+        ]
