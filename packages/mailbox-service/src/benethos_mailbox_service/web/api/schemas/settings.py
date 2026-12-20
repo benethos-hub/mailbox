@@ -91,6 +91,7 @@ class SettingsGroup(BaseModel):
 
     name: str = Field(description="The name of the group, in lower case")
     title: str = Field(description="The group in a few words")
+    description: str = Field(description="What the group holds, in a sentence")
     settings: list[ServiceSetting]
 
 
@@ -114,6 +115,7 @@ class ServiceSettings(BaseModel):
                 SettingsGroup(
                     name=group.name,
                     title=group.title,
+                    description=group.description,
                     settings=[ServiceSetting.of(shown) for shown in group.settings],
                 )
                 for group in shown.groups

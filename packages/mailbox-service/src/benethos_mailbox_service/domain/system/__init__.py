@@ -13,12 +13,14 @@ from .recovery import RecoveryKey
 from .register import (
     AT_START,
     CHANGEABLE,
+    GROUP_OF,
     GROUPS,
     SECRET_FILES,
     Entry,
     Group,
     variable,
 )
+from .search import matching
 from .servicelog import LEVELS, ServiceLog
 from .settings import (
     SettingsView,
@@ -40,12 +42,14 @@ from .status import (
 
 __all__ = [
     "asks_proof",
+    "matching",
     "Proof",
     "Changing",
     "Offered",
     "AT_START",
     "CHANGEABLE",
     "GROUPS",
+    "GROUP_OF",
     "LEVELS",
     "SECRET_FILES",
     "AccountHealth",

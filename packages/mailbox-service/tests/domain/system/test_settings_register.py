@@ -32,13 +32,16 @@ def test_every_field_of_the_settings_stands_in_one_place() -> None:
     assert set(placed) == set(Settings.model_fields)
 
 
-def test_the_six_groups_in_their_order() -> None:
+def test_the_nine_groups_in_their_order() -> None:
     assert [group.name for group in GROUPS] == [
-        "limits",
+        "sign_in",
+        "requests",
+        "mail",
         "retention",
+        "delivery",
+        "sync",
+        "accounts",
         "connect",
-        "running",
-        "identities",
         "installation",
     ]
     shown = len(Settings.model_fields) - len(AT_START)
@@ -80,9 +83,24 @@ def test_every_setting_is_shown_and_no_secret_changes() -> None:
 
 
 def test_two_settings_of_the_start_are_shown() -> None:
-    [installation] = [group for group in GROUPS if group.at_start]
-    assert [e.name for e in installation.entries] == ["public_url", "connect_server"]
-    assert not any(entry.changeable for entry in installation.entries)
+    at_start = [e for group in GROUPS for e in group.entries if e.at_start]
+    assert [e.name for e in at_start] == ["public_url", "connect_server"]
+    assert not any(entry.changeable for entry in at_start)
+    [installation] = [group for group in GROUPS if group.name == "installation"]
+    assert [e.name for e in installation.entries] == [
+        "log_level",
+        "public_url",
+        "connect_server",
+    ]
+
+
+def test_every_group_and_entry_says_what_it_is_in_a_sentence() -> None:
+    for group in GROUPS:
+        assert group.title and group.description.endswith("."), group.name
+        assert len(group.description) <= 160, group.name
+        for entry in group.entries:
+            assert entry.label and entry.help.endswith("."), entry.name
+            assert len(entry.help) <= 160, entry.name
 
 
 def test_a_secret_names_its_file_and_nothing_else_does() -> None:

@@ -16,8 +16,8 @@ the environment or the settings file and with a restart.
 - `GET /v1/settings` answers the settings in groups, each with its
   value and where it comes from. `get_settings` in the Python client
   reads it in both clients.
-- The page **Settings** of the UI shows them, a card per group, and
-  changes those of connected apps
+- The page **Settings** of the UI shows them, a card per group that
+  folds, searches them, and changes those of connected apps
   ([UI 6.5](../ui/workflows.md#65-the-state-of-the-service-and-the-recovery-key)).
 - `benethos-mailbox-service settings list` prints the same on the host,
   for the settings file that `--env-file` names or that the service
@@ -25,14 +25,20 @@ the environment or the settings file and with a restart.
 
 ### The groups
 
+Nine groups, by subject (2026-12-20). Each has a title and a
+description of a sentence, which the answer and the page show.
+
 | Group | Title | What it holds |
 |---|---|---|
-| `limits` | Limits and sessions | the requests a minute, links to attachments, sessions of the UI, the lockout of the sign-in, autodiscovery a minute, the size of a thread |
-| `retention` | Retention | how long changes and audit records are kept, how long the outbox tries |
+| `sign_in` | Sign-in and sessions | the sessions of the UI, the lockout of the sign-in |
+| `requests` | Request limits | the requests a minute with and without a credential, autodiscovery a minute |
+| `mail` | Reading and sharing mail | links to attachments, the size of a thread |
+| `retention` | Retention | how long changes and audit records are kept |
+| `delivery` | Sending and webhooks | how long the outbox tries, the retries and the timeout of webhooks |
+| `sync` | Sync with the mail servers | the sync worker, the pace towards an IMAP server |
+| `accounts` | Connecting accounts | the kinds of account, the ISPDB, the client ids, the secrets and the tenant of Microsoft and Google |
 | `connect` | Connected apps | the hosts a sign-in may go back to, the loopback, the second factor, the MCP servers whose tokens are taken |
-| `running` | Sync and delivery | the sync worker, the retries of webhooks, the pace towards an IMAP server, the ISPDB, the kinds of account, the level of the log |
-| `identities` | Sign-in with Microsoft and Google | the client ids, the secrets, the tenant |
-| `installation` | This installation | the public address and the authorization server of connected apps, read at the start and shown |
+| `installation` | This installation | the level of the log, the public address and the authorization server of connected apps, the last two read at the start and shown |
 
 Each setting names:
 
@@ -153,6 +159,17 @@ shown. Whether a setting is a secret follows from its type. Decided
 not by the way the change goes.
 
 ### On the page
+
+Each group is a card that folds. Folded it shows its title, its
+description and how many of its settings are not at their default. The
+page opens with every group folded, `?open=` names one to open, or
+`all`, and after a change the page comes back with the group of the
+setting open. A field searches the label, the help line, the name, the
+variable and the value of each setting, and the title and the
+description of each group, case ignored. It lists the settings that
+match under their groups, opened. A match in a group's title or
+description lists the whole group. A secret is never searched. The
+search is the page's alone: `GET /v1/settings` answers every setting.
 
 The card **Connected apps** changes its four settings while the
 database is the source: a yes or no switched, an entry added to or

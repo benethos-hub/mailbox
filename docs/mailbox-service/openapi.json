@@ -16173,6 +16173,11 @@
             "title": "Title",
             "description": "The group in a few words"
           },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "What the group holds, in a sentence"
+          },
           "settings": {
             "items": {
               "$ref": "#/components/schemas/ServiceSetting"
@@ -16185,6 +16190,7 @@
         "required": [
           "name",
           "title",
+          "description",
           "settings"
         ],
         "title": "SettingsGroup",

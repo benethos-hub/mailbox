@@ -43,10 +43,12 @@ class ServiceSetting:
 
 @dataclass(frozen=True, slots=True)
 class SettingsGroup:
-    """Settings that belong together, ``title`` in a few words."""
+    """Settings that belong together, ``title`` in a few words,
+    ``description`` what they hold in a sentence."""
 
     name: str
     title: str
+    description: str
     settings: tuple[ServiceSetting, ...]
 
 

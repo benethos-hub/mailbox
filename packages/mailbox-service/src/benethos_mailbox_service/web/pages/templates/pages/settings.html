@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, card, csrf_field, dialog_button, dialog_buttons, fact, facts, form_dialog, link_button with context %}
+{% from "components/ui.html" import action, card, csrf_field, dialog_button, dialog_buttons, empty, fact, filter_bar, form_dialog, link_button with context %}
 {% from "components/factor.html" import confirm_fields with context %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
 {% block heading %}Settings{% endblock %}
-{% block subheading %}<div class="sub">What this service runs with. Connected apps change here once the database holds their settings. The others change in the settings file or the environment, with a restart</div>{% endblock %}
+{% block subheading %}<div class="sub">What this service runs with, by subject. Connected apps change here once the database holds their settings. The others change in the settings file or the environment, with a restart</div>{% endblock %}
 
 {# The value of a setting in words. #}
 {% macro shown_value(setting) %}{% if setting.kind == "secret" %}{{ "set" if setting.set else "not set" }}{% else %}{{ words(setting.value) }}{% endif %}{% endmacro %}
@@ -52,10 +52,20 @@
 {% endcall %}
 {% endif %}
 
+<section class="card">
+  <div class="body">
+    {{ filter_bar(bar) }}
+    {% if not searched %}<div class="toolbar"><a class="btn small" href="/ui/settings?open=all">Open all</a><a class="btn small" href="/ui/settings">Fold all</a></div>{% endif %}
+  </div>
+</section>
+{% if searched and not groups %}{% call card() %}{{ empty("No setting holds these words.") }}{% endcall %}{% endif %}
+
 {% for group in groups %}
 {% set ruled = group.settings | selectattr("changeable") | list %}
-{% set tags %}{% if group.name == "connect" %}<span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span>{% endif %}{% endset %}
-{% call facts(group.title, tags=tags if group.name == "connect" else None) %}
+{% set count = group.settings | length %}
+<details class="card" id="group-{{ group.name }}"{% if group.name in opened %} open{% endif %}>
+  <summary class="card-summary"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}, {{ not_default[group.name] }} not at their default.</span>{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
+  <div class="body"><dl class="facts">
   {% for setting in group.settings %}
   {% set offer = changes.get(setting.name) if setting.changeable else none %}
   {% call fact(setting.label) %}
@@ -64,13 +74,13 @@
       {% for entry in setting.value %}
       <li><span class="mono">{{ entry }}</span>
         {% if setting.fixed and entry in setting.fixed %}<span class="tag accent">from the settings file</span>
-        {% else %}{{ step("remove-" ~ setting.name ~ "-" ~ loop.index, "/ui/settings/" ~ setting.name ~ "/remove", "Remove", offer, "Remove " ~ entry ~ "? " ~ after(setting.name, False), "trash", {"entry": entry}, cls="small danger", alone=True, name="Remove " ~ entry) }}{% endif %}
+        {% else %}{{ step("remove-" ~ setting.name ~ "-" ~ loop.index, "/ui/settings/" ~ setting.name ~ "/remove", "Remove", offer, "Remove " ~ entry ~ "? " ~ after(setting.name, False), "trash", {"entry": entry, "at": loop.index}, cls="small danger", alone=True, name="Remove " ~ entry) }}{% endif %}
       </li>
       {% else %}<li class="muted">none</li>
       {% endfor %}
     </ul>
     {% else %}{{ shown_value(setting) }}{% endif %}
-    {{ origin_tag(setting) }}
+    {{ origin_tag(setting) }}{% if setting.at_start %} <span class="tag">read at the start</span>{% endif %}
     {{ help_line(setting) }}
     {% if setting.configured is not none %}<span class="sub">The settings file names {{ words(setting.configured) }}.</span>{% endif %}
     {% if offer %}
@@ -86,10 +96,10 @@
     {% endif %}
   {% endcall %}
   {% endfor %}
-  {% if group.at_start %}<dt></dt><dd class="muted">Read at the start. They change in the settings file or the environment, with a restart.</dd>
-  {% elif not ruled %}<dt></dt><dd class="muted">Read from the settings file and the environment for now.</dd>
-  {% elif audit %}<dt></dt><dd>{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text") }}</dd>{% endif %}
-{% endcall %}
+  {% if ruled and audit %}<dt></dt><dd>{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text") }}</dd>
+  {% elif not ruled %}<dt></dt><dd class="muted">Read from the settings file and the environment for now.</dd>{% endif %}
+  </dl></div>
+</details>
 {% endfor %}
 
 {% for group in groups %}{% for setting in group.settings %}
@@ -99,7 +109,7 @@
 {% if offer.listed %}{{ confirmed("add-" ~ setting.name, base ~ "/add", "Add", ("Enter the new entry and your password. " if offer.confirm else "Enter the new entry. ") ~ after(setting.name, True), entry="New entry", proof=offer.confirm) }}{% endif %}
 {% if offer.confirm %}
 {% if offer.switch %}{% set label = "Switch off" if setting.value else "Switch on" %}{{ confirmed("switch-" ~ setting.name, base ~ "/switch", label, "Enter your password to change " ~ setting.label ~ ". " ~ after(setting.name, not setting.value), {"on": "" if setting.value else "1"}) }}{% endif %}
-{% if offer.listed %}{% for entry in setting.value %}{% if not (setting.fixed and entry in setting.fixed) %}{{ confirmed("remove-" ~ setting.name ~ "-" ~ loop.index, base ~ "/remove", "Remove", "Enter your password to remove " ~ entry ~ ". " ~ after(setting.name, False), {"entry": entry}, danger=True) }}{% endif %}{% endfor %}{% endif %}
+{% if offer.listed %}{% for entry in setting.value %}{% if not (setting.fixed and entry in setting.fixed) %}{{ confirmed("remove-" ~ setting.name ~ "-" ~ loop.index, base ~ "/remove", "Remove", "Enter your password to remove " ~ entry ~ ". " ~ after(setting.name, False), {"entry": entry, "at": loop.index}, danger=True) }}{% endif %}{% endfor %}{% endif %}
 {% if offer.reset %}{{ confirmed("reset-" ~ setting.name, base ~ "/reset", "Reset to default", "Enter your password to set " ~ setting.label ~ " back to its default. " ~ after(setting.name)) }}{% endif %}
 {% if offer.take %}{{ confirmed("take-" ~ setting.name, base ~ "/take", "Take from the settings file", "Enter your password to take the value the settings file names. " ~ after(setting.name)) }}{% endif %}
 {% endif %}

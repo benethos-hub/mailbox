@@ -40,19 +40,23 @@ def _shown(view: SettingsView, name: str) -> Shown:
     raise AssertionError(f"{name} not shown")
 
 
-def test_the_six_groups_with_their_settings() -> None:
+def test_the_nine_groups_with_their_settings() -> None:
     shown = _view(Settings(storage="memory")).shown(ADMIN)
     assert shown.source == "database"
     groups = shown.groups
     assert [group.name for group in groups] == [
-        "limits",
+        "sign_in",
+        "requests",
+        "mail",
         "retention",
+        "delivery",
+        "sync",
+        "accounts",
         "connect",
-        "running",
-        "identities",
         "installation",
     ]
     assert sum(len(group.settings) for group in groups) == 41
+    assert all(group.description for group in groups)
 
 
 def test_a_value_named_outside_says_so() -> None:

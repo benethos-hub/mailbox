@@ -175,3 +175,6 @@ These rules bind every page.
   sends of each account, the Service card the figures of the whole
   service to those with `metrics`. Both reload their state every 30
   seconds by asking for it, not by a push (5, 6.5).
+- 2026-12-20: the page Settings sorts its settings into groups by
+  subject, folds each group and has a search field of its own, a `GET`
+  of the page that `GET /v1/settings` does not take (6.5).
