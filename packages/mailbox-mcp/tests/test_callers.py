@@ -170,6 +170,29 @@ async def test_two_at_once_ask_once(store: Callers, service: Service) -> None:
     assert found[0] is found[1]
 
 
+async def test_two_at_once_with_a_wrong_token_ask_once(
+    store: Callers, service: Service
+) -> None:
+    """The one waiting finds the token refused and does not ask again,
+    which would count a second failure against this server's address."""
+    service.gate = anyio.Event()
+    refused: list[str] = []
+
+    async def ask() -> None:
+        try:
+            await store.ask("a-wrong-token")
+        except TokenRefusedError:
+            refused.append("a-wrong-token")
+
+    async with anyio.create_task_group() as tasks:
+        tasks.start_soon(ask)
+        tasks.start_soon(ask)
+        await anyio.wait_all_tasks_blocked()
+        service.gate.set()
+    assert len(refused) == 2
+    assert service.asked == {"a-wrong-token": 1}
+
+
 async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
     store: Callers, service: Service
 ) -> None:
