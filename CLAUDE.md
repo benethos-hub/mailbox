@@ -128,6 +128,9 @@ alone. Before a change in a package, read its file as well as this one:
     [--own-service]`: the test accounts in a running service.
   - `uv run python live/mailbox-mcp/mcp_stdio.py` and `live/mailbox-mcp/mcp_http.py`: the MCP
     server over stdio and over streamable HTTP.
+  - `uv run python live/mailbox-mcp/mcp_passthrough.py`: the MCP server
+    in the way passthrough, read-only, with a service and database of
+    its own.
   - `uv run python live/mailbox-mcp/mcp_oauth.py`: the MCP server in the
     way oauth, the SDK's own client signed in, against the test
     authorization server and the test database in containers.
