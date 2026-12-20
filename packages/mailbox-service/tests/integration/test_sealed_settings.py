@@ -51,3 +51,5 @@ def test_a_secret_set_is_sealed_and_read_by_a_second_service(
     assert any("oauth_google_client_secret: not set to set" in d for d in kept)
     assert HIDDEN not in "\n".join(kept)
     assert HIDDEN not in caplog.text
+    first.close()
+    second.close()
