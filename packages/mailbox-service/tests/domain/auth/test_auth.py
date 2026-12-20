@@ -256,3 +256,27 @@ def test_rights_that_do_not_exist_are_logged_once(
     assert len(lines) == 1
     assert "Anna" in lines[0].getMessage()
     assert "mail.teleport, time.travel" in lines[0].getMessage()
+
+
+def test_the_use_of_a_token_is_noted_at_most_every_30_seconds(
+    service: AuthService, repos, clock: Clock
+) -> None:
+    issued = service.issue_token("usr_reader", "laptop")
+    record, plain = issued.token, issued.plain
+    service.authenticate(plain)
+    assert repos[2].get(record.id).last_used_at == NOW
+    clock.tick(seconds=29)
+    service.authenticate(plain)
+    assert repos[2].get(record.id).last_used_at == NOW
+    clock.tick(seconds=1)
+    service.authenticate(plain)
+    assert repos[2].get(record.id).last_used_at == NOW + timedelta(seconds=30)
+
+
+def test_a_use_noted_after_now_is_noted_again(
+    service: AuthService, repos, clock: Clock
+) -> None:
+    issued = service.issue_token("usr_reader", "laptop")
+    repos[2].touch(issued.token.id, NOW + timedelta(hours=1))
+    service.authenticate(issued.plain)
+    assert repos[2].get(issued.token.id).last_used_at == NOW

@@ -183,7 +183,8 @@ with the role
     Shown **once** on creation, stored as a SHA-256 hash (a random token of
     that length needs no slow hash).
   - Per token: `name`, `created_at`, `expires_at` (optional, at most
-    3650 days ahead, else `400`), `last_used_at`, `revoked_at`.
+    3650 days ahead, else `400`), `last_used_at` (noted at most every 30
+    seconds), `revoked_at`.
   - A token carries the rights of its user, no more. Narrowing a single
     token below its user is left open, since a second user with fewer
     rights does the same job.

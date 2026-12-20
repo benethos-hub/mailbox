@@ -16424,7 +16424,8 @@
                 "type": "null"
               }
             ],
-            "title": "Last Used At"
+            "title": "Last Used At",
+            "description": "The last call with the token, noted at most every 30 seconds, null for none yet"
           },
           "revoked_at": {
             "anyOf": [
@@ -16506,7 +16507,8 @@
                 "type": "null"
               }
             ],
-            "title": "Last Used At"
+            "title": "Last Used At",
+            "description": "The last call with the token, noted at most every 30 seconds, null for none yet"
           },
           "revoked_at": {
             "anyOf": [

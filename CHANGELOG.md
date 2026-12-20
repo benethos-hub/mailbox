@@ -18,6 +18,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   them into `ServiceSettings`.
 
 ### Changed
+- `benethos-mailbox-service`: `last_used_at` of an API token is noted at
+  most every 30 seconds, no longer on every call.
 - `benethos-mailbox-service`: an account that is removed leaves the
   grants of users and roles and the account lists of webhooks. A grant
   loses its id, and a grant without an account left is dropped. `*`
