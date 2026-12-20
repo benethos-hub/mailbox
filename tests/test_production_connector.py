@@ -211,11 +211,32 @@ def test_hydras_admin_api_is_reached_by_the_service_alone() -> None:
     )
 
 
+def printing(line: str) -> bool:
+    """Whether a line of a script writes to the terminal: say, echo, or
+    a printf whose output goes into no file."""
+    if re.match(r"\s*(say|echo)\b", line):
+        return True
+    return re.search(r"\bprintf\b", line) is not None and ">" not in line
+
+
 def test_the_setup_prints_no_secret() -> None:
     setup = (FOLDER / "setup.sh").read_text("utf-8")
     for line in setup.splitlines():
-        if re.match(r"\s*(say|echo)\b", line):
+        if printing(line):
             assert not any(secret in line for secret in SECRETS), line
+
+
+@pytest.mark.parametrize(
+    ("line", "printed"),
+    [
+        ('    say "Making the role"', True),
+        ("    printf '%s\\n' \"$role\"", True),
+        ("    printf '%s' \"$role\" >secrets/database_password", False),
+        ("    role=$(password)", False),
+    ],
+)
+def test_a_printf_into_a_file_alone_counts_as_quiet(line: str, printed: bool) -> None:
+    assert printing(line) is printed
 
 
 @pytest.mark.parametrize("role", ["mailbox", "hydra"])
