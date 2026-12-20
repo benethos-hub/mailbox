@@ -126,6 +126,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   assistant does not connect.
 
 ### Changed
+- `benethos-mailbox-mcp`: the attachments of `create_draft`,
+  `update_draft` and `send_message` name the limit over HTTP: 4 MiB a
+  call, about 2.9 MiB of files by their content.
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and
   `benethos-mailbox-agents` hold their dependencies in patch windows,
   `~=x.y.z` at the versions tested last. An install from PyPI takes a

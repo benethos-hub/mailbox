@@ -46,14 +46,14 @@ reaches it, so the estimate gives the order of size and not the bill.
 | `create_folder` | 353 | 1,195 | 299 |
 | `update_folder` | 430 | 1,489 | 372 |
 | `list_drafts` | 247 | 1,516 | 379 |
-| `create_draft` | 548 | 5,136 | 1,284 |
-| `update_draft` | 632 | 5,572 | 1,393 |
+| `create_draft` | 548 | 5,207 | 1,302 |
+| `update_draft` | 632 | 5,643 | 1,411 |
 | `delete_draft` | 271 | 854 | 214 |
-| `send_message` | 686 | 6,570 | 1,642 |
+| `send_message` | 686 | 6,641 | 1,660 |
 | `send_draft` | 620 | 2,770 | 692 |
 | `list_outbox` | 312 | 2,283 | 571 |
 | `cancel_send` | 361 | 1,733 | 433 |
 | `server_status` | 486 | 791 | 198 |
-| **20 tools** | 9,696 | **49,929** | **12,482** |
+| **20 tools** | 9,696 | **50,142** | **12,536** |
 
 <!-- /tool-sizes -->

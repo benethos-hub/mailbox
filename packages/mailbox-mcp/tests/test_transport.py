@@ -3,15 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
+import re
+import typing
 from typing import Any
 
 import pytest
+from mcp.server.transport_security import DEFAULT_MAX_REQUEST_BODY_SIZE
 from starlette.testclient import TestClient
 
 from benethos_mailbox_client import MailboxClient
+from benethos_mailbox_common.values import sizes
 from benethos_mailbox_mcp import callers, cli, server, transport
+from benethos_mailbox_mcp.tools import compose
 
 TOKEN = "s3cret-token"  # pragma: allowlist secret
 
@@ -230,6 +236,49 @@ def test_a_listed_host_ignores_case_and_a_wildcard_port_is_digits(
             "/mcp", json=INITIALIZE, headers={**MCP_HEADERS, "Host": host}
         )
         assert answer.status_code == status
+
+
+def _call_with_a_file(size: int) -> dict[str, Any]:
+    data = base64.b64encode(b"x" * size).decode()
+    arguments = {"account_id": "acc_1", "to": ["b@example.org"], "subject": "s"}
+    files = [{"filename": "a.bin", "data": data}]
+    return {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+            "name": "create_draft",
+            "arguments": {**arguments, "attachments": files},
+        },
+    }
+
+
+def test_over_http_a_call_takes_what_the_description_names() -> None:
+    """The limit of the MCP library, which the description of the
+    attachments names: 4 MiB a call, about 2.9 MiB of files."""
+    described = typing.get_args(compose.Attachments)[1].description
+    found = re.search(
+        r"Over HTTP a call takes (\d+) MiB, about ([\d.]+) MiB", described
+    )
+    assert found is not None
+    assert int(found[1]) * sizes.MIB == DEFAULT_MAX_REQUEST_BODY_SIZE
+    about = float(found[2]) * sizes.MIB
+    app = transport.http_app(
+        server.build_server([], _client),
+        path="/mcp",
+        host="127.0.0.1",
+        security=transport.transport_security("127.0.0.1", [], []),
+        token=None,
+    )
+    with TestClient(app, base_url="http://127.0.0.1:8000") as client:
+        taken = client.post(
+            "/mcp", json=_call_with_a_file(int(about)), headers=MCP_HEADERS
+        )
+        assert taken.status_code != 413
+        refused = client.post(
+            "/mcp", json=_call_with_a_file(3 * sizes.MIB), headers=MCP_HEADERS
+        )
+        assert refused.status_code == 413
 
 
 # --- the command line -----------------------------------------------------------------
