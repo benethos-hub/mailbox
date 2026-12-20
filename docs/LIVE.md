@@ -212,8 +212,12 @@ folder's versioned files go there as a tar on stdin, into
 `https://production-check.example`, Caddy's own certificate authority
 and the project `mailbox-production-check`. An override publishes
 Caddy on `127.0.0.1:36443` and the service on `127.0.0.1:36080`, and
-nothing else, and the check confirms it. The two images are built from
-the checkout and removed at the end, or with `--published` are those of
+nothing else, and the check confirms it. After the setup it reads the
+modes under `secrets/` and, where there, of `setup.log` on the Docker
+host, the names alone: nothing but the folder `secrets/tls` and a
+certificate authority gives the group or others a right. The two
+images are built from the checkout and removed at the end, or with
+`--published` are those of
 the checkout's version. The check routes the address to Caddy's port
 itself, with TLS and the name as the server name, so no request of it
 leaves this machine. Nothing `setup.sh` prints is shown.

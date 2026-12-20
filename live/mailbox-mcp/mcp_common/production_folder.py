@@ -206,6 +206,42 @@ def published(host: DockerHost) -> list[tuple[str, str]]:
     return re.findall(r"([0-9.]+|\[?[0-9a-f:]*\]?):(\d+)->", text)
 
 
+# What setup.sh leaves open to the group or others on purpose: the
+# folder Caddy reads its certificate through, and a certificate
+# authority, which is no secret.
+OPEN_FOLDER = "secrets/tls"
+OPEN_ENDING = "ca.pem"
+# Every file and folder of secrets/ and setup.log, where there, that
+# gives the group or others any right, with its mode. Not .env: the
+# check writes it itself, and it holds no secret. POSIX find: -perm /077
+# is GNU's alone. No variable of the shell: a shell such as ssh's reads
+# the script once more before sh does.
+OPEN_TO_OTHERS = (
+    "test -d secrets && find . \\( -path ./setup.log "
+    "-o -path ./secrets -o -path './secrets/*' \\) "
+    "\\( -perm -040 -o -perm -020 -o -perm -010 "
+    "-o -perm -004 -o -perm -002 -o -perm -001 \\) -exec ls -ld {} +"
+)
+
+
+def open_to_others(host: DockerHost) -> list[tuple[str, str]] | None:
+    """The mode and path of every file and folder of the setup's secrets
+    that gives the group or others a right, but those open on purpose.
+    None when the host could not tell. Names alone, no content."""
+    done = host.in_folder(OPEN_TO_OTHERS)
+    if done.returncode != 0:
+        return None
+    found = []
+    for line in done.stdout.decode("utf-8", "replace").splitlines():
+        fields = line.split()
+        if len(fields) < 2:
+            continue
+        mode, path = fields[0], fields[-1].removeprefix("./")
+        if path != OPEN_FOLDER and not path.endswith(OPEN_ENDING):
+            found.append((mode, path))
+    return found
+
+
 def root_certificate(host: DockerHost) -> str:
     """The certificate of Caddy's own authority, which signed the
     project's certificate."""
