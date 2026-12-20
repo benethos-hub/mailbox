@@ -444,6 +444,20 @@ def test_passthrough_starts_on_loopback_without_asking_the_service(
     assert "No MAILBOX_MCP_BEARER_TOKEN set" not in caplog.text
 
 
+def test_passthrough_does_not_start_for_an_address_the_client_refuses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served = _passing_through(
+        monkeypatch,
+        MAILBOX_SERVICE_URL="http://mail.example.org:8080",
+        MAILBOX_SERVICE_ALLOW_HTTP="0",
+    )
+    with pytest.raises(SystemExit) as caught:
+        cli.main([])
+    assert "MAILBOX_SERVICE_URL is http to mail.example.org" in str(caught.value)
+    assert served == []
+
+
 def test_passthrough_on_an_open_address_needs_the_hosts_alone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

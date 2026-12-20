@@ -18,7 +18,7 @@ from benethos_mailbox_common.log import lines, redact
 from benethos_mailbox_common.settings import files
 
 from . import __version__, callers, config, server, sources, transport
-from .client import Environment, connector, connector_as, from_environment
+from .client import Environment, check, connector, connector_as, from_environment
 from .errors import MailboxError, ToolError
 from .protected import Protected
 
@@ -249,7 +249,12 @@ def _built(settings: config.Settings, environment: Environment) -> server.Server
 
 def _passthrough(settings: config.Settings, environment: Environment) -> server.Server:
     """The server whose callers each bring their own token. It asks the
-    service nothing at its start: it has no token."""
+    service nothing at its start: it has no token. An address of the
+    service the client refuses stops the start, as in the fixed way."""
+    try:
+        anyio.run(check, environment)
+    except MailboxError as exc:
+        sys.exit(f"{config.APP}: {exc}")
     way = callers.Way(settings.public_url if settings.callers == "oauth" else None)
     built = server.build_passthrough(
         connector_as(environment),

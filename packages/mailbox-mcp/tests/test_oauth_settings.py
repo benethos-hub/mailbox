@@ -181,6 +181,19 @@ def test_oauth_starts_on_loopback_without_asking_the_service(
     assert found.way == Way(PUBLIC)
 
 
+def test_oauth_does_not_start_for_an_address_the_client_refuses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    served = _starting(
+        monkeypatch,
+        MAILBOX_SERVICE_URL="http://mail.example.org:8080",
+        MAILBOX_SERVICE_ALLOW_HTTP="",
+    )
+    with pytest.raises(SystemExit, match="MAILBOX_SERVICE_URL is http to"):
+        cli.main([])
+    assert served == []
+
+
 def test_pass_through_takes_no_connected_app(monkeypatch: pytest.MonkeyPatch) -> None:
     served = _starting(
         monkeypatch,

@@ -4,6 +4,7 @@ gets in, what the others get, and how often the service is asked."""
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 import anyio
@@ -13,6 +14,7 @@ from starlette.testclient import TestClient
 
 from benethos_mailbox_mcp import callers, server, transport
 from benethos_mailbox_mcp.callers import IN_SCOPE, Callers
+from benethos_mailbox_mcp.errors import ConfigurationError
 
 from .callers_helpers import ALICE, BOB, Service
 from .clocks import Seconds
@@ -66,6 +68,7 @@ async def knock(
     inner: Passed | None = None,
     security: TransportSecuritySettings = UNCHECKED,
     host: bytes | None = None,
+    app: Any = None,
 ) -> dict[str, Any]:
     sent: list[dict[str, Any]] = []
 
@@ -78,7 +81,8 @@ async def knock(
     headers = [] if authorization is None else [(b"authorization", authorization)]
     if host is not None:
         headers.append((b"host", host))
-    app = transport.caller_door(inner or Passed(), door, security=security)
+    if app is None:
+        app = transport.caller_door(inner or Passed(), door, security=security)
     await app({"type": scope_type, "headers": headers}, receive, send)
     start = next((m for m in sent if m["type"] == "http.response.start"), None)
     return {
@@ -217,6 +221,23 @@ async def test_a_host_refused_is_answered_before_its_token_is_asked_for(
     assert fake.asked == {}
     answer = await knock(door, bearer(ALICE), security=loopback, host=b"127.0.0.1:8000")
     assert answer["status"] == 200
+
+
+async def test_why_the_service_could_not_be_asked_is_logged_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def refusing(token: str) -> Any:
+        raise ConfigurationError("refused address")
+
+    door = Callers(refusing, offer, 60)
+    app = transport.caller_door(Passed(), door, security=UNCHECKED)
+    with caplog.at_level(logging.WARNING):
+        for token in ("token-0", "token-1"):
+            assert (await knock(door, bearer(token), app=app))["status"] == 503
+    said = [r.getMessage() for r in caplog.records if r.name.endswith("transport")]
+    assert said == [
+        "could not ask mailbox-service about a token: the REST client is not configured"
+    ]
 
 
 async def test_lifespan_passes_and_a_websocket_is_closed(door: Callers) -> None:
