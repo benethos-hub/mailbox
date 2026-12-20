@@ -39,8 +39,10 @@ COPY --from=build /opt/venv /opt/venv
 
 # Streamable HTTP on every interface inside the container. The compose file
 # publishes the port on the host's loopback address alone. Set
-# MAILBOX_MCP_BEARER_TOKEN, and MAILBOX_MCP_ALLOWED_HOSTS to the Host values
-# clients use. MAILBOX_SERVICE_TOKEN is the token of the user the server acts as.
+# MAILBOX_MCP_ALLOWED_HOSTS to the Host values clients use. In the fixed
+# way, the default, also MAILBOX_MCP_BEARER_TOKEN, and MAILBOX_SERVICE_TOKEN,
+# the token of the user the server acts as. With MAILBOX_MCP_CALLERS
+# passthrough or oauth each caller brings its own token, and neither is set.
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     MAILBOX_MCP_TRANSPORT=streamable-http \
@@ -53,8 +55,8 @@ WORKDIR /app
 USER 10001
 EXPOSE 8000
 
-# The port accepts connections. Every HTTP request needs the bearer token,
-# so the check stays below HTTP.
+# The port accepts connections. Every HTTP request needs a token, the
+# bearer token or a caller's own, so the check stays below HTTP.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["python", "-c", "import os, socket; socket.create_connection(('127.0.0.1', int(os.environ.get('MAILBOX_MCP_PORT', '8000'))), 3).close()"]
 
