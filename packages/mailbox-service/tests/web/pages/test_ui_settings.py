@@ -161,17 +161,19 @@ def test_a_host_added_and_removed_with_the_password(
 ) -> None:
     client, services, password = _admin(running)
     live = services.settings.live
+    before = list(live.current().connect_redirect_hosts)
     add = "/ui/settings/connect_redirect_hosts/add"
     refused = post(client, add, {"entry": "not a host", "password": password})
     assert "holds a value that is no host" in refused.text
     assert "data-open" in refused.text
     post(client, add, {"entry": "app.example.org", "password": password})
-    assert "app.example.org" in live.current().connect_redirect_hosts
+    added = [*before, "app.example.org"]
+    assert live.current().connect_redirect_hosts == added
     remove = "/ui/settings/connect_redirect_hosts/remove"
     post(client, remove, {"entry": "app.example.org"})
-    assert "app.example.org" in live.current().connect_redirect_hosts
+    assert live.current().connect_redirect_hosts == added
     post(client, remove, {"entry": "app.example.org", "password": password})
-    assert "app.example.org" not in live.current().connect_redirect_hosts
+    assert live.current().connect_redirect_hosts == before
 
 
 def test_an_mcp_server_added_and_the_one_of_the_file_kept(
