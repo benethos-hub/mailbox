@@ -51,6 +51,20 @@ def test_without_a_session_every_page_leads_to_the_sign_in(
     assert (answer.status_code, answer.headers["location"]) == (303, "/login")
 
 
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_no_page_of_the_framework_is_served(client: TestClient, path: str) -> None:
+    """Neither without a session nor with one: the pages the framework
+    adds by itself would load what they show from another host."""
+    assert client.get(path).status_code in (303, 404)
+    signed_in(client)
+
+    answer = client.get(path)
+
+    assert answer.status_code == 404
+    assert "swagger" not in answer.text.lower()
+    assert "openapi" not in answer.text.lower()
+
+
 def test_the_right_secret_signs_in_and_the_pages_show(client: TestClient) -> None:
     signed_in(client)
 
