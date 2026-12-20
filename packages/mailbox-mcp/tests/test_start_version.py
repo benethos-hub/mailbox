@@ -31,13 +31,19 @@ ME = {
 }
 
 
-def _service(health: httpx.Response, delay: float) -> Callable[[], MailboxClient]:
-    """A service that names its operations at once and answers its
-    health with ``health`` after ``delay`` seconds."""
+def _service(
+    health: httpx.Response, later: anyio.Event | None = None
+) -> Callable[[], MailboxClient]:
+    """A service that names its operations and answers its health with
+    ``health``. With ``later`` only the first health is answered at once,
+    every other waits for it."""
+    asked: list[str] = []
 
     async def answer(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/v1/health":
-            await anyio.sleep(delay)
+            asked.append(request.url.path)
+            if later is not None and len(asked) > 1:
+                await later.wait()
             return health
         return httpx.Response(200, json=ME)
 
@@ -50,8 +56,9 @@ def _service(health: httpx.Response, delay: float) -> Callable[[], MailboxClient
 
 
 async def _first_status(built: MCPServer) -> str:
-    async with connected(built) as client:
-        answer = await client.session.call_tool("server_status", {"details": True})
+    with anyio.fail_after(10):
+        async with connected(built) as client:
+            answer = await client.session.call_tool("server_status", {"details": True})
     return answer.content[0].text
 
 
@@ -60,11 +67,12 @@ def test_the_first_status_names_the_version_the_start_saw(
 ) -> None:
     """Over stdio a client's first call can come before the lifespan's
     own look at the service has an answer. The version the start asked
-    is there already."""
+    is there already: every health after the start's waits until the
+    test ends, so no look has answered."""
     monkeypatch.setattr(server, "service_version", ASK_THE_VERSION)
     health = httpx.Response(200, json={"status": "ok", "version": "9.9.9"})
     built = server.start(
-        _service(health, 0.3),
+        _service(health, later=anyio.Event()),
         0,
         transport="stdio",
         url="https://mail.test",
@@ -77,7 +85,7 @@ def test_a_start_goes_on_without_the_version(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(server, "service_version", ASK_THE_VERSION)
     failed = httpx.Response(500, json={"error": {"code": "internal", "message": "x"}})
     built = server.start(
-        _service(failed, 0),
+        _service(failed),
         0,
         transport="stdio",
         url="https://mail.test",

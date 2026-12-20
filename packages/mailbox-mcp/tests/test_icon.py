@@ -9,29 +9,19 @@ from importlib import resources
 from typing import Any
 
 import pytest
-from mcp.server.mcpserver import MCPServer
 from mcp.types import Icon
 from starlette.testclient import TestClient
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import server, transport
+from benethos_mailbox_mcp import protected, server, transport
 from benethos_mailbox_mcp.callers import Way
 
-from .rights_helpers import EVERY_OPERATION, connected
+from .callers_helpers import ALICE, Service, app_of
+from .http_helpers import INITIALIZE, MCP_HEADERS
+from .rights_helpers import EVERY_OPERATION, ME, connected
 
 PREFIX = "data:image/png;base64,"
 TOKEN = "s3cret-token"  # pragma: allowlist secret
-INITIALIZE = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {
-        "protocolVersion": "2025-06-18",
-        "capabilities": {},
-        "clientInfo": {"name": "test", "version": "0"},
-    },
-}
-MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 
 
 def _client() -> MailboxClient:
@@ -65,21 +55,66 @@ def test_the_icon_is_the_file_the_package_ships() -> None:
     assert _png(server.icon()) == shipped.read_bytes()
 
 
+PUBLIC = "https://mcp.example.org/mcp"
+CONNECTED = {
+    **ME,
+    "user_id": "usr_alice",
+    "connection": {"app_id": "app-1", "app_name": "Reader", "resources": [PUBLIC]},
+}
+
+
+def _shared_token() -> Any:
+    return transport.http_app(
+        server.build_server(EVERY_OPERATION, _client),
+        path="/mcp",
+        host="127.0.0.1",
+        security=transport.transport_security("127.0.0.1", [], []),
+        token=TOKEN,
+    )
+
+
+def _catalogue() -> Any:
+    return transport.http_app(
+        server.build_catalogue(transport="streamable-http"),
+        path="/mcp",
+        host="127.0.0.1",
+        security=transport.transport_security("127.0.0.1", [], []),
+        token=None,
+    )
+
+
+def _oauth() -> Any:
+    service = Service()
+    service.answers[TOKEN] = (200, CONNECTED)
+    authorization = "https://auth.example.org"
+    return app_of(
+        service, way=Way(PUBLIC), protected=protected.Protected(PUBLIC, authorization)
+    )
+
+
+def _passthrough() -> Any:
+    service = Service()
+    service.answers[TOKEN] = service.answers[ALICE]
+    return app_of(service)
+
+
 @pytest.mark.parametrize(
-    "build",
-    [
-        lambda: server.build_server(EVERY_OPERATION),
-        server.build_catalogue,
-        lambda: server.build_passthrough(lambda token: _client(), 60),
-        lambda: server.build_passthrough(
-            lambda token: _client(), 60, way=Way("https://mcp.example.org/mcp")
-        ),
-    ],
+    "app",
+    [_shared_token, _catalogue, _passthrough, _oauth],
     ids=["shared-token", "catalogue", "passthrough", "oauth"],
 )
-def test_every_way_names_the_one_icon(build: Any) -> None:
-    built: MCPServer = build()
-    assert built._lowlevel_server.icons == [server.icon()]
+def test_every_way_names_the_one_icon(app: Any) -> None:
+    """In the answer to initialize, as a client reads it, behind the guard
+    or the door of each way."""
+    with TestClient(app(), base_url="http://127.0.0.1:8000") as client:
+        answer = client.post(
+            "/mcp",
+            json=INITIALIZE,
+            headers={**MCP_HEADERS, "Authorization": f"Bearer {TOKEN}"},
+        )
+    assert answer.status_code == 200
+    icons = _result(answer.text)["serverInfo"]["icons"]
+    assert [Icon.model_validate(icon) for icon in icons] == [server.icon()]
 
 
 async def test_a_client_reads_the_icon_from_initialize() -> None:

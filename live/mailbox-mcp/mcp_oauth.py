@@ -392,6 +392,10 @@ async def check_way(
     except Exception as exc:  # noqa: BLE001 - the check reports any end
         run.check("the SDK's client signs in", False, type(exc).__name__)
         report(seen)
+        print(
+            "      left out, as they need the first token: the token elsewhere, "
+            "the second server, the renewal and the end"
+        )
         return
     report(seen)
     print("\n== the token elsewhere, a second server, renewed, and ended")

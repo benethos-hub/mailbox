@@ -164,10 +164,33 @@ async def test_two_at_once_ask_once(store: Callers, service: Service) -> None:
     async with anyio.create_task_group() as tasks:
         tasks.start_soon(ask)
         tasks.start_soon(ask)
-        await anyio.sleep(0.05)
+        await anyio.wait_all_tasks_blocked()
         service.gate.set()
     assert service.asked == {ALICE: 1}
     assert found[0] is found[1]
+
+
+async def test_two_at_once_with_a_wrong_token_ask_once(
+    store: Callers, service: Service
+) -> None:
+    """The one waiting finds the token refused and does not ask again,
+    which would count a second failure against this server's address."""
+    service.gate = anyio.Event()
+    refused: list[str] = []
+
+    async def ask() -> None:
+        try:
+            await store.ask("a-wrong-token")
+        except TokenRefusedError:
+            refused.append("a-wrong-token")
+
+    async with anyio.create_task_group() as tasks:
+        tasks.start_soon(ask)
+        tasks.start_soon(ask)
+        await anyio.wait_all_tasks_blocked()
+        service.gate.set()
+    assert len(refused) == 2
+    assert service.asked == {"a-wrong-token": 1}
 
 
 async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
@@ -188,7 +211,7 @@ async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
     async with anyio.create_task_group() as tasks:
         for number in range(callers.AT_ONCE + 2):
             tasks.start_soon(ask, f"token-{number}")
-        await anyio.sleep(0.05)
+        await anyio.wait_all_tasks_blocked()
         service.gate.set()
     assert len(busy) == 2
     assert len(service.asked) == callers.AT_ONCE
@@ -281,6 +304,20 @@ async def test_a_caller_served_now_is_kept_at_the_bound(
         await store.ask("token-of-carol")
         assert alice.client is not None
         assert store.known(ALICE) is alice
+    assert store.known(BOB) is None
+    assert service.closed == 1
+
+
+async def test_a_refusal_found_after_a_missing_right_is_kept_quiet(
+    store: Callers, service: Service, clock: Seconds
+) -> None:
+    """Asked again after a tool lacked a right, the service refuses the
+    token: the caller is forgotten and the tool's own error stands."""
+    bob = await store.ask(BOB)
+    del service.answers[BOB]
+    clock.now += callers.SOON
+    await store.after(bob, ApiError(403, "forbidden", "no"))
+    assert store.refused(BOB)
     assert store.known(BOB) is None
     assert service.closed == 1
 

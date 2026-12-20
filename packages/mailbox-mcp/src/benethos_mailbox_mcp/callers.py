@@ -43,7 +43,8 @@ logger = logging.getLogger(__name__)
 # A tool refused for a missing right asks again at most this often.
 SOON = 5.0
 # How long a token the service refused is answered without asking: the
-# window the service counts failed sign-ins in.
+# service's default window for failed sign-ins, sign_in_lockout_minutes
+# of its config.py. tests/test_api_names.py holds the two alike.
 REFUSED_FOR = 15 * 60.0
 # The most callers and refused tokens kept, and tokens asked for at once.
 MOST_CALLERS = 1_000
@@ -55,8 +56,9 @@ AT_ONCE = 8
 IDLE = 3600.0
 # Where the door puts the caller of an HTTP request, in its ASGI scope.
 IN_SCOPE = "benethos_mailbox_mcp.caller"
-# How an API token of the service begins. Any other bearer is the token
-# of a connected app (docs/mailbox-service/concept/connect.md).
+# How an API token of the service begins, TOKEN_PREFIX of its
+# domain/auth/tokens.py. Any other bearer is the token of a connected
+# app (docs/mailbox-service/concept/connect.md).
 API_TOKEN_PREFIX = "mbx_"
 
 
@@ -70,11 +72,8 @@ class Caller:
     ``token_valid`` reads yes, no or unknown, as ``server_status`` tells
     it. ``user_id`` and ``operations`` are what ``/v1/me`` answered in
     pass-through and the way oauth, ``app_id`` the connected app it named
-    in the way oauth. ``refused`` holds once the
-    service refused the token, ``trouble`` the reason last logged for a
-    service that could not be asked, ``asked_at`` when it was last
-    asked what the token may do, and ``busy`` the requests it is served
-    now."""
+    in the way oauth. ``asked_at`` is when it was last asked what the
+    token may do, and ``busy`` the requests it is served now."""
 
     id: str = field(default_factory=lambda: secrets.token_hex(8))
     client: MailboxClient | None = None
@@ -83,8 +82,6 @@ class Caller:
     user_id: str | None = None
     app_id: str | None = None
     operations: frozenset[str] = frozenset()
-    refused: bool = False
-    trouble: str | None = None
     asked_at: float | None = None
     busy: int = 0
 

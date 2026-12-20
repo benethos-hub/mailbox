@@ -3,7 +3,8 @@ whose callers each bring their own token."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -14,8 +15,10 @@ from mcp.client.streamable_http import create_mcp_http_client, streamable_http_c
 
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_mcp import server, transport
+from benethos_mailbox_mcp.callers import Way
+from benethos_mailbox_mcp.protected import Protected
 
-from .rights_helpers import ME, me_with
+from .rights_helpers import LIST_CHANGED, ME, me_with
 
 ALICE = "token-of-alice"  # pragma: allowlist secret
 BOB = "token-of-bob"  # pragma: allowlist secret
@@ -89,8 +92,16 @@ FOLDERS = "/v1/accounts/acc_1/folders"
 SHARE = "share_attachment"
 
 
-def app_of(service: Service, every: float = 60) -> Any:
-    built = server.build_passthrough(service.connect, every)
+def app_of(
+    service: Service,
+    every: float = 60,
+    clock: Callable[[], float] = time.monotonic,
+    way: Way | None = None,
+    protected: Protected | None = None,
+) -> Any:
+    """The app of a server whose callers bring their own token, in
+    pass-through, or in the way oauth with ``way`` and ``protected``."""
+    built = server.build_passthrough(service.connect, every, way=way, clock=clock)
     return transport.http_app(
         built,
         path="/mcp",
@@ -98,6 +109,7 @@ def app_of(service: Service, every: float = 60) -> Any:
         security=transport.transport_security("127.0.0.1", [], []),
         token=None,
         callers=server.callers_of(built),
+        protected=protected,
     )
 
 
@@ -105,6 +117,33 @@ def app_of(service: Service, every: float = 60) -> Any:
 async def connected(url: str, token: str) -> AsyncIterator[Client]:
     http = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
     async with http, Client(streamable_http_client(url, http_client=http)) as client:
+        yield client
+
+
+@asynccontextmanager
+async def listening(
+    url: str,
+    token: str,
+    received: dict[str, list[str]],
+    told: anyio.Event | None = None,
+) -> AsyncIterator[Client]:
+    """A client of ``token`` in the legacy mode, whose stream stays open
+    for the server's notices: the method of each goes into
+    ``received[token]``, and ``told`` is set once its tool list changed."""
+
+    async def handler(message: Any) -> None:
+        method = getattr(getattr(message, "root", message), "method", None)
+        if method is not None:
+            received[token].append(method)
+        if told is not None and method == LIST_CHANGED:
+            told.set()
+
+    http = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
+    connection = streamable_http_client(url, http_client=http)
+    async with (
+        http,
+        Client(connection, mode="legacy", message_handler=handler) as client,
+    ):
         yield client
 
 

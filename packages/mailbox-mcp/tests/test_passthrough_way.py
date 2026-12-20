@@ -9,20 +9,8 @@ import anyio
 import httpx
 
 from .callers_helpers import ALICE, BOB, FOLDERS, Service, app_of, connected, names
-from .http_helpers import serving
+from .http_helpers import INITIALIZE, MCP_HEADERS, serving
 from .rights_helpers import ME
-
-INITIALIZE = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {
-        "protocolVersion": "2025-06-18",
-        "capabilities": {},
-        "clientInfo": {"name": "test", "version": "0"},
-    },
-}
-MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 
 
 async def knock(url: str, token: str | None) -> int:

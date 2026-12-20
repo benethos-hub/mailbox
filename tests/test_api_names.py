@@ -11,7 +11,9 @@ from pathlib import Path
 from typing import Any, get_args
 
 from benethos_mailbox_common.values import sizes
-from benethos_mailbox_mcp import answers, sources
+from benethos_mailbox_mcp import answers, callers, instance, sources
+from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.domain.auth import tokens
 from benethos_mailbox_service.domain.mailbox import links
 from benethos_mailbox_service.domain.mailbox.outgoing import checks, idempotency, outbox
 
@@ -106,3 +108,17 @@ def test_a_link_names_the_lifetime_the_service_gives_it() -> None:
     text = _parameter("share_attachment", "expires_in")
     assert f"{links.LINK_SECONDS} seconds unless set otherwise" in text
     assert "Leave it out otherwise" in text
+
+
+def test_the_door_holds_the_services_token_shape_and_lockout() -> None:
+    """The MCP server tells an API token by its prefix, answers a refused
+    one for the service's lockout window, and says how many failures
+    lock an address out."""
+    assert callers.API_TOKEN_PREFIX == tokens.TOKEN_PREFIX
+    fields = Settings.model_fields
+    assert callers.REFUSED_FOR == fields["sign_in_lockout_minutes"].default * 60
+    words = {10: "ten"}
+    failures = fields["sign_in_failures"].default
+    assert f"and {words[failures]} lock it" in " ".join(
+        (instance.Rights.__doc__ or "").split()
+    )

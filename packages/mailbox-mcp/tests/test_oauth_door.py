@@ -19,8 +19,9 @@ from mcp.server.auth.routes import build_resource_metadata_url
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.shared.auth import ProtectedResourceMetadata
 from pydantic import AnyHttpUrl
+from starlette.testclient import TestClient
 
-from benethos_mailbox_mcp import protected, transport
+from benethos_mailbox_mcp import protected, server, transport
 from benethos_mailbox_mcp.callers import Callers, Way
 
 from .callers_helpers import ALICE, Service
@@ -203,3 +204,33 @@ async def test_an_api_token_is_refused_like_any_unknown_one(
     assert extract_field_from_www_auth(read, "error") == "invalid_token"
     assert extract_resource_metadata_from_www_auth(read) == METADATA
     assert oauth_door.refused(ALICE)
+
+
+def test_serve_http_puts_the_door_in_front_in_the_way_oauth(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On an open bind with the hosts named and no token of its own:
+    the app it runs refuses a request without a bearer and names where
+    to sign in, and serves the document of the protected resource."""
+    ran: list[Any] = []
+    monkeypatch.setattr(transport, "run_http", lambda app, **_: ran.append(app))
+    built = server.build_passthrough(Service().connect, 60, way=Way(PUBLIC))
+    transport.serve_http(
+        built,
+        host="0.0.0.0",
+        port=8000,
+        path="/mcp",
+        allowed_hosts=["mcp.example.org"],
+        allowed_origins=[],
+        log_level="INFO",
+        token=None,
+        callers=server.callers_of(built),
+        protected=PROTECTED,
+    )
+    [app] = ran
+    with TestClient(app, base_url="http://mcp.example.org") as client:
+        refused = client.post("/mcp", json={}, headers={"Accept": "application/json"})
+        assert refused.status_code == 401
+        assert "resource_metadata=" in refused.headers["www-authenticate"]
+        document = client.get("/.well-known/oauth-protected-resource/mcp")
+        assert document.status_code == 200

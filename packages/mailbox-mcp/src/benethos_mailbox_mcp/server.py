@@ -19,6 +19,7 @@ import functools
 import inspect
 import json
 import logging
+import time
 from collections.abc import AsyncIterator, Callable, Collection, Iterable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -104,7 +105,7 @@ def build_server(
             withdrawn(
                 {tool.fn.__name__: tool.kind for tool in TOOLS},
                 lambda: held.caller().shown,
-                lambda: held.caller().refused,
+                lambda: rights.refused,
             ),
         ],
         subscriptions=listeners.bus,
@@ -119,6 +120,7 @@ def build_passthrough(
     *,
     transport: str = "streamable-http",
     way: Way | None = None,
+    clock: Callable[[], float] = time.monotonic,
 ) -> MCPServer:
     """A server whose callers each bring a token of their own, let in by
     the door, ``transport.caller_door``, with the callers ``callers_of``
@@ -126,8 +128,9 @@ def build_passthrough(
     token a connected app got for this instance, as ``way`` says. Each
     tool calls the service with the token of its caller, made into a
     client by ``connect_as``, and each caller is offered the tools its
-    rights allow, asked again after ``every`` seconds. It keeps no token
-    of its own and attaches no file from a folder or an address."""
+    rights allow, asked again after ``every`` seconds of ``clock``. It
+    keeps no token of its own and attaches no file from a folder or an
+    address."""
     held = Instance(running=Running(transport, seen=Seen(token_set=True)))
     listeners = Listeners(lambda: held.caller().subject)
 
@@ -140,7 +143,9 @@ def build_passthrough(
             changes(before, caller.shown),
         )
 
-    store = held.callers = Callers(connect_as, _offer, every, changed, way=way)
+    store = held.callers = Callers(
+        connect_as, _offer, every, changed, clock=clock, way=way
+    )
 
     @asynccontextmanager
     async def lifespan(_: MCPServer) -> AsyncIterator[None]:
@@ -158,7 +163,7 @@ def build_passthrough(
             withdrawn(
                 {tool.fn.__name__: tool.kind for tool in TOOLS},
                 lambda: held.caller().shown,
-                lambda: held.caller().refused,
+                lambda: False,
                 lambda: of(held.caller()),
                 per_caller=True,
             ),
@@ -319,10 +324,7 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
         except MailboxError as exc:
             held.saw(caller, exc)
             logger.warning("tool %s failed%s: %s", fn.__name__, of(caller), reason(exc))
-            if held.callers is not None:
-                await held.callers.after(caller, exc)
-            elif held.rights is not None:
-                await held.rights.after(exc)
+            await held.after(caller, exc)
             raise for_the_model(exc, held.callers is not None) from None
         except ToolError as exc:
             logger.warning("tool %s failed%s: %s", fn.__name__, of(caller), reason(exc))
