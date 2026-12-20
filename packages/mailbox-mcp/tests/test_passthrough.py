@@ -15,6 +15,7 @@ from mcp.client import Client
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 from benethos_mailbox_common.values import secret
+from benethos_mailbox_mcp.errors import AWAY_FOR_A_CALLER
 
 from .callers_helpers import (
     ALICE,
@@ -123,6 +124,59 @@ async def test_server_status_tells_each_caller_its_tools(
         assert each["token_valid"] == "yes"
         assert each["reachable"] == "yes"
         assert each["service_version"] == "0.0.0"
+
+
+async def test_a_token_refused_leaves_the_version_for_the_others(
+    alice_and_bob: Service,
+) -> None:
+    with serving(app_of(alice_and_bob)) as url:
+        async with connected(url, ALICE) as alice, connected(url, BOB) as bob:
+            await names(alice)
+            await names(bob)
+            del alice_and_bob.answers[ALICE]
+            await alice.call_tool("list_folders", {"account_id": "acc_1"})
+            told = await _status(bob)
+    assert told["token_valid"] == "yes"
+    assert told["service_version"] == "0.0.0"
+
+
+async def test_a_service_away_is_told_without_its_address(
+    alice_and_bob: Service,
+) -> None:
+    with serving(app_of(alice_and_bob)) as url:
+        async with connected(url, ALICE) as alice:
+            await names(alice)
+            alice_and_bob.away = True
+            result = await alice.call_tool("list_folders", {"account_id": "acc_1"})
+    text = "".join(getattr(part, "text", "") for part in result.content)
+    assert result.is_error
+    assert text.endswith(AWAY_FOR_A_CALLER)
+    assert "mail.test" not in text
+
+
+async def test_a_caller_the_service_does_not_tell_is_not_told_to_restart(
+    alice_and_bob: Service,
+) -> None:
+    alice_and_bob.answers[BOB] = (
+        403,
+        {"error": {"code": "forbidden", "message": "no"}},
+    )
+    with serving(app_of(alice_and_bob)) as url:
+        async with connected(url, BOB) as bob:
+            assert await names(bob) == ["server_status"]
+            result = await bob.call_tool("list_accounts", {})
+    text = "".join(getattr(part, "text", "") for part in result.content)
+    assert result.is_error
+    assert "does not let this token ask what it may do" in text
+    assert "restart of the server" not in text
+
+
+async def _status(client: Any) -> dict[str, str]:
+    result = await client.call_tool("server_status", {"details": True})
+    text = "".join(getattr(part, "text", "") for part in result.content)
+    return dict(
+        line.strip().split(": ", 1) for line in text.splitlines() if ": " in line
+    )
 
 
 async def test_the_log_names_the_user_and_never_the_token(

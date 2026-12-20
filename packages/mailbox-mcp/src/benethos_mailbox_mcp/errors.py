@@ -49,8 +49,19 @@ class ToolError(_McpToolError):
         self.kind = kind
 
 
-def for_the_model(exc: MailboxError) -> ToolError:
-    """The REST client's error, with its message, as one the model reads."""
+# What the model of a caller reads in pass-through and the way oauth
+# when the service cannot be reached. The client's own text names the
+# service's address and how to start it, which is for its operator.
+AWAY_FOR_A_CALLER = "The mail service does not answer now. Try again later."
+
+
+def for_the_model(exc: MailboxError, per_caller: bool = False) -> ToolError:
+    """The REST client's error, with its message, as one the model reads.
+    ``per_caller``: a service that cannot be reached is said in words of
+    the MCP server's own, the log keeps the reason."""
+    away = (ServiceUnavailableError, ServiceTimeoutError)
+    if per_caller and isinstance(exc, away):
+        return ToolError(AWAY_FOR_A_CALLER)
     return ToolError(str(exc))
 
 

@@ -456,6 +456,9 @@ within 30 seconds and with status 200. `http` is taken for
 `127.0.0.1`, `::1` and `localhost` alone. A URL under none of them is
 refused with the addresses, their port written out, so a model can say
 which one is missing. The files of one mail stay at 25 MiB together.
+Over HTTP a call takes 4 MiB, the limit of the MCP library, so about
+2.9 MiB of files by their content, since Base64 makes them a third
+larger. Over stdio there is no such limit.
 
 ## Over HTTP
 
@@ -489,7 +492,9 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   `http` or `https` origin names a host: when no origin does, the
   server does not start without `--allowed-hosts`, on every bind. On a
   bind such as `0.0.0.0` the server does not start without one of the
-  two lists. A refused host gets `421`, a refused origin `403`.
+  two lists. A refused host gets `421`, a refused origin `403`. With a
+  token per client this check comes before the token is read, so a
+  refused host never has the service asked.
 - Beyond your own machine, put a TLS reverse proxy in front.
 
 ## Several users on one server
@@ -708,7 +713,7 @@ beside `server_status`, and it lists no account. The tools:
 | `server_status` | – | what runs: the name and version of this server, the transport, Python, the MCP library and the uptime. With `details` the service as this server last saw it: whether it answered and how long ago, its version and whether it matches, whether it took the token, unknown where the service answered before it looked at it (a limit on the address, no user yet, or its database away for now), and every tool offered, `server_status` among them. Offered always, also when the service refuses the token, and asks the service nothing |
 
 Every client loads these definitions in every session.
-The 20 tool definitions come to 49,929 characters, about 12,482 tokens
+The 20 tool definitions come to 50,142 characters, about 12,536 tokens
 by an estimate, the characters divided by four. Their sizes one by one
 stand in
 [TOOL-SIZES.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-mcp/TOOL-SIZES.md).

@@ -132,6 +132,13 @@ async def test_a_pdf_comes_as_page_images(make_client: Callable) -> None:
     png_size(base64.b64decode(pages[0].data))
 
 
+async def test_a_name_with_a_line_break_stays_one_line(make_client: Callable) -> None:
+    make_client(serving(b"hello", "text/plain", "a.pdf%0Atype%3A%20image%2Fpng"))
+    lines = "\n".join(texts(await call())).splitlines()
+    assert [line for line in lines if line.startswith("type:")] == ["type: text/plain"]
+    assert sum(line.startswith("filename:") for line in lines) == 1
+
+
 async def test_pdf_pages_can_be_chosen(make_client: Callable) -> None:
     make_client(serving(make_pdf(4), "application/pdf"))
     content = await call(first_page=3, pages=10)

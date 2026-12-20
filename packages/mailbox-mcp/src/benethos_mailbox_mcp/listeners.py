@@ -88,12 +88,15 @@ def withdrawn(
     shown: Callable[[], Collection[str]],
     refused: Callable[[], bool],
     who: Callable[[], str] = str,
+    *,
+    per_caller: bool = False,
 ) -> Middleware:
     """A call of a tool of ``kinds`` that is not ``shown`` now, answered
     with the right it needs, by its kind in list_accounts' ``can``, or
     with the refused token. The MCP library would answer "Unknown tool",
     and a name not in ``kinds`` keeps that answer. The log names the
-    tool and ``who`` called it, never its arguments."""
+    tool and ``who`` called it, never its arguments. ``per_caller``, in
+    pass-through and the way oauth, the caller's own token is meant."""
 
     async def middleware(
         ctx: ServerRequestContext[Any, Any], call_next: CallNext
@@ -104,7 +107,7 @@ def withdrawn(
         logger.warning(
             "a call of %s%s, which this token is not offered now", name, who()
         )
-        said = _not_offered(name, kinds[name], refused())
+        said = _not_offered(name, kinds[name], refused(), per_caller)
         return CallToolResult(
             content=[TextContent(type="text", text=said)], is_error=True
         )
@@ -112,9 +115,16 @@ def withdrawn(
     return middleware
 
 
-def _not_offered(name: str, kind: str | None, refused: bool) -> str:
+def _not_offered(
+    name: str, kind: str | None, refused: bool, per_caller: bool = False
+) -> str:
     """Why the tool ``name`` is not offered, and what helps."""
-    if refused or kind is None:
+    if per_caller and (refused or kind is None):
+        why = (
+            "the service does not let this token ask what it may do, so it"
+            " offers server_status alone."
+        )
+    elif refused or kind is None:
         why = (
             "the service refused this server's token, so it offers"
             " server_status alone. A new token needs a restart of the server."

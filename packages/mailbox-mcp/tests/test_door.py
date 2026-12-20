@@ -4,15 +4,20 @@ gets in, what the others get, and how often the service is asked."""
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
+import anyio
 import pytest
+from mcp.server.transport_security import TransportSecuritySettings
 from starlette.testclient import TestClient
 
 from benethos_mailbox_mcp import callers, server, transport
 from benethos_mailbox_mcp.callers import IN_SCOPE, Callers
+from benethos_mailbox_mcp.errors import ConfigurationError
 
 from .callers_helpers import ALICE, BOB, Service
+from .clocks import Seconds
 
 INITIALIZE = {
     "jsonrpc": "2.0",
@@ -26,6 +31,8 @@ INITIALIZE = {
 }
 PING = {"jsonrpc": "2.0", "id": 2, "method": "ping"}
 MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
+# Host and Origin checked by no one, as for a server bound to all addresses.
+UNCHECKED = TransportSecuritySettings(enable_dns_rebinding_protection=False)
 
 
 def offer(operations: set[str] | None) -> tuple[str, ...]:
@@ -59,6 +66,9 @@ async def knock(
     authorization: bytes | None,
     scope_type: str = "http",
     inner: Passed | None = None,
+    security: TransportSecuritySettings = UNCHECKED,
+    host: bytes | None = None,
+    app: Any = None,
 ) -> dict[str, Any]:
     sent: list[dict[str, Any]] = []
 
@@ -69,7 +79,10 @@ async def knock(
         return {"type": "http.request"}
 
     headers = [] if authorization is None else [(b"authorization", authorization)]
-    app = transport.caller_door(inner or Passed(), door)
+    if host is not None:
+        headers.append((b"host", host))
+    if app is None:
+        app = transport.caller_door(inner or Passed(), door, security=security)
     await app({"type": scope_type, "headers": headers}, receive, send)
     start = next((m for m in sent if m["type"] == "http.response.start"), None)
     return {
@@ -176,6 +189,55 @@ async def test_too_many_asked_at_once_is_503(
     assert answer["status"] == 503
     assert answer["headers"][b"retry-after"] == b"1"
     assert fake.asked == {}
+
+
+async def test_a_known_caller_passes_while_strangers_fill_the_door(
+    fake: Service,
+) -> None:
+    clock = Seconds()
+    door = Callers(fake.connect, offer, 60, clock=clock)
+    assert (await knock(door, bearer(ALICE)))["status"] == 200
+    clock.now += 60
+    fake.gate = anyio.Event()
+    fake.ungated = {ALICE}
+    async with anyio.create_task_group() as tasks:
+        for number in range(callers.AT_ONCE):
+            tasks.start_soon(knock, door, bearer(f"token-{number}"))
+        await anyio.wait_all_tasks_blocked()
+        assert (await knock(door, bearer("one-stranger-more")))["status"] == 503
+        assert (await knock(door, bearer(ALICE)))["status"] == 200
+        fake.gate.set()
+
+
+async def test_a_host_refused_is_answered_before_its_token_is_asked_for(
+    door: Callers, fake: Service
+) -> None:
+    loopback = transport.transport_security("127.0.0.1", [], [])
+    for token in ("token-0", "token-1", "token-2"):
+        answer = await knock(
+            door, bearer(token), security=loopback, host=b"rebound.example"
+        )
+        assert answer["status"] == 421
+    assert fake.asked == {}
+    answer = await knock(door, bearer(ALICE), security=loopback, host=b"127.0.0.1:8000")
+    assert answer["status"] == 200
+
+
+async def test_why_the_service_could_not_be_asked_is_logged_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def refusing(token: str) -> Any:
+        raise ConfigurationError("refused address")
+
+    door = Callers(refusing, offer, 60)
+    app = transport.caller_door(Passed(), door, security=UNCHECKED)
+    with caplog.at_level(logging.WARNING):
+        for token in ("token-0", "token-1"):
+            assert (await knock(door, bearer(token), app=app))["status"] == 503
+    said = [r.getMessage() for r in caplog.records if r.name.endswith("transport")]
+    assert said == [
+        "could not ask mailbox-service about a token: the REST client is not configured"
+    ]
 
 
 async def test_lifespan_passes_and_a_websocket_is_closed(door: Callers) -> None:

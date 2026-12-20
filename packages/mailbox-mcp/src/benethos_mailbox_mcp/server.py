@@ -121,7 +121,8 @@ def build_passthrough(
     way: Way | None = None,
 ) -> MCPServer:
     """A server whose callers each bring a token of their own, let in by
-    the door of ``callers_of``: an API token, or in the way oauth the
+    the door, ``transport.caller_door``, with the callers ``callers_of``
+    names: an API token, or in the way oauth the
     token a connected app got for this instance, as ``way`` says. Each
     tool calls the service with the token of its caller, made into a
     client by ``connect_as``, and each caller is offered the tools its
@@ -159,6 +160,7 @@ def build_passthrough(
                 lambda: held.caller().shown,
                 lambda: held.caller().refused,
                 lambda: of(held.caller()),
+                per_caller=True,
             ),
         ],
         subscriptions=listeners.bus,
@@ -169,7 +171,8 @@ def build_passthrough(
 
 
 def callers_of(built: MCPServer) -> Callers | None:
-    """The callers of a server built for pass-through, else None."""
+    """The callers of a server built for pass-through or the way oauth,
+    else None."""
     return getattr(built, "callers", None)
 
 
@@ -320,7 +323,7 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
                 await held.callers.after(caller, exc)
             elif held.rights is not None:
                 await held.rights.after(exc)
-            raise for_the_model(exc) from None
+            raise for_the_model(exc, held.callers is not None) from None
         except ToolError as exc:
             logger.warning("tool %s failed%s: %s", fn.__name__, of(caller), reason(exc))
             raise

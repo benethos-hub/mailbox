@@ -19,7 +19,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   keeps no token of its own, so it starts without
   `MAILBOX_SERVICE_TOKEN`, `MAILBOX_MCP_BEARER_TOKEN` and the files to
   attach from, and only over HTTP. `fixed`, the default, keeps the one
-  token of today.
+  token of today. `Host` and `Origin` are checked before a token is
+  read, and many unknown tokens at once shut no client out that was
+  let in before.
 - `benethos-mailbox-mcp`: users who sign in through an app, with
   `MAILBOX_MCP_CALLERS=oauth`, `MAILBOX_MCP_PUBLIC_URL` and
   `MAILBOX_MCP_AUTHORIZATION_SERVER`. A client finds where to sign in
@@ -124,6 +126,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   assistant does not connect.
 
 ### Changed
+- `benethos-mailbox-mcp`: the attachments of `create_draft`,
+  `update_draft` and `send_message` name the limit over HTTP: 4 MiB a
+  call, about 2.9 MiB of files by their content.
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and
   `benethos-mailbox-agents` hold their dependencies in patch windows,
   `~=x.y.z` at the versions tested last. An install from PyPI takes a
@@ -171,6 +176,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: an attachment whose type is no
   `type/subtype` in ASCII, as a mail may name it, is listed and
   downloaded as `application/octet-stream`.
+- `benethos-mailbox-mcp`: `get_attachment` and `share_attachment` give
+  the file name on one line, as every other name of a mail.
 - The demos and the security test: the invented mail arrives at the
   time it is dated, the oldest first. It arrived at the moment of the
   setup, so a search by day found every mail on that day, and the

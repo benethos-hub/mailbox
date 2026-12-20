@@ -18,29 +18,31 @@ opened it.
 
 In the way oauth (``MAILBOX_MCP_CALLERS=oauth``) each caller brings the
 token an authorization server gave it. The door is the same, and its
-``401`` names the document of the protected resource (``Protected``),
-which tells a client where to sign in (RFC 9728).
+``401`` names the document of the protected resource (``Protected`` of
+``protected.py``), which tells a client where to sign in (RFC 9728).
 """
 
 from __future__ import annotations
 
 import hmac
 import logging
-from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
 from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.provider import AccessToken
 from mcp.server.mcpserver import MCPServer
-from mcp.server.transport_security import TransportSecuritySettings
-from mcp.shared.auth import ProtectedResourceMetadata
-from pydantic import AnyHttpUrl
+from mcp.server.transport_security import (
+    TransportSecurityMiddleware,
+    TransportSecuritySettings,
+)
+from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .callers import IN_SCOPE, BusyError, Caller, Callers, TokenRefusedError
 from .config import variable
-from .errors import ApiError, MailboxError
+from .errors import ApiError, MailboxError, reason
+from .protected import Protected, serve_document
 
 logger = logging.getLogger(__name__)
 
@@ -61,60 +63,8 @@ MOST_TOKEN_BYTES = 512
 _WAIT_AWAY = 5
 _WAIT_BUSY = 1
 
-# Where the document of a protected resource lies below a host
-# (RFC 9728 3.1), and the name it gives the resource.
-WELL_KNOWN = "/.well-known/oauth-protected-resource"
-RESOURCE_NAME = "Mailbox"
-# How long a client may keep the document, in seconds.
-DOCUMENT_SECONDS = 3600
-
 # Binds only this machine can reach.
 LOCALHOST_BINDS = frozenset({"127.0.0.1", "localhost", "::1"})
-
-
-@dataclass(frozen=True, slots=True)
-class Protected:
-    """The way oauth: ``resource``, the address clients reach this
-    instance at, and ``authorization_server``, where they sign in."""
-
-    resource: str
-    authorization_server: str
-
-    @property
-    def metadata_url(self) -> str:
-        """The address of the document, as the SDK builds it from the
-        resource: ``/.well-known/oauth-protected-resource`` before its
-        path."""
-        found = urlsplit(self.resource)
-        path = found.path if found.path != "/" else ""
-        return f"{found.scheme}://{found.netloc}{WELL_KNOWN}{path}"
-
-    @property
-    def paths(self) -> frozenset[str]:
-        """Every path the SDK's client asks for the document of this
-        resource: the one ``metadata_url`` names, then the root's."""
-        return frozenset({urlsplit(self.metadata_url).path, WELL_KNOWN})
-
-    def document(self) -> bytes:
-        """The document: the resource, its authorization server, the
-        token in the header alone. It names no scope: rights are the
-        user's, not narrowed per connection."""
-        found = ProtectedResourceMetadata(
-            resource=AnyHttpUrl(self.resource),
-            authorization_servers=[AnyHttpUrl(self.authorization_server)],
-            bearer_methods_supported=["header"],
-            resource_name=RESOURCE_NAME,
-        )
-        return found.model_dump_json(exclude_none=True).encode()
-
-    def challenge(self, presented: bool) -> bytes:
-        """The ``WWW-Authenticate`` of a ``401``: the address of the
-        document, and ``invalid_token`` where a token was presented
-        (RFC 6750 3.1)."""
-        said = f'resource_metadata="{self.metadata_url}"'
-        if presented:
-            said = f'error="invalid_token", {said}'
-        return f"Bearer {said}".encode("ascii")
 
 
 class UnguardedError(ValueError):
@@ -154,21 +104,22 @@ def unguarded(
     allowed_hosts: list[str],
     allowed_origins: list[str],
     *,
-    passthrough: bool = False,
+    per_caller: bool = False,
 ) -> str | None:
     """Why serving over HTTP on ``host`` may not be, else None. On an
     address other hosts reach it needs the token of its clients and the
     Host or Origin values they use. Without them anything that reaches
     the port could use every tool, and a web page could reach it through
-    DNS rebinding. In ``passthrough`` each caller's own token is the
-    guard, and the hosts alone are asked for."""
+    DNS rebinding. With ``per_caller``, in pass-through and the way
+    oauth, each caller's own token is the guard, and the hosts alone are
+    asked for."""
     if host in LOCALHOST_BINDS:
         return None
     named = allowed_hosts or allowed_origins
-    if named and (token or passthrough):
+    if named and (token or per_caller):
         return None
     hosts = f"{variable('allowed_hosts')} or {variable('allowed_origins')}"
-    if passthrough:
+    if per_caller:
         return f"over HTTP on {host} it needs {hosts}. Bind 127.0.0.1 to run without."
     return (
         f"over HTTP on {host} it needs {variable('bearer_token')} and {hosts}. "
@@ -182,21 +133,11 @@ def bearer_middleware(app: ASGIApp, token: str) -> ASGIApp:
     expected = token.encode()
 
     async def guarded(scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "lifespan":
-            # It must pass, or the session manager never starts.
-            await app(scope, receive, send)
+        if await _not_http(app, scope, receive, send):
             return
-        if scope["type"] != "http":
-            # A websocket or anything else: nothing here speaks it.
-            await send({"type": f"{scope['type']}.close", "code": 1008})
-            return
-        headers = dict(scope.get("headers") or [])
-        scheme, _, provided = headers.get(b"authorization", b"").partition(b" ")
-        # The scheme is case-insensitive (RFC 7235) and no secret. Only the
-        # token needs the constant-time comparison.
-        if scheme.lower() != b"bearer" or not hmac.compare_digest(
-            provided.strip(), expected
-        ):
+        provided = _bearer_bytes(scope)
+        # Only the token needs the constant-time comparison.
+        if provided is None or not hmac.compare_digest(provided, expected):
             await _unauthorized(send)
             return
         await app(scope, receive, send)
@@ -205,24 +146,32 @@ def bearer_middleware(app: ASGIApp, token: str) -> ASGIApp:
 
 
 def caller_door(
-    app: ASGIApp, callers: Callers, protected: Protected | None = None
+    app: ASGIApp,
+    callers: Callers,
+    protected: Protected | None = None,
+    *,
+    security: TransportSecuritySettings,
 ) -> ASGIApp:
     """``app``, letting in an HTTP request whose bearer token the service
     takes, as its caller. A request without one, or with one the service
     refused, gets 401 alike, which names where to sign in in the way
     oauth (``protected``). A token not known is asked for at the
     service: its limit is 429, a service that cannot be asked 503, each
-    with Retry-After and without a word of the service's own."""
+    with Retry-After and without a word of the service's own. Host and
+    Origin are checked (``security``) before a token is read, so a page
+    of another host cannot have the service asked."""
+    checks = TransportSecurityMiddleware(security)
+    told: set[str] = set()
 
     async def door(scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "lifespan":
-            await app(scope, receive, send)
-            return
-        if scope["type"] != "http":
-            await send({"type": f"{scope['type']}.close", "code": 1008})
+        if await _not_http(app, scope, receive, send):
             return
         if protected is not None and scope.get("path") in protected.paths:
-            await _document(scope, send, protected)
+            await serve_document(scope, send, protected)
+            return
+        refused = await checks.validate_request(Request(scope))
+        if refused is not None:
+            await refused(scope, receive, send)
             return
         token = _bearer(scope)
         challenge = (
@@ -231,7 +180,9 @@ def caller_door(
         if token is None or callers.refused(token):
             await _unauthorized(send, challenge)
             return
-        caller = callers.known(token) or await _asked(callers, token, send, challenge)
+        caller = callers.known(token) or await _asked(
+            callers, token, send, challenge, told
+        )
         if caller is None:
             return
         await app(_as(scope, caller), receive, send)
@@ -240,10 +191,15 @@ def caller_door(
 
 
 async def _asked(
-    callers: Callers, token: str, send: Send, challenge: bytes | None
+    callers: Callers,
+    token: str,
+    send: Send,
+    challenge: bytes | None,
+    told: set[str],
 ) -> Caller | None:
     """The caller of ``token`` as the service answers now, or None when
-    the request was answered here."""
+    the request was answered here. Why the service could not be asked is
+    logged once for each reason in ``told``."""
     try:
         return await callers.ask(token)
     except TokenRefusedError:
@@ -255,37 +211,13 @@ async def _asked(
             await _answer(send, 429, _LIMITED, wait=exc.retry_after)
         else:
             await _answer(send, 503, _AWAY, wait=_WAIT_AWAY)
-    except MailboxError:
+    except MailboxError as exc:
+        said = reason(exc)
+        if said not in told:
+            told.add(said)
+            logger.warning("could not ask mailbox-service about a token: %s", said)
         await _answer(send, 503, _AWAY, wait=_WAIT_AWAY)
     return None
-
-
-async def _document(scope: Scope, send: Send, protected: Protected) -> None:
-    """The document of the protected resource, to anyone: it holds
-    nothing secret, and a client in a browser of another origin reads
-    it. ``GET`` and ``OPTIONS`` alone."""
-    shared = [
-        (b"access-control-allow-origin", b"*"),
-        (b"access-control-allow-methods", b"GET, OPTIONS"),
-    ]
-    method = scope.get("method", "GET")
-    if method == "OPTIONS":
-        headers = [*shared, (b"access-control-max-age", b"86400")]
-        await send({"type": "http.response.start", "status": 204, "headers": headers})
-        await send({"type": "http.response.body", "body": b""})
-        return
-    if method != "GET":
-        await _answer(
-            send,
-            405,
-            b'{"error":{"code":"method_not_allowed","message":"GET or OPTIONS"}}',
-            extra=[(b"allow", b"GET, OPTIONS"), *shared],
-        )
-        return
-    keep = f"public, max-age={DOCUMENT_SECONDS}".encode()
-    await _answer(
-        send, 200, protected.document(), extra=[(b"cache-control", keep), *shared]
-    )
 
 
 def _presented(scope: Scope) -> bool:
@@ -293,13 +225,34 @@ def _presented(scope: Scope) -> bool:
     return any(name == b"authorization" for name, _ in scope.get("headers") or [])
 
 
+async def _not_http(app: ASGIApp, scope: Scope, receive: Receive, send: Send) -> bool:
+    """Whether ``scope`` was dealt with here: the lifespan passes, or the
+    session manager never starts, and a websocket or anything else is
+    closed, since nothing here speaks it."""
+    if scope["type"] == "lifespan":
+        await app(scope, receive, send)
+        return True
+    if scope["type"] != "http":
+        await send({"type": f"{scope['type']}.close", "code": 1008})
+        return True
+    return False
+
+
+def _bearer_bytes(scope: Scope) -> bytes | None:
+    """What follows ``Bearer`` in ``Authorization``, or None without it.
+    The scheme is case-insensitive (RFC 7235) and no secret."""
+    headers = dict(scope.get("headers") or [])
+    scheme, _, provided = headers.get(b"authorization", b"").partition(b" ")
+    if scheme.lower() != b"bearer":
+        return None
+    return provided.strip()
+
+
 def _bearer(scope: Scope) -> str | None:
     """The bearer token of the request, if it has one of printable ASCII
     and at most ``MOST_TOKEN_BYTES``."""
-    headers = dict(scope.get("headers") or [])
-    scheme, _, provided = headers.get(b"authorization", b"").partition(b" ")
-    provided = provided.strip()
-    if scheme.lower() != b"bearer" or not provided:
+    provided = _bearer_bytes(scope)
+    if not provided:
         return None
     if len(provided) > MOST_TOKEN_BYTES:
         return None
@@ -387,7 +340,7 @@ def http_app(
         streamable_http_path=path, transport_security=security, host=host
     )
     if callers is not None:
-        return caller_door(app, callers, protected)
+        return caller_door(app, callers, protected, security=security)
     return app if token is None else bearer_middleware(app, token)
 
 
@@ -442,7 +395,7 @@ def serve_http(
         token,
         allowed_hosts,
         allowed_origins,
-        passthrough=callers is not None,
+        per_caller=callers is not None,
     )
     if refused and not catalogue:
         raise UnguardedError(refused)
@@ -454,8 +407,8 @@ def serve_http(
     )
     if callers is not None:
         logger.info(
-            "Each caller brings an API token of its own: requests without "
-            "one the service takes get HTTP 401."
+            "Each caller brings a token of its own: requests without one "
+            "the service takes get HTTP 401."
         )
     elif token is None:
         logger.warning(

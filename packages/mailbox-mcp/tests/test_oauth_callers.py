@@ -140,9 +140,16 @@ async def test_a_connection_ended_later_is_refused_when_asked_again(
         (f"{PUBLIC}/", PUBLIC, True),
         (PUBLIC, "https://mcp.example.org/", False),
         (PUBLIC, "https://mcp.example.org/mcp/other", False),
+        (PUBLIC, "https://Mcp.Example.org/mcp", True),
+        (PUBLIC, "https://mcp.example.org:443/mcp/", True),
+        ("HTTPS://MCP.example.org:443/mcp", PUBLIC, True),
+        ("https://MCP.example.org/mcp", "https://mcp.example.org:443/mcp", True),
+        (PUBLIC, "https://mcp.example.org/MCP", False),
+        (PUBLIC, "https://mcp.example.org:8443/mcp", False),
+        (PUBLIC, "http://mcp.example.org/mcp", False),
     ],
 )
-def test_the_address_is_compared_without_a_trailing_slash(
+def test_the_address_is_compared_as_the_service_compares_it(
     resource: str, held: str, taken: bool
 ) -> None:
     me = Me("usr_alice", "Alice", [], frozenset(), MeConnection("app-1", "R", (held,)))

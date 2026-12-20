@@ -63,7 +63,13 @@ answered so for 15 minutes without asking, the window the service
 counts failures in. The service's limit reaches the caller as `429`, a
 service that cannot be asked as `503`, each with `Retry-After`. At most
 1,000 callers and 10,000 refused tokens are kept, the one idle longest
-forgotten first, and at most 8 unknown tokens are asked for at once.
+forgotten first, but for one whose request still runs. A caller not
+asked for an hour is forgotten when the next one comes, since an app's
+renewed token is a new caller. At most 8 unknown tokens are asked for
+at once.
+They are counted apart from the callers known, so a flood of unknown
+tokens shuts none of these out: one due while 8 known ones are asked
+for goes on with the rights it has.
 An MCP session belongs to the caller that opened it, and another gets
 `404`. `server_status` tells each caller its own tools, itself among
 them, and whether the service took its token, the rest is the
@@ -89,7 +95,8 @@ in at the authorization server, where the service asks the person
 (7.9), and brings the token it gets as its bearer. The server calls the
 service with it as in pass-through, and lets it in only when `/v1/me`
 names a connection whose addresses hold the public address, compared
-without a trailing slash. An API token, or the token of a connection
+as the service compares them: scheme and host without their case,
+without the default port and a trailing slash. An API token, or the token of a connection
 made for another MCP server in front of the same service, is refused
 as a token the service refused, and in pass-through the token of a
 connected app is refused alike. A service that takes an app's token and
@@ -196,7 +203,13 @@ The server names its icon in its server info, the same in every way and
 over stdio: the 3D icon as a PNG of 64 by 64 pixels, inline as a
 `data:` URI. `assets/build.py --icon` makes it from
 `assets/brand/icon.svg`, and it ships in the package. A client that
-shows icons can show it.
+shows icons can show it. On the protocol of 2026-07-28 the MCP library
+puts the server info into the `_meta` of every result, the icon with
+it, so each answer there is about 7.3 KB larger, a call of
+`server_status` about 7.6 KB where its own text is some 100
+characters. On the earlier revisions only the answer to `initialize`
+carries it. [TOOL-SIZES.md](TOOL-SIZES.md#the-server-info-on-every-answer)
+counts it.
 
 **Decided 2026-11-30:** the container image is the entry's third
 package, started by `docker run` over stdio, read-only, without

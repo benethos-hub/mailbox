@@ -56,12 +56,13 @@ packages/mailbox-mcp/
                         #   their connections, the announcement, the
                         #   bus of listen streams, and the answer to a
                         #   call of a tool taken away (withdrawn)
+    protected.py        # the way oauth: Protected, the 401 that names
+                        #   where to sign in, and serve_document, the
+                        #   document of the protected resource
     transport.py        # stdio, and streamable HTTP: bearer guard, or
                         #   in pass-through and the way oauth the door
                         #   that lets in each caller by its own token,
-                        #   host check (uvicorn). Protected: in the way
-                        #   oauth the 401 that names where to sign in,
-                        #   and the document of the protected resource
+                        #   host check (uvicorn)
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
       base.py           # Tool, reads()/changes(), result(): text and

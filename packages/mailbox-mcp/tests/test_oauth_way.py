@@ -19,7 +19,7 @@ from mcp.client.streamable_http import create_mcp_http_client, streamable_http_c
 from starlette.testclient import TestClient
 
 from benethos_mailbox_common.values import secret
-from benethos_mailbox_mcp import server, transport
+from benethos_mailbox_mcp import protected, server, transport
 from benethos_mailbox_mcp.callers import Callers, Way
 
 from .callers_helpers import SHARE, Service, connected, names
@@ -70,7 +70,7 @@ def _app(service: Service, every: float = 60) -> Any:
         security=transport.transport_security("127.0.0.1", [], []),
         token=None,
         callers=server.callers_of(built),
-        protected=transport.Protected(PUBLIC, "http://127.0.0.1:4444"),
+        protected=protected.Protected(PUBLIC, "http://127.0.0.1:4444"),
     )
 
 

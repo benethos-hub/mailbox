@@ -23,7 +23,7 @@ LINES = (
     {"cli"},
     {"server", "transport"},
     {"instance"},
-    {"tools", "listeners", "callers"},
+    {"tools", "listeners", "callers", "protected"},
     {"client", "render", "render_outbox", "pdf", "images", "sources"},
     {"models", "errors", "config", "answers"},
     {"addresses"},
@@ -43,9 +43,9 @@ LIBRARY_HOMES = {
     "benethos_mailbox_client": {"client", "models", "errors"},
     "httpx": {"sources"},
     "pypdfium2": {"pdf"},
-    "starlette": {"transport"},
+    "starlette": {"transport", "protected"},
     "uvicorn": {"transport"},
-    "mcp": {"server", "transport", "listeners", "errors", "tools.base"},
+    "mcp": {"server", "transport", "protected", "listeners", "errors", "tools.base"},
     # The folders of the operating system and the settings file come from
     # the common package.
     "platformdirs": set(),

@@ -17,6 +17,8 @@ from benethos_mailbox_client import (
 Connect = Callable[[], MailboxClient]
 # Makes a REST client that calls the service with the token given.
 ConnectAs = Callable[[str], MailboxClient]
+# Stands in for a caller's token in the check at start. Never sent.
+_STAND_IN = "checked-at-start"
 
 
 def connector(environment: Environment) -> Connect:
@@ -40,11 +42,20 @@ def connector_as(environment: Environment) -> ConnectAs:
     return connect
 
 
+async def check(environment: Environment) -> None:
+    """Raises the client's ``ConfigurationError`` for an address of the
+    service it refuses, as each caller's client would: one is made with
+    a stand-in for a token and closed at once. Nothing is sent."""
+    made = connector_as(environment)(_STAND_IN)
+    await made.aclose()
+
+
 __all__ = [
     "Connect",
     "ConnectAs",
     "Environment",
     "MailboxClient",
+    "check",
     "connector",
     "connector_as",
     "from_environment",

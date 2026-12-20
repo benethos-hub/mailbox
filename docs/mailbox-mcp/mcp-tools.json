@@ -1553,7 +1553,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most"
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most. Over HTTP a call takes 4 MiB, about 2.9 MiB of files by their content"
         },
         "attach_from": {
           "anyOf": [
@@ -1850,7 +1850,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most"
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most. Over HTTP a call takes 4 MiB, about 2.9 MiB of files by their content"
         },
         "attach_from": {
           "anyOf": [
@@ -2199,7 +2199,7 @@
             }
           ],
           "default": null,
-          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most"
+          "description": "Files to attach, each by its content, a path or a URL, 25 MiB together at most. Over HTTP a call takes 4 MiB, about 2.9 MiB of files by their content"
         },
         "attach_from": {
           "anyOf": [
