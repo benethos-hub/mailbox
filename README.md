@@ -287,6 +287,8 @@ MCP server as a connector of an assistant, behind a public address:
   accounts
 - [docs/RELEASING.md](docs/RELEASING.md): the steps of a release
 - [docs/IDEAS.md](docs/IDEAS.md): collected, not decided
+- [docs/EXPERIMENTAL.md](docs/EXPERIMENTAL.md): the features that may
+  change a lot or go away
 - [docs/mailbox-service/MICROSOFT.md](docs/mailbox-service/MICROSOFT.md): connecting Microsoft accounts
 - [docs/mailbox-service/GOOGLE.md](docs/mailbox-service/GOOGLE.md): connecting Gmail accounts, the
   Google client of your own

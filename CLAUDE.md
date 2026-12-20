@@ -392,6 +392,8 @@ docs/
   roadmap/                #   the items of the closed phases and of
                           #   each package
   IDEAS.md                # collected, not yet decided
+  EXPERIMENTAL.md         # the experimental features: what that
+                          #   means, where each is described
   LIVE.md                 # the live checks: what each one reads,
                           #   sends, changes and deletes
   REFACTORING.md          # how the code got its layout, 2026-09 to

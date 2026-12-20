@@ -31,5 +31,7 @@ documents on their own.
 - [LIVE.md](LIVE.md): the live checks, what each one reads, sends,
   changes and deletes.
 - [IDEAS.md](IDEAS.md): collected, not yet decided.
+- [EXPERIMENTAL.md](EXPERIMENTAL.md): the features that may change a lot or
+  go away, and where each is described.
 - [REFACTORING.md](REFACTORING.md): how the code got its layout in
   2026-09 and 2026-10.
