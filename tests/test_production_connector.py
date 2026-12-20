@@ -23,6 +23,7 @@ from .compose_helpers import (
     block,
     environment,
     internal,
+    neighbours,
     networks_of,
     ports_elsewhere,
     published,
@@ -90,7 +91,8 @@ def test_the_two_production_folders_are_alternatives_on_a_host() -> None:
         "postgres",
         "hydra-postgres",
         "hydra-migrate",
-        "hydra",
+        "hydra-public",
+        "hydra-admin",
         "hydra-janitor",
         "mcp-connector",
     ],
@@ -141,8 +143,9 @@ def test_hydra_and_its_janitor_read_the_same_lifetimes_by_name() -> None:
     assert block
     lifetimes = dict(line.strip().split(": ") for line in block.group(1).splitlines())
     assert lifetimes == {"TTL_ACCESS_TOKEN": "1h", "TTL_REFRESH_TOKEN": "720h"}
-    for service in ("hydra", "hydra-janitor"):
+    for service in ("hydra-public", "hydra-janitor"):
         assert "<<: *hydra-lifetimes" in _block(service), service
+    assert "environment: *hydra-environment" in _block("hydra-admin")
     assert "profiles: [janitor]" in _block("hydra-janitor")
 
 
@@ -176,8 +179,26 @@ def test_the_caddyfile_routes_hydras_public_paths_and_not_its_admin_api() -> Non
         "/.well-known/jwks.json",
         "/userinfo",
     }
-    assert "hydra:4445" not in caddy
+    assert "reverse_proxy hydra-public:4444" in caddy
+    assert "hydra-admin" not in caddy and "4445" not in caddy
     assert "/admin" not in caddy
+
+
+def test_hydras_admin_api_is_reached_by_the_service_alone() -> None:
+    """It accepts a sign-in and a consent for any user and asks for no
+    credential. Beside the service only Hydra's own containers share a
+    network with it, which hold its database's password anyway. Caddy
+    and the MCP server do not."""
+    assert neighbours(_compose(), "hydra-admin") == {
+        "mailbox-service",
+        "hydra-postgres",
+        "hydra-migrate",
+        "hydra-public",
+        "hydra-janitor",
+    }
+    assert _environment("mailbox-service")["MAILBOX_SERVICE_CONNECT_ADMIN_URL"] == (
+        "http://hydra-admin:4445"
+    )
 
 
 def test_the_setup_prints_no_secret() -> None:
@@ -257,5 +278,5 @@ def test_the_readme_backs_hydra_up_and_restores_it_as_the_live_check_does() -> N
     commands, and the README tells an operator the same."""
     check = _live_check()
     readme = (FOLDER / "README.md").read_text("utf-8").replace("\\\n  ", "")
-    for step in (check.HYDRA_DUMP, check.HYDRA_RESTORE):
+    for step in (check.HYDRA_DUMP, check.HYDRA_STOP, check.HYDRA_RESTORE):
         assert f"docker compose {step}" in readme, step

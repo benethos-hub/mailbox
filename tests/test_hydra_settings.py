@@ -89,10 +89,12 @@ def _hydras() -> list[tuple[str, str]]:
 def test_every_hydra_keeps_the_previous_refresh_token_a_while() -> None:
     found = _hydras()
     assert ("test-authorization-server/compose.yaml", "hydra") in found
-    assert (
-        "demo/mailbox-service-with-mcp-connector/compose.yaml",
-        "hydra",
-    ) in found
+    for name in ("hydra-public", "hydra-admin"):
+        for folder in (
+            "demo/mailbox-service-with-mcp-connector",
+            "production/mailbox-service-with-mcp-connector",
+        ):
+            assert (f"{folder}/compose.yaml", name) in found
     missing = [
         f"{path}: {name}"
         for path in sorted({p for p, _ in found})

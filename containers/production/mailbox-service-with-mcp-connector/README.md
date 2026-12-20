@@ -60,13 +60,17 @@ One compose project, `benethos-mailbox-connector`:
 | `caddy` | HTTPS on 80 and 443, routes by path |
 | `hydra-postgres` | PostgreSQL for Hydra |
 | `hydra-migrate` | brings Hydra's tables up to date at each start, then ends |
-| `hydra` | Ory Hydra, the authorization server of connected apps |
+| `hydra-public` | Ory Hydra's public API: an assistant registers, signs in and gets its tokens |
+| `hydra-admin` | Ory Hydra's admin API, for the service alone |
 | `mcp-connector` | the MCP server with `MAILBOX_MCP_CALLERS=oauth` |
 | `hydra-janitor` | removes expired tokens when started, see [Hydra's janitor](#hydras-janitor) |
 
 The service listens on `127.0.0.1` of the host, Caddy on every address.
 The databases, Hydra and the MCP server have no port on the host, and
 every network but the one of the service and Caddy has no way out.
+Hydra's admin API asks for no credential, so it runs in a container of
+its own, on a network it shares with the service alone, beside Hydra's
+database.
 
 ## Get the folder
 
@@ -131,7 +135,8 @@ Caddy routes by path:
 | everything else | the service: the UI, the REST API, its health |
 
 Hydra's admin API is routed nowhere. The service reaches it on a
-network of the containers alone.
+network the two share alone, and neither Caddy nor an MCP server
+joins it.
 
 ## Further MCP server instances
 
@@ -178,7 +183,7 @@ docker compose cp mailbox-service:/data/backup.mbx .
 docker compose exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.dump
 
 # restore of Hydra's database, over its tables, with Hydra stopped
-docker compose stop hydra
+docker compose stop hydra-public hydra-admin
 docker compose exec -T hydra-postgres pg_restore -U postgres -d hydra \
   --clean --if-exists < hydra.dump
 docker compose up -d

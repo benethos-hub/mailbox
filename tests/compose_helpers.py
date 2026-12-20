@@ -95,6 +95,17 @@ def joined(compose: str) -> dict[str, list[str]]:
     return {name: networks_of(compose, name)[0] for name in services(compose)}
 
 
+def neighbours(compose: str, service: str) -> set[str]:
+    """The other services that share a network with ``service``."""
+    found = joined(compose)
+    mine = set(found[service])
+    return {
+        name
+        for name, networks in found.items()
+        if name != service and mine & set(networks)
+    }
+
+
 def internal(compose: str, network: str) -> bool:
     """Whether a network of the compose file has no way out."""
     lines = entries(compose, "networks").get(network, [])

@@ -13,8 +13,9 @@
 # way oauth at /mcp/connector. Only Caddy listens on every address, the
 # service on the loopback address of the host. The databases, Hydra and
 # the MCP server listen on no port of the host and reach nothing
-# outside their networks. Hydra's admin API is reached by the service
-# alone.
+# outside their networks. Hydra serves its public API and its admin API
+# from two containers, and the admin API, which asks for no credential,
+# is reached by the service alone.
 #
 # It is an alternative to containers/production/mailbox-service on a
 # host, not a second one beside it: both take the ports 80, 443 and the
@@ -65,7 +66,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      hydra:
+      hydra-admin:
         condition: service_healthy
     # Every other setting of the service, MAILBOX_SERVICE_*, if the file
     # exists. Template: service.env.example.
@@ -84,10 +85,10 @@ services:
       MAILBOX_SERVICE_DATABASE_PASSWORD_FILE: /run/secrets/database_password
       MAILBOX_SERVICE_DATABASE_TLS: "off"
       # Connected apps: Hydra signs an assistant in, the service asks the
-      # person. Plain HTTP to Hydra's admin API, in the network inside,
-      # which has no way out.
+      # person. Plain HTTP to Hydra's admin API, in the network
+      # hydra-admin, which has no way out.
       MAILBOX_SERVICE_CONNECT_SERVER: hydra
-      MAILBOX_SERVICE_CONNECT_ADMIN_URL: http://hydra:4445
+      MAILBOX_SERVICE_CONNECT_ADMIN_URL: http://hydra-admin:4445
       MAILBOX_SERVICE_CONNECT_ALLOW_HTTP: "true"
       # The public address of the MCP server below, whose tokens the
       # service takes.
@@ -98,6 +99,7 @@ services:
       - mailbox
       - database
       - inside
+      - hydra-admin
 
   # HTTPS in front: Caddy gets a certificate for MAILBOX_DOMAIN as
   # MAILBOX_TLS says (Caddyfile) and routes by path to the MCP server,
@@ -205,18 +207,19 @@ services:
 
   # Ory Hydra: it registers an assistant and issues and renews its
   # tokens, the service's pages at the public address ask the person.
-  # Its public API on 4444 is reached through Caddy, its admin API on
-  # 4445 by the service, never from outside.
-  hydra:
+  # Its public API on 4444, reached through Caddy. Its admin API runs in
+  # hydra-admin below, with the same settings, as both read the same
+  # database.
+  hydra-public:
     <<: *hardened
     image: oryd/hydra:v26.2.0
-    command: ["serve", "all"]
+    command: ["serve", "public"]
     logging: *logging
     restart: unless-stopped
     env_file:
       - path: secrets/hydra.env
         required: false
-    environment:
+    environment: &hydra-environment
       <<: *hydra-lifetimes
       # The public address, and the two pages of the service at it.
       URLS_SELF_ISSUER: https://${MAILBOX_DOMAIN:?set MAILBOX_DOMAIN in .env}/
@@ -238,7 +241,32 @@ services:
     networks:
       - hydra-database
       - routes
-      - inside
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4444/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Hydra's admin API on 4445: it accepts a sign-in and a consent for any
+  # user and asks for no credential, so it shares a network with the
+  # service alone, beside Hydra's own database.
+  hydra-admin:
+    <<: *hardened
+    image: oryd/hydra:v26.2.0
+    command: ["serve", "admin"]
+    logging: *logging
+    restart: unless-stopped
+    env_file:
+      - path: secrets/hydra.env
+        required: false
+    # The same settings as hydra-public.
+    environment: *hydra-environment
+    depends_on:
+      hydra-migrate:
+        condition: service_completed_successfully
+    networks:
+      - hydra-database
+      - hydra-admin
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4445/health/ready"]
       interval: 10s
@@ -324,7 +352,9 @@ networks:
   # Caddy to Hydra's public API and to the MCP server, with no way out.
   routes:
     internal: true
-  # The service, Hydra's admin API and the MCP server, which calls the
-  # service, with no way out.
+  # The service and the MCP server, which calls it, with no way out.
   inside:
+    internal: true
+  # Hydra's admin API and the service alone, with no way out.
+  hydra-admin:
     internal: true

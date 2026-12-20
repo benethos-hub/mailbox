@@ -37,7 +37,9 @@ The folder
 [containers/production/mailbox-service-with-mcp-connector/](../../containers/production/mailbox-service-with-mcp-connector/README.md)
 runs all of it with the published images: the service on PostgreSQL,
 Caddy for HTTPS, Hydra with a database of its own, and one MCP server
-instance in the way `oauth` at `/mcp/connector`. An instance is one
+instance in the way `oauth` at `/mcp/connector`. Hydra's admin API,
+which asks for no credential, runs in a container of its own that the
+service alone reaches. An instance is one
 running MCP server under a path of its own. Its README has every
 command. In short:
 

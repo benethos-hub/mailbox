@@ -224,7 +224,9 @@ def janitor(host: DockerHost) -> bool:
     return host.compose("run --rm hydra-janitor").returncode == 0
 
 
-# Hydra's dump and its restore, as the folder's README writes them.
+# Hydra's dump, its stop and its restore, as the folder's README writes
+# them.
+HYDRA_STOP = "stop hydra-public hydra-admin"
 HYDRA_DUMP = "exec -T hydra-postgres pg_dump -U postgres -d hydra -Fc > hydra.dump"
 HYDRA_RESTORE = (
     "exec -T hydra-postgres pg_restore -U postgres -d hydra --clean --if-exists"
@@ -238,7 +240,7 @@ def hydra_restored(host: DockerHost) -> tuple[bool, str]:
     failed."""
     for step, arguments in (
         ("the dump", HYDRA_DUMP),
-        ("the stop", "stop hydra"),
+        ("the stop", HYDRA_STOP),
         ("the restore", HYDRA_RESTORE),
         ("the start", "up -d --wait"),
     ):

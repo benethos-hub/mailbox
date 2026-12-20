@@ -24,7 +24,7 @@
 
 	@hydra path /oauth2/* /.well-known/oauth-authorization-server /.well-known/openid-configuration /.well-known/jwks.json /userinfo
 	handle @hydra {
-		reverse_proxy hydra:4444 {
+		reverse_proxy hydra-public:4444 {
 			header_up X-Forwarded-Proto https
 		}
 	}

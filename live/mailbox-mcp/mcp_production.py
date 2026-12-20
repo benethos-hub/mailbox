@@ -73,7 +73,7 @@ PUBLIC = f"https://{DOMAIN}"
 MCP = f"{PUBLIC}/mcp/connector"
 SERVICE = f"http://127.0.0.1:{folder.SERVICE_PORT}"
 PORTS = {DOMAIN: folder.CADDY_PORT}
-RESTARTED = "hydra mailbox-service mcp-connector"
+RESTARTED = "hydra-public hydra-admin mailbox-service mcp-connector"
 INITIALIZE = {
     "jsonrpc": "2.0",
     "id": 1,

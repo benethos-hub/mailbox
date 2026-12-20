@@ -11,6 +11,7 @@ import sys
 from .compose_helpers import (
     CONTAINERS,
     internal,
+    neighbours,
     networks_of,
     ports_elsewhere,
     published,
@@ -64,11 +65,27 @@ def test_the_mail_server_has_no_way_out() -> None:
 
 def test_the_databases_have_no_way_out() -> None:
     compose = _compose()
-    for name in ("postgres", "hydra-postgres"):
+    for name, network in (("postgres", "inside"), ("hydra-postgres", "hydra-database")):
         joined, block = networks_of(compose, name)
-        assert joined == ["inside"], name
+        assert joined == [network], name
         assert "ports:" not in block, name
-    assert internal(compose, "inside")
+        assert internal(compose, network), network
+
+
+def test_hydras_admin_api_is_reached_by_the_service_alone() -> None:
+    """It accepts a sign-in and a consent for any user and asks for no
+    credential. Beside the service only Hydra's own containers share a
+    network with it. Caddy, the MCP server and the setup's tools do
+    not."""
+    compose = _compose()
+
+    assert neighbours(compose, "hydra-admin") == {
+        "mailbox-service",
+        "hydra-postgres",
+        "hydra-migrate",
+        "hydra-public",
+    }
+    assert "MAILBOX_SERVICE_CONNECT_ADMIN_URL: http://hydra-admin:4445" in compose
 
 
 def test_every_module_a_script_imports_is_mounted() -> None:
@@ -143,7 +160,7 @@ ROUTES = {
         "/.well-known/oauth-protected-resource",
         "/.well-known/oauth-protected-resource/*",
     },
-    "hydra:4444": {
+    "hydra-public:4444": {
         "/oauth2/*",
         "/.well-known/oauth-authorization-server",
         "/.well-known/openid-configuration",

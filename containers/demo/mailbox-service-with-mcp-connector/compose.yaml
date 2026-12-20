@@ -13,8 +13,10 @@
 # of the service and Hydra's admin API are never routed. The mail server
 # publishes no port, refuses every recipient outside demo.test, and
 # sits on the network mail alone, which has no way out, so no mail
-# leaves it. Both databases sit on the network inside, which has no way
-# out either.
+# leaves it. Both databases sit on networks with no way out either.
+# Hydra serves its public API and its admin API from two containers,
+# and the admin API, which asks for no credential, is reached by the
+# service alone.
 name: mailbox-demo-connector
 
 # Docker keeps what a container writes to stderr: at most 3 files of
@@ -73,7 +75,7 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  # Hydra's database, a server of its own.
+  # Hydra's database, a server of its own, reached by Hydra alone.
   hydra-postgres:
     image: postgres:19
     restart: unless-stopped
@@ -83,7 +85,7 @@ services:
       POSTGRES_DB: hydra
       POSTGRES_PASSWORD_FILE: /run/secrets/hydra_database_password
     networks:
-      - inside
+      - hydra-database
     volumes:
       - hydra-database:/var/lib/postgresql
       - ./secrets/hydra_database_password:/run/secrets/hydra_database_password:ro
@@ -107,20 +109,22 @@ services:
       hydra-postgres:
         condition: service_healthy
     networks:
-      - inside
+      - hydra-database
 
   # Ory Hydra without --dev: it serves plain HTTP behind Caddy and
-  # builds every address it names from the public issuer.
-  hydra:
+  # builds every address it names from the public issuer. Its public
+  # API on 4444, reached through Caddy. Its admin API runs in
+  # hydra-admin below, with the same settings.
+  hydra-public:
     <<: *hardened
     image: oryd/hydra:v26.2.0
-    command: ["serve", "all"]
+    command: ["serve", "public"]
     restart: unless-stopped
     logging: *logging
     env_file:
       - path: ./secrets/hydra.env
         required: false
-    environment:
+    environment: &hydra-environment
       URLS_SELF_ISSUER: ${MAILBOX_DEMO_PUBLIC_URL:?run setup.sh first, it writes .env}/
       # The two pages of the service, at the public address.
       URLS_LOGIN: ${MAILBOX_DEMO_PUBLIC_URL}/ui/connect/login
@@ -139,8 +143,34 @@ services:
       hydra-migrate:
         condition: service_completed_successfully
     networks:
-      - inside
+      - hydra-database
       - front
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4444/health/ready"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Hydra's admin API on 4445: it accepts a sign-in and a consent for any
+  # user and asks for no credential, so it shares a network with the
+  # service alone, beside Hydra's own database.
+  hydra-admin:
+    <<: *hardened
+    image: oryd/hydra:v26.2.0
+    command: ["serve", "admin"]
+    restart: unless-stopped
+    logging: *logging
+    env_file:
+      - path: ./secrets/hydra.env
+        required: false
+    # The same settings as hydra-public.
+    environment: *hydra-environment
+    depends_on:
+      hydra-migrate:
+        condition: service_completed_successfully
+    networks:
+      - hydra-database
+      - hydra-admin
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4445/health/ready"]
       interval: 2s
@@ -163,9 +193,9 @@ services:
       # Caddy's address: the one proxy whose forwarded headers count.
       MAILBOX_SERVICE_FORWARDED_ALLOW_IPS: 10.233.92.10
       MAILBOX_SERVICE_CONNECT_SERVER: hydra
-      MAILBOX_SERVICE_CONNECT_ADMIN_URL: http://hydra:4445
+      MAILBOX_SERVICE_CONNECT_ADMIN_URL: http://hydra-admin:4445
       # Plain HTTP to Hydra's admin API, between containers on the
-      # network inside.
+      # network hydra-admin.
       MAILBOX_SERVICE_CONNECT_ALLOW_HTTP: "true"
       MAILBOX_SERVICE_CONNECT_RESOURCES: '["${MAILBOX_DEMO_PUBLIC_URL}/mcp"]'
       # The UI is behind a public address: a connection needs a second
@@ -180,11 +210,12 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      hydra:
+      hydra-admin:
         condition: service_healthy
     networks:
       - front
       - inside
+      - hydra-admin
       - mail
     volumes:
       - service-data:/data
@@ -271,8 +302,15 @@ networks:
     ipam:
       config:
         - subnet: 10.233.92.0/24
-  # The databases, Hydra and the service, with no way out.
+  # The service's database, the service and the setup's tools, with no
+  # way out.
   inside:
+    internal: true
+  # Hydra's two containers and their database, with no way out.
+  hydra-database:
+    internal: true
+  # Hydra's admin API and the service alone, with no way out.
+  hydra-admin:
     internal: true
   # The mail server's, with no way out.
   mail:
