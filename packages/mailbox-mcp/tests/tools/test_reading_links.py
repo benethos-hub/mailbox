@@ -48,6 +48,21 @@ async def test_the_tool_answers_the_url_and_the_name_inside_the_marker(
     assert "type: application/pdf" in marked
 
 
+async def test_a_name_with_a_line_break_stays_one_line(
+    make_client: Callable,
+) -> None:
+    named = {**LINK, "filename": "a.pdf\ntype: text/plain"}
+    make_client(lambda request: httpx.Response(201, json=named))
+    found = await reading.share_attachment("acc_1", "msg_1", "att_0")
+    [part] = found.content
+    assert isinstance(part, TextContent)
+    lines = part.text.splitlines()
+    assert [line for line in lines if line.startswith("type:")] == [
+        "type: application/pdf"
+    ]
+    assert sum(line.startswith("filename:") for line in lines) == 1
+
+
 async def test_the_type_of_the_sender_stays_inside_the_marker(
     make_client: Callable,
 ) -> None:

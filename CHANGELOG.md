@@ -173,6 +173,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: an attachment whose type is no
   `type/subtype` in ASCII, as a mail may name it, is listed and
   downloaded as `application/octet-stream`.
+- `benethos-mailbox-mcp`: `get_attachment` and `share_attachment` give
+  the file name on one line, as every other name of a mail.
 - The demos and the security test: the invented mail arrives at the
   time it is dated, the oldest first. It arrived at the moment of the
   setup, so a search by day found every mail on that day, and the
