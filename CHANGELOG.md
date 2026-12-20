@@ -229,6 +229,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: a hand-over held in `full` and asked again
   not held is its first attempt. The row of the hold counted as a call
   without an answer, an attempt and one of the hand-overs of the day.
+- `benethos-mailbox-agents`: a decision of another agent stored in a
+  shape this version does not read goes along a hand-over as missing,
+  with the code `not_readable`. A decision of the agent's own in such a
+  shape is decided anew. Either ended the worker before.
 
 ## [0.18.1] - 2026-12-18
 

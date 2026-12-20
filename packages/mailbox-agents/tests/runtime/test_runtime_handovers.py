@@ -7,6 +7,7 @@ it ends ``unknown``."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -22,13 +23,19 @@ from benethos_mailbox_agents.errors import (
     MailboxUnavailableError,
 )
 from benethos_mailbox_agents.llm.gateway import Handed
-from benethos_mailbox_agents.records import MessageRef
+from benethos_mailbox_agents.records import MessageRef, StepResult
 from benethos_mailbox_agents.runtime import handovers
 from benethos_mailbox_agents.runtime.actions import Executor, Outcome
-from benethos_mailbox_agents.store import NOT_DECIDED
+from benethos_mailbox_agents.store import (
+    NOT_DECIDED,
+    NOT_READABLE,
+    Files,
+    Results,
+    Store,
+)
 
 from ..agents_fake import wire_message
-from ..agents_helpers import Wired, settings
+from ..agents_helpers import Wired, profile, settings
 from .actions_helpers import REF
 from .handovers_helpers import (
     MARK,
@@ -386,3 +393,43 @@ async def test_a_service_away_while_linking_leaves_no_row(
     assert [
         r for r in handing_world.store.actions(REF) if r.action == "hand_over"
     ] == []
+
+
+async def test_a_result_stored_in_another_shape_goes_as_not_readable(
+    handing_world: Wired, tmp_path: Path
+) -> None:
+    others = tmp_path / "others"
+    others.mkdir()
+    with Store.open(others / "summarizing.db") as store:
+        store.add_step(
+            REF,
+            StepResult(
+                step="decision",
+                prompt_version="v9",
+                result={"label": "asks", "source": "model", "mood": "calm"},
+                at=handing_world.clock(),
+            ),
+            "alias",
+        )
+        store.set_profile(
+            profile(handing_world.clock()).model_copy(
+                update={"agent": "summarizing", "instance": None}
+            )
+        )
+    caller = Caller()
+    run = Executor(
+        agent=Hander(settings(stage="full")),
+        store=handing_world.store,
+        mailbox=handing_world.mailbox,
+        now=handing_world.clock,
+        handing=handovers.Handing(
+            caller=caller, results=Results([Files(others)]), attempts=3
+        ),
+    )
+
+    assert await run([hand(), MARK]) == [Outcome.DONE, Outcome.DONE]
+
+    [(_, _, [part])] = caller.calls
+    assert part["data"]["results"] == [
+        {"agent": "summarizing", "missing": NOT_READABLE}
+    ]

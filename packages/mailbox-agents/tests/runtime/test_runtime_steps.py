@@ -16,7 +16,7 @@ from benethos_mailbox_agents.errors import (
     GatewayUnavailableError,
     MailboxUnavailableError,
 )
-from benethos_mailbox_agents.records import MessageRef
+from benethos_mailbox_agents.records import MessageRef, StepResult
 from benethos_mailbox_agents.runtime.calling import backoff
 from benethos_mailbox_agents.runtime.steps import StepRunner
 
@@ -107,6 +107,28 @@ async def test_a_message_run_again_asks_the_model_nothing(steps_world: Wired) ->
         "model",
         "decision",
     ]
+
+
+async def test_a_decision_stored_in_another_shape_is_decided_anew(
+    steps_world: Wired,
+) -> None:
+    steps_world.store.add_step(
+        REF,
+        StepResult(
+            step="decision",
+            prompt_version="p1",
+            result={"label": "match", "source": "model", "mood": "calm"},
+            at=steps_world.clock(),
+        ),
+        "alias",
+    )
+    steps_world.fake_gateway.answer(MATCH)
+
+    assert await runner(steps_world).process(REF) == "done"
+
+    assert len(steps_world.fake_gateway.requests) == 1
+    decision = steps_world.store.step(REF, "decision", "p1", "alias")
+    assert decision is not None and "mood" not in decision.result
 
 
 async def test_a_new_prompt_version_decides_again_and_keeps_both(

@@ -22,6 +22,7 @@ from benethos_mailbox_agents.records import (
 from benethos_mailbox_agents.store import (
     NO_INSTANCE,
     NOT_DECIDED,
+    NOT_READABLE,
     SCHEMA_VERSION,
     Files,
     Instance,
@@ -126,6 +127,25 @@ def test_what_is_missing_says_why(tmp_path: Path) -> None:
         NOT_DECIDED
     )
     assert result_of(_found(tmp_path, "broken"), "broken", REF).missing == "state_file"
+
+
+def _stored(path: Path, ref: MessageRef, result: dict[str, object]) -> None:
+    """A decision as another version of the agent may store it."""
+    with Store.open(path) as store:
+        store.add_step(
+            ref,
+            StepResult(step="decision", prompt_version="v9", result=result, at=NOW),
+            "alias",
+        )
+
+
+def test_a_decision_of_another_shape_is_not_readable(tmp_path: Path) -> None:
+    path = tmp_path / "summarizing.db"
+    _stored(path, REF, {"label": "asks", "source": "model", "mood": "calm"})
+
+    found = result_of(_found(tmp_path, "summarizing"), "summarizing", REF)
+
+    assert (found.told, found.missing) == (None, NOT_READABLE)
 
 
 def test_a_state_of_another_schema_is_missing(tmp_path: Path) -> None:
