@@ -42,6 +42,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, on SQLite or in
   memory, and with an entry of `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS`
   that is no bare host name or IPv4 address, such as a wildcard.
+  Connected apps are experimental: they may change a lot or go away
+  ([docs/EXPERIMENTAL.md](docs/EXPERIMENTAL.md)).
 - `benethos-mailbox-service`: with connected apps set up, the REST API
   takes the token of a connected app as a bearer, its access token
   alone, never its refresh token. It carries the rights
@@ -178,6 +180,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   every tool the client is offered, `server_status` among them, in the
   order they are listed. With a refused token it reads
   `server_status`, where it read `none`.
+- `benethos-mailbox-agents` is beta.
+- `benethos-mailbox-agents`: the cockpit is experimental: it may change
+  a lot or go away ([docs/EXPERIMENTAL.md](docs/EXPERIMENTAL.md)).
 - `containers/production/`: the READMEs of both folders say to close
   `service.env` to the other users of the host.
 

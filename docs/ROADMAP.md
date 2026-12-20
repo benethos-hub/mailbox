@@ -29,7 +29,7 @@ numbers the items name, and [the agents'](mailbox-agents/CONCEPT.md).
 | [mailbox-mcp](roadmap/mailbox-mcp.md) | The MCP server | nothing open |
 | [mailbox-client](roadmap/mailbox-client.md) | The Python client | nothing open |
 | [mailbox-common](roadmap/mailbox-common.md) | The common package | nothing open |
-| [mailbox-agents](roadmap/mailbox-agents.md) | The agents, alpha | **in progress** |
+| [mailbox-agents](roadmap/mailbox-agents.md) | The agents | **in progress** |
 | [Repository](roadmap/repository.md) | What belongs to no package: containers, CI, publishing, the security test | **in progress** |
 
 Undecided ideas wait in [IDEAS.md](IDEAS.md) until they are designed.

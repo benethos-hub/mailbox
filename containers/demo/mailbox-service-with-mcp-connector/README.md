@@ -1,5 +1,7 @@
 # <img src="../../../assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Demo with the connector
 
+> **Experimental:** it may change a lot or go away. [What that means](../../../docs/EXPERIMENTAL.md).
+
 The mailbox service with the MCP server as a connector, to try from an
 AI assistant such as Claude or ChatGPT. It is no package of its own: it
 is the service with the MCP server in the way `oauth`, where each person

@@ -1,6 +1,7 @@
 # Concept of Mailbox Agents
 
-> **Status: alpha, 2026-12-05. The runtime and the agents `counting`,
+> **Status: beta since 2026-12-20, decided that day, with their cockpit
+> experimental ([docs/EXPERIMENTAL.md](../EXPERIMENTAL.md)). The runtime and the agents `counting`,
 > `awaiting_reply`, `inquiries` and `categorization` are built and run against a
 > test account of invented mail. On a real mailbox, read-only and in
 > `shadow`: `invoices` version 3 on 2026-11-18, `categorization` and `invoices`

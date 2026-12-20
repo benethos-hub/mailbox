@@ -4,6 +4,8 @@
 > of the API or the configuration is announced in the changelog. Stored
 > data is carried forward by migrations.
 
+> **Experimental:** it may change a lot or go away. [What that means](../EXPERIMENTAL.md).
+
 A connected app is an AI assistant, such as Claude or ChatGPT, that a
 person adds by the address of the MCP server alone. The person signs in
 through the assistant with their own user of the service and allows it,

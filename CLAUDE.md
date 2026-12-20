@@ -314,6 +314,9 @@ tests/                    # what the repository holds, across the five
                           #   contents at the top, under the 3D icon. No
                           #   document copies a file into a container
                           #   with docker compose cp
+  test_experimental.py    # docs/EXPERIMENTAL.md and the marks: every
+                          #   place it names carries the mark, every
+                          #   document with the mark is named there
   test_module_tree.py     # the trees of docs/mailbox-service/ARCHITECTURE.md section 3
                           #   against the disk, the seams of its
                           #   section 8 against the code
@@ -392,6 +395,8 @@ docs/
   roadmap/                #   the items of the closed phases and of
                           #   each package
   IDEAS.md                # collected, not yet decided
+  EXPERIMENTAL.md         # the experimental features: what that
+                          #   means, where each is described
   LIVE.md                 # the live checks: what each one reads,
                           #   sends, changes and deletes
   REFACTORING.md          # how the code got its layout, 2026-09 to
@@ -492,7 +497,7 @@ packages/
                           #   docs/mailbox-common/ARCHITECTURE.md
     tests/                # in folders like the groups
   mailbox-agents/         # small AI agents on a mailbox, on top of
-                          #   mailbox-client, alpha
+                          #   mailbox-client
     CLAUDE.md             # the agents' own rules
     src/benethos_mailbox_agents/    # layers and modules:
                           #   docs/mailbox-agents/ARCHITECTURE.md

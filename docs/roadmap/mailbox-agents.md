@@ -1,7 +1,7 @@
 # Roadmap: the agents, `mailbox-agents`
 
-Part of the [roadmap](../ROADMAP.md): the agents, `mailbox-agents`,
-alpha. Their concept is [docs/mailbox-agents/CONCEPT.md](../mailbox-agents/CONCEPT.md).
+Part of the [roadmap](../ROADMAP.md): the agents, `mailbox-agents`.
+Their concept is [docs/mailbox-agents/CONCEPT.md](../mailbox-agents/CONCEPT.md).
 
 ## Done
 

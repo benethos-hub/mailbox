@@ -291,6 +291,8 @@ receiver reports nothing. Built last, if at all.
 
 ### 6.8 Connecting an app
 
+> **Experimental:** it may change a lot or go away. [What that means](../../EXPERIMENTAL.md).
+
 A person connects an app, such as Claude or ChatGPT, from the app
 itself ([concept/connect.md](../concept/connect.md)). The app sends the
 browser to the authorization server, which hands the sign-in and the

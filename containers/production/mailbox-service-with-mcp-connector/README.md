@@ -4,6 +4,8 @@
 > of the API or the configuration is announced in the changelog. Stored
 > data is carried forward by migrations.
 
+> **Experimental:** it may change a lot or go away. [What that means](../../../docs/EXPERIMENTAL.md).
+
 The published images from the GitHub container registry, run with
 compose, set up so that an AI assistant such as Claude or ChatGPT is
 added by the address of the MCP server alone. Each person signs in

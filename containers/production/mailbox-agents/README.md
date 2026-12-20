@@ -75,6 +75,8 @@ its stage.
 
 ## The cockpit
 
+> **Experimental:** it may change a lot or go away. [What that means](../../../docs/EXPERIMENTAL.md).
+
 A read-only page of what every agent did, read from the state files,
 started by hand and never again by itself
 ([cockpit.md](../../../docs/mailbox-agents/concept/cockpit.md)). It
