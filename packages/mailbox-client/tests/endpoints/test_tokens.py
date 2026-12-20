@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from benethos_mailbox_client import Connection, Token
+from benethos_mailbox_client import ConnectedApp, Token
 
 from .api_fake import FakeApi
 
@@ -84,7 +84,7 @@ async def test_list_connections(make_client: Callable) -> None:
         None,
     )
     assert found.items == [
-        Connection(
+        ConnectedApp(
             app_id="app-1",
             name="An app",
             hosts=("claude.example",),

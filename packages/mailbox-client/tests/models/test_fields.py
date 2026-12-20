@@ -35,6 +35,7 @@ SCHEMA_OF = {
     "Sending": "MeSending",
     "User": "UserInfo",
     "Token": "TokenInfo",
+    "ConnectedApp": "ConnectionInfo",
     "Activity": "ActivityRecord",
     "Reference": "MessageReference",
     "Permissions": "PermissionCatalogue",

@@ -83,7 +83,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   connected apps answered, null without one. The card Service of the
   overview names it.
 - `benethos-mailbox-client`: `list_connections` and `end_connection`
-  on both clients, the record `Connection`, and
+  on both clients, the record `ConnectedApp`, and
   `Status.authorization_server`.
 - `benethos-mailbox-service`: `GET /v1/me` has `connection`, the
   connected app the caller came through: its id, its name and the
