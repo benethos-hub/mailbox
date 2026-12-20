@@ -34,7 +34,7 @@ class NewToken:
 
 
 @dataclass(frozen=True, slots=True)
-class Connection:
+class ConnectedApp:
     """An app the user allowed to work as it, through the service's
     authorization server. ``name`` is the one the app gave itself,
     ``hosts`` where its sign-in goes back to, ``since`` when the user

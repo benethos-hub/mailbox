@@ -30,6 +30,7 @@ from ..domain.users import (
     ZoneService,
 )
 from ..domain.webhooks import WebhookService
+from ..errors import NotFoundError
 from .state import app_services
 
 
@@ -140,6 +141,15 @@ def get_recovery(request: Request) -> RecoveryKey:
     return services_of(request).recovery
 
 
+def get_connect(request: Request) -> ConnectService:
+    """The sign-in and the consent of connected apps. Without an
+    authorization server there is none: ``NotFoundError``."""
+    service = services_of(request).connect
+    if service is None:
+        raise NotFoundError("no app connects to this service")
+    return service
+
+
 def get_audit(request: Request) -> Audit:
     return services_of(request).audit
 
@@ -164,3 +174,4 @@ Status = Annotated[StatusService, Depends(get_status)]
 Recovery = Annotated[RecoveryKey, Depends(get_recovery)]
 Log = Annotated[ServiceLog, Depends(get_log)]
 Activities = Annotated[Audit, Depends(get_audit)]
+Connect = Annotated[ConnectService, Depends(get_connect)]

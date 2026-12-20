@@ -40,7 +40,7 @@ from .sending import AttachmentSource, OutboxEntry, OutgoingFile, Recipient, Sen
 from .sends import SendRecord
 from .status import AccountHealth, Status, Worker
 from .threads import Thread, ThreadSummary
-from .tokens import Connection, NewToken, Token
+from .tokens import ConnectedApp, NewToken, Token
 from .users import NewPassword, User
 from .webhooks import NewWebhook, Webhook, WebhookDetail, WebhookPost, WebhookSecret
 
@@ -62,7 +62,7 @@ __all__ = [
     "SecondFactor",
     "Role",
     "Token",
-    "Connection",
+    "ConnectedApp",
     "NewToken",
     "User",
     "NewPassword",

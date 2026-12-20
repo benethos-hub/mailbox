@@ -14,7 +14,7 @@ from typing import Any
 
 import httpx
 
-from ....common.urls import host_of, is_loopback
+from ....common.urls import plain_http_refused
 from ....errors import ProviderError
 from .api import Answer
 from .base import new_client, parse_url, read_capped, unreachable
@@ -22,20 +22,6 @@ from .base import new_client, parse_url, read_capped, unreachable
 TIMEOUT = 10.0
 # An answer of an admin API: a list of a user's connections at most.
 MAX_BYTES = 1024 * 1024
-
-
-def plain_http_refused(url: str, allow_http: bool) -> bool:
-    """Whether ``url`` is plain HTTP to another host while that is not
-    allowed, or names no host. Asked at start and before each request."""
-    try:
-        scheme = httpx.URL(url).scheme
-    except httpx.InvalidURL:
-        return True
-    if not host_of(url):
-        return True
-    if scheme == "https":
-        return False
-    return scheme != "http" or not (allow_http or is_loopback(url))
 
 
 class BesideClient:

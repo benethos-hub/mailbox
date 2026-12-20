@@ -1,4 +1,4 @@
-"""An authorization server in memory, for tests and local development.
+"""An authorization server in memory, for tests.
 No network. Tests register apps, start sign-ins and consents, and issue
 tokens here, as a real server would on its own pages and endpoints."""
 

@@ -214,8 +214,6 @@ class ConnectService:
             user = self._users.get(access.user_id)
         except NotFoundError:
             return GONE
-        if user.disabled:
-            return "the user is disabled"
         return self._auth.connected.refusal(user)
 
 

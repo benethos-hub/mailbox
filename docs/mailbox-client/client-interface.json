@@ -14,7 +14,7 @@
       "Change",
       "Changes",
       "ConfigurationError",
-      "Connection",
+      "ConnectedApp",
       "DeviceSignIn",
       "DeviceSignInState",
       "Discovery",
@@ -880,7 +880,7 @@
   },
   "benethos_mailbox_client.endpoints.tokens": {
     "connection": {
-      "signature": "(item: 'dict[str, Any]') -> 'Connection'"
+      "signature": "(item: 'dict[str, Any]') -> 'ConnectedApp'"
     },
     "create_token": {
       "signature": "(user_id: 'str', name: 'str', expires_at: 'datetime | None' = None) -> 'Call[NewToken]'"
@@ -889,7 +889,7 @@
       "signature": "(user_id: 'str', app_id: 'str') -> 'Call[None]'"
     },
     "list_connections": {
-      "signature": "(user_id: 'str', *, limit: 'int | None' = None, cursor: 'str | None' = None) -> 'Call[Paged[Connection]]'"
+      "signature": "(user_id: 'str', *, limit: 'int | None' = None, cursor: 'str | None' = None) -> 'Call[Paged[ConnectedApp]]'"
     },
     "list_tokens": {
       "signature": "(user_id: 'str') -> 'Call[list[Token]]'"
@@ -1051,7 +1051,7 @@
       "Candidate",
       "Change",
       "Changes",
-      "Connection",
+      "ConnectedApp",
       "DeviceSignIn",
       "DeviceSignInState",
       "Discovery",
@@ -2454,7 +2454,7 @@
     }
   },
   "benethos_mailbox_client.models.tokens": {
-    "Connection": {
+    "ConnectedApp": {
       "bases": [
         "builtins.object"
       ],

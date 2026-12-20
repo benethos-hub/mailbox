@@ -19,7 +19,7 @@ from .api import (
     refused,
     standard_refusals,
 )
-from .beside import BesideClient, plain_http_refused
+from .beside import BesideClient
 from .post import WebhookPoster, is_receiver_address
 from .safe import (
     Answered,
@@ -51,7 +51,6 @@ __all__ = [
     "is_receiver_address",
     "is_public_address",
     "path_part",
-    "plain_http_refused",
     "refused",
     "standard_refusals",
 ]

@@ -35,6 +35,8 @@ SCHEMA_OF = {
     "Sending": "MeSending",
     "User": "UserInfo",
     "Token": "TokenInfo",
+    "NewPassword": "PasswordSetResult",  # pragma: allowlist secret
+    "ConnectedApp": "ConnectionInfo",
     "Activity": "ActivityRecord",
     "Reference": "MessageReference",
     "Permissions": "PermissionCatalogue",
@@ -45,6 +47,16 @@ SCHEMA_OF = {
     "DeviceSignIn": "DeviceOAuthStarted",
     "DeviceSignInState": "DeviceOAuthState",
     "AttachedFile": "Attachment",
+}
+# Records held to no schema, each with its reason.
+UNHELD = {
+    "Health": "/health answers an object of strings, no schema of its own",
+    "NewToken": "TokenCreated, as the token and its secret",  # pragma: allowlist secret
+    "NewWebhook": "CreatedWebhook, read apart into the webhook and its secret",
+    "Outcome": "BatchResult, read apart into the ids done and those failed",
+    "Failed": "an item of BatchItemResult that failed, its error and code",
+    "OutgoingFile": "a file the caller sends, no answer of the API",
+    "Paged": "a page of any list, each item held by its own record",
 }
 RECORDS = sorted(
     name
@@ -58,6 +70,17 @@ RECORDS = sorted(
 def test_records_are_held_to_the_schemas() -> None:
     assert len(RECORDS) > 20
     assert set(SCHEMA_OF) <= set(RECORDS)
+
+
+def test_a_record_held_to_no_schema_says_why() -> None:
+    """A record whose name is no schema escapes the test of its fields:
+    it is named here or in ``OTHER``, with its reason."""
+    records = {
+        name
+        for name in models.__all__
+        if dataclasses.is_dataclass(getattr(models, name))
+    }
+    assert records - set(RECORDS) == set(UNHELD) | set(OTHER)
 
 
 @pytest.mark.parametrize("name", RECORDS)

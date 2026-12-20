@@ -24,6 +24,19 @@ def is_loopback(url: str) -> bool:
     return is_loopback_host(host_of(url) or "")
 
 
+def plain_http_refused(url: str, allow_http: bool) -> bool:
+    """Whether ``url`` is plain HTTP to another host while that is not
+    allowed, or names no host, or is no http or https address. Asked at
+    start, of the settings, and before each request to a service beside
+    this one."""
+    if not host_of(url):
+        return True
+    scheme = urlsplit(url).scheme
+    if scheme == "https":
+        return False
+    return scheme != "http" or not (allow_http or is_loopback(url))
+
+
 def path_and_query(url: str) -> str:
     """The path of ``url`` with its query, without the scheme and the
     host: ``/a/b?c=d``."""

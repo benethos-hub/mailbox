@@ -149,6 +149,11 @@ async def test_a_token_whose_user_may_not_connect_is_refused(
     assert refused.value.reason == MAY_NOT_CONNECT
 
 
+def test_a_disabled_user_is_named_so_by_the_one_rule(setup: Setup) -> None:
+    user = setup.users.get("usr_1").model_copy(update={"disabled": True})
+    assert setup.auth.connected.refusal(user) == "the user is disabled"
+
+
 async def test_without_the_setting_no_second_factor_is_needed(clock: Clock) -> None:
     setup = Setup(clock, second_factor=False)
     setup.factors.held.clear()

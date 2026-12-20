@@ -6,6 +6,8 @@ read like code: a removed or changed one breaks those who import it."""
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from .interface import written
@@ -34,3 +36,16 @@ def test_a_record_names_what_a_caller_imports() -> None:
     for named in ('"MailboxClient"', '"SyncMailboxClient"', '"message_body"'):
         assert named in client
     assert '"Mark"' in common
+
+
+def test_no_class_name_stands_twice() -> None:
+    """A class of one name in two public modules is two meanings for a
+    caller who imports both, of the client or of the common package."""
+    where: dict[str, list[str]] = {}
+    for record in RECORDS.values():
+        modules = json.loads((ROOT / record).read_text(encoding="utf-8"))
+        for module, names in modules.items():
+            for name, entry in names.items():
+                if isinstance(entry, dict) and "bases" in entry:
+                    where.setdefault(name, []).append(module)
+    assert {name: found for name, found in where.items() if len(found) > 1} == {}

@@ -8,6 +8,8 @@ import logging
 from dataclasses import dataclass
 from typing import ClassVar
 
+from benethos_mailbox_common.values import text
+
 from ....data.models import ActivityOutcome, User
 from ..base import Activity, user
 
@@ -140,7 +142,7 @@ class ConnectionsGone(Activity):
         if self.apps is None:
             apps = "the connections, while the authorization server was away,"
         else:
-            apps = f"{self.apps} connection{'' if self.apps == 1 else 's'}"
+            apps = text.plural(self.apps, "connection")
         return f"ended {apps} of deleted {user(self.user)}" + _cancelled(self.sends)
 
     def touched(self) -> str | None:
@@ -158,11 +160,11 @@ class AppsRemoved(Activity):
     count: int
 
     def says(self) -> str:
-        apps = f"{self.count} registered app{'' if self.count == 1 else 's'}"
+        apps = text.plural(self.count, "registered app")
         return f"removed {apps} that no connection named"
 
 
 def _cancelled(sends: int) -> str:
     if not sends:
         return ""
-    return f", cancelled {sends} send{'' if sends == 1 else 's'} in the outbox"
+    return f", cancelled {text.plural(sends, 'send')} in the outbox"

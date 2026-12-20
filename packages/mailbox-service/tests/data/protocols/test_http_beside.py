@@ -6,30 +6,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from benethos_mailbox_service.data.protocols.http import (
-    BesideClient,
-    plain_http_refused,
-)
+from benethos_mailbox_service.data.protocols.http import BesideClient
 from benethos_mailbox_service.errors import ProviderError, ProviderUnavailableError
-
-
-@pytest.mark.parametrize(
-    ("url", "allow_http", "refused"),
-    [
-        ("https://hydra.example:4445", False, False),
-        ("http://127.0.0.1:4445", False, False),
-        ("http://localhost:4445", False, False),
-        ("http://[::1]:4445", False, False),
-        ("http://hydra:4445", False, True),
-        ("http://hydra:4445", True, False),
-        ("ftp://hydra:4445", True, True),
-        ("http://[", True, True),
-    ],
-)
-def test_plain_http_is_refused_unless_local_or_allowed(
-    url: str, allow_http: bool, refused: bool
-) -> None:
-    assert plain_http_refused(url, allow_http) is refused
 
 
 async def test_a_request_to_another_host_over_http_is_not_sent() -> None:

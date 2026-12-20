@@ -1,6 +1,6 @@
 """The API tokens of a user: listed, made and revoked, read into
 ``Token`` and ``NewToken``. The apps a user connected: listed and
-ended, read into ``Connection``."""
+ended, read into ``ConnectedApp``."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 
 from ..calls import Call, given, nothing, path
-from ..models import Connection, NewToken, Paged, Secret, Token
+from ..models import ConnectedApp, NewToken, Paged, Secret, Token
 from .readings import listed, maybe_time, paged, time
 
 
@@ -39,7 +39,7 @@ def revoke_token(user_id: str, token_id: str) -> Call[None]:
 
 def list_connections(
     user_id: str, *, limit: int | None = None, cursor: str | None = None
-) -> Call[Paged[Connection]]:
+) -> Call[Paged[ConnectedApp]]:
     """The apps the user connected, by name. Not found while the service
     names no authorization server."""
     return Call(
@@ -56,8 +56,8 @@ def end_connection(user_id: str, app_id: str) -> Call[None]:
     return Call("DELETE", path("users", user_id, "connections", app_id), nothing)
 
 
-def connection(item: dict[str, Any]) -> Connection:
-    return Connection(
+def connection(item: dict[str, Any]) -> ConnectedApp:
+    return ConnectedApp(
         app_id=str(item["app_id"]),
         name=str(item["name"]),
         hosts=tuple(str(host) for host in item.get("hosts", ())),
