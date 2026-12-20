@@ -321,6 +321,9 @@ class Callers:
             raise TokenRefusedError
         caller = entry or await self._add(key, made)
         await self._settle(caller, me, entry is not None)
+        if key in self._known:
+            # Asked again, so no longer the one idle longest.
+            self._known.move_to_end(key)
         return caller
 
     async def _refuse(

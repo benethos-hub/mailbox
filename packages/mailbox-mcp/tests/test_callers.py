@@ -236,6 +236,22 @@ async def test_the_bound_forgets_the_idlest_and_closes_its_client(
     assert service.closed == 1
 
 
+async def test_a_caller_asked_again_is_no_longer_the_idlest(
+    service: Service, clock: Seconds, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(callers, "MOST_CALLERS", 2)
+    store = Callers(service.connect, offer, 60, clock=clock)
+    service.answers["token-of-carol"] = service.answers[ALICE]
+    await store.ask(ALICE)
+    await store.ask(BOB)
+    clock.now += 60
+    await store.ask(ALICE)
+    await store.ask("token-of-carol")
+    assert store.known(BOB) is None
+    assert store.known(ALICE) is not None
+    assert service.closed == 1
+
+
 async def test_the_refused_are_bounded(
     store: Callers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
