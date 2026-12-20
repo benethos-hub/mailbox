@@ -18,15 +18,14 @@ opened it.
 
 In the way oauth (``MAILBOX_MCP_CALLERS=oauth``) each caller brings the
 token an authorization server gave it. The door is the same, and its
-``401`` names the document of the protected resource (``Protected``),
-which tells a client where to sign in (RFC 9728).
+``401`` names the document of the protected resource (``Protected`` of
+``protected.py``), which tells a client where to sign in (RFC 9728).
 """
 
 from __future__ import annotations
 
 import hmac
 import logging
-from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -34,13 +33,12 @@ from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.provider import AccessToken
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp.shared.auth import ProtectedResourceMetadata
-from pydantic import AnyHttpUrl
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .callers import IN_SCOPE, BusyError, Caller, Callers, TokenRefusedError
 from .config import variable
 from .errors import ApiError, MailboxError
+from .protected import Protected, serve_document
 
 logger = logging.getLogger(__name__)
 
@@ -61,60 +59,8 @@ MOST_TOKEN_BYTES = 512
 _WAIT_AWAY = 5
 _WAIT_BUSY = 1
 
-# Where the document of a protected resource lies below a host
-# (RFC 9728 3.1), and the name it gives the resource.
-WELL_KNOWN = "/.well-known/oauth-protected-resource"
-RESOURCE_NAME = "Mailbox"
-# How long a client may keep the document, in seconds.
-DOCUMENT_SECONDS = 3600
-
 # Binds only this machine can reach.
 LOCALHOST_BINDS = frozenset({"127.0.0.1", "localhost", "::1"})
-
-
-@dataclass(frozen=True, slots=True)
-class Protected:
-    """The way oauth: ``resource``, the address clients reach this
-    instance at, and ``authorization_server``, where they sign in."""
-
-    resource: str
-    authorization_server: str
-
-    @property
-    def metadata_url(self) -> str:
-        """The address of the document, as the SDK builds it from the
-        resource: ``/.well-known/oauth-protected-resource`` before its
-        path."""
-        found = urlsplit(self.resource)
-        path = found.path if found.path != "/" else ""
-        return f"{found.scheme}://{found.netloc}{WELL_KNOWN}{path}"
-
-    @property
-    def paths(self) -> frozenset[str]:
-        """Every path the SDK's client asks for the document of this
-        resource: the one ``metadata_url`` names, then the root's."""
-        return frozenset({urlsplit(self.metadata_url).path, WELL_KNOWN})
-
-    def document(self) -> bytes:
-        """The document: the resource, its authorization server, the
-        token in the header alone. It names no scope: rights are the
-        user's, not narrowed per connection."""
-        found = ProtectedResourceMetadata(
-            resource=AnyHttpUrl(self.resource),
-            authorization_servers=[AnyHttpUrl(self.authorization_server)],
-            bearer_methods_supported=["header"],
-            resource_name=RESOURCE_NAME,
-        )
-        return found.model_dump_json(exclude_none=True).encode()
-
-    def challenge(self, presented: bool) -> bytes:
-        """The ``WWW-Authenticate`` of a ``401``: the address of the
-        document, and ``invalid_token`` where a token was presented
-        (RFC 6750 3.1)."""
-        said = f'resource_metadata="{self.metadata_url}"'
-        if presented:
-            said = f'error="invalid_token", {said}'
-        return f"Bearer {said}".encode("ascii")
 
 
 class UnguardedError(ValueError):
@@ -222,7 +168,7 @@ def caller_door(
             await send({"type": f"{scope['type']}.close", "code": 1008})
             return
         if protected is not None and scope.get("path") in protected.paths:
-            await _document(scope, send, protected)
+            await serve_document(scope, send, protected)
             return
         token = _bearer(scope)
         challenge = (
@@ -258,34 +204,6 @@ async def _asked(
     except MailboxError:
         await _answer(send, 503, _AWAY, wait=_WAIT_AWAY)
     return None
-
-
-async def _document(scope: Scope, send: Send, protected: Protected) -> None:
-    """The document of the protected resource, to anyone: it holds
-    nothing secret, and a client in a browser of another origin reads
-    it. ``GET`` and ``OPTIONS`` alone."""
-    shared = [
-        (b"access-control-allow-origin", b"*"),
-        (b"access-control-allow-methods", b"GET, OPTIONS"),
-    ]
-    method = scope.get("method", "GET")
-    if method == "OPTIONS":
-        headers = [*shared, (b"access-control-max-age", b"86400")]
-        await send({"type": "http.response.start", "status": 204, "headers": headers})
-        await send({"type": "http.response.body", "body": b""})
-        return
-    if method != "GET":
-        await _answer(
-            send,
-            405,
-            b'{"error":{"code":"method_not_allowed","message":"GET or OPTIONS"}}',
-            extra=[(b"allow", b"GET, OPTIONS"), *shared],
-        )
-        return
-    keep = f"public, max-age={DOCUMENT_SECONDS}".encode()
-    await _answer(
-        send, 200, protected.document(), extra=[(b"cache-control", keep), *shared]
-    )
 
 
 def _presented(scope: Scope) -> bool:

@@ -20,6 +20,7 @@ from benethos_mailbox_common.settings import files
 from . import __version__, callers, config, server, sources, transport
 from .client import Environment, connector, connector_as, from_environment
 from .errors import MailboxError, ToolError
+from .protected import Protected
 
 logger = logging.getLogger(__name__)
 
@@ -323,10 +324,10 @@ def main(argv: list[str] | None = None) -> None:
     )
 
 
-def _protected(settings: config.Settings) -> transport.Protected | None:
+def _protected(settings: config.Settings) -> Protected | None:
     """The protected resource of the way oauth, else None."""
     if settings.catalogue or settings.callers != "oauth":
         return None
     if settings.public_url is None or settings.authorization_server is None:
         return None
-    return transport.Protected(settings.public_url, settings.authorization_server)
+    return Protected(settings.public_url, settings.authorization_server)

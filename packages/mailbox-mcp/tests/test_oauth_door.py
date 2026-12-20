@@ -19,13 +19,13 @@ from mcp.server.auth.routes import build_resource_metadata_url
 from mcp.shared.auth import ProtectedResourceMetadata
 from pydantic import AnyHttpUrl
 
-from benethos_mailbox_mcp import transport
+from benethos_mailbox_mcp import protected, transport
 from benethos_mailbox_mcp.callers import Callers, Way
 
 from .callers_helpers import ALICE, Service
 
 PUBLIC = "https://mcp.example.org/mcp"
-PROTECTED = transport.Protected(PUBLIC, "https://auth.example.org")
+PROTECTED = protected.Protected(PUBLIC, "https://auth.example.org")
 METADATA = "https://mcp.example.org/.well-known/oauth-protected-resource/mcp"
 
 
@@ -41,7 +41,7 @@ def oauth_door() -> Callers:
 async def _answer(
     door: Callers,
     headers: list[tuple[bytes, bytes]],
-    protected: transport.Protected | None = PROTECTED,
+    protected: protected.Protected | None = PROTECTED,
     path: str = "/mcp",
     method: str = "POST",
 ) -> dict[str, Any]:
@@ -76,7 +76,7 @@ def _as_the_sdk_reads(answer: dict[str, Any]) -> httpx2.Response:
 def test_the_address_of_the_document_is_the_sdks() -> None:
     assert PROTECTED.metadata_url == METADATA
     assert str(build_resource_metadata_url(AnyHttpUrl(PUBLIC))) == METADATA
-    root = transport.Protected("https://mcp.example.org/", "https://a.example.org")
+    root = protected.Protected("https://mcp.example.org/", "https://a.example.org")
     assert root.metadata_url == str(
         build_resource_metadata_url(AnyHttpUrl("https://mcp.example.org/"))
     )
@@ -137,7 +137,7 @@ async def test_the_document_needs_no_token(oauth_door: Callers, path: str) -> No
     ]
     assert found.bearer_methods_supported == ["header"]
     assert found.scopes_supported is None
-    assert found.resource_name == transport.RESOURCE_NAME
+    assert found.resource_name == protected.RESOURCE_NAME
     headers = answer["headers"]
     assert headers[b"content-type"] == b"application/json"
     assert headers[b"cache-control"] == b"public, max-age=3600"
