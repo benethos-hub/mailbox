@@ -339,11 +339,11 @@ def test_the_live_check_reads_the_hosts_of_connected_apps_on_the_settings_page(
     monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
     ui = _script(LIVE / "mailbox-service" / "ui.py", "live_ui")
     browser, _, services = admin
-    assert "guard.example.org" not in _listed(ui._hosts(browser))
+    assert _listed(ui._hosts(browser)).count("guard.example.org") == 0
     services.settings.live.set("connect_redirect_hosts", ["guard.example.org"], HOST)
     hosts = ui._hosts(browser)
     assert hosts.startswith("Hosts a sign-in may go back to")
-    assert "guard.example.org" in _listed(hosts)
+    assert _listed(hosts).count("guard.example.org") == 1
 
 
 def test_the_live_check_reads_new_recovery_codes(
@@ -351,7 +351,6 @@ def test_the_live_check_reads_new_recovery_codes(
 ) -> None:
     """The first device of a second factor, made as the live check makes
     it, and the recovery codes its page shows. Nothing printed."""
-    import re
 
     from common.admin import csrf_of
     from common.page import shown_once
@@ -380,7 +379,6 @@ def test_the_live_check_reads_new_recovery_codes(
 def test_the_live_check_finds_a_token_to_revoke_on_the_access_tab(
     admin: tuple[TestClient, str, Services], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import re
 
     from common.admin import csrf_of, ui_token
     from common.page import user_link
