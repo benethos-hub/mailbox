@@ -227,7 +227,9 @@ benethos-mailbox-mcp --version
 Its dependencies stay inside patch windows at the versions tested
 last. An install from PyPI, with `uvx`, `pip` or the Claude Desktop
 extension, takes a patch of one of them by itself and a new minor with
-a release of this package. The container image runs the versions of
+a release of this package. Four keep a floor instead, since mcp and
+pydantic decide their versions: uvicorn, starlette, anyio and
+typing-extensions. A new minor of these arrives by itself. The container image runs the versions of
 the lockfile.
 
 From a clone of the repository: `uv run --directory <path to the clone>

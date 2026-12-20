@@ -338,7 +338,11 @@ or starts from PyPI. An install without the lockfile, such as `uvx` or
 `pip install`, gets those versions. The service, the MCP server and the
 agents hold their dependencies in patch windows, so a patch of one of
 them and any release of a package beneath them can arrive on any day
-without a release here. A new minor of a dependency they name cannot.
+without a release here. A new minor of a dependency they name cannot,
+but for a few kept at a floor, since another package decides their
+version or they are data: uvicorn, starlette, anyio and
+typing-extensions in the MCP server, opentelemetry-api and
+publicsuffixlist in the service.
 That check sees neither a real mailbox nor the MCP server in
 front of the real service.
 

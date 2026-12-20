@@ -167,8 +167,10 @@ the repository, every command below also works as
 
 Its dependencies stay inside patch windows at the versions tested
 last. An install from PyPI, with `uvx` or `pip`, takes a patch of one
-of them by itself and a new minor with a release of this package. The
-container image runs the versions of the lockfile.
+of them by itself and a new minor with a release of this package. Two
+keep a floor instead: opentelemetry-api, which fastapi brings, and
+publicsuffixlist, a list of data. A new minor of these arrives by
+itself. The container image runs the versions of the lockfile.
 
 The container image is `ghcr.io/benethos-hub/benethos-mailbox-service`. See
 [Container](#container).
