@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import string
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 
-from ...errors import ConflictError
+from ...errors import ConflictError, NotFoundError
 from ..models import ApiToken, Role, User
 from .table import Table, TableRepository
 
@@ -59,6 +60,46 @@ class TokenRepository(Protocol):
         ...
 
     def delete_for_user(self, user_id: str) -> None: ...
+
+
+@dataclass(frozen=True, slots=True)
+class TokenCaller:
+    """A token found by its hash, its user, None when the user is gone,
+    and every role, as a call with the token needs them."""
+
+    token: ApiToken
+    user: User | None
+    roles: list[Role]
+
+
+class CallerRepository(Protocol):
+    def behind(self, token_hash: str) -> TokenCaller | None:
+        """The token of ``token_hash`` with its user and every role, read
+        at once. None for an unknown hash."""
+        ...
+
+
+class CallerOfRepositories:
+    """A caller asked of three repositories one after the other: for the
+    storage in memory, and for a service built from single
+    repositories."""
+
+    def __init__(
+        self, tokens: TokenRepository, users: UserRepository, roles: RoleRepository
+    ) -> None:
+        self._tokens = tokens
+        self._users = users
+        self._roles = roles
+
+    def behind(self, token_hash: str) -> TokenCaller | None:
+        token = self._tokens.find_by_hash(token_hash)
+        if token is None:
+            return None
+        try:
+            user: User | None = self._users.get(token.user_id)
+        except NotFoundError:
+            user = None
+        return TokenCaller(token, user, self._roles.list())
 
 
 # SQLite's NOCASE: ASCII letters alone.

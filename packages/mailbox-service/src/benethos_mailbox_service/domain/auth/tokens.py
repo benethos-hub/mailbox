@@ -16,8 +16,12 @@ from typing import Literal
 
 from benethos_mailbox_common.values import secret
 
-from ...data.models import ApiToken, User
-from ...data.storage import TokenRepository, UserRepository
+from ...data.models import ApiToken, Role, User
+from ...data.storage import (
+    CallerRepository,
+    TokenRepository,
+    UserRepository,
+)
 from ...errors import BadRequestError, NotFoundError, UnauthorizedError
 from ..activity import ActivityLog, someone
 from ..activity import auth as said
@@ -45,10 +49,12 @@ class IssuedToken:
 
 @dataclass(frozen=True, slots=True)
 class Presented:
-    """A token a caller presented, and its user."""
+    """A token a caller presented, and its user. ``roles``: every role,
+    read with them, None where they were not read."""
 
     token: ApiToken
     user: User
+    roles: list[Role] | None = None
 
 
 def is_api_token(presented: str) -> bool:
@@ -83,9 +89,11 @@ class ApiTokens:
         users: UserRepository,
         clock: Callable[[], datetime],
         activity: ActivityLog,
+        callers: CallerRepository,
     ) -> None:
         self._tokens = tokens
         self._users = users
+        self._callers = callers
         self._clock = clock
         self._activity = activity
 
@@ -133,9 +141,10 @@ class ApiTokens:
         noted at most every ``LAST_USE_EVERY``. ``UnauthorizedError`` for
         an unknown, revoked or expired token, or one whose user is gone
         or disabled."""
-        token = self._tokens.find_by_hash(hash_token(presented))
-        if token is None:
+        found = self._callers.behind(hash_token(presented))
+        if found is None:
             raise UnauthorizedError("invalid or revoked token")
+        token = found.token
         if self.state_of(token) == "revoked":
             self._refused(token, source, "it is revoked")
             raise UnauthorizedError("invalid or revoked token")
@@ -143,16 +152,15 @@ class ApiTokens:
             self._refused(token, source, "it expired")
             raise UnauthorizedError("token expired")
         now = self._clock()
-        try:
-            user = self._users.get(token.user_id)
-        except NotFoundError:
-            raise UnauthorizedError("invalid or revoked token") from None
+        user = found.user
+        if user is None:
+            raise UnauthorizedError("invalid or revoked token")
         if user.disabled:
             self._refused(token, source, "its user is disabled")
             raise UnauthorizedError("user is disabled")
         if _use_due(token.last_used_at, now):
             self._tokens.touch(token.id, now)
-        return Presented(token, user)
+        return Presented(token, user, found.roles)
 
     def holder(self, token_id: str) -> Presented | None:
         """A token by its id and its user, while both may act. None for a

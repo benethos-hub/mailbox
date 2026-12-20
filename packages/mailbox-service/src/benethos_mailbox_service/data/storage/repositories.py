@@ -37,6 +37,7 @@ from .sql import (
     ServerPlace,
     SqlAccountRepository,
     SqlAuditRepository,
+    SqlCallerRepository,
     SqlChangeLogRepository,
     SqlCredentialRepository,
     SqlIdempotencyRepository,
@@ -56,6 +57,8 @@ from .sql import (
 )
 from .totp import InMemoryTotpRepository, TotpRepository
 from .users import (
+    CallerOfRepositories,
+    CallerRepository,
     InMemoryRoleRepository,
     InMemoryTokenRepository,
     InMemoryUserRepository,
@@ -79,6 +82,8 @@ class Repositories:
     users: UserRepository
     roles: RoleRepository
     tokens: TokenRepository
+    # A token, its user and the roles at once, for a call with a token.
+    callers: CallerRepository
     passwords: PasswordRepository
     totp: TotpRepository
     passkeys: PasskeyRepository
@@ -127,11 +132,17 @@ def open_repositories(
         return dataclasses.replace(repositories_on(db), database_closed=closed)
     if storage != "memory":
         raise StorageError(f"there is no storage {storage}")
+    users, roles, tokens = (
+        InMemoryUserRepository(),
+        InMemoryRoleRepository(),
+        InMemoryTokenRepository(),
+    )
     return Repositories(
         accounts=InMemoryAccountRepository(),
-        users=InMemoryUserRepository(),
-        roles=InMemoryRoleRepository(),
-        tokens=InMemoryTokenRepository(),
+        users=users,
+        roles=roles,
+        tokens=tokens,
+        callers=CallerOfRepositories(tokens, users, roles),
         passwords=InMemoryPasswordRepository(),
         totp=InMemoryTotpRepository(),
         passkeys=InMemoryPasskeyRepository(),
@@ -157,6 +168,7 @@ def repositories_on(db: Database) -> Repositories:
         users=SqlUserRepository(db),
         roles=SqlRoleRepository(db),
         tokens=SqlTokenRepository(db),
+        callers=SqlCallerRepository(db),
         passwords=SqlPasswordRepository(db),
         totp=SqlTotpRepository(db),
         passkeys=SqlPasskeyRepository(db),

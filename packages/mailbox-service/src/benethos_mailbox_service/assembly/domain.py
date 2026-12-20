@@ -443,6 +443,7 @@ def _auth(
         ),
         activity=base.activity,
         factors=factors,
+        callers=repositories.callers,
         connections=(
             ConnectionTokens(server, tuple(settings.connect_resources), clock=clock)
             if server is not None

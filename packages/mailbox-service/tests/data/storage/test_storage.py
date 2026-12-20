@@ -17,6 +17,10 @@ from benethos_mailbox_service.data.models import (
     User,
 )
 from benethos_mailbox_service.data.storage import (
+    CallerOfRepositories,
+    InMemoryRoleRepository,
+    InMemoryTokenRepository,
+    InMemoryUserRepository,
     Repositories,
 )
 from benethos_mailbox_service.data.storage.table import drop_where
@@ -201,3 +205,37 @@ def test_drop_where_removes_what_it_picks() -> None:
     assert drop_where(rows, lambda key, _: key[0] == "acc_1") == 2
     assert rows == {("acc_2", "b"): 2}
     assert drop_where(rows, lambda _, value: value > 5) == 0
+
+
+def test_a_token_its_user_and_every_role_at_once(stores: Repositories) -> None:
+    stores.roles.save(
+        Role(id="readers", grants=[Grant(accounts=["*"], allow=["mail.read"])])
+    )
+    stores.roles.save(Role(id="admins", service=["admin"]))
+    user = User(id="usr_1", name="u", roles=["readers"])
+    stores.users.save(user)
+    token = ApiToken(
+        id="tok_1", user_id="usr_1", name="t", token_hash="h", created_at=NOW
+    )
+    stores.tokens.save(token)
+    found = stores.callers.behind("h")
+    assert found is not None
+    assert (found.token, found.user) == (token, stores.users.get("usr_1"))
+    assert found.roles == stores.roles.list()
+    assert [role.id for role in found.roles] == ["readers", "admins"]
+    assert stores.callers.behind("other") is None
+
+
+def test_a_caller_whose_user_is_gone_has_none() -> None:
+    users, roles, tokens = (
+        InMemoryUserRepository(),
+        InMemoryRoleRepository(),
+        InMemoryTokenRepository(),
+    )
+    tokens.save(
+        ApiToken(
+            id="tok_1", user_id="usr_gone", name="t", token_hash="h", created_at=NOW
+        )
+    )
+    found = CallerOfRepositories(tokens, users, roles).behind("h")
+    assert found is not None and found.user is None and found.roles == []
