@@ -77,3 +77,25 @@ def test_the_one_default_that_is_not_a_fixed_value() -> None:
         and isinstance(column.server_default.arg, sa.sql.functions.FunctionElement)
     ]
     assert computed == ["keys.created_at"]
+
+
+# The keys of text the first schema made without NOT NULL. They stay so.
+NULLABLE_KEYS = {
+    *("accounts.id", "activity.id", "attachment_links.id", "keys.key_id"),
+    *("meta.key", "outbox.id", "passkeys.id", "passwords.user_id"),
+    *("roles.id", "sends.id", "tokens.id", "totp_devices.id"),
+    *("users.id", "webhooks.id"),
+}
+
+
+def test_a_key_that_may_be_empty_is_one_of_the_first_schema() -> None:
+    found = {
+        f"{table.name}.{column.name}"
+        for table in METADATA.sorted_tables
+        for column in table.primary_key.columns
+        if column.nullable and column is not table.autoincrement_column
+    }
+    assert found == NULLABLE_KEYS, (
+        "a key of a new table is NOT NULL: make it with _new_key in "
+        f"schema.py, not with _key ({sorted(found ^ NULLABLE_KEYS)})"
+    )

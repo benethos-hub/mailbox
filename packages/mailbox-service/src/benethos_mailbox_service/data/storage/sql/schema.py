@@ -19,9 +19,16 @@ METADATA = sa.MetaData()
 
 
 def _key(name: str) -> sa.Column[Any]:
-    """A key of text. SQLite keeps it without NOT NULL, as the migrations
-    made it."""
+    """A key of text of the 14 tables of the first schema alone. SQLite
+    keeps it without NOT NULL, as the migrations made it. A table made
+    from now on takes ``_new_key``."""
     return sa.Column(name, dialect.TEXT, primary_key=True, nullable=True)
+
+
+def _new_key(name: str = "id") -> sa.Column[Any]:
+    """The key of text of a table made from now on: NOT NULL on SQLite
+    as on PostgreSQL."""
+    return sa.Column(name, dialect.TEXT, primary_key=True, nullable=False)
 
 
 def _part(name: str) -> sa.Column[Any]:
