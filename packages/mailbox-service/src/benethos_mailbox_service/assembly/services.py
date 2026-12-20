@@ -100,8 +100,12 @@ class Services:
     async def aclose(self) -> None:
         """Every connection and the database, when the service stops."""
         await self.adapters.close()
-        for client in self.oauth_clients.values():
-            await client.close()
+        close = getattr(self.oauth_clients, "close", None)
+        if close is not None:
+            await close()
+        else:
+            for client in self.oauth_clients.values():
+                await client.close()
         if self.authorization is not None:
             await self.authorization.close()
         self.close()

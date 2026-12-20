@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from benethos_mailbox_common.values import secret
 
 from ...data.models import Account, ProviderType
-from ...data.protocols import DeviceCode, OAuthClient, Waiting
+from ...data.protocols import App, DeviceCode, OAuthClient, Waiting
 from ...errors import BadRequestError, ProviderUnavailableError
 from ..rights import Access
 from .signin import UNKNOWN, SignIns, forget_beyond
@@ -55,6 +55,8 @@ class _Device:
     # The provider is not asked again before this.
     next_at: datetime
     interval: timedelta
+    # The app it started with: the code belongs to it.
+    app: App
     # A question to the provider is out, or the account is being connected.
     asking: bool = False
     # The account, once connected: a later poll answers with it again.
@@ -102,6 +104,7 @@ class DeviceSignIns:
             account_id=account_id,
             next_at=now + interval,
             interval=interval,
+            app=client.app,
         )
         self._sign_ins.started(access, provider, account)
         return shown
@@ -145,9 +148,8 @@ class DeviceSignIns:
         failed = self._sign_ins.failing(access, provider)
         try:
             with failed:
-                answer = await self._sign_ins.client(provider).poll_device(
-                    device.code.device_code
-                )
+                client = self._sign_ins.same_app(provider, device.app)
+                answer = await client.poll_device(device.code.device_code)
                 if isinstance(answer, Waiting):
                     if answer.slow_down:
                         device.interval += SLOWER
