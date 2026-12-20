@@ -70,6 +70,12 @@ class Adapters:
             oauth if oauth is not None else {}
         )
         self._providers: dict[str, Reads] = {}
+        # The provider of each adapter and the OAuth client it was built
+        # with: when the provider's app changed, the next use builds anew.
+        self._built: dict[str, tuple[ProviderType, OAuthClient | None]] = {}
+        # Adapters built with an app given up. A request or a round that
+        # began may still be in one: they close when the service stops.
+        self._given_up: builtins.list[Reads] = []
         # The status as last read or written, so a call does not read the
         # record again to see whether it changed.
         self._status: dict[str, AccountStatus] = {}
@@ -122,8 +128,12 @@ class Adapters:
     # --- the adapters ---------------------------------------------------------------
 
     def get(self, account_id: str) -> Reads:
-        """The adapter of an account, built on first use after a restart."""
+        """The adapter of an account, built on first use after a restart,
+        and anew once the OAuth app of its provider changed."""
         adapter = self._providers.get(account_id)
+        if adapter is not None and self._app_changed(account_id):
+            self._give_up(account_id)
+            adapter = None
         if adapter is None:
             account = self.record(account_id)
             adapter = self.build(
@@ -136,7 +146,28 @@ class Adapters:
                 ),
             )
             self._providers[account_id] = adapter
+            self._built[account_id] = (
+                account.provider,
+                self._oauth.get(account.provider),
+            )
         return adapter
+
+    def _app_changed(self, account_id: str) -> bool:
+        built = self._built.get(account_id)
+        if built is None:
+            return False
+        provider, client = built
+        return self._oauth.get(provider) is not client
+
+    def _give_up(self, account_id: str) -> None:
+        """The adapter built with an app given up: what is known of the
+        account goes with it, a refusal its token source kept as well."""
+        self._status.pop(account_id, None)
+        self._relearned.pop(account_id, None)
+        self._built.pop(account_id, None)
+        adapter = self._providers.pop(account_id, None)
+        if adapter is not None:
+            self._given_up.append(adapter)
 
     # --- what the account can do ----------------------------------------------------
 
@@ -275,13 +306,16 @@ class Adapters:
         use reads the record and builds a new one."""
         self._status.pop(account_id, None)
         self._relearned.pop(account_id, None)
+        self._built.pop(account_id, None)
         adapter = self._providers.pop(account_id, None)
         if adapter is not None:
             await adapter.close()
 
     async def close(self) -> None:
         """Close every adapter, e.g. when the service stops."""
-        adapters, self._providers = list(self._providers.values()), {}
+        adapters = [*self._providers.values(), *self._given_up]
+        self._providers, self._given_up = {}, []
+        self._built.clear()
         self._status.clear()
         for adapter in adapters:
             await adapter.close()
