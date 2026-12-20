@@ -92,14 +92,17 @@ services:
 
   # The gateway's database: its keys and what each spent, for its web
   # interface. No prompt and no answer, litellm.yaml says so. Reached by
-  # the gateway alone, on a network with no way out. The volume sits at
-  # /var/lib/postgresql, the data in a folder per major version below it,
-  # so a new major starts with an empty database and leaves the folder of
-  # the old one unread. After a change of major, run setup.sh: it removes
-  # the volume, the gateway sets its tables up anew, and the agents get a
-  # new key.
+  # the gateway alone, on a network with no way out. The image is the one
+  # of production and the tests, pinned by digest as this folder pins.
+  # The volume sits at /var/lib/postgresql, the data in a folder per major
+  # version below it, so a new major starts with an empty database and
+  # leaves the folder of the old one unread. After a change of major or
+  # of the image's base, run setup.sh: it removes the volume, the gateway
+  # sets its tables up anew, and the agents get a new key. Another base
+  # can sort text another way than the one that wrote the data, and the
+  # same major would open the old folder without a warning.
   gateway-db:
-    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
+    image: postgres:19@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
     restart: unless-stopped
     env_file: ./secrets/gateway-db.env
     networks:
