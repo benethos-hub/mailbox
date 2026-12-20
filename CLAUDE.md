@@ -350,6 +350,8 @@ tests/                    # what the repository holds, across the five
                           #   do not meet, the files a README downloads,
                           #   the security test's way out, its mail and
                           #   the order of its steps
+  test_postgres_image.py  # one PostgreSQL image in every folder of
+                          #   containers/, the test database's
   test_test_folders.py    # the three test folders: down.sh removes
                           #   the compose project and keeps secrets/
   test_demo.py            # the demo: its ports, its mounts, no
