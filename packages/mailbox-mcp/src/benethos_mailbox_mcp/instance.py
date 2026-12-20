@@ -49,6 +49,15 @@ class Instance:
         in pass-through, else the instance's one."""
         return serving_now() or self.one
 
+    async def after(self, caller: Caller, exc: MailboxError) -> None:
+        """What a tool's error tells of ``caller``'s token, to whatever
+        follows the rights: its ``callers`` in the per-caller ways, else
+        the ``rights`` of its one token."""
+        if self.callers is not None:
+            await self.callers.after(caller, exc)
+        elif self.rights is not None:
+            await self.rights.after(exc)
+
     async def look(self, caller: Caller) -> None:
         """Asks the service's version at ``/v1/health`` with ``caller``'s
         client, which names it to any valid token. A refused token leaves

@@ -324,10 +324,7 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
         except MailboxError as exc:
             held.saw(caller, exc)
             logger.warning("tool %s failed%s: %s", fn.__name__, of(caller), reason(exc))
-            if held.callers is not None:
-                await held.callers.after(caller, exc)
-            elif held.rights is not None:
-                await held.rights.after(exc)
+            await held.after(caller, exc)
             raise for_the_model(exc, held.callers is not None) from None
         except ToolError as exc:
             logger.warning("tool %s failed%s: %s", fn.__name__, of(caller), reason(exc))
