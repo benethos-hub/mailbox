@@ -10,6 +10,7 @@ import ipaddress
 import itertools
 import re
 import subprocess
+from pathlib import Path
 from types import ModuleType
 
 import pytest
@@ -349,3 +350,11 @@ def test_the_live_check_names_what_the_setup_leaves_open() -> None:
 def test_a_host_that_could_not_tell_is_not_clean() -> None:
     check = _live_check()
     assert check.open_to_others(_Answers("", code=1)) is None
+
+
+@pytest.mark.parametrize("readme", [FOLDER / "README.md", OTHER / "README.md"])
+def test_the_readme_says_to_close_the_settings_of_the_service(readme: Path) -> None:
+    """A setting in service.env can be a secret."""
+    text = readme.read_text("utf-8")
+    settings = text.split("\n## Settings\n", 1)[1].split("\n## ", 1)[0]
+    assert "`chmod 600 service.env`" in settings

@@ -312,6 +312,8 @@ setting of the service, `MAILBOX_SERVICE_*`, goes into `service.env`
 (template `service.env.example`). The list:
 [packages/mailbox-service/README.md](../../../packages/mailbox-service/README.md#settings).
 After a change: `docker compose up -d`.
+A setting in `service.env` can be a secret, so close the file to the
+other users of the host: `chmod 600 service.env`.
 
 `MAILBOX_SERVICE_HOST_PORT` in `.env` is the service's port on the host.
 `MAILBOX_SERVICE_PORT` is the port the service listens on in its

@@ -178,6 +178,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   every tool the client is offered, `server_status` among them, in the
   order they are listed. With a refused token it reads
   `server_status`, where it read `none`.
+- `containers/production/`: the READMEs of both folders say to close
+  `service.env` to the other users of the host.
 
 ### Fixed
 - `benethos-mailbox-service`: an attachment whose type is no
