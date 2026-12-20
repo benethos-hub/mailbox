@@ -132,21 +132,11 @@ def bearer_middleware(app: ASGIApp, token: str) -> ASGIApp:
     expected = token.encode()
 
     async def guarded(scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "lifespan":
-            # It must pass, or the session manager never starts.
-            await app(scope, receive, send)
+        if await _not_http(app, scope, receive, send):
             return
-        if scope["type"] != "http":
-            # A websocket or anything else: nothing here speaks it.
-            await send({"type": f"{scope['type']}.close", "code": 1008})
-            return
-        headers = dict(scope.get("headers") or [])
-        scheme, _, provided = headers.get(b"authorization", b"").partition(b" ")
-        # The scheme is case-insensitive (RFC 7235) and no secret. Only the
-        # token needs the constant-time comparison.
-        if scheme.lower() != b"bearer" or not hmac.compare_digest(
-            provided.strip(), expected
-        ):
+        provided = _bearer_bytes(scope)
+        # Only the token needs the constant-time comparison.
+        if provided is None or not hmac.compare_digest(provided, expected):
             await _unauthorized(send)
             return
         await app(scope, receive, send)
@@ -172,11 +162,7 @@ def caller_door(
     checks = TransportSecurityMiddleware(security)
 
     async def door(scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "lifespan":
-            await app(scope, receive, send)
-            return
-        if scope["type"] != "http":
-            await send({"type": f"{scope['type']}.close", "code": 1008})
+        if await _not_http(app, scope, receive, send):
             return
         if protected is not None and scope.get("path") in protected.paths:
             await serve_document(scope, send, protected)
@@ -226,13 +212,34 @@ def _presented(scope: Scope) -> bool:
     return any(name == b"authorization" for name, _ in scope.get("headers") or [])
 
 
+async def _not_http(app: ASGIApp, scope: Scope, receive: Receive, send: Send) -> bool:
+    """Whether ``scope`` was dealt with here: the lifespan passes, or the
+    session manager never starts, and a websocket or anything else is
+    closed, since nothing here speaks it."""
+    if scope["type"] == "lifespan":
+        await app(scope, receive, send)
+        return True
+    if scope["type"] != "http":
+        await send({"type": f"{scope['type']}.close", "code": 1008})
+        return True
+    return False
+
+
+def _bearer_bytes(scope: Scope) -> bytes | None:
+    """What follows ``Bearer`` in ``Authorization``, or None without it.
+    The scheme is case-insensitive (RFC 7235) and no secret."""
+    headers = dict(scope.get("headers") or [])
+    scheme, _, provided = headers.get(b"authorization", b"").partition(b" ")
+    if scheme.lower() != b"bearer":
+        return None
+    return provided.strip()
+
+
 def _bearer(scope: Scope) -> str | None:
     """The bearer token of the request, if it has one of printable ASCII
     and at most ``MOST_TOKEN_BYTES``."""
-    headers = dict(scope.get("headers") or [])
-    scheme, _, provided = headers.get(b"authorization", b"").partition(b" ")
-    provided = provided.strip()
-    if scheme.lower() != b"bearer" or not provided:
+    provided = _bearer_bytes(scope)
+    if not provided:
         return None
     if len(provided) > MOST_TOKEN_BYTES:
         return None
