@@ -165,8 +165,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   in an encoded line break. The image of the service installs
   publicsuffixlist 1.1.2.20261218, the image of the agents
   protobuf 7.37.1.
-- `benethos-mailbox-service` and `benethos-mailbox-mcp` need starlette
-  1.11.2 or newer, the first version without a known vulnerability. Of
+- `benethos-mailbox-service`, `benethos-mailbox-mcp` and
+  `benethos-mailbox-agents` need starlette 1.11.2 or newer, the first
+  version without a known vulnerability. Of
   its two advisories, one concerns routes with several parameters in
   one segment, which neither has. The other concerns `StaticFiles` on
   Windows, which serves the pages of the service and of the agents'

@@ -5,8 +5,11 @@ libraries keep their floors."""
 
 from __future__ import annotations
 
+import ast
 import re
+import sys
 import tomllib
+from importlib.metadata import packages_distributions
 from pathlib import Path
 
 import pytest
@@ -100,6 +103,46 @@ def test_the_sdk_in_development_shares_the_window_of_the_runtime() -> None:
     [runtime] = [n for n in needs_of(MCP) if name_of(n) == "mcp"]
     assert development.split("~=")[1] == runtime.split("~=")[1]
     assert development.startswith("mcp[cli]~=")
+
+
+def _normal(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _imported(package: Path) -> dict[str, str]:
+    """The top-level modules the code under ``src/`` of ``package``
+    imports at the top of a module, beyond the standard library, each
+    with a file that imports it."""
+    found: dict[str, str] = {}
+    for path in sorted((package / "src").rglob("*.py")):
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.Import):
+                modules = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                modules = [node.module or ""]
+            else:
+                continue
+            for module in modules:
+                top = module.split(".")[0]
+                if top and top != "__future__" and top not in sys.stdlib_module_names:
+                    found.setdefault(top, path.relative_to(package).as_posix())
+    return found
+
+
+@pytest.mark.parametrize("package", PROGRAMS, ids=lambda p: p.name)
+def test_a_program_names_every_package_it_imports(package: Path) -> None:
+    """A module imported at the top of a module comes from a package the
+    program names, so its window holds what runs, not that of another
+    package that brings it."""
+    named = {_normal(name_of(need)) for need in _needs(package)}
+    named.add(_normal(str(project_of(package)["name"])))
+    distributions = packages_distributions()
+    unnamed = {
+        module: where
+        for module, where in _imported(package).items()
+        if not {_normal(d) for d in distributions.get(module, [module])} & named
+    }
+    assert unnamed == {}
 
 
 def _dependabot_uv() -> str:
