@@ -240,3 +240,33 @@ def test_the_live_check_of_connected_apps_reads_the_challenge_of_a_consent() -> 
     challenge = server.start_consent("app-1", user.id, (resource,))
     page = browser.get("/ui/connect/allow", params={"consent_challenge": challenge})
     assert field(page.text, "consent_challenge") == challenge
+
+
+def test_the_live_checks_read_a_secret_the_service_shows_once(
+    signed_in: tuple[TestClient, str],
+) -> None:
+    """The token of a user and the one-time password of a new one, found
+    on the page that shows them and on no page after. Nothing printed."""
+    from common.admin import csrf_of, ui_sign_in, ui_token
+    from common.page import shown_once
+
+    browser, _ = signed_in
+    token = ui_token(browser, "guard")
+    assert token.startswith("mbx_")
+    users = browser.get("/ui/users").text
+    once = browser.post(
+        "/ui/users",
+        data={
+            "csrf_token": csrf_of(users),
+            "name": "guard-once",
+            "grants": "0",
+            "signs_in_to": "ui",
+            "one_time": "1",
+        },
+    )
+    password = shown_once(once.text)
+    assert password is not None
+    assert shown_once(browser.get(str(once.url.path)).text) is None
+    with TestClient(browser.app) as other:
+        landed = ui_sign_in(other, "guard-once", password)
+        assert landed.url.path == "/ui/password"

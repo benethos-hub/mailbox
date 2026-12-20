@@ -14,6 +14,7 @@ USER_ID = r"usr_[0-9a-f]+"
 
 _TAG = re.compile(r"<(input|textarea)\b([^>]*)>", re.S)
 _VALUE = re.compile(r'\bvalue="([^"]*)"')
+_SHOWN_ONCE = re.compile(r'<code class="secret"[^>]*>([^<]+)</code>')
 
 
 def field(page: str, name: str) -> str | None:
@@ -37,3 +38,10 @@ def user_link(page: str, ids: str = USER_ID) -> re.Match[str] | None:
     page, group ``id`` the user's id. A link may carry a query, which
     neither group holds."""
     return re.search(rf'href="(?P<path>/ui/users/(?P<id>{ids}))["?]', page)
+
+
+def shown_once(page: str) -> str | None:
+    """The secret a page shows once: a token, a one-time password, the
+    key of an authenticator app or the recovery key. None without one."""
+    found = _SHOWN_ONCE.search(page)
+    return found.group(1) if found else None

@@ -3,7 +3,6 @@ with narrower rights for a check."""
 
 from __future__ import annotations
 
-import re
 import secrets
 import subprocess
 import sys
@@ -15,7 +14,7 @@ from benethos_mailbox_client import Grant, SyncMailboxClient
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.domain.rights import ADMIN_SERVICE, Access, permissions
 
-from .page import field, user_link
+from .page import field, shown_once, user_link
 from .processes import program, run_dir
 
 
@@ -100,10 +99,10 @@ def ui_token(browser: httpx.Client, name: str, *, days: int | None = None) -> st
     if days is not None:
         form["days"] = str(days)
     made = browser.post(f"{user['path']}/tokens", data=form)
-    token = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', made.text)
+    token = shown_once(made.text)
     if token is None:
         sys.exit("ui token: no token on the user page")
-    return token.group(1)
+    return token
 
 
 def user_token(

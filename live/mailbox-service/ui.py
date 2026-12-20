@@ -33,7 +33,7 @@ import sys
 import httpx
 from common.accounts import accounts, imap_settings, read_env, register
 from common.admin import Admin, csrf_of, ui_sign_in
-from common.page import field, user_link
+from common.page import field, shown_once, user_link
 from common.run import Run
 from common.service import throwaway_service
 from service_common.ui_factor import check_second_factor
@@ -140,11 +140,11 @@ def check_service(
     shown = browser.post(
         "/ui/recovery-key", data={"csrf_token": csrf, "password": admin.password}
     )
-    key = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', shown.text)
+    key = shown_once(shown.text)
     run.check("the recovery key is shown after it", key is not None)
     run.check(
         "and only once",
-        key is not None and key.group(1) not in browser.get("/ui/recovery-key").text,
+        key is not None and key not in browser.get("/ui/recovery-key").text,
     )
     # Searched: the access lines of every page came since.
     signed = browser.get("/ui/log", params={"text": "signed in to the UI"}).text
@@ -153,7 +153,7 @@ def check_service(
         "the log names the sign-in and to whom the key was shown, not the key",
         f"{admin.name} (usr_" in signed
         and f"{admin.name} (usr_" in told
-        and (key is None or key.group(1) not in signed + told),
+        and (key is None or key not in signed + told),
     )
     applying = browser.get("/ui/settings").text
     run.check(
@@ -174,12 +174,12 @@ def check_service(
             "one_time": "1",
         },
     )
-    password = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', once.text)
+    password = shown_once(once.text)
     if not run.check("a new user gets a one-time password", password is not None):
         return
     assert password is not None
     with httpx.Client(base_url=url, timeout=60, follow_redirects=True) as other:
-        landed = ui_sign_in(other, "ui-live-once", password.group(1))
+        landed = ui_sign_in(other, "ui-live-once", password)
         run.check(
             "it signs in and must choose its own",
             landed.url.path == "/ui/password",
