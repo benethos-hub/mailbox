@@ -184,6 +184,15 @@ def test_the_caddyfile_routes_hydras_public_paths_and_not_its_admin_api() -> Non
     assert "/admin" not in caddy
 
 
+def test_a_request_to_hydra_is_64_kb_at_most() -> None:
+    """The registration takes no credential and goes to Hydra past the
+    service and its limits."""
+    caddy = (FOLDER / "Caddyfile").read_text("utf-8")
+    route = re.search(r"^\thandle @hydra \{\n(.*?)^\t\}", caddy, re.M | re.S)
+    assert route
+    assert re.search(r"request_body \{\s*max_size 64KB\s*\}", route.group(1))
+
+
 def test_hydras_admin_api_is_reached_by_the_service_alone() -> None:
     """It accepts a sign-in and a consent for any user and asks for no
     credential. Beside the service only Hydra's own containers share a

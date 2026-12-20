@@ -130,7 +130,9 @@ after its 30 days.
 
 Each assistant that registers stays a client in Hydra's database, also
 after its connections ended. A client alone reaches nothing: the
-service takes only the token of a connection a user allowed.
+service takes only the token of a connection a user allowed. The
+registration is open to anyone, and Caddy in the folder takes a request
+to Hydra of 64 KB at most.
 
 ## Backup and update
 

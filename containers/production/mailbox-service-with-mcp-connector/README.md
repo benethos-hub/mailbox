@@ -157,6 +157,10 @@ the host, e.g. once a day from cron in this folder:
 docker compose run --rm hydra-janitor
 ```
 
+The registration of an assistant is open to anyone, as an assistant
+registers before anybody signs in. Caddy takes a request to Hydra of
+64 KB at most.
+
 ## Settings
 
 The compose variables go into `.env`, see `.env.example`. Every other

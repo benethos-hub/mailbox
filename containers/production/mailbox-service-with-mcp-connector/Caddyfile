@@ -36,9 +36,14 @@
 	}
 
 	# Hydra's public paths: registration, sign-in, tokens and the
-	# documents that describe them.
+	# documents that describe them. The registration takes no credential
+	# and none of the service's limits count it, so a request is 64 KB
+	# at most.
 	@hydra path /oauth2/* /.well-known/oauth-authorization-server /.well-known/openid-configuration /.well-known/jwks.json /userinfo
 	handle @hydra {
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy hydra-public:4444
 	}
 

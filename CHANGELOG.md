@@ -118,7 +118,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   API in two containers, the admin API on a network with the service
   alone, its janitor for
   `docker compose run`, Caddy, and the MCP server in the way `oauth` at
-  `/mcp/connector`. An assistant is added by that address alone.
+  `/mcp/connector`. An assistant is added by that address alone, and
+  Caddy takes a request to Hydra of 64 KB at most.
   `setup.sh` makes the secrets, both roles and the first administrator.
   Its README backs up and restores the service and Hydra's database.
 - `docs/mailbox-service/CONNECT.md`: connected apps in operation. What

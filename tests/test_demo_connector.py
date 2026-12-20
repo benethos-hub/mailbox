@@ -207,6 +207,15 @@ def _routes() -> tuple[dict[str, set[str]], list[str]]:
     return routed, bare
 
 
+def test_a_request_to_hydra_is_64_kb_at_most() -> None:
+    """The registration takes no credential and goes to Hydra past the
+    service and its limits."""
+    caddy = (CONNECTOR / "Caddyfile").read_text("utf-8")
+    route = re.search(r"^\thandle @hydra \{\n(.*?)^\t\}", caddy, re.M | re.S)
+    assert route
+    assert re.search(r"request_body \{\s*max_size 64KB\s*\}", route.group(1))
+
+
 def test_the_door_routes_the_named_paths_and_no_other() -> None:
     """The REST API, the health and metrics of the service and Hydra's
     admin API are never routed, and nothing falls through to the
