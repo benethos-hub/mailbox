@@ -15,6 +15,7 @@ from benethos_mailbox_client import Grant, SyncMailboxClient
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.domain.rights import ADMIN_SERVICE, Access, permissions
 
+from .page import user_link
 from .processes import program, run_dir
 
 
@@ -93,13 +94,13 @@ def ui_token(browser: httpx.Client, name: str, *, days: int | None = None) -> st
     page, which stands before the list of users, made on that page as an
     operator would. ``days`` limits how long it lasts."""
     users = browser.get("/ui/users").text
-    user_id = re.search(r'href="/ui/users/(usr_[0-9a-f]+)"', users)
-    if user_id is None:
+    user = user_link(users)
+    if user is None:
         sys.exit("ui token: the UI lists no user")
     form = {"csrf_token": csrf_of(users), "name": name}
     if days is not None:
         form["days"] = str(days)
-    made = browser.post(f"/ui/users/{user_id.group(1)}/tokens", data=form)
+    made = browser.post(f"{user['path']}/tokens", data=form)
     token = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', made.text)
     if token is None:
         sys.exit("ui token: no token on the user page")

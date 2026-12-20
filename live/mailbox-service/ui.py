@@ -33,6 +33,7 @@ import sys
 import httpx
 from common.accounts import accounts, imap_settings, read_env, register
 from common.admin import Admin, csrf_of, ui_sign_in
+from common.page import user_link
 from common.run import Run
 from common.service import throwaway_service
 from service_common.ui_factor import check_second_factor
@@ -356,8 +357,8 @@ def check_audit(run: Run, browser: httpx.Client, url: str, admin: Admin) -> None
             "webhooks.removed",
         },
     )
-    own = re.search(r'href="(/ui/users/usr_\w+)"', browser.get("/ui").text)
-    card = browser.get(f"{own.group(1)}?tab=activity").text if own else ""
+    own = user_link(browser.get("/ui").text)
+    card = browser.get(f"{own['path']}?tab=activity").text if own else ""
     # The newest ten: this run did more since its sign-in.
     run.check(
         "the own page shows its recent activity",

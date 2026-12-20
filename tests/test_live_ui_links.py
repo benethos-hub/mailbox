@@ -1,8 +1,8 @@
-"""The live check of the UI held to the pages it reads: the link to a
-message it looks for in a list is taken from a list the service renders,
-not written by hand. A list hands itself on to a message's page in
-``?list=``, and the live check found no message for eight days after
-that came, while every offline test stayed green."""
+"""The live checks held to the pages they read: what a check looks for
+on a page is taken from a page the service renders, not written by
+hand. A list hands itself on to a message's page in ``?list=``, and the
+live check of the UI found no message for eight days after that came,
+while every offline test stayed green."""
 
 from __future__ import annotations
 
@@ -119,4 +119,18 @@ def test_the_live_check_finds_a_message_in_a_list_the_service_renders(
         found = ui_mail.message_link(page, base)
         assert found is not None, asked
         assert (found["path"], found["id"]) == (f"{base}/mail/{MESSAGE}", MESSAGE)
+        assert browser.get(found["path"]).status_code == 200
+
+
+def test_the_live_checks_find_a_user_on_the_pages_the_service_renders(
+    signed_in: tuple[TestClient, str],
+) -> None:
+    from common.page import user_link
+
+    browser, _ = signed_in
+    # The list of users, and the menu's link to the own page on every page.
+    for path in ("/ui/users", "/ui"):
+        found = user_link(browser.get(path).text)
+        assert found is not None, path
+        assert found["path"] == f"/ui/users/{found['id']}"
         assert browser.get(found["path"]).status_code == 200

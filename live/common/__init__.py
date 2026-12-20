@@ -14,6 +14,8 @@ imports from here, and from the folder of shared code beside it, with
 - ``processes``: the service as a process of the script's own.
 - ``admin``: its first user, the way an operator makes it, and users
   with narrower rights.
+- ``page``: what a check reads from a page the service renders, each
+  pattern held to its page offline.
 - ``service``: a service that is gone at the end, in a process or in
   this one.
 - ``mail``: finding a test mail through the API, its change feed and its
