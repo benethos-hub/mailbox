@@ -256,7 +256,10 @@ message and the source and sets the least level.
 
 The Settings page shows the settings the service reads while it runs,
 to a user with `settings.manage` in `service` (CONCEPT 7.10): a card
-per group, each setting with its value, a tag `default`, `set outside`
+per group, folded, with its description and how many of its settings
+are not at their default. **Open all** opens every card, a search field
+lists the settings that hold its words under their groups, opened.
+Each setting with its value, a tag `default`, `set outside`
 or `changed here`, its variable and a line of help. A secret shows set
 or not set, never its value or the path of its file. The settings read
 at the start alone are not on it but the two of the card **This

@@ -249,8 +249,9 @@ packages/mailbox-service/
                         #   retries)
       system/           # the service at a glance: StatusService, and to
                         #   admin RecoveryKey and ServiceLog. SettingsView:
-                        #   the settings that apply (settings.py), their
-                        #   register in six groups and those read at the
+                        #   the settings that apply (settings.py), the
+                        #   search of the page (search.py), their
+                        #   register in nine groups and those read at the
                         #   start, each entry shown, changeable and
                         #   confirmed or not (register.py). LiveSettings
                         #   (live.py): the changeable ones from the

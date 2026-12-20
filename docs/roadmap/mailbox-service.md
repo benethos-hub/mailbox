@@ -205,7 +205,9 @@ the items name.
   value before and after. Schema 30. Stage 2 page done: the page
   Settings changes them, each change confirmed with the password once
   more, and each entry of the register says whether it is shown,
-  changeable and confirmed. The other groups are an idea
+  changeable and confirmed. Stage 3 page done: nine groups by subject,
+  each with a description, folded on the page, and a search there. The
+  other groups are an idea
   ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
 
 ## Open

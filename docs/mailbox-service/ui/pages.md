@@ -89,8 +89,9 @@ The click budget, counted from the overview after signing in:
 | See which account is not syncing | 1 | Overview, or Accounts (its dot shows on every page) |
 | Show the recovery key | 3 | Recovery key, Show, Show in the dialog |
 | Read the service log | 1 | Log |
-| See the settings that apply | 1 | Settings |
-| Change a setting of connected apps | 3 | Settings, the step, the same in the dialog |
+| See the settings that apply | 2 | Settings, the group, or Open all |
+| Find a setting | 2 | Settings, Search |
+| Change a setting of connected apps | 4 | Settings, Connected apps, the step, the same in the dialog |
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
 | Show the times in another zone | 3 | the account menu, Time zone, Save |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |
