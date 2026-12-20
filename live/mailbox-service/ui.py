@@ -157,8 +157,8 @@ def check_service(
     applying = browser.get("/ui/settings").text
     run.check(
         "the settings page shows each group",
-        "<h2>Limits and sessions</h2>" in applying
-        and "<h2>Sign-in with Microsoft and Google</h2>" in applying
+        "<h2>Sign-in and sessions</h2>" in applying
+        and "<h2>Connecting accounts</h2>" in applying
         and "MAILBOX_SERVICE_AUDIT_DAYS" in applying,
     )
     check_settings_change(run, browser, admin, csrf)

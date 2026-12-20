@@ -6,6 +6,7 @@ in a dialog alone."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from dataclasses import replace
 
@@ -54,23 +55,30 @@ def test_the_admin_sees_a_card_per_group(
     page = answer.text
     assert 'href="/ui/settings" class="active"' in page
     for title in (
-        "Limits and sessions",
+        "Sign-in and sessions",
+        "Request limits",
+        "Reading and sharing mail",
         "Retention",
+        "Sending and webhooks",
+        "Sync with the mail servers",
+        "Connecting accounts",
         "Connected apps",
-        "Sync and delivery",
-        "Sign-in with Microsoft and Google",
+        "This installation",
     ):
         assert f"<h2>{title}</h2>" in page
-    # Forms in the card of connected apps alone.
+    assert "How long the service keeps its records." in page
+    # Forms that change something in the card of connected apps alone.
     main = page.split("<main", 1)[-1].split("</main>", 1)[0]
     cards = [
-        part.split("</section>", 1)[0] for part in main.split('<section class="card">')
+        part.split("</details>", 1)[0]
+        for part in main.split('<details class="card"')[1:]
     ]
-    assert [card for card in cards if "<form" in card or "data-dialog" in card] == [
-        card for card in cards if "<h2>Connected apps</h2>" in card
+    assert len(cards) == 9
+    assert [c for c in cards if 'method="post"' in c or "data-dialog" in c] == [
+        c for c in cards if "<h2>Connected apps</h2>" in c
     ]
     assert "experimental" in main
-    assert "Read at the start" in main
+    assert "read at the start" in main
 
 
 def test_each_value_says_where_it_comes_from(
@@ -252,3 +260,62 @@ def test_without_the_right_to_change_nothing_is_offered(
     assert "/ui/settings/connect_loopback/switch" not in page
     post(client, "/ui/settings/connect_loopback/switch", {"on": ""})
     assert services.settings.live.current().connect_loopback is True
+
+
+def _open(page: str) -> list[str]:
+    """The groups the page shows open."""
+    return re.findall(r'<details class="card" id="group-([a-z_]+)" open>', page)
+
+
+def test_the_groups_are_folded_and_one_opens_by_its_name(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, _, _ = _admin(running)
+    page = client.get("/ui/settings").text
+    assert _open(page) == []
+    assert "7 settings, 0 not at their default." in page
+    assert _open(client.get("/ui/settings?open=retention").text) == ["retention"]
+    assert len(_open(client.get("/ui/settings?open=all").text)) == 9
+    assert _open(client.get("/ui/settings?open=nothing").text) == []
+
+
+def test_a_change_comes_back_with_its_group_open(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, _, password = _admin(running)
+    url = "/ui/settings/connect_loopback/switch"
+    saved = post(client, url, {"on": "", "password": password}, follow_redirects=False)
+    assert saved.headers["location"] == "/ui/settings?open=connect"
+    refused = post(client, url, {"on": "", "password": "wrong"})
+    assert _open(refused.text) == ["connect"]
+    assert "notice err" in refused.text
+
+
+def test_a_failed_removal_opens_its_dialog_again(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, _ = _admin(running)
+    [first, *_] = services.settings.live.current().connect_redirect_hosts
+    url = "/ui/settings/connect_redirect_hosts/remove"
+    refused = post(client, url, {"entry": first, "at": "1", "password": "wrong"})
+    dialog = 'aria-describedby="remove-connect_redirect_hosts-1-text" data-open'
+    assert dialog in refused.text
+    assert _open(refused.text) == ["connect"]
+
+
+def test_the_search_lists_the_settings_that_hold_a_text(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, _, _ = _admin(running)
+    page = client.get("/ui/settings", params={"q": "audit record"}).text
+    assert _open(page) == ["retention"]
+    assert "Days an audit record is kept" in page
+    assert "Days a change is kept" not in page
+    whole = client.get("/ui/settings", params={"q": "keeps its records"}).text
+    assert "Days a change is kept" in whole
+    assert "Open all" not in page
+    secret = client.get("/ui/settings", params={"q": NEVER_SHOWN}).text
+    assert "No setting holds these words." in secret
+    none = client.get("/ui/settings", params={"q": "no such words at all"}).text
+    assert "No setting holds these words." in none
+    assert 'href="/ui/settings"' in none

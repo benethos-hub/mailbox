@@ -12,9 +12,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   removes the containers, the volumes and the network, `secrets/`
   stays.
 - `benethos-mailbox-service`: `GET /v1/settings` answers the settings
-  the service reads while it runs, in five groups, and a sixth with the
-  public address and the authorization server, read at the start. Each
-  with its value, where it comes from (the default, the environment
+  the service reads while it runs, in nine groups by subject, each with
+  a title and a `description` of a sentence. The group `installation`
+  holds the public address and the authorization server as well, read
+  at the start. Each setting with its value, where it comes from (the default, the environment
   and the settings file, or a change while the service runs), whether
   it changes while the service runs, and the value the configuration
   names where another one applies. `source` says where the changeable

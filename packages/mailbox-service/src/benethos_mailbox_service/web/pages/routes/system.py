@@ -10,7 +10,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....domain.system import LEVELS, Proof
+from ....domain.system import GROUP_OF, LEVELS, Proof, matching
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
@@ -55,16 +55,29 @@ async def service_log(request: Request, caller: Viewer, log: Log) -> HTMLRespons
 async def service_settings(
     request: Request, caller: Viewer, settings: SettingsShown
 ) -> HTMLResponse:
-    """The settings the service reads while it runs, a card per group. The
-    changeable ones change here once the database is their source."""
-    shown = settings.shown(caller)
+    """The settings the service reads while it runs, a card per group that
+    folds. ``q`` lists the settings that hold a text, ``open`` names the
+    group shown open, or ``all``. The changeable ones change here once
+    the database is their source."""
+    bar = filter_bar(request, (), search=Field("q", "Search the settings"))
+    text = bar.value("q")
+    shown = matching(settings.shown(caller), text)
+    asked = request.query_params.get("open", "")
+    every = bool(text) or asked == "all"
     changing = settings.changing(caller)
     return render(
         request,
         "pages/settings.html",
         page="settings",
+        bar=bar,
         source=shown.source,
         groups=shown.groups,
+        opened={g.name for g in shown.groups if every or g.name == asked},
+        searched=bool(text),
+        not_default={
+            g.name: sum(1 for s in g.settings if s.origin != "default")
+            for g in shown.groups
+        },
         changes=changing.offered if changing else {},
         others=changing.others if changing else (),
         needs_code=changing.needs_code if changing else False,
@@ -99,9 +112,9 @@ async def switch_setting(
     settings: SettingsShown,
     on: Annotated[str, Form()] = "",
 ) -> Response:
-    with failing(SETTINGS_PAGE, dialog=f"switch-{name}", first=confirmed.first):
+    with failing(_open(name), dialog=f"switch-{name}", first=confirmed.first):
         await settings.switch(caller, name, bool(on), _proof(confirmed))
-    return back(request, SETTINGS_PAGE, "Setting changed.")
+    return back(request, _open(name), "Setting changed.")
 
 
 @router.post("/settings/{name}/add")
@@ -113,9 +126,9 @@ async def add_entry(
     settings: SettingsShown,
     entry: Annotated[str, Form()] = "",
 ) -> Response:
-    with failing(SETTINGS_PAGE, dialog=f"add-{name}", first=confirmed.first):
+    with failing(_open(name), dialog=f"add-{name}", first=confirmed.first):
         await settings.add(caller, name, entry, _proof(confirmed))
-    return back(request, SETTINGS_PAGE, "Entry added.")
+    return back(request, _open(name), "Entry added.")
 
 
 @router.post("/settings/{name}/remove")
@@ -126,10 +139,13 @@ async def remove_entry(
     confirmed: Confirmed,
     settings: SettingsShown,
     entry: Annotated[str, Form()] = "",
+    at: Annotated[str, Form()] = "",
 ) -> Response:
-    with failing(SETTINGS_PAGE):
+    # The dialog of the entry, by its place in the list.
+    dialog = f"remove-{name}-{at}" if at.isdigit() else None
+    with failing(_open(name), dialog=dialog, first=confirmed.first):
         await settings.remove(caller, name, entry, _proof(confirmed))
-    return back(request, SETTINGS_PAGE, "Entry removed.")
+    return back(request, _open(name), "Entry removed.")
 
 
 @router.post("/settings/{name}/reset")
@@ -140,9 +156,9 @@ async def reset_setting(
     confirmed: Confirmed,
     settings: SettingsShown,
 ) -> Response:
-    with failing(SETTINGS_PAGE, dialog=f"reset-{name}", first=confirmed.first):
+    with failing(_open(name), dialog=f"reset-{name}", first=confirmed.first):
         await settings.reset(caller, name, _proof(confirmed))
-    return back(request, SETTINGS_PAGE, "Set back to its default.")
+    return back(request, _open(name), "Set back to its default.")
 
 
 @router.post("/settings/{name}/take")
@@ -153,9 +169,15 @@ async def take_setting(
     confirmed: Confirmed,
     settings: SettingsShown,
 ) -> Response:
-    with failing(SETTINGS_PAGE, dialog=f"take-{name}", first=confirmed.first):
+    with failing(_open(name), dialog=f"take-{name}", first=confirmed.first):
         await settings.take(caller, name, _proof(confirmed))
-    return back(request, SETTINGS_PAGE, "Taken from the settings file.")
+    return back(request, _open(name), "Taken from the settings file.")
+
+
+def _open(name: str) -> str:
+    """The page Settings with the group of setting ``name`` open."""
+    group = GROUP_OF.get(name)
+    return f"{SETTINGS_PAGE}?open={group}" if group else SETTINGS_PAGE
 
 
 def _proof(confirmed: Proven) -> Proof:

@@ -1,0 +1,82 @@
+"""The search of the page Settings: the settings whose words hold a
+text, each under its group, never by a secret."""
+
+from __future__ import annotations
+
+from typing import cast
+
+import pytest
+from pydantic import SecretStr
+
+from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.storage import InMemorySettingsRepository
+from benethos_mailbox_service.domain.activity import ActivityLog
+from benethos_mailbox_service.domain.auth import AuthService
+from benethos_mailbox_service.domain.rights import Access
+from benethos_mailbox_service.domain.system import (
+    LiveSettings,
+    SettingsView,
+    ShownSettings,
+    matching,
+    search,
+)
+from benethos_mailbox_service.domain.system.search import LONGEST
+
+ADMIN = Access("usr_a", "admin", [], service=["admin"])
+NEVER_SHOWN = "a-secret-never-searched"
+
+
+def _shown() -> ShownSettings:
+    settings = Settings(
+        storage="memory",
+        audit_days=30,
+        oauth_google_client_id="client.example.org",
+        oauth_google_client_secret=SecretStr(NEVER_SHOWN),
+        connect_resources=["https://mcp.example.org/mcp"],
+    )
+    live = LiveSettings(settings, InMemorySettingsRepository(), ActivityLog())
+    live.take_once()
+    # Showing confirms nothing: no sign-in behind it.
+    return SettingsView(live, cast(AuthService, object())).shown(ADMIN)
+
+
+def _found(text: str) -> dict[str, list[str]]:
+    return {
+        group.name: [setting.name for setting in group.settings]
+        for group in matching(_shown(), text).groups
+    }
+
+
+def test_nothing_asked_lists_everything() -> None:
+    assert matching(_shown(), "  ") == _shown()
+
+
+def test_a_label_a_help_a_name_and_a_variable_match_case_ignored() -> None:
+    assert _found("AUDIT RECORD") == {"retention": ["audit_days"]}
+    assert _found("doubled after each") == {
+        "delivery": ["webhook_first_retry"],
+        "sync": ["imap_first_pause"],
+    }
+    assert _found("sessions_per") == {"sign_in": ["sessions_per_user"]}
+    assert _found("MAILBOX_SERVICE_LINK_SEC") == {"mail": ["link_seconds"]}
+
+
+def test_a_value_matches_a_list_entry_by_entry() -> None:
+    assert _found("mcp.example") == {"connect": ["connect_resources"]}
+    assert "retention" in _found("30")
+
+
+def test_a_group_title_or_description_lists_the_whole_group() -> None:
+    found = _found("keeps its records")
+    assert found == {"retention": ["changes_days", "audit_days"]}
+
+
+def test_a_secret_is_never_searched() -> None:
+    assert _found(NEVER_SHOWN) == {}
+    assert _found("not set") == {}
+
+
+def test_a_long_text_is_cut_not_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert LONGEST == 100
+    monkeypatch.setattr(search, "LONGEST", len("audit record"))
+    assert _found("audit record, and the rest is cut") == {"retention": ["audit_days"]}

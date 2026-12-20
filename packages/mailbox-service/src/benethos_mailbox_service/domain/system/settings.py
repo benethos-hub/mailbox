@@ -65,13 +65,13 @@ class Shown:
 
 @dataclass(frozen=True, slots=True)
 class ShownGroup:
-    """A group as a caller sees it. ``at_start``: its settings are read
-    at the start alone."""
+    """A group as a caller sees it: its title, a sentence on what it
+    holds, and its settings."""
 
     name: str
     title: str
+    description: str
     settings: tuple[Shown, ...]
-    at_start: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,12 +154,12 @@ def applying(live: LiveSettings) -> ShownSettings:
             ShownGroup(
                 group.name,
                 group.title,
+                group.description,
                 tuple(
-                    _shown(live, applied, entry, at_start=group.at_start)
+                    _shown(live, applied, entry)
                     for entry in group.entries
                     if entry.shown
                 ),
-                group.at_start,
             )
             for group in GROUPS
             if any(entry.shown for entry in group.entries)
@@ -167,9 +167,7 @@ def applying(live: LiveSettings) -> ShownSettings:
     )
 
 
-def _shown(
-    live: LiveSettings, applied: Applied, entry: Entry, *, at_start: bool
-) -> Shown:
+def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
     start = live.start
     named = start.model_fields_set
     if entry.secret_file is not None:
@@ -207,7 +205,7 @@ def _shown(
         maximum=bounds.get("maximum"),
         choices=_choices(field.annotation),
         changeable=ruled,
-        at_start=at_start,
+        at_start=entry.at_start,
         configured=(
             configured
             if ruled and not entry.adds and entry.name in named and configured != value

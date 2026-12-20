@@ -11,6 +11,7 @@ ANSWER = {
         {
             "name": "retention",
             "title": "Retention",
+            "description": "How long the service keeps its records.",
             "settings": [
                 {
                     "name": "audit_days",
@@ -31,8 +32,9 @@ ANSWER = {
             ],
         },
         {
-            "name": "identities",
-            "title": "Sign-in with Microsoft and Google",
+            "name": "accounts",
+            "title": "Connecting accounts",
+            "description": "Which kinds of account can be connected.",
             "settings": [
                 {
                     "name": "oauth_google_client_secret",
@@ -51,6 +53,7 @@ ANSWER = {
         {
             "name": "connect",
             "title": "Connected apps",
+            "description": "Which apps may sign in for a user.",
             "settings": [
                 {
                     "name": "connect_redirect_hosts",
@@ -90,12 +93,13 @@ async def test_get_settings(make_client: Callable) -> None:
     api = FakeApi(ANSWER)
     found = await make_client(api).get_settings()
     assert api.call() == ("GET", "/v1/settings", {}, None)
-    retention, identities, connect = found.groups
+    retention, accounts, connect = found.groups
     [audit] = retention.settings
     assert (audit.value, audit.origin, audit.minimum) == (30, "outside", 0.0)
-    [secret] = identities.settings
+    [secret] = accounts.settings
     assert (secret.type, secret.value, secret.set) == ("secret", None, False)
     assert found.source == "database"
+    assert retention.description == "How long the service keeps its records."
     assert (audit.changeable, audit.at_start, audit.configured) == (False, False, None)
     hosts, resources = connect.settings
     assert hosts.value == ("claude.ai", "chatgpt.com")

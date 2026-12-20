@@ -2,7 +2,8 @@
 every field of ``Settings`` in one place, an entry of a group or
 ``AT_START``. Each entry says whether it is shown, whether it changes
 while the service runs and whether a change asks for the password once
-more. A group says whether its settings are read at the start alone.
+more, or is read at the start alone. A group has a title and a
+description.
 
 Type, default and bounds come from the fields of ``Settings``, never
 written again here. A test holds every field of ``Settings`` to one place.
@@ -26,7 +27,8 @@ class Entry:
     runs. ``confirm``: a change of it asks for the password once more
     and, where the user has one, the second factor. ``shown``: it is on
     the page, in the answer of the API and in ``settings list``.
-    Whether a setting is a secret follows from its type."""
+    ``at_start``: it is read at the start alone and shown, not
+    changeable. Whether a setting is a secret follows from its type."""
 
     name: str
     label: str
@@ -36,40 +38,29 @@ class Entry:
     changeable: bool = False
     confirm: bool = True
     shown: bool = True
+    at_start: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class Group:
-    """``at_start``: its settings are read at the start alone and shown,
-    not changeable."""
+    """Settings that belong together: a title and a description of a
+    sentence for the page."""
 
     name: str
     title: str
+    description: str
     entries: tuple[Entry, ...]
-    at_start: bool = False
 
 
 GROUPS: tuple[Group, ...] = (
     Group(
-        "limits",
-        "Limits and sessions",
+        "sign_in",
+        "Sign-in and sessions",
         (
-            Entry(
-                "rate_limit_per_minute",
-                "Requests a minute",
-                "Per API token or UI session. A burst of half as many passes "
-                "at once. 0 switches the limit off.",
-            ),
-            Entry(
-                "rate_limit_anonymous_per_minute",
-                "Requests a minute without a credential",
-                "Per client address. 0 switches the limit off.",
-            ),
-            Entry(
-                "link_seconds",
-                "Seconds a link to an attachment holds",
-                "At most: share_attachment may ask for fewer.",
-            ),
+            "How long a session of the UI lives and when failed sign-ins lock "
+            "an address out."
+        ),
+        (
             Entry(
                 "session_idle_hours",
                 "Hours a session lives without a request",
@@ -106,10 +97,40 @@ GROUPS: tuple[Group, ...] = (
                 "Seconds a user name waits",
                 "After as many failures with that name from anywhere.",
             ),
+        ),
+    ),
+    Group(
+        "requests",
+        "Request limits",
+        "How many requests a caller may make in a minute.",
+        (
+            Entry(
+                "rate_limit_per_minute",
+                "Requests a minute",
+                "Per API token or UI session. A burst of half as many passes "
+                "at once. 0 switches the limit off.",
+            ),
+            Entry(
+                "rate_limit_anonymous_per_minute",
+                "Requests a minute without a credential",
+                "Per client address. 0 switches the limit off.",
+            ),
             Entry(
                 "discovery_per_minute",
                 "Lookups of autodiscovery a minute",
                 "Per user.",
+            ),
+        ),
+    ),
+    Group(
+        "mail",
+        "Reading and sharing mail",
+        "How long a link to an attachment holds and how large a thread is read.",
+        (
+            Entry(
+                "link_seconds",
+                "Seconds a link to an attachment holds",
+                "At most: share_attachment may ask for fewer.",
             ),
             Entry(
                 "thread_messages",
@@ -127,6 +148,7 @@ GROUPS: tuple[Group, ...] = (
     Group(
         "retention",
         "Retention",
+        "How long the service keeps its records.",
         (
             Entry(
                 "changes_days",
@@ -139,57 +161,20 @@ GROUPS: tuple[Group, ...] = (
                 "Days an audit record is kept",
                 "Of sends and of administration. 0 keeps every record.",
             ),
+        ),
+    ),
+    Group(
+        "delivery",
+        "Sending and webhooks",
+        (
+            "How long and how often the service tries to send a mail or to "
+            "post to a webhook."
+        ),
+        (
             Entry(
                 "outbox_retry_hours",
                 "Hours the outbox tries a send",
                 "After a job is due. Then it fails, and its draft stays.",
-            ),
-        ),
-    ),
-    Group(
-        "connect",
-        "Connected apps",
-        (
-            Entry(
-                "connect_redirect_hosts",
-                "Hosts a sign-in may go back to",
-                "Over https.",
-                changeable=True,
-            ),
-            Entry(
-                "connect_loopback",
-                "Back to this computer over http",
-                "As a program on a person's own computer goes back.",
-                changeable=True,
-            ),
-            Entry(
-                "connect_second_factor",
-                "A second factor for a connection",
-                "Whether a user needs one to connect an app.",
-                changeable=True,
-            ),
-            Entry(
-                "connect_resources",
-                "MCP servers whose tokens are taken",
-                "Their public https addresses.",
-                adds=True,
-                changeable=True,
-            ),
-        ),
-    ),
-    Group(
-        "running",
-        "Sync and delivery",
-        (
-            Entry(
-                "sync_interval",
-                "Seconds between two polls",
-                "Of every folder by the sync worker. 0 switches it off.",
-            ),
-            Entry(
-                "sync_idle",
-                "Wait for a server to report a change",
-                "Over IMAP IDLE or a JMAP server's event source.",
             ),
             Entry(
                 "webhook_attempts",
@@ -210,6 +195,23 @@ GROUPS: tuple[Group, ...] = (
                 "webhook_timeout",
                 "Seconds a receiver may take",
                 "For one post.",
+            ),
+        ),
+    ),
+    Group(
+        "sync",
+        "Sync with the mail servers",
+        "How often the service asks the mail servers, and how gently.",
+        (
+            Entry(
+                "sync_interval",
+                "Seconds between two polls",
+                "Of every folder by the sync worker. 0 switches it off.",
+            ),
+            Entry(
+                "sync_idle",
+                "Wait for a server to report a change",
+                "Over IMAP IDLE or a JMAP server's event source.",
             ),
             Entry(
                 "imap_requests_per_minute",
@@ -236,27 +238,26 @@ GROUPS: tuple[Group, ...] = (
                 "Seconds an IMAP server rests at most",
                 "Not shorter than the first.",
             ),
-            Entry(
-                "discovery_ispdb",
-                "Ask Thunderbird's ISPDB",
-                "In autodiscovery. It tells Mozilla the domain being set up.",
-            ),
+        ),
+    ),
+    Group(
+        "accounts",
+        "Connecting accounts",
+        (
+            "Which kinds of account can be connected, and with which app at "
+            "Microsoft and Google."
+        ),
+        (
             Entry(
                 "providers",
                 "Kinds of account that can be connected",
                 "None named: every kind. Accounts connected before keep working.",
             ),
             Entry(
-                "log_level",
-                "Level of the service log",
-                "The least a line needs to be written.",
+                "discovery_ispdb",
+                "Ask Thunderbird's ISPDB",
+                "In autodiscovery. It tells Mozilla the domain being set up.",
             ),
-        ),
-    ),
-    Group(
-        "identities",
-        "Sign-in with Microsoft and Google",
-        (
             Entry(
                 "oauth_microsoft_client_id",
                 "Microsoft: client id",
@@ -287,20 +288,62 @@ GROUPS: tuple[Group, ...] = (
         ),
     ),
     Group(
+        "connect",
+        "Connected apps",
+        (
+            "Which apps may sign in for a user, and which MCP servers the "
+            "service takes tokens from."
+        ),
+        (
+            Entry(
+                "connect_redirect_hosts",
+                "Hosts a sign-in may go back to",
+                "Over https.",
+                changeable=True,
+            ),
+            Entry(
+                "connect_loopback",
+                "Back to this computer over http",
+                "As a program on a person's own computer goes back.",
+                changeable=True,
+            ),
+            Entry(
+                "connect_second_factor",
+                "A second factor for a connection",
+                "Whether a user needs one to connect an app.",
+                changeable=True,
+            ),
+            Entry(
+                "connect_resources",
+                "MCP servers whose tokens are taken",
+                "Their public https addresses.",
+                adds=True,
+                changeable=True,
+            ),
+        ),
+    ),
+    Group(
         "installation",
         "This installation",
-        at_start=True,
-        entries=(
+        "What describes this service as a whole.",
+        (
+            Entry(
+                "log_level",
+                "Level of the service log",
+                "The least a line needs to be written.",
+            ),
             Entry(
                 "public_url",
                 "Public address",
                 "Where browsers and apps reach the service. Changes in the "
                 "configuration, with a restart.",
+                at_start=True,
             ),
             Entry(
                 "connect_server",
                 "Authorization server of connected apps",
                 "None: no app connects. Changes in the configuration, with a restart.",
+                at_start=True,
             ),
         ),
     ),
@@ -342,6 +385,11 @@ CHANGEABLE: frozenset[str] = frozenset(
 NOT_SHOWN: frozenset[str] = frozenset(
     entry.name for group in GROUPS for entry in group.entries if not entry.shown
 )
+
+# The group of each setting of a group, by the setting's name.
+GROUP_OF: dict[str, str] = {
+    entry.name: group.name for group in GROUPS for entry in group.entries
+}
 
 # The entry of each setting of a group, by its name.
 ENTRIES: dict[str, Entry] = {

@@ -2387,6 +2387,9 @@
         "title": {
           "type": "str"
         },
+        "description": {
+          "type": "str"
+        },
         "settings": {
           "type": "tuple[ServiceSetting, ...]"
         }

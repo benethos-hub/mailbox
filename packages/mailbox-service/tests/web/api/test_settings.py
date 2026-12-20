@@ -46,14 +46,18 @@ def test_the_groups_with_values_and_where_they_come_from(named: TestClient) -> N
     assert answer.status_code == 200
     body = answer.json()
     assert [group["name"] for group in body["groups"]] == [
-        "limits",
+        "sign_in",
+        "requests",
+        "mail",
         "retention",
+        "delivery",
+        "sync",
+        "accounts",
         "connect",
-        "running",
-        "identities",
         "installation",
     ]
     assert body["source"] == "database"
+    assert body["groups"][3]["description"] == "How long the service keeps its records."
     audit = _setting(body, "audit_days")
     assert (audit["value"], audit["origin"], audit["type"]) == (
         30,

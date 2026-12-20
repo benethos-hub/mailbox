@@ -23,6 +23,7 @@ def _settings(found: dict[str, Any]) -> ServiceSettings:
             SettingsGroup(
                 name=str(group["name"]),
                 title=str(group["title"]),
+                description=str(group["description"]),
                 settings=tuple(_setting(s) for s in group["settings"]),
             )
             for group in found["groups"]
