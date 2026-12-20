@@ -72,4 +72,6 @@ messages in the inbox that belong to a thread.
 
 Known misses, to be counted in the evaluation rather than argued away: an
 answer that comes as a new mail outside the thread, an answer by telephone,
-and several recipients of whom one answers.
+and several recipients of whom one answers. The service lists the newest
+messages of a thread, 500 by default (`MAILBOX_SERVICE_THREAD_MESSAGES`).
+An answer older than those is not seen.
