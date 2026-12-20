@@ -68,6 +68,16 @@ def test_the_settings_that_change_while_the_service_runs() -> None:
         "link_seconds",
         "thread_messages",
         "thread_references",
+        "changes_days",
+        "audit_days",
+        "outbox_retry_hours",
+        "webhook_attempts",
+        "webhook_first_retry",
+        "webhook_longest_retry",
+        "webhook_timeout",
+        "providers",
+        "discovery_ispdb",
+        "log_level",
     }
     adds = [e.name for group in GROUPS for e in group.entries if e.adds]
     assert adds == ["connect_resources"]

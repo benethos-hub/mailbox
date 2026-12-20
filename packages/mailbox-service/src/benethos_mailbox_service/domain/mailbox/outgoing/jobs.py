@@ -41,7 +41,7 @@ class OutboxJobs:
         self._jobs = jobs
         self._clock = clock
         # Ended jobs are kept as long as the audit of sends keeps a record.
-        self._retention = Retention(sends.days)
+        self._retention = Retention(lambda: sends.days)
 
     def purge(self) -> None:
         """Remove the ended jobs older than the days to keep, when due: at

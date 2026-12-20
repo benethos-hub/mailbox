@@ -38,7 +38,9 @@ def test_each_value_with_where_it_comes_from(
     assert main(["settings", "list", "--env-file", str(named)]) == 0
     out = capsys.readouterr().out
     audit = _line(out, "MAILBOX_SERVICE_AUDIT_DAYS")
-    assert " 30 " in audit and f"(settings file {named.resolve()})" in audit
+    assert " 30 " in audit and "(taken from the configuration)" in audit
+    client = _line(out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
+    assert f"(settings file {named.resolve()})" in client
     interval = _line(out, "MAILBOX_SERVICE_SYNC_INTERVAL")
     assert " 60 " in interval and "(environment)" in interval
     changes = _line(out, "MAILBOX_SERVICE_CHANGES_DAYS")
@@ -123,7 +125,11 @@ def test_a_refused_change_names_the_rule(
     assert "holds a value that is no host" in capsys.readouterr().err
     assert main([*hosts, "claude.ai", "--env-file", named]) != 0
     assert "written as JSON" in capsys.readouterr().err
-    assert main(["settings", "set", "audit_days", "5", "--env-file", named]) != 0
+    kinds = ["settings", "set", "providers", '["fax"]', "--env-file", named]
+    assert main(kinds) != 0
+    assert "not a kind of account" in capsys.readouterr().err
+    tenant = ["settings", "set", "oauth_microsoft_tenant", "common"]
+    assert main([*tenant, "--env-file", named]) != 0
     assert "read from the configuration" in capsys.readouterr().err
 
 

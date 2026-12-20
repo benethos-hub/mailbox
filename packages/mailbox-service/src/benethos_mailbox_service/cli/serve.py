@@ -65,7 +65,7 @@ def run(args: argparse.Namespace) -> None:
     from .. import assembly
     from ..data.logbook import LogBook
     from ..errors import MailboxServiceError
-    from ..logs import log_config, source_of
+    from ..logs import log_config, set_level, source_of
 
     settings = load_settings(args.env_file)
     if settings.connect_server and not settings.on_server:
@@ -80,6 +80,10 @@ def run(args: argparse.Namespace) -> None:
     logging.config.dictConfig(config)
     stop = _Stop()
     services = waited(lambda: assembly.build_services(settings, logbook=book), settings)
+    # The level the database holds, and each change of it while running.
+    live = services.settings.live
+    set_level(live.current().log_level)
+    live.follow(lambda now: set_level(now.log_level))
     with contextlib.ExitStack() as running:
         # Closed at the end also when the server never ran the end of
         # the app, which closes them otherwise. Closing twice does no harm.

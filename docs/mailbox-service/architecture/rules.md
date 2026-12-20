@@ -176,6 +176,11 @@ read within a run answers from the state it took when it started, so
 nothing that runs gets another setting in the middle. A change reaches
 the runs that start after it. Outside a run, a test that builds a
 service or a command of the command line, the newest state answers.
+The level of the log is the one exception: it is the level of the
+process, not of a run. `LiveSettings.follow` tells a callable each new
+state, and `serve` binds it to `set_level` in `logs.py`, so the domain
+imports no configuration of the logging. A change applies at once to
+every line written after it.
 
 **When you add something new**, ask first where its seam is. A new
 provider is a new module behind `Reads`, not a branch in a route. A

@@ -47,7 +47,7 @@ def test_each_setting_changed_here_is_offered_and_confirmed() -> None:
 async def test_a_setting_not_changed_here_is_refused() -> None:
     changes = _changes()
     with pytest.raises(BadRequestError, match="no setting changed here"):
-        await changes.switch(ADMIN, "changes_days", True, Proof())
+        await changes.switch(ADMIN, "oauth_microsoft_tenant", True, Proof())
     with pytest.raises(BadRequestError, match="is a number"):
         await changes.switch(ADMIN, "rate_limit_per_minute", True, Proof())
     with pytest.raises(BadRequestError, match="is no number"):
@@ -56,6 +56,10 @@ async def test_a_setting_not_changed_here_is_refused() -> None:
         await changes.switch(ADMIN, "connect_resources", True, Proof())
     with pytest.raises(BadRequestError, match="no list"):
         await changes.add(ADMIN, "connect_loopback", "x", Proof())
+    with pytest.raises(BadRequestError, match="not chosen from values"):
+        await changes.choose(ADMIN, "connect_loopback", "x", Proof())
+    with pytest.raises(BadRequestError, match="is one of critical, error"):
+        await changes.choose(ADMIN, "log_level", "loud", Proof())
 
 
 async def test_a_setting_not_shown_is_not_offered_and_not_changed(

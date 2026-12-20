@@ -19,6 +19,7 @@ from typing import Any
 
 from ...common.clock import utc_now
 from ...common.retention import Retention
+from ...common.settable import Settable
 from ...data.models import FEED_KINDS, Change, ChangePage, ChangeRecord
 from ...data.storage import ChangeLogRepository, LoggedChange
 from ...errors import ChangesExpiredError
@@ -36,7 +37,7 @@ class ChangeFeed:
         self,
         log: ChangeLogRepository,
         *,
-        days: int = DEFAULT_DAYS,
+        days: Settable[int] = DEFAULT_DAYS,
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
     ) -> None:

@@ -83,7 +83,11 @@ def test_the_admin_sees_a_card_per_group(
         "Sign-in and sessions",
         "Request limits",
         "Reading and sharing mail",
+        "Retention",
+        "Sending and webhooks",
+        "Connecting accounts",
         "Connected apps",
+        "This installation",
     ]
     assert "experimental" in main
     assert "read at the start" in main
@@ -96,8 +100,10 @@ def test_each_value_says_where_it_comes_from(
     sign_in(client, *browser_admin(services))
     page = client.get("/ui/settings").text
     audit = page.split("Days an audit record is kept", 1)[1].split("</dd>", 1)[0]
-    assert "30" in audit and "set outside" in audit
+    assert "30" in audit and "from the settings file" in audit
     assert "MAILBOX_SERVICE_AUDIT_DAYS" in audit
+    client_id = page.split("Google: client id", 1)[1].split("</dd>", 1)[0]
+    assert "client.example.org" in client_id and "set outside" in client_id
     changes = page.split("Days a change is kept", 1)[1].split("</dd>", 1)[0]
     assert "7" in changes and ">default<" in changes
 
@@ -193,6 +199,71 @@ def test_a_limit_set_to_0_is_off_and_says_so(
     refused = post(client, url, {"number": "-1", "password": password})
     assert "notice err" in refused.text
     assert live.current().rate_limit_per_minute == 0
+
+
+def test_a_shorter_retention_says_it_cannot_be_undone(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, password = _admin(running)
+    page = client.get("/ui/settings?open=retention").text
+    assert (
+        "Now 30 days. A shorter time removes the older records within the "
+        "hour, which cannot be undone. 0 keeps every record."
+    ) in page
+    url = "/ui/settings/audit_days/set"
+    post(client, url, {"number": "5"})
+    assert services.audit.days == 30
+    done = post(client, url, {"number": "5", "password": password})
+    assert "Setting changed." in done.text
+    assert services.audit.days == 5
+
+
+def test_the_longest_retry_names_the_first_when_shorter(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, password = _admin(running)
+    url = "/ui/settings/webhook_longest_retry/set"
+    refused = post(client, url, {"number": "10", "password": password})
+    assert "must not be shorter than webhook_first_retry" in refused.text
+    assert 'aria-describedby="set-webhook_longest_retry-text" data-open' in refused.text
+    assert services.settings.live.current().webhook_longest_retry == 3600
+
+
+def test_a_kind_of_account_is_added_by_its_name_alone(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, password = _admin(running)
+    live = services.settings.live
+    page = client.get("/ui/settings?open=accounts").text
+    assert "none named, every kind" in page
+    add = "/ui/settings/providers/add"
+    refused = post(client, add, {"entry": "fax", "password": password})
+    assert "not a kind of account" in refused.text
+    assert live.current().providers is None
+    post(client, add, {"entry": "imap", "password": password})
+    assert live.current().providers == ["imap"]
+    page = client.get("/ui/settings?open=accounts").text
+    assert "With none named, every kind can be connected." in page
+    remove = "/ui/settings/providers/remove"
+    post(client, remove, {"entry": "imap", "at": "1", "password": password})
+    assert live.current().providers == []
+
+
+def test_the_log_level_is_chosen_from_its_values(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, password = _admin(running)
+    live = services.settings.live
+    page = client.get("/ui/settings?open=installation").text
+    assert '<select id="f-choose-log_level-entry" name="choice"' in page
+    assert '<option value="info" selected>info</option>' in page
+    assert "It applies at once, to every line written after it." in page
+    url = "/ui/settings/log_level/choose"
+    refused = post(client, url, {"choice": "loud", "password": password})
+    assert "log_level is one of critical, error" in refused.text
+    done = post(client, url, {"choice": "debug", "password": password})
+    assert "Setting changed." in done.text
+    assert live.current().log_level == "debug"
 
 
 def test_a_second_factor_switched_on_says_what_it_ends(

@@ -15,6 +15,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from ....common.clock import utc_now
+from ....common.settable import Settable
 from ....data.mail import compose, convert
 from ....data.models import (
     DraftMessage,
@@ -56,7 +57,7 @@ class Outgoing:
         jobs: OutboxRepository,
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
-        retry_hours: int = RETRY_HOURS,
+        retry_hours: Settable[int] = RETRY_HOURS,
     ) -> None:
         """``jobs`` hold the outbox, ``retry_hours`` how long its attempts
         go on."""

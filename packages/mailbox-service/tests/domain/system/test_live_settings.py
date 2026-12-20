@@ -229,7 +229,7 @@ def test_what_cannot_change_is_refused() -> None:
     with pytest.raises(NotFoundError):
         built.live.set("no_such_setting", 1, HOST)
     with pytest.raises(ConflictError, match="read from the configuration"):
-        built.live.set("audit_days", 5, HOST)
+        built.live.set("oauth_microsoft_tenant", "common", HOST)
     with pytest.raises(ConflictError, match="read from the configuration"):
         built.live.set("public_url", "https://other.example.org", HOST)
 
@@ -271,6 +271,24 @@ def test_a_change_elsewhere_is_seen_once_the_seconds_passed() -> None:
     assert service.live.current().connect_loopback is False
     service.clock.tick(seconds=2)
     assert service.live.current().connect_loopback is True
+
+
+def test_what_follows_the_process_is_told_each_new_state() -> None:
+    store = InMemorySettingsRepository()
+    service = _built(store)
+    service.live.take_once()
+    told: list[str] = []
+    service.live.follow(lambda now: told.append(now.log_level))
+    service.live.current()
+    assert told == []
+    # A change here is told at once, before any request reads it.
+    service.live.set("log_level", "debug", HOST)
+    assert told == ["debug"]
+    # One from beside the service when it next looks at the store.
+    _built(store).live.set("log_level", "warning", HOST)
+    service.clock.tick(seconds=6)
+    service.live.current()
+    assert told == ["debug", "warning"]
 
 
 def test_without_a_connect_server_the_group_still_changes() -> None:

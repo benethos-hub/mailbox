@@ -135,6 +135,17 @@ def test_settings_switch_ispdb_off(monkeypatch: pytest.MonkeyPatch) -> None:
     assert ISPDB not in services.discovery.sources
 
 
+def test_ispdb_switched_while_running_applies_to_the_next_lookup() -> None:
+    from benethos_mailbox_service.domain.activity import HOST
+
+    services = build_services(Settings(storage="memory"))
+    assert ISPDB in services.discovery.sources
+    services.settings.live.set("discovery_ispdb", False, HOST)
+    assert ISPDB not in services.discovery.sources
+    services.settings.live.set("discovery_ispdb", True, HOST)
+    assert ISPDB in services.discovery.sources
+
+
 def test_the_limit_comes_from_the_settings() -> None:
     settings = Settings(storage="memory", discovery_per_minute=3)
     assert build_services(settings).discovery.per_user == 3

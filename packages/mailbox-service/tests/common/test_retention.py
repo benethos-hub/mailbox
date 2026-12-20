@@ -31,3 +31,27 @@ def test_the_period_is_a_setting() -> None:
     retention = Retention(1, every=timedelta(minutes=5))
     retention.done(NOW)
     assert retention.due(NOW + timedelta(minutes=5))
+
+
+def test_the_days_are_read_at_each_use() -> None:
+    days = [7]
+    retention = Retention(lambda: days[0])
+    assert retention.cutoff(NOW) == NOW - timedelta(days=7)
+    days[0] = 1
+    assert retention.cutoff(NOW) == NOW - timedelta(days=1)
+    # 0 while running: nothing is due any more.
+    days[0] = 0
+    assert not retention.due(NOW)
+
+
+def test_a_purge_holds_to_the_days_it_read() -> None:
+    days = [7]
+    cutoffs: list[datetime] = []
+
+    def remove(before: datetime) -> int:
+        days[0] = 1
+        cutoffs.append(before)
+        return 0
+
+    Retention(lambda: days[0]).purge(NOW, remove)
+    assert cutoffs == [NOW - timedelta(days=7)]

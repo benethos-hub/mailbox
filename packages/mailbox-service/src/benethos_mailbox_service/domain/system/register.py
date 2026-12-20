@@ -11,7 +11,11 @@ written again here. A test holds every field of ``Settings`` to one place.
 
 from __future__ import annotations
 
+import types
 from dataclasses import dataclass
+from typing import Any, Literal, Union, get_args, get_origin
+
+from pydantic import SecretStr
 
 from ...config import Settings
 
@@ -190,11 +194,13 @@ GROUPS: tuple[Group, ...] = (
                 "Days a change is kept",
                 "A client that asks from an older point starts again from "
                 "the current state.",
+                changeable=True,
             ),
             Entry(
                 "audit_days",
                 "Days an audit record is kept",
                 "Of sends and of administration. 0 keeps every record.",
+                changeable=True,
             ),
         ),
     ),
@@ -210,26 +216,31 @@ GROUPS: tuple[Group, ...] = (
                 "outbox_retry_hours",
                 "Hours the outbox tries a send",
                 "After a job is due. Then it fails, and its draft stays.",
+                changeable=True,
             ),
             Entry(
                 "webhook_attempts",
                 "Attempts at a webhook post",
                 "Before its events are dropped.",
+                changeable=True,
             ),
             Entry(
                 "webhook_first_retry",
                 "Seconds before the first retry of a post",
                 "Doubled after each further failure.",
+                changeable=True,
             ),
             Entry(
                 "webhook_longest_retry",
                 "Seconds between retries at most",
                 "Not shorter than the first.",
+                changeable=True,
             ),
             Entry(
                 "webhook_timeout",
                 "Seconds a receiver may take",
                 "For one post.",
+                changeable=True,
             ),
         ),
     ),
@@ -287,11 +298,13 @@ GROUPS: tuple[Group, ...] = (
                 "providers",
                 "Kinds of account that can be connected",
                 "None named: every kind. Accounts connected before keep working.",
+                changeable=True,
             ),
             Entry(
                 "discovery_ispdb",
                 "Ask Thunderbird's ISPDB",
                 "In autodiscovery. It tells Mozilla the domain being set up.",
+                changeable=True,
             ),
             Entry(
                 "oauth_microsoft_client_id",
@@ -366,6 +379,7 @@ GROUPS: tuple[Group, ...] = (
                 "log_level",
                 "Level of the service log",
                 "The least a line needs to be written.",
+                changeable=True,
             ),
             Entry(
                 "public_url",
@@ -435,3 +449,37 @@ ENTRIES: dict[str, Entry] = {
 def variable(name: str) -> str:
     """The variable of the environment that names setting ``name``."""
     return f"{Settings.model_config.get('env_prefix', '')}{name.upper()}"
+
+
+# What a field holds, as an answer names it.
+Kind = Literal["integer", "number", "boolean", "text", "list", "secret"]
+
+
+def setting_kind(annotation: Any) -> Kind:
+    """What a field holds, as an answer names it."""
+    found = [arg for arg in _parts(annotation) if arg is not type(None)]
+    if any(arg is SecretStr for arg in found):
+        return "secret"
+    if any(get_origin(arg) is list for arg in found):
+        return "list"
+    if bool in found:
+        return "boolean"
+    if int in found:
+        return "integer"
+    if float in found:
+        return "number"
+    return "text"
+
+
+def _parts(annotation: Any) -> tuple[Any, ...]:
+    if get_origin(annotation) in (Union, types.UnionType):
+        return get_args(annotation)
+    return (annotation,)
+
+
+def choices_of(annotation: Any) -> tuple[str, ...] | None:
+    """The values a field may take, where its type names them."""
+    for arg in _parts(annotation):
+        if get_origin(arg) is Literal:
+            return tuple(str(choice) for choice in get_args(arg))
+    return None

@@ -310,6 +310,23 @@ def test_old_changes_are_purged_as_new_ones_come_in() -> None:
     assert log.horizon() == 1
 
 
+def test_a_shorter_time_while_running_purges_at_the_next_change() -> None:
+    now = datetime(2026, 9, 25, tzinfo=UTC)
+    days = [7]
+    feed = ChangeFeed(
+        InMemoryChangeLogRepository(), days=lambda: days[0], clock=lambda: now
+    )
+    feed.record(MessagesCreated("acc_1", ["msg_1"]))
+    now += timedelta(days=2)
+    feed.record(MessagesCreated("acc_1", ["msg_2"]))
+    assert len(feed.after(["acc_1"], 0, limit=10)) == 2
+    days[0] = 1
+    now += timedelta(hours=1)
+    feed.record(MessagesCreated("acc_1", ["msg_3"]))
+    ids = [e.record.id for e in feed.after(["acc_1"], 0, limit=10)]
+    assert ids == ["msg_2", "msg_3"]
+
+
 def test_purging_waits_an_hour_between_two_runs() -> None:
     t0 = datetime(2026, 9, 25, tzinfo=UTC)
     now = t0

@@ -22,6 +22,7 @@ from benethos_mailbox_common.values import secret
 from ....common.clock import utc_now
 from ....common.locks import KeyedLocks
 from ....common.retention import Retention
+from ....common.settable import Settable
 from ....data.models import (
     OutboxJob,
     Page,
@@ -66,7 +67,7 @@ class SendControl:
         store: SendLogRepository,
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
-        days: int = KEEP_DAYS,
+        days: Settable[int] = KEEP_DAYS,
         transaction: Callable[[], AbstractContextManager[object]] | None = None,
     ) -> None:
         """``days`` is how long a record is kept, 0 for ever. The send

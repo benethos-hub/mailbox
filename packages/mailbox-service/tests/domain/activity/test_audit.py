@@ -221,6 +221,32 @@ def test_zero_days_keeps_every_record() -> None:
     assert len(store.list(limit=10, before=None)) == 2
 
 
+def test_a_changed_time_applies_at_the_next_purge() -> None:
+    clock = Clock(NOW)
+    store = InMemoryAuditRepository()
+    days = [30]
+    log = ActivityLog(clock, Audit(store, clock, days=lambda: days[0]))
+    log.record(created(clock))
+    clock.now += timedelta(days=2)
+    log.record(created(clock))
+    assert len(store.list(limit=10, before=None)) == 2
+    # Shorter: the next purge, within the hour, removes the older record.
+    days[0] = 1
+    clock.now += timedelta(hours=1)
+    log.record(created(clock))
+    assert len(store.list(limit=10, before=None)) == 2
+    # Longer: what is left stays.
+    days[0] = 30
+    clock.now += timedelta(days=3, hours=1)
+    log.record(created(clock))
+    assert len(store.list(limit=10, before=None)) == 3
+    # 0 while running keeps every record.
+    days[0] = 0
+    clock.now += timedelta(days=4000)
+    log.record(created(clock))
+    assert len(store.list(limit=10, before=None)) == 4
+
+
 class Broken(InMemoryAuditRepository):
     def add(self, record: ActivityRecord) -> None:
         raise OSError("the disk is full")

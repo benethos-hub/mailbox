@@ -328,6 +328,12 @@ def test_zero_keeps_every_record() -> None:
 def test_the_days_come_from_the_settings() -> None:
     from benethos_mailbox_service.assembly import build_services
     from benethos_mailbox_service.config import Settings
+    from benethos_mailbox_service.domain.activity import HOST
 
     services = build_services(Settings(storage="memory", audit_days=30))
     assert services.mailbox.outgoing._sends.days == 30
+    # A change while the service runs reaches the sends and the audit of
+    # administration, the next purge of each holds to it.
+    services.settings.live.set("audit_days", 5, HOST)
+    assert services.mailbox.outgoing._sends.days == 5
+    assert services.audit.days == 5

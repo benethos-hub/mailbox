@@ -5,6 +5,7 @@ server of connected apps."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import partial
 
 import anyio
@@ -13,7 +14,7 @@ from benethos_mailbox_common.log import redact
 
 from ..config import Settings
 from ..data.connect import AuthorizationServer, HandsSignIn, HydraAuthorizationServer
-from ..data.discovery import default_sources, preset_hosts
+from ..data.discovery import DiscoverySource, default_sources, preset_hosts
 from ..data.models import ProviderType
 from ..data.protocols import (
     ApiClient,
@@ -41,6 +42,7 @@ from ..domain.auth import AuthService
 from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
 from ..domain.system import LiveSettings
+from ..domain.webhooks import Retries
 from ..errors import BadRequestError
 
 
@@ -57,10 +59,18 @@ def guard(
     )
 
 
-def poster(settings: Settings, resolve: Resolve | None) -> WebhookPoster:
-    """What posts the webhooks, with the same check of their hosts."""
+def poster(
+    settings: Settings, resolve: Resolve | None, live: LiveSettings | None = None
+) -> WebhookPoster:
+    """What posts the webhooks, with the same check of their hosts. ``live``
+    gives the timeout at each post, without it the settings' number holds."""
     return WebhookPoster(
-        resolve=resolve or host_addresses, timeout=settings.webhook_timeout
+        resolve=resolve or host_addresses,
+        timeout=(
+            (lambda: live.current().webhook_timeout)
+            if live is not None
+            else settings.webhook_timeout
+        ),
     )
 
 
@@ -120,6 +130,10 @@ def build_oauth(settings: Settings) -> dict[ProviderType, OAuthClient]:
     return clients
 
 
+# The kinds of account that can be connected now, None for every kind.
+Offered = Callable[[], frozenset[ProviderType] | None]
+
+
 def offered_providers(settings: Settings) -> frozenset[ProviderType] | None:
     """The kinds of account the settings let be connected, None for every
     kind."""
@@ -142,13 +156,20 @@ def build_discovery(
     settings: Settings,
     fetcher: SafeFetcher,
     activity: ActivityLog | None = None,
-    offered: frozenset[ProviderType] | None = None,
+    offered: Offered | None = None,
     live: LiveSettings | None = None,
 ) -> DiscoveryService:
-    """``live`` gives the limit a user has at each discovery, without it
-    the settings' number holds."""
+    """``live`` gives the limit a user has and whether ISPDB is asked at
+    each discovery, without it the settings hold."""
+    with_ispdb = default_sources(fetcher, ispdb=True)
+    without = default_sources(fetcher, ispdb=False)
+
+    def sources() -> list[DiscoverySource]:
+        now = live.current() if live is not None else settings
+        return with_ispdb if now.discovery_ispdb else without
+
     return DiscoveryService(
-        default_sources(fetcher, ispdb=settings.discovery_ispdb),
+        sources,
         probe=probe_server,
         check_host=fetcher.checked_address,
         trusted_hosts=preset_hosts(),
@@ -182,3 +203,18 @@ def build_connect(
         loopback=lambda: live.current().connect_loopback,
         resources=lambda: live.current().connect_resources,
     )
+
+
+def webhook_retries(live: LiveSettings) -> Callable[[], Retries]:
+    """The attempts and pauses of a webhook delivery as the settings name
+    them when a post fails."""
+
+    def now() -> Retries:
+        current = live.current()
+        return Retries(
+            attempts=current.webhook_attempts,
+            first_retry=current.webhook_first_retry,
+            longest_retry=current.webhook_longest_retry,
+        )
+
+    return now

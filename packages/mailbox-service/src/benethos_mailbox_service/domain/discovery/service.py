@@ -97,23 +97,36 @@ class _Result:
 class DiscoveryService:
     def __init__(
         self,
-        sources: Sequence[DiscoverySource],
+        sources: Sequence[DiscoverySource] | Callable[[], Sequence[DiscoverySource]],
         probe: ServerProbe,
         check_host: HostCheck,
         trusted_hosts: Iterable[str] = (),
         clock: Clock = time.monotonic,
         per_user: Settable[int] = PER_USER,
         activity: ActivityLog | None = None,
-        offered: Iterable[ProviderType] | None = None,
+        offered: Iterable[ProviderType]
+        | Callable[[], frozenset[ProviderType] | None]
+        | None = None,
     ) -> None:
-        """``offered``: the kinds of account that can be connected here,
-        None for every kind. Candidates of other kinds are left out."""
+        """``sources``: the sources asked, or a function that answers them
+        at each lookup. ``offered``: the kinds of account that can be
+        connected here, None for every kind, or a function that answers
+        them. Candidates of other kinds are left out."""
         self._activity = activity or ActivityLog()
-        self._offered = frozenset(offered) if offered is not None else None
+        if callable(offered):
+            self._offered = offered
+        else:
+            fixed = frozenset(offered) if offered is not None else None
+            self._offered = lambda: fixed
         # Per user, the first call of the window whose limit was logged.
         self._told: dict[str, float] = {}
-        self._sources = list(sources)
-        self._order = {source.name: i for i, source in enumerate(self._sources)}
+        if callable(sources):
+            self._sources = sources
+        else:
+            listed = list(sources)
+            self._sources = lambda: listed
+        # The names of the sources a finding in the cache was looked up in.
+        self._cached_with: list[DiscoverySourceName] = []
         self._probe = probe
         self._check_host = check_host
         self._trusted_hosts = frozenset(trusted_hosts)
@@ -130,22 +143,25 @@ class DiscoveryService:
     @property
     def sources(self) -> list[DiscoverySourceName]:
         """The sources asked, in the order their answers are ranked."""
-        return [source.name for source in self._sources]
+        return [source.name for source in self._sources()]
 
     async def discover(self, access: Access, email: str) -> Discovery:
         access.require("discover_account")
         query = query_of(email)
         self._count(access)
-        results = await self._lookup(query)
+        sources = list(self._sources())
+        results = await self._lookup(query, sources)
+        order = {source.name: i for i, source in enumerate(sources)}
 
         candidates: list[Candidate] = []
         hints: list[Hint] = []
+        offered = self._offered()
         for result in results:
             if result.finding is None:
                 continue
             hints += [h for h in result.finding.hints if h not in hints]
             for candidate in result.finding.candidates:
-                if self._offered is None or candidate.provider in self._offered:
+                if offered is None or candidate.provider in offered:
                     merge(candidates, self._judged(candidate, result.finding, query))
         candidates = await self._probed(pop3_only_alone(candidates))
         candidates.sort(
@@ -153,7 +169,7 @@ class DiscoveryService:
                 not c.confirmed,
                 unreachable(c),
                 c.provider is not ProviderType.JMAP,
-                self._order.get(c.source, len(self._order)),
+                order.get(c.source, len(order)),
             )
         )
         domain = unicode_host(query.domain)
@@ -175,12 +191,19 @@ class DiscoveryService:
 
     # --- lookups ------------------------------------------------------------
 
-    async def _lookup(self, query: Query) -> list[_Result]:
+    async def _lookup(
+        self, query: Query, sources: list[DiscoverySource]
+    ) -> list[_Result]:
+        names = [source.name for source in sources]
+        if names != self._cached_with:
+            # Another set of sources: no finding of the old one is used.
+            self._cache.clear()
+            self._cached_with = names
         cached = self._cache.get(query.domain)
         now = self._clock()
         if cached is not None and cached[0] > now:
             return cached[1]
-        results: list[_Result | None] = [None] * len(self._sources)
+        results: list[_Result | None] = [None] * len(sources)
 
         async def run(index: int, source: DiscoverySource) -> None:
             try:
@@ -194,7 +217,7 @@ class DiscoveryService:
                 results[index] = _Result(source.name, finding=found)
 
         async with anyio.create_task_group() as group:
-            for index, source in enumerate(self._sources):
+            for index, source in enumerate(sources):
                 group.start_soon(run, index, source)
         done = [r for r in results if r is not None]
         if all(r.error is None for r in done):

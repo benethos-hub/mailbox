@@ -48,6 +48,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   at the next request, a number that a record kept when it was made,
   such as the end of a link or of a lockout, stays with it. The page
   sets a number in a dialog that asks for the password.
+- `benethos-mailbox-service`: ten further settings change while the
+  service runs: the days changes and audit records are kept, the hours
+  the outbox tries a send, the attempts, pauses and timeout of a
+  webhook post, the kinds of account that can be connected, whether
+  autodiscovery asks the ISPDB, and the level of the log. A shorter
+  time to keep records removes the older ones at the next purge,
+  within the hour. A job in the outbox and a retry of a post planned
+  already keep their times. A kind of account no longer named cannot
+  be connected, the accounts connected before keep working. The level
+  of the log applies at once to every line written after it. The page
+  chooses the level from its values.
 
 ### Changed
 - The live setup of the agents runs the gateway's database on

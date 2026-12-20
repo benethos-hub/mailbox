@@ -91,6 +91,14 @@ class WithoutQuery(logging.Filter):
         return True
 
 
+def set_level(level: str) -> None:
+    """The level of the service's loggers and uvicorn's, as ``log_config``
+    set them, changed while the service runs."""
+    number = lines.LEVELS[level.lower()]
+    for name in (PACKAGE, "uvicorn", "uvicorn.error", "uvicorn.access"):
+        logging.getLogger(name).setLevel(number)
+
+
 def log_config(
     level: str,
     book: logging.Handler | None = None,

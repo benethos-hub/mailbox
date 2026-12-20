@@ -16,6 +16,7 @@ from benethos_mailbox_service.data.models import (
     OutgoingMessage,
     Recipient,
 )
+from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.domain.mailbox.outgoing.outbox import draft_digest
 from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.errors import (
@@ -74,6 +75,19 @@ def test_a_queued_message_waits_as_a_draft(services: Services, account_id: str) 
         ADMIN, account_id, limit=5, cursor=None
     ).items
     assert (record.outcome, record.outbox_job_id) == ("queued", job.id)
+
+
+def test_changed_hours_reach_the_next_job_alone(
+    services: Services, account_id: str
+) -> None:
+    waiting = queue(services, account_id)
+    services.settings.live.set("outbox_retry_hours", 2, HOST)
+    later = queue(services, account_id)
+    assert later.expires_at - later.due_at == timedelta(hours=2)
+    # The job waiting already keeps its end.
+    kept = services.mailbox.outgoing.outbox.jobs.get(waiting.id)
+    assert kept is not None
+    assert kept.expires_at - kept.due_at == timedelta(hours=48)
 
 
 def test_a_send_at_sets_when_it_is_due(services: Services, account_id: str) -> None:

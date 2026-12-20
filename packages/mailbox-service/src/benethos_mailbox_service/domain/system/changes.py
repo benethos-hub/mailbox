@@ -1,7 +1,7 @@
 """The settings changed on the page (docs/mailbox-service/concept/settings.md
-7.10): a yes or no switched, a number set, an entry of a list added or
-removed, a setting set back to its default or taken from the
-configuration, the import.
+7.10): a yes or no switched, a number set, one of its values chosen, an
+entry of a list added or removed, a setting set back to its default or
+taken from the configuration, the import.
 
 A change of a setting whose entry in the register says ``confirm`` is
 confirmed with the password once more and, where the user has one, the
@@ -21,7 +21,7 @@ from ..activity import Actor
 from ..auth import Answer, AuthService
 from ..rights import Access
 from .live import Imported, LiveSettings, default_of
-from .register import CHANGEABLE, ENTRIES, NOT_SHOWN
+from .register import CHANGEABLE, ENTRIES, NOT_SHOWN, choices_of, setting_kind
 
 # The name ``asks_proof`` knows the import by.
 IMPORT = "import"
@@ -50,7 +50,8 @@ class Proof:
 class Offered:
     """What the page offers for one changeable setting. ``confirm``: each
     step asks for the password once more. ``switch``: a yes or no
-    switched. ``number``: a number set. ``listed``: entries added and
+    switched. ``number``: a number set. ``choices``: the values one is
+    chosen from, empty for another kind. ``listed``: entries added and
     removed. ``reset``: back to the default, not when it is there.
     ``take``: the value the configuration names, not when it names none
     or the same."""
@@ -58,6 +59,7 @@ class Offered:
     confirm: bool
     switch: bool
     number: bool
+    choices: tuple[str, ...]
     listed: bool
     reset: bool
     take: bool
@@ -121,19 +123,30 @@ class Changes:
             raise BadRequestError("a number is not empty")
         await self._change(access, name, number, proof)
 
+    async def choose(
+        self, access: Access, name: str, choice: str, proof: Proof
+    ) -> None:
+        """``name`` set to ``choice``, one of the values it may take."""
+        offered = self._known(name)
+        if not offered.choices:
+            raise BadRequestError(f"{name} is not chosen from values")
+        if choice not in offered.choices:
+            raise BadRequestError(f"{name} is one of {', '.join(offered.choices)}")
+        await self._change(access, name, choice, proof)
+
     async def add(self, access: Access, name: str, entry: str, proof: Proof) -> None:
         self._listed(name)
         entry = entry.strip()
         if not entry:
             raise BadRequestError("an entry is not empty")
-        current = list(getattr(self._live.newest(), name))
+        current = list(getattr(self._live.newest(), name) or [])
         if entry in current:
             raise BadRequestError(f"{name} holds {entry} already")
         await self._change(access, name, [*current, entry], proof)
 
     async def remove(self, access: Access, name: str, entry: str, proof: Proof) -> None:
         self._listed(name)
-        current = list(getattr(self._live.newest(), name))
+        current = list(getattr(self._live.newest(), name) or [])
         if entry not in current:
             raise BadRequestError(f"{name} holds no {entry}")
         if name in _ADDS and entry in getattr(self._live.start, name):
@@ -184,15 +197,18 @@ class Changes:
 
     def _offered(self, current: Settings, name: str) -> Offered:
         value = getattr(current, name)
-        listed = isinstance(value, list)
-        switch = isinstance(value, bool)
+        annotation = Settings.model_fields[name].annotation
+        kind = setting_kind(annotation)
+        listed = kind == "list"
+        choices = choices_of(annotation) or ()
         default = self._default(name)
         named = self._live.configured(name)
         takes = named is not None and name not in _ADDS and named != value
         return Offered(
             confirm=asks_proof(name),
-            switch=switch,
-            number=not listed and not switch,
+            switch=kind == "boolean",
+            number=kind in ("integer", "number"),
+            choices=choices,
             listed=listed,
             reset=default != value,
             take=takes,

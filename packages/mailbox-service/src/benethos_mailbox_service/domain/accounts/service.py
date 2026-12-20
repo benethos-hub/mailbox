@@ -101,7 +101,8 @@ class AccountService:
     """Records live in the repository, credentials in the vault, the live
     adapters in ``adapters``. Every method checks the caller's right.
     ``offered`` are the kinds of account that can be connected, None for
-    every kind. Accounts of other kinds connected before keep working."""
+    every kind, or a function that answers them at each connection.
+    Accounts of other kinds connected before keep working."""
 
     def __init__(
         self,
@@ -112,11 +113,17 @@ class AccountService:
         idempotency: IdempotencyRepository | None = None,
         changes: ChangeFeed | None = None,
         activity: ActivityLog | None = None,
-        offered: Iterable[ProviderType] | None = None,
+        offered: Iterable[ProviderType]
+        | Callable[[], frozenset[ProviderType] | None]
+        | None = None,
     ) -> None:
         self._repository = repository
         self._activity = activity or ActivityLog()
-        self._offered = frozenset(offered) if offered is not None else None
+        if callable(offered):
+            self._offered = offered
+        else:
+            fixed = frozenset(offered) if offered is not None else None
+            self._offered = lambda: fixed
         self._vault = vault
         self._adapters = adapters
         self._on_delete = hooks.on_delete
@@ -428,7 +435,8 @@ class AccountService:
 
     def offers(self, provider: ProviderType) -> bool:
         """Whether accounts of this kind can be connected here."""
-        return self._offered is None or provider in self._offered
+        offered = self._offered()
+        return offered is None or provider in offered
 
     def signs_in_with_oauth(self, provider: ProviderType) -> bool:
         """Whether accounts of ``provider`` connect through an OAuth app of

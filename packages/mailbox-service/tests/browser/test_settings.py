@@ -1,6 +1,7 @@
 """The settings page in a browser: its groups fold, a search by the
-keyboard, a host of connected apps added and removed and a number set
-through the dialogs that ask for the password once more."""
+keyboard, a host of connected apps added and removed, a number set and
+the level of the log chosen through the dialogs that ask for the
+password once more."""
 
 from __future__ import annotations
 
@@ -35,7 +36,9 @@ def test_a_host_added_and_removed_with_the_password(
         expect(page.get_by_text("Entry added.")).to_be_visible()
         # Back with its group open.
         expect(group).to_have_attribute("open", "")
-        expect(page.locator("ul.lines").first).to_contain_text("app.example.org")
+        expect(page.locator("details#group-connect ul.lines").first).to_contain_text(
+            "app.example.org"
+        )
         remove = page.get_by_role("button", name="Remove app.example.org")
         target = remove.get_attribute("data-dialog")
         remove.click()
@@ -44,7 +47,9 @@ def test_a_host_added_and_removed_with_the_password(
         page.fill(f"#f-{target}-password", password)
         removed.locator('button[type="submit"]').click()
         expect(page.get_by_text("Entry removed.")).to_be_visible()
-        expect(page.locator("ul.lines").first).not_to_contain_text("app.example.org")
+        expect(
+            page.locator("details#group-connect ul.lines").first
+        ).not_to_contain_text("app.example.org")
         assert violations(page) == []
 
 
@@ -65,7 +70,7 @@ def test_the_groups_fold_and_a_search_by_the_keyboard(
         page.keyboard.press("Enter")
         page.wait_for_url("**/ui/settings?q=audit+record")
         expect(retention).to_have_attribute("open", "")
-        expect(page.get_by_text("Days an audit record is kept")).to_be_visible()
+        expect(retention.get_by_text("Days an audit record is kept")).to_be_visible()
         expect(page.locator("details.card")).to_have_count(1)
         assert violations(page) == []
 
@@ -100,4 +105,24 @@ def test_a_number_and_a_limit_of_0_set_with_the_password(
         assert live.current().session_idle_hours == 0.5
         group = page.locator("details#group-sign_in")
         expect(group).to_contain_text("changed here")
+        assert violations(page) == []
+
+
+def test_the_log_level_chosen_in_its_dialog(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(browser_admin, services)
+    live = services.settings.live
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/settings?open=installation")
+        page.click('button[data-dialog="choose-log_level"]')
+        dialog = page.locator("dialog#choose-log_level")
+        expect(dialog).to_be_visible()
+        expect(dialog).to_contain_text("It applies at once")
+        page.select_option("#f-choose-log_level-entry", "debug")
+        page.fill("#f-choose-log_level-password", password)
+        dialog.locator('button[type="submit"]').click()
+        expect(page.get_by_text("Setting changed.")).to_be_visible()
+        assert live.current().log_level == "debug"
         assert violations(page) == []

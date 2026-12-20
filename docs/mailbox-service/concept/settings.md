@@ -159,6 +159,19 @@ follows the new value for what exists as well:
 | `link_seconds` | to the next link shared. A link shared before keeps its end |
 | `thread_messages` | at the next thread read |
 | `thread_references` | at the next message threaded |
+| `changes_days`, `audit_days` | at the next purge, within the hour. A shorter time removes the older records then, which cannot be undone. A longer one keeps what is left. 0 keeps every record from then on. A purge holds to the days it read when it started. `audit_days` holds for the sends and for the audit of administration |
+| `outbox_retry_hours` | to the next job put in the outbox. A job waiting already keeps its end |
+| `webhook_attempts`, `webhook_first_retry`, `webhook_longest_retry` | at the next failure of a post: the attempts are counted against the new number, the pause after it is the new one. A retry planned already keeps its time. `webhook_longest_retry` is not shorter than `webhook_first_retry`, and a change that would make it so is refused with the name of the other |
+| `webhook_timeout` | to the next post. A post under way keeps its time |
+| `providers` | at the next connection. A kind no longer named cannot be connected, the accounts of it connected before keep working. With none named, every kind can be connected. A name that is no kind of account is refused |
+| `discovery_ispdb` | at the next lookup |
+| `log_level` | at once, see below |
+
+The level of the log is the one setting no run holds to its start. It
+is the level of the process, so a change applies at once to every line
+written after it, the service's own and those of uvicorn's loggers. A
+change through the service sets it at once, one with `settings set`
+beside the service when the service next looks at the store.
 
 ### What each entry of the register says
 
@@ -191,13 +204,17 @@ match under their groups, opened. A match in a group's title or
 description lists the whole group. A secret is never searched. The
 search is the page's alone: `GET /v1/settings` answers every setting.
 
-While the database is the source, the cards **Connected apps**,
-**Sign-in and sessions**, **Request limits** and **Reading and sharing
-mail** change their settings: a yes or no switched, a number set, an
-entry added to or removed from a list, a setting set back to its
-default or taken from the value the settings file names. Each step of a confirmed setting
+While the database is the source, every card but **Sync with the mail
+servers** changes its settings: a yes or no switched, a number set, one
+of a setting's values chosen, an entry added to or removed from a list,
+a setting set back to its default or taken from the value the settings
+file names. Of the card **Connecting accounts** the kinds of account
+and the ISPDB change, the apps of Microsoft and Google stay in the
+configuration. Each step of a confirmed setting
 opens a dialog that asks for the password and the second factor, and
-says what the change ends. A limit set to 0 is off. A shorter session
+says what the change ends. A limit set to 0 is off. A shorter time to
+keep records says the records it removes cannot come back. Removing
+the last kind of account says that every kind can be connected then. A shorter session
 time ends older sessions at their next request. A second factor
 switched on refuses the users without one with their connected apps
 from the next request. A
