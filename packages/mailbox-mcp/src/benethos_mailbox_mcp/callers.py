@@ -72,11 +72,8 @@ class Caller:
     ``token_valid`` reads yes, no or unknown, as ``server_status`` tells
     it. ``user_id`` and ``operations`` are what ``/v1/me`` answered in
     pass-through and the way oauth, ``app_id`` the connected app it named
-    in the way oauth. ``refused`` holds once the
-    service refused the token, ``trouble`` the reason last logged for a
-    service that could not be asked, ``asked_at`` when it was last
-    asked what the token may do, and ``busy`` the requests it is served
-    now."""
+    in the way oauth. ``asked_at`` is when it was last asked what the
+    token may do, and ``busy`` the requests it is served now."""
 
     id: str = field(default_factory=lambda: secrets.token_hex(8))
     client: MailboxClient | None = None
@@ -85,8 +82,6 @@ class Caller:
     user_id: str | None = None
     app_id: str | None = None
     operations: frozenset[str] = frozenset()
-    refused: bool = False
-    trouble: str | None = None
     asked_at: float | None = None
     busy: int = 0
 

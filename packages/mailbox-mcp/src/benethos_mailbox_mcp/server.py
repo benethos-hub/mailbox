@@ -105,7 +105,7 @@ def build_server(
             withdrawn(
                 {tool.fn.__name__: tool.kind for tool in TOOLS},
                 lambda: held.caller().shown,
-                lambda: held.caller().refused,
+                lambda: rights.refused,
             ),
         ],
         subscriptions=listeners.bus,
@@ -163,7 +163,7 @@ def build_passthrough(
             withdrawn(
                 {tool.fn.__name__: tool.kind for tool in TOOLS},
                 lambda: held.caller().shown,
-                lambda: held.caller().refused,
+                lambda: False,
                 lambda: of(held.caller()),
                 per_caller=True,
             ),

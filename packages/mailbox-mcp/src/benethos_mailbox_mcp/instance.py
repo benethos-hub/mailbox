@@ -120,6 +120,10 @@ class Rights:
     def __init__(self, instance: Instance, listeners: Listeners, every: float) -> None:
         self.instance, self.listeners = instance, listeners
         self.every = every
+        # Once the service refused the token, and the reason last logged
+        # for a service that could not be asked.
+        self.refused = False
+        self.trouble: str | None = None
 
     @property
     def caller(self) -> Caller:
@@ -127,7 +131,7 @@ class Rights:
 
     async def follow(self) -> None:
         """Asks every ``every`` seconds, until the token is refused."""
-        while not self.caller.refused:
+        while not self.refused:
             await anyio.sleep(self.every)
             await self.ask()
 
@@ -136,7 +140,7 @@ class Rights:
         token, or a right missing, which may have been taken away. Without
         an interval it asks only at start, so a missing right asks nothing."""
         caller = self.caller
-        if caller.refused:
+        if self.refused:
             return
         if refused_token(exc):
             await self._refuse()
@@ -153,7 +157,7 @@ class Rights:
         """Serves the tools the token's rights allow now. Asks the
         service's version first."""
         caller = self.caller
-        if caller.refused:
+        if self.refused:
             return
         caller.asked_at = anyio.current_time()
         await self.look()
@@ -166,23 +170,23 @@ class Rights:
                 await self._refuse()
             elif forbidden(exc):
                 await self._change(always())
-                if caller.trouble != reason(exc):
+                if self.trouble != reason(exc):
                     logger.warning(
                         "the service answered 403 to /v1/me: no tools but server_status"
                     )
-                caller.trouble = reason(exc)
+                self.trouble = reason(exc)
             else:
                 self._troubled(exc)
             return
         self.instance.saw(caller)
-        if caller.trouble is not None:
+        if self.trouble is not None:
             logger.info("mailbox-service answers again")
-            caller.trouble = None
+            self.trouble = None
         if await self._change(chosen(operations_of(me))):
             warn(me)
 
     async def _refuse(self) -> None:
-        self.caller.refused = True
+        self.refused = True
         await self._change(always())
         logger.warning(
             "the service refused the token (HTTP 401): no tools but "
@@ -193,9 +197,9 @@ class Rights:
         """Logs that the service could not be asked, once per kind of
         trouble."""
         said = reason(exc)
-        if said != self.caller.trouble:
+        if said != self.trouble:
             logger.warning("could not ask what the token may do, tools kept: %s", said)
-        self.caller.trouble = said
+        self.trouble = said
 
     async def _change(self, tools: list[Tool]) -> bool:
         """Offers the tools ``tools`` and tells the clients, where they
