@@ -10,7 +10,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
   attempts had failed as the state held rows. A moved state now counts
-  on after its rows.
+  on after its rows, and the update sets a state moved before right
+  (schema 11).
 
 ## [0.19.0] - 2026-12-20
 
