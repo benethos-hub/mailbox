@@ -168,8 +168,7 @@ class StatusService:
     async def authorization(self, access: Access) -> bool | None:
         """Whether the authorization server of connected apps answers,
         asked now. None while the service names none."""
-        if not access.sees_status():
-            raise ForbiddenError("missing right: get_status")
+        _see(access)
         if self._authorization is None:
             return None
         try:
@@ -189,49 +188,28 @@ class StatusService:
     def status(self, access: Access) -> ServiceStatus:
         """The accounts the caller may list and see the status of, the
         worker and the caller's webhooks."""
-        if not access.sees_status():
-            raise ForbiddenError("missing right: get_status")
-        worker = self._worker.state() if self._worker is not None else None
-        accounts = self._healths(self._accounts.list(access, may="get_status"), worker)
-        return ServiceStatus(
-            accounts=accounts, worker=worker, webhooks=self._own_webhooks(access)
-        )
+        _see(access)
+        return self._status(access, self._worker_state())
 
     def figures(self, access: Access) -> Figures:
         """Every account, the worker and the counts of the webhooks.
         Nothing is asked of a provider for it."""
         access.require("get_metrics")
-        worker = self._worker.state() if self._worker is not None else None
-        return Figures(
-            accounts=self._healths(self._accounts.every(access), worker),
-            worker=worker,
-            webhooks=self._webhooks.counts(access),
-            storage_outages=self._outages() if self._outages is not None else 0,
-        )
+        return self._figures(access, self._worker_state())
 
     def overview(self, access: Access) -> Overview:
         """What ``status``, ``figures`` for whom may read them, and
         ``attention`` answer the caller, with each account's health read
         once."""
-        if not access.sees_status():
-            raise ForbiddenError("missing right: get_status")
-        worker = self._worker.state() if self._worker is not None else None
+        _see(access)
+        worker = self._worker_state()
         measured: dict[str, _Measured] = {}
-        status = ServiceStatus(
-            accounts=self._healths(
-                self._accounts.list(access, may="get_status"), worker, measured
-            ),
-            worker=worker,
-            webhooks=self._own_webhooks(access),
+        status = self._status(access, worker, measured)
+        figures = (
+            self._figures(access, worker, measured)
+            if access.allows("get_metrics")
+            else None
         )
-        figures = None
-        if access.allows("get_metrics"):
-            figures = Figures(
-                accounts=self._healths(self._accounts.every(access), worker, measured),
-                worker=worker,
-                webhooks=self._webhooks.counts(access),
-                storage_outages=self._outages() if self._outages is not None else 0,
-            )
         attention = Attention(
             accounts=bool(status.attention), webhooks=bool(status.failing)
         )
@@ -242,7 +220,7 @@ class StatusService:
     ) -> dict[str, AccountHealth]:
         """How each of ``accounts`` fares, by its id, for those the caller
         may see the status of, e.g. a page of the accounts list."""
-        worker = self._worker.state() if self._worker is not None else None
+        worker = self._worker_state()
         seen = [a for a in accounts if access.allows("get_status", a.id)]
         return {health.account.id: health for health in self._healths(seen, worker)}
 
@@ -257,6 +235,36 @@ class StatusService:
         )
         webhooks = any(webhook.last_error for webhook in self._own_webhooks(access))
         return Attention(accounts=accounts, webhooks=webhooks)
+
+    def _worker_state(self) -> WorkerState | None:
+        """None when the worker is switched off."""
+        return self._worker.state() if self._worker is not None else None
+
+    def _status(
+        self,
+        access: Access,
+        worker: WorkerState | None,
+        measured: dict[str, _Measured] | None = None,
+    ) -> ServiceStatus:
+        accounts = self._accounts.list(access, may="get_status")
+        return ServiceStatus(
+            accounts=self._healths(accounts, worker, measured),
+            worker=worker,
+            webhooks=self._own_webhooks(access),
+        )
+
+    def _figures(
+        self,
+        access: Access,
+        worker: WorkerState | None,
+        measured: dict[str, _Measured] | None = None,
+    ) -> Figures:
+        return Figures(
+            accounts=self._healths(self._accounts.every(access), worker, measured),
+            worker=worker,
+            webhooks=self._webhooks.counts(access),
+            storage_outages=self._outages() if self._outages is not None else 0,
+        )
 
     def _healths(
         self,
@@ -318,3 +326,9 @@ class StatusService:
         if not access.allows("list_webhooks"):
             return []
         return self._webhooks.list_webhooks(access)
+
+
+def _see(access: Access) -> None:
+    """The right to see the status of the service, else ``ForbiddenError``."""
+    if not access.sees_status():
+        raise ForbiddenError("missing right: get_status")

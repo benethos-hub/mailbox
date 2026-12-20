@@ -66,3 +66,27 @@ def test_the_status_and_the_figures_are_two_rights(services: Services) -> None:
         services.status.figures(status)
     with pytest.raises(ForbiddenError):
         services.status.status(MONITOR)
+
+
+def test_the_overview_answers_what_status_and_figures_answer(
+    services: Services, account_id: str
+) -> None:
+    both = Access(
+        "usr_b",
+        "both",
+        [Grant(accounts=["*"], allow=["accounts.read"])],
+        service=["metrics"],
+    )
+    services.repositories.webhooks.add(hook(1, "usr_b", last_error="503"))
+
+    overview = services.status.overview(both)
+
+    assert overview.status == services.status.status(both)
+    assert overview.figures == services.status.figures(both)
+
+
+def test_the_overview_needs_the_right_of_the_status(services: Services) -> None:
+    with pytest.raises(ForbiddenError, match="missing right: get_status"):
+        services.status.overview(MONITOR)
+    status = Access("usr_s", "status", [Grant(accounts=["*"], allow=["accounts.read"])])
+    assert services.status.overview(status).figures is None
