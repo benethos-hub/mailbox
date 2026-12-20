@@ -99,7 +99,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   `sh containers/demo/mailbox-service-with-mcp-connector/setup.sh`
   starts the service on PostgreSQL with Ory Hydra, the MCP server with
   `MAILBOX_MCP_CALLERS=oauth` and two mailboxes of invented mail,
-  behind one door on `127.0.0.1:37443`. A proxy that ends TLS forwards
+  behind one door on `127.0.0.1:37443`. Hydra's admin API runs in a
+  container of its own on a network with the service alone. A proxy that ends TLS forwards
   a public address to it, given as `MAILBOX_DEMO_PUBLIC_URL`. Only the
   MCP server, the sign-in of Hydra and the UI are behind it, the REST
   API is not. No mail leaves the demo. `down.sh` removes it.
@@ -113,9 +114,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `containers/production/mailbox-service-with-mcp-connector/`: Mailbox in
   operation with connected apps, in place of
   `containers/production/mailbox-service/`. The service on PostgreSQL,
-  Ory Hydra with a PostgreSQL of its own, its janitor for
+  Ory Hydra with a PostgreSQL of its own, its public API and its admin
+  API in two containers, the admin API on a network with the service
+  alone, its janitor for
   `docker compose run`, Caddy, and the MCP server in the way `oauth` at
-  `/mcp/connector`. An assistant is added by that address alone.
+  `/mcp/connector`. An assistant is added by that address alone, and
+  Caddy takes a request to Hydra of 64 KB at most.
   `setup.sh` makes the secrets, both roles and the first administrator.
   Its README backs up and restores the service and Hydra's database.
 - `docs/mailbox-service/CONNECT.md`: connected apps in operation. What
@@ -182,6 +186,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   time it is dated, the oldest first. It arrived at the moment of the
   setup, so a search by day found every mail on that day, and the
   order was that of the list.
+- `containers/production/mailbox-service/`: `setup.sh` writes the
+  password of PostgreSQL's superuser for its owner alone. Other users of
+  the host could read it. A file made before stays as it is, `chmod 600
+  secrets/database_admin_password` closes it.
+- `containers/production/mailbox-service/`: `setup.sh` runs again
+  after a first run that stopped once it made the role `mailbox` and
+  before it wrote the role's password. It takes the role and gives it
+  a new password.
 - `containers/production/mailbox-service/`: the restore of its README
   works on Linux. The backup was copied into the stopped container
   with `docker compose cp`, which leaves it to root there, and

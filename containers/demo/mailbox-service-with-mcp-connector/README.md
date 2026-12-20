@@ -35,7 +35,8 @@ One compose project, `mailbox-demo-connector`:
 | `stalwart` | the mail server of `demo.test`, with the mailboxes `anna` and `ben` of invented mail |
 | `postgres` | PostgreSQL for the service |
 | `hydra-postgres` | PostgreSQL for the authorization server |
-| `hydra` | Ory Hydra, the authorization server of connected apps |
+| `hydra-public` | Ory Hydra's public API, the authorization server of connected apps |
+| `hydra-admin` | Ory Hydra's admin API, for the service alone |
 | `mailbox-service` | the service on PostgreSQL, with connected apps set up |
 | `mailbox-mcp` | the MCP server with `MAILBOX_MCP_CALLERS=oauth` |
 | `caddy` | the one door, plain HTTP on `127.0.0.1:37443` |
@@ -134,8 +135,12 @@ Caddy routes by path, and everything else answers `404`:
 
 Never public: the REST API under `/v1`, `/health` and `/metrics` of
 the service, and Hydra's admin API. The MCP server reaches the service
-and the service reaches Hydra on networks of the containers alone. Both
-databases and the mail server sit on networks with no way out.
+on a network of the containers alone. The service reaches Hydra's
+admin API on a network the two share alone. Both databases and the
+mail server sit on networks with no way out, and so do the service,
+the MCP server and Hydra. Caddy alone joins a network with a way out,
+for its port on the host, so a mail server added in the UI is one of
+the demo's own.
 
 ## What stays inside
 

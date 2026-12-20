@@ -16,13 +16,20 @@ import pytest
 from benethos_mailbox_mcp.config import Settings as McpSettings
 from benethos_mailbox_service.config import Settings as ServiceSettings
 
-from .demo_helpers import (
+from .compose_helpers import (
     CONTAINERS,
+    QUIET,
+    around_role,
+    block,
+    environment,
+    guard,
     internal,
+    neighbours,
     networks_of,
     ports_elsewhere,
     published,
-    section,
+    services,
+    statements,
 )
 
 FOLDER = CONTAINERS / "production/mailbox-service-with-mcp-connector"
@@ -37,27 +44,15 @@ def _compose() -> str:
 
 
 def _services() -> list[str]:
-    services = "\n".join(section(_compose(), 0, "services"))
-    return [
-        line.strip().removesuffix(":")
-        for line in services.splitlines()
-        if len(line) - len(line.lstrip()) == 2
-    ]
+    return list(services(_compose()))
 
 
 def _block(service: str) -> str:
-    services = "\n".join(section(_compose(), 0, "services"))
-    return "\n".join(section(services, 2, service))
+    return block(_compose(), service)
 
 
 def _environment(service: str) -> dict[str, str]:
-    lines = section(_block(service), 4, "environment")
-    found: dict[str, str] = {}
-    for line in lines:
-        key, _, value = line.strip().partition(":")
-        if key != "<<":
-            found[key] = value.strip().strip("'\"")
-    return found
+    return environment(_compose(), service)
 
 
 def test_the_template_of_an_instance_is_the_other_folders() -> None:
@@ -97,7 +92,8 @@ def test_the_two_production_folders_are_alternatives_on_a_host() -> None:
         "postgres",
         "hydra-postgres",
         "hydra-migrate",
-        "hydra",
+        "hydra-public",
+        "hydra-admin",
         "hydra-janitor",
         "mcp-connector",
     ],
@@ -148,8 +144,9 @@ def test_hydra_and_its_janitor_read_the_same_lifetimes_by_name() -> None:
     assert block
     lifetimes = dict(line.strip().split(": ") for line in block.group(1).splitlines())
     assert lifetimes == {"TTL_ACCESS_TOKEN": "1h", "TTL_REFRESH_TOKEN": "720h"}
-    for service in ("hydra", "hydra-janitor"):
+    for service in ("hydra-public", "hydra-janitor"):
         assert "<<: *hydra-lifetimes" in _block(service), service
+    assert "environment: *hydra-environment" in _block("hydra-admin")
     assert "profiles: [janitor]" in _block("hydra-janitor")
 
 
@@ -183,31 +180,72 @@ def test_the_caddyfile_routes_hydras_public_paths_and_not_its_admin_api() -> Non
         "/.well-known/jwks.json",
         "/userinfo",
     }
-    assert "hydra:4445" not in caddy
+    assert "reverse_proxy hydra-public:4444" in caddy
+    assert "hydra-admin" not in caddy and "4445" not in caddy
     assert "/admin" not in caddy
+
+
+def test_a_request_to_hydra_is_64_kb_at_most() -> None:
+    """The registration takes no credential and goes to Hydra past the
+    service and its limits."""
+    caddy = (FOLDER / "Caddyfile").read_text("utf-8")
+    route = re.search(r"^\thandle @hydra \{\n(.*?)^\t\}", caddy, re.M | re.S)
+    assert route
+    assert re.search(r"request_body \{\s*max_size 64KB\s*\}", route.group(1))
+
+
+def test_hydras_admin_api_is_reached_by_the_service_alone() -> None:
+    """It accepts a sign-in and a consent for any user and asks for no
+    credential. Beside the service only Hydra's own containers share a
+    network with it, which hold its database's password anyway. Caddy
+    and the MCP server do not."""
+    assert neighbours(_compose(), "hydra-admin") == {
+        "mailbox-service",
+        "hydra-postgres",
+        "hydra-migrate",
+        "hydra-public",
+        "hydra-janitor",
+    }
+    assert _environment("mailbox-service")["MAILBOX_SERVICE_CONNECT_ADMIN_URL"] == (
+        "http://hydra-admin:4445"
+    )
+
+
+def printing(line: str) -> bool:
+    """Whether a line of a script writes to the terminal: say, echo, or
+    a printf whose output goes into no file."""
+    if re.match(r"\s*(say|echo)\b", line):
+        return True
+    return re.search(r"\bprintf\b", line) is not None and ">" not in line
 
 
 def test_the_setup_prints_no_secret() -> None:
     setup = (FOLDER / "setup.sh").read_text("utf-8")
     for line in setup.splitlines():
-        if re.match(r"\s*(say|echo)\b", line):
+        if printing(line):
             assert not any(secret in line for secret in SECRETS), line
+
+
+@pytest.mark.parametrize(
+    ("line", "printed"),
+    [
+        ('    say "Making the role"', True),
+        ("    printf '%s\\n' \"$role\"", True),
+        ("    printf '%s' \"$role\" >secrets/database_password", False),
+        ("    role=$(password)", False),
+    ],
+)
+def test_a_printf_into_a_file_alone_counts_as_quiet(line: str, printed: bool) -> None:
+    assert printing(line) is printed
 
 
 @pytest.mark.parametrize("role", ["mailbox", "hydra"])
 def test_a_role_password_stands_in_no_log_of_its_database(role: str) -> None:
     script = (FOLDER / "setup.sh").read_text("utf-8")
-    sql = re.findall(r'^\s*"([^"]*;)" \\$', script, re.M)
-    create = next(i for i, line in enumerate(sql) if f"CREATE ROLE {role} " in line)
-    begin = max(i for i, line in enumerate(sql[:create]) if line == "BEGIN;")
-    assert sql[begin + 1 : create] == [
-        "SET LOCAL log_statement = 'none';",
-        "SET LOCAL log_min_duration_statement = -1;",
-        "SET LOCAL log_min_error_statement = 'panic';",
-    ]
-    assert sql[create + 1] == "COMMIT;"
+    assert around_role(script, role) == ([*QUIET, guard(role)], "COMMIT;")
     database = "mailbox" if role == "mailbox" else "hydra"
-    assert f"REVOKE CONNECT, TEMPORARY ON DATABASE {database} FROM PUBLIC;" in sql
+    revoke = f"REVOKE CONNECT, TEMPORARY ON DATABASE {database} FROM PUBLIC;"
+    assert revoke in statements(script)
 
 
 def _subnets() -> dict[str, ipaddress.IPv4Network]:
@@ -271,5 +309,5 @@ def test_the_readme_backs_hydra_up_and_restores_it_as_the_live_check_does() -> N
     commands, and the README tells an operator the same."""
     check = _live_check()
     readme = (FOLDER / "README.md").read_text("utf-8").replace("\\\n  ", "")
-    for step in (check.HYDRA_DUMP, check.HYDRA_RESTORE):
+    for step in (check.HYDRA_DUMP, check.HYDRA_STOP, check.HYDRA_RESTORE):
         assert f"docker compose {step}" in readme, step

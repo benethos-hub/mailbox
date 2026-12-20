@@ -4,7 +4,9 @@ Hydra exchanges the refresh token at every renewal. Without a grace time
 the previous one used once more ends the whole chain, so a renewal whose
 answer is lost and that the client repeats ends the connection. Every
 compose file whose service serves Hydra keeps the previous token good
-for 30 seconds or more, also one a later stage adds.
+for 30 seconds or more, also one a later stage adds. Of a Hydra split
+into its public and its admin API, the public one issues and renews the
+tokens, so its grace time counts.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ import re
 
 import pytest
 
-from .demo_helpers import CONTAINERS, section
+from .compose_helpers import CONTAINERS, services
 
 GRACE = "OAUTH2_GRANT_REFRESH_TOKEN_ROTATION_GRACE_PERIOD"
 LEAST_SECONDS = 30
@@ -22,25 +24,37 @@ DURATION = re.compile(r"^(\d+)(s|m)$")
 UNIT = {"s": 1, "m": 60}
 
 
-def services(compose: str) -> dict[str, list[str]]:
-    """The lines of each service of a compose file, by its name."""
-    found: dict[str, list[str]] = {}
-    name = ""
-    for line in section(compose, 0, "services"):
-        if len(line) - len(line.lstrip()) == 2:
-            name = line.strip().removesuffix(":")
-            found[name] = []
-        elif name:
-            found[name].append(line)
-    return found
+def command(lines: list[str]) -> list[str]:
+    """The words of a service's command, written as a list in brackets,
+    as a string, or as a list of lines."""
+    for at, line in enumerate(lines):
+        key, _, value = line.strip().partition(":")
+        if key != "command":
+            continue
+        value = value.strip()
+        if value.startswith("["):
+            return re.findall(r'"([^"]*)"', value)
+        if value:
+            return value.split()
+        depth = len(line) - len(line.lstrip())
+        words: list[str] = []
+        for below in lines[at + 1 :]:
+            if len(below) - len(below.lstrip()) <= depth:
+                break
+            words.append(below.strip().removeprefix("- ").strip('"'))
+        return words
+    return []
 
 
 def serves_hydra(lines: list[str]) -> bool:
+    """Whether a service runs Hydra's server, any of its APIs."""
     text = "\n".join(lines)
-    return (
-        "image: oryd/hydra:" in text
-        and re.search(r"command: \[\"serve\"", text) is not None
-    )
+    return "image: oryd/hydra:" in text and command(lines)[:1] == ["serve"]
+
+
+def issues_tokens(lines: list[str]) -> bool:
+    """Whether a service runs Hydra's public API, which renews tokens."""
+    return serves_hydra(lines) and command(lines)[1:2] in (["public"], ["all"])
 
 
 def grace_seconds(lines: list[str]) -> int | None:
@@ -59,7 +73,7 @@ def short(compose: str) -> list[str]:
     return [
         name
         for name, lines in services(compose).items()
-        if serves_hydra(lines) and (grace_seconds(lines) or 0) < LEAST_SECONDS
+        if issues_tokens(lines) and (grace_seconds(lines) or 0) < LEAST_SECONDS
     ]
 
 
@@ -75,10 +89,12 @@ def _hydras() -> list[tuple[str, str]]:
 def test_every_hydra_keeps_the_previous_refresh_token_a_while() -> None:
     found = _hydras()
     assert ("test-authorization-server/compose.yaml", "hydra") in found
-    assert (
-        "demo/mailbox-service-with-mcp-connector/compose.yaml",
-        "hydra",
-    ) in found
+    for name in ("hydra-public", "hydra-admin"):
+        for folder in (
+            "demo/mailbox-service-with-mcp-connector",
+            "production/mailbox-service-with-mcp-connector",
+        ):
+            assert (f"{folder}/compose.yaml", name) in found
     missing = [
         f"{path}: {name}"
         for path in sorted({p for p, _ in found})
@@ -97,7 +113,7 @@ NEW = """\
 services:
   hydra:
     image: oryd/hydra:v26.2.0
-    command: ["serve", "all"]
+    {command}
     environment:
       STRATEGIES_ACCESS_TOKEN: opaque
 {grace}
@@ -106,16 +122,35 @@ services:
 """
 
 
+ALL = 'command: ["serve", "all"]'
+
+
 @pytest.mark.parametrize(
-    ("grace", "held"),
+    ("written", "grace", "held"),
     [
-        ("", ["hydra"]),
-        (f"      {GRACE}: 10s", ["hydra"]),
-        (f"      {GRACE}: 30s", []),
-        (f"      {GRACE}: 1m", []),
+        (ALL, "", ["hydra"]),
+        (ALL, f"      {GRACE}: 10s", ["hydra"]),
+        (ALL, f"      {GRACE}: 30s", []),
+        (ALL, f"      {GRACE}: 1m", []),
+        ("command: serve all", "", ["hydra"]),
+        ("command:\n      - serve\n      - all", "", ["hydra"]),
+        ('command: ["serve", "public"]', "", ["hydra"]),
+        ('command: ["serve", "public"]', f"      {GRACE}: 30s", []),
+        ('command: ["serve", "admin"]', "", []),
+        ('command: ["migrate", "sql", "up"]', "", []),
     ],
 )
 def test_a_new_hydra_without_the_grace_time_is_named(
-    grace: str, held: list[str]
+    written: str, grace: str, held: list[str]
 ) -> None:
-    assert short(NEW.format(grace=grace)) == held
+    assert short(NEW.format(command=written, grace=grace)) == held
+
+
+@pytest.mark.parametrize(
+    "written",
+    [ALL, "command: serve all", "command:\n      - serve\n      - all"],
+)
+def test_each_way_to_write_the_command_is_read(written: str) -> None:
+    lines = services(NEW.format(command=written, grace=""))["hydra"]
+    assert command(lines) == ["serve", "all"]
+    assert serves_hydra(lines)

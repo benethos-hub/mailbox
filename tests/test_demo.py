@@ -6,16 +6,15 @@ from __future__ import annotations
 import re
 import sys
 
-from .content_helpers import ADDRESS
-from .demo_helpers import (
+from .compose_helpers import (
     CONTAINERS,
-    imports,
     internal,
-    mounts,
     networks_of,
     ports_elsewhere,
     published,
 )
+from .content_helpers import ADDRESS
+from .demo_helpers import imports, mounts
 
 DEMO = CONTAINERS / "demo/mailbox-service"
 # A secret setup.sh holds in a variable while it runs.

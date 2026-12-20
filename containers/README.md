@@ -159,7 +159,8 @@ version as the PyPI packages:
   `no-new-privileges` alone. The
   test mail server and the test database run without these. The CI checks each of
   them, and that every compose file here publishes its ports on the
-  loopback address only, Caddy's 80 and 443 aside.
+  loopback address only, Caddy's 80 and 443 aside. The security test's
+  publishes none, which `tests/test_containers.py` holds.
 - Settings come from the environment only.
 - The MCP server attaches a file by its path only from the folders
   mounted read-only and named in `MAILBOX_MCP_ATTACH_DIRS`, comma
@@ -196,8 +197,10 @@ for arm64 as well. It checks that every
 compose file here keeps every port on the loopback address, all but
 Caddy's 80 and 443. These are the files of `development/` and
 `production/`, production with the instances of its example override
-file, and those of `test-database/`, `test-mail-server/` and
-`live/mailbox-agents/`. It also starts the
+file, and those of `test-database/`, `test-mail-server/`,
+`test-authorization-server/`, `live/mailbox-agents/` and both demos.
+The agents' files of `development/` and `production/` have a step of
+their own, and the security test's publishes no port at all. It also starts the
 service until its health check reports healthy, and the MCP server's
 image twice: once for its version, and once as a catalogue
 (`MAILBOX_MCP_CATALOGUE=true`, over stdio), whose tools must be as

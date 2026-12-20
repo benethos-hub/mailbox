@@ -8,16 +8,17 @@ from __future__ import annotations
 import re
 import sys
 
-from .content_helpers import ADDRESS
-from .demo_helpers import (
+from .compose_helpers import (
     CONTAINERS,
-    imports,
     internal,
-    mounts,
+    joined,
+    neighbours,
     networks_of,
     ports_elsewhere,
     published,
 )
+from .content_helpers import ADDRESS
+from .demo_helpers import imports, mounts
 
 CONNECTOR = CONTAINERS / "demo/mailbox-service-with-mcp-connector"
 DOOR = 37443
@@ -65,11 +66,42 @@ def test_the_mail_server_has_no_way_out() -> None:
 
 def test_the_databases_have_no_way_out() -> None:
     compose = _compose()
-    for name in ("postgres", "hydra-postgres"):
+    for name, network in (("postgres", "inside"), ("hydra-postgres", "hydra-database")):
         joined, block = networks_of(compose, name)
-        assert joined == ["inside"], name
+        assert joined == [network], name
         assert "ports:" not in block, name
-    assert internal(compose, "inside")
+        assert internal(compose, network), network
+
+
+def test_caddy_alone_is_on_a_network_with_a_way_out() -> None:
+    """Its published port needs one. The service, the MCP server, Hydra
+    and the setup's tools reach nothing outside the demo, also a mail
+    server a visitor adds in the UI."""
+    compose = _compose()
+    opened = {
+        name
+        for name, networks in joined(compose).items()
+        if not all(internal(compose, network) for network in networks)
+    }
+
+    assert opened == {"caddy"}
+    assert joined(compose)["caddy"] == ["front", "door"]
+
+
+def test_hydras_admin_api_is_reached_by_the_service_alone() -> None:
+    """It accepts a sign-in and a consent for any user and asks for no
+    credential. Beside the service only Hydra's own containers share a
+    network with it. Caddy, the MCP server and the setup's tools do
+    not."""
+    compose = _compose()
+
+    assert neighbours(compose, "hydra-admin") == {
+        "mailbox-service",
+        "hydra-postgres",
+        "hydra-migrate",
+        "hydra-public",
+    }
+    assert "MAILBOX_SERVICE_CONNECT_ADMIN_URL: http://hydra-admin:4445" in compose
 
 
 def test_every_module_a_script_imports_is_mounted() -> None:
@@ -99,11 +131,12 @@ def test_the_setup_prints_no_password_and_names_its_file() -> None:
 
 
 def test_it_names_its_own_addresses_alone() -> None:
-    """Every mail address of its files is on the demo's own domain."""
+    """Every mail address of its files is on the demo's own domain. The
+    files the repository keeps, not the .env a run leaves beside them."""
     found = {
         (path.name, match.group(0))
         for path in sorted(CONNECTOR.iterdir())
-        if path.is_file()
+        if path.suffix in {".py", ".sh", ".yaml", ".md"} or path.name == "Caddyfile"
         for match in ADDRESS.finditer(path.read_text("utf-8"))
         if match.group(2).lower() != "demo.test"
     }
@@ -144,7 +177,7 @@ ROUTES = {
         "/.well-known/oauth-protected-resource",
         "/.well-known/oauth-protected-resource/*",
     },
-    "hydra:4444": {
+    "hydra-public:4444": {
         "/oauth2/*",
         "/.well-known/oauth-authorization-server",
         "/.well-known/openid-configuration",
@@ -173,6 +206,15 @@ def _routes() -> tuple[dict[str, set[str]], list[str]]:
         routed.setdefault(upstream.group(1), set()).update(matchers[name])
     bare = re.findall(r"^\s*handle \{\n(.*?)^\t\}", caddy, re.M | re.S)
     return routed, bare
+
+
+def test_a_request_to_hydra_is_64_kb_at_most() -> None:
+    """The registration takes no credential and goes to Hydra past the
+    service and its limits."""
+    caddy = (CONNECTOR / "Caddyfile").read_text("utf-8")
+    route = re.search(r"^\thandle @hydra \{\n(.*?)^\t\}", caddy, re.M | re.S)
+    assert route
+    assert re.search(r"request_body \{\s*max_size 64KB\s*\}", route.group(1))
 
 
 def test_the_door_routes_the_named_paths_and_no_other() -> None:

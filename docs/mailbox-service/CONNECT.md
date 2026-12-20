@@ -37,7 +37,9 @@ The folder
 [containers/production/mailbox-service-with-mcp-connector/](../../containers/production/mailbox-service-with-mcp-connector/README.md)
 runs all of it with the published images: the service on PostgreSQL,
 Caddy for HTTPS, Hydra with a database of its own, and one MCP server
-instance in the way `oauth` at `/mcp/connector`. An instance is one
+instance in the way `oauth` at `/mcp/connector`. Hydra's admin API,
+which asks for no credential, runs in a container of its own that the
+service alone reaches. An instance is one
 running MCP server under a path of its own. Its README has every
 command. In short:
 
@@ -128,7 +130,9 @@ after its 30 days.
 
 Each assistant that registers stays a client in Hydra's database, also
 after its connections ended. A client alone reaches nothing: the
-service takes only the token of a connection a user allowed.
+service takes only the token of a connection a user allowed. The
+registration is open to anyone, and Caddy in the folder takes a request
+to Hydra of 64 KB at most.
 
 ## Backup and update
 

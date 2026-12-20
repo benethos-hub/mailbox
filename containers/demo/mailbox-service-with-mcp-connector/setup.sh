@@ -113,7 +113,7 @@ MAILBOX_DEMO_PUBLIC_HOST=$host
 MAILBOX_DEMO_USER=$(id -u):$(id -g)
 ENV
 
-$compose pull --quiet stalwart postgres hydra-postgres hydra caddy
+$compose pull --quiet stalwart postgres hydra-postgres hydra-public caddy
 
 say "the passwords of the databases and Hydra's system secret"
 $compose run --rm --no-deps -T tools /env/connector.py secrets
@@ -147,7 +147,7 @@ printf '%s\n' \
 role=""
 
 say "Hydra with its database"
-quiet $compose up -d --wait hydra
+quiet $compose up -d --wait hydra-public hydra-admin
 
 say "the master key and the administrator of the service"
 $compose run --rm --no-deps -T --entrypoint benethos-mailbox-service tools \
