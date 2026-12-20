@@ -100,9 +100,10 @@ there the sha256 of each released revision's module.
 table made from now on follows these rules, and
 `tests/store/test_store_schema.py` holds the first two.
 
-- Its key is NOT NULL. A counting key is `_counter` of `store/schema.py`,
-  and the table says `**dialect.COUNTED`: a plain integer key of SQLite
-  hands the number of a deleted newest row out again.
+- Its key is NOT NULL. A counting key is `_counting_key` of
+  `store/schema.py`, and the table says `**dialect.COUNTED`: a plain
+  integer key of SQLite hands the number of a deleted newest row out
+  again.
 - A constraint has a name, the one PostgreSQL would give.
 - A time is named as the others of the state are, a bare word such as
   `created`, `updated` or `at`. An index is `<table>_by_<what>`.

@@ -291,7 +291,7 @@ def test_a_key_that_may_be_empty_is_one_of_today() -> None:
         and not (_counted(table) and column is table.autoincrement_column)
     }
     assert found == NULLABLE_KEYS, (
-        "a key of a new table is NOT NULL, a counting key is _counter in "
+        "a key of a new table is NOT NULL, a counting key is _counting_key in "
         f"store/schema.py ({sorted(found ^ NULLABLE_KEYS)})"
     )
 
@@ -303,7 +303,7 @@ def test_a_counting_key_that_may_count_again_is_one_of_today() -> None:
         if table.autoincrement_column is not None and not _counted(table)
     }
     assert found == PLAIN_COUNTERS, (
-        "the counting key of a new table is _counter in store/schema.py, "
+        "the counting key of a new table is _counting_key in store/schema.py, "
         "and its table says **dialect.COUNTED "
         f"({sorted(found ^ PLAIN_COUNTERS)})"
     )
