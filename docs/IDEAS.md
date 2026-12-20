@@ -268,6 +268,72 @@ all along.
 - A fix would let a list notice a change of ours as a sync pass does,
   and read again.
 
+## Settings changed while the service runs
+
+Every setting is read once at the start, from the environment or the
+settings file. A change needs the operator at the machine and a restart.
+Many of them are an administrator's matter: a limit, how long a session
+lives, the hosts the sign-in of a connected app may go back to.
+
+- **One source at a time.** Until an import the environment and the
+  settings file apply as today. `settings import` copies what they name
+  into the database and makes the database the source. It writes no
+  file. From then on a setting is read from the database, and from
+  outside only when someone asks for it.
+- **What stays at the start:** what the process needs before it reads
+  its database and what binds it to its machine. The address and the
+  port, the storage and the master key, where the authorization server
+  is, the hosts that may resolve to private addresses.
+- **What could change while it runs:** the limits and the lifetimes
+  (requests a minute, sessions, links, the lockout of the sign-in), how
+  long records are kept, and the settings of connected apps (the hosts a
+  sign-in may go back to, the MCP servers whose tokens are taken, the
+  second factor). Later what a running part reads: the interval of the
+  sync worker, the retries of webhooks, the pace towards an IMAP server.
+- **How:** a table of settings. `GET` and `PATCH /v1/settings`, naming
+  for each value where it came from: the default, outside, or a change.
+  A right of its own, and every change in the audit of administration.
+  A page under the system pages with, for each setting, a way back to
+  the default and a way to take the value named outside. `settings
+  list`, `set`, `unset` and `import` on the command line, and a command
+  that makes the settings file the source again.
+- **A new installation** would have the database as the source from its
+  first start and take the values named outside once.
+- **In steps:** first a page that only shows what applies and where it
+  comes from. Then the store with one group of settings, then the
+  others.
+- **Open questions:** whether a client id and its secret for Microsoft
+  or Google belong on a page, encrypted under the master key and never
+  shown again, or stay in files. What the MCP server takes from the
+  service this way: which caller may attach a file from where is a
+  question of its own. The agents and their lists.
+
+## PostgreSQL as the only storage
+
+The service and the agents keep their records in SQLite by default and
+in PostgreSQL as an option. Every schema revision and every test of the
+storage holds on both.
+
+- **What one storage would give:** one dialect for every revision and
+  no difference between the two to guard, such as how a counting key
+  goes on after a move.
+- **What SQLite gives today:** a start without a container and without
+  a database server, a state file for each instance of an agent, and a
+  suite that runs without a server.
+- **Several calls side by side:** the storage hands out one connection,
+  one call after the other, on a file as on a server. Several
+  connections on PostgreSQL would let calls run side by side. A file
+  with its one writer could not follow there.
+- **In steps:** first a measurement of the service under calls at the
+  same moment, on both. Then, where it shows a gain, several connections
+  on PostgreSQL, with SQLite for one person on one machine and for the
+  tests. PostgreSQL alone would come with 1.0 at the earliest, since it
+  moves every installation that runs on a file. `storage move` does that
+  today.
+- **Open questions:** what starts without a container then. What the
+  suite runs on. Whether the agents follow the service or keep their
+  file.
+
 ## Further
 
 - **A marker on mail sent through the API**, for example a header naming
