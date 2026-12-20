@@ -183,4 +183,4 @@ These commands but `settings list` need a stored service. The host
 needs no confirmation, and the audit names it as the actor.
 
 Changing a setting through the API is an idea, not a plan:
-[IDEAS.md](../../IDEAS.md#settings-changed-while-the-service-runs).
+[IDEAS.md](../../IDEAS.md#changing-a-setting-through-the-api).
