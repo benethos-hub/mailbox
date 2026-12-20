@@ -125,6 +125,28 @@ async def test_server_status_tells_each_caller_its_tools(
         assert each["service_version"] == "0.0.0"
 
 
+async def test_a_token_refused_leaves_the_version_for_the_others(
+    alice_and_bob: Service,
+) -> None:
+    with serving(app_of(alice_and_bob)) as url:
+        async with connected(url, ALICE) as alice, connected(url, BOB) as bob:
+            await names(alice)
+            await names(bob)
+            del alice_and_bob.answers[ALICE]
+            await alice.call_tool("list_folders", {"account_id": "acc_1"})
+            told = await _status(bob)
+    assert told["token_valid"] == "yes"
+    assert told["service_version"] == "0.0.0"
+
+
+async def _status(client: Any) -> dict[str, str]:
+    result = await client.call_tool("server_status", {"details": True})
+    text = "".join(getattr(part, "text", "") for part in result.content)
+    return dict(
+        line.strip().split(": ", 1) for line in text.splitlines() if ": " in line
+    )
+
+
 async def test_the_log_names_the_user_and_never_the_token(
     alice_and_bob: Service, caplog: pytest.LogCaptureFixture
 ) -> None:

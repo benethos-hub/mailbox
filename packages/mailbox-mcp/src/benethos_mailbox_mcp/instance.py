@@ -71,11 +71,16 @@ class Instance:
         version: str | None = None,
     ) -> None:
         """After a request ``caller`` made: whether the service took its
-        token is the caller's, the rest is the instance's."""
+        token is the caller's, the rest is the instance's. One caller's
+        refused token leaves the service's version for the others, which
+        the fixed way forgets with its one token."""
         seen = replace(self.running.seen, token_valid=caller.token_valid)
         mine = replace(self.running, seen=seen)
         after = saw(mine, exc, version=version)
         caller.token_valid = after.seen.token_valid
+        if self.callers is not None and after.seen.version is None:
+            kept = replace(after.seen, version=self.running.seen.version)
+            after = replace(after, seen=kept)
         self.running = after
 
     def report(self, caller: Caller) -> Running:
