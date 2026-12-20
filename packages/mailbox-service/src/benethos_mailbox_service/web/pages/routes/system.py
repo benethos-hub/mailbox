@@ -1,6 +1,6 @@
-"""The service's own pages: the recovery key and the service log
-(docs/mailbox-service/UI.md, 6.5). The status of the service is on the overview and the
-accounts list."""
+"""The service's own pages: the recovery key, the service log and the
+settings that apply (docs/mailbox-service/UI.md, 6.5). The status of the
+service is on the overview and the accounts list."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
 from ....domain.system import LEVELS
-from ...services import Log, Recovery
+from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import failing
@@ -44,6 +44,20 @@ async def service_log(request: Request, caller: Viewer, log: Log) -> HTMLRespons
         bar=bar,
         lines=lines.items,
         pages=page_links(request, lines.next_cursor),
+    )
+
+
+@router.get("/settings")
+async def service_settings(
+    request: Request, caller: Viewer, settings: SettingsShown
+) -> HTMLResponse:
+    """The settings the service reads while it runs, a card per group.
+    Nothing to change here."""
+    return render(
+        request,
+        "pages/settings.html",
+        page="settings",
+        groups=settings.groups(caller),
     )
 
 

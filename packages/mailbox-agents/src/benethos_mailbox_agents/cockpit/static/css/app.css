@@ -339,6 +339,7 @@ details.card > summary.card-summary h2 { display: inline; margin: 0; font-size: 
 dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
 dl.facts dt { color: var(--text-muted); font-size: 13px; }
 dl.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+dl.facts dd .sub { display: block; color: var(--text-faint); font-size: 12px; }
 
 /* --- tables ---------------------------------------------------------------- */
 

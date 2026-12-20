@@ -65,6 +65,8 @@ def navigation(caller: Access, attention: Attention | None = None) -> list[Group
         service.append(Entry("audit", "Audit", "journal-text", "/ui/audit"))
     if caller.allows("read_service_log"):
         service.append(Entry("log", "Log", "terminal", "/ui/log"))
+    if caller.allows("get_settings"):
+        service.append(Entry("settings", "Settings", "gear", "/ui/settings"))
     if caller.allows("show_recovery_key"):
         service.append(Entry("recovery", "Recovery key", "key", "/ui/recovery-key"))
     groups = [
