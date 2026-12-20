@@ -245,7 +245,9 @@ packages/mailbox-service/
       webhooks/         # WebhookService, WebhookDispatcher (signed posts,
                         #   retries)
       system/           # the service at a glance: StatusService, and to
-                        #   admin RecoveryKey and ServiceLog
+                        #   admin RecoveryKey and ServiceLog. SettingsView:
+                        #   the settings that apply, their register in
+                        #   five groups and those read at the start
       activity/         # what was done, and by whom: the service log.
                         #   Activity (base.py), ActivityLog (recorder.py),
                         #   catalogue/ one module per area of the domain,
