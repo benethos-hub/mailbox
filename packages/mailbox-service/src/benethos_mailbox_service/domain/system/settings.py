@@ -374,7 +374,7 @@ class SettingsView:
             variable=variable(entry.name),
             label=entry.label,
             help=entry.help,
-            kind=kind_of(field.annotation),
+            kind=setting_kind(field.annotation),
             value=_value(getattr(self._settings, entry.name)),
             set=True,
             origin="outside" if entry.name in named else "default",
@@ -390,7 +390,7 @@ def variable(name: str) -> str:
     return f"{Settings.model_config.get('env_prefix', '')}{name.upper()}"
 
 
-def kind_of(annotation: Any) -> Kind:
+def setting_kind(annotation: Any) -> Kind:
     """What a field holds, as an answer names it."""
     found = [arg for arg in _parts(annotation) if arg is not type(None)]
     if any(arg is SecretStr for arg in found):

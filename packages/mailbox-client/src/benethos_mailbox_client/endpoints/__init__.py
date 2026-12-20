@@ -50,6 +50,7 @@ from .outbox import cancel_send, get_outbox_job, list_outbox
 from .roles import create_role, delete_role, get_role, list_roles, replace_role
 from .sending import queue_draft, queue_message, send_draft, send_message
 from .sends import list_all_sends, list_sends
+from .settings import get_settings
 from .status import get_metrics, get_status
 from .threads import get_thread, list_threads
 from .tokens import (
@@ -82,6 +83,7 @@ __all__ = [
     "list_permissions",
     "get_status",
     "get_metrics",
+    "get_settings",
     "list_all_sends",
     "list_sends",
     "list_outbox",

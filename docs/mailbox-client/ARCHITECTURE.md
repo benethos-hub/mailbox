@@ -57,6 +57,7 @@ packages/mailbox-client/
       webhooks.py       # webhooks, a new signing secret
       audit.py          # the audit of administration
       status.py         # the state of the service
+      settings.py       # the settings that apply
       readings.py       # what the resources read alike: times, pages
       compose.py        # message_body: what drafts and sending share
       generic.py        # request(): any route, its JSON as it comes
@@ -98,6 +99,7 @@ packages/mailbox-client/
                         #   signing secret
       audit.py          # an activity of the audit
       status.py         # the worker and the health of each account
+      settings.py       # the settings that apply, in groups
       paging.py         # Paged: a page of records and its cursor
       secrets.py        # Secret: what the service shows once, kept out
                         #   of repr and str

@@ -56,8 +56,11 @@
       "ServerName",
       "ServerNameList",
       "ServiceHealth",
+      "ServiceSetting",
+      "ServiceSettings",
       "ServiceTimeoutError",
       "ServiceUnavailableError",
+      "SettingsGroup",
       "SourceReport",
       "Status",
       "StoredCredential",
@@ -327,6 +330,10 @@
           "sends": "benethos_mailbox_client.endpoints.factors.get_second_factor",
           "async": true
         },
+        "get_settings": {
+          "sends": "benethos_mailbox_client.endpoints.settings.get_settings",
+          "async": true
+        },
         "get_status": {
           "sends": "benethos_mailbox_client.endpoints.status.get_status",
           "async": true
@@ -557,6 +564,7 @@
       "get_outbox_job",
       "get_role",
       "get_second_factor",
+      "get_settings",
       "get_status",
       "get_thread",
       "get_user",
@@ -862,6 +870,11 @@
       "signature": "(account_id: 'str', *, user: 'str | None' = None, outcome: 'str | None' = None, recipient: 'str | None' = None, after: 'datetime | None' = None, before: 'datetime | None' = None, limit: 'int | None' = None, cursor: 'str | None' = None) -> 'Call[Paged[SendRecord]]'"
     }
   },
+  "benethos_mailbox_client.endpoints.settings": {
+    "get_settings": {
+      "signature": "() -> 'Call[ServiceSettings]'"
+    }
+  },
   "benethos_mailbox_client.endpoints.status": {
     "get_metrics": {
       "signature": "() -> 'Call[str]'"
@@ -1090,6 +1103,9 @@
       "ServerName",
       "ServerNameList",
       "ServiceHealth",
+      "ServiceSetting",
+      "ServiceSettings",
+      "SettingsGroup",
       "SourceReport",
       "Status",
       "StoredCredential",
@@ -2279,6 +2295,87 @@
       }
     }
   },
+  "benethos_mailbox_client.models.settings": {
+    "ServiceSetting": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "name": {
+          "type": "str"
+        },
+        "variable": {
+          "type": "str"
+        },
+        "label": {
+          "type": "str"
+        },
+        "help": {
+          "type": "str"
+        },
+        "type": {
+          "type": "str"
+        },
+        "value": {
+          "type": "SettingValue"
+        },
+        "set": {
+          "type": "bool"
+        },
+        "origin": {
+          "type": "str"
+        },
+        "minimum": {
+          "type": "float | None",
+          "default": "None"
+        },
+        "exclusive_minimum": {
+          "type": "float | None",
+          "default": "None"
+        },
+        "maximum": {
+          "type": "float | None",
+          "default": "None"
+        },
+        "choices": {
+          "type": "tuple[str, ...] | None",
+          "default": "None"
+        }
+      }
+    },
+    "ServiceSettings": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "groups": {
+          "type": "tuple[SettingsGroup, ...]"
+        }
+      }
+    },
+    "SettingValue": {
+      "source": "bool | int | float | str | tuple[str, ...] | None"
+    },
+    "SettingsGroup": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "name": {
+          "type": "str"
+        },
+        "title": {
+          "type": "str"
+        },
+        "settings": {
+          "type": "tuple[ServiceSetting, ...]"
+        }
+      }
+    }
+  },
   "benethos_mailbox_client.models.status": {
     "AccountHealth": {
       "bases": [
@@ -2775,6 +2872,9 @@
         },
         "get_second_factor": {
           "sends": "benethos_mailbox_client.endpoints.factors.get_second_factor"
+        },
+        "get_settings": {
+          "sends": "benethos_mailbox_client.endpoints.settings.get_settings"
         },
         "get_status": {
           "sends": "benethos_mailbox_client.endpoints.status.get_status"

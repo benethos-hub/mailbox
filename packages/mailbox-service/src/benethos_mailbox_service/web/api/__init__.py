@@ -32,6 +32,7 @@ from .routes import (
     oauth,
     outbox,
     sending,
+    settings,
     status,
     users,
     webhooks,
@@ -73,6 +74,7 @@ def install(app: FastAPI) -> None:
         (webhooks.router, RECORD_ERRORS),
         (audit.router, RECORD_ERRORS),
         (status.router, CALLER_ERRORS),
+        (settings.router, CALLER_ERRORS),
         (metrics.router, SWITCHED_ERRORS),
     ):
         for route in router.routes:

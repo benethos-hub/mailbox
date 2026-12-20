@@ -7,7 +7,7 @@ from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.domain.system.settings import (
     AT_START,
     GROUPS,
-    kind_of,
+    setting_kind,
     variable,
 )
 
@@ -44,18 +44,18 @@ def test_a_secret_names_its_file_and_nothing_else_does() -> None:
     for group in GROUPS:
         for entry in group.entries:
             annotation = Settings.model_fields[entry.name].annotation
-            secret = kind_of(annotation) == "secret"
+            secret = setting_kind(annotation) == "secret"
             assert secret == (entry.secret_file is not None), entry.name
 
 
 def test_the_kinds_come_from_the_fields() -> None:
     fields = Settings.model_fields
-    assert kind_of(fields["rate_limit_per_minute"].annotation) == "integer"
-    assert kind_of(fields["webhook_timeout"].annotation) == "number"
-    assert kind_of(fields["sync_idle"].annotation) == "boolean"
-    assert kind_of(fields["providers"].annotation) == "list"
-    assert kind_of(fields["oauth_microsoft_tenant"].annotation) == "text"
-    assert kind_of(fields["oauth_google_client_secret"].annotation) == "secret"
+    assert setting_kind(fields["rate_limit_per_minute"].annotation) == "integer"
+    assert setting_kind(fields["webhook_timeout"].annotation) == "number"
+    assert setting_kind(fields["sync_idle"].annotation) == "boolean"
+    assert setting_kind(fields["providers"].annotation) == "list"
+    assert setting_kind(fields["oauth_microsoft_tenant"].annotation) == "text"
+    assert setting_kind(fields["oauth_google_client_secret"].annotation) == "secret"
 
 
 def test_the_variable_is_the_one_the_environment_names() -> None:

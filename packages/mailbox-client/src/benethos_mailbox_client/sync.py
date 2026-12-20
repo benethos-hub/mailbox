@@ -190,6 +190,7 @@ class SyncMailboxClient:
 
     get_status = blocking(endpoints.get_status)
     get_metrics = blocking(endpoints.get_metrics)
+    get_settings = blocking(endpoints.get_settings)
     health = blocking(endpoints.health)
     get_health = blocking(endpoints.get_health)
 
