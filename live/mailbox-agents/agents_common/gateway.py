@@ -5,10 +5,14 @@ and nothing of a log line is printed."""
 
 from __future__ import annotations
 
+import shlex
 import subprocess
 from typing import Any
 
 import httpx
+from common.accounts import ENV_FILE
+from common.envfile import read_env_file
+from common.test_database import docker_command
 
 from .receiver import card
 from .settings import LIVE
@@ -16,7 +20,7 @@ from .settings import LIVE
 __all__ = ["entry", "gateway_lines", "keys", "master", "request"]
 
 SECRETS = LIVE / "secrets"
-# The container of the gateway in WSL, where the live setup runs.
+# The container of the gateway, on the Docker host of the live setup.
 CONTAINER = "mailbox-agents-live-gateway-1"
 
 
@@ -59,9 +63,11 @@ def keys(answer: httpx.Response) -> list[str]:
 
 def gateway_lines(since: float) -> list[str]:
     """The lines of the gateway's log since ``since``, in seconds since
-    the epoch, read through ``wsl`` and Docker. An OSError when they
-    cannot be read here."""
-    command = ["wsl", "-d", "Ubuntu-24.04", "-u", "root", "--", "docker", "logs"]
+    the epoch, read through the command of Docker that ``LIVE_DOCKER``
+    names, in this process or in ``live/.env``, else ``docker``. An
+    OSError when they cannot be read here."""
+    env = read_env_file(ENV_FILE) if ENV_FILE.exists() else {}
+    command = [*shlex.split(docker_command(env)), "logs"]
     command += ["--since", str(int(since)), CONTAINER]
     try:
         done = subprocess.run(command, capture_output=True, timeout=60, check=True)

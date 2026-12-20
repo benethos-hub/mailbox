@@ -7,7 +7,7 @@ for real, as its README says, and removed again.
     uv run python live/mailbox-mcp/mcp_production.py --down
 
 The Docker host is the shell ``LIVE_DOCKER_SHELL`` of ``live/.env``
-names, such as ``wsl -d Ubuntu-24.04 -u root --``, or this machine. The
+names, such as ``ssh <host>`` or ``wsl -u root --``, or this machine. The
 folder goes into ``~/mailbox-production-check`` there, as the project
 ``mailbox-production-check``, its ports on 127.0.0.1 alone: Caddy on
 36443 with a certificate of its own authority, the service on 36080.

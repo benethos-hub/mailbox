@@ -3,7 +3,7 @@
 as a project of its own on the Docker host, for ``mcp_production.py``.
 
 The Docker host is reached by the shell ``LIVE_DOCKER_SHELL`` names, such
-as ``wsl -d Ubuntu-24.04 -u root --``, or this machine when it is empty.
+as ``ssh <host>`` or ``wsl -u root --``, or this machine when it is empty.
 The folder's files go there as a tar on stdin, into a folder of its own
 in the home of that shell, and so do the build contexts of the images:
 no path of this machine stands in a file. The project publishes its
