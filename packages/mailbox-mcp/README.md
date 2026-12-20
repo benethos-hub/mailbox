@@ -489,7 +489,9 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   `http` or `https` origin names a host: when no origin does, the
   server does not start without `--allowed-hosts`, on every bind. On a
   bind such as `0.0.0.0` the server does not start without one of the
-  two lists. A refused host gets `421`, a refused origin `403`.
+  two lists. A refused host gets `421`, a refused origin `403`. With a
+  token per client this check comes before the token is read, so a
+  refused host never has the service asked.
 - Beyond your own machine, put a TLS reverse proxy in front.
 
 ## Several users on one server

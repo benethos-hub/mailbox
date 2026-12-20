@@ -32,7 +32,11 @@ from urllib.parse import urlsplit
 from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.provider import AccessToken
 from mcp.server.mcpserver import MCPServer
-from mcp.server.transport_security import TransportSecuritySettings
+from mcp.server.transport_security import (
+    TransportSecurityMiddleware,
+    TransportSecuritySettings,
+)
+from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .callers import IN_SCOPE, BusyError, Caller, Callers, TokenRefusedError
@@ -151,14 +155,21 @@ def bearer_middleware(app: ASGIApp, token: str) -> ASGIApp:
 
 
 def caller_door(
-    app: ASGIApp, callers: Callers, protected: Protected | None = None
+    app: ASGIApp,
+    callers: Callers,
+    protected: Protected | None = None,
+    *,
+    security: TransportSecuritySettings,
 ) -> ASGIApp:
     """``app``, letting in an HTTP request whose bearer token the service
     takes, as its caller. A request without one, or with one the service
     refused, gets 401 alike, which names where to sign in in the way
     oauth (``protected``). A token not known is asked for at the
     service: its limit is 429, a service that cannot be asked 503, each
-    with Retry-After and without a word of the service's own."""
+    with Retry-After and without a word of the service's own. Host and
+    Origin are checked (``security``) before a token is read, so a page
+    of another host cannot have the service asked."""
+    checks = TransportSecurityMiddleware(security)
 
     async def door(scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -169,6 +180,10 @@ def caller_door(
             return
         if protected is not None and scope.get("path") in protected.paths:
             await serve_document(scope, send, protected)
+            return
+        refused = await checks.validate_request(Request(scope))
+        if refused is not None:
+            await refused(scope, receive, send)
             return
         token = _bearer(scope)
         challenge = (
@@ -305,7 +320,7 @@ def http_app(
         streamable_http_path=path, transport_security=security, host=host
     )
     if callers is not None:
-        return caller_door(app, callers, protected)
+        return caller_door(app, callers, protected, security=security)
     return app if token is None else bearer_middleware(app, token)
 
 

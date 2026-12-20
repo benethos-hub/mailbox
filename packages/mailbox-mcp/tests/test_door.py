@@ -8,6 +8,7 @@ from typing import Any
 
 import anyio
 import pytest
+from mcp.server.transport_security import TransportSecuritySettings
 from starlette.testclient import TestClient
 
 from benethos_mailbox_mcp import callers, server, transport
@@ -28,6 +29,8 @@ INITIALIZE = {
 }
 PING = {"jsonrpc": "2.0", "id": 2, "method": "ping"}
 MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
+# Host and Origin checked by no one, as for a server bound to all addresses.
+UNCHECKED = TransportSecuritySettings(enable_dns_rebinding_protection=False)
 
 
 def offer(operations: set[str] | None) -> tuple[str, ...]:
@@ -61,6 +64,8 @@ async def knock(
     authorization: bytes | None,
     scope_type: str = "http",
     inner: Passed | None = None,
+    security: TransportSecuritySettings = UNCHECKED,
+    host: bytes | None = None,
 ) -> dict[str, Any]:
     sent: list[dict[str, Any]] = []
 
@@ -71,7 +76,9 @@ async def knock(
         return {"type": "http.request"}
 
     headers = [] if authorization is None else [(b"authorization", authorization)]
-    app = transport.caller_door(inner or Passed(), door)
+    if host is not None:
+        headers.append((b"host", host))
+    app = transport.caller_door(inner or Passed(), door, security=security)
     await app({"type": scope_type, "headers": headers}, receive, send)
     start = next((m for m in sent if m["type"] == "http.response.start"), None)
     return {
@@ -196,6 +203,20 @@ async def test_a_known_caller_passes_while_strangers_fill_the_door(
         assert (await knock(door, bearer("one-stranger-more")))["status"] == 503
         assert (await knock(door, bearer(ALICE)))["status"] == 200
         fake.gate.set()
+
+
+async def test_a_host_refused_is_answered_before_its_token_is_asked_for(
+    door: Callers, fake: Service
+) -> None:
+    loopback = transport.transport_security("127.0.0.1", [], [])
+    for token in ("token-0", "token-1", "token-2"):
+        answer = await knock(
+            door, bearer(token), security=loopback, host=b"rebound.example"
+        )
+        assert answer["status"] == 421
+    assert fake.asked == {}
+    answer = await knock(door, bearer(ALICE), security=loopback, host=b"127.0.0.1:8000")
+    assert answer["status"] == 200
 
 
 async def test_lifespan_passes_and_a_websocket_is_closed(door: Callers) -> None:

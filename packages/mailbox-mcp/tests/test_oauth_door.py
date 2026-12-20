@@ -16,6 +16,7 @@ from mcp.client.auth.utils import (
     extract_resource_metadata_from_www_auth,
 )
 from mcp.server.auth.routes import build_resource_metadata_url
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.shared.auth import ProtectedResourceMetadata
 from pydantic import AnyHttpUrl
 
@@ -27,6 +28,7 @@ from .callers_helpers import ALICE, Service
 PUBLIC = "https://mcp.example.org/mcp"
 PROTECTED = protected.Protected(PUBLIC, "https://auth.example.org")
 METADATA = "https://mcp.example.org/.well-known/oauth-protected-resource/mcp"
+UNCHECKED = TransportSecuritySettings(enable_dns_rebinding_protection=False)
 
 
 def _offer(operations: set[str] | None) -> tuple[str, ...]:
@@ -44,6 +46,7 @@ async def _answer(
     protected: protected.Protected | None = PROTECTED,
     path: str = "/mcp",
     method: str = "POST",
+    security: TransportSecuritySettings = UNCHECKED,
 ) -> dict[str, Any]:
     sent: list[dict[str, Any]] = []
 
@@ -57,7 +60,7 @@ async def _answer(
         await send({"type": "http.response.start", "status": 200, "headers": []})
         await send({"type": "http.response.body", "body": b"inner"})
 
-    app = transport.caller_door(inner, door, protected)
+    app = transport.caller_door(inner, door, protected, security=security)
     scope = {"type": "http", "headers": headers, "path": path, "method": method}
     await app(scope, receive, send)
     start = next(m for m in sent if m["type"] == "http.response.start")
@@ -142,6 +145,18 @@ async def test_the_document_needs_no_token(oauth_door: Callers, path: str) -> No
     assert headers[b"content-type"] == b"application/json"
     assert headers[b"cache-control"] == b"public, max-age=3600"
     assert headers[b"access-control-allow-origin"] == b"*"
+
+
+async def test_the_document_is_read_from_any_host(oauth_door: Callers) -> None:
+    """Ahead of the check of Host and Origin, which refuses the request
+    to the server itself."""
+    checked = transport.transport_security("0.0.0.0", ["mcp.example.org"], [])
+    other = [(b"host", b"rebound.example"), (b"origin", b"https://rebound.example")]
+    path = urlsplit(METADATA).path
+    answer = await _answer(oauth_door, other, path=path, method="GET", security=checked)
+    assert answer["status"] == 200
+    answer = await _answer(oauth_door, other, security=checked)
+    assert answer["status"] == 421
 
 
 async def test_a_browser_may_ask_first(oauth_door: Callers) -> None:

@@ -171,6 +171,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: an attachment whose type is no
   `type/subtype` in ASCII, as a mail may name it, is listed and
   downloaded as `application/octet-stream`.
+- `benethos-mailbox-mcp`: with a token per client, `Host` and `Origin`
+  are checked before the token is read. A refused host gets `421`
+  without the service being asked about its token. The document of the
+  protected resource is still served to any host.
 - `benethos-mailbox-mcp`: in pass-through and the way oauth, unknown
   tokens asked for at once are counted apart from the callers known, so
   many of them no longer answer `503` to a caller already let in.
