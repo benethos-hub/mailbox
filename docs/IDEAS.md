@@ -268,6 +268,44 @@ all along.
 - A fix would let a list notice a change of ours as a sync pass does,
   and read again.
 
+## Settings changed while the service runs
+
+Every setting is read once at the start, from the environment or the
+settings file. A change needs the operator at the machine and a restart.
+Many of them are an administrator's matter: a limit, how long a session
+lives, the hosts the sign-in of a connected app may go back to.
+
+- **The environment pins, the database holds the rest.** A value in the
+  environment or the settings file applies and cannot be changed on a
+  page. Without one the value kept in the database applies, and without
+  that the default. So every line of a settings file of today keeps its
+  meaning, and the operator keeps the last word.
+- **What stays at the start:** what the process needs before it reads
+  its database and what binds it to its machine. The address and the
+  port, the storage and the master key, where the authorization server
+  is, the hosts that may resolve to private addresses.
+- **What could change while it runs:** the limits and the lifetimes
+  (requests a minute, sessions, links, the lockout of the sign-in), how
+  long records are kept, and the settings of connected apps (the hosts a
+  sign-in may go back to, the MCP servers whose tokens are taken, the
+  second factor). Later what a running part reads: the interval of the
+  sync worker, the retries of webhooks, the pace towards an IMAP server.
+- **How:** a table of settings. `GET` and `PATCH /v1/settings`, naming
+  for each value whether it is the default, stored or pinned. A right of
+  its own, and every change in the audit of administration. A page under
+  the system pages. `settings list`, `set`, `unset` and `import` on the
+  command line, where `import` writes the pinned values into the
+  database and names the lines that can leave the settings file.
+- **In steps:** first a page that only shows what applies and where it
+  comes from. Then the store with one group of settings, then the
+  others.
+- **Open questions:** whether a client id and its secret for Microsoft
+  or Google belong on a page, encrypted under the master key and never
+  shown again, or stay in files. Whether a page may weaken a guard, such
+  as the second factor of a connection. What the MCP server takes from
+  the service this way: which caller may attach a file from where is a
+  question of its own. The agents and their lists.
+
 ## Further
 
 - **A marker on mail sent through the API**, for example a header naming
