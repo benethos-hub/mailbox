@@ -50,6 +50,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   sets a number in a dialog that asks for the password.
 
 ### Changed
+- The live setup of the agents runs the gateway's database on
+  `postgres:19`, the image of production and the tests, in place of
+  `postgres:19.0-alpine`. A setup made before runs `setup.sh` once, which
+  makes the database anew.
 - `benethos-mailbox-service`: a new installation takes the settings of
   connected apps from its configuration at its first start, and from
   then on changes them in the database. A later value in the
