@@ -14,15 +14,13 @@ server names for it. The challenge stays out of every log line."""
 
 from __future__ import annotations
 
-from typing import Annotated
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from ....domain.connect import Ask, ConnectService, Leave, Missing, Refused
-from ....errors import NotFoundError
-from ...services import Users, services_of
+from ....domain.connect import Ask, Leave, Missing, Refused
+from ...services import Connect, Users
 from ..deps import Actor, Viewer
 from ..effective import view_of
 from ..forms import text_of
@@ -32,16 +30,6 @@ from ..templates import render
 router = APIRouter()
 
 PAGE = "connect"
-
-
-def _service(request: Request) -> ConnectService:
-    service = services_of(request).connect
-    if service is None:
-        raise NotFoundError("no app connects to this service")
-    return service
-
-
-Connect = Annotated[ConnectService, Depends(_service)]
 
 
 @router.get("/connect/login")
