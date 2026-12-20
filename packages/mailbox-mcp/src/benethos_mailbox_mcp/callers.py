@@ -118,7 +118,7 @@ def of(caller: Caller | None) -> str:
     return f" for user {caller.user_id} through app {caller.app_id}"
 
 
-# The caller of the request served now, in pass-through.
+# The caller of the request served now, in pass-through and the way oauth.
 _serving: ContextVar[Caller | None] = ContextVar("serving", default=None)
 
 
@@ -224,7 +224,8 @@ Changed = Callable[[Caller, tuple[str, ...]], Awaitable[None]]
 
 
 class Callers:
-    """The callers of one server in pass-through. ``connect`` makes the
+    """The callers of one server in pass-through and the way oauth,
+    let in by the door, ``transport.caller_door``. ``connect`` makes the
     REST client of a token, ``offer`` the tools for what it may do,
     ``every`` the seconds a caller's rights hold, ``changed`` is told
     when a caller asked again is offered other tools, and ``way`` says

@@ -139,7 +139,7 @@ def _unguarded(settings: config.Settings, bearer: str | None) -> str | None:
         bearer,
         settings.allowed_hosts,
         settings.allowed_origins,
-        passthrough=per_caller,
+        per_caller=per_caller,
     )
 
 

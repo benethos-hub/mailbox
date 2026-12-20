@@ -121,7 +121,8 @@ def build_passthrough(
     way: Way | None = None,
 ) -> MCPServer:
     """A server whose callers each bring a token of their own, let in by
-    the door of ``callers_of``: an API token, or in the way oauth the
+    the door, ``transport.caller_door``, with the callers ``callers_of``
+    names: an API token, or in the way oauth the
     token a connected app got for this instance, as ``way`` says. Each
     tool calls the service with the token of its caller, made into a
     client by ``connect_as``, and each caller is offered the tools its
@@ -169,7 +170,8 @@ def build_passthrough(
 
 
 def callers_of(built: MCPServer) -> Callers | None:
-    """The callers of a server built for pass-through, else None."""
+    """The callers of a server built for pass-through or the way oauth,
+    else None."""
     return getattr(built, "callers", None)
 
 

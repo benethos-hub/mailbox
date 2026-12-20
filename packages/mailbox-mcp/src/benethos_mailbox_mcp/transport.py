@@ -104,21 +104,22 @@ def unguarded(
     allowed_hosts: list[str],
     allowed_origins: list[str],
     *,
-    passthrough: bool = False,
+    per_caller: bool = False,
 ) -> str | None:
     """Why serving over HTTP on ``host`` may not be, else None. On an
     address other hosts reach it needs the token of its clients and the
     Host or Origin values they use. Without them anything that reaches
     the port could use every tool, and a web page could reach it through
-    DNS rebinding. In ``passthrough`` each caller's own token is the
-    guard, and the hosts alone are asked for."""
+    DNS rebinding. With ``per_caller``, in pass-through and the way
+    oauth, each caller's own token is the guard, and the hosts alone are
+    asked for."""
     if host in LOCALHOST_BINDS:
         return None
     named = allowed_hosts or allowed_origins
-    if named and (token or passthrough):
+    if named and (token or per_caller):
         return None
     hosts = f"{variable('allowed_hosts')} or {variable('allowed_origins')}"
-    if passthrough:
+    if per_caller:
         return f"over HTTP on {host} it needs {hosts}. Bind 127.0.0.1 to run without."
     return (
         f"over HTTP on {host} it needs {variable('bearer_token')} and {hosts}. "
@@ -394,7 +395,7 @@ def serve_http(
         token,
         allowed_hosts,
         allowed_origins,
-        passthrough=callers is not None,
+        per_caller=callers is not None,
     )
     if refused and not catalogue:
         raise UnguardedError(refused)
@@ -406,8 +407,8 @@ def serve_http(
     )
     if callers is not None:
         logger.info(
-            "Each caller brings an API token of its own: requests without "
-            "one the service takes get HTTP 401."
+            "Each caller brings a token of its own: requests without one "
+            "the service takes get HTTP 401."
         )
     elif token is None:
         logger.warning(

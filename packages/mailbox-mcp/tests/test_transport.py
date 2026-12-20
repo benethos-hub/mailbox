@@ -11,7 +11,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import cli, server, transport
+from benethos_mailbox_mcp import callers, cli, server, transport
 
 TOKEN = "s3cret-token"  # pragma: allowlist secret
 
@@ -407,6 +407,31 @@ def test_an_open_bind_without_its_guard_is_refused(
     with pytest.raises(transport.UnguardedError, match="MAILBOX_MCP_BEARER_TOKEN and"):
         _serve_open(**given)
     assert ran == []
+
+
+def test_the_start_line_of_a_door_names_no_api_token(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """In the way oauth the callers bring the tokens of connected apps."""
+    _serving(monkeypatch)
+    way = callers.Way("https://mcp.example.org/mcp")
+    door = callers.Callers(
+        lambda token: MailboxClient("", token), lambda _: (), 60, way=way
+    )
+    with caplog.at_level(logging.INFO):
+        transport.serve_http(
+            server.build_catalogue(transport="streamable-http"),
+            host="127.0.0.1",
+            port=8000,
+            path="/mcp",
+            allowed_hosts=[],
+            allowed_origins=[],
+            log_level="INFO",
+            token=None,
+            callers=door,
+        )
+    assert "Each caller brings a token of its own" in caplog.text
+    assert "API token" not in caplog.text
 
 
 def test_an_open_bind_serves_with_its_guard_or_as_a_catalogue(
