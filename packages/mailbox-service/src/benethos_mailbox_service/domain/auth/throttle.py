@@ -28,6 +28,7 @@ from datetime import datetime, timedelta
 
 from ...common.bounded import trim
 from ...common.clock import utc_now
+from ...common.settable import Settable, value_now
 from ...errors import RateLimitedError
 
 LIMIT = 10
@@ -38,15 +39,20 @@ MAX_SOURCES = 10_000
 
 
 class SignInThrottle:
+    """``limit``, ``window`` and ``lockout`` are read when they are used:
+    the limit and the window at each failure, so the failures counted
+    stay, and the lockout when a source is locked, which keeps the end
+    it was given."""
+
     def __init__(
         self,
-        limit: int = LIMIT,
-        window: timedelta = WINDOW,
-        lockout: timedelta = LOCKOUT,
+        limit: Settable[int] = LIMIT,
+        window: Settable[timedelta] = WINDOW,
+        lockout: Settable[timedelta] = LOCKOUT,
         max_sources: int = MAX_SOURCES,
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
-        if limit < 1 or max_sources < 1:
+        if value_now(limit) < 1 or max_sources < 1:
             raise ValueError("the limit and the number of sources must be positive")
         self._limit = limit
         self._window = window
@@ -62,7 +68,7 @@ class SignInThrottle:
     @property
     def lockout(self) -> timedelta:
         """How long a source that failed too often waits."""
-        return self._lockout
+        return value_now(self._lockout)
 
     def check(self, source: str) -> bool:
         """Raises ``RateLimitedError`` while ``source`` is locked out. True
@@ -86,7 +92,8 @@ class SignInThrottle:
         the source out: then True."""
         now = self._clock()
         failures = self._failures.pop(source, None) or deque()
-        while failures and now - failures[0] > self._window:
+        window = value_now(self._window)
+        while failures and now - failures[0] > window:
             failures.popleft()
         failures.append(now)
         self._failures[source] = failures
@@ -94,8 +101,8 @@ class SignInThrottle:
         # lockout: a flood of spoofed sources must not free a locked one.
         while len(self._failures) > self._max_sources:
             self._failures.popitem(last=False)
-        if len(failures) >= self._limit:
-            self._locked[source] = now + self._lockout
+        if len(failures) >= max(1, value_now(self._limit)):
+            self._locked[source] = now + self.lockout
             del self._failures[source]
             self._trim_locks(now)
             return True

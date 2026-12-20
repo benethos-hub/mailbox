@@ -12,7 +12,9 @@ address, in ``RequestLimit``: before the app sees it where it claims no
 credential, else when its answer starts, unless ``signed_in`` counted
 it. A wrong credential is slowed down by the sign-in throttle of the
 domain as well. A refused request answers ``429`` with ``Retry-After``.
-The state is in memory and per process.
+The state is in memory and per process. The numbers are read at each
+request: a changed number drops the buckets of its kind, and each
+caller gets a bucket of the new number at its next request.
 """
 
 from __future__ import annotations
@@ -34,10 +36,11 @@ from benethos_mailbox_common.values import sizes
 
 from ..common import mail_sizes
 from ..common.ratelimit import Clock, TokenBucket
-from ..config import Settings
+from ..common.settable import Settable, value_now
 from ..domain.activity import ActivityLog, Actor, someone
 from ..domain.activity import http as said
 from ..domain.rights import Access
+from ..domain.system import LiveSettings
 from ..errors import RateLimitedError
 from .state import app_limits, app_services
 from .urls import client_address, logged_path
@@ -122,15 +125,19 @@ class Refusal:
 
 class Buckets:
     """A token bucket per caller, ``per_minute`` requests a minute with a
-    burst of half as many. 0 lets everything through."""
+    burst of half as many. 0 lets everything through. ``per_minute`` is
+    read at each request: when it changed, every bucket is dropped, the
+    callers refused under the old number with them."""
 
     def __init__(
         self,
-        per_minute: int,
+        per_minute: Settable[int],
         clock: Clock = time.monotonic,
         max_callers: int = MAX_CALLERS,
     ) -> None:
-        self.per_minute = per_minute
+        self._per_minute = per_minute
+        # The number the buckets were made with.
+        self._made_with = value_now(per_minute)
         self._clock = clock
         self._max_callers = max_callers
         self._buckets: OrderedDict[str, TokenBucket] = OrderedDict()
@@ -139,18 +146,28 @@ class Buckets:
         # A page may be answered in a worker thread.
         self._lock = threading.Lock()
 
+    @property
+    def per_minute(self) -> int:
+        """The number that applies now."""
+        return value_now(self._per_minute)
+
     def take(self, caller: str) -> Refusal | None:
         """One request of ``caller``. None when it may pass."""
-        if not self.per_minute:
+        per_minute = self.per_minute
+        if not per_minute:
             return None
         with self._lock:
-            return self._take(caller)
+            if per_minute != self._made_with:
+                self._buckets.clear()
+                self._refused.clear()
+                self._made_with = per_minute
+            return self._take(caller, per_minute)
 
-    def _take(self, caller: str) -> Refusal | None:
+    def _take(self, caller: str, per_minute: int) -> Refusal | None:
         bucket = self._buckets.get(caller)
         if bucket is None:
-            burst = max(1, self.per_minute // 2)
-            bucket = TokenBucket(self.per_minute, burst, clock=self._clock)
+            burst = max(1, per_minute // 2)
+            bucket = TokenBucket(per_minute, burst, clock=self._clock)
             self._buckets[caller] = bucket
             while len(self._buckets) > self._max_callers:
                 gone, _ = self._buckets.popitem(last=False)
@@ -175,16 +192,23 @@ class RequestLimits:
     the files of a page each client address loads without a session."""
 
     def __init__(
-        self, signed_in: int, anonymous: int, clock: Clock = time.monotonic
+        self,
+        signed_in: Settable[int],
+        anonymous: Settable[int],
+        clock: Clock = time.monotonic,
     ) -> None:
         self.signed_in = Buckets(signed_in, clock)
         self.anonymous = Buckets(anonymous, clock)
-        self.files = Buckets(anonymous * FILES_FACTOR, clock)
+        self.files = Buckets(lambda: value_now(anonymous) * FILES_FACTOR, clock)
 
     @classmethod
-    def of(cls, settings: Settings) -> RequestLimits:
+    def of(cls, live: LiveSettings) -> RequestLimits:
+        """The limits as the settings that apply name them. A request
+        reads them before it holds a state of the settings, so each
+        reads the newest."""
         return cls(
-            settings.rate_limit_per_minute, settings.rate_limit_anonymous_per_minute
+            lambda: live.current().rate_limit_per_minute,
+            lambda: live.current().rate_limit_anonymous_per_minute,
         )
 
 

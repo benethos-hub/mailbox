@@ -143,13 +143,20 @@ def build_discovery(
     fetcher: SafeFetcher,
     activity: ActivityLog | None = None,
     offered: frozenset[ProviderType] | None = None,
+    live: LiveSettings | None = None,
 ) -> DiscoveryService:
+    """``live`` gives the limit a user has at each discovery, without it
+    the settings' number holds."""
     return DiscoveryService(
         default_sources(fetcher, ispdb=settings.discovery_ispdb),
         probe=probe_server,
         check_host=fetcher.checked_address,
         trusted_hosts=preset_hosts(),
-        per_user=settings.discovery_per_minute,
+        per_user=(
+            (lambda: live.current().discovery_per_minute)
+            if live is not None
+            else settings.discovery_per_minute
+        ),
         activity=activity,
         offered=offered,
     )

@@ -330,10 +330,6 @@ DEEP = {
     "_pool._ssl_context": "the context httpx builds, which it shows nowhere",
     "packages/mailbox-service/tests/domain/accounts/test_accounts.py "
     "_gone._after": "what is noted of a deleted account, which nothing shows",
-    "packages/mailbox-service/tests/domain/mailbox/test_threads.py "
-    "_threads._limit": "the messages a thread lists, set for one test",
-    "packages/mailbox-service/tests/domain/sync/test_threads.py "
-    "_threads._references": "the references kept, set for one test",
 }
 
 

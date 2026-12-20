@@ -21,6 +21,7 @@ from benethos_mailbox_service.data.models import (
 from benethos_mailbox_service.data.providers import ThreadMessages
 from benethos_mailbox_service.data.providers.jmap import JmapProvider
 from benethos_mailbox_service.data.storage import InMemoryMessageIndexRepository
+from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.domain.mailbox.threads import thread_of
 from benethos_mailbox_service.domain.rights.access import Access
 from benethos_mailbox_service.errors import (
@@ -91,7 +92,9 @@ async def test_a_long_thread_lists_its_newest(
     imap_services: Services, imap_account_id: str, conversation: FakeMailBox
 ) -> None:
     threads = await synced(imap_services, imap_account_id)
-    imap_services.mailbox._threads._limit = 2
+    # Read at each thread: set while the service runs.
+    imap_services.settings.live.take_once()
+    imap_services.settings.live.set("thread_messages", 2, HOST)
     thread = await imap_services.mailbox.get_thread(
         ADMIN, imap_account_id, threads["Mail 1"]
     )

@@ -15,6 +15,7 @@ from collections.abc import Callable
 from benethos_mailbox_common.values import secret
 
 from ...common.chunks import batched
+from ...common.settable import Settable, value_now
 from ...data.providers import ThreadHeaders
 from ...data.storage import IndexEntry, MessageIndexRepository, ThreadChain
 from ...errors import MailboxServiceError
@@ -38,7 +39,7 @@ class IndexThreads:
         self,
         adapters: Adapters,
         index: MessageIndexRepository,
-        references: int = REFERENCES,
+        references: Settable[int] = REFERENCES,
         new_thread: Callable[[], str] = new_thread_id,
     ) -> None:
         self._adapters = adapters
@@ -71,7 +72,7 @@ class IndexThreads:
         return self._thread(
             account_id,
             [
-                chain(e.id, headers[e.native_id], self._references)
+                chain(e.id, headers[e.native_id], value_now(self._references))
                 for e in entries
                 if e.native_id in headers
             ],
@@ -96,7 +97,11 @@ class IndexThreads:
         return self._thread(
             account_id,
             [
-                chain(e.id, headers.get(e.native_id, ThreadHeaders()), self._references)
+                chain(
+                    e.id,
+                    headers.get(e.native_id, ThreadHeaders()),
+                    value_now(self._references),
+                )
                 for e in entries
             ],
         )

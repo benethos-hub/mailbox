@@ -10,7 +10,10 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.storage import InMemorySettingsRepository
+from benethos_mailbox_service.domain.activity import HOST, ActivityLog
 from benethos_mailbox_service.domain.rights import permissions
+from benethos_mailbox_service.domain.system import LiveSettings
 from benethos_mailbox_service.web import limits
 from benethos_mailbox_service.web.api import PREFIX as API_PREFIX
 from benethos_mailbox_service.web.limits import Buckets, RequestLimits
@@ -291,12 +294,59 @@ def test_the_callers_are_capped() -> None:
     assert buckets.take("a") is None
 
 
-def test_the_limits_come_from_the_settings() -> None:
-    made = RequestLimits.of(
-        Settings(rate_limit_per_minute=7, rate_limit_anonymous_per_minute=3)
+def _live(**values: object) -> LiveSettings:
+    """Running settings, the database their source, with ``values`` set."""
+    live = LiveSettings(
+        Settings(storage="memory"), InMemorySettingsRepository(), ActivityLog()
     )
+    live.take_once()
+    for name, value in values.items():
+        live.set(name, value, HOST)
+    return live
+
+
+def test_the_limits_come_from_the_settings() -> None:
+    live = _live(rate_limit_per_minute=7, rate_limit_anonymous_per_minute=3)
+    made = RequestLimits.of(live)
     assert (made.signed_in.per_minute, made.anonymous.per_minute) == (7, 3)
     assert made.files.per_minute == 3 * limits.FILES_FACTOR
+    live.set("rate_limit_anonymous_per_minute", 5, HOST)
+    assert made.anonymous.per_minute == 5
+    assert made.files.per_minute == 5 * limits.FILES_FACTOR
+
+
+def test_a_changed_limit_applies_to_the_next_request(
+    settings: Settings, services: Services
+) -> None:
+    live = services.settings.live
+    live.take_once()
+    live.set("rate_limit_per_minute", 2, HOST)
+    app = create_app(settings, services)
+    clock = Seconds(0.0)
+    app.state.request_limits = RequestLimits(
+        lambda: live.current().rate_limit_per_minute, 0, clock
+    )
+    client = TestClient(app)
+    token = bearer_for(services)
+    assert client.get("/v1/me", headers=token).status_code == 200
+    assert client.get("/v1/me", headers=token).status_code == 429
+    # A caller refused under the old number passes under a higher one.
+    live.set("rate_limit_per_minute", 10, HOST)
+    assert [client.get("/v1/me", headers=token).status_code for _ in range(5)] == [
+        200
+    ] * 5
+    assert client.get("/v1/me", headers=token).status_code == 429
+    # 0 switches it off while the service runs.
+    live.set("rate_limit_per_minute", 0, HOST)
+    assert {client.get("/v1/me", headers=token).status_code for _ in range(20)} == {200}
+
+
+def test_a_lower_number_starts_every_caller_afresh() -> None:
+    number = [4]
+    buckets = Buckets(lambda: number[0], Seconds(0.0))
+    assert [buckets.take("a") is None for _ in range(3)] == [True, True, False]
+    number[0] = 2
+    assert [buckets.take("a") is None for _ in range(2)] == [True, False]
 
 
 # --- the files of a page -------------------------------------------------------

@@ -17,6 +17,7 @@ from benethos_mailbox_service.data.models import (
     Grant,
 )
 from benethos_mailbox_service.data.protocols import SafeFetcher
+from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.domain.rights.access import Access
 from benethos_mailbox_service.errors import (
     BadRequestError,
@@ -137,6 +138,14 @@ def test_settings_switch_ispdb_off(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_limit_comes_from_the_settings() -> None:
     settings = Settings(storage="memory", discovery_per_minute=3)
     assert build_services(settings).discovery.per_user == 3
+
+
+def test_a_changed_limit_applies_to_the_next_lookup() -> None:
+    services = build_services(Settings(storage="memory", discovery_per_minute=3))
+    live = services.settings.live
+    live.take_once()
+    live.set("discovery_per_minute", 7, HOST)
+    assert services.discovery.per_user == 7
 
 
 @pytest.fixture

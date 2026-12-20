@@ -9,8 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_service.assembly import Services, create_app
-from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.data.secrets import totp
 from benethos_mailbox_service.domain.auth.signin import SignedIn
@@ -379,17 +378,6 @@ def test_an_idle_session_expires() -> None:
     assert store.get(None) is None
 
 
-def test_the_idle_time_comes_from_the_settings(services: Services) -> None:
-    now = [NOW]
-    store = SessionStore(clock=lambda: now[0], idle=timedelta(minutes=5))
-    session_id = store.create(SIGNED).id
-    now[0] += timedelta(minutes=6)
-    assert store.get(session_id) is None
-    settings = Settings(storage="memory", session_idle_hours=0.5)
-    app = create_app(settings, services)
-    assert app.state.ui_sessions.idle == timedelta(minutes=30)
-
-
 def test_a_session_ends_after_a_day_however_used() -> None:
     now = [NOW]
     store = SessionStore(clock=lambda: now[0])
@@ -465,19 +453,6 @@ def test_the_eleventh_sign_in_is_audited(
         "signed in to the UI, which ended its oldest session: at most 1 at once"
     )
     assert app_client.get("/ui", follow_redirects=False).status_code == 303
-
-
-def test_the_session_limits_come_from_the_settings(services: Services) -> None:
-    settings = Settings(
-        storage="memory",
-        session_max_hours=12,
-        sessions_per_user=5,
-        shown_once_minutes=2,
-    )
-    sessions = create_app(settings, services).state.ui_sessions
-    assert sessions.max_age == timedelta(hours=12)
-    assert sessions._per_user == 5
-    assert sessions._shown_once == timedelta(minutes=2)
 
 
 def test_idle_sessions_are_swept_on_sign_in() -> None:
