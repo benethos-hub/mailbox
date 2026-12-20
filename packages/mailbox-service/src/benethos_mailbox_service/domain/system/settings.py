@@ -22,6 +22,7 @@ from ..rights import Access
 from .changes import Changes, Changing, Proof
 from .live import Applied, Imported, LiveSettings
 from .register import GROUPS, Entry, Kind, choices_of, setting_kind, variable
+from .values import taken
 
 # What a value is, as an answer names it.
 # Where a value comes from: the default, the configuration (the
@@ -178,10 +179,15 @@ def applying(live: LiveSettings) -> ShownSettings:
 def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
     start = live.start
     named = start.model_fields_set
+    ruled = (
+        entry.changeable
+        and applied.source == "database"
+        and taken(entry.name, applied.rows)
+    )
     if entry.secret_file is not None:
         given = (
-            getattr(start, entry.name) is not None
-            or getattr(start, entry.secret_file) is not None
+            getattr(applied.settings, entry.name) is not None
+            or getattr(applied.settings, entry.secret_file) is not None
         )
         outside = entry.name in named or entry.secret_file in named
         return Shown(
@@ -192,11 +198,11 @@ def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
             kind="secret",
             value=None,
             set=given,
-            origin="outside" if outside else "default",
+            origin=_origin(applied, entry.name, ruled, outside),
+            changeable=ruled,
         )
     field = Settings.model_fields[entry.name]
     bounds = _bounds(field.metadata)
-    ruled = entry.changeable and applied.source == "database"
     value = _value(getattr(applied.settings, entry.name))
     configured = _value(live.configured(entry.name))
     return Shown(

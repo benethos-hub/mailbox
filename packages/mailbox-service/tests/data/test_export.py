@@ -82,9 +82,13 @@ def test_an_export_of_the_version_before_is_read_back(tmp_path: Path) -> None:
     target = Database(tmp_path / "old.db")
     written = _by_table(data)
     again = _by_table(exported(target))
-    # The table of settings came with schema 30, empty, and the database
-    # in use keeps the configuration as the source of its settings.
+    # The table of settings came with schema 30, its sealed secrets with
+    # 31, both empty, and the database in use keeps the configuration as
+    # the source of its settings.
     assert again.pop("settings") == [["id", "value", "origin", "changed_at"]]
+    assert again.pop("sealed_settings") == [
+        ["id", "key_id", "nonce", "ciphertext", "changed_at"]
+    ]
     assert again.keys() == written.keys()
     meta = {row[0]: row[1] for row in again.pop("meta")[1:]}
     assert meta.pop("schema_version") == str(SCHEMA_VERSION)

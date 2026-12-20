@@ -20,6 +20,7 @@ from benethos_mailbox_common.storage import export, sqlite_file
 from benethos_mailbox_service.data.storage import (
     Database,
     Records,
+    Sealed,
     StoredSetting,
     repositories_on,
 )
@@ -52,10 +53,17 @@ def seed_25(path: Path, *, fitting: bool = False) -> Database:
 
 
 def with_a_setting(db: Database) -> Database:
-    """``db`` with a setting stored, so the table of settings holds a row
-    as every other table does."""
+    """``db`` with a setting and a sealed secret stored, so the tables of
+    settings hold a row as every other table does. The secret is sealed
+    under a key of the seed."""
+    sealed = Sealed("key_seed_a", b"\x05" * 12, b"\x06" * 32)
     repositories_on(db).settings.write(
-        [StoredSetting("connect_loopback", "true", "changed", SETTING_AT)]
+        [
+            StoredSetting("connect_loopback", "true", "changed", SETTING_AT),
+            StoredSetting(
+                "oauth_google_client_secret", None, "changed", SETTING_AT, sealed
+            ),
+        ]
     )
     return db
 

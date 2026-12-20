@@ -143,40 +143,44 @@ def build_oauth(settings: Settings) -> dict[ProviderType, OAuthClient]:
     }
 
 
+# How many states of the settings the OAuth clients keep in mind: a run
+# that began before a change still asks with the state it began with.
+STATES_KEPT = 4
+
+
 class OAuthClients(Mapping[ProviderType, OAuthClient]):
     """The client of each provider's OAuth app as the settings of the run
     in progress name it. It reads the state, it is not told: a change made
     beside the service, on the command line, arrives by the store's
-    counter. A provider whose app changed gets a new client, one whose app
-    was removed none. The others keep theirs. A client given up stays open
-    until the service stops: an account's adapter may still be in a
-    request with it."""
+    counter. There is one client to an app while the service runs: a run
+    still on the state before a change and one on the state after it each
+    get theirs, as often as they ask in turn. A client stays open until
+    the service stops, so what stays open grows with the apps set since
+    the start, not with the questions."""
 
     def __init__(self, current: Callable[[], Settings]) -> None:
         self._current = current
-        self._for: Settings | None = None
-        self._clients: dict[ProviderType, OAuthClient] = {}
-        self._given_up: list[OAuthClient] = []
+        # The latest states asked with, and the clients each names.
+        self._states: list[tuple[Settings, dict[ProviderType, OAuthClient]]] = []
+        self._by_app: dict[App, OAuthClient] = {}
 
     def _now(self) -> dict[ProviderType, OAuthClient]:
         settings = self._current()
-        if settings is self._for:
-            return self._clients
-        clients: dict[ProviderType, OAuthClient] = {}
-        for provider, app in oauth_apps(settings).items():
-            client = self._clients.get(provider)
-            clients[provider] = (
-                client
-                if client is not None and client.app == app
-                else OAuthClient(app, ApiClient())
-            )
-        self._given_up += [
-            client
-            for provider, client in self._clients.items()
-            if clients.get(provider) is not client
-        ]
-        self._clients, self._for = clients, settings
+        for seen, clients in self._states:
+            if seen is settings:
+                return clients
+        clients = {
+            provider: self._client(app)
+            for provider, app in oauth_apps(settings).items()
+        }
+        self._states = [*self._states[1 - STATES_KEPT :], (settings, clients)]
         return clients
+
+    def _client(self, app: App) -> OAuthClient:
+        client = self._by_app.get(app)
+        if client is None:
+            client = self._by_app[app] = OAuthClient(app, ApiClient())
+        return client
 
     def __getitem__(self, provider: ProviderType) -> OAuthClient:
         return self._now()[provider]
@@ -188,8 +192,7 @@ class OAuthClients(Mapping[ProviderType, OAuthClient]):
         return len(self._now())
 
     async def close(self) -> None:
-        clients, self._given_up = [*self._clients.values(), *self._given_up], []
-        self._clients, self._for = {}, None
+        clients, self._by_app, self._states = list(self._by_app.values()), {}, []
         for client in clients:
             await client.close()
 

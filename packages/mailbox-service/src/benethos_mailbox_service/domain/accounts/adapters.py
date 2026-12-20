@@ -71,11 +71,14 @@ class Adapters:
         )
         self._providers: dict[str, Reads] = {}
         # The provider of each adapter and the OAuth client it was built
-        # with: when the provider's app changed, the next use builds anew.
+        # with: a use with another client of the provider's app takes the
+        # adapter of that client.
         self._built: dict[str, tuple[ProviderType, OAuthClient | None]] = {}
-        # Adapters built with an app given up. A request or a round that
-        # began may still be in one: they close when the service stops.
-        self._given_up: builtins.list[Reads] = []
+        # The other adapters of an account, by the client each was built
+        # with. A run that began before the app changed may still use one:
+        # each client keeps its adapter until the account goes or the
+        # service stops.
+        self._others: dict[tuple[str, OAuthClient | None], Reads] = {}
         # The status as last read or written, so a call does not read the
         # record again to see whether it changed.
         self._status: dict[str, AccountStatus] = {}
@@ -129,11 +132,11 @@ class Adapters:
 
     def get(self, account_id: str) -> Reads:
         """The adapter of an account, built on first use after a restart,
-        and anew once the OAuth app of its provider changed."""
+        one to each OAuth client of its provider's app: the run in progress
+        asks with the client of its state of the settings."""
         adapter = self._providers.get(account_id)
         if adapter is not None and self._app_changed(account_id):
-            self._give_up(account_id)
-            adapter = None
+            adapter = self._swapped(account_id)
         if adapter is None:
             account = self.record(account_id)
             adapter = self.build(
@@ -159,15 +162,18 @@ class Adapters:
         provider, client = built
         return self._oauth.get(provider) is not client
 
-    def _give_up(self, account_id: str) -> None:
-        """The adapter built with an app given up: what is known of the
-        account goes with it, a refusal its token source kept as well."""
-        self._status.pop(account_id, None)
-        self._relearned.pop(account_id, None)
-        self._built.pop(account_id, None)
-        adapter = self._providers.pop(account_id, None)
+    def _swapped(self, account_id: str) -> Reads | None:
+        """The adapter of the client the run asks with, in place of the one
+        of another client, which is kept for it. None while there is none:
+        a new client, which starts with a token source of its own."""
+        provider, built_with = self._built.pop(account_id)
+        self._others[(account_id, built_with)] = self._providers.pop(account_id)
+        client = self._oauth.get(provider)
+        adapter = self._others.pop((account_id, client), None)
         if adapter is not None:
-            self._given_up.append(adapter)
+            self._providers[account_id] = adapter
+            self._built[account_id] = (provider, client)
+        return adapter
 
     # --- what the account can do ----------------------------------------------------
 
@@ -307,14 +313,19 @@ class Adapters:
         self._status.pop(account_id, None)
         self._relearned.pop(account_id, None)
         self._built.pop(account_id, None)
+        adapters = [
+            self._others.pop(kept)
+            for kept in list(self._others)
+            if kept[0] == account_id
+        ]
         adapter = self._providers.pop(account_id, None)
-        if adapter is not None:
-            await adapter.close()
+        for each in [*adapters, *([adapter] if adapter is not None else [])]:
+            await each.close()
 
     async def close(self) -> None:
         """Close every adapter, e.g. when the service stops."""
-        adapters = [*self._providers.values(), *self._given_up]
-        self._providers, self._given_up = {}, []
+        adapters = [*self._providers.values(), *self._others.values()]
+        self._providers, self._others = {}, {}
         self._built.clear()
         self._status.clear()
         for adapter in adapters:

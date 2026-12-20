@@ -423,6 +423,7 @@ holds is written as `***`, should a message or a traceback carry one.
 | `paths` | names the settings file, the data folder, the database and where the master key is |
 | `settings list` | where the changeable settings come from, then each setting read while the service runs, its value, where it comes from and whether it changes while the service runs. A secret shows only whether it is set. `GET /v1/settings` answers the same to a caller with `get_settings` |
 | `settings set NAME VALUE`, `settings unset NAME` | changes one setting that changes while the service runs, or sets it back to its default. A list is written as JSON. A running service takes it within seconds |
+| `settings app microsoft\|google` | changes the app of a provider in one step: `--client-id`, `--tenant` for Microsoft, the secret from `--secret-file` or asked with `--secret-asked`, never an argument, `--without-secret`, or `--remove` |
 | `settings import [--overwrite]` | makes the database the source of the changeable settings, with the values the configuration names. An installation made before this command came needs it once to change them while it runs |
 | `settings use-file` | makes the configuration the source again, and prints the lines a settings file needs to keep the values |
 

@@ -32,7 +32,9 @@ class Entry:
     and, where the user has one, the second factor. ``shown``: it is on
     the page, in the answer of the API and in ``settings list``.
     ``at_start``: it is read at the start alone and shown, not
-    changeable. Whether a setting is a secret follows from its type."""
+    changeable. ``step``: the settings of one step change together, held
+    to their checks as a whole. Whether a setting is a secret follows
+    from its type."""
 
     name: str
     label: str
@@ -43,6 +45,7 @@ class Entry:
     confirm: bool = True
     shown: bool = True
     at_start: bool = False
+    step: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,31 +71,22 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "session_idle_hours",
                 "Hours a session lives without a request",
-                (
-                    "A session of the UI ends after so long unused. A shorter time ends"
-                    " "
-                    "older sessions at their next request."
-                ),
+                "A session of the UI ends after so long unused. A shorter time "
+                "ends older sessions at their next request.",
                 changeable=True,
             ),
             Entry(
                 "session_max_hours",
                 "Hours a session lives at most",
-                (
-                    "Used or not, a session of the UI ends after so long. A shorter "
-                    "time "
-                    "ends older sessions at their next request."
-                ),
+                "Used or not, a session of the UI ends after so long. A shorter "
+                "time ends older sessions at their next request.",
                 changeable=True,
             ),
             Entry(
                 "sessions_per_user",
                 "Sessions of one user",
-                (
-                    "At most. A new one ends the oldest. A change applies at a user's "
-                    "next"
-                    " sign-in."
-                ),
+                "At most. A new one ends the oldest. A change applies at a "
+                "user's next sign-in.",
                 changeable=True,
             ),
             Entry(
@@ -111,20 +105,15 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "sign_in_lockout_minutes",
                 "Minutes of a lockout",
-                (
-                    "How long an address that failed too often waits. An address locked"
-                    " "
-                    "before keeps its end."
-                ),
+                "How long an address that failed too often waits. An address "
+                "locked before keeps its end.",
                 changeable=True,
             ),
             Entry(
                 "sign_in_name_wait",
                 "Seconds a user name waits",
-                (
-                    "After as many failures with that name from anywhere. A name that "
-                    "waits already keeps its end."
-                ),
+                "After as many failures with that name from anywhere. A name that "
+                "waits already keeps its end.",
                 changeable=True,
             ),
         ),
@@ -163,10 +152,8 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "link_seconds",
                 "Seconds a link to an attachment holds",
-                (
-                    "At most: share_attachment may ask for fewer. A link shared before "
-                    "keeps its end."
-                ),
+                "At most: share_attachment may ask for fewer. A link shared before "
+                "keeps its end.",
                 changeable=True,
             ),
             Entry(
@@ -252,19 +239,15 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "sync_interval",
                 "Seconds between two polls",
-                (
-                    "Of every folder by the sync worker. 0 switches the syncing "
-                    "off. Applies from the next round."
-                ),
+                "Of every folder by the sync worker. 0 switches the syncing "
+                "off. Applies from the next round.",
                 changeable=True,
             ),
             Entry(
                 "sync_idle",
                 "Wait for a server to report a change",
-                (
-                    "Over IMAP IDLE or a JMAP server's event source. Applies "
-                    "from the next round."
-                ),
+                "Over IMAP IDLE or a JMAP server's event source. Applies "
+                "from the next round.",
                 changeable=True,
             ),
             Entry(
@@ -323,28 +306,38 @@ GROUPS: tuple[Group, ...] = (
                 "oauth_microsoft_client_id",
                 "Microsoft: client id",
                 "An app of the operator. None: the project's app.",
+                changeable=True,
+                step="microsoft",
             ),
             Entry(
                 "oauth_microsoft_client_secret",
                 "Microsoft: client secret",
                 "Only for an app of the operator that has one.",
                 secret_file="oauth_microsoft_client_secret_file",
+                changeable=True,
+                step="microsoft",
             ),
             Entry(
                 "oauth_microsoft_tenant",
                 "Microsoft: who may sign in",
                 "common, consumers, organizations, or one tenant.",
+                changeable=True,
+                step="microsoft",
             ),
             Entry(
                 "oauth_google_client_id",
                 "Google: client id",
                 "A client of the operator. None: Gmail over IMAP.",
+                changeable=True,
+                step="google",
             ),
             Entry(
                 "oauth_google_client_secret",
                 "Google: client secret",
                 "Of that client.",
                 secret_file="oauth_google_client_secret_file",
+                changeable=True,
+                step="google",
             ),
         ),
     ),
@@ -441,6 +434,12 @@ SECRET_FILES: dict[str, str] = {
 CHANGEABLE: frozenset[str] = frozenset(
     entry.name for group in GROUPS for entry in group.entries if entry.changeable
 )
+
+# The settings of each step, which change together, by the step's name.
+STEPS: dict[str, tuple[str, ...]] = {}
+for _entry in (entry for group in GROUPS for entry in group.entries):
+    if _entry.step is not None:
+        STEPS[_entry.step] = (*STEPS.get(_entry.step, ()), _entry.name)
 
 # The settings of a group that are not shown: in no answer, though they
 # apply as any other.

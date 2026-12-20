@@ -130,6 +130,23 @@ def test_schema_30_leaves_an_installation_in_use_on_its_configuration(
         assert conn.exec_driver_sql("SELECT COUNT(*) FROM settings").scalar() == 0
 
 
+def test_schema_31_adds_the_sealed_settings_and_keeps_the_settings(
+    conn: sa.Connection,
+) -> None:
+    revisions.REVISIONS.upgrade(conn, 30)
+    with conn.begin():
+        conn.exec_driver_sql(
+            "INSERT INTO settings (id, value, origin, changed_at)"
+            " VALUES ('connect_loopback', 'true', 'changed', '2026-12-20')"
+        )
+    revisions.REVISIONS.upgrade(conn, 31)
+    with conn.begin():
+        kept = conn.exec_driver_sql("SELECT id, value FROM settings").all()
+        sealed = conn.exec_driver_sql("SELECT COUNT(*) FROM sealed_settings")
+        assert sealed.scalar() == 0
+    assert [tuple(row) for row in kept] == [("connect_loopback", "true")]
+
+
 def test_a_new_database_is_made_by_the_revisions(tmp_path: Path) -> None:
     db = Database(tmp_path / "new.db")
     assert db.migrated is not None

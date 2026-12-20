@@ -16,6 +16,7 @@ from benethos_mailbox_service.domain.system import LiveSettings, Proof
 from benethos_mailbox_service.domain.system import changes as module
 from benethos_mailbox_service.domain.system.changes import Changes
 from benethos_mailbox_service.domain.system.register import CHANGEABLE
+from benethos_mailbox_service.domain.system.values import IN_STEP
 from benethos_mailbox_service.errors import BadRequestError
 
 ADMIN = Access("usr_a", "admin", [], service=["admin"])
@@ -34,7 +35,8 @@ def _changes() -> Changes:
 
 def test_each_setting_changed_here_is_offered_and_confirmed() -> None:
     offered = _changes().offered()
-    assert sorted(offered) == sorted(CHANGEABLE)
+    # The apps of the providers change as a whole, not one by one.
+    assert sorted(offered) == sorted(CHANGEABLE - IN_STEP)
     assert all(offer.confirm for offer in offered.values())
     assert offered["connect_redirect_hosts"].listed
     assert not offered["connect_redirect_hosts"].switch

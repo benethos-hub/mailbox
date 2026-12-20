@@ -10,6 +10,8 @@ import pytest
 
 from benethos_mailbox_service.cli import main
 
+from .conftest import PipedStdin
+
 # What stands in for a client secret here, never printed.
 NEVER_PRINTED = "never-printed-by-the-command"
 
@@ -42,7 +44,8 @@ def test_each_value_with_where_it_comes_from(
     client = _line(out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
     assert f"(settings file {named.resolve()})" in client
     tenant = _line(out, "MAILBOX_SERVICE_OAUTH_MICROSOFT_TENANT")
-    assert " common " in tenant and "(environment)" in tenant
+    # The app of Microsoft is taken into the database, which rules it.
+    assert " common " in tenant and "(taken from the configuration)" in tenant
     changes = _line(out, "MAILBOX_SERVICE_CHANGES_DAYS")
     assert " 7 " in changes and "(default)" in changes
     hosts = _line(out, "MAILBOX_SERVICE_CONNECT_RESOURCES")
@@ -128,9 +131,9 @@ def test_a_refused_change_names_the_rule(
     kinds = ["settings", "set", "providers", '["fax"]', "--env-file", named]
     assert main(kinds) != 0
     assert "not a kind of account" in capsys.readouterr().err
-    tenant = ["settings", "set", "oauth_microsoft_tenant", "common"]
-    assert main([*tenant, "--env-file", named]) != 0
-    assert "read from the configuration" in capsys.readouterr().err
+    app = ["settings", "set", "oauth_microsoft_client_id", "other"]
+    assert main([*app, "--env-file", named]) != 0
+    assert "changes with the app" in capsys.readouterr().err
 
 
 def test_the_way_back_and_the_import(
@@ -164,3 +167,43 @@ def test_a_change_needs_a_stored_service(
         main(["settings", "set", "connect_loopback", "true", "--env-file", named]) != 0
     )
     assert "sqlite or postgres" in capsys.readouterr().err
+
+
+def test_the_app_of_a_provider_in_one_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    named = _stored(tmp_path, monkeypatch)
+    secret = tmp_path / "google-secret"
+    secret.write_text(NEVER_PRINTED, encoding="utf-8")
+    app = ["settings", "app", "google", "--env-file", named]
+    assert main([*app, "--client-id", "c-1", "--secret-file", str(secret)]) == 0
+    assert "Changed the app google" in capsys.readouterr().err
+    assert main(["settings", "list", "--env-file", named]) == 0
+    out = capsys.readouterr().out
+    assert " c-1 " in _line(out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
+    google = _line(out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_SECRET")
+    assert "  set  " in google and "(changed) changeable" in google
+    # Asked without being shown, here from stdin.
+    monkeypatch.setattr("sys.stdin", PipedStdin("another-value-never-printed\n"))
+    assert main([*app, "--secret-asked"]) == 0
+    assert main([*app, "--remove"]) == 0
+    assert main(["settings", "list", "--env-file", named]) == 0
+    out = capsys.readouterr().out
+    assert "not set" in _line(out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_SECRET")
+    assert NEVER_PRINTED not in out and "another-value" not in out
+
+
+def test_a_secret_is_never_an_argument(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    named = _stored(tmp_path, monkeypatch)
+    capsys.readouterr()
+    secret = ["settings", "set", "oauth_google_client_secret", NEVER_PRINTED]
+    assert main([*secret, "--env-file", named]) != 0
+    err = capsys.readouterr().err
+    assert "never an argument" in err and NEVER_PRINTED not in err
+    app = ["settings", "app", "google", "--client-id", "c-1", "--env-file", named]
+    assert main(app) != 0
+    assert "both its id" in capsys.readouterr().err
+    assert main(["settings", "app", "microsoft", "--env-file", named]) != 0
+    assert "name a setting of the app" in capsys.readouterr().err

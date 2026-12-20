@@ -12,22 +12,19 @@ so a change from the command line beside a running service applies
 within seconds. A store away or a row this version cannot read keeps
 the last state: the service never falls back to the defaults or to the
 configuration by itself. A change is held to the checks of the start,
-with their messages.
+with their messages. The settings of one step, the app of a provider,
+change together, and a secret among them is sealed by the vault.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
-
-from pydantic import ValidationError
-
-from benethos_mailbox_common.settings import files
 
 from ...common.clock import utc_now
 from ...config import Settings
@@ -39,8 +36,22 @@ from ...errors import (
     StorageUnavailableError,
 )
 from ..activity import SERVICE, ActivityLog, Actor
-from ..activity import system as said
+from ..activity import system as told
+from .apps import ALONE, Apps, names_of, step_of, with_files
 from .register import CHANGEABLE, ENTRIES, variable
+from .values import (
+    IN_STEP,
+    Seals,
+    applying,
+    as_json,
+    checked,
+    default_of,
+    entries,
+    is_secret,
+    said,
+    value_of,
+    written,
+)
 
 # How long the settings read are taken as they are before the counter of
 # the store is asked again.
@@ -67,10 +78,13 @@ class Applied:
 
 @dataclass(frozen=True, slots=True)
 class Imported:
-    """What an import took, and what it took over a stored value."""
+    """What an import took, and what it took over a stored value.
+    ``outside``: where the configuration still holds a secret it took,
+    for the operator to remove it there."""
 
     taken: tuple[str, ...]
     overwritten: tuple[str, ...]
+    outside: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,10 +109,14 @@ class LiveSettings:
         *,
         clock: Callable[[], datetime] = utc_now,
         check: Callable[[Settings], object] | None = None,
+        seals: Seals | None = None,
     ) -> None:
         """``check``: a check of a changed state the register cannot make,
-        such as the kinds of account it names, which raises to refuse it."""
+        such as the kinds of account it names, which raises to refuse it.
+        ``seals``: the vault, which seals and opens a secret."""
         self._start = start
+        self._seals = seals
+        self._apps = Apps(start, seals, clock)
         self._store = store
         self._activity = activity
         self._clock = clock
@@ -168,13 +186,15 @@ class LiveSettings:
     def import_others(self) -> tuple[str, ...]:
         """The settings an import would take over another stored value."""
         applied = self._base()
-        return tuple(
+        others = [
             name
-            for name in sorted(CHANGEABLE)
+            for name in sorted(CHANGEABLE - IN_STEP)
             if (row := applied.rows.get(name)) is not None
             and (named := self._named(name)) is not None
-            and _as_json(_value_of(row)) != _as_json(named)
-        )
+            and as_json(value_of(row)) != as_json(named)
+        ]
+        others += self._apps.named_otherwise(applied.settings, applied.rows)
+        return tuple(sorted(others))
 
     def _named(self, name: str) -> Any:
         """What the configuration names for a setting it rules alone, None
@@ -183,8 +203,9 @@ class LiveSettings:
 
     def configured(self, name: str) -> Any:
         """The value the configuration names for ``name``, None when it
-        names none."""
-        if name not in self._start.model_fields_set:
+        names none. For a secret, None as well: it is read only to be
+        taken."""
+        if is_secret(name) or name not in self._start.model_fields_set:
             return None
         return getattr(self._start, name)
 
@@ -198,55 +219,115 @@ class LiveSettings:
             return
         rows = [
             self._from_configuration(name)
-            for name in sorted(CHANGEABLE)
+            for name in sorted(CHANGEABLE - IN_STEP)
             if name not in applied.rows
         ]
+        missing, outside = self._apps.missing(applied.rows)
+        rows += missing
         if rows:
             taken = tuple(row.name for row in rows if row.origin == "outside")
             self._store.write(rows)
             if taken:
-                self._activity.record(said.SettingsTaken(by=SERVICE, taken=taken))
-            applied = self._fresh()
-        for name in sorted(CHANGEABLE):
-            named = None if ENTRIES[name].adds else self.configured(name)
-            if named is None:
-                continue
-            if _as_json(named) != _as_json(getattr(applied.settings, name)):
                 self._activity.record(
-                    said.SettingNamedOtherwise(by=SERVICE, setting=name)
+                    told.SettingsTaken(by=SERVICE, taken=taken, outside=tuple(outside))
                 )
+            applied = self._fresh()
+        named_otherwise = [
+            name
+            for name in sorted(CHANGEABLE - IN_STEP)
+            if (named := self._named(name)) is not None
+            and as_json(named) != as_json(getattr(applied.settings, name))
+        ]
+        named_otherwise += self._apps.named_otherwise(applied.settings)
+        for name in sorted(named_otherwise):
+            self._activity.record(told.SettingNamedOtherwise(by=SERVICE, setting=name))
 
     def set(self, name: str, value: Any, by: Actor) -> None:
         """``name`` set to ``value``, held to the checks of the start. For
         a setting that adds to the configuration, ``value`` is the entries
-        added."""
+        added. Of a step, what is whole by itself changes alone: a secret
+        for the same app, the tenant."""
+        if name in IN_STEP:
+            if name not in ALONE:
+                raise BadRequestError(
+                    f"{name} changes with the app of its provider: "
+                    f"set the app {ENTRIES[name].step} as a whole"
+                )
+            self.set_app(step_of(name), {name: value}, by)
+            return
         applied = self._changeable(name)
         if ENTRIES[name].adds:
             fixed = list(getattr(self._start, name))
-            added = _entries(value)
+            added = entries(value)
             named = [entry for entry in added if entry in fixed]
             if named:
                 raise BadRequestError(
                     f"{name}: the configuration names {named[0]} already"
                 )
-            self._checked(applied.settings, name, fixed + added)
+            self._checked(applied.settings, {name: fixed + added})
             stored = list(dict.fromkeys(added))
-            self._write(applied, name, json.dumps(stored), "changed", "set", by)
+            self._write(
+                applied, [self._row(name, json.dumps(stored), "changed")], "set", by
+            )
             return
-        checked = self._checked(applied.settings, name, value)
-        written = json.dumps(_as_json(getattr(checked, name)))
-        self._write(applied, name, written, "changed", "set", by)
+        held = self._checked(applied.settings, {name: value})
+        value = json.dumps(as_json(getattr(held, name)))
+        self._write(applied, [self._row(name, value, "changed")], "set", by)
+
+    def set_app(self, step: str, changes: dict[str, Any], by: Actor) -> None:
+        """The app of a provider, the settings of ``step``, changed in one
+        step and held to the checks as a whole. A setting not named stays.
+        The rules of a change: ``Apps.changed``."""
+        names = names_of(step)
+        applied = self._changeable(names[0])
+        values, changed = self._apps.changed(names, changes, applied.settings)
+        self._checked(applied.settings, with_files(values))
+        rows = self._apps.rows(names, values, "changed")
+        self._write(applied, rows, "set", by, changed)
+
+    def reset_app(self, step: str, by: Actor) -> None:
+        """The app of a provider removed: each setting of ``step`` back to
+        its default."""
+        names = names_of(step)
+        applied = self._changeable(names[0])
+        values = {name: default_of(name) for name in names}
+        self._checked(applied.settings, with_files(values))
+        self._write(applied, self._apps.rows(names, values, "default"), "reset", by)
+
+    def take_app(self, step: str, by: Actor) -> tuple[str, ...]:
+        """The app of a provider as the configuration names it, its secret
+        read from its file or the environment and sealed. Answers where
+        the configuration still holds the secret: removing it there is the
+        operator's."""
+        names = names_of(step)
+        applied = self._changeable(names[0])
+        values = self._apps.configured(names)
+        if values is None:
+            raise ConflictError(f"the configuration names no app {step}")
+        self._checked(applied.settings, with_files(values))
+        self._write(applied, self._apps.rows(names, values, "outside"), "taken", by)
+        return tuple(self._apps.outside(names, values))
 
     def reset(self, name: str, by: Actor) -> None:
         """``name`` back to its default. A default a later version
-        changes arrives."""
+        changes arrives. A client id goes back with its whole app."""
+        if name in IN_STEP:
+            if name in ALONE:
+                self.set_app(step_of(name), {name: default_of(name)}, by)
+            else:
+                self.reset_app(step_of(name), by)
+            return
         applied = self._changeable(name)
         if not ENTRIES[name].adds:
-            self._checked(applied.settings, name, default_of(name))
-        self._write(applied, name, None, "default", "reset", by)
+            self._checked(applied.settings, {name: default_of(name)})
+        self._write(applied, [self._row(name, None, "default")], "reset", by)
 
-    def take(self, name: str, by: Actor) -> None:
-        """``name`` set to the value the configuration names."""
+    def take(self, name: str, by: Actor) -> tuple[str, ...]:
+        """``name`` set to the value the configuration names, a setting of
+        a step with its whole app. Answers where the configuration still
+        holds a secret taken."""
+        if name in IN_STEP:
+            return self.take_app(step_of(name), by)
         applied = self._changeable(name)
         if ENTRIES[name].adds:
             raise ConflictError(
@@ -255,8 +336,10 @@ class LiveSettings:
         named = self.configured(name)
         if named is None:
             raise ConflictError(f"the configuration names no value for {name}")
-        self._checked(applied.settings, name, named)
-        self._write(applied, name, json.dumps(_as_json(named)), "outside", "taken", by)
+        self._checked(applied.settings, {name: named})
+        row = self._row(name, json.dumps(as_json(named)), "outside")
+        self._write(applied, [row], "taken", by)
+        return ()
 
     def import_settings(self, by: Actor, *, overwrite: bool = False) -> Imported:
         """The database made the source, with each changeable setting the
@@ -265,18 +348,23 @@ class LiveSettings:
         applied = self._base()
         rows: list[StoredSetting] = []
         others: list[str] = []
-        for name in sorted(CHANGEABLE):
+        for name in sorted(CHANGEABLE - IN_STEP):
             row = applied.rows.get(name)
-            named = None if ENTRIES[name].adds else self.configured(name)
+            named = self._named(name)
             if named is None:
                 if row is None:
                     rows.append(self._row(name, None, "default"))
                 continue
-            if row is not None and _as_json(_value_of(row)) != _as_json(named):
+            if row is not None and as_json(value_of(row)) != as_json(named):
                 others.append(name)
                 if not overwrite:
                     continue
-            rows.append(self._row(name, json.dumps(_as_json(named)), "outside"))
+            rows.append(self._row(name, json.dumps(as_json(named)), "outside"))
+        taken, others_too, outside = self._apps.imported(
+            applied.rows, applied.settings, overwrite
+        )
+        rows += taken
+        others = sorted([*others, *others_too])
         if others and not overwrite:
             raise ConflictError(
                 "the database holds other values for "
@@ -285,11 +373,12 @@ class LiveSettings:
         done = Imported(
             tuple(row.name for row in rows if row.origin == "outside"),
             tuple(others),
+            tuple(outside),
         )
         with self._activity.atomic():
             self._store.write(rows, source="database")
             self._activity.record(
-                said.SettingsImported(
+                told.SettingsImported(
                     by=by, taken=done.taken, overwritten=done.overwritten
                 )
             )
@@ -304,14 +393,15 @@ class LiveSettings:
         if applied.source != "database":
             raise ConflictError("the settings come from the configuration already")
         lines = [
-            f"{variable(name)}={_written(getattr(applied.settings, name))}"
-            for name in sorted(CHANGEABLE)
-            if _as_json(getattr(applied.settings, name))
-            != _as_json(getattr(self._start, name))
+            f"{variable(name)}={written(getattr(applied.settings, name))}"
+            for name in sorted(CHANGEABLE - IN_STEP)
+            if as_json(getattr(applied.settings, name))
+            != as_json(getattr(self._start, name))
         ]
+        lines += self._apps.file_lines(applied.settings)
         with self._activity.atomic():
             self._store.write([], source="configuration")
-            self._activity.record(said.SettingsSourceChanged(by=by))
+            self._activity.record(told.SettingsSourceChanged(by=by))
         self._looked_at = None
         return lines
 
@@ -330,52 +420,60 @@ class LiveSettings:
     def _write(
         self,
         applied: Applied,
-        name: str,
-        value: str | None,
-        origin: str,
+        rows: list[StoredSetting],
         how: str,
         by: Actor,
+        recorded: list[str] | None = None,
     ) -> None:
-        before = _written(getattr(applied.settings, name))
+        """``rows`` written in one step, and a record of each setting in
+        ``recorded``, every one written when None. A secret is recorded as
+        set or not set."""
+        names = [row.name for row in rows] if recorded is None else recorded
+        before = {name: said(applied.settings, name) for name in names}
         with self._activity.atomic():
-            self._store.write([self._row(name, value, origin)])
-            after = _written(getattr(self._base().settings, name))
-            self._activity.record(
-                said.SettingChanged(
-                    by=by, setting=name, how=how, before=before, after=after
+            self._store.write(rows)
+            now = self._base().settings
+            for name in names:
+                self._activity.record(
+                    told.SettingChanged(
+                        by=by,
+                        setting=name,
+                        how=how,
+                        before=before[name],
+                        after=said(now, name),
+                    )
                 )
-            )
         self._looked_at = None
         # What applies to the whole process follows at once.
         self.latest()
 
     def _from_configuration(self, name: str) -> StoredSetting:
-        named = None if ENTRIES[name].adds else self.configured(name)
+        named = self._named(name)
         if named is None:
             return self._row(name, None, "default")
-        return self._row(name, json.dumps(_as_json(named)), "outside")
+        return self._row(name, json.dumps(as_json(named)), "outside")
 
     def _row(self, name: str, value: str | None, origin: str) -> StoredSetting:
         return StoredSetting(name, value, origin, self._clock())
 
-    def _checked(self, settings: Settings, name: str, value: Any) -> Settings:
-        """``settings`` with ``name`` at ``value``, held to the checks of
-        the start and to the one handed in."""
-        checked = _checked(settings, name, value)
+    def _checked(self, settings: Settings, values: dict[str, Any]) -> Settings:
+        """``settings`` with ``values``, held to the checks of the start
+        and to the one handed in."""
+        held = checked(settings, values)
         if self._check is not None:
-            self._check(checked)
-        return checked
+            self._check(held)
+        return held
 
     def _fresh(self) -> Applied:
         """The newest state, read now whatever the counter says. A row
         this version cannot read keeps the last state and the log names
         it. Without a last state the service cannot start on it."""
         state = self._store.state()
-        settings, unread = _applying(self._start, state.source, state.rows)
+        settings, unread = applying(self._start, state.source, state.rows, self._seals)
         self._counter = state.counter
         self._looked_at = self._clock()
         if unread:
-            self._activity.record(said.SettingsUnread(by=SERVICE, settings=unread))
+            self._activity.record(told.SettingsUnread(by=SERVICE, settings=unread))
             if self._applied is None:
                 raise ConflictError(UNREAD.format(", ".join(unread)))
             return self._applied
@@ -390,72 +488,5 @@ class LiveSettings:
         """The newest rows, for a change. One this version cannot read is
         left out, so a change can replace it."""
         state = self._store.state()
-        settings, _ = _applying(self._start, state.source, state.rows)
+        settings, _ = applying(self._start, state.source, state.rows, self._seals)
         return Applied(settings, state.source, state.rows, state.counter)
-
-
-def _applying(
-    start: Settings, source: Source, rows: dict[str, StoredSetting]
-) -> tuple[Settings, tuple[str, ...]]:
-    """The settings of ``start`` with the changeable ones as ``rows`` hold
-    them, when the database is their source, and the names of the rows
-    the checks of the start refuse, which are left out."""
-    if source != "database":
-        return start, ()
-    update: dict[str, Any] = {}
-    unread: list[str] = []
-    for name in sorted(CHANGEABLE):
-        row = rows.get(name)
-        try:
-            if ENTRIES[name].adds:
-                stored = _value_of(row) if row is not None and row.value else []
-                value = list(dict.fromkeys([*getattr(start, name), *_entries(stored)]))
-            else:
-                value = _value_of(row) if row is not None else default_of(name)
-            update[name] = getattr(_checked(start, name, value), name)
-        except (BadRequestError, ValueError):
-            unread.append(name)
-    return start.model_copy(update=update), tuple(unread)
-
-
-def _value_of(row: StoredSetting) -> Any:
-    return default_of(row.name) if row.value is None else json.loads(row.value)
-
-
-def default_of(name: str) -> Any:
-    """The default of ``name``."""
-    return Settings.model_fields[name].get_default(call_default_factory=True)
-
-
-def _checked(settings: Settings, name: str, value: Any) -> Settings:
-    """``settings`` with ``name`` at ``value``, held to every check of the
-    start. A refusal names the setting and its rule, as the start does."""
-    try:
-        return Settings.model_validate({**settings.model_dump(), name: value})
-    except ValidationError as exc:
-        problems = "; ".join(files.problems(Settings, exc))
-        raise BadRequestError(f"wrong settings: {problems}") from None
-
-
-def _entries(value: Any) -> list[str]:
-    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
-        raise BadRequestError("a list of entries is a list of texts")
-    return list(value)
-
-
-def _as_json(value: Any) -> Any:
-    """A value as JSON holds it."""
-    if isinstance(value, Iterable) and not isinstance(value, str):
-        return [str(item) for item in value]
-    return value
-
-
-def _written(value: Any) -> str:
-    """A value as a line of a settings file writes it."""
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if value is None:
-        return ""
-    if isinstance(value, Iterable) and not isinstance(value, str):
-        return json.dumps(_as_json(value))
-    return str(value)

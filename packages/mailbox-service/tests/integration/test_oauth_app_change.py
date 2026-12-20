@@ -1,6 +1,7 @@
 """After the OAuth app of a provider changed: a connected account's next
 use builds its adapter anew with the new app, and what the old one kept
-goes with it. An account of another provider keeps its adapter. A
+goes with it. A run still on the old app keeps the old adapter, so two
+states in turn build nothing anew. An account of another provider keeps its adapter. A
 sign-in started with the old app ends with a plain word."""
 
 from __future__ import annotations
@@ -107,6 +108,32 @@ async def test_an_account_of_another_provider_keeps_its_adapter() -> None:
     clients[MS] = oauth_client(TokenEndpoint())
     assert adapters.get(other) is kept
     assert adapters.get(account_id) is not signed_in
+
+
+async def test_two_states_in_turn_keep_one_adapter_each() -> None:
+    first = TokenEndpoint(
+        granted("at-1", "rt-1", id_token=id_token(email="me@example.org")),
+        granted("at-2", "rt-2"),
+    )
+    clients, services, account_id = await _connected(first)
+    before = clients[MS]
+    after = oauth_client(second := TokenEndpoint(granted("at-3", "rt-3")))
+    adapters, verify = services.adapters, services.accounts.verify
+    await verify(ADMIN, account_id)
+    old = adapters.get(account_id)
+    clients[MS] = after
+    await verify(ADMIN, account_id)
+    new = adapters.get(account_id)
+    # A round on the state before the change and a request on the state
+    # after it, in turn: each keeps its adapter and its access token.
+    for _ in range(20):
+        clients[MS] = before
+        assert adapters.get(account_id) is old
+        await verify(ADMIN, account_id)
+        clients[MS] = after
+        assert adapters.get(account_id) is new
+        await verify(ADMIN, account_id)
+    assert (len(first.forms), len(second.forms)) == (2, 1)
 
 
 # --- a sign-in open while the app changes ---------------------------------------------

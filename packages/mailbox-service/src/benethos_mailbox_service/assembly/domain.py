@@ -97,12 +97,14 @@ def build_services(
     )
     try:
         records = storage(repositories, settings, clock)
+        vault = secrets.vault(repositories, settings, records.activity, keys)
         live = LiveSettings(
             settings,
             repositories.settings,
             records.activity,
             clock=clock,
             check=providers.offered_providers,
+            seals=vault,
         )
         if take:
             live.take_once()
@@ -114,7 +116,6 @@ def build_services(
             if oauth_clients is not None
             else providers.OAuthClients(lambda: live.current())
         )
-        vault = secrets.vault(repositories, settings, records.activity, keys)
         changes = ChangeFeed(
             repositories.changes,
             days=lambda: live.current().changes_days,
