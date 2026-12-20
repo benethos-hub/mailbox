@@ -275,11 +275,11 @@ settings file. A change needs the operator at the machine and a restart.
 Many of them are an administrator's matter: a limit, how long a session
 lives, the hosts the sign-in of a connected app may go back to.
 
-- **The environment pins, the database holds the rest.** A value in the
-  environment or the settings file applies and cannot be changed on a
-  page. Without one the value kept in the database applies, and without
-  that the default. So every line of a settings file of today keeps its
-  meaning, and the operator keeps the last word.
+- **One source at a time.** Until an import the environment and the
+  settings file apply as today. `settings import` copies what they name
+  into the database and makes the database the source. It writes no
+  file. From then on a setting is read from the database, and from
+  outside only when someone asks for it.
 - **What stays at the start:** what the process needs before it reads
   its database and what binds it to its machine. The address and the
   port, the storage and the master key, where the authorization server
@@ -291,19 +291,21 @@ lives, the hosts the sign-in of a connected app may go back to.
   second factor). Later what a running part reads: the interval of the
   sync worker, the retries of webhooks, the pace towards an IMAP server.
 - **How:** a table of settings. `GET` and `PATCH /v1/settings`, naming
-  for each value whether it is the default, stored or pinned. A right of
-  its own, and every change in the audit of administration. A page under
-  the system pages. `settings list`, `set`, `unset` and `import` on the
-  command line, where `import` writes the pinned values into the
-  database and names the lines that can leave the settings file.
+  for each value where it came from: the default, outside, or a change.
+  A right of its own, and every change in the audit of administration.
+  A page under the system pages with, for each setting, a way back to
+  the default and a way to take the value named outside. `settings
+  list`, `set`, `unset` and `import` on the command line, and a command
+  that makes the settings file the source again.
+- **A new installation** would have the database as the source from its
+  first start and take the values named outside once.
 - **In steps:** first a page that only shows what applies and where it
   comes from. Then the store with one group of settings, then the
   others.
 - **Open questions:** whether a client id and its secret for Microsoft
   or Google belong on a page, encrypted under the master key and never
-  shown again, or stay in files. Whether a page may weaken a guard, such
-  as the second factor of a connection. What the MCP server takes from
-  the service this way: which caller may attach a file from where is a
+  shown again, or stay in files. What the MCP server takes from the
+  service this way: which caller may attach a file from where is a
   question of its own. The agents and their lists.
 
 ## PostgreSQL as the only storage
