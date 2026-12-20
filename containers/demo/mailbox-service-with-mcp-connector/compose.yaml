@@ -13,7 +13,9 @@
 # of the service and Hydra's admin API are never routed. The mail server
 # publishes no port, refuses every recipient outside demo.test, and
 # sits on the network mail alone, which has no way out, so no mail
-# leaves it. Both databases sit on networks with no way out either.
+# leaves it. Both databases sit on networks with no way out either, and
+# so do the service, the MCP server and Hydra: Caddy alone joins a
+# network with a way out, door, which its published port needs.
 # Hydra serves its public API and its admin API from two containers,
 # and the admin API, which asks for no credential, is reached by the
 # service alone.
@@ -266,6 +268,7 @@ services:
     networks:
       front:
         ipv4_address: 10.233.92.10
+      door:
 
   # The scripts that set it up, in the service's own image, which has
   # Python. They are the security test's, the live setup's and the
@@ -296,12 +299,16 @@ services:
       - ./secrets:/secrets
 
 networks:
-  # Caddy, the MCP server, Hydra's public side and the service. A range
-  # Docker does not hand out by itself, so Caddy's address stays fixed.
+  # Caddy, the MCP server, Hydra's public side and the service, with no
+  # way out. A range Docker does not hand out by itself, so Caddy's
+  # address stays fixed.
   front:
+    internal: true
     ipam:
       config:
         - subnet: 10.233.92.0/24
+  # Caddy alone, for its port on the host.
+  door:
   # The service's database, the service and the setup's tools, with no
   # way out.
   inside:

@@ -11,6 +11,7 @@ import sys
 from .compose_helpers import (
     CONTAINERS,
     internal,
+    joined,
     neighbours,
     networks_of,
     ports_elsewhere,
@@ -70,6 +71,21 @@ def test_the_databases_have_no_way_out() -> None:
         assert joined == [network], name
         assert "ports:" not in block, name
         assert internal(compose, network), network
+
+
+def test_caddy_alone_is_on_a_network_with_a_way_out() -> None:
+    """Its published port needs one. The service, the MCP server, Hydra
+    and the setup's tools reach nothing outside the demo, also a mail
+    server a visitor adds in the UI."""
+    compose = _compose()
+    opened = {
+        name
+        for name, networks in joined(compose).items()
+        if not all(internal(compose, network) for network in networks)
+    }
+
+    assert opened == {"caddy"}
+    assert joined(compose)["caddy"] == ["front", "door"]
 
 
 def test_hydras_admin_api_is_reached_by_the_service_alone() -> None:
