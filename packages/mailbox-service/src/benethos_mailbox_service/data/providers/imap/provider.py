@@ -20,6 +20,7 @@ from typing import Protocol, TypeVar
 import anyio
 
 from ....common.chunks import batched
+from ....common.settable import Settable
 from ....errors import MailboxServiceError
 from ...mail import ThreadHeaders
 from ...models import (
@@ -78,7 +79,7 @@ class ImapProvider(MailServerAdapter):
         timing: Timing = REAL_TIME,
         smtp_factory: SmtpFactory = SmtpSession,
         pick: Pick | None = None,
-        pace: Pace | None = None,
+        pace: Settable[Pace] | None = None,
         watchers: anyio.CapacityLimiter | None = None,
     ) -> None:
         """``pick`` checks the host of each connection, IMAP and SMTP.

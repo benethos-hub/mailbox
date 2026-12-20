@@ -143,17 +143,23 @@ class Idle:
         self._closing = threading.Event()
 
     async def wait(self, timeout: float) -> bool:
-        """True if the server reported a change within ``timeout``."""
-        # A wait holds its thread for up to ``timeout``: never one of the
-        # pool that answers requests and runs the other commands.
+        """True if the server reported a change within ``timeout``. A wait
+        cancelled ends within ``IDLE_STEP`` with DONE, its thread and its
+        place among the watchers free, the session ready for the next."""
+        # A wait holds its thread until a change, ``timeout`` or a cancel:
+        # never one of the pool that answers requests and runs the other
+        # commands.
         return await anyio.to_thread.run_sync(
             self._wait,
             timeout,
-            abandon_on_cancel=True,
+            anyio.get_cancelled_exc_class(),
+            abandon_on_cancel=False,
             limiter=self._watchers,
         )
 
-    def _wait(self, timeout: float) -> bool:
+    def _wait(self, timeout: float, cancel: type[BaseException] | None = None) -> bool:
+        """``cancel`` is the class of a cancel of the task that waits, None
+        outside a worker thread of anyio's: then only ``closing`` ends it."""
         with self._lock:
             if self._closing.is_set():
                 return False
@@ -169,16 +175,38 @@ class Idle:
                                 "the mail server does not offer IDLE"
                             )
                         session.select(mappers.INBOX)
-                    return session.idle(timeout, self._closing.is_set)
+                    return session.idle(timeout, partial(self._stopped, cancel))
             except MailboxServiceError:
                 session.logout()
                 raise
 
+    def _stopped(self, cancel: type[BaseException] | None) -> bool:
+        """Whether IDLE ends: the adapter closes, or the task that waits
+        was cancelled. The cancel stays out of IDLE, so it ends with DONE,
+        and reaches the task at its ``await``."""
+        return self._closing.is_set() or _cancelled(cancel)
+
     def closing(self) -> None:
-        """A wait under way ends within ``IDLE_STEP``, none starts again."""
+        """A wait under way ends within ``IDLE_STEP``, none starts again.
+        For the adapter's end: a wait that is only cancelled ends as fast
+        and leaves the next one free to start."""
         self._closing.set()
 
     def close(self) -> None:
-        """Waits for a running IDLE to notice ``closing``."""
+        """Waits for a running IDLE to notice ``closing``, at most
+        ``IDLE_STEP``."""
         with self._lock:
             self._session.logout()
+
+
+def _cancelled(cancel: type[BaseException] | None) -> bool:
+    """Whether the task this worker thread runs for was cancelled, never
+    without ``cancel``."""
+    if cancel is None:
+        return False
+    try:
+        anyio.from_thread.check_cancelled()
+    except cancel:
+        # Kept out of IDLE: the task gets its own cancel at its await.
+        return True
+    return False

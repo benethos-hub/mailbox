@@ -214,8 +214,11 @@ the items name.
   done: the days changes and audit records are kept, the hours of the
   outbox, the attempts, pauses and timeout of webhooks, the kinds of
   account, the ISPDB and the level of the log change while the service
-  runs, the level at once for the whole process. The other groups are
-  an idea
+  runs, the level at once for the whole process. Stage 3 sync done: the
+  interval and the watching of the sync worker and the pace towards an
+  IMAP server change while the service runs, 0 switches the syncing off
+  and a number on again. The five identities of Microsoft and Google
+  with a secret are an idea
   ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
 
 ## Open

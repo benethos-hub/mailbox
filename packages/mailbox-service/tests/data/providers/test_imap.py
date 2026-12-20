@@ -3,6 +3,7 @@ one message and the pure mappers. Its folders: test_imap_folders.py."""
 
 from __future__ import annotations
 
+import time
 from datetime import UTC, datetime
 from typing import Any
 
@@ -304,6 +305,53 @@ async def test_a_wait_in_idle_takes_no_thread_of_the_pool(
     # Everything else takes the default limiter.
     await imap.list_folders()
     assert limiters[-1] is None
+
+
+class _Quiet:
+    """A server that reports nothing: each check waits out its time, up to
+    a tenth of a second, the step of this test."""
+
+    def __init__(self, server: FakeMailBox) -> None:
+        self._script = server.idle_script
+
+    def __call__(self, timeout: float | None = None) -> list[tuple[Any, ...]]:
+        if self._script:
+            return self._script.pop(0)
+        time.sleep(min(timeout or 0.0, 0.1))
+        return []
+
+
+async def test_a_cancelled_wait_ends_with_done_and_frees_its_place(
+    server: FakeMailBox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(server, "idle_check", _Quiet(server))
+    watchers = anyio.CapacityLimiter(1)
+    imap = provider(server, watchers=watchers)
+    started = time.monotonic()
+    with anyio.move_on_after(0.3):
+        await imap.wait_for_change(600)
+    # Within a step of the cancel, not at the end of the 600 seconds.
+    assert time.monotonic() - started < 0.3 + 1.0
+    assert server.calls[-1] == ("done",)
+    assert watchers.borrowed_tokens == 0
+    # The next wait of the same account starts at once on its session.
+    server.idle_script.append([(5, b"EXISTS")])
+    with anyio.fail_after(1.0):
+        assert await imap.wait_for_change(600) is True
+
+
+async def test_closing_ends_a_wait_within_a_step(
+    server: FakeMailBox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(server, "idle_check", _Quiet(server))
+    imap = provider(server)
+    started = time.monotonic()
+    async with anyio.create_task_group() as running:
+        running.start_soon(imap.wait_for_change, 600)
+        await anyio.sleep(0.3)
+        await imap.close()
+    assert time.monotonic() - started < 0.3 + 1.0
+    assert ("done",) in server.calls
 
 
 async def test_the_sender_check_reads_the_entry_of_the_own_server(

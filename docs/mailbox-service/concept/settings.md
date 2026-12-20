@@ -165,6 +165,10 @@ follows the new value for what exists as well:
 | `webhook_timeout` | to the next post. A post under way keeps its time |
 | `providers` | at the next connection. A kind no longer named cannot be connected, the accounts of it connected before keep working. With none named, every kind can be connected. A name that is no kind of account is refused |
 | `discovery_ispdb` | at the next lookup |
+| `sync_interval` | at the next round: a round ends with the pause it began with. 0 switches the syncing off while the service runs, the watchers end and the worker looks again every 5 seconds, a number switches it on again. The status shows a worker switched off as before, as none |
+| `sync_idle` | at the next round. Switched off, the watchers end within seconds, IMAP's with DONE within a step of its IDLE, and the accounts are polled. Switched on, the round starts the watchers |
+| `imap_requests_per_minute`, `imap_burst` | at the next request to a server: a changed rate or burst starts a bucket of its own. An account's own limit wins |
+| `imap_attempts`, `imap_first_pause`, `imap_longest_pause` | from the next failure. A server resting already keeps its end, and the failures counted stay. `imap_longest_pause` is not shorter than `imap_first_pause` |
 | `log_level` | at once, see below |
 
 The level of the log is the one setting no run holds to its start. It
@@ -204,8 +208,7 @@ match under their groups, opened. A match in a group's title or
 description lists the whole group. A secret is never searched. The
 search is the page's alone: `GET /v1/settings` answers every setting.
 
-While the database is the source, every card but **Sync with the mail
-servers** changes its settings: a yes or no switched, a number set, one
+While the database is the source, every card changes its settings: a yes or no switched, a number set, one
 of a setting's values chosen, an entry added to or removed from a list,
 a setting set back to its default or taken from the value the settings
 file names. Of the card **Connecting accounts** the kinds of account

@@ -252,37 +252,50 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "sync_interval",
                 "Seconds between two polls",
-                "Of every folder by the sync worker. 0 switches it off.",
+                (
+                    "Of every folder by the sync worker. 0 switches the syncing "
+                    "off. Applies from the next round."
+                ),
+                changeable=True,
             ),
             Entry(
                 "sync_idle",
                 "Wait for a server to report a change",
-                "Over IMAP IDLE or a JMAP server's event source.",
+                (
+                    "Over IMAP IDLE or a JMAP server's event source. Applies "
+                    "from the next round."
+                ),
+                changeable=True,
             ),
             Entry(
                 "imap_requests_per_minute",
                 "Requests a minute to an IMAP server",
                 "Per account. An account's own limit wins.",
+                changeable=True,
             ),
             Entry(
                 "imap_burst",
                 "Requests to an IMAP server at once",
                 "Per account.",
+                changeable=True,
             ),
             Entry(
                 "imap_attempts",
                 "Attempts at an IMAP server",
                 "That does not answer, within one request.",
+                changeable=True,
             ),
             Entry(
                 "imap_first_pause",
                 "Seconds an IMAP server rests first",
                 "After the last attempt, doubled after each further failure.",
+                changeable=True,
             ),
             Entry(
                 "imap_longest_pause",
                 "Seconds an IMAP server rests at most",
                 "Not shorter than the first.",
+                changeable=True,
             ),
         ),
     ),

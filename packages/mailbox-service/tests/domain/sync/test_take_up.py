@@ -84,11 +84,11 @@ async def test_connecting_changing_and_verifying_take_it_up(
     assert taken == [account_id] * 4
 
 
-async def test_without_a_worker_nothing_is_taken_up(
+async def test_with_the_syncing_off_nothing_is_taken_up(
     jmap_server: FakeJmap, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     services = jmap_services_for(jmap_server, monkeypatch, sync_interval=0)
-    assert services.worker is None
+    assert services.worker is not None and services.worker.state() is None
     await connect(services)
 
 

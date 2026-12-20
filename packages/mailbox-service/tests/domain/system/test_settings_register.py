@@ -78,6 +78,13 @@ def test_the_settings_that_change_while_the_service_runs() -> None:
         "providers",
         "discovery_ispdb",
         "log_level",
+        "sync_interval",
+        "sync_idle",
+        "imap_requests_per_minute",
+        "imap_burst",
+        "imap_attempts",
+        "imap_first_pause",
+        "imap_longest_pause",
     }
     adds = [e.name for group in GROUPS for e in group.entries if e.adds]
     assert adds == ["connect_resources"]

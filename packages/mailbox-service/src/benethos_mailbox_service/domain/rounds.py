@@ -13,6 +13,7 @@ from contextlib import AbstractContextManager, contextmanager, nullcontext
 from contextvars import ContextVar
 from typing import NoReturn
 
+from ..common.settable import Settable, value_now
 from ..errors import StorageUnavailableError
 from .activity import ActivityLog, Actor, system
 
@@ -39,7 +40,7 @@ def each_round_in(
 async def rounds(
     one: Callable[[], Awaitable[None]],
     *,
-    pause: float,
+    pause: Settable[float],
     sleep: Callable[[float], Awaitable[None]],
     activity: ActivityLog,
     by: Actor,
@@ -48,15 +49,16 @@ async def rounds(
     cancelled. A failure ends its round and is recorded, never the loop.
     A database away is not recorded a round: the log says it once when
     it goes. The pause is then at least the seconds until the database
-    is tried again."""
+    is tried again. A ``pause`` that is a callable is asked when a round
+    begins: a round ends with the pause it began with."""
     while True:
         opener = _ROUND.get()
         with opener() if opener is not None else nullcontext():
-            wait = pause
+            wait = value_now(pause)
             try:
                 await one()
             except StorageUnavailableError as exc:
-                wait = max(pause, float(exc.retry_after))
+                wait = max(wait, float(exc.retry_after))
             except Exception as exc:
                 activity.record(system.RoundFailed(by=by, error=exc))
             await sleep(wait)

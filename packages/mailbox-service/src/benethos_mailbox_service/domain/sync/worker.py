@@ -10,6 +10,12 @@ are left alone until they are verified.
 An account connected, changed or verified is taken up at once, not at the
 next round: its first sync sets the state the change feed counts from, so
 a mail that arrives after it is reported.
+
+The interval and whether to watch change while the service runs: each
+round asks them when it begins. An interval of 0 switches the syncing
+off: a round then does nothing, the watchers end, and the worker looks
+again after ``OFF_LOOK`` seconds. To the status it is then off, as a
+worker that never ran.
 """
 
 from __future__ import annotations
@@ -26,6 +32,7 @@ from anyio.streams.memory import MemoryObjectReceiveStream, MemoryObjectSendStre
 
 from ...common.clock import utc_now
 from ...common.ratelimit import backoff
+from ...common.settable import Settable, value_now
 from ...data.models import Account, AccountStatus, Capability
 from ...errors import (
     NotFoundError,
@@ -47,6 +54,9 @@ FIRST_RETRY = 60.0
 LONGEST_RETRY = 900.0
 # Accounts watched at once, unless the settings say otherwise.
 WATCHERS = 50
+# Seconds a worker switched off waits before it looks at the interval
+# again, as the live settings look at the store.
+OFF_LOOK = 5.0
 
 # How the background loops wait. Tests pass one that returns at once.
 Sleep = Callable[[float], Awaitable[None]]
@@ -73,8 +83,8 @@ class SyncWorker:
         adapters: Adapters,
         sync: SyncService,
         *,
-        interval: float,
-        push: bool = True,
+        interval: Settable[float],
+        push: Settable[bool] = True,
         watchers: int = WATCHERS,
         sleep: Sleep = anyio.sleep,
         clock: Callable[[], datetime] = utc_now,
@@ -90,26 +100,46 @@ class SyncWorker:
         self._activity = activity or ActivityLog(clock)
         self._watching: set[str] = set()
         self._no_push: set[str] = set()
+        # What ends each watcher, when watching is switched off.
+        self._ends: dict[str, anyio.CancelScope] = {}
         # Accounts told they are polled only, once each while it lasts.
         self._postponed: set[str] = set()
         self._last_pass_at: datetime | None = None
         # Accounts to take up at once, while the worker runs.
         self._taken: MemoryObjectSendStream[str] | None = None
 
-    def state(self) -> WorkerState:
+    @property
+    def interval(self) -> float:
+        """Seconds between two rounds, 0 while the syncing is off."""
+        return value_now(self._interval)
+
+    @property
+    def push(self) -> bool:
+        """Whether watchers wait for a server to report a change."""
+        return value_now(self._push)
+
+    def state(self) -> WorkerState | None:
+        """None while the syncing is off."""
+        interval = self.interval
+        if not interval:
+            return None
         return WorkerState(
-            interval=self._interval,
-            push=self._push,
+            interval=interval,
+            push=self.push,
             last_pass_at=self._last_pass_at,
             watching=frozenset(self._watching),
             watchers=self._watchers,
         )
 
     async def run(self) -> None:
-        """Until cancelled. A failure ends a round, never the worker."""
-        self._activity.record(
-            said.WorkerStarted(by=WORKER, interval=self._interval, push=self._push)
-        )
+        """Until cancelled. A failure ends a round, never the worker. A
+        start with the syncing off is said by nothing, as when no worker
+        ran: a change of the setting is said by the setting's own line."""
+        interval = self.interval
+        if interval:
+            self._activity.record(
+                said.WorkerStarted(by=WORKER, interval=interval, push=self.push)
+            )
         taken, waiting = anyio.create_memory_object_stream[str](math.inf)
         self._taken = taken
         try:
@@ -117,7 +147,7 @@ class SyncWorker:
                 watchers.start_soon(self._taking_up, waiting, watchers)
                 await rounds(
                     lambda: self.poll(watchers),
-                    pause=self._interval,
+                    pause=lambda: self.interval or OFF_LOOK,
                     sleep=self._sleep,
                     activity=self._activity,
                     by=WORKER,
@@ -133,7 +163,7 @@ class SyncWorker:
         takes every account up."""
         # A changed server may offer what the old one did not.
         self._no_push.discard(account_id)
-        if self._taken is not None:
+        if self._taken is not None and self.interval:
             self._taken.send_nowait(account_id)
 
     def forget(self, account_id: str) -> None:
@@ -152,7 +182,15 @@ class SyncWorker:
                 watchers.start_soon(self._turn, account_id, watchers)
 
     async def poll(self, watchers: TaskGroup | None = None) -> None:
-        """One round over every account, one after the other."""
+        """One round over every account, one after the other. With the
+        syncing off nothing, and with it or watching off the watchers
+        end."""
+        interval = self.interval
+        if not interval or not self.push:
+            for end in list(self._ends.values()):
+                end.cancel()
+        if not interval:
+            return
         for account_id in self._adapters.ids():
             await self._turn(account_id, watchers)
         self._last_pass_at = self._clock()
@@ -209,7 +247,16 @@ class SyncWorker:
             self._activity.record(make(account=record))
 
     async def watch(self, account_id: str) -> None:
-        """Wait for changes the server reports, and sync on each."""
+        """Wait for changes the server reports, and sync on each, until
+        watching is switched off."""
+        with anyio.CancelScope() as end:
+            self._ends[account_id] = end
+            try:
+                await self._watch(account_id)
+            finally:
+                self._ends.pop(account_id, None)
+
+    async def _watch(self, account_id: str) -> None:
         failures = 0
         record = self._account(account_id)
         if record is not None:
@@ -263,7 +310,7 @@ class SyncWorker:
 
     def _push_for(self, account_id: str) -> bool:
         return (
-            self._push
+            self.push
             and account_id not in self._watching
             and account_id not in self._no_push
             and self._adapters.has(account_id, Capability.PUSH)

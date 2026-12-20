@@ -18,6 +18,7 @@ from typing import TypeVar
 from benethos_mailbox_common.values import pauses
 
 from ...common.ratelimit import Clock, Sleep, TokenBucket, backoff
+from ...common.settable import Settable, value_now
 from ...errors import ProviderAuthError, ProviderError, ProviderUnavailableError
 from . import rules
 
@@ -66,18 +67,23 @@ class Guard:
 
     def __init__(
         self,
-        pace: Pace = CAUTIOUS,
+        pace: Settable[Pace] = CAUTIOUS,
         timing: Timing = REAL_TIME,
         name: str = "a request",
     ) -> None:
-        """``name`` says whose requests are paced, in the log."""
-        clock, sleep, jitter = timing.clock, timing.sleep, timing.jitter
+        """``name`` says whose requests are paced, in the log. A ``pace``
+        that is a callable is asked when a step begins: a changed rate or
+        burst gets a bucket anew, the attempts and pauses apply from the
+        next failure, and what the guard holds against the server stays."""
+        clock, sleep = timing.clock, timing.sleep
+        jitter = timing.jitter
+        self._pace = pace
+        self._name = name
+        first = value_now(pace)
         self._bucket = TokenBucket(
-            pace.per_minute, pace.burst, clock=clock, sleep=sleep, name=name
+            first.per_minute, first.burst, clock=clock, sleep=sleep, name=name
         )
-        self._attempts = pace.attempts
-        self._first_pause = pace.first_pause
-        self._longest_pause = pace.longest_pause
+        self._bucket_for = (first.per_minute, first.burst)
         self._clock = clock
         self._sleep = sleep
         self._backoff = partial(backoff, jitter=jitter) if jitter else backoff
@@ -98,7 +104,24 @@ class Guard:
 
     def acquire(self) -> None:
         """One request's share of the rate, waiting for it if need be."""
+        self._now()
         self._bucket.acquire()
+
+    def _now(self) -> Pace:
+        """The pace that applies, with a bucket for its rate and burst."""
+        pace = value_now(self._pace)
+        rate = (pace.per_minute, pace.burst)
+        with self._state:
+            if rate != self._bucket_for:
+                self._bucket = TokenBucket(
+                    pace.per_minute,
+                    pace.burst,
+                    clock=self._clock,
+                    sleep=self._sleep,
+                    name=self._name,
+                )
+                self._bucket_for = rate
+        return pace
 
     @contextmanager
     def refused_logins(self) -> Iterator[None]:
@@ -133,8 +156,9 @@ class Guard:
         any failure ``drop`` discards the connection. After the last attempt
         the server gets a pause."""
         self.check()
+        attempts = self._now().attempts
         last: ProviderUnavailableError | None = None
-        for attempt in range(self._attempts):
+        for attempt in range(attempts):
             if attempt:
                 self._sleep(self._backoff(attempt - 1))
             try:
@@ -168,9 +192,10 @@ class Guard:
             )
 
     def _pause(self) -> None:
+        pace = value_now(self._pace)
         with self._state:
             self._failures += 1
             pause = pauses.doubled(
-                self._first_pause, self._failures - 1, self._longest_pause
+                pace.first_pause, self._failures - 1, pace.longest_pause
             )
             self._paused_until = self._clock() + pause

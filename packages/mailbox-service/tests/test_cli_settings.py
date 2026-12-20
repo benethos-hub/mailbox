@@ -34,15 +34,15 @@ def test_each_value_with_where_it_comes_from(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     named = _file(tmp_path)
-    monkeypatch.setenv("MAILBOX_SERVICE_SYNC_INTERVAL", "60")
+    monkeypatch.setenv("MAILBOX_SERVICE_OAUTH_MICROSOFT_TENANT", "common")
     assert main(["settings", "list", "--env-file", str(named)]) == 0
     out = capsys.readouterr().out
     audit = _line(out, "MAILBOX_SERVICE_AUDIT_DAYS")
     assert " 30 " in audit and "(taken from the configuration)" in audit
     client = _line(out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
     assert f"(settings file {named.resolve()})" in client
-    interval = _line(out, "MAILBOX_SERVICE_SYNC_INTERVAL")
-    assert " 60 " in interval and "(environment)" in interval
+    tenant = _line(out, "MAILBOX_SERVICE_OAUTH_MICROSOFT_TENANT")
+    assert " common " in tenant and "(environment)" in tenant
     changes = _line(out, "MAILBOX_SERVICE_CHANGES_DAYS")
     assert " 7 " in changes and "(default)" in changes
     hosts = _line(out, "MAILBOX_SERVICE_CONNECT_RESOURCES")

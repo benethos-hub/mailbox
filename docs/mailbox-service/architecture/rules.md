@@ -176,6 +176,12 @@ read within a run answers from the state it took when it started, so
 nothing that runs gets another setting in the middle. A change reaches
 the runs that start after it. Outside a run, a test that builds a
 service or a command of the command line, the newest state answers.
+The data layer imports nothing of the domain, so where a part of it
+reads such a setting it takes a `Settable` of `common/settable.py` and
+the assembly hands in the callable: the `Guard` of an account's server
+its `Pace`, the `WebhookPoster` its timeout. A guard reads in a worker
+thread, and anyio hands the thread the context of the run that started
+it, so the thread sees the run's state.
 The level of the log is the one exception: it is the level of the
 process, not of a run. `LiveSettings.follow` tells a callable each new
 state, and `serve` binds it to `set_level` in `logs.py`, so the domain
