@@ -1,7 +1,9 @@
 """The settings changed on the page (docs/mailbox-service/concept/settings.md
 7.10): a yes or no switched, a number set, one of its values chosen, an
 entry of a list added or removed, a setting set back to its default or
-taken from the configuration, the import.
+taken from the configuration, the import. The app of a provider in a
+dialog of its own: changed, removed or taken from the configuration as
+a whole.
 
 A change of a setting whose entry in the register says ``confirm`` is
 confirmed with the password once more and, where the user has one, the
@@ -12,17 +14,28 @@ the one place that decides.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Any
 
 from ...config import Settings
+from ...data.models import ProviderType
 from ...errors import BadRequestError, ConflictError
 from ..activity import Actor
 from ..auth import Answer, AuthService
 from ..rights import Access
+from .apps import (
+    PROVIDERS,
+    client_id_of,
+    differing,
+    named_app,
+    names_of,
+    secret_of,
+    tenant_of,
+)
 from .live import Imported, LiveSettings
 from .register import CHANGEABLE, ENTRIES, NOT_SHOWN, choices_of, setting_kind
-from .values import IN_STEP, default_of
+from .values import IN_STEP, default_of, taken
 
 # The name ``asks_proof`` knows the import by.
 IMPORT = "import"
@@ -73,6 +86,33 @@ class Offered:
 
 
 @dataclass(frozen=True, slots=True)
+class AppTaken:
+    """What taking the app of a provider leaves: ``outside``, where the
+    configuration still holds its secret, for the operator to remove it
+    there."""
+
+    outside: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class AppOffered:
+    """What the page offers for the app of a provider. ``client_id`` and
+    ``tenant`` as they apply, the tenant None for an app without one.
+    ``secret``: one is set. ``accounts``: the accounts of the provider,
+    of every user, that a new client id, another tenant or a removal
+    asks to connect again. ``remove``: an app of the operator is set.
+    ``take``: the configuration names another app."""
+
+    step: str
+    client_id: str | None
+    tenant: str | None
+    secret: bool
+    accounts: int
+    remove: bool
+    take: bool
+
+
+@dataclass(frozen=True, slots=True)
 class Changing:
     """What the page offers a caller who may change the settings.
     ``offered``: by the name of each setting changed here. ``others``: the
@@ -83,14 +123,23 @@ class Changing:
     offered: dict[str, Offered]
     others: tuple[str, ...]
     needs_code: bool
+    apps: dict[str, AppOffered] = field(default_factory=dict)
 
 
 class Changes:
     """The changes of the page, on ``live``, confirmed through ``auth``."""
 
-    def __init__(self, live: LiveSettings, auth: AuthService) -> None:
+    def __init__(
+        self,
+        live: LiveSettings,
+        auth: AuthService,
+        accounts: Callable[[ProviderType], int] | None = None,
+    ) -> None:
+        """``accounts``: how many accounts of a provider there are, of
+        every user."""
         self._live = live
         self._auth = auth
+        self._accounts = accounts
 
     def offered(self) -> dict[str, Offered]:
         """For each changeable setting that is shown, what the page
@@ -105,7 +154,54 @@ class Changes:
             offered=self.offered(),
             others=self._live.import_others() if imports else (),
             needs_code=self._auth.has_second_factor(access.user_id),
+            apps=self.apps(),
         )
+
+    def apps(self) -> dict[str, AppOffered]:
+        """For the app of each provider the database rules, what the page
+        offers."""
+        applied = self._live.now()
+        if applied.source != "database":
+            return {}
+        return {
+            step: self._app_offered(applied.settings, step)
+            for step in PROVIDERS
+            if taken(client_id_of(step), applied.rows)
+        }
+
+    async def set_app(
+        self,
+        access: Access,
+        step: str,
+        client_id: str,
+        secret: str,
+        tenant: str | None,
+        proof: Proof,
+    ) -> None:
+        """The app of ``step`` as the dialog sends it: a client id, empty
+        for none, a secret, empty to keep the one set for the same app,
+        and for Microsoft who may sign in."""
+        self._app(step)
+        changes: dict[str, Any] = {client_id_of(step): client_id.strip() or None}
+        if secret.strip():
+            changes[secret_of(step)] = secret.strip()
+        named = tenant_of(step)
+        if named is not None and tenant is not None:
+            changes[named] = tenant.strip() or default_of(named)
+        await self._confirm(access, client_id_of(step), proof)
+        self._live.set_app(step, changes, Actor.of(access))
+
+    async def remove_app(self, access: Access, step: str, proof: Proof) -> None:
+        self._app(step)
+        await self._confirm(access, client_id_of(step), proof)
+        self._live.reset_app(step, Actor.of(access))
+
+    async def take_app(self, access: Access, step: str, proof: Proof) -> AppTaken:
+        """The app the configuration names. Answers where it still holds
+        the secret."""
+        self._app(step)
+        await self._confirm(access, client_id_of(step), proof)
+        return AppTaken(self._live.take_app(step, Actor.of(access)))
 
     async def switch(self, access: Access, name: str, on: bool, proof: Proof) -> None:
         offered = self._known(name)
@@ -190,6 +286,34 @@ class Changes:
         if name not in _one_by_one():
             raise BadRequestError(f"{name} is no setting changed here")
         return self._offered(self._live.now().settings, name)
+
+    def _app(self, step: str) -> None:
+        """``step``: an app the page changes now."""
+        if step not in self.apps():
+            raise BadRequestError(f"the app {step} is not changed here")
+
+    def _app_offered(self, settings: Settings, step: str) -> AppOffered:
+        client_id = getattr(settings, client_id_of(step))
+        named = tenant_of(step)
+        tenant = getattr(settings, named) if named is not None else None
+        secret = getattr(settings, secret_of(step)) is not None
+        changed = client_id is not None or secret
+        if named is not None:
+            changed = changed or tenant != default_of(named)
+        try:
+            configured = named_app(self._live.start, names_of(step))
+        except ConflictError:
+            configured = None
+        count = self._accounts(PROVIDERS[step]) if self._accounts else 0
+        return AppOffered(
+            step=step,
+            client_id=client_id,
+            tenant=tenant,
+            secret=secret,
+            accounts=count,
+            remove=changed,
+            take=configured is not None and bool(differing(settings, configured)),
+        )
 
     def _listed(self, name: str) -> None:
         if not self._known(name).listed:

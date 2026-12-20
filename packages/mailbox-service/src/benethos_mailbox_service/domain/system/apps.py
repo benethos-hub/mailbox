@@ -16,6 +16,7 @@ from typing import Any
 from pydantic import SecretStr
 
 from ...config import Settings
+from ...data.models import ProviderType
 from ...data.storage import StoredSetting
 from ...errors import BadRequestError, ConflictError, NotFoundError
 from .register import ENTRIES, STEPS, variable
@@ -38,6 +39,13 @@ ALONE = frozenset(
 )
 
 
+# The kind of account that signs in with each app.
+PROVIDERS: dict[str, ProviderType] = {
+    "microsoft": ProviderType.MICROSOFT,
+    "google": ProviderType.GMAIL,
+}
+
+
 def names_of(step: str) -> tuple[str, ...]:
     """The settings of the app ``step``."""
     if step not in STEPS:
@@ -48,6 +56,46 @@ def names_of(step: str) -> tuple[str, ...]:
 def step_of(name: str) -> str:
     """The app a setting of a step belongs to."""
     return ENTRIES[name].step or ""
+
+
+def client_id_of(step: str) -> str:
+    """The setting of the client id of the app ``step``."""
+    return next(n for n in names_of(step) if n not in ALONE)
+
+
+def secret_of(step: str) -> str:
+    """The setting of the secret of the app ``step``."""
+    return next(n for n in names_of(step) if is_secret(n))
+
+
+def tenant_of(step: str) -> str | None:
+    """The setting of who may sign in, for an app that has one."""
+    found = [n for n in names_of(step) if n in ALONE and not is_secret(n)]
+    return found[0] if found else None
+
+
+def named_app(start: Settings, names: tuple[str, ...]) -> dict[str, Any] | None:
+    """The app the configuration names, its secret read from its file or
+    the environment. None when it names no setting of it."""
+    named = {*names, *(f"{n}_file" for n in names if is_secret(n))}
+    if not named & start.model_fields_set:
+        return None
+    return {
+        name: (
+            configured_secret(start, name) if is_secret(name) else getattr(start, name)
+        )
+        for name in names
+    }
+
+
+def differing(settings: Settings, values: dict[str, Any]) -> list[str]:
+    """The settings whose value in ``values`` is not the one that applies,
+    a secret by its text."""
+    return [
+        name
+        for name, value in values.items()
+        if _text(value) != _text(getattr(settings, name))
+    ]
 
 
 def with_files(values: dict[str, Any]) -> dict[str, Any]:
@@ -93,20 +141,8 @@ class Apps:
         ]
 
     def configured(self, names: tuple[str, ...]) -> dict[str, Any] | None:
-        """The app the configuration names, its secret read from its file
-        or the environment. None when it names no setting of it."""
-        start = self._start
-        named = {*names, *(f"{n}_file" for n in names if is_secret(n))}
-        if not named & start.model_fields_set:
-            return None
-        return {
-            name: (
-                configured_secret(start, name)
-                if is_secret(name)
-                else getattr(start, name)
-            )
-            for name in names
-        }
+        """The app the configuration names: ``named_app``."""
+        return named_app(self._start, names)
 
     def missing(
         self, rows: dict[str, StoredSetting]
@@ -198,13 +234,8 @@ class Apps:
         return lines
 
     def differing(self, settings: Settings, values: dict[str, Any]) -> list[str]:
-        """The settings whose value in ``values`` is not the one that
-        applies, a secret by its text."""
-        return [
-            name
-            for name, value in values.items()
-            if _text(value) != _text(getattr(settings, name))
-        ]
+        """The settings that differ: ``differing``."""
+        return differing(settings, values)
 
     def rows(
         self, names: tuple[str, ...], values: dict[str, Any], origin: str

@@ -11,15 +11,17 @@ which of them are confirmed: ``changes``.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from ...config import Settings
+from ...data.models import ProviderType
 from ...data.storage import Source
 from ...errors import ForbiddenError
 from ..auth import AuthService
 from ..rights import Access
-from .changes import Changes, Changing, Proof
+from .changes import AppTaken, Changes, Changing, Proof
 from .live import Applied, Imported, LiveSettings
 from .register import GROUPS, Entry, Kind, choices_of, setting_kind, variable
 from .values import taken
@@ -84,9 +86,16 @@ class SettingsView:
     ``get_settings`` sees them, and their changes on the page for one with
     ``change_settings``. The host changes them on ``live`` itself."""
 
-    def __init__(self, live: LiveSettings, auth: AuthService) -> None:
+    def __init__(
+        self,
+        live: LiveSettings,
+        auth: AuthService,
+        accounts: Callable[[ProviderType], int] | None = None,
+    ) -> None:
+        """``accounts``: how many accounts of a provider there are, of
+        every user, for what a change of its app asks to connect again."""
         self._live = live
-        self._changes = Changes(live, auth)
+        self._changes = Changes(live, auth, accounts)
 
     @property
     def live(self) -> LiveSettings:
@@ -136,6 +145,26 @@ class SettingsView:
     async def take(self, access: Access, name: str, proof: Proof) -> None:
         _allowed(access, "change_settings")
         await self._changes.take(access, name, proof)
+
+    async def set_app(
+        self,
+        access: Access,
+        step: str,
+        client_id: str,
+        secret: str,
+        tenant: str | None,
+        proof: Proof,
+    ) -> None:
+        _allowed(access, "change_settings")
+        await self._changes.set_app(access, step, client_id, secret, tenant, proof)
+
+    async def remove_app(self, access: Access, step: str, proof: Proof) -> None:
+        _allowed(access, "change_settings")
+        await self._changes.remove_app(access, step, proof)
+
+    async def take_app(self, access: Access, step: str, proof: Proof) -> AppTaken:
+        _allowed(access, "change_settings")
+        return await self._changes.take_app(access, step, proof)
 
     async def import_settings(
         self, access: Access, proof: Proof, *, overwrite: bool = False

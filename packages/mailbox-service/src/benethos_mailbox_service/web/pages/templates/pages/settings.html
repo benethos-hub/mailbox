@@ -35,6 +35,13 @@
 {% endcall %}
 {% endmacro %}
 
+{# The app of a provider: its name on the page, its accounts, and what a
+   change of it ends. #}
+{% macro app_title(app) %}{{ app_words[app.step].title }}{% endmacro %}
+{% macro app_accounts(app) %}{{ app.accounts }} connected {{ app_words[app.step].kind }} account{{ "s" if app.accounts != 1 }}, of every user,{% endmacro %}
+{% macro app_ends(app) %}A new secret for the same {{ app_words[app.step].same }} ends nothing. {{ app_words[app.step].asks }} {{ app_accounts(app) }} to be connected again. An open sign-in ends and starts again.{% endmacro %}
+{% macro app_removed(app) %}{{ app_accounts(app) | trim(",") }} have to be connected again. {{ app_words[app.step].removed }}{% endmacro %}
+
 {% block content %}
 {% if changes and source == "configuration" %}
 {% call card("Change the settings here") %}
@@ -97,6 +104,13 @@
     {% endif %}
   {% endcall %}
   {% endfor %}
+  {% if group.name == "accounts" and apps %}<dt>Apps</dt><dd><div class="form-actions">
+    {% for app in apps.values() %}
+    {{ dialog_button("app-" ~ app.step, "Change the " ~ app_title(app), icon="pencil", alone=False, danger=False) }}
+    {% if app.remove %}{{ dialog_button("remove-app-" ~ app.step, "Remove the " ~ app_title(app), icon="trash", alone=False, danger=True) }}{% endif %}
+    {% if app.take %}{{ dialog_button("take-app-" ~ app.step, "Take the " ~ app_title(app) ~ " from the settings file", icon="download", alone=False, danger=False) }}{% endif %}
+    {% endfor %}
+  </div></dd>{% endif %}
   {% if ruled and audit %}<dt></dt><dd>{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text") }}</dd>
   {% elif not ruled %}<dt></dt><dd class="muted">Read from the settings file and the environment for now.</dd>{% endif %}
   </dl></div>
@@ -118,4 +132,35 @@
 {% endif %}
 {% endif %}
 {% endfor %}{% endfor %}
+
+{% for app in apps.values() %}
+{% set id = "app-" ~ app.step %}
+{% call form_dialog(id, "Change the " ~ app_title(app) ~ "?", "Enter its settings and your password. " ~ app_ends(app)) %}
+  <form method="post" action="/ui/settings/app/{{ app.step }}">
+    {{ csrf_field() }}
+    {% call confirm_fields(id, step=needs_code) %}
+    <div class="field">
+      <label for="f-{{ id }}-client">Client id</label>
+      <input id="f-{{ id }}-client" name="client_id" value="{{ app.client_id or '' }}" autocomplete="off" spellcheck="false" autofocus />
+      <span class="hint">{{ app_words[app.step].empty }}</span>
+    </div>
+    <div class="field">
+      <label for="f-{{ id }}-secret">Client secret</label>
+      <input id="f-{{ id }}-secret" name="secret" type="password" autocomplete="new-password" />
+      <span class="hint">{% if app.secret %}Empty keeps the secret set now, for the same client id. A new client id needs its own.{% else %}None is set.{% endif %}</span>
+    </div>
+    {% if app.tenant is not none %}
+    <div class="field">
+      <label for="f-{{ id }}-tenant">Who may sign in</label>
+      <input id="f-{{ id }}-tenant" name="tenant" value="{{ app.tenant }}" autocomplete="off" spellcheck="false" required />
+      <span class="hint">common, consumers, organizations, or one tenant.</span>
+    </div>
+    {% endif %}
+    {% endcall %}
+    {{ dialog_buttons("Change", icon="check-lg", danger=False) }}
+  </form>
+{% endcall %}
+{% if app.remove %}{{ confirmed("remove-app-" ~ app.step, "/ui/settings/app/" ~ app.step ~ "/remove", "Remove", "Enter your password to remove the " ~ app_title(app) ~ ". " ~ app_removed(app), danger=True) }}{% endif %}
+{% if app.take %}{{ confirmed("take-app-" ~ app.step, "/ui/settings/app/" ~ app.step ~ "/take", "Take", "Enter your password to take the " ~ app_title(app) ~ " the settings file names, its secret sealed into the database. " ~ app_ends(app)) }}{% endif %}
+{% endfor %}
 {% endblock %}

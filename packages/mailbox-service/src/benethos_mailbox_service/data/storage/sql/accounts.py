@@ -9,7 +9,7 @@ import sqlalchemy as sa
 
 from benethos_mailbox_common.storage import rows as table_rows
 
-from ...models import Abilities, Account, AccountStatus
+from ...models import Abilities, Account, AccountStatus, ProviderType
 from ..accounts import SettingsDict
 from .schema import accounts
 
@@ -64,6 +64,15 @@ class SqlAccountRepository:
 
     def delete(self, account_id: str) -> None:
         self._rows.delete(account_id)
+
+    def count(self, provider: ProviderType) -> int:
+        with self._db.connected() as conn:
+            found = conn.execute(
+                sa.select(sa.func.count())
+                .select_from(accounts)
+                .where(accounts.c.provider == provider.value)
+            ).scalar()
+        return int(found or 0)
 
     def _change(self, account_id: str, **values: object) -> None:
         self._rows.must_change(

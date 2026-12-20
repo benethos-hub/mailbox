@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from ..models import Abilities, Account, AccountStatus
+from ..models import Abilities, Account, AccountStatus, ProviderType
 from .table import Table
 
 SettingsDict = dict[str, str | int | bool]
@@ -39,6 +39,10 @@ class AccountRepository(Protocol):
         ...
 
     def delete(self, account_id: str) -> None: ...
+
+    def count(self, provider: ProviderType) -> int:
+        """How many accounts of ``provider`` there are, of every user."""
+        ...
 
 
 class InMemoryAccountRepository:
@@ -96,3 +100,8 @@ class InMemoryAccountRepository:
         self._accounts.delete(account_id)
         del self._settings[account_id]
         self._abilities.pop(account_id, None)
+
+    def count(self, provider: ProviderType) -> int:
+        return sum(
+            1 for account in self._accounts.list() if account.provider == provider
+        )

@@ -86,6 +86,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   with the configuration until a start with keys takes it. A connected
   account takes a new app at its next use, and a sign-in started with
   the old one ends and asks to start again. Schema 31.
+- `benethos-mailbox-service`: the page Settings changes the app of
+  each provider in a dialog of its own, in the card Connecting
+  accounts, with the password once more: the client id, the secret in
+  a field that is never filled, and for Microsoft who may sign in. It
+  says how many accounts of the provider a new client id, another
+  tenant or a removal asks to connect again, and removes the app or
+  takes it from the settings file.
 
 ### Changed
 - The live setup of the agents runs the gateway's database on
