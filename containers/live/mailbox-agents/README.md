@@ -374,7 +374,10 @@ On `127.0.0.1` only:
 
 The gateway keeps its keys and what each spent in a database of its
 own, `gateway-db`, which the web interface needs to sign in. It keeps no
-prompt and no answer.
+prompt and no answer. It runs on `postgres:19`, the image of production
+and the tests. A setup made while it ran on `postgres:19.0-alpine` runs
+`setup.sh` once: the new image would open the old data, written on
+another base that sorts text another way.
 
 ## Use it
 
