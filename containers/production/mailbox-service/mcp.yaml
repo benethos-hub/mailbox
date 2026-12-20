@@ -1,8 +1,9 @@
 # The template of an MCP server instance in operation, the published
 # image. It starts nothing itself: each instance is a service that
-# extends it, in compose.override.yaml beside the service
-# (template compose.override.yaml.example), or in a compose file of its
-# own on another host. README.md, "MCP server instances", says how.
+# extends it, in compose.override.yaml beside the service (template
+# compose.override.yaml.example of containers/production/mailbox-service/),
+# or in a compose file of its own on another host. The README of that
+# folder, "MCP server instances", says how.
 #
 # An instance acts as one user, with that user's API token, and admits
 # its clients with a bearer token of its own. Both are files under
