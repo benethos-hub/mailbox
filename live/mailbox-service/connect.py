@@ -26,8 +26,8 @@ person do it:
    reads ``access_denied``,
 5. a user without a second factor reads what is missing,
 6. the registered apps nobody connected with are removed, as the
-   service does once a day, here with an age of zero: an app left
-   alone and the apps whose connection ended or never came are gone,
+   service does once a day, here with an age of zero and a second
+   ahead: an app left alone and the apps whose connection ended or never came are gone,
    the app still connected stays,
 7. what the authorization server answers where the service relies on
    it: the fields of a consent, a challenge unknown or used, the pages
@@ -315,7 +315,9 @@ def refuses_a_user(run: Run, mailbox: SyncMailboxClient) -> None:
 
 def removes_unused(run: Run, user_id: str) -> None:
     """The removal of the service against the test authorization server,
-    with an age of zero: what no connection of the user names goes."""
+    with an age of zero: what no connection of the user names goes.
+    The authorization server rounds the time of a registration to the
+    second, up as well, so the removal counts from a second ahead."""
     left = register("Left alone", BACK)["client_id"]
     users = InMemoryUserRepository()
     users.save(User(id=user_id, name="admin"))
@@ -325,7 +327,9 @@ def removes_unused(run: Run, user_id: str) -> None:
         try:
             connected = {c.app.id for c in await hydra.connections(user_id)}
             apps = UnusedApps(hydra, users, ActivityLog())
-            removed = await apps.remove_unused_apps(utc_now(), timedelta(0))
+            # A second ahead: the registration's time may be rounded up.
+            ahead = utc_now() + timedelta(seconds=1)
+            removed = await apps.remove_unused_apps(ahead, timedelta(0))
             kept = {a.id for a in await hydra.apps()}
             return removed, connected, kept
         finally:

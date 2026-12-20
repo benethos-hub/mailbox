@@ -437,7 +437,9 @@ app is allowed and stays. An app that goes back to a host not allowed
 is refused on a page of the service, and a user without a second factor
 reads what is missing. The service's removal of the apps nobody
 connected with then runs once against the authorization server, with
-an age of zero: an app registered and left alone is gone, and so is
+an age of zero, counted from a second ahead because the authorization
+server rounds the time of a registration to the second, up as well: an
+app registered and left alone is gone, and so is
 every other app of the authorization server that no connection of the
 run's user names, also those of earlier runs. The second app stays.
 Last, what the admin API answers where the service relies on it: the fields of a consent request, a sign-in and a
