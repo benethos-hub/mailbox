@@ -42,7 +42,8 @@ def test_each_value_with_where_it_comes_from(
     client = _line(out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
     assert f"(settings file {named.resolve()})" in client
     tenant = _line(out, "MAILBOX_SERVICE_OAUTH_MICROSOFT_TENANT")
-    assert " common " in tenant and "(environment)" in tenant
+    # The app of Microsoft is taken into the database, which rules it.
+    assert " common " in tenant and "(taken from the configuration)" in tenant
     changes = _line(out, "MAILBOX_SERVICE_CHANGES_DAYS")
     assert " 7 " in changes and "(default)" in changes
     hosts = _line(out, "MAILBOX_SERVICE_CONNECT_RESOURCES")
@@ -128,9 +129,9 @@ def test_a_refused_change_names_the_rule(
     kinds = ["settings", "set", "providers", '["fax"]', "--env-file", named]
     assert main(kinds) != 0
     assert "not a kind of account" in capsys.readouterr().err
-    tenant = ["settings", "set", "oauth_microsoft_tenant", "common"]
-    assert main([*tenant, "--env-file", named]) != 0
-    assert "read from the configuration" in capsys.readouterr().err
+    app = ["settings", "set", "oauth_microsoft_client_id", "other"]
+    assert main([*app, "--env-file", named]) != 0
+    assert "changes with the app" in capsys.readouterr().err
 
 
 def test_the_way_back_and_the_import(

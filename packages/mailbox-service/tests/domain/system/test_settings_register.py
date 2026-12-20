@@ -13,7 +13,7 @@ from benethos_mailbox_service.domain.system import (
     setting_kind,
     variable,
 )
-from benethos_mailbox_service.domain.system.register import NOT_SHOWN, Entry
+from benethos_mailbox_service.domain.system.register import NOT_SHOWN, STEPS, Entry
 
 
 def _placed() -> list[str]:
@@ -71,6 +71,11 @@ def test_the_settings_that_change_while_the_service_runs() -> None:
         "changes_days",
         "audit_days",
         "outbox_retry_hours",
+        "oauth_microsoft_client_id",
+        "oauth_microsoft_client_secret",
+        "oauth_microsoft_tenant",
+        "oauth_google_client_id",
+        "oauth_google_client_secret",
         "webhook_attempts",
         "webhook_first_retry",
         "webhook_longest_retry",
@@ -104,12 +109,20 @@ def test_every_change_of_a_connected_app_asks_for_the_password() -> None:
     assert asks_proof("import")
 
 
-def test_every_setting_is_shown_and_no_secret_changes() -> None:
+def test_every_setting_is_shown_and_a_secret_changes_with_its_app() -> None:
     assert NOT_SHOWN == frozenset()
     for group in GROUPS:
         for entry in group.entries:
-            if entry.changeable:
-                assert entry.secret_file is None, entry.name
+            if entry.changeable and entry.secret_file is not None:
+                assert entry.step is not None, entry.name
+    assert STEPS == {
+        "microsoft": (
+            "oauth_microsoft_client_id",
+            "oauth_microsoft_client_secret",
+            "oauth_microsoft_tenant",
+        ),
+        "google": ("oauth_google_client_id", "oauth_google_client_secret"),
+    }
 
 
 def test_two_settings_of_the_start_are_shown() -> None:

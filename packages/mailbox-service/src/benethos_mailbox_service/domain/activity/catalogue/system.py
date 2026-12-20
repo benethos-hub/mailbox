@@ -299,14 +299,22 @@ class SettingChanged(Activity):
 class SettingsTaken(Activity):
     """At the start: the settings the database had no row for, taken
     from the configuration, as at the first start of a new installation.
-    Their names alone."""
+    Their names alone. ``outside``: where the configuration still holds
+    a secret taken, for the operator to remove it there."""
 
     name: ClassVar[str] = "settings_taken"
 
     taken: tuple[str, ...]
+    outside: tuple[str, ...] = ()
 
     def says(self) -> str:
-        return f"took {', '.join(self.taken)} from the configuration into the database"
+        text = f"took {', '.join(self.taken)} from the configuration into the database"
+        if self.outside:
+            text += (
+                f". A secret taken is still held by {', '.join(self.outside)}: "
+                "remove it there"
+            )
+        return text
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -20,8 +20,9 @@ from ...errors import BadRequestError, ConflictError
 from ..activity import Actor
 from ..auth import Answer, AuthService
 from ..rights import Access
-from .live import Imported, LiveSettings, default_of
+from .live import Imported, LiveSettings
 from .register import CHANGEABLE, ENTRIES, NOT_SHOWN, choices_of, setting_kind
+from .values import IN_STEP, default_of
 
 # The name ``asks_proof`` knows the import by.
 IMPORT = "import"
@@ -34,6 +35,12 @@ def asks_proof(name: str) -> bool:
     """Whether a change of ``name``, or the import, is confirmed with the
     password and the second factor."""
     return name == IMPORT or ENTRIES[name].confirm
+
+
+def _one_by_one() -> frozenset[str]:
+    """The settings changed here one by one: the apps change as a whole,
+    in a dialog of their own."""
+    return CHANGEABLE - NOT_SHOWN - IN_STEP
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,10 +96,7 @@ class Changes:
         """For each changeable setting that is shown, what the page
         offers."""
         current = self._live.now().settings
-        return {
-            name: self._offered(current, name)
-            for name in sorted(CHANGEABLE - NOT_SHOWN)
-        }
+        return {name: self._offered(current, name) for name in sorted(_one_by_one())}
 
     def changing(self, access: Access) -> Changing:
         """What the page offers ``access``."""
@@ -183,7 +187,7 @@ class Changes:
 
     def _known(self, name: str) -> Offered:
         """What the page offers for ``name``: a setting changed here."""
-        if name not in CHANGEABLE or name in NOT_SHOWN:
+        if name not in _one_by_one():
             raise BadRequestError(f"{name} is no setting changed here")
         return self._offered(self._live.now().settings, name)
 

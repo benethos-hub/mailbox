@@ -228,8 +228,8 @@ def test_what_cannot_change_is_refused() -> None:
     built.live.take_once()
     with pytest.raises(NotFoundError):
         built.live.set("no_such_setting", 1, HOST)
-    with pytest.raises(ConflictError, match="read from the configuration"):
-        built.live.set("oauth_microsoft_tenant", "common", HOST)
+    with pytest.raises(BadRequestError, match="changes with the app"):
+        built.live.set("oauth_microsoft_client_id", "other", HOST)
     with pytest.raises(ConflictError, match="read from the configuration"):
         built.live.set("public_url", "https://other.example.org", HOST)
 
