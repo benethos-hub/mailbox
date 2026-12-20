@@ -8,7 +8,12 @@ get locked out when a client asks too much (CONCEPT 5.9).
 
 The numbers below are the defaults. Most limits are settings of the
 service, `MAILBOX_SERVICE_*` in its `.env`, named in the column "Set
-by". What each limit logs is in [LOGGING.md](LOGGING.md) 5.9. How to
+by". The requests a minute, autodiscovery a minute and the sign-in
+lockout change on the page Settings while the service runs, once the
+database holds the settings. A change applies at the next request,
+and each caller starts afresh under the new number. A lockout keeps
+the end it was given ([concept 7.10](concept/settings.md)). What each
+limit logs is in [LOGGING.md](LOGGING.md) 5.9. How to
 report a weakness is in [SECURITY.md](../../SECURITY.md).
 
 ## 1. Overview

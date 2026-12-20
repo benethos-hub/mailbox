@@ -421,9 +421,9 @@ holds is written as `***`, should a message or a traceback carry one.
 | `openapi` | prints the OpenAPI document |
 | `alert-rules` | prints five alerts on the figures of `GET /v1/metrics`, a file for `rule_files` of Prometheus |
 | `paths` | names the settings file, the data folder, the database and where the master key is |
-| `settings list` | where the settings of connected apps come from, then each setting read while the service runs, its value, where it comes from and whether it changes while the service runs. A secret shows only whether it is set. `GET /v1/settings` answers the same to a caller with `get_settings` |
-| `settings set NAME VALUE`, `settings unset NAME` | changes one setting of connected apps, or sets it back to its default. A list is written as JSON. A running service takes it within seconds |
-| `settings import [--overwrite]` | makes the database the source of the settings of connected apps, with the values the configuration names. An installation made before this command came needs it once to change them while it runs |
+| `settings list` | where the changeable settings come from, then each setting read while the service runs, its value, where it comes from and whether it changes while the service runs. A secret shows only whether it is set. `GET /v1/settings` answers the same to a caller with `get_settings` |
+| `settings set NAME VALUE`, `settings unset NAME` | changes one setting that changes while the service runs, or sets it back to its default. A list is written as JSON. A running service takes it within seconds |
+| `settings import [--overwrite]` | makes the database the source of the changeable settings, with the values the configuration names. An installation made before this command came needs it once to change them while it runs |
 | `settings use-file` | makes the configuration the source again, and prints the lines a settings file needs to keep the values |
 
 A backup holds accounts, users, rights, token hashes and the encrypted

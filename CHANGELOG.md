@@ -38,6 +38,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   one. Schema 30.
 - `benethos-mailbox-client`: `get_settings`, in both clients, reads
   them into `ServiceSettings`.
+- `benethos-mailbox-service`: thirteen further settings change while
+  the service runs, on the page Settings and with `settings set`: the
+  times and numbers of the UI's sessions, the sign-in lockout, the
+  requests a minute with and without a credential, autodiscovery a
+  minute, the seconds of a link to an attachment and the two numbers of
+  threads. An installation whose settings the database holds takes
+  them from its configuration once, at the next start. A change applies
+  at the next request, a number that a record kept when it was made,
+  such as the end of a link or of a lockout, stays with it. The page
+  sets a number in a dialog that asks for the password.
 
 ### Changed
 - `benethos-mailbox-service`: a new installation takes the settings of

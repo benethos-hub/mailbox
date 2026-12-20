@@ -96,8 +96,9 @@ The model, set on 2026-12-20:
    first start. An installation made before keeps the configuration
    until its settings are imported.
 3. **Which settings the database rules:** those whose entry in the
-   register is changeable, today the four of `connect`. Every other
-   setting comes from the configuration whatever the mark says.
+   register is changeable, today the four of `connect` and the thirteen
+   of `sign_in`, `requests` and `mail`. Every other setting comes from
+   the configuration whatever the mark says.
 4. **What applies,** with the database as the source: the stored
    value, or the default when none is stored. The configuration is not
    read for it, but for the MCP instances.
@@ -106,7 +107,8 @@ The model, set on 2026-12-20:
    doubles. The first part cannot be removed while the service runs.
 6. **Taken once.** At the start of `serve`, a changeable setting that
    has no row yet gets one: the value the configuration names, or "the
-   default applies". A setting the configuration names with another
+   default applies". A setting a later version makes changeable is
+   taken so at its first start. A setting the configuration names with another
    value than the one that applies gets a warning in the log, its name
    alone.
 7. **The import** makes the database the source and takes every
@@ -140,6 +142,24 @@ middle. Each change is one transaction, the import as well, so no run
 sees half of one. The page that saves a change shows it on the next
 request.
 
+The limit on requests is asked before a request opens its run, so it
+reads the newest state, once a request. A number that a record keeps
+when it is made stays with that record. A number that is compared
+follows the new value for what exists as well:
+
+| Setting | A change applies |
+|---|---|
+| `session_idle_hours`, `session_max_hours` | at the next request of each session: a shorter time ends older sessions, a longer one keeps a session near its end |
+| `sessions_per_user` | at a user's next sign-in, which ends the oldest until the number fits. Nobody's session ends at once |
+| `shown_once_minutes` | to what is shown after it. A secret kept to be shown keeps its time |
+| `sign_in_failures` | at the next failure. The failures counted stay |
+| `sign_in_lockout_minutes`, `sign_in_name_wait` | to what is locked after it. A lockout keeps its end. The failures counted leave after the new time |
+| `rate_limit_per_minute`, `rate_limit_anonymous_per_minute` | at the next request. Each caller starts afresh under the new number, a caller refused under the old one with it. 0 switches the limit off |
+| `discovery_per_minute` | at the next lookup |
+| `link_seconds` | to the next link shared. A link shared before keeps its end |
+| `thread_messages` | at the next thread read |
+| `thread_references` | at the next message threaded |
+
 ### What each entry of the register says
 
 The register of the service names every setting once. Each entry of a
@@ -171,13 +191,16 @@ match under their groups, opened. A match in a group's title or
 description lists the whole group. A secret is never searched. The
 search is the page's alone: `GET /v1/settings` answers every setting.
 
-The card **Connected apps** changes its four settings while the
-database is the source: a yes or no switched, an entry added to or
-removed from a list, a setting set back to its default or taken from
-the value the settings file names. Each step of a confirmed setting
+While the database is the source, the cards **Connected apps**,
+**Sign-in and sessions**, **Request limits** and **Reading and sharing
+mail** change their settings: a yes or no switched, a number set, an
+entry added to or removed from a list, a setting set back to its
+default or taken from the value the settings file names. Each step of a confirmed setting
 opens a dialog that asks for the password and the second factor, and
-says what the change ends. A second factor switched on refuses the
-users without one with their connected apps from the next request. A
+says what the change ends. A limit set to 0 is off. A shorter session
+time ends older sessions at their next request. A second factor
+switched on refuses the users without one with their connected apps
+from the next request. A
 removed MCP server has its tokens refused from the next request. An
 entry the configuration names cannot be removed there. Each value
 carries a tag: the default, from the settings file, or changed here.
