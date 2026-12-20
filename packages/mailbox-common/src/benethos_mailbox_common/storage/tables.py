@@ -146,10 +146,15 @@ def align_counter(conn: sa.Connection, table: Table, shape: Shape) -> None:
     the sequence of PostgreSQL where it was, and it would hand one of
     them out again."""
     defined = shape.metadata.tables[table.name]
-    counted = [c for c in defined.primary_key.columns if c.autoincrement is True]
-    if not counted:
+    # The key that counts, also one made without autoincrement=True.
+    key = defined.autoincrement_column
+    if key is None:
         return
-    [key] = counted
+    # On SQLite a key without AUTOINCREMENT counts on from its highest
+    # row by itself, and such a file may have no sqlite_sequence.
+    counts_itself = not defined.dialect_options[dialect.SQLITE].get("autoincrement")
+    if conn.dialect.name == dialect.SQLITE and counts_itself:
+        return
     top = conn.execute(sa.select(sa.func.max(key))).scalar()
     if top is not None:
         dialect.count_on_from(conn, defined, int(top))

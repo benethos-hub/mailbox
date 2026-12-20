@@ -6,6 +6,7 @@ is a file a running agent holds."""
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -53,7 +54,20 @@ def _filled(tmp_path: Path) -> Path:
             )
         store.set_state(MessageRef(account_id="acc", message_id="m0"), "done", NOW)
         store.add_example(EXAMPLE)
+        _act(store, MessageRef(account_id="acc", message_id="m0"))
     return path
+
+
+def _act(store: Store, ref: MessageRef) -> int:
+    return store.add_action(
+        ref,
+        action="set_keyword",
+        argument="Invoice",
+        before=None,
+        stage="decision",
+        executed=True,
+        now=NOW,
+    )
 
 
 def _move(*more: str) -> int:
@@ -98,3 +112,24 @@ def test_a_file_a_running_agent_holds_is_refused(
         assert _move() == 1
 
     assert "running on this database: stop it first" in capsys.readouterr().err
+
+
+def test_the_moved_state_counts_on_after_its_rows(
+    server: Server, tmp_path: Path
+) -> None:
+    """A row added after the move takes a number no moved row holds. A
+    state on a server keeps no calls of the model, so ``calls`` is not
+    here."""
+    _filled(tmp_path)
+    assert _move() == 0
+
+    ref = MessageRef(account_id="acc", message_id="m3")
+    with Store.open_server(server) as moved:
+        moved.enqueue(ref, NOW)
+        moved.add_step(
+            ref, StepResult(step="decision", result={"n": 3}, at=NOW), "alias"
+        )
+        assert _act(moved, ref) == 2
+        moved.add_example(replace(EXAMPLE, ref=ref))
+        assert [s.result for s in moved.steps(ref)] == [{"n": 3}]
+        assert moved.count_examples() == 2
