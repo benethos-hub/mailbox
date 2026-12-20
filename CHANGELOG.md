@@ -33,7 +33,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   The server lets in only a token made for its own public address, as
   `/v1/me` names it, and a renewed token goes on in its session. It
   needs a service of this version with connected apps set up. In
-  pass-through the token of a connected app gets `401`.
+  pass-through the token of a connected app gets `401`. This way is
+  part of connected apps, which are experimental
+  ([docs/EXPERIMENTAL.md](docs/EXPERIMENTAL.md)).
 - `benethos-mailbox-service`: the settings of connected apps,
   `MAILBOX_SERVICE_CONNECT_*`, for an authorization server that signs a
   program in to a person's mailbox (Ory Hydra). Unset, the default,
@@ -48,15 +50,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   ([docs/EXPERIMENTAL.md](docs/EXPERIMENTAL.md)).
 - `benethos-mailbox-service`: with connected apps set up, the REST API
   takes the token of a connected app as a bearer, its access token
-  alone, never its refresh token. It carries the rights
-  of its user while that user may sign in to the UI, with a password
-  and a second factor. A refused token answers `401` as a wrong token
-  does, also from an address locked out. Where the authorization server named its user and app, it is
-  logged and audited as `auth.connection_refused`. The
-  authorization server away answers `503` with `Retry-After`. The audit
-  names such a caller `connect:<app>`. Such a token makes no API token, sets no
-  password and removes no second factor or device of it, for any user:
-  these answer `403`. API tokens work as before.
+  alone, never its refresh token. It carries the rights of its user
+  while that user may sign in to the UI, with a password and a second
+  factor. A refused token answers `401` as a wrong token does, also
+  from an address locked out. Where the authorization server named its
+  user and app, it is logged and audited as `auth.connection_refused`.
+  The authorization server away answers `503` with `Retry-After`. The
+  audit names such a caller `connect:<app>`. Such a token makes no API
+  token, sets no password and removes no second factor or device of it,
+  for any user: these answer `403`. API tokens work as before.
 - `benethos-mailbox-service`: with connected apps set up, the UI signs
   an app in and asks the person: `/ui/connect/login` and
   `/ui/connect/consent` for the authorization server, the sign-in of the
@@ -106,10 +108,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   starts the service on PostgreSQL with Ory Hydra, the MCP server with
   `MAILBOX_MCP_CALLERS=oauth` and two mailboxes of invented mail,
   behind one door on `127.0.0.1:37443`. Hydra's admin API runs in a
-  container of its own on a network with the service alone. A proxy that ends TLS forwards
-  a public address to it, given as `MAILBOX_DEMO_PUBLIC_URL`. Only the
-  MCP server, the sign-in of Hydra and the UI are behind it, the REST
-  API is not. No mail leaves the demo. `down.sh` removes it.
+  container of its own on a network with the service alone. A proxy
+  that ends TLS forwards a public address to it, given as
+  `MAILBOX_DEMO_PUBLIC_URL`. Only the MCP server, the sign-in of Hydra
+  and the UI are behind it, the REST API is not. No mail leaves the
+  demo. `down.sh` removes it.
 - `benethos-mailbox-mcp`: `docs/mailbox-mcp/TOOL-SIZES.md` lists what
   each tool's definition costs a client in every session, in characters
   and in tokens by an estimate. `scripts/mailbox-mcp/sync_tool_sizes.py`
