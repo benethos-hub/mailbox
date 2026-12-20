@@ -25,6 +25,7 @@ PART_LINES = {
             "openapi",
             "alert_rules",
             "paths",
+            "settings",
             "users",
             "keys",
             "backup",

@@ -38,6 +38,7 @@ from .roles import Role
 from .secrets import Secret
 from .sending import AttachmentSource, OutboxEntry, OutgoingFile, Recipient, Sent
 from .sends import SendRecord
+from .settings import ServiceSetting, ServiceSettings, SettingsGroup
 from .status import AccountHealth, Status, Worker
 from .threads import Thread, ThreadSummary
 from .tokens import ConnectedApp, NewToken, Token
@@ -52,6 +53,9 @@ __all__ = [
     "Worker",
     "Status",
     "AccountHealth",
+    "ServiceSettings",
+    "SettingsGroup",
+    "ServiceSetting",
     "SendRecord",
     "Activity",
     "NewWebhook",

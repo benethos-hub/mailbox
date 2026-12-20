@@ -11921,6 +11921,104 @@
         "x-permission": "accounts.read"
       }
     },
+    "/v1/settings": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Settings",
+        "description": "The settings the service reads while it runs, in groups, each with\nthe value that applies and where it comes from: `default`, or\n`outside` when the environment or the settings file names it. A\nsecret says whether it is set, never its value or the path of its\nfile. The settings read at the start alone, such as the address, the\nstorage and the master key, are not listed. Needs the right\n`get_settings` of the service. A caller that came through a connected\napp is refused.",
+        "operationId": "get_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid, e.g. a cursor or a right",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong bearer token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller lacks the right for this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body is larger than the service takes (`payload_too_large`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests from this token, session or address (`rate_limited`), see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "A stored credential cannot be read, the service's own database failed, or the service failed unexpectedly (`credential_unreadable`, `storage_error`, `internal_error`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No user exists yet (`setup_required`), or the service cannot reach its database for now (`service_unavailable`), see Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-permission": "settings.manage"
+      }
+    },
     "/v1/metrics": {
       "get": {
         "tags": [
@@ -15248,7 +15346,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -15278,7 +15376,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -15302,7 +15400,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -15798,6 +15896,165 @@
         "title": "ServiceHealth",
         "description": "Whether the service answers, and which version it runs."
       },
+      "ServiceSetting": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The name of the setting, in lower case"
+          },
+          "variable": {
+            "type": "string",
+            "title": "Variable",
+            "description": "The variable of the environment that names it"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "What it sets, in a few words"
+          },
+          "help": {
+            "type": "string",
+            "title": "Help",
+            "description": "A line on what it does"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "integer",
+              "number",
+              "boolean",
+              "text",
+              "list",
+              "secret"
+            ],
+            "title": "Type",
+            "description": "What it holds. A `secret` never shows its value"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "The value that applies. Null for a secret, and for a setting without one"
+          },
+          "set": {
+            "type": "boolean",
+            "title": "Set",
+            "description": "Whether it has a value. For a secret: whether it, or the file it is read from, is given"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "default",
+              "outside"
+            ],
+            "title": "Origin",
+            "description": "`default`, or `outside` when the environment or the settings file of the service names it"
+          },
+          "minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum",
+            "description": "The least value it takes, where it has one"
+          },
+          "exclusive_minimum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exclusive Minimum",
+            "description": "The value it must be above, where it has one"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum",
+            "description": "The largest value it takes, where it has one"
+          },
+          "choices": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choices",
+            "description": "The values it takes, where they are fixed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "variable",
+          "label",
+          "help",
+          "type",
+          "value",
+          "set",
+          "origin"
+        ],
+        "title": "ServiceSetting",
+        "description": "One setting the service reads while it runs."
+      },
+      "ServiceSettings": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups"
+        ],
+        "title": "ServiceSettings",
+        "description": "The settings the service reads while it runs, in groups. Those it\nreads at the start alone are not listed."
+      },
       "ServiceStatus": {
         "properties": {
           "worker": {
@@ -15838,6 +16095,35 @@
         ],
         "title": "ServiceStatus",
         "description": "The sync worker and the accounts. Nothing is asked of a provider\nfor it."
+      },
+      "SettingsGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The name of the group, in lower case"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "description": "The group in a few words"
+          },
+          "settings": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceSetting"
+            },
+            "type": "array",
+            "title": "Settings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "settings"
+        ],
+        "title": "SettingsGroup",
+        "description": "Settings that belong together."
       },
       "SourceOutcome": {
         "type": "string",
@@ -16304,7 +16590,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -16349,7 +16635,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -16450,7 +16736,7 @@
               }
             ],
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "anyOf": [

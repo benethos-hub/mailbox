@@ -421,6 +421,7 @@ holds is written as `***`, should a message or a traceback carry one.
 | `openapi` | prints the OpenAPI document |
 | `alert-rules` | prints five alerts on the figures of `GET /v1/metrics`, a file for `rule_files` of Prometheus |
 | `paths` | names the settings file, the data folder, the database and where the master key is |
+| `settings list` | each setting read while the service runs, its value and where it comes from. A secret shows only whether it is set. `GET /v1/settings` answers the same to a caller with `get_settings` |
 
 A backup holds accounts, users, rights, token hashes and the encrypted
 credentials, never mail. It is encrypted as a whole and opens only with

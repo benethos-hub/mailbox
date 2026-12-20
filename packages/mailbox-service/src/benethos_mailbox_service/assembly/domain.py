@@ -42,7 +42,7 @@ from ..domain.mailbox import (
 )
 from ..domain.rights import Access, connection_of
 from ..domain.sync import SyncService, SyncWorker
-from ..domain.system import RecoveryKey, ServiceLog, StatusService
+from ..domain.system import RecoveryKey, ServiceLog, SettingsView, StatusService
 from ..domain.users import (
     ConnectionService,
     Effective,
@@ -174,6 +174,7 @@ def build_services(
             ),
             recovery=RecoveryKey(services.auth, vault),
             log=ServiceLog(logbook or LogBook(), records.activity),
+            settings=SettingsView(settings),
             audit=records.audit,
             repositories=repositories,
             activity=records.activity,

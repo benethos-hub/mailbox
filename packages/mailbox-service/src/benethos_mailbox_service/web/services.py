@@ -17,7 +17,7 @@ from ..domain.auth import AuthService
 from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import AttachmentLinks, MailboxService
-from ..domain.system import RecoveryKey, ServiceLog, StatusService
+from ..domain.system import RecoveryKey, ServiceLog, SettingsView, StatusService
 from ..domain.users import (
     ConnectionService,
     PasskeyService,
@@ -56,6 +56,7 @@ class Services(Protocol):
     status: StatusService
     recovery: RecoveryKey
     log: ServiceLog
+    settings: SettingsView
     audit: Audit
     activity: ActivityLog
     connect: ConnectService | None
@@ -137,6 +138,10 @@ def get_log(request: Request) -> ServiceLog:
     return services_of(request).log
 
 
+def get_settings_view(request: Request) -> SettingsView:
+    return services_of(request).settings
+
+
 def get_recovery(request: Request) -> RecoveryKey:
     return services_of(request).recovery
 
@@ -173,5 +178,6 @@ Webhooks = Annotated[WebhookService, Depends(get_webhooks)]
 Status = Annotated[StatusService, Depends(get_status)]
 Recovery = Annotated[RecoveryKey, Depends(get_recovery)]
 Log = Annotated[ServiceLog, Depends(get_log)]
+SettingsShown = Annotated[SettingsView, Depends(get_settings_view)]
 Activities = Annotated[Audit, Depends(get_audit)]
 Connect = Annotated[ConnectService, Depends(get_connect)]

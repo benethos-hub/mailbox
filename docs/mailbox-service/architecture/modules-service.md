@@ -25,6 +25,8 @@ packages/mailbox-service/
       openapi.py        # the OpenAPI document on stdout
       alert_rules.py    # the alerts on the metrics on stdout
       paths.py          # where the settings and the data are
+      settings.py       # list: the settings that apply and where each
+                        #   comes from
       users.py          # create-admin, set-password, reset-second-factor
       keys.py           # init, import, generate
       backup.py         # write a backup, verify one
@@ -243,7 +245,9 @@ packages/mailbox-service/
       webhooks/         # WebhookService, WebhookDispatcher (signed posts,
                         #   retries)
       system/           # the service at a glance: StatusService, and to
-                        #   admin RecoveryKey and ServiceLog
+                        #   admin RecoveryKey and ServiceLog. SettingsView:
+                        #   the settings that apply, their register in
+                        #   five groups and those read at the start
       activity/         # what was done, and by whom: the service log.
                         #   Activity (base.py), ActivityLog (recorder.py),
                         #   catalogue/ one module per area of the domain,

@@ -19,7 +19,7 @@ from ..domain.connect import ConnectService, UnusedApps
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import AttachmentLinks, MailboxService, OutboxRunner
 from ..domain.sync import SyncService, SyncWorker
-from ..domain.system import RecoveryKey, ServiceLog, StatusService
+from ..domain.system import RecoveryKey, ServiceLog, SettingsView, StatusService
 from ..domain.users import (
     ConnectionService,
     PasskeyService,
@@ -63,6 +63,8 @@ class Services:
     status: StatusService
     recovery: RecoveryKey
     log: ServiceLog
+    # The settings that apply, as a caller with get_settings sees them.
+    settings: SettingsView
     # The audit of administration, read by list_activity.
     audit: Audit
     # Every repository behind the services, closed with them.

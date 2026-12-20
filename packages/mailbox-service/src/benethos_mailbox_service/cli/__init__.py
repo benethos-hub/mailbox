@@ -19,6 +19,7 @@ from . import (
     paths,
     restore,
     serve,
+    settings,
     storage,
     users,
 )
@@ -30,6 +31,7 @@ COMMANDS: dict[str, ModuleType] = {
     "openapi": openapi,
     "alert-rules": alert_rules,
     "paths": paths,
+    "settings": settings,
     "users": users,
     "keys": keys,
     "backup": backup,

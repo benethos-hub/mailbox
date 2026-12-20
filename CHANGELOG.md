@@ -6,6 +6,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `benethos-mailbox-service`: `GET /v1/settings` answers the settings
+  the service reads while it runs, in five groups, each with its value
+  and where it comes from: the default, or the environment and the
+  settings file. A secret says whether it is set, never its value. It
+  needs the new right `get_settings`, in the group `settings.manage`,
+  and refuses a connected app. `settings list` prints the same on the
+  host. Nothing can be changed this way.
+- `benethos-mailbox-client`: `get_settings`, in both clients, reads
+  them into `ServiceSettings`.
+
 ### Changed
 - `benethos-mailbox-service`: an account that is removed leaves the
   grants of users and roles and the account lists of webhooks. A grant

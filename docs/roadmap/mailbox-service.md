@@ -193,6 +193,12 @@ the items name.
   `unknown`. An `Idempotency-Key` of a direct send points at the
   record, so a retry after an outcome that cannot be told sends
   nothing. Schema 28
+- **The settings that apply (7.10)**, decided 2026-12-20, stage 1
+  done: `GET /v1/settings`, `get_settings` in the client and `settings
+  list` show the settings read while the service runs, where each
+  comes from, and of a secret only whether it is set. A right of its
+  own, `settings.manage`. Changing them while the service runs is an
+  idea ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
 
 ## Open
 

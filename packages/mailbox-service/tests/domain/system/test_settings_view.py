@@ -1,0 +1,109 @@
+"""The settings that apply as a caller sees them: grouped, with where
+each value comes from, never a secret's value or the path of its file."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from pydantic import SecretStr
+
+from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.domain.rights import Access
+from benethos_mailbox_service.domain.rights.access import through_connection
+from benethos_mailbox_service.domain.system import SettingsView, Shown
+from benethos_mailbox_service.errors import ForbiddenError
+
+ADMIN = Access("usr_a", "admin", [], service=["admin"])
+READER = Access("usr_r", "reader", [], service=["settings.manage"])
+
+
+def _shown(view: SettingsView, name: str) -> Shown:
+    for group in view.groups(READER):
+        for setting in group.settings:
+            if setting.name == name:
+                return setting
+    raise AssertionError(f"{name} not shown")
+
+
+def test_the_five_groups_with_their_settings() -> None:
+    groups = SettingsView(Settings(storage="memory")).groups(ADMIN)
+    assert [group.name for group in groups] == [
+        "limits",
+        "retention",
+        "connect",
+        "running",
+        "identities",
+    ]
+    assert sum(len(group.settings) for group in groups) == 39
+
+
+def test_a_value_named_outside_says_so() -> None:
+    view = SettingsView(Settings(storage="memory", rate_limit_per_minute=5))
+    named = _shown(view, "rate_limit_per_minute")
+    assert (named.value, named.origin, named.kind) == (5, "outside", "integer")
+    assert named.variable == "MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE"
+    assert named.minimum == 0
+    default = _shown(view, "audit_days")
+    assert (default.value, default.origin) == (90, "default")
+
+
+def test_bounds_choices_and_lists_come_from_the_fields() -> None:
+    view = SettingsView(Settings(storage="memory"))
+    timeout = _shown(view, "webhook_timeout")
+    assert (timeout.kind, timeout.exclusive_minimum) == ("number", 0)
+    level = _shown(view, "log_level")
+    assert level.choices is not None and "debug" in level.choices
+    hosts = _shown(view, "connect_redirect_hosts")
+    assert hosts.kind == "list" and isinstance(hosts.value, list)
+    providers = _shown(view, "providers")
+    assert (providers.value, providers.set) == (None, True)
+
+
+def test_a_secret_shows_whether_it_is_set_never_its_value() -> None:
+    plain = SettingsView(Settings(storage="memory"))
+    unset = _shown(plain, "oauth_google_client_secret")
+    assert (unset.kind, unset.value, unset.set) == ("secret", None, False)
+    assert unset.origin == "default"
+    given = SettingsView(
+        Settings(
+            storage="memory",
+            oauth_google_client_id="client.example.org",
+            oauth_google_client_secret=SecretStr("a-value-never-shown"),
+        )
+    )
+    shown = _shown(given, "oauth_google_client_secret")
+    assert (shown.value, shown.set, shown.origin) == (None, True, "outside")
+    assert "a-value-never-shown" not in repr(given.groups(READER))
+
+
+def test_a_secret_in_a_file_is_set_and_its_path_is_not_shown(
+    tmp_path: Path,
+) -> None:
+    secret = tmp_path / "microsoft-secret"
+    secret.write_text("x", encoding="utf-8")
+    view = SettingsView(
+        Settings(
+            storage="memory",
+            oauth_microsoft_client_id="app-id",
+            oauth_microsoft_client_secret_file=secret,
+        )
+    )
+    shown = _shown(view, "oauth_microsoft_client_secret")
+    assert (shown.value, shown.set, shown.origin) == (None, True, "outside")
+    assert str(tmp_path) not in repr(view.groups(READER))
+
+
+def test_a_caller_without_the_right_is_refused() -> None:
+    view = SettingsView(Settings(storage="memory"))
+    with pytest.raises(ForbiddenError):
+        view.groups(Access("usr_m", "monitor", [], service=["metrics"]))
+
+
+def test_a_connected_app_is_refused_even_for_an_admin() -> None:
+    view = SettingsView(Settings(storage="memory"))
+    connected = Access(
+        "usr_a", "admin", [], through_connection("app-1"), service=["admin"]
+    )
+    with pytest.raises(ForbiddenError, match="app"):
+        view.groups(connected)
