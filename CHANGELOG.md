@@ -233,6 +233,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   shape this version does not read goes along a hand-over as missing,
   with the code `not_readable`. A decision of the agent's own in such a
   shape is decided anew. Either ended the worker before.
+- `benethos-mailbox-agents`: the backfill after an expired feed state
+  ends the pass when an account does not answer, and runs again in the
+  next. It left that account's messages out and moved the cursor.
 
 ## [0.18.1] - 2026-12-18
 

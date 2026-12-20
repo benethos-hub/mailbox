@@ -17,7 +17,11 @@ from benethos_mailbox_client import (
 )
 
 from ... import __version__
-from ...errors import MailboxRefusedError, ServiceVersionError
+from ...errors import (
+    MailboxRefusedError,
+    MailboxUnavailableError,
+    ServiceVersionError,
+)
 from ...records import (
     EVENTS,
     Event,
@@ -62,6 +66,18 @@ async def _items(
         cursor = page.next_cursor
         if not cursor:
             return
+
+
+def _answered(page: Page) -> Page:
+    """A page across accounts, when every account answered. An account
+    that cannot list the folder asked, such as POP3 a folder but the
+    inbox, has none to give. Any other that did not answer raises
+    :class:`MailboxUnavailableError`, naming its id and code."""
+    away = [n for n in page.incomplete if n.code != "not_supported"]
+    if away:
+        named = ", ".join(f"{n.account_id} ({n.code})" for n in away)
+        raise MailboxUnavailableError(f"accounts did not answer: {named}")
+    return page
 
 
 class Mailbox:
@@ -158,17 +174,22 @@ class Mailbox:
     ) -> list[MessageRef]:
         """The messages from ``since`` on in the folders of ``roles``,
         received or sent, for a backfill. The service lists the inbox alone when
-        no folder is named, so each role is asked for by itself."""
+        no folder is named, so each role is asked for by itself. An account
+        that did not answer ends the backfill with
+        :class:`MailboxUnavailableError`, so its messages are not left out
+        without a word."""
         refs: dict[MessageRef, None] = {}
         for role in roles:
 
-            def read(cursor: str | None, role: str = role) -> Awaitable[Page]:
-                return self._client.list_all_messages(
-                    accounts=accounts or None,
-                    folder=role,
-                    after=since.isoformat(),
-                    limit=_PAGE,
-                    cursor=cursor,
+            async def read(cursor: str | None, role: str = role) -> Page:
+                return _answered(
+                    await self._client.list_all_messages(
+                        accounts=accounts or None,
+                        folder=role,
+                        after=since.isoformat(),
+                        limit=_PAGE,
+                        cursor=cursor,
+                    )
                 )
 
             async for item in _items(read):
