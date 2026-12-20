@@ -73,7 +73,7 @@ class OAuthService:
         activity: ActivityLog | None = None,
     ) -> None:
         self._accounts = accounts
-        self._clients = dict(clients)
+        self._clients = clients
         self._clock = clock
         self._activity = activity or ActivityLog(clock)
         self._sign_ins = SignIns(accounts, adapters, self._clients, self._activity)

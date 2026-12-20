@@ -112,7 +112,7 @@ def build_services(
         clients = (
             oauth_clients
             if oauth_clients is not None
-            else providers.build_oauth(settings)
+            else providers.OAuthClients(lambda: live.current())
         )
         vault = secrets.vault(repositories, settings, records.activity, keys)
         changes = ChangeFeed(

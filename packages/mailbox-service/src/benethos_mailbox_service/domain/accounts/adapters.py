@@ -65,8 +65,10 @@ class Adapters:
         self._vault = vault
         self._provider_factory = provider_factory
         # The OAuth app of each provider that signs in with OAuth, where the
-        # operator registered one.
-        self._oauth = dict(oauth or {})
+        # operator registered one: it follows the settings.
+        self._oauth: Mapping[ProviderType, OAuthClient] = (
+            oauth if oauth is not None else {}
+        )
         self._providers: dict[str, Reads] = {}
         # The status as last read or written, so a call does not read the
         # record again to see whether it changed.

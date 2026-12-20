@@ -5,7 +5,7 @@ server of connected apps."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Mapping
 from functools import partial
 
 import anyio
@@ -106,35 +106,92 @@ def build_authorization(settings: Settings) -> AuthorizationServer | None:
     return HydraAuthorizationServer(settings.connect_admin_url, client)
 
 
-def build_oauth(settings: Settings) -> dict[ProviderType, OAuthClient]:
+def oauth_apps(settings: Settings) -> dict[ProviderType, App]:
     """The OAuth apps the settings name, one per provider. Without one,
     the project's app, a public client (CONCEPT 5.4), where there is one:
     Google has none (CONCEPT 5.5)."""
-    clients: dict[ProviderType, OAuthClient] = {}
+    apps: dict[ProviderType, App] = {}
     google = settings.oauth_google_client_id
     google_secret = settings.oauth_google_secret()
     if google and google_secret is not None:
         redact.note(google_secret.get_secret_value())
-        app = App(
+        apps[ProviderType.GMAIL] = App(
             endpoints=sign_in(ProviderType.GMAIL),
             client_id=google,
             client_secret=google_secret,
         )
-        clients[ProviderType.GMAIL] = OAuthClient(app, ApiClient())
     own = settings.oauth_microsoft_client_id
     client_id = own or project_client_id(ProviderType.MICROSOFT)
     if client_id:
         secret = settings.oauth_microsoft_secret() if own else None
         if secret is not None:
             redact.note(secret.get_secret_value())
-        app = App(
+        apps[ProviderType.MICROSOFT] = App(
             endpoints=sign_in(ProviderType.MICROSOFT, settings.oauth_microsoft_tenant),
             client_id=client_id,
             client_secret=secret,
             loopback_only=not own,
         )
-        clients[ProviderType.MICROSOFT] = OAuthClient(app, ApiClient())
-    return clients
+    return apps
+
+
+def build_oauth(settings: Settings) -> dict[ProviderType, OAuthClient]:
+    """A client for each OAuth app the settings name."""
+    return {
+        provider: OAuthClient(app, ApiClient())
+        for provider, app in oauth_apps(settings).items()
+    }
+
+
+class OAuthClients(Mapping[ProviderType, OAuthClient]):
+    """The client of each provider's OAuth app as the settings of the run
+    in progress name it. It reads the state, it is not told: a change made
+    beside the service, on the command line, arrives by the store's
+    counter. A provider whose app changed gets a new client, one whose app
+    was removed none. The others keep theirs. A client given up stays open
+    until the service stops: an account's adapter may still be in a
+    request with it."""
+
+    def __init__(self, current: Callable[[], Settings]) -> None:
+        self._current = current
+        self._for: Settings | None = None
+        self._clients: dict[ProviderType, OAuthClient] = {}
+        self._given_up: list[OAuthClient] = []
+
+    def _now(self) -> dict[ProviderType, OAuthClient]:
+        settings = self._current()
+        if settings is self._for:
+            return self._clients
+        clients: dict[ProviderType, OAuthClient] = {}
+        for provider, app in oauth_apps(settings).items():
+            client = self._clients.get(provider)
+            clients[provider] = (
+                client
+                if client is not None and client.app == app
+                else OAuthClient(app, ApiClient())
+            )
+        self._given_up += [
+            client
+            for provider, client in self._clients.items()
+            if clients.get(provider) is not client
+        ]
+        self._clients, self._for = clients, settings
+        return clients
+
+    def __getitem__(self, provider: ProviderType) -> OAuthClient:
+        return self._now()[provider]
+
+    def __iter__(self) -> Iterator[ProviderType]:
+        return iter(list(self._now()))
+
+    def __len__(self) -> int:
+        return len(self._now())
+
+    async def close(self) -> None:
+        clients, self._given_up = [*self._clients.values(), *self._given_up], []
+        self._clients, self._for = {}, None
+        for client in clients:
+            await client.close()
 
 
 # The kinds of account that can be connected now, None for every kind.

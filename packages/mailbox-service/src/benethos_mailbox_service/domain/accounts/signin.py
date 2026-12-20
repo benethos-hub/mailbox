@@ -8,6 +8,7 @@ a code).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
@@ -65,7 +66,7 @@ class SignIns:
         self,
         accounts: AccountService,
         adapters: Adapters,
-        clients: dict[ProviderType, OAuthClient],
+        clients: Mapping[ProviderType, OAuthClient],
         activity: ActivityLog,
     ) -> None:
         self._accounts = accounts
