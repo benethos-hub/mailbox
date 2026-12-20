@@ -196,17 +196,22 @@ def comparable(address: str) -> str:
     host = parts.hostname
     if host is None:
         return address
-    host = host.rstrip(".")
-    try:
-        host = host.encode("idna").decode("ascii")
-    except UnicodeError:
-        pass
+    host = _in_ascii(host.rstrip("."))
     if ":" in host:
         host = f"[{host}]"
     scheme = parts.scheme.lower()
     shown = "" if port is None or port == _DEFAULT_PORTS.get(scheme) else f":{port}"
     query = f"?{parts.query}" if parts.query else ""
     return f"{scheme}://{host}{shown}{parts.path.rstrip('/')}{query}"
+
+
+def _in_ascii(host: str) -> str:
+    """``host`` in ASCII, or as it is written when the codec cannot write
+    it, such as an address with a colon or an empty label."""
+    try:
+        return host.encode("idna").decode("ascii")
+    except UnicodeError:
+        return host
 
 
 class TokenRefusedError(Exception):
