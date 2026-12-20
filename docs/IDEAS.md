@@ -300,8 +300,8 @@ lives, the hosts the sign-in of a connected app may go back to.
 - **A new installation** would have the database as the source from its
   first start and take the values named outside once.
 - **In steps:** first a page that only shows what applies and where it
-  comes from. Then the store with one group of settings, then the
-  others.
+  comes from, built (CONCEPT 7.10). Then the store with one group of
+  settings, then the others.
 - **Open questions:** whether a client id and its secret for Microsoft
   or Google belong on a page, encrypted under the master key and never
   shown again, or stay in files. What the MCP server takes from the

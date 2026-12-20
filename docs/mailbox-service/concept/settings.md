@@ -15,6 +15,8 @@ changes in the environment or the settings file and with a restart.
 - `GET /v1/settings` answers the settings in groups, each with its
   value and where it comes from. `get_settings` in the Python client
   reads it in both clients.
+- The page **Settings** of the UI shows them, a card per group
+  ([UI 6.5](../ui/workflows.md#65-the-state-of-the-service-and-the-recovery-key)).
 - `benethos-mailbox-service settings list` prints the same on the host,
   for the settings file that `--env-file` names or that the service
   would find.

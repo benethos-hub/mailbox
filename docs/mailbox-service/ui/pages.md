@@ -10,7 +10,7 @@ The sidebar has three groups, named by what a person looks for:
 |---|---|---|
 | (top) | Overview, Mail search | everyone |
 | Mailboxes | Accounts, Sends, Webhooks | Accounts with `accounts.read` on at least one account or with `accounts.connect`, Sends with `audit` on at least one account, Webhooks with `webhooks.manage` |
-| Service | Users, Roles, Audit, Log, Recovery key | Users and Roles with `users.read`, Audit with `audit` in `service`, Log and Recovery key for the admin |
+| Service | Users, Roles, Audit, Log, Settings, Recovery key | Users and Roles with `users.read`, Audit with `audit` in `service`, Settings with `settings.manage` in `service`, Log and Recovery key for the admin |
 
 Each entry has its icon. **Mail search** is the list across every
 account the person may read: the filter bar first, the cursor in its
@@ -89,6 +89,7 @@ The click budget, counted from the overview after signing in:
 | See which account is not syncing | 1 | Overview, or Accounts (its dot shows on every page) |
 | Show the recovery key | 3 | Recovery key, Show, Show in the dialog |
 | Read the service log | 1 | Log |
+| See the settings that apply | 1 | Settings |
 | Show the times in another zone | 3 | the account menu, Time zone, Save |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |
 
