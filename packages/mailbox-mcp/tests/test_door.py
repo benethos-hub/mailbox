@@ -181,6 +181,19 @@ async def test_a_service_away_is_503_with_a_wait(door: Callers, fake: Service) -
     assert fake.asked == {ALICE: 1}
 
 
+async def test_an_error_of_the_service_is_503_with_a_wait(
+    door: Callers, fake: Service
+) -> None:
+    said = {"error": {"code": "internal", "message": "words of the service"}}
+    fake.answers[ALICE] = (500, said)
+    answer = await knock(door, bearer(ALICE))
+    assert answer["status"] == 503
+    assert answer["headers"][b"retry-after"] == b"5"
+    assert json.loads(answer["body"])["error"]["code"] == "service_unavailable"
+    assert b"words of the service" not in answer["body"]
+    assert b"internal" not in answer["body"]
+
+
 async def test_too_many_asked_at_once_is_503(
     door: Callers, fake: Service, monkeypatch: pytest.MonkeyPatch
 ) -> None:
