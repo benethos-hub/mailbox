@@ -23,7 +23,7 @@
 
 [![benethos-mailbox-mcp on Glama](https://glama.ai/mcp/servers/benethos-hub/mailbox/badges/card.svg)](https://glama.ai/mcp/servers/benethos-hub/mailbox)
 
-> **Beta, version 0.18.1.** Usable with real accounts. A breaking change
+> **Beta, version 0.19.0.** Usable with real accounts. A breaking change
 > of the API or the configuration is announced in the changelog. Stored
 > data is carried forward by migrations.
 
@@ -45,7 +45,7 @@ in its README, or as a [container](https://github.com/benethos-hub/mailbox/blob/
 
 <picture>
   <source srcset="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-mcp/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
-  <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-mcp/architecture/architecture.png" alt="Claude Desktop, Claude Code and other MCP clients call the tools of mailbox-mcp. A tool call passes the transport, stdio or streamable HTTP with a bearer token, the rights the service grants, one of the tools that read, sort, draft and send, and mail handed to the model as data. Every tool but server_status goes through mailbox-client to the REST API of mailbox-service, with its rights, recipient lists, daily limits and audit, and the service reaches the mail accounts.">
+  <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-mcp/architecture/architecture.png" alt="Claude Desktop, Claude Code and other MCP clients call the tools of mailbox-mcp. A tool call passes the transport, stdio or streamable HTTP with a bearer token, the rights the service grants, one of the tools that read, sort, draft and send, and mail handed to the model as data. Every tool but server_status goes through mailbox-client to the REST API of mailbox-service, with its rights, recipient lists, daily limits and audit, and the service reaches the mail accounts. The server holds no mail password: one token of the service, or each caller's own.">
 </picture>
 
 A request goes from the assistant over MCP to this server. From there
@@ -630,7 +630,7 @@ The image `ghcr.io/benethos-hub/benethos-mailbox-mcp` serves over
 streamable HTTP on port 8000, as an unprivileged user, and the command
 below runs it on a read-only root file system. A client that starts
 the server over stdio needs no image.
-Tags: the version (`0.18.1`), the minor version (`0.18`) and `latest`.
+Tags: the version (`0.19.0`), the minor version (`0.19`) and `latest`.
 
 ### With docker run
 
@@ -648,7 +648,7 @@ docker run -d --name mailbox-mcp --restart unless-stopped --network mailbox \
   -e MAILBOX_SERVICE_TOKEN=<token> \
   -e MAILBOX_MCP_BEARER_TOKEN=<a long random token> \
   -e MAILBOX_MCP_ALLOWED_HOSTS=127.0.0.1:8000,localhost:8000 \
-  ghcr.io/benethos-hub/benethos-mailbox-mcp:0.18.1
+  ghcr.io/benethos-hub/benethos-mailbox-mcp:0.19.0
 ```
 
 Inside the container the server binds to `0.0.0.0`. So

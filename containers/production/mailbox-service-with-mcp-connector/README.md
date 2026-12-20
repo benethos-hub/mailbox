@@ -1,6 +1,6 @@
 # <img src="../../../assets/brand/icon.svg" alt="" height="36" align="absmiddle"> Mailbox in operation with connected apps
 
-> **Beta, version 0.18.1.** Usable with real accounts. A breaking change
+> **Beta, version 0.19.0.** Usable with real accounts. A breaking change
 > of the API or the configuration is announced in the changelog. Stored
 > data is carried forward by migrations.
 
