@@ -82,6 +82,7 @@ _REVISIONS = (
     "revisions/versions/r0008_examples",
     "revisions/versions/r0009_held",
     "revisions/versions/r0010_cut_off",
+    "revisions/versions/r0011_counters",
 )
 
 # A dependency some modules may import and no other: the modules that are
@@ -104,7 +105,8 @@ CONFINED: dict[str, frozenset[str]] = {
     "sqlite3": frozenset(map(_STORE, ("file", "reader", "migrations/migration"))),
     # The parts of the state file, its tables, its revisions.
     "sqlalchemy": frozenset(map(_STORE, (*_PARTS, "schema", "store", *_REVISIONS))),
-    "alembic": frozenset(map(_STORE, _REVISIONS)),
+    # A revision that changes no table, such as r0011, needs no alembic.
+    "alembic": frozenset(map(_STORE, _REVISIONS)) - {_STORE(_REVISIONS[-1])},
     # The mailbox service, behind one package (decided 2026-11-30).
     "benethos_mailbox_client": frozenset(
         f"sources/mailbox/{name}.py"

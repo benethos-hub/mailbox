@@ -19,20 +19,25 @@ from .revision import BASELINE, Revision
 # The revisions of the state file.
 VERSIONS = Path(__file__).parent / "versions"
 # The schema the last revision makes: the schema of this version.
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 # Them, to run.
 REVISIONS = revisions.Revisions(VERSIONS)
 
 # The types a revision writes its tables with, from where a revision
 # takes them.
 NUMBER, TEXT = dialect.NUMBER, dialect.TEXT
+# The database on a server, and how a counting key is set on past the
+# rows it holds, for a revision that needs them.
+POSTGRESQL, count_on_from = dialect.POSTGRESQL, dialect.count_on_from
 
 __all__ = [
     "BASELINE",
     "NUMBER",
+    "POSTGRESQL",
     "REVISIONS",
     "SCHEMA_VERSION",
     "TEXT",
     "VERSIONS",
     "Revision",
+    "count_on_from",
 ]

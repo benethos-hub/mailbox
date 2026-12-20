@@ -13,7 +13,8 @@ same on both.
 a role that owns it, and the state lies in the schema named after the
 role. `storage provision` prints what an administrator runs once for
 them, or runs it, and `storage move` copies a state file into an empty
-database ([runtime](runtime.md#commands)). A writer makes the schema
+database ([runtime](runtime.md#commands)), each counting key set past
+the rows it copied. A writer makes the schema
 where it is missing, brings it to the schema of its version and holds
 an advisory lock, so a second writer is refused. At each start a role
 that owns its database takes `CONNECT` and `TEMPORARY` from `PUBLIC`,
@@ -80,7 +81,11 @@ and since when, empty while it waits for nothing. `r0008_examples`
 (2026-12-05) adds the table `examples`, empty. `r0009_held`
 (2026-12-06) adds to `actions` why an action was held, empty for the
 rows before. `r0010_cut_off` (2026-12-07) adds to `messages` whether
-its effect was cut off. None of the rows before is. The tables as
+its effect was cut off. None of the rows before is. `r0011_counters`
+(2026-12-20) sets the counting keys of `steps`, `actions`, `calls` and
+`examples` on PostgreSQL past the rows they hold, for a state that
+`storage move` copied before a move did so itself. It changes no
+table, and on SQLite it has nothing to do. The tables as
 SQLAlchemy defines them are `store/schema.py`, held by a test to the
 revisions and to the old steps with the revisions after them.
 
