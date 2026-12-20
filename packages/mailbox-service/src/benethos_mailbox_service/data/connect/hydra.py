@@ -31,10 +31,10 @@ from __future__ import annotations
 
 import re
 from datetime import UTC, datetime
-from typing import Any, TypeVar
+from typing import Annotated, Any, TypeVar
 from urllib.parse import parse_qs, urlsplit
 
-from pydantic import BaseModel, ConfigDict, SecretStr, ValidationError
+from pydantic import Field, RootModel, SecretStr
 
 from ...errors import (
     ConnectError,
@@ -50,7 +50,7 @@ from ..models import (
     ConnectSignIn,
     ConnectToken,
 )
-from ..protocols import Answer, BesideClient
+from ..protocols import Answer, BesideClient, wire
 
 ADMIN = "/admin/oauth2"
 UNKNOWN = "the request is unknown or was used"
@@ -82,14 +82,10 @@ ACCESS = "access_token"
 _NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="?next"?')
 
 
-class _Wire(BaseModel):
-    model_config = ConfigDict(extra="ignore")
+W = TypeVar("W", bound=wire.Shape | RootModel[Any])
 
 
-W = TypeVar("W", bound=_Wire)
-
-
-class _Client(_Wire):
+class _Client(wire.Shape):
     client_id: str
     client_name: str | None = None
     redirect_uris: list[str] | None = None
@@ -102,7 +98,7 @@ class _Client(_Wire):
         )
 
 
-class _Request(_Wire):
+class _Request(wire.Shape):
     client: _Client
     skip: bool = False
     subject: str | None = None
@@ -124,31 +120,42 @@ class _Request(_Wire):
         return tuple(kept[:MOST_RESOURCES])
 
 
-class _Redirect(_Wire):
+class _Redirect(wire.Shape):
     redirect_to: str
 
 
-class _Introspection(_Wire):
+class _Ext(wire.Shape):
+    """What this service gave the token at the consent: its addresses
+    under ``RESOURCES``. What is not a list of texts counts as none."""
+
+    resources: Annotated[tuple[str, ...] | None, wire.OrNone] = Field(
+        default=None, alias=RESOURCES
+    )
+
+
+class _Introspection(wire.Shape):
     active: bool
     # Hydra answers a refresh token as well, named here.
     token_use: str | None = None
     sub: str | None = None
     client_id: str | None = None
-    ext: dict[str, Any] | None = None
+    ext: Annotated[_Ext | None, wire.OrNone] = None
     exp: int | None = None
 
     def audience(self) -> tuple[str, ...]:
-        """The addresses this service gave the token. What is not a list
-        of texts counts as none."""
-        found = (self.ext or {}).get(RESOURCES)
-        if not isinstance(found, list) or not all(isinstance(a, str) for a in found):
+        """The addresses this service gave the token."""
+        if self.ext is None:
             return ()
-        return tuple(found)
+        return self.ext.resources or ()
 
 
-class _Session(_Wire):
+class _Session(wire.Shape):
     consent_request: _Request
     handled_at: datetime | None = None
+
+
+class _Sessions(RootModel[list[_Session]]):
+    """A page of the consents a user remembered."""
 
 
 class HydraAuthorizationServer:
@@ -248,11 +255,10 @@ class HydraAuthorizationServer:
             answer = await self._call(
                 "GET", f"{ADMIN}/auth/sessions/consent", params=params
             )
-            body = self._ok(answer)
-            if not isinstance(body, list):
-                raise ConnectError("the authorization server sent no list")
-            for item in body:
-                session = _read(_Session, item)
+            page = _read(
+                _Sessions, self._ok(answer), "the authorization server sent no list"
+            )
+            for session in page.root:
                 found.append(
                     AppConnection(
                         app=session.consent_request.client.app(),
@@ -336,13 +342,16 @@ class HydraAuthorizationServer:
             raise ConnectError("the authorization server sent no JSON") from None
 
 
-def _read(shape: type[W], body: Any) -> W:
+def _read(
+    shape: type[W],
+    body: Any,
+    failure: str = "the authorization server sent an answer of another form",
+) -> W:
+    """``body`` read as ``shape``, else ``ConnectError(failure)``."""
     try:
-        return shape.model_validate(body)
-    except ValidationError:
-        raise ConnectError(
-            "the authorization server sent an answer of another form"
-        ) from None
+        return wire.parse_value(shape, body, failure)
+    except ProviderError:
+        raise ConnectError(failure) from None
 
 
 def _asked(request_url: str | None) -> list[str]:

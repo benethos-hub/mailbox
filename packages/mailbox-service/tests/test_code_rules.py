@@ -48,6 +48,32 @@ def test_the_data_layer_logs_nothing_above_debug() -> None:
     assert loud == []
 
 
+# Where the JSON of a server is read (docs/mailbox-service/architecture/
+# rules.md rule 9): a model of an answer derives from ``wire.Shape``, which
+# passes added fields by and counts a null as left out.
+SERVERS = tuple(
+    f"{PACKAGE}.data.{part}." for part in ("connect", "providers", "protocols")
+)
+
+
+def test_an_answer_of_a_server_is_read_as_a_shape() -> None:
+    """No model there derives from ``BaseModel`` itself, but ``Shape``
+    in ``wire.py``. A list or a map at the root is a ``RootModel``."""
+    own = [
+        f"{name}:{node.lineno} {node.name}"
+        for name, path in modules()
+        if name.startswith(SERVERS) and name != f"{PACKAGE}.data.protocols.wire"
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.ClassDef)
+        and any(
+            (isinstance(base, ast.Name) and base.id == "BaseModel")
+            or (isinstance(base, ast.Attribute) and base.attr == "BaseModel")
+            for base in node.bases
+        )
+    ]
+    assert own == []
+
+
 def _gets_a_logger(path: Path) -> list[int]:
     """The lines where the file calls ``getLogger``."""
     return [
