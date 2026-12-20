@@ -18,7 +18,7 @@
   </li>
   {% endfor %}
   {% if authorization is false %}
-  <li>The authorization server of connected apps <span class="tag bad">does not answer</span> <span class="muted">Apps cannot connect, and their tokens are refused.</span></li>
+  <li>The authorization server of connected apps <span class="tag bad">does not answer</span> <span class="muted">Apps cannot connect, and their calls answer 503 until it is back.</span></li>
   {% endif %}
   {% for webhook in service.failing %}
   <li><a class="mono" href="/ui/webhooks/{{ webhook.id }}">{{ webhook.url }}</a> <span class="tag bad">failing</span> <span class="muted">{{ webhook.last_error }}</span></li>
