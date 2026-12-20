@@ -226,6 +226,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   marked. Within a day of the hold the worker ended at that message
   and started again. After a day the send was left out and logged as
   ended unknown.
+- `benethos-mailbox-agents`: a hand-over held in `full` and asked again
+  not held is its first attempt. The row of the hold counted as a call
+  without an answer, an attempt and one of the hand-overs of the day.
 
 ## [0.18.1] - 2026-12-18
 
