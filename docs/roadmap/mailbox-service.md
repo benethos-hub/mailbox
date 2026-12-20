@@ -202,8 +202,10 @@ the items name.
   the database once it is their source, a new installation from its
   first start, an older one after `settings import`. `settings set`,
   `unset`, `import` and `use-file` on the host, the audit with the
-  value before and after. Schema 30. The page that changes them is
-  open. The other groups are an idea
+  value before and after. Schema 30. Stage 2 page done: the page
+  Settings changes them, each change confirmed with the password once
+  more, and each entry of the register says whether it is shown,
+  changeable and confirmed. The other groups are an idea
   ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
 
 ## Open

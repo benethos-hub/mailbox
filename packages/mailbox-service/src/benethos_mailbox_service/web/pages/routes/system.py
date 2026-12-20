@@ -1,24 +1,28 @@
 """The service's own pages: the recovery key, the service log and the
-settings that apply (docs/mailbox-service/UI.md, 6.5). The status of the
+settings that apply, the changeable ones changed here
+(docs/mailbox-service/UI.md, 6.5). The status of the
 service is on the overview and the accounts list."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Request
+from typing import Annotated
+
+from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....domain.system import LEVELS
+from ....domain.system import LEVELS, Proof
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import failing
-from ..passkeys import Confirmed, offered
+from ..passkeys import Confirmed, Proven, offered
 from ..session import show_once, take_once
 from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
 
 RECOVERY_PAGE = "/ui/recovery-key"
+SETTINGS_PAGE = "/ui/settings"
 LOG_LEVELS = [(name, name) for name in LEVELS]
 
 
@@ -51,14 +55,111 @@ async def service_log(request: Request, caller: Viewer, log: Log) -> HTMLRespons
 async def service_settings(
     request: Request, caller: Viewer, settings: SettingsShown
 ) -> HTMLResponse:
-    """The settings the service reads while it runs, a card per group.
-    Nothing to change here."""
+    """The settings the service reads while it runs, a card per group. The
+    changeable ones change here once the database is their source."""
+    shown = settings.shown(caller)
+    changing = settings.changing(caller)
     return render(
         request,
         "pages/settings.html",
         page="settings",
-        groups=settings.shown(caller).groups,
+        source=shown.source,
+        groups=shown.groups,
+        changes=changing.offered if changing else {},
+        others=changing.others if changing else (),
+        needs_code=changing.needs_code if changing else False,
+        ways=offered(request, caller.user_id) if changing else None,
+        audit=caller.allows("list_activity"),
     )
+
+
+@router.post("/settings/import")
+async def import_settings(
+    request: Request,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+    overwrite: Annotated[str, Form()] = "",
+) -> Response:
+    """The settings of connected apps taken into the database, which is
+    their source from then on."""
+    with failing(SETTINGS_PAGE, dialog="import", first=confirmed.first):
+        await settings.import_settings(
+            caller, _proof(confirmed), overwrite=bool(overwrite)
+        )
+    return back(request, SETTINGS_PAGE, "Taken. Connected apps change here now.")
+
+
+@router.post("/settings/{name}/switch")
+async def switch_setting(
+    request: Request,
+    name: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+    on: Annotated[str, Form()] = "",
+) -> Response:
+    with failing(SETTINGS_PAGE, dialog=f"switch-{name}", first=confirmed.first):
+        await settings.switch(caller, name, bool(on), _proof(confirmed))
+    return back(request, SETTINGS_PAGE, "Setting changed.")
+
+
+@router.post("/settings/{name}/add")
+async def add_entry(
+    request: Request,
+    name: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+    entry: Annotated[str, Form()] = "",
+) -> Response:
+    with failing(SETTINGS_PAGE, dialog=f"add-{name}", first=confirmed.first):
+        await settings.add(caller, name, entry, _proof(confirmed))
+    return back(request, SETTINGS_PAGE, "Entry added.")
+
+
+@router.post("/settings/{name}/remove")
+async def remove_entry(
+    request: Request,
+    name: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+    entry: Annotated[str, Form()] = "",
+) -> Response:
+    with failing(SETTINGS_PAGE):
+        await settings.remove(caller, name, entry, _proof(confirmed))
+    return back(request, SETTINGS_PAGE, "Entry removed.")
+
+
+@router.post("/settings/{name}/reset")
+async def reset_setting(
+    request: Request,
+    name: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+) -> Response:
+    with failing(SETTINGS_PAGE, dialog=f"reset-{name}", first=confirmed.first):
+        await settings.reset(caller, name, _proof(confirmed))
+    return back(request, SETTINGS_PAGE, "Set back to its default.")
+
+
+@router.post("/settings/{name}/take")
+async def take_setting(
+    request: Request,
+    name: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+) -> Response:
+    with failing(SETTINGS_PAGE, dialog=f"take-{name}", first=confirmed.first):
+        await settings.take(caller, name, _proof(confirmed))
+    return back(request, SETTINGS_PAGE, "Taken from the settings file.")
+
+
+def _proof(confirmed: Proven) -> Proof:
+    return Proof(confirmed.password, confirmed.code, confirmed.proof)
 
 
 @router.get("/recovery-key")

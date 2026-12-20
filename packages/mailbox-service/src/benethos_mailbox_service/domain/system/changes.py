@@ -1,0 +1,186 @@
+"""The settings changed on the page (docs/mailbox-service/concept/settings.md
+7.10): a yes or no switched, an entry of a list added or removed, a
+setting set back to its default or taken from the configuration, the
+import.
+
+A change of a setting whose entry in the register says ``confirm`` is
+confirmed with the password once more and, where the user has one, the
+second factor, whichever way it goes. The import always is. A change of
+another setting asks in a dialog of the page alone. ``asks_proof`` is
+the one place that decides.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from ...config import Settings
+from ...errors import BadRequestError, ConflictError
+from ..activity import Actor
+from ..auth import Answer, AuthService
+from ..rights import Access
+from .live import Imported, LiveSettings, default_of
+from .register import CHANGEABLE, ENTRIES, NOT_SHOWN
+
+# The name ``asks_proof`` knows the import by.
+IMPORT = "import"
+
+# The changeable settings that add to the configuration.
+_ADDS = frozenset(name for name in CHANGEABLE if ENTRIES[name].adds)
+
+
+def asks_proof(name: str) -> bool:
+    """Whether a change of ``name``, or the import, is confirmed with the
+    password and the second factor."""
+    return name == IMPORT or ENTRIES[name].confirm
+
+
+@dataclass(frozen=True, slots=True)
+class Proof:
+    """The password once more, and a code or the browser's answer to a
+    passkey challenge where the user has a second factor."""
+
+    password: str = ""
+    code: str = ""
+    answer: Answer | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Offered:
+    """What the page offers for one changeable setting. ``confirm``: each
+    step asks for the password once more. ``switch``: a yes or no
+    switched. ``listed``: entries added and removed. ``reset``: back to
+    the default, not when it is there. ``take``: the value the
+    configuration names, not when it names none or the same."""
+
+    confirm: bool
+    switch: bool
+    listed: bool
+    reset: bool
+    take: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Changing:
+    """What the page offers a caller who may change the settings.
+    ``offered``: by the name of each setting changed here. ``others``: the
+    settings an import would take over another stored value, while the
+    configuration is the source. ``needs_code``: a confirmation asks for
+    a code or a passkey of the second factor as well."""
+
+    offered: dict[str, Offered]
+    others: tuple[str, ...]
+    needs_code: bool
+
+
+class Changes:
+    """The changes of the page, on ``live``, confirmed through ``auth``."""
+
+    def __init__(self, live: LiveSettings, auth: AuthService) -> None:
+        self._live = live
+        self._auth = auth
+
+    def offered(self) -> dict[str, Offered]:
+        """For each changeable setting that is shown, what the page
+        offers."""
+        current = self._live.now().settings
+        return {
+            name: self._offered(current, name)
+            for name in sorted(CHANGEABLE - NOT_SHOWN)
+        }
+
+    def changing(self, access: Access) -> Changing:
+        """What the page offers ``access``."""
+        imports = self._live.now().source == "configuration"
+        return Changing(
+            offered=self.offered(),
+            others=self._live.import_others() if imports else (),
+            needs_code=self._auth.has_second_factor(access.user_id),
+        )
+
+    async def switch(self, access: Access, name: str, on: bool, proof: Proof) -> None:
+        if self._known(name).listed:
+            raise BadRequestError(f"{name} is a list: an entry is added or removed")
+        await self._change(access, name, on, proof)
+
+    async def add(self, access: Access, name: str, entry: str, proof: Proof) -> None:
+        self._listed(name)
+        entry = entry.strip()
+        if not entry:
+            raise BadRequestError("an entry is not empty")
+        current = list(getattr(self._live.newest(), name))
+        if entry in current:
+            raise BadRequestError(f"{name} holds {entry} already")
+        await self._change(access, name, [*current, entry], proof)
+
+    async def remove(self, access: Access, name: str, entry: str, proof: Proof) -> None:
+        self._listed(name)
+        current = list(getattr(self._live.newest(), name))
+        if entry not in current:
+            raise BadRequestError(f"{name} holds no {entry}")
+        if name in _ADDS and entry in getattr(self._live.start, name):
+            raise ConflictError(
+                f"the configuration names {entry}: it changes there, with a restart"
+            )
+        await self._change(access, name, [e for e in current if e != entry], proof)
+
+    async def reset(self, access: Access, name: str, proof: Proof) -> None:
+        self._known(name)
+        await self._confirm(access, name, proof)
+        self._live.reset(name, Actor.of(access))
+
+    async def take(self, access: Access, name: str, proof: Proof) -> None:
+        self._known(name)
+        await self._confirm(access, name, proof)
+        self._live.take(name, Actor.of(access))
+
+    async def import_settings(
+        self, access: Access, proof: Proof, *, overwrite: bool
+    ) -> Imported:
+        await self._confirm(access, IMPORT, proof)
+        return self._live.import_settings(Actor.of(access), overwrite=overwrite)
+
+    async def _change(
+        self, access: Access, name: str, after: Any, proof: Proof
+    ) -> None:
+        """``name`` set so that ``after`` applies."""
+        await self._confirm(access, name, proof)
+        if name in _ADDS:
+            fixed = set(getattr(self._live.start, name))
+            after = [entry for entry in after if entry not in fixed]
+        self._live.set(name, after, Actor.of(access))
+
+    def _known(self, name: str) -> Offered:
+        """What the page offers for ``name``: a setting changed here."""
+        if name not in CHANGEABLE or name in NOT_SHOWN:
+            raise BadRequestError(f"{name} is no setting changed here")
+        return self._offered(self._live.now().settings, name)
+
+    def _listed(self, name: str) -> None:
+        if not self._known(name).listed:
+            raise BadRequestError(f"{name} is no list: it is switched")
+
+    async def _confirm(self, access: Access, name: str, proof: Proof) -> None:
+        if asks_proof(name):
+            await self._auth.reconfirm(access, proof.password, proof.code, proof.answer)
+
+    def _offered(self, current: Settings, name: str) -> Offered:
+        value = getattr(current, name)
+        listed = isinstance(value, list)
+        default = self._default(name)
+        named = self._live.configured(name)
+        takes = named is not None and name not in _ADDS and named != value
+        return Offered(
+            confirm=asks_proof(name),
+            switch=not listed,
+            listed=listed,
+            reset=default != value,
+            take=takes,
+        )
+
+    def _default(self, name: str) -> Any:
+        """What applies after ``name`` is set back to its default."""
+        if name in _ADDS:
+            return list(getattr(self._live.start, name))
+        return default_of(name)

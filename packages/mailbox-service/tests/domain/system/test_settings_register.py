@@ -1,5 +1,6 @@
 """The register of settings: every field of ``Settings`` in one place,
-and what each entry shows read from the field itself."""
+what each entry shows read from the field itself, and for each entry
+whether it is shown, changeable and confirmed."""
 
 from __future__ import annotations
 
@@ -8,9 +9,11 @@ from benethos_mailbox_service.domain.system import (
     AT_START,
     CHANGEABLE,
     GROUPS,
+    asks_proof,
     setting_kind,
     variable,
 )
+from benethos_mailbox_service.domain.system.register import NOT_SHOWN, Entry
 
 
 def _placed() -> list[str]:
@@ -42,9 +45,8 @@ def test_the_six_groups_in_their_order() -> None:
     assert shown == 43
 
 
-def test_the_groups_that_change_while_the_service_runs() -> None:
-    # A later stage makes a further group changeable: on purpose, here.
-    assert [group.name for group in GROUPS if group.changeable] == ["connect"]
+def test_the_settings_that_change_while_the_service_runs() -> None:
+    # A later stage makes further settings changeable: on purpose, here.
     assert CHANGEABLE == {
         "connect_redirect_hosts",
         "connect_loopback",
@@ -55,10 +57,32 @@ def test_the_groups_that_change_while_the_service_runs() -> None:
     assert adds == ["connect_resources"]
 
 
+def test_an_entry_says_nothing_and_gets_the_stricter_side() -> None:
+    # An entry that leaves a field out is confirmed and not changeable.
+    entry = Entry("x", "X", "Help.")
+    assert entry.confirm
+    assert not entry.changeable
+    assert entry.shown
+
+
+def test_every_change_of_a_connected_app_asks_for_the_password() -> None:
+    # Whichever way a change goes, and the import as well.
+    assert all(asks_proof(name) for name in CHANGEABLE)
+    assert asks_proof("import")
+
+
+def test_every_setting_is_shown_and_no_secret_changes() -> None:
+    assert NOT_SHOWN == frozenset()
+    for group in GROUPS:
+        for entry in group.entries:
+            if entry.changeable:
+                assert entry.secret_file is None, entry.name
+
+
 def test_two_settings_of_the_start_are_shown() -> None:
     [installation] = [group for group in GROUPS if group.at_start]
     assert [e.name for e in installation.entries] == ["public_url", "connect_server"]
-    assert not installation.changeable
+    assert not any(entry.changeable for entry in installation.entries)
 
 
 def test_a_secret_names_its_file_and_nothing_else_does() -> None:

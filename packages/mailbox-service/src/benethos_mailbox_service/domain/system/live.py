@@ -40,7 +40,7 @@ from ...errors import (
 )
 from ..activity import SERVICE, ActivityLog, Actor
 from ..activity import system as said
-from .register import CHANGEABLE, GROUPS, Entry, variable
+from .register import CHANGEABLE, ENTRIES, variable
 
 # How long the settings read are taken as they are before the counter of
 # the store is asked again.
@@ -51,11 +51,6 @@ UNREAD = (
     "the database holds {} in a form this version cannot read: set them "
     "anew with settings set, or back to the default with settings unset"
 )
-
-# Every entry by its name.
-_ENTRIES: dict[str, Entry] = {
-    entry.name: entry for group in GROUPS for entry in group.entries
-}
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,6 +148,26 @@ class LiveSettings:
     def current(self) -> Settings:
         return self.now().settings
 
+    def newest(self) -> Settings:
+        """The settings the newest rows hold, the base of a change."""
+        return self._base().settings
+
+    def import_others(self) -> tuple[str, ...]:
+        """The settings an import would take over another stored value."""
+        applied = self._base()
+        return tuple(
+            name
+            for name in sorted(CHANGEABLE)
+            if (row := applied.rows.get(name)) is not None
+            and (named := self._named(name)) is not None
+            and _as_json(_value_of(row)) != _as_json(named)
+        )
+
+    def _named(self, name: str) -> Any:
+        """What the configuration names for a setting it rules alone, None
+        for one that adds to it."""
+        return None if ENTRIES[name].adds else self.configured(name)
+
     def configured(self, name: str) -> Any:
         """The value the configuration names for ``name``, None when it
         names none."""
@@ -180,7 +195,7 @@ class LiveSettings:
                 self._activity.record(said.SettingsTaken(by=SERVICE, taken=taken))
             applied = self._fresh()
         for name in sorted(CHANGEABLE):
-            named = None if _ENTRIES[name].adds else self.configured(name)
+            named = None if ENTRIES[name].adds else self.configured(name)
             if named is None:
                 continue
             if _as_json(named) != _as_json(getattr(applied.settings, name)):
@@ -193,7 +208,7 @@ class LiveSettings:
         a setting that adds to the configuration, ``value`` is the entries
         added."""
         applied = self._changeable(name)
-        if _ENTRIES[name].adds:
+        if ENTRIES[name].adds:
             fixed = list(getattr(self._start, name))
             added = _entries(value)
             named = [entry for entry in added if entry in fixed]
@@ -213,14 +228,14 @@ class LiveSettings:
         """``name`` back to its default. A default a later version
         changes arrives."""
         applied = self._changeable(name)
-        if not _ENTRIES[name].adds:
-            _checked(applied.settings, name, _default(name))
+        if not ENTRIES[name].adds:
+            _checked(applied.settings, name, default_of(name))
         self._write(applied, name, None, "default", "reset", by)
 
     def take(self, name: str, by: Actor) -> None:
         """``name`` set to the value the configuration names."""
         applied = self._changeable(name)
-        if _ENTRIES[name].adds:
+        if ENTRIES[name].adds:
             raise ConflictError(
                 f"{name} always holds the entries the configuration names"
             )
@@ -239,7 +254,7 @@ class LiveSettings:
         others: list[str] = []
         for name in sorted(CHANGEABLE):
             row = applied.rows.get(name)
-            named = None if _ENTRIES[name].adds else self.configured(name)
+            named = None if ENTRIES[name].adds else self.configured(name)
             if named is None:
                 if row is None:
                     rows.append(self._row(name, None, "default"))
@@ -288,7 +303,7 @@ class LiveSettings:
         return lines
 
     def _changeable(self, name: str) -> Applied:
-        if name not in _ENTRIES:
+        if name not in ENTRIES:
             raise NotFoundError(f"there is no setting {name}")
         if name not in CHANGEABLE:
             raise ConflictError(f"{name} is read from the configuration")
@@ -320,7 +335,7 @@ class LiveSettings:
         self._looked_at = None
 
     def _from_configuration(self, name: str) -> StoredSetting:
-        named = None if _ENTRIES[name].adds else self.configured(name)
+        named = None if ENTRIES[name].adds else self.configured(name)
         if named is None:
             return self._row(name, None, "default")
         return self._row(name, json.dumps(_as_json(named)), "outside")
@@ -365,11 +380,11 @@ def _applying(
     for name in sorted(CHANGEABLE):
         row = rows.get(name)
         try:
-            if _ENTRIES[name].adds:
+            if ENTRIES[name].adds:
                 stored = _value_of(row) if row is not None and row.value else []
                 value = list(dict.fromkeys([*getattr(start, name), *_entries(stored)]))
             else:
-                value = _value_of(row) if row is not None else _default(name)
+                value = _value_of(row) if row is not None else default_of(name)
             update[name] = getattr(_checked(start, name, value), name)
         except (BadRequestError, ValueError):
             unread.append(name)
@@ -377,10 +392,11 @@ def _applying(
 
 
 def _value_of(row: StoredSetting) -> Any:
-    return _default(row.name) if row.value is None else json.loads(row.value)
+    return default_of(row.name) if row.value is None else json.loads(row.value)
 
 
-def _default(name: str) -> Any:
+def default_of(name: str) -> Any:
+    """The default of ``name``."""
     return Settings.model_fields[name].get_default(call_default_factory=True)
 
 

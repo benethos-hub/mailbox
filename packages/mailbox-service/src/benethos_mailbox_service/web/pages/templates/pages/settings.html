@@ -1,23 +1,108 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import fact, facts %}
+{% from "components/ui.html" import action, card, csrf_field, dialog_button, dialog_buttons, fact, facts, form_dialog, link_button with context %}
+{% from "components/factor.html" import confirm_fields with context %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
 {% block heading %}Settings{% endblock %}
-{% block subheading %}<div class="sub">What this service runs with. Once the database holds them, connected apps change on the command line of the host. The others change in the settings file or the environment, with a restart</div>{% endblock %}
+{% block subheading %}<div class="sub">What this service runs with. Connected apps change here once the database holds their settings. The others change in the settings file or the environment, with a restart</div>{% endblock %}
+
+{# The value of a setting in words. #}
+{% macro shown_value(setting) %}{% if setting.kind == "secret" %}{{ "set" if setting.set else "not set" }}{% else %}{{ words(setting.value) }}{% endif %}{% endmacro %}
+
+{% macro words(value) %}{% if value is none %}—{% elif value is sameas true %}yes{% elif value is sameas false %}no{% elif value is string or value is number %}{{ value }}{% else %}{{ value | join(", ") or "none" }}{% endif %}{% endmacro %}
+
+{% macro origin_tag(setting) %}{% if setting.origin == "changed" %}<span class="tag accent">changed here</span>{% elif setting.origin == "outside" %}<span class="tag accent">{{ "from the settings file" if setting.changeable else "set outside" }}</span>{% else %}<span class="tag">default</span>{% endif %}{% endmacro %}
+
+{% macro help_line(setting) %}<span class="sub"><span class="mono">{{ setting.variable }}</span> · {{ setting.help }}</span>{% endmacro %}
+
+{# What a change ends, or when it applies. #}
+{% macro after(name, on=None) %}{% if name == "connect_second_factor" and on %}Users without a second factor are refused with their connected apps from the next request.{% elif name == "connect_resources" and on is sameas false %}Tokens for it are refused from the next request.{% else %}It applies from the next request.{% endif %}{% endmacro %}
+
+{# A step of a setting whose changes are confirmed opens a dialog with
+   the password once more, the step of another asks in a dialog alone. #}
+{% macro step(id, url, label, offer, question, icon, fields={}, cls="small", alone=False, name=None) %}{% if offer.confirm %}{{ dialog_button(id, label, icon=icon, alone=alone, name=name, danger="danger" in cls) }}{% else %}{{ action(url, label, confirm=question, fields=fields, icon=icon, cls=cls, alone=alone, name=name) }}{% endif %}{% endmacro %}
+
+{% macro confirmed(id, url, label, question, fields={}, entry=None, proof=True, danger=False) %}
+{% call form_dialog(id, label ~ "?", question) %}
+  <form method="post" action="{{ url }}">
+    {{ csrf_field() }}
+    {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+    {% set field %}<div class="field"><label for="f-{{ id }}-entry">{{ entry }}</label><input id="f-{{ id }}-entry" name="entry" required autofocus /></div>{% endset %}
+    {% if entry and proof %}{% call confirm_fields(id, step=needs_code) %}{{ field }}{% endcall %}
+    {% elif entry %}{{ field }}
+    {% else %}{{ confirm_fields(id, step=needs_code, focus=True) }}{% endif %}
+    {{ dialog_buttons(label, icon="trash" if danger else "check-lg", danger=danger) }}
+  </form>
+{% endcall %}
+{% endmacro %}
+
 {% block content %}
+{% if changes and source == "configuration" %}
+{% call card("Change connected apps here") %}
+  <p class="muted">The settings of connected apps come from the settings file and the environment. Take them into the database to change them on this page. The settings file is not changed, and the service reads these four from the database from then on.</p>
+  <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="download", alone=False, danger=False) }}</div>
+{% endcall %}
+{% call form_dialog("import", "Take the settings into the database?", "Enter your password to take the settings of connected apps into the database.") %}
+  <form method="post" action="/ui/settings/import">
+    {{ csrf_field() }}
+    {% if others %}<div class="notice warn">The database holds other values for {{ others | join(", ") }}. Tick the box to replace them with those of the settings file.</div>
+    <label class="check"><input type="checkbox" name="overwrite" value="1" /> Replace the values the database holds</label>{% endif %}
+    {{ confirm_fields("import", step=needs_code, focus=True) }}
+    {{ dialog_buttons("Take", icon="check-lg", danger=False) }}
+  </form>
+{% endcall %}
+{% endif %}
+
 {% for group in groups %}
-{% call facts(group.title) %}
+{% set ruled = group.settings | selectattr("changeable") | list %}
+{% set tags %}{% if group.name == "connect" %}<span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span>{% endif %}{% endset %}
+{% call facts(group.title, tags=tags if group.name == "connect" else None) %}
   {% for setting in group.settings %}
+  {% set offer = changes.get(setting.name) if setting.changeable else none %}
   {% call fact(setting.label) %}
-    {% if setting.kind == "secret" %}{{ "set" if setting.set else "not set" }}
-    {% elif setting.value is none %}—
-    {% elif setting.value is sameas true %}yes
-    {% elif setting.value is sameas false %}no
-    {% elif setting.kind == "list" %}{{ setting.value | join(", ") or "none" }}
-    {% else %}{{ setting.value }}{% endif %}
-    {% if setting.origin == "outside" %}<span class="tag accent">set outside</span>{% elif setting.origin == "changed" %}<span class="tag accent">changed here</span>{% else %}<span class="tag">default</span>{% endif %}
-    <span class="sub"><span class="mono">{{ setting.variable }}</span> · {{ setting.help }}</span>
+    {% if offer and offer.listed %}
+    <ul class="lines">
+      {% for entry in setting.value %}
+      <li><span class="mono">{{ entry }}</span>
+        {% if setting.fixed and entry in setting.fixed %}<span class="tag accent">from the settings file</span>
+        {% else %}{{ step("remove-" ~ setting.name ~ "-" ~ loop.index, "/ui/settings/" ~ setting.name ~ "/remove", "Remove", offer, "Remove " ~ entry ~ "? " ~ after(setting.name, False), "trash", {"entry": entry}, cls="small danger", alone=True, name="Remove " ~ entry) }}{% endif %}
+      </li>
+      {% else %}<li class="muted">none</li>
+      {% endfor %}
+    </ul>
+    {% else %}{{ shown_value(setting) }}{% endif %}
+    {{ origin_tag(setting) }}
+    {{ help_line(setting) }}
+    {% if setting.configured is not none %}<span class="sub">The settings file names {{ words(setting.configured) }}.</span>{% endif %}
+    {% if offer %}
+    <div class="form-actions">
+      {% if offer.switch %}
+      {% set label = "Switch off" if setting.value else "Switch on" %}
+      {{ step("switch-" ~ setting.name, "/ui/settings/" ~ setting.name ~ "/switch", label, offer, label ~ "? " ~ after(setting.name, not setting.value), "slash-circle" if setting.value else "check-circle", {"on": "" if setting.value else "1"}) }}
+      {% endif %}
+      {% if offer.listed %}{{ dialog_button("add-" ~ setting.name, "Add", icon="plus-lg", alone=False, danger=False) }}{% endif %}
+      {% if offer.reset %}{{ step("reset-" ~ setting.name, "/ui/settings/" ~ setting.name ~ "/reset", "Reset to default", offer, "Set " ~ setting.label ~ " back to its default? " ~ after(setting.name), "arrow-clockwise") }}{% endif %}
+      {% if offer.take %}{{ step("take-" ~ setting.name, "/ui/settings/" ~ setting.name ~ "/take", "Take from the settings file", offer, "Take the value the settings file names? " ~ after(setting.name), "download") }}{% endif %}
+    </div>
+    {% endif %}
   {% endcall %}
   {% endfor %}
+  {% if group.at_start %}<dt></dt><dd class="muted">Read at the start. They change in the settings file or the environment, with a restart.</dd>
+  {% elif not ruled %}<dt></dt><dd class="muted">Read from the settings file and the environment for now.</dd>
+  {% elif audit %}<dt></dt><dd>{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text") }}</dd>{% endif %}
 {% endcall %}
 {% endfor %}
+
+{% for group in groups %}{% for setting in group.settings %}
+{% set offer = changes.get(setting.name) if setting.changeable else none %}
+{% if offer %}
+{% set base = "/ui/settings/" ~ setting.name %}
+{% if offer.listed %}{{ confirmed("add-" ~ setting.name, base ~ "/add", "Add", ("Enter the new entry and your password. " if offer.confirm else "Enter the new entry. ") ~ after(setting.name, True), entry="New entry", proof=offer.confirm) }}{% endif %}
+{% if offer.confirm %}
+{% if offer.switch %}{% set label = "Switch off" if setting.value else "Switch on" %}{{ confirmed("switch-" ~ setting.name, base ~ "/switch", label, "Enter your password to change " ~ setting.label ~ ". " ~ after(setting.name, not setting.value), {"on": "" if setting.value else "1"}) }}{% endif %}
+{% if offer.listed %}{% for entry in setting.value %}{% if not (setting.fixed and entry in setting.fixed) %}{{ confirmed("remove-" ~ setting.name ~ "-" ~ loop.index, base ~ "/remove", "Remove", "Enter your password to remove " ~ entry ~ ". " ~ after(setting.name, False), {"entry": entry}, danger=True) }}{% endif %}{% endfor %}{% endif %}
+{% if offer.reset %}{{ confirmed("reset-" ~ setting.name, base ~ "/reset", "Reset to default", "Enter your password to set " ~ setting.label ~ " back to its default. " ~ after(setting.name)) }}{% endif %}
+{% if offer.take %}{{ confirmed("take-" ~ setting.name, base ~ "/take", "Take from the settings file", "Enter your password to take the value the settings file names. " ~ after(setting.name)) }}{% endif %}
+{% endif %}
+{% endif %}
+{% endfor %}{% endfor %}
 {% endblock %}

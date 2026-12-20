@@ -1,7 +1,8 @@
 """The register of settings (docs/mailbox-service/concept/settings.md):
 every field of ``Settings`` in one place, an entry of a group or
-``AT_START``. A group says whether its settings change while the
-service runs, or are read at the start alone and shown.
+``AT_START``. Each entry says whether it is shown, whether it changes
+while the service runs and whether a change asks for the password once
+more. A group says whether its settings are read at the start alone.
 
 Type, default and bounds come from the fields of ``Settings``, never
 written again here. A test holds every field of ``Settings`` to one place.
@@ -20,25 +21,31 @@ class Entry:
     in words and a line of help. A secret names the field of its file as
     well, and shows whether either is set. ``adds``: what applies is the
     entries the configuration names and then those stored, never fewer
-    than the configuration names."""
+    than the configuration names. ``changeable``: it comes from the
+    database once that is the source, and changes while the service
+    runs. ``confirm``: a change of it asks for the password once more
+    and, where the user has one, the second factor. ``shown``: it is on
+    the page, in the answer of the API and in ``settings list``.
+    Whether a setting is a secret follows from its type."""
 
     name: str
     label: str
     help: str
     secret_file: str | None = None
     adds: bool = False
+    changeable: bool = False
+    confirm: bool = True
+    shown: bool = True
 
 
 @dataclass(frozen=True, slots=True)
 class Group:
-    """``changeable``: its settings come from the database once it is
-    their source, and change while the service runs. ``at_start``: its
-    settings are read at the start alone and shown, not changeable."""
+    """``at_start``: its settings are read at the start alone and shown,
+    not changeable."""
 
     name: str
     title: str
     entries: tuple[Entry, ...]
-    changeable: bool = False
     at_start: bool = False
 
 
@@ -142,28 +149,31 @@ GROUPS: tuple[Group, ...] = (
     Group(
         "connect",
         "Connected apps",
-        changeable=True,
-        entries=(
+        (
             Entry(
                 "connect_redirect_hosts",
                 "Hosts a sign-in may go back to",
                 "Over https.",
+                changeable=True,
             ),
             Entry(
                 "connect_loopback",
                 "Back to this computer over http",
                 "As a program on a person's own computer goes back.",
+                changeable=True,
             ),
             Entry(
                 "connect_second_factor",
                 "A second factor for a connection",
                 "Whether a user needs one to connect an app.",
+                changeable=True,
             ),
             Entry(
                 "connect_resources",
                 "MCP servers whose tokens are taken",
                 "Their public https addresses.",
                 adds=True,
+                changeable=True,
             ),
         ),
     ),
@@ -324,8 +334,19 @@ SECRET_FILES: dict[str, str] = {
 
 # The settings the database rules once it is their source.
 CHANGEABLE: frozenset[str] = frozenset(
-    entry.name for group in GROUPS if group.changeable for entry in group.entries
+    entry.name for group in GROUPS for entry in group.entries if entry.changeable
 )
+
+# The settings of a group that are not shown: in no answer, though they
+# apply as any other.
+NOT_SHOWN: frozenset[str] = frozenset(
+    entry.name for group in GROUPS for entry in group.entries if not entry.shown
+)
+
+# The entry of each setting of a group, by its name.
+ENTRIES: dict[str, Entry] = {
+    entry.name: entry for group in GROUPS for entry in group.entries
+}
 
 
 def variable(name: str) -> str:

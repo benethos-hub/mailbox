@@ -188,7 +188,7 @@ def build_services(
             ),
             recovery=RecoveryKey(services.auth, vault),
             log=ServiceLog(logbook or LogBook(), records.activity),
-            settings=SettingsView(live),
+            settings=SettingsView(live, services.auth),
             audit=records.audit,
             repositories=repositories,
             activity=records.activity,

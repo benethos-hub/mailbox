@@ -301,13 +301,29 @@ lives, the hosts the sign-in of a connected app may go back to.
   first start and take the values named outside once.
 - **In steps:** first a page that only shows what applies and where it
   comes from, built (CONCEPT 7.10). Then the store with one group of
-  settings, connected apps, built with its commands on the host (CONCEPT
-  7.10). Then the others.
+  settings, connected apps, built with its commands on the host and the
+  page that changes them (CONCEPT 7.10). Then the others.
 - **Open questions:** whether a client id and its secret for Microsoft
   or Google belong on a page, encrypted under the master key and never
   shown again, or stay in files. What the MCP server takes from the
   service this way: which caller may attach a file from where is a
   question of its own. The agents and their lists.
+
+## Changing a setting through the API
+
+The settings are read through the API, and changed on the page and on
+the command line of the host. A change through the API would serve
+whoever administers the service from another machine or from a
+script.
+
+- **The open question:** on the page a change of a confirmed setting
+  asks for the password once more and the second factor. A call with a
+  token has no such step. Such changes could stay on the page alone,
+  need a right of their own, or ask for another kind of confirmation.
+  None of them is chosen.
+- **What it would bring:** a setting set, set back to its default and
+  taken from the configuration, in both clients. No tool of the MCP
+  server.
 
 ## Calls to the storage side by side
 

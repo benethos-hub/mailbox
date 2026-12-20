@@ -3,7 +3,9 @@ each value comes from, never a secret's value or the path of its file."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
+from typing import cast
 
 import pytest
 from pydantic import SecretStr
@@ -11,6 +13,7 @@ from pydantic import SecretStr
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.storage import InMemorySettingsRepository
 from benethos_mailbox_service.domain.activity import ActivityLog
+from benethos_mailbox_service.domain.auth import AuthService
 from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.domain.rights.access import through_connection
 from benethos_mailbox_service.domain.system import LiveSettings, SettingsView, Shown
@@ -25,7 +28,8 @@ def _view(settings: Settings) -> SettingsView:
     them at its start."""
     live = LiveSettings(settings, InMemorySettingsRepository(), ActivityLog())
     live.take_once()
-    return SettingsView(live)
+    # Showing confirms nothing: no sign-in behind it.
+    return SettingsView(live, cast(AuthService, object()))
 
 
 def _shown(view: SettingsView, name: str) -> Shown:
@@ -120,3 +124,25 @@ def test_a_connected_app_is_refused_even_for_an_admin() -> None:
     )
     with pytest.raises(ForbiddenError, match="app"):
         view.shown(connected)
+
+
+def test_an_entry_not_shown_is_in_no_answer(monkeypatch: pytest.MonkeyPatch) -> None:
+    from benethos_mailbox_service.domain.system import settings as module
+
+    hidden = tuple(
+        replace(
+            group,
+            entries=tuple(
+                replace(entry, shown=False)
+                if entry.name == "rate_limit_per_minute"
+                else entry
+                for entry in group.entries
+            ),
+        )
+        for group in module.GROUPS
+    )
+    monkeypatch.setattr(module, "GROUPS", hidden)
+    shown = _view(Settings(storage="memory")).shown(ADMIN)
+    names = [setting.name for group in shown.groups for setting in group.settings]
+    assert "rate_limit_per_minute" not in names
+    assert "rate_limit_anonymous_per_minute" in names
