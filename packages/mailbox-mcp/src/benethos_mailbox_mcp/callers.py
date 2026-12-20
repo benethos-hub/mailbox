@@ -43,7 +43,8 @@ logger = logging.getLogger(__name__)
 # A tool refused for a missing right asks again at most this often.
 SOON = 5.0
 # How long a token the service refused is answered without asking: the
-# window the service counts failed sign-ins in.
+# service's default window for failed sign-ins, sign_in_lockout_minutes
+# of its config.py. tests/test_api_names.py holds the two alike.
 REFUSED_FOR = 15 * 60.0
 # The most callers and refused tokens kept, and tokens asked for at once.
 MOST_CALLERS = 1_000
@@ -55,8 +56,9 @@ AT_ONCE = 8
 IDLE = 3600.0
 # Where the door puts the caller of an HTTP request, in its ASGI scope.
 IN_SCOPE = "benethos_mailbox_mcp.caller"
-# How an API token of the service begins. Any other bearer is the token
-# of a connected app (docs/mailbox-service/concept/connect.md).
+# How an API token of the service begins, TOKEN_PREFIX of its
+# domain/auth/tokens.py. Any other bearer is the token of a connected
+# app (docs/mailbox-service/concept/connect.md).
 API_TOKEN_PREFIX = "mbx_"
 
 

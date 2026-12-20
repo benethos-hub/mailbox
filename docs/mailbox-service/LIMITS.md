@@ -151,7 +151,10 @@ failures. A token cannot be guessed, so the lockout hides nothing a
 valid token could reveal, and a client with a stale token behind an
 address it shares with others must not stop them. A session of the UI
 is not checked against the lockout either. Only a successful sign-in in
-the UI clears the failures of its address.
+the UI clears the failures of its address. An MCP server whose callers
+bring their own token answers a token the service refused with `401`
+for the default window of 15 minutes without asking again, so one
+caller's stale token does not lock its address out.
 
 **A link.** Its secret has 128 characters, so it cannot be guessed
 either. A link that does not hold counts as a wrong token, and every
