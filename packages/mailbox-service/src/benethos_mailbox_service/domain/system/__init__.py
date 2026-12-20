@@ -17,7 +17,7 @@ from .changes import (
     asks_proof,
 )
 from .live import Applied, Imported, LiveSettings
-from .probe import SECRET_SAID, SecretProbe, Tried
+from .probe import TRIED_SAID, SecretProbe, Tried
 from .recovery import RecoveryKey
 from .register import (
     AT_START,
@@ -58,7 +58,7 @@ __all__ = [
     "AppOffered",
     "AppTaken",
     "Changing",
-    "SECRET_SAID",
+    "TRIED_SAID",
     "SecretProbe",
     "Tried",
     "Offered",

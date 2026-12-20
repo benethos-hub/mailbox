@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....domain.system import GROUP_OF, LEVELS, SECRET_SAID, STEPS, Proof, matching
+from ....domain.system import GROUP_OF, LEVELS, STEPS, TRIED_SAID, Proof, matching
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
@@ -160,7 +160,7 @@ async def set_app(
         changed = await settings.set_app(
             caller, step, client_id, secret, tenant, _proof(confirmed)
         )
-    return back(request, APPS_OPEN, "App changed." + SECRET_SAID[changed.secret])
+    return back(request, APPS_OPEN, "App changed." + TRIED_SAID[changed.tried])
 
 
 @router.post("/settings/app/{step}/remove")

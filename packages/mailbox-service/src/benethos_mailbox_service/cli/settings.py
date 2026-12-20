@@ -30,8 +30,8 @@ from ..domain.activity import HOST
 from ..domain.system import (
     AT_START,
     SECRET_FILES,
-    SECRET_SAID,
     STEPS,
+    TRIED_SAID,
     LiveSettings,
     Shown,
     applying,
@@ -196,7 +196,7 @@ def _app(services: Services, args: argparse.Namespace) -> None:
         raise UsageError("name a setting of the app, or --remove")
     tried = anyio.run(services.settings.tried, step, changes)
     services.settings.live.set_app(step, changes, HOST)
-    say(f"Changed the app {step}.{SECRET_SAID[tried]} {SOON}")
+    say(f"Changed the app {step}.{TRIED_SAID[tried]} {SOON}")
 
 
 def _asked() -> SecretStr:

@@ -27,7 +27,7 @@ from .apps import PROVIDERS, client_id_of
 Tried = Literal["tried", "untried"]
 
 # What an answer says of a new secret, after the change it was part of.
-SECRET_SAID: dict[Tried | None, str] = {
+TRIED_SAID: dict[Tried | None, str] = {
     "tried": " The provider took the new secret on a connected account.",
     "untried": (
         " The new secret was not tried: no connected account of the provider"

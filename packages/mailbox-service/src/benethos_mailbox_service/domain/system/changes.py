@@ -92,7 +92,7 @@ class AppChanged:
     account of the provider, which took it, ``untried``, or None for a
     change that named no secret."""
 
-    secret: Tried | None
+    tried: Tried | None
 
 
 @dataclass(frozen=True, slots=True)
