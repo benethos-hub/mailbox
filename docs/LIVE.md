@@ -204,8 +204,9 @@ names the steps it leaves out for want of it.
 Sets up the production folder with connected apps,
 `containers/production/mailbox-service-with-mcp-connector/`, for real,
 as its README says, and removes it again. The Docker host is the shell
-`LIVE_DOCKER_SHELL` of `live/.env` names, such as
-`wsl -d Ubuntu-24.04 -u root --`, or this machine without it. The
+`LIVE_DOCKER_SHELL` of `live/.env` names, such as `ssh <host>`, or
+on Windows `wsl -u root --` for the default WSL distribution, or this
+machine without it. The
 folder's versioned files go there as a tar on stdin, into
 `~/mailbox-production-check`, with an `.env` for the address
 `https://production-check.example`, Caddy's own certificate authority

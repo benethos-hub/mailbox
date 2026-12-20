@@ -7,7 +7,8 @@
 # (nvidia-smi works). In WSL the driver comes from Windows. Inside WSL:
 #   sudo sh containers/live/mailbox-agents/nvidia-toolkit.sh
 # From Windows:
-#   wsl -d <distribution> -u root -- sh containers/live/mailbox-agents/nvidia-toolkit.sh
+#   wsl -u root -- sh containers/live/mailbox-agents/nvidia-toolkit.sh
+# in the default distribution, or with -d <distribution> in another.
 #
 # It can run again: the repository and the package are kept up to date and
 # the spec is written anew, after a driver update for instance. Docker reads

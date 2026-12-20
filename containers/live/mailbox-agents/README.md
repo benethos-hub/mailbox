@@ -702,7 +702,8 @@ two users of its own, one with `mail.share`, whose single right
 invoice of CloudHost, whose sender check passes and which carries a PDF,
 is handed on with the results, its text and a link to the PDF, which the
 small agent fetches at once and once more. It reads the gateway's log
-through `wsl` and Docker for a word of that mail and prints only a
+through the command of Docker that `LIVE_DOCKER` of `live/.env` names
+for a word of that mail and prints only a
 count. Everything it made is deleted and every keyword taken off at the
 end. The workers of a check write the profile of their state as the
 command line does: the results of other agents are found by it.
