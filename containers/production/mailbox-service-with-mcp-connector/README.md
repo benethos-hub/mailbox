@@ -143,8 +143,15 @@ joins it.
 More instances run beside the connector, each acting as one user with an
 API token, as in [Mailbox in operation](../mailbox-service/README.md#mcp-server-instances).
 Take its `compose.override.yaml.example` and `caddy.d/mcp.caddy.example`
-here with two changes: an instance joins the networks `routes` and
-`inside` in place of `mailbox`, and its path is not `/mcp/connector`.
+here with three changes:
+
+1. An instance joins the networks `routes` and `inside` in place of
+   `mailbox`. One with a port on the host, such as `mcp-assistant` of
+   the template, joins `mailbox` as well: Docker publishes no port of a
+   container whose networks are all internal.
+2. Its path is not `/mcp/connector`.
+3. `COMPOSE_PROFILES=mcp` in `.env`, since the instances start with the
+   profile `mcp` alone.
 
 ## Hydra's janitor
 
@@ -195,13 +202,20 @@ docker compose exec -T hydra-postgres pg_restore -U postgres -d hydra \
 docker compose up -d
 ```
 
+`docker compose pull` brings the fixes of Caddy and PostgreSQL within
+their lines. Hydra's image names one version, so a pull brings no fix
+of Hydra: a newer one comes with the compose file of a newer release.
+
+Hydra logs each token it does not take at the level error, such as one
+that ran out. Those lines are no fault
+([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#when-it-does-not-connect)).
+
 The backup of the service holds its database. Hydra's dump holds the
 registered assistants and the connections, sealed with the secret in
 `secrets/hydra.env`: keep that file with the dump.
 
 A restore of the service goes into an empty schema, with the service
-stopped. The old schema is set aside first, then dropped once the
-service runs on the restored one and a new backup is taken:
+stopped. The old schema is set aside first:
 
 ```sh
 docker compose stop mailbox-service mcp-connector
@@ -212,6 +226,12 @@ docker compose run --rm -T --entrypoint sh mailbox-service \
   -c 'umask 077 && cat > /data/backup.mbx' < backup.mbx
 docker compose run --rm mailbox-service restore /data/backup.mbx
 docker compose up -d
+```
+
+Once the service runs on the restored schema and a new backup is
+taken, drop the old one:
+
+```sh
 docker compose exec postgres psql -U postgres -d mailbox \
   -c "DROP SCHEMA mailbox_before CASCADE"
 ```

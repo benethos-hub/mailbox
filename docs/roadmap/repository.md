@@ -68,8 +68,9 @@ numbers the items name.
   ([its README](../../containers/demo/mailbox-service-with-mcp-connector/README.md))
 - **Patch windows on the dependencies**, done 2026-12-19: every runtime
   dependency of the service, the MCP server and the agents is a patch
-  window at the locked version, `~=x.y.z`. A patch arrives by itself, a
-  minor with a release. The client and the common package keep floors.
+  window at the locked version, `~=x.y.z`, but for the exceptions
+  `tests/test_dependency_windows.py` names. A patch arrives by itself,
+  a minor with a release. The client and the common package keep floors.
   Dependabot groups the patches of the windowed packages and proposes a
   minor of one alone, `tests/test_dependency_windows.py` holds both
 

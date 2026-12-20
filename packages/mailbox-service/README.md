@@ -167,8 +167,10 @@ the repository, every command below also works as
 
 Its dependencies stay inside patch windows at the versions tested
 last. An install from PyPI, with `uvx` or `pip`, takes a patch of one
-of them by itself and a new minor with a release of this package. The
-container image runs the versions of the lockfile.
+of them by itself and a new minor with a release of this package. Two
+keep a floor instead: opentelemetry-api, which fastapi brings, and
+publicsuffixlist, a list of data. A new minor of these arrives by
+itself. The container image runs the versions of the lockfile.
 
 The container image is `ghcr.io/benethos-hub/benethos-mailbox-service`. See
 [Container](#container).
@@ -284,8 +286,8 @@ names the settings file it read and the database at start.
 | `MAILBOX_SERVICE_HOST`, `MAILBOX_SERVICE_PORT` | `127.0.0.1`, `8080` | where the service listens (`serve --host/--port` win) |
 | `MAILBOX_SERVICE_PUBLIC_URL` | from each request | the address people reach the service at, e.g. behind a proxy. The OAuth redirect address is built from it. It also fixes the origin and the RP ID of passkeys ([AUTHENTICATION.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/AUTHENTICATION.md)). |
 | `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS` | | behind a reverse proxy: its address, whose `X-Forwarded-For` and `X-Forwarded-Proto` headers give the client address and the scheme. Empty: only a proxy on `127.0.0.1` is believed. Behind a proxy elsewhere that is not named, every visitor counts as the proxy's address. |
-| `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` | `120` | requests a minute per API token or UI session, a burst of half as many at once. `0` switches the limit off. |
-| `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` | `30` | the same per client address, for requests without a credential |
+| `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` | `120` | requests a minute per API token, UI session or connected app of a user, a burst of half as many at once. `0` switches the limit off. |
+| `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` | `30` | the same per client address, for requests without a credential. The files of a page without a session count apart, at four times as many |
 | `MAILBOX_SERVICE_LOG_LEVEL` | `INFO` | `critical`, `error`, `warning`, `info`, `debug` or `trace`, see [Logs](#logs) |
 | `MAILBOX_SERVICE_LOG_FORMAT` | `text` | or `json`, each line one JSON object for a log collector, see [Logs](#logs) |
 | `MAILBOX_SERVICE_DATA_DIR` | the data folder, see [Where things live](#where-things-live) | where the database lives |
@@ -336,6 +338,17 @@ names the settings file it read and the database at start.
 | `MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID` | | a Google client of your own for Gmail over the Gmail API. Without it, Gmail connects over IMAP. |
 | `MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_SECRET` | | its client secret, or better: |
 | `MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_SECRET_FILE` | | a file holding it |
+| `MAILBOX_SERVICE_CONNECT_SERVER` | | connected apps: `hydra`, the authorization server that signs an assistant in to a person's mailbox. Unset: no connection at all |
+| `MAILBOX_SERVICE_CONNECT_ADMIN_URL` | | where the service reaches the server's admin API |
+| `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` | `false` | plain HTTP to another host for that address, as between containers on one network. HTTP to this computer is always allowed |
+| `MAILBOX_SERVICE_CONNECT_RESOURCES` | | the public addresses of the MCP servers whose tokens the service takes, a JSON list |
+| `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` | `["claude.ai","chatgpt.com"]` | the hosts an app's sign-in may go back to over HTTPS, a JSON list of bare names or IPv4 addresses |
+| `MAILBOX_SERVICE_CONNECT_LOOPBACK` | `false` | whether an app may go back to this computer over HTTP, as a program on a person's own computer does |
+| `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` | `true` | whether a connection needs a second factor of its user |
+
+Connected apps need `MAILBOX_SERVICE_STORAGE=postgres` and
+`MAILBOX_SERVICE_PUBLIC_URL`, and `serve` names what is missing. How to
+run them: [CONNECT.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/CONNECT.md).
 
 ## Logs
 

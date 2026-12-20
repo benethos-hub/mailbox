@@ -47,8 +47,9 @@ where it is. The item counts the keyword as set only once it is on the
 message, so in `shadow` a star or another flag closes nothing. A stage
 that does not allow the keyword records it once, and a later stage that
 does sets it. A keyword the service refused is offered again on the next
-tick. The deadline counts from the date of the sent message, and a
-date on a weekend counts from the Monday after.
+tick. The deadline counts from the date of the sent message as the
+service answers it, in UTC, and a date that falls on a weekend in UTC
+counts from the Monday after.
 
 An item closed as `replied` or `followed_up` takes the keyword off with
 the step that closes it. When that write fails, the step run again finds
@@ -71,4 +72,6 @@ messages in the inbox that belong to a thread.
 
 Known misses, to be counted in the evaluation rather than argued away: an
 answer that comes as a new mail outside the thread, an answer by telephone,
-and several recipients of whom one answers.
+and several recipients of whom one answers. The service lists the newest
+messages of a thread, 500 by default (`MAILBOX_SERVICE_THREAD_MESSAGES`).
+An answer older than those is not seen.

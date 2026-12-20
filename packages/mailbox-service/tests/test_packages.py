@@ -7,10 +7,19 @@ imported through its ``__init__.py`` as well."""
 from __future__ import annotations
 
 import ast
+import re
+import textwrap
 
 import pytest
 
-from .source_helpers import PACKAGE, ROOT, from_imports, imports, modules
+from .source_helpers import (
+    PACKAGE,
+    REPOSITORY,
+    ROOT,
+    from_imports,
+    imports,
+    modules,
+)
 
 # The layers in packages: each package is imported through its __init__.py.
 PACKAGED = ("domain", "data")
@@ -190,6 +199,40 @@ def test_the_packages_import_only_lines_below(layer: str) -> None:
 # module of domain/mailbox that calls it.
 OWN_WRITES = {"writing", "pausing", "relocate", "forget"}
 WRITES_HOME = f"{PACKAGE}.domain.mailbox.calls"
+# The documents that draw the lines: in each, the first block of the
+# domain, then the block of the data layer.
+DRAWINGS = (
+    "docs/mailbox-service/ARCHITECTURE.md",
+    "docs/mailbox-service/concept/purpose-and-model.md",
+)
+
+
+def _drawn_lines(document: str) -> list[tuple[set[str], ...]]:
+    """The blocks of a document that draw lines of packages, as sets of
+    names. A name stands before two spaces and a description, a line
+    that starts with a dot goes on the line above, and a line of
+    description alone adds nothing."""
+    text = (REPOSITORY / document).read_text(encoding="utf-8")
+    found = []
+    for block in re.findall(r"```\n(.*?)```", text, re.S):
+        drawn: list[set[str]] = []
+        for row in textwrap.dedent(block).splitlines():
+            names = re.split(r"\s{2,}", row.strip())[0]
+            if row.strip().startswith("·") and drawn:
+                drawn[-1] |= {n.strip() for n in names.split("·") if n.strip()}
+            elif row[:1].isalpha():
+                drawn.append({n.strip() for n in names.split("·")})
+        if drawn and all(re.fullmatch(r"[a-z_]+", n) for line in drawn for n in line):
+            found.append(tuple(drawn))
+    return found
+
+
+@pytest.mark.parametrize("document", DRAWINGS)
+def test_the_documents_draw_the_lines_the_code_keeps(document: str) -> None:
+    """The drawings of ARCHITECTURE 2 and CONCEPT 1.1 name the lines of
+    LINES, so a package added to a line is added to them as well."""
+    drawn = _drawn_lines(document)
+    assert drawn[:2] == [LINES["domain"], LINES["data"]], document
 
 
 def _of_the_sync(node: ast.Attribute) -> bool:

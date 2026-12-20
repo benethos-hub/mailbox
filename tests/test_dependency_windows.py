@@ -186,3 +186,24 @@ def test_dependabot_proposes_each_windowed_package_alone() -> None:
         _dependabot_uv(),
         re.S,
     )
+
+
+# The READMEs that say the windows hold, and the programs whose
+# exceptions each of them names.
+WINDOW_READMES = {
+    ROOT / "README.md": PROGRAMS,
+    MCP / "README.md": [MCP],
+    SERVICE / "README.md": [SERVICE],
+    AGENTS / "README.md": [AGENTS],
+}
+
+
+@pytest.mark.parametrize("readme", WINDOW_READMES, ids=lambda p: p.parent.name)
+def test_a_readme_on_the_windows_names_their_exceptions(readme: Path) -> None:
+    """A README that says a new minor arrives with a release names the
+    dependencies kept at a floor, whose new minor arrives by itself."""
+    text = " ".join(readme.read_text(encoding="utf-8").split())
+    assert "patch windows" in text
+    for package in WINDOW_READMES[readme]:
+        for name in EXCEPTIONS[package]:
+            assert name in text, (readme.parent.name, name)

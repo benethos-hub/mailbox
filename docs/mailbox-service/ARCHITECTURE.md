@@ -123,7 +123,7 @@ The three layers and what each may import:
    system
    mailbox · users · webhooks
    sync
-   accounts
+   accounts · connect
    auth · discovery · changes · rounds
    activity
    rights
@@ -138,7 +138,7 @@ The three layers and what each may import:
   ```
    backup
    secrets
-   storage · providers · discovery
+   storage · providers · discovery · connect
    protocols
    mail
    models · logbook

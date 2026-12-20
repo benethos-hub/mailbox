@@ -319,3 +319,15 @@ def test_no_document_copies_a_file_into_a_container_with_compose_cp() -> None:
         for match in COPY_IN.finditer(path.read_text("utf-8"))
     ]
     assert not found, "\n  ".join(["copies into a container:", *found])
+
+
+def test_the_containers_readme_names_every_folder_with_a_compose_file() -> None:
+    """Each folder under containers/ with a compose.yaml is a row of the
+    table of containers/README.md, so a new setup is named there."""
+    folders = {
+        compose.parent.relative_to(ROOT / "containers").as_posix()
+        for compose in (ROOT / "containers").rglob("compose.yaml")
+    }
+    text = (ROOT / "containers" / "README.md").read_text(encoding="utf-8")
+    rows = set(re.findall(r"^\| `([a-z/-]+)/` \|", text, re.MULTILINE))
+    assert folders - rows == set()

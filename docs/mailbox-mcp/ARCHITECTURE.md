@@ -66,8 +66,9 @@ packages/mailbox-mcp/
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
       base.py           # Tool, reads()/changes(), result(): text and
-                        #   images, client(): the one of the server the
-                        #   tool runs in, made in its lifespan, the
+                        #   images, client(): the one the server set
+                        #   around the call, its own in the fixed way,
+                        #   the caller's in the per-caller ways, the
                         #   arguments the kinds share (AccountId,
                         #   MessageId, AttachmentId, DraftId, FolderId,
                         #   Limit, Cursor)
@@ -127,7 +128,7 @@ The modules stand in lines, each importing only lines below:
  cli
  server · transport
  instance
- tools · listeners · callers
+ tools · listeners · callers · protected
  client · render · render_outbox · pdf · images · sources
  models · errors · config · answers
  addresses

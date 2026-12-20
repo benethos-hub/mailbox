@@ -113,8 +113,9 @@ A few requests it handles today, across every account it was given:
   new, looks at attachments, sorts and files, makes folders, writes
   drafts and sends. Each one is in [Tools](#tools).
 - **The service decides what it may do.** The server acts as one user of
-  the service, with that user's token. It offers only the tools the
-  token allows. A right granted or taken away in the service shows
+  the service, with that user's token, or with `MAILBOX_MCP_CALLERS`
+  each client as its own user. It offers only the tools the token
+  allows. A right granted or taken away in the service shows
   without a restart.
 - **Guard rails for sending.** The rights decide whether it may send on
   its own or only leave drafts for a person to send. A grant can name
@@ -130,11 +131,14 @@ A few requests it handles today, across every account it was given:
   mail are left out. Each mail carries the receiving server's check of
   the sender's domain (`sender_check`).
 - **No mail password.** The credentials stay in the service, encrypted.
-  The server holds one token of the service and nothing else.
+  In the fixed way, the default, the server holds one token of the
+  service and nothing else. In the per-caller ways it holds each
+  caller's token in memory and none of its own.
 - **Two ways to run.** Over stdio, the MCP client starts it, and it ends
   with the client. Over streamable HTTP, it runs as a server of its own,
   with a check of the host and a bearer token, which a bind beyond this
-  machine requires.
+  machine requires in the fixed way. In the per-caller ways each
+  caller's own token is the guard.
 - **Several ways to install.** As an extension in
   [Claude Desktop](#claude-desktop-extension), with `uvx` from
   [PyPI](#install), as a [container image](#container), or from the
@@ -221,10 +225,12 @@ benethos-mailbox-mcp --version
 ```
 
 Its dependencies stay inside patch windows at the versions tested
-last. An install from PyPI, with `uvx`, `pip` or the Claude Desktop
-extension, takes a patch of one of them by itself and a new minor with
-a release of this package. The container image runs the versions of
-the lockfile.
+last. An install with `uvx` or `pip` takes a patch of one of them by
+itself and a new minor with a release of this package. Four keep a
+floor instead, since mcp and pydantic decide their versions: uvicorn,
+starlette, anyio and typing-extensions. A new minor of these arrives by
+itself. The Claude Desktop extension and the container image run the
+versions locked when the release was made.
 
 From a clone of the repository: `uv run --directory <path to the clone>
 benethos-mailbox-mcp`. The path is the folder with `pyproject.toml` and
@@ -668,9 +674,11 @@ starts it beside a service built from the repository, with the profile
 
 ## Tools
 
-At start the server asks `/v1/me` what its token may do and offers only
-the tools that fit. Where the service does not answer then or refuses
-the token, the server does not start. While it runs it asks again every
+In the fixed way, the default, the server asks `/v1/me` at start what
+its token may do and offers only the tools that fit. Where the service
+does not answer then or refuses the token, the server does not start.
+In the per-caller ways it asks nothing at start and asks for each
+caller at its first request. While it runs it asks again every
 `MAILBOX_MCP_RIGHTS_SECONDS`, and when a tool is refused for a
 missing right, and tells its client when the tools change
 (`notifications/tools/list_changed`), so a right granted or taken away
@@ -738,8 +746,10 @@ only the URL across. That service fetches the bytes from the Mailbox
 service directly, with a plain GET and no token of the Mailbox service.
 The link holds once and for as long as the service is set to,
 `MAILBOX_SERVICE_LINK_SECONDS`. Its rights are those of this server's
-token: when the link is used, the token must still hold `get_attachment`
-and `share_attachment` on the mail. `mail.share` is in no role template,
+token in the fixed way, the default, and of the caller's in the
+per-caller ways: when the link is used, the token or the caller's
+connection must still hold `get_attachment` and `share_attachment` on
+the mail. `mail.share` is in no role template,
 so a grant names it on purpose. Whoever holds the URL gets the file, so
 the model hands it to that service alone, never to the sender of the
 mail or anyone else.

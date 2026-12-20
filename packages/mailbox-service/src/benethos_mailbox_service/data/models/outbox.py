@@ -24,7 +24,10 @@ class OutboxJob(BaseModel):
     account_id: str
     user_id: str = Field(description="Who queued it. The send runs with their rights.")
     credential_id: str | None = Field(
-        description="The token used to queue it, null from the UI."
+        description=(
+            "The id of the API token that queued it, `connect:<app id>` for a"
+            " connected app, null from the UI."
+        )
     )
     operation: Literal["send_message", "send_draft"]
     draft_id: str = Field(description="The draft in the drafts folder that is sent.")

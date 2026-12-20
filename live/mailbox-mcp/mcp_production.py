@@ -39,8 +39,9 @@ with its volumes, its folder with the secrets, the images built.
 ``--keep`` leaves it, ``--down`` removes it later. ``--public HOST``
 sets the folder up for that address and stops after the setup, for a
 person to add the connector from an assistant through a proxy in front
-of Caddy's port. Its one-time password stays in ``setup.log`` beside
-it. Nothing ``setup.sh`` prints is shown, and no token, code or secret.
+of Caddy's port. ``setup.log`` beside it keeps all ``setup.sh``
+printed, the recovery key and the one-time password among it. Nothing
+of it is shown, and no token, code or secret.
 """
 
 from __future__ import annotations
@@ -411,9 +412,9 @@ def main() -> int:
         if args.public:
             print(f"\nSet up for https://{args.public}/mcp/connector.")
             print(f"Caddy listens on 127.0.0.1:{folder.CADDY_PORT} alone, with a")
-            print("certificate of its own authority. The one-time password of")
-            print(f"admin is in ~/{folder.HOME_FOLDER}/setup.log on the Docker")
-            print("host. --down removes it all.")
+            print("certificate of its own authority. The recovery key and the")
+            print(f"one-time password of admin are in ~/{folder.HOME_FOLDER}/setup.log")
+            print("on the Docker host. --down removes it all.")
         elif not run.failures:
             pem = folder.root_certificate(host)
             run.check("Caddy's own authority is read", bool(pem))

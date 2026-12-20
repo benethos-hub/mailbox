@@ -17,8 +17,11 @@ client and the common package.
    the other pins as well: the base images of the Dockerfiles and the images of
    `containers/live/mailbox-agents/compose.yaml`,
    `containers/pentest/mailbox-service/compose.yaml`,
-   `containers/demo/mailbox-service/compose.yaml` and
-   `containers/demo/mailbox-service-with-mcp-connector/compose.yaml`, a newer
+   `containers/demo/mailbox-service/compose.yaml`,
+   `containers/demo/mailbox-service-with-mcp-connector/compose.yaml`,
+   `containers/test-authorization-server/compose.yaml` and
+   `containers/production/mailbox-service-with-mcp-connector/compose.yaml`,
+   with Hydra at the version the tests ran against, a newer
    tag or a new digest under the same tag, the actions of the
    workflows, and htmx, Bootstrap Icons and Swagger UI (`swagger-ui-dist`)
    in `assets/mailbox-service/vendor`, with

@@ -111,6 +111,19 @@ def test_uv_starts_the_locked_server() -> None:
     assert (BUNDLE / server["entry_point"]).is_file()
 
 
+def test_the_readme_counts_the_extension_among_the_locked_installs() -> None:
+    """While the extension runs with ``--frozen``, the MCP server's
+    README names it among the installs that run the versions locked at
+    the release, not among those that take a patch by themselves."""
+    assert "--frozen" in _manifest()["server"]["mcp_config"]["args"]
+    text = " ".join((MCP / "README.md").read_text(encoding="utf-8").split())
+    assert (
+        "The Claude Desktop extension and the container image run the versions locked"
+        in text
+    )
+    assert "`pip` or the Claude Desktop extension, takes a patch" not in text
+
+
 def test_the_settings_are_the_clients() -> None:
     """A token, required and kept secret. The address with the client's
     default, and http to another machine off unless switched on. The

@@ -35,6 +35,7 @@ One compose project, `mailbox-demo-connector`:
 | `stalwart` | the mail server of `demo.test`, with the mailboxes `anna` and `ben` of invented mail |
 | `postgres` | PostgreSQL for the service |
 | `hydra-postgres` | PostgreSQL for the authorization server |
+| `hydra-migrate` | brings Hydra's tables up to date at each start, then ends |
 | `hydra-public` | Ory Hydra's public API, the authorization server of connected apps |
 | `hydra-admin` | Ory Hydra's admin API, for the service alone |
 | `mailbox-service` | the service on PostgreSQL, with connected apps set up |
@@ -106,8 +107,7 @@ printed. The file holds `admin:` and the password after it.
 ## Connect an assistant
 
 1. **Sign in** at `https://connector.example/ui` as `admin`, with the
-   password from `secrets/service-admin`, and choose a password of
-   your own.
+   password from `secrets/service-admin`. The page Password changes it.
 2. **Add a second factor** on the page Second factor. A connection
    needs one: the UI is behind a public address here.
 3. **Enter the address** `https://connector.example/mcp` in the

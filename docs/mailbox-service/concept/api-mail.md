@@ -25,7 +25,7 @@ valid token. `{acc}` stands for `/v1/accounts/{account_id}`.
 | POST | `/v1/oauth/{provider}/device/{sign_in_id}` | poll the sign-in with a code: `connected` false until the person signed in, then the account, no sooner than its `interval` |
 | GET | `/ui/oauth/{provider}/callback` | where the provider sends the browser back after the UI's sign-in in a browser: a UI page, not part of the API. The person is signed in to the UI as the user who started. The account is created or signed in again |
 | POST | `/v1/discovery` | autodiscovery from the email address alone: adapter, servers, credential kind, hints (5.8) |
-| GET | `/v1/status` | the sync worker and the accounts the caller may see the status of, as the UI's overview and Accounts list show them. Nothing is asked of a provider |
+| GET | `/v1/status` | the sync worker and the accounts the caller may see the status of, as the UI's overview and Accounts list show them. Nothing is asked of a provider. With connected apps, `authorization_server` says whether the authorization server answered, asked at that moment with a wait of 3 seconds at most, null without one |
 | GET | `/v1/health` | `ok` and the version of the service, for any valid token (`get_health`), `503` while the database is away |
 | GET | `/v1/metrics` | the same state for Prometheus, in its text format, of every account, without an address or the text of an error. Needs `get_metrics` |
 

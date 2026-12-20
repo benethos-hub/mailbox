@@ -128,6 +128,9 @@ alone. Before a change in a package, read its file as well as this one:
     [--own-service]`: the test accounts in a running service.
   - `uv run python live/mailbox-mcp/mcp_stdio.py` and `live/mailbox-mcp/mcp_http.py`: the MCP
     server over stdio and over streamable HTTP.
+  - `uv run python live/mailbox-mcp/mcp_passthrough.py`: the MCP server
+    in the way passthrough, read-only, with a service and database of
+    its own.
   - `uv run python live/mailbox-mcp/mcp_oauth.py`: the MCP server in the
     way oauth, the SDK's own client signed in, against the test
     authorization server and the test database in containers.
@@ -280,11 +283,12 @@ containers/               # images/ (one folder per image), and one folder
                           #   group, a minor of one alone and mcp always
                           #   alone, the actions by commit,
                           #   the base images of the three Dockerfiles,
-                          #   the images of the agents' live setup and of
-                          #   the security test by digest. The images of
-                          #   the production, test mail server and test
-                          #   database compose files by their tags, one
-                          #   by one
+                          #   the images of the agents' live setup, of
+                          #   the security test and of the two demos by
+                          #   digest. The images of the two production
+                          #   folders and of the test mail server, test
+                          #   database and test authorization server
+                          #   compose files by their tags, one by one
 .github/publish/          # one folder per place a release is listed:
                           #   mcp-registry/server.json, the MCP server's
                           #   entry (test_mcp_registry.py), mcpb/, its

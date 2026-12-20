@@ -237,8 +237,10 @@ with the secrets and the images built, also after a failure. `--keep`
 leaves it, `--down` removes it later. `--public HOST` sets the folder up
 for that address and stops after the setup, for a person to add the
 connector from an assistant through a proxy in front of Caddy's port.
-The ports stay on `127.0.0.1`. The one-time password of `admin` stays
-in `setup.log` of that folder, readable by the shell's user alone.
+The ports stay on `127.0.0.1`. `setup.log` of that folder keeps all
+`setup.sh` printed, the recovery key and the one-time password of
+`admin` among it, readable by the shell's user alone. `--down` removes
+it with the folder.
 
 ## `ui.py`
 

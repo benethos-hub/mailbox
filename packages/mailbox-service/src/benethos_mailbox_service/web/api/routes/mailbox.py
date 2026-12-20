@@ -210,10 +210,12 @@ async def share_attachment(
 ) -> AttachmentLink:
     """A link to the attachment, for another service that fetches the file
     itself: once, with GET and no token, until `expires_at`. Needs
-    `get_attachment` and `share_attachment`, and an API token. The link
-    belongs to the token: when it is used, the token and its user must
-    still act and hold both rights on the message. Whoever holds the URL
-    fetches the file, so it goes to that service alone."""
+    `get_attachment` and `share_attachment`, and an API token or a
+    connected app. The link belongs to the token, or to the user and the
+    app, and ends with the connection: when it is used, the token or the
+    connection and its user must still act and hold both rights on the
+    message. Whoever holds the URL fetches the file, so it goes to that
+    service alone."""
     shared = await links.share(
         caller,
         account_id,

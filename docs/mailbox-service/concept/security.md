@@ -19,9 +19,12 @@ Part of the [concept](../CONCEPT.md): sections 7 to 7.4 and 7.6 to 7.8.
 | Recovery codes of the second factor | made by the service, stored as keyed hashes only | until used or made anew |
 | Signing secret of a webhook | made by the service, shown once | until renewed or the webhook is removed |
 | Secret of a link to an attachment | made by the service, shown once, stored as a digest only | until used or ended |
+| Token of a connected app | issued by the authorization server, never stored by the service: what the server said of it is kept 30 seconds in memory, found by a digest | as the authorization server sets it |
 
-The MCP server holds **none** of these. It only holds its own REST token, in
-the MCP client's configuration.
+The MCP server stores **none** of these. In the fixed way it holds its own
+REST token, from the MCP client's configuration. In the ways `passthrough`
+and `oauth` it holds the token of each caller in memory while that caller
+is known, and none of its own.
 
 ### 7.2 Threat model
 
