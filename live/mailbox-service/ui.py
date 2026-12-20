@@ -12,7 +12,9 @@ It reads mail, by messages and by conversations, opens the pages and
 follows their forms. It reads the state of the service on the overview
 and the Accounts list, adds and removes a webhook,
 shows the recovery key of its own service, reads its log and its
-settings, makes a user with a one-time password, and reads what it did
+settings, adds a host of connected apps on the settings page with the
+password once more and removes it, makes a user with a one-time
+password, and reads what it did
 in the audit, on its page, a user's page and the API. A user
 of its own adds two devices of a second factor from the keys of their QR
 codes, signs in with a code of each and a recovery code, makes new
@@ -36,6 +38,9 @@ from common.service import throwaway_service
 from service_common.ui_factor import check_second_factor
 from service_common.ui_mail import check_mail, check_writing
 from service_common.ui_users import check_users
+
+# A host of connected apps the live check adds and removes again.
+HOST = "app.example.org"
 
 
 def check_sign_in(run: Run, browser: httpx.Client, admin: Admin) -> bool:
@@ -151,11 +156,12 @@ def check_service(
     )
     applying = browser.get("/ui/settings").text
     run.check(
-        "the settings page shows each group, nothing to change",
+        "the settings page shows each group",
         "<h2>Limits and sessions</h2>" in applying
         and "<h2>Sign-in with Microsoft and Google</h2>" in applying
         and "MAILBOX_SERVICE_AUDIT_DAYS" in applying,
     )
+    check_settings_change(run, browser, admin, csrf)
 
     once = browser.post(
         "/ui/users",
@@ -190,6 +196,45 @@ def check_service(
     )
     gone = browser.post(f"{api.url.path}/delete", data={"csrf_token": csrf})
     run.check("delete the API user", "User deleted" in gone.text)
+
+
+def check_settings_change(
+    run: Run, browser: httpx.Client, admin: Admin, csrf: str
+) -> None:
+    """A host of connected apps added and removed on the settings page,
+    each with the password once more, and refused without it."""
+    url = "/ui/settings/connect_redirect_hosts"
+    refused = browser.post(
+        f"{url}/add", data={"csrf_token": csrf, "entry": HOST}, follow_redirects=True
+    )
+    run.check("a host without the password is refused", HOST not in _hosts(browser))
+    added = browser.post(
+        f"{url}/add",
+        data={"csrf_token": csrf, "entry": HOST, "password": admin.password},
+        follow_redirects=True,
+    )
+    run.check(
+        "a host with the password is added",
+        "notice err" in refused.text
+        and "Entry added." in added.text
+        and HOST in _hosts(browser),
+    )
+    removed = browser.post(
+        f"{url}/remove",
+        data={"csrf_token": csrf, "entry": HOST, "password": admin.password},
+        follow_redirects=True,
+    )
+    run.check(
+        "the host is removed with the password",
+        "Entry removed." in removed.text and HOST not in _hosts(browser),
+    )
+
+
+def _hosts(browser: httpx.Client) -> str:
+    """The hosts a sign-in may go back to, as the settings page lists them."""
+    page = browser.get("/ui/settings").text
+    found = re.search(r"Hosts a sign-in may go back to.*?</ul>", page, re.S)
+    return found.group(0) if found else ""
 
 
 def check_accounts(
