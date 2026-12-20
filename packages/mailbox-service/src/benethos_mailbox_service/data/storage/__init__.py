@@ -45,6 +45,13 @@ from .repositories import (
     repositories_on,
 )
 from .sends import InMemorySendLogRepository, SendLogRepository
+from .settings import (
+    InMemorySettingsRepository,
+    SettingsRepository,
+    SettingsState,
+    Source,
+    StoredSetting,
+)
 from .sql import (
     SCHEMA_VERSION,
     Availability,
@@ -64,6 +71,7 @@ from .sql import (
     SqlRecoveryCodeRepository,
     SqlRoleRepository,
     SqlSendLogRepository,
+    SqlSettingsRepository,
     SqlTokenRepository,
     SqlTotpRepository,
     SqlUserRepository,
@@ -133,6 +141,7 @@ __all__ = [
     "InMemoryRoleRepository",
     "InMemoryRecoveryCodeRepository",
     "InMemoryPasskeyRepository",
+    "InMemorySettingsRepository",
     "InMemoryTotpRepository",
     "InMemorySendLogRepository",
     "InMemoryTokenRepository",
@@ -166,6 +175,7 @@ __all__ = [
     "SqlRoleRepository",
     "SqlRecoveryCodeRepository",
     "SqlPasskeyRepository",
+    "SqlSettingsRepository",
     "SqlTotpRepository",
     "SqlSendLogRepository",
     "SqlCallerRepository",
@@ -175,6 +185,7 @@ __all__ = [
     "Table",
     "Store",
     "StoredPasskey",
+    "StoredSetting",
     "StoredTotpDevice",
     "StoredPassword",
     "StoredLink",
@@ -184,6 +195,9 @@ __all__ = [
     "CallerRepository",
     "CallerOfRepositories",
     "PasskeyRepository",
+    "SettingsRepository",
+    "SettingsState",
+    "Source",
     "TotpRepository",
     "UserRepository",
     "WebhookRecord",

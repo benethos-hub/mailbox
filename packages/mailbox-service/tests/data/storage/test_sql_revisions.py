@@ -101,6 +101,35 @@ def test_schema_29_lets_a_connection_own_a_link(conn: sa.Connection) -> None:
     ]
 
 
+def _source(conn: sa.Connection) -> object:
+    with conn.begin():
+        return conn.exec_driver_sql(
+            "SELECT value FROM meta WHERE key = 'settings_source'"
+        ).scalar()
+
+
+def test_schema_30_makes_the_database_the_source_of_a_new_installation(
+    conn: sa.Connection,
+) -> None:
+    revisions.REVISIONS.upgrade(conn, 30)
+    assert _source(conn) == "database"
+
+
+def test_schema_30_leaves_an_installation_in_use_on_its_configuration(
+    conn: sa.Connection,
+) -> None:
+    revisions.REVISIONS.upgrade(conn, 29)
+    with conn.begin():
+        conn.exec_driver_sql(
+            "INSERT INTO users (id, name, roles, service, grants, disabled,"
+            " ui_sign_in) VALUES ('usr', 'u', '[]', '[]', '[]', 0, 1)"
+        )
+    revisions.REVISIONS.upgrade(conn, 30)
+    assert _source(conn) == "configuration"
+    with conn.begin():
+        assert conn.exec_driver_sql("SELECT COUNT(*) FROM settings").scalar() == 0
+
+
 def test_a_new_database_is_made_by_the_revisions(tmp_path: Path) -> None:
     db = Database(tmp_path / "new.db")
     assert db.migrated is not None

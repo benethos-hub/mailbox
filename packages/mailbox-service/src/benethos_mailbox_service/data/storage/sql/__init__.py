@@ -25,6 +25,7 @@ from .passwords import SqlPasswordRepository
 from .recovery_codes import SqlRecoveryCodeRepository
 from .revisions import SCHEMA_VERSION
 from .sends import SqlSendLogRepository
+from .settings import SqlSettingsRepository
 from .totp import SqlTotpRepository
 from .users import (
     SqlCallerRepository,
@@ -59,6 +60,7 @@ __all__ = [
     "SqlRecoveryCodeRepository",
     "SqlRoleRepository",
     "SqlSendLogRepository",
+    "SqlSettingsRepository",
     "SqlCallerRepository",
     "SqlTokenRepository",
     "SqlTotpRepository",
