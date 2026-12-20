@@ -166,13 +166,16 @@ class OAuthClients(Mapping[ProviderType, OAuthClient]):
     still on the state before a change and one on the state after it each
     get theirs, as often as they ask in turn. A client stays open until
     the service stops, so what stays open grows with the apps set since
-    the start, not with the questions."""
+    the start, not with the questions. The clients of the state it starts
+    with are built at once: a secret file the configuration names and the
+    host does not let it read stops the start, not the first use."""
 
     def __init__(self, current: Callable[[], Settings]) -> None:
         self._current = current
         # The latest states asked with, and the clients each names.
         self._states: list[tuple[Settings, dict[ProviderType, OAuthClient]]] = []
         self._by_app: dict[App, OAuthClient] = {}
+        self._now()
 
     def _now(self) -> dict[ProviderType, OAuthClient]:
         settings = self._current()

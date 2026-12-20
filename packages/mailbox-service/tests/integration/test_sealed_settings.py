@@ -53,3 +53,41 @@ def test_a_secret_set_is_sealed_and_read_by_a_second_service(
     assert HIDDEN not in caplog.text
     first.close()
     second.close()
+
+
+def test_a_secret_file_the_configuration_names_and_cannot_be_read_stops_the_start(
+    tmp_path: Path,
+) -> None:
+    settings = Settings(
+        storage="sqlite",
+        data_dir=tmp_path,
+        oauth_google_client_id="client-1",
+        oauth_google_client_secret_file=tmp_path / "no-such-file",
+    )
+    with pytest.raises(OSError, match="no-such-file"):
+        build_services(settings)
+
+
+def test_a_secret_file_is_not_read_once_the_database_holds_the_app(
+    tmp_path: Path,
+) -> None:
+    secret = tmp_path / "google-secret"
+    secret.write_text(HIDDEN, encoding="utf-8")
+    settings = Settings(
+        storage="sqlite",
+        data_dir=tmp_path,
+        oauth_google_client_id="client-1",
+        oauth_google_client_secret_file=secret,
+    )
+    first = build_services(settings)
+    first.vault.initialize()
+    # The start before the keys left the app to the configuration.
+    first.settings.live.take_once()
+    first.close()
+    secret.unlink()
+    second = build_services(settings)
+    applied = second.settings.live.latest().settings
+    assert applied.oauth_google_client_secret is not None
+    assert applied.oauth_google_client_secret.get_secret_value() == HIDDEN
+    assert second.adapters.signs_in_with_oauth(ProviderType.GMAIL)
+    second.close()
