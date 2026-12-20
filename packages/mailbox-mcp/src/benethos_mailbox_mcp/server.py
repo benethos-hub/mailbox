@@ -160,6 +160,7 @@ def build_passthrough(
                 lambda: held.caller().shown,
                 lambda: held.caller().refused,
                 lambda: of(held.caller()),
+                per_caller=True,
             ),
         ],
         subscriptions=listeners.bus,
@@ -322,7 +323,7 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
                 await held.callers.after(caller, exc)
             elif held.rights is not None:
                 await held.rights.after(exc)
-            raise for_the_model(exc) from None
+            raise for_the_model(exc, held.callers is not None) from None
         except ToolError as exc:
             logger.warning("tool %s failed%s: %s", fn.__name__, of(caller), reason(exc))
             raise

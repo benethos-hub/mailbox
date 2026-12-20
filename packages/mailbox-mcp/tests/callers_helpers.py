@@ -35,6 +35,8 @@ class Service:
         }
         self.asked: dict[str, int] = {}
         self.down = False
+        # Every path but /v1/me unreachable as well.
+        self.away = False
         self.closed = 0
         self.gate: anyio.Event | None = None
         # Tokens the gate lets through at once.
@@ -46,6 +48,8 @@ class Service:
         token = request.headers["authorization"].removeprefix("Bearer ")
         self.calls.append((token, request.url.path))
         if request.url.path != "/v1/me":
+            if self.away:
+                raise httpx.ConnectError("refused", request=request)
             return self._other(token, request.url.path)
         self.asked[token] = self.asked.get(token, 0) + 1
         if self.gate is not None and token not in self.ungated:
