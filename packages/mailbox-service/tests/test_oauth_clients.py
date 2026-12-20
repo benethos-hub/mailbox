@@ -1,16 +1,20 @@
 """The OAuth clients of the assembly follow the settings of the run in
 progress: a provider whose app changed gets a new client, one whose app
-was removed none, the others keep theirs."""
+was removed none, the others keep theirs. There is one client to an app,
+however often two states ask in turn."""
 
 from __future__ import annotations
 
 import anyio
+import pytest
 from pydantic import SecretStr
 
-from benethos_mailbox_service.assembly import build_services
+from benethos_mailbox_service.assembly import build_services, providers
 from benethos_mailbox_service.assembly.providers import OAuthClients
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ProviderType
+from benethos_mailbox_service.data.protocols import App, OAuthClient
+from benethos_mailbox_service.data.protocols.http import ApiClient
 
 GMAIL, MICROSOFT = ProviderType.GMAIL, ProviderType.MICROSOFT
 
@@ -89,3 +93,34 @@ def test_the_services_offer_what_the_clients_hold_now() -> None:
     state.settings = Settings(storage="memory")
     assert GMAIL not in services.oauth.providers()
     assert not services.adapters.signs_in_with_oauth(GMAIL)
+
+
+def test_two_states_in_turn_keep_one_client_each(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    built: list[OAuthClient] = []
+
+    class Counted(OAuthClient):
+        def __init__(self, app: App, http: ApiClient) -> None:
+            super().__init__(app, http)
+            built.append(self)
+
+    monkeypatch.setattr(providers, "OAuthClient", Counted)
+    # A round still on the state before a change and a request on the
+    # state after it ask in turn.
+    first = Settings(storage="memory", oauth_microsoft_tenant="common")
+    second = Settings(storage="memory", oauth_microsoft_tenant="organizations")
+    state = _State(first)
+    clients = OAuthClients(state)
+    before = clients[MICROSOFT]
+    state.settings = second
+    after = clients[MICROSOFT]
+    for _ in range(100):
+        state.settings = first
+        assert clients[MICROSOFT] is before
+        state.settings = second
+        assert clients[MICROSOFT] is after
+    # A state read anew with the values of one before takes its client.
+    state.settings = Settings(storage="memory", oauth_microsoft_tenant="common")
+    assert clients[MICROSOFT] is before
+    assert built == [before, after]
