@@ -15,7 +15,7 @@ from benethos_mailbox_common.settings import files
 from benethos_mailbox_common.storage import server_url
 
 from .common.hosts import ascii_host, is_host_name
-from .common.urls import host_of, is_loopback
+from .common.urls import host_of, plain_http_refused
 
 APP = "benethos-mailbox-service"
 # The layout of the repository, relative to the working directory. The
@@ -348,7 +348,7 @@ def _connect_settings(settings: Settings) -> None:
     scheme = urlsplit(admin).scheme if host_of(admin) else ""
     if scheme not in ("http", "https"):
         raise ValueError("connect_admin_url is no http or https address")
-    if scheme == "http" and not (is_loopback(admin) or settings.connect_allow_http):
+    if plain_http_refused(admin, settings.connect_allow_http):
         raise ValueError(
             "connect_admin_url is plain http to another host: "
             "set connect_allow_http to allow it"
