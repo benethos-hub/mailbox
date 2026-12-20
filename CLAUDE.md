@@ -90,15 +90,17 @@ alone. Before a change in a package, read its file as well as this one:
 - A test mail server of our own: `sh containers/test-mail-server/setup.sh`
   makes Stalwart in a container anew, with IMAP, POP3, SMTP and JMAP on
   `127.0.0.1:30xxx`, two accounts and a local test CA
-  (`containers/test-mail-server/README.md`).
+  (`containers/test-mail-server/README.md`), `down.sh` removes it.
 - A test database of our own: `sh containers/test-database/setup.sh`
   makes PostgreSQL 19 in a container anew on `127.0.0.1:35432`, for the
-  suite against PostgreSQL (`containers/test-database/README.md`).
+  suite against PostgreSQL (`containers/test-database/README.md`),
+  `down.sh` removes it.
 - A test authorization server of our own:
   `sh containers/test-authorization-server/setup.sh` makes Ory Hydra
   with a PostgreSQL of its own in a container anew, on
   `127.0.0.1:34444` and `34445`, for the live check of connected apps
-  (`containers/test-authorization-server/README.md`).
+  (`containers/test-authorization-server/README.md`), `down.sh`
+  removes it.
 - A security test of our own: `sh containers/pentest/mailbox-service/setup.sh`
   makes five instances of the service with a Stalwart each, on networks
   with no way out, `run.sh` scans them side by side with ZAP, nuclei and
@@ -348,6 +350,8 @@ tests/                    # what the repository holds, across the five
                           #   do not meet, the files a README downloads,
                           #   the security test's way out, its mail and
                           #   the order of its steps
+  test_test_folders.py    # the three test folders: down.sh removes
+                          #   the compose project and keeps secrets/
   test_demo.py            # the demo: its ports, its mounts, no
                           #   password printed, its own addresses, the
                           #   check that mail stays inside

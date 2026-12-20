@@ -86,8 +86,12 @@ the account names, here `127.0.0.1:30443`.
 ```
 docker compose -f containers/test-mail-server/compose.yaml stop
 docker compose -f containers/test-mail-server/compose.yaml start
-docker compose -f containers/test-mail-server/compose.yaml down -v   # remove it
+sh containers/test-mail-server/down.sh   # remove it
 ```
+
+`down.sh` removes the containers, the volumes and the network.
+`secrets/` stays, so the next `setup.sh` gives
+the same passwords and the same test CA.
 
 To change its configuration, start it in recovery mode, which serves only
 the management API on port 30080, with the administrator of

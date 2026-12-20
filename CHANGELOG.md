@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `down.sh` in the three test folders of `containers/`, the test mail
+  server, the test database and the test authorization server: it
+  removes the containers, the volumes and the network, `secrets/`
+  stays.
 - `benethos-mailbox-service`: `GET /v1/settings` answers the settings
   the service reads while it runs, in five groups, each with its value
   and where it comes from: the default, or the environment and the
