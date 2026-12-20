@@ -8,8 +8,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - `benethos-mailbox-service`: an account that is removed leaves the
-  grants of users and roles. A grant loses its id, and a grant without
-  an account left is dropped. `*` stays.
+  grants of users and roles and the account lists of webhooks. A grant
+  loses its id, and a grant without an account left is dropped. `*`
+  stays. A webhook without an account left keeps an empty list and
+  hears nothing.
 
 ### Fixed
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an

@@ -198,7 +198,9 @@ network, e.g. to an automation server, since it is registered on purpose.
 A webhook belongs to the user who creates it, and each user sees and
 removes only their own. It hears of the accounts that user may read with
 `list_changes`, checked again at every post, so a right taken away also
-stops the webhook. `accounts` narrows that further. The signing secret
+stops the webhook. `accounts` narrows that further. An account removed
+leaves the list, and a list left empty stays empty: the webhook stays
+and hears nothing. The signing secret
 starts with `whsec_`, is shown once, when the webhook is created or its secret
 renewed, and is
 kept sealed with the data key. A new webhook hears of what happens from

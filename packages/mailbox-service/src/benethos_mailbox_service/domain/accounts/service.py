@@ -51,11 +51,12 @@ class AccountHooks:
     """Who hears of an account. ``on_delete`` of one deleted, with its id:
     the sync forgets its state there. ``on_remove`` of one deleted, with
     the caller and its id, in the same atomic step: the grants of users
-    and roles forget it there. ``on_connect`` of one connected,
-    with the caller and its id: the caller gets ``accounts.manage``
-    there. ``on_ready`` of one connected, changed or verified, with its
-    id: the sync worker takes it up at once. ``check_host`` checks a host
-    a user typed before anything connects to it."""
+    and roles and the account lists of webhooks forget it there.
+    ``on_connect`` of one connected, with the caller and its id: the
+    caller gets ``accounts.manage`` there. ``on_ready`` of one connected,
+    changed or verified, with its id: the sync worker takes it up at
+    once. ``check_host`` checks a host a user typed before anything
+    connects to it."""
 
     on_delete: Callable[[str], None] | None = None
     on_remove: Callable[[Access, str], None] | None = None
