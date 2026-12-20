@@ -194,7 +194,8 @@ names of the authorization request's parameters, what the consent
 request asks for, and the addresses `/v1/me` names for the token. No token, code,
 challenge, secret or mail content is printed. The app and its
 connection stay at the authorization server until its `setup.sh` makes
-it anew.
+it anew. When the first app does not get its token, the script
+names the steps it leaves out for want of it.
 
 ## `mcp_production.py`
 
