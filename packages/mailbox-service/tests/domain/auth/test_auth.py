@@ -280,3 +280,38 @@ def test_a_use_noted_after_now_is_noted_again(
     repos[2].touch(issued.token.id, NOW + timedelta(hours=1))
     service.authenticate(issued.plain)
     assert repos[2].get(issued.token.id).last_used_at == NOW
+
+
+class CountedUsers(InMemoryUserRepository):
+    """Users that count how often they were counted."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.counted = 0
+
+    def count(self) -> int:
+        self.counted += 1
+        return super().count()
+
+
+@pytest.mark.parametrize("presented", [None, "anything", "mbx_" + "a" * 64])
+def test_without_a_user_every_call_asks_for_setup_and_counts_no_failure(
+    repos, presented: str | None
+) -> None:
+    service = AuthService(*repos, passwords())
+    source = "203.0.113.9"
+    for _ in range(20):
+        with pytest.raises(SetupRequiredError, match="create-admin"):
+            service.authenticate(presented, source=source)
+    assert not service.lockouts.is_locked_out(source)
+
+
+def test_a_valid_token_counts_no_users(repos, clock: Clock) -> None:
+    _, roles, tokens = repos
+    users = CountedUsers()
+    users.save(User(id="usr_reader", name="reader"))
+    service = AuthService(users, roles, tokens, passwords(), clock=clock)
+    plain = service.issue_token("usr_reader", "laptop").plain
+    users.counted = 0
+    assert service.authenticate(plain).user_id == "usr_reader"
+    assert users.counted == 0

@@ -301,13 +301,16 @@ class AuthService:
         nothing: a token cannot be guessed, and a lockout of an address
         many clients share must not stop the ones with a valid token. A
         request that carries a session the service made itself passes no
-        source."""
-        self._require_users()
+        source. A token that leads to a user proves there is one, so the
+        users are counted only where a call is refused: an installation
+        without a user asks to be set up, and no failure counts."""
         if not presented:
+            self._require_users()
             raise UnauthorizedError("missing bearer token")
         try:
             return self._access_for_token(presented, source)
         except UnauthorizedError:
+            self._require_users()
             if source is not None:
                 self.lockouts.check(source)
                 self.lockouts.failed(source)
