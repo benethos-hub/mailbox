@@ -141,6 +141,9 @@ GROUPS: dict[str, tuple[str, ...]] = {
     # The figures of the service for a monitor, of every account: never an
     # address or the text of an error.
     "metrics": ("get_metrics",),
+    # The settings the service runs with and where each comes from: never
+    # a secret's value or the path of its file.
+    "settings.manage": ("get_settings",),
 }
 
 # The groups of the service: named in ``service``. Never in a grant,
@@ -152,6 +155,7 @@ SERVICE_GROUPS: tuple[str, ...] = (
     "webhooks.manage",
     "audit",
     "metrics",
+    "settings.manage",
 )
 # The groups in both lists: in a grant they give their operations on
 # accounts, in ``service`` those of the service.
