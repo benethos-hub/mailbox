@@ -16,8 +16,12 @@ from typing import Literal
 
 from benethos_mailbox_common.values import secret
 
-from ...data.models import ApiToken, User
-from ...data.storage import TokenRepository, UserRepository
+from ...data.models import ApiToken, Role, User
+from ...data.storage import (
+    CallerRepository,
+    TokenRepository,
+    UserRepository,
+)
 from ...errors import BadRequestError, NotFoundError, UnauthorizedError
 from ..activity import ActivityLog, someone
 from ..activity import auth as said
@@ -28,6 +32,9 @@ _ALPHABET = string.ascii_letters + string.digits
 _TOKEN_LENGTH = 64
 # Ten years: every token that ends ends by then. One without an end has none.
 MAX_TOKEN_DAYS = 3650
+# A token's last use is written at most this often: a note on every call
+# would make every call a write to the storage.
+LAST_USE_EVERY = timedelta(seconds=30)
 
 TokenState = Literal["active", "expired", "revoked"]
 
@@ -42,16 +49,24 @@ class IssuedToken:
 
 @dataclass(frozen=True, slots=True)
 class Presented:
-    """A token a caller presented, and its user."""
+    """A token a caller presented, and its user. ``roles``: every role,
+    read with them, None where they were not read."""
 
     token: ApiToken
     user: User
+    roles: list[Role] | None = None
 
 
 def is_api_token(presented: str) -> bool:
     """Whether ``presented`` has the form of an API token. Any other
     bearer may be the token of a connection (CONCEPT 7.9)."""
     return presented.startswith(TOKEN_PREFIX)
+
+
+def _use_due(last: datetime | None, now: datetime) -> bool:
+    """Whether a token's use is to be noted: never noted, noted long
+    enough ago, or noted after ``now``, as after a clock set back."""
+    return last is None or last > now or now - last >= LAST_USE_EVERY
 
 
 def hash_token(token: str) -> str:
@@ -74,9 +89,11 @@ class ApiTokens:
         users: UserRepository,
         clock: Callable[[], datetime],
         activity: ActivityLog,
+        callers: CallerRepository,
     ) -> None:
         self._tokens = tokens
         self._users = users
+        self._callers = callers
         self._clock = clock
         self._activity = activity
 
@@ -121,11 +138,13 @@ class ApiTokens:
 
     def presented(self, presented: str, source: str | None) -> Presented:
         """The token a caller presented and its user, the token's use
-        noted. ``UnauthorizedError`` for an unknown, revoked or expired
-        token, or one whose user is gone or disabled."""
-        token = self._tokens.find_by_hash(hash_token(presented))
-        if token is None:
+        noted at most every ``LAST_USE_EVERY``. ``UnauthorizedError`` for
+        an unknown, revoked or expired token, or one whose user is gone
+        or disabled."""
+        found = self._callers.behind(hash_token(presented))
+        if found is None:
             raise UnauthorizedError("invalid or revoked token")
+        token = found.token
         if self.state_of(token) == "revoked":
             self._refused(token, source, "it is revoked")
             raise UnauthorizedError("invalid or revoked token")
@@ -133,15 +152,15 @@ class ApiTokens:
             self._refused(token, source, "it expired")
             raise UnauthorizedError("token expired")
         now = self._clock()
-        try:
-            user = self._users.get(token.user_id)
-        except NotFoundError:
-            raise UnauthorizedError("invalid or revoked token") from None
+        user = found.user
+        if user is None:
+            raise UnauthorizedError("invalid or revoked token")
         if user.disabled:
             self._refused(token, source, "its user is disabled")
             raise UnauthorizedError("user is disabled")
-        self._tokens.touch(token.id, now)
-        return Presented(token, user)
+        if _use_due(token.last_used_at, now):
+            self._tokens.touch(token.id, now)
+        return Presented(token, user, found.roles)
 
     def holder(self, token_id: str) -> Presented | None:
         """A token by its id and its user, while both may act. None for a

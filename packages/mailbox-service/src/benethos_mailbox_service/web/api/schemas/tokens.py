@@ -34,7 +34,13 @@ class TokenInfo(BaseModel):
     )
     created_at: datetime
     expires_at: datetime | None = None
-    last_used_at: datetime | None = None
+    last_used_at: datetime | None = Field(
+        default=None,
+        description=(
+            "The last call with the token, noted at most every 30 seconds, "
+            "null for none yet"
+        ),
+    )
     revoked_at: datetime | None = None
 
     @classmethod

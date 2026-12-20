@@ -308,6 +308,33 @@ lives, the hosts the sign-in of a connected app may go back to.
   service this way: which caller may attach a file from where is a
   question of its own. The agents and their lists.
 
+## Calls to the storage side by side
+
+Measured on 2026-12-20 with the service in one process, on SQLite and on
+PostgreSQL 19 on the same machine. Calls with an API token ran one after
+another on both, however many came at the same moment. The storage is
+called in the thread of the event loop, so the time one call spends in
+the storage is a wait for every other call. The time a call waits for a
+mail server overlaps with other calls.
+
+- **Changed right after:** the note of a token's last use on every
+  call, and four reads for the caller where one does.
+- **Storage calls in threads, several connections:** the storage hands
+  out one connection behind one lock. On PostgreSQL several connections
+  would let calls run side by side, once the calls leave the thread of
+  the event loop. That touches every call of the web layer into the
+  storage, and the rule that a token is checked on the event loop, so
+  a wrong token and its count never meet. A concept of its own.
+- **A file keeps one writer:** SQLite could read side by side and
+  would still write one at a time. In the measurement a read took
+  several times longer on the server than in the file.
+- **Not measured yet:** a page of the UI with its session, a call of a
+  connected app with its question to the authorization server, the
+  agents, and a database on another machine.
+- **A measurement to repeat:** the run was a script outside the
+  repository. A check under `live/` would let a change be compared
+  with the state before.
+
 ## PostgreSQL as the only storage
 
 The service and the agents keep their records in SQLite by default and
@@ -320,13 +347,11 @@ storage holds on both.
 - **What SQLite gives today:** a start without a container and without
   a database server, a state file for each instance of an agent, and a
   suite that runs without a server.
-- **Several calls side by side:** the storage hands out one connection,
-  one call after the other, on a file as on a server. Several
-  connections on PostgreSQL would let calls run side by side. A file
-  with its one writer could not follow there.
-- **In steps:** first a measurement of the service under calls at the
-  same moment, on both. Then, where it shows a gain, several connections
-  on PostgreSQL, with SQLite for one person on one machine and for the
+- **Speed is no reason for it:** in the measurement of 2026-12-20 (see
+  "Calls to the storage side by side") both served calls one after
+  another, and a read took longer on the server than in the file.
+- **In steps:** several connections on PostgreSQL where a measurement
+  shows a gain, with SQLite for one person on one machine and for the
   tests. PostgreSQL alone would come with 1.0 at the earliest, since it
   moves every installation that runs on a file. `storage move` does that
   today.

@@ -11,9 +11,15 @@ from collections.abc import Callable
 from datetime import datetime
 
 from ...common.clock import utc_now
-from ...data.models import ApiToken, SecondFactor, User
+from ...data.models import ApiToken, Role, SecondFactor, User
 from ...data.secrets import Begun, Party
-from ...data.storage import RoleRepository, TokenRepository, UserRepository
+from ...data.storage import (
+    CallerOfRepositories,
+    CallerRepository,
+    RoleRepository,
+    TokenRepository,
+    UserRepository,
+)
 from ...errors import (
     BadRequestError,
     NotFoundError,
@@ -60,13 +66,16 @@ class AuthService:
         factors: SecondFactors | None = None,
         connections: ConnectionTokens | None = None,
         connect_second_factor: bool = True,
+        callers: CallerRepository | None = None,
     ) -> None:
         """``throttle`` slows down a client address that fails to sign
         in, ``names`` a user name, whatever the address. Without
         ``factors`` no user has a second factor. ``connections`` asks for
         the tokens of connected apps, None without an authorization
         server. ``connect_second_factor``: whether a connection needs a
-        second factor of its user."""
+        second factor of its user. ``callers`` reads a token, its user
+        and the roles at once, the three repositories one after the
+        other without it."""
         self._users = users
         self._roles = roles
         self._clock = clock
@@ -74,7 +83,13 @@ class AuthService:
         self.factors = factors
         self.activity = activity or ActivityLog(clock)
         self.lockouts = Lockouts(self.activity, throttle, names, clock)
-        self._api_tokens = ApiTokens(tokens, users, clock, self.activity)
+        self._api_tokens = ApiTokens(
+            tokens,
+            users,
+            clock,
+            self.activity,
+            callers or CallerOfRepositories(tokens, users, roles),
+        )
         self.connections = connections
         self.connected = ConnectionAuth(
             connections,
@@ -301,13 +316,16 @@ class AuthService:
         nothing: a token cannot be guessed, and a lockout of an address
         many clients share must not stop the ones with a valid token. A
         request that carries a session the service made itself passes no
-        source."""
-        self._require_users()
+        source. A token that leads to a user proves there is one, so the
+        users are counted only where a call is refused: an installation
+        without a user asks to be set up, and no failure counts."""
         if not presented:
+            self._require_users()
             raise UnauthorizedError("missing bearer token")
         try:
             return self._access_for_token(presented, source)
         except UnauthorizedError:
+            self._require_users()
             if source is not None:
                 self.lockouts.check(source)
                 self.lockouts.failed(source)
@@ -363,7 +381,7 @@ class AuthService:
 
     def _access_for_token(self, presented: str, source: str | None) -> Access:
         found = self._api_tokens.presented(presented, source)
-        return self._access(found.user, found.token, source)
+        return self._access(found.user, found.token, source, roles=found.roles)
 
     def sessions_ended(
         self, user_id: str, *, source: str, ended: int, limit: int
@@ -384,10 +402,14 @@ class AuthService:
         token: ApiToken | None = None,
         source: str | None = None,
         connection: Held | None = None,
+        roles: list[Role] | None = None,
     ) -> Access:
         """What the user may do now, through its grants and its roles,
-        with the token or the connection it came with."""
-        roles = {role.id: role for role in self._roles.list()}
+        with the token or the connection it came with. ``roles``: every
+        role, read already, else read here."""
+        if roles is None:
+            roles = self._roles.list()
+        held = {role.id: role for role in roles}
         credential, named = (
             (token.id, token.name)
             if token is not None
@@ -397,7 +419,7 @@ class AuthService:
         )
         access = Access.for_user(
             user,
-            roles,
+            held,
             credential,
             credential_name=named,
             source=source,

@@ -26,7 +26,12 @@ from .recovery_codes import SqlRecoveryCodeRepository
 from .revisions import SCHEMA_VERSION
 from .sends import SqlSendLogRepository
 from .totp import SqlTotpRepository
-from .users import SqlRoleRepository, SqlTokenRepository, SqlUserRepository
+from .users import (
+    SqlCallerRepository,
+    SqlRoleRepository,
+    SqlTokenRepository,
+    SqlUserRepository,
+)
 from .webhooks import SqlWebhookRepository
 
 Availability = outage.Availability
@@ -54,6 +59,7 @@ __all__ = [
     "SqlRecoveryCodeRepository",
     "SqlRoleRepository",
     "SqlSendLogRepository",
+    "SqlCallerRepository",
     "SqlTokenRepository",
     "SqlTotpRepository",
     "SqlUserRepository",

@@ -14,6 +14,7 @@ from benethos_mailbox_common.storage import rows as table_rows
 
 from ....common.clock import iso, parse_iso
 from ...models import ApiToken, Grant, Role, User
+from ..users import TokenCaller
 from .schema import roles, tokens, users
 
 if TYPE_CHECKING:
@@ -194,6 +195,36 @@ class SqlTokenRepository:
         table_rows.rows_changed(
             self._db, sa.delete(tokens).where(tokens.c.user_id == user_id)
         )
+
+
+class SqlCallerRepository:
+    """A token, its user and the roles in one transaction: a call with a
+    token reads them all, and on a server each transaction costs trips."""
+
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    def behind(self, token_hash: str) -> TokenCaller | None:
+        with self._db.connected() as conn:
+            row = (
+                conn.execute(sa.select(tokens).where(tokens.c.token_hash == token_hash))
+                .mappings()
+                .first()
+            )
+            if row is None:
+                return None
+            token = _api_token(row)
+            holder = (
+                conn.execute(sa.select(users).where(users.c.id == token.user_id))
+                .mappings()
+                .first()
+            )
+            found = conn.execute(sa.select(roles).order_by(roles.c.position)).mappings()
+            return TokenCaller(
+                token,
+                None if holder is None else _user(holder),
+                [_role(role) for role in found],
+            )
 
 
 def _api_token(row: sa.RowMapping) -> ApiToken:

@@ -256,3 +256,62 @@ def test_rights_that_do_not_exist_are_logged_once(
     assert len(lines) == 1
     assert "Anna" in lines[0].getMessage()
     assert "mail.teleport, time.travel" in lines[0].getMessage()
+
+
+def test_the_use_of_a_token_is_noted_at_most_every_30_seconds(
+    service: AuthService, repos, clock: Clock
+) -> None:
+    issued = service.issue_token("usr_reader", "laptop")
+    record, plain = issued.token, issued.plain
+    service.authenticate(plain)
+    assert repos[2].get(record.id).last_used_at == NOW
+    clock.tick(seconds=29)
+    service.authenticate(plain)
+    assert repos[2].get(record.id).last_used_at == NOW
+    clock.tick(seconds=1)
+    service.authenticate(plain)
+    assert repos[2].get(record.id).last_used_at == NOW + timedelta(seconds=30)
+
+
+def test_a_use_noted_after_now_is_noted_again(
+    service: AuthService, repos, clock: Clock
+) -> None:
+    issued = service.issue_token("usr_reader", "laptop")
+    repos[2].touch(issued.token.id, NOW + timedelta(hours=1))
+    service.authenticate(issued.plain)
+    assert repos[2].get(issued.token.id).last_used_at == NOW
+
+
+class CountedUsers(InMemoryUserRepository):
+    """Users that count how often they were counted."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.counted = 0
+
+    def count(self) -> int:
+        self.counted += 1
+        return super().count()
+
+
+@pytest.mark.parametrize("presented", [None, "anything", "mbx_" + "a" * 64])
+def test_without_a_user_every_call_asks_for_setup_and_counts_no_failure(
+    repos, presented: str | None
+) -> None:
+    service = AuthService(*repos, passwords())
+    source = "203.0.113.9"
+    for _ in range(20):
+        with pytest.raises(SetupRequiredError, match="create-admin"):
+            service.authenticate(presented, source=source)
+    assert not service.lockouts.is_locked_out(source)
+
+
+def test_a_valid_token_counts_no_users(repos, clock: Clock) -> None:
+    _, roles, tokens = repos
+    users = CountedUsers()
+    users.save(User(id="usr_reader", name="reader"))
+    service = AuthService(users, roles, tokens, passwords(), clock=clock)
+    plain = service.issue_token("usr_reader", "laptop").plain
+    users.counted = 0
+    assert service.authenticate(plain).user_id == "usr_reader"
+    assert users.counted == 0
