@@ -47,7 +47,9 @@ class HandsSignIn(Protocol):
 
     async def sign_in(self, challenge: str) -> ConnectSignIn:
         """The sign-in behind ``challenge``. ``NotFoundError`` for one
-        that is unknown or was used."""
+        that is unknown or was used. The app is shown as it was
+        registered when the request began, and a server behind this seam
+        must hold the request's address to that registration."""
         ...
 
     async def accept_sign_in(self, challenge: str, user_id: str) -> str: ...
@@ -58,7 +60,9 @@ class HandsSignIn(Protocol):
 
     async def consent(self, challenge: str) -> ConnectConsent:
         """The consent behind ``challenge``. ``NotFoundError`` for one
-        that is unknown or was used."""
+        that is unknown or was used. The app is shown as it was
+        registered when the request began, and a server behind this seam
+        must hold the request's address to that registration."""
         ...
 
     async def accept_consent(
