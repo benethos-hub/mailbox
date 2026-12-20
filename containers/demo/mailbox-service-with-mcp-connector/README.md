@@ -35,6 +35,7 @@ One compose project, `mailbox-demo-connector`:
 | `stalwart` | the mail server of `demo.test`, with the mailboxes `anna` and `ben` of invented mail |
 | `postgres` | PostgreSQL for the service |
 | `hydra-postgres` | PostgreSQL for the authorization server |
+| `hydra-migrate` | brings Hydra's tables up to date at each start, then ends |
 | `hydra-public` | Ory Hydra's public API, the authorization server of connected apps |
 | `hydra-admin` | Ory Hydra's admin API, for the service alone |
 | `mailbox-service` | the service on PostgreSQL, with connected apps set up |

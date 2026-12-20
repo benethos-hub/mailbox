@@ -16,6 +16,7 @@ from .compose_helpers import (
     networks_of,
     ports_elsewhere,
     published,
+    services,
 )
 from .content_helpers import ADDRESS
 from .demo_helpers import imports, mounts
@@ -228,3 +229,12 @@ def test_the_door_routes_the_named_paths_and_no_other() -> None:
     for path in every:
         assert not path.startswith(("/v1", "/admin", "/health", "/metrics")), path
     assert [body.split() for body in bare] == [["respond", "404"]]
+
+
+def test_the_readme_names_every_container() -> None:
+    """The table What runs of the README names each service of
+    compose.yaml but the tools of setup.sh, and no other."""
+    text = (CONNECTOR / "README.md").read_text("utf-8")
+    table = text.partition("## What runs")[2].partition("\n## ")[0]
+    rows = set(re.findall(r"^\| `([a-z-]+)` \|", table, re.MULTILINE))
+    assert rows == set(services(_compose())) - {"tools"}
