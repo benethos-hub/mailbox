@@ -32,15 +32,23 @@ from benethos_mailbox_service.domain.rights.access import Access
 
 from .repository_helpers import ROOT
 
-UI_MAIL = ROOT / "live" / "mailbox-service" / "service_common" / "ui_mail.py"
+LIVE = ROOT / "live"
+UI_MAIL = LIVE / "mailbox-service" / "service_common" / "ui_mail.py"
 # An id in the form the service gives a message of an IMAP account.
 MESSAGE = "msg_" + secrets.token_hex(8)
 SUBJECT = "A mail of the guard"
 
 
+@pytest.fixture(autouse=True)
+def _live_common(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``live/common`` importable as ``common``, as in the development
+    environment, also where the dev group is not installed."""
+    monkeypatch.syspath_prepend(str(LIVE))
+
+
 def _ui_mail() -> Any:
-    """``service_common/ui_mail.py`` as a module: the folder is not
-    installed, its imports of ``common`` are."""
+    """``service_common/ui_mail.py`` as a module: its folder is not
+    installed."""
     spec = importlib.util.spec_from_file_location("live_ui_mail", UI_MAIL)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
