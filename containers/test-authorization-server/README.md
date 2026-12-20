@@ -51,12 +51,19 @@ What it keeps in `secrets/` beside it (not versioned):
 - An app registers itself (`/oauth2/register`), and the discovery names
   where.
 
-A service of your own reaches it with:
+A service of your own reaches it on PostgreSQL, such as the test
+database, and on the port Hydra sends browsers to:
 
 ```
+MAILBOX_SERVICE_STORAGE=postgres
+MAILBOX_SERVICE_PUBLIC_URL=http://127.0.0.1:34480
 MAILBOX_SERVICE_CONNECT_SERVER=hydra
 MAILBOX_SERVICE_CONNECT_ADMIN_URL=http://127.0.0.1:34445
+MAILBOX_SERVICE_CONNECT_RESOURCES=["<the address of the MCP server>"]
 ```
+
+with the database's settings beside them. The live checks set these and
+the rest in `live/common/connected_service.py`.
 
 ## Run it
 
