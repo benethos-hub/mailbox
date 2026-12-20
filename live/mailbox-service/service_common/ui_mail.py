@@ -13,6 +13,17 @@ import httpx
 from common.admin import csrf_of
 from common.run import Run, polled
 
+# The form of a message id the service gives an account of the test accounts.
+MESSAGE_ID = r"msg_[0-9a-f]+"
+
+
+def message_link(page: str, base: str, ids: str = MESSAGE_ID) -> re.Match[str] | None:
+    """The first link of a list page to a message of the account at
+    ``base``, such as ``/ui/accounts/acc_...``. Group ``path`` is the
+    message's page, group ``id`` its id. A list hands itself on to the
+    page in ``?list=``, which neither group holds."""
+    return re.search(rf'href="(?P<path>{re.escape(base)}/mail/(?P<id>{ids}))["?]', page)
+
 
 def check_mail(run: Run, browser: httpx.Client, account_id: str) -> None:
     """Every inbox, one account's folders, a message and its original. Only
@@ -27,18 +38,16 @@ def check_mail(run: Run, browser: httpx.Client, account_id: str) -> None:
         "the first test account's folders and inbox",
         folders.status_code == 200 and 'aria-label="Folders"' in folders.text,
     )
-    found = re.search(
-        rf'href="(/ui/accounts/{account_id}/mail/msg_[0-9a-f]+)"', folders.text
-    )
+    found = message_link(folders.text, f"/ui/accounts/{account_id}")
     if not run.check("its inbox lists a message", found is not None):
         return
     assert found is not None
-    message = browser.get(found.group(1))
+    message = browser.get(found["path"])
     run.check(
         "a message opens",
         message.status_code == 200 and "<dt>From</dt>" in message.text,
     )
-    raw = browser.get(f"{found.group(1)}/raw")
+    raw = browser.get(f"{found['path']}/raw")
     run.check(
         "its original downloads",
         raw.status_code == 200
@@ -82,10 +91,8 @@ def _find(
             f"/ui/accounts/{account_id}/mail",
             params={"folder": folder, "subject": token},
         ).text
-        found = re.search(
-            rf'href="(/ui/accounts/{account_id}/mail/msg_[0-9a-f]+)"', listing
-        )
-        return found.group(1) if found is not None else None
+        found = message_link(listing, f"/ui/accounts/{account_id}")
+        return found["path"] if found is not None else None
 
     return polled(look, tries, 5)
 
@@ -172,17 +179,17 @@ def check_reply_draft(run: Run, browser: httpx.Client, csrf: str, base: str) -> 
     """A reply draft to a message in the inbox: linked, changed as a
     whole, quoted once, deleted."""
     inbox = browser.get(f"{base}/mail").text
-    original = re.search(rf'href="{base}/mail/(msg_[0-9a-f]+)"', inbox)
+    original = message_link(inbox, base)
     if run.check("a message to answer", original is not None):
         assert original is not None
         # The original may quote a message itself: the draft adds one quote.
-        shown = html.unescape(browser.get(f"{base}/mail/{original.group(1)}").text)
+        shown = html.unescape(browser.get(original["path"]).text)
         quoted_before = shown.count("wrote:")
         reply = browser.post(
             f"{base}/compose",
             data={
                 "csrf_token": csrf,
-                "original": original.group(1),
+                "original": original["id"],
                 "action": "reply",
                 "text": "A reply draft of the UI live check.",
                 "do": "save",
