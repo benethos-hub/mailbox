@@ -5,7 +5,8 @@ other settings read at the start alone are in no answer. A secret says
 whether it is set, never its value or the path of its file.
 
 Which settings there are and how they are grouped: ``register``. What
-applies now and how it changes: ``live``.
+applies now and how it changes: ``live``. The changes of the page and
+which of them are confirmed: ``changes``.
 """
 
 from __future__ import annotations
@@ -19,10 +20,11 @@ from pydantic import SecretStr
 from ...config import Settings
 from ...data.storage import Source
 from ...errors import ForbiddenError
-from ..activity import Actor
+from ..auth import AuthService
 from ..rights import Access
+from .changes import Changes, Changing, Proof
 from .live import Applied, Imported, LiveSettings
-from .register import GROUPS, Entry, Group, variable
+from .register import GROUPS, Entry, variable
 
 # What a value is, as an answer names it.
 Kind = Literal["integer", "number", "boolean", "text", "list", "secret"]
@@ -63,9 +65,13 @@ class Shown:
 
 @dataclass(frozen=True, slots=True)
 class ShownGroup:
+    """A group as a caller sees it. ``at_start``: its settings are read
+    at the start alone."""
+
     name: str
     title: str
     settings: tuple[Shown, ...]
+    at_start: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,11 +84,12 @@ class ShownSettings:
 
 class SettingsView:
     """The settings the service runs with, as a caller with
-    ``get_settings`` sees them, and their changes for one with
+    ``get_settings`` sees them, and their changes on the page for one with
     ``change_settings``. The host changes them on ``live`` itself."""
 
-    def __init__(self, live: LiveSettings) -> None:
+    def __init__(self, live: LiveSettings, auth: AuthService) -> None:
         self._live = live
+        self._changes = Changes(live, auth)
 
     @property
     def live(self) -> LiveSettings:
@@ -93,21 +100,39 @@ class SettingsView:
         _allowed(access, "get_settings")
         return applying(self._live)
 
-    def set(self, access: Access, name: str, value: Any) -> None:
-        _allowed(access, "change_settings")
-        self._live.set(name, value, Actor.of(access))
+    def changing(self, access: Access) -> Changing | None:
+        """What the page offers ``access`` to change, None for a caller
+        who may read the settings and not change them."""
+        _allowed(access, "get_settings")
+        if not access.allows("change_settings"):
+            return None
+        return self._changes.changing(access)
 
-    def reset(self, access: Access, name: str) -> None:
+    async def switch(self, access: Access, name: str, on: bool, proof: Proof) -> None:
         _allowed(access, "change_settings")
-        self._live.reset(name, Actor.of(access))
+        await self._changes.switch(access, name, on, proof)
 
-    def take(self, access: Access, name: str) -> None:
+    async def add(self, access: Access, name: str, entry: str, proof: Proof) -> None:
         _allowed(access, "change_settings")
-        self._live.take(name, Actor.of(access))
+        await self._changes.add(access, name, entry, proof)
 
-    def import_settings(self, access: Access, *, overwrite: bool = False) -> Imported:
+    async def remove(self, access: Access, name: str, entry: str, proof: Proof) -> None:
         _allowed(access, "change_settings")
-        return self._live.import_settings(Actor.of(access), overwrite=overwrite)
+        await self._changes.remove(access, name, entry, proof)
+
+    async def reset(self, access: Access, name: str, proof: Proof) -> None:
+        _allowed(access, "change_settings")
+        await self._changes.reset(access, name, proof)
+
+    async def take(self, access: Access, name: str, proof: Proof) -> None:
+        _allowed(access, "change_settings")
+        await self._changes.take(access, name, proof)
+
+    async def import_settings(
+        self, access: Access, proof: Proof, *, overwrite: bool = False
+    ) -> Imported:
+        _allowed(access, "change_settings")
+        return await self._changes.import_settings(access, proof, overwrite=overwrite)
 
 
 def _allowed(access: Access, operation: str) -> None:
@@ -129,14 +154,22 @@ def applying(live: LiveSettings) -> ShownSettings:
             ShownGroup(
                 group.name,
                 group.title,
-                tuple(_shown(live, applied, group, entry) for entry in group.entries),
+                tuple(
+                    _shown(live, applied, entry, at_start=group.at_start)
+                    for entry in group.entries
+                    if entry.shown
+                ),
+                group.at_start,
             )
             for group in GROUPS
+            if any(entry.shown for entry in group.entries)
         ),
     )
 
 
-def _shown(live: LiveSettings, applied: Applied, group: Group, entry: Entry) -> Shown:
+def _shown(
+    live: LiveSettings, applied: Applied, entry: Entry, *, at_start: bool
+) -> Shown:
     start = live.start
     named = start.model_fields_set
     if entry.secret_file is not None:
@@ -157,7 +190,7 @@ def _shown(live: LiveSettings, applied: Applied, group: Group, entry: Entry) -> 
         )
     field = Settings.model_fields[entry.name]
     bounds = _bounds(field.metadata)
-    ruled = group.changeable and applied.source == "database"
+    ruled = entry.changeable and applied.source == "database"
     value = _value(getattr(applied.settings, entry.name))
     configured = _value(live.configured(entry.name))
     return Shown(
@@ -174,7 +207,7 @@ def _shown(live: LiveSettings, applied: Applied, group: Group, entry: Entry) -> 
         maximum=bounds.get("maximum"),
         choices=_choices(field.annotation),
         changeable=ruled,
-        at_start=group.at_start,
+        at_start=at_start,
         configured=(
             configured
             if ruled and not entry.adds and entry.name in named and configured != value
