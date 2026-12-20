@@ -103,7 +103,8 @@ def test_each_value_says_where_it_comes_from(
     assert "30" in audit and "from the settings file" in audit
     assert "MAILBOX_SERVICE_AUDIT_DAYS" in audit
     client_id = page.split("Google: client id", 1)[1].split("</dd>", 1)[0]
-    assert "client.example.org" in client_id and "set outside" in client_id
+    assert client_id.split("<dd>", 1)[1].split()[0] == "client.example.org"
+    assert "set outside" in client_id
     changes = page.split("Days a change is kept", 1)[1].split("</dd>", 1)[0]
     assert "7" in changes and ">default<" in changes
 
