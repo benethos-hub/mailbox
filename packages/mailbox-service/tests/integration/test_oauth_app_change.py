@@ -1,25 +1,40 @@
-"""A connected account after the OAuth app of its provider changed: the
-next use builds its adapter anew with the new app, and what the old one
-kept goes with it. An account of another provider keeps its adapter."""
+"""After the OAuth app of a provider changed: a connected account's next
+use builds its adapter anew with the new app, and what the old one kept
+goes with it. An account of another provider keeps its adapter. A
+sign-in started with the old app ends with a plain word."""
 
 from __future__ import annotations
 
+from datetime import timedelta
+
+import httpx
 import pytest
+from pydantic import SecretStr
 
 from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ProviderType
-from benethos_mailbox_service.data.protocols import OAuthClient
-from benethos_mailbox_service.errors import ProviderAuthError
+from benethos_mailbox_service.data.protocols import App, OAuthClient
+from benethos_mailbox_service.data.protocols.http import ApiClient
+from benethos_mailbox_service.data.providers.microsoft import (
+    endpoints as microsoft_endpoints,
+)
+from benethos_mailbox_service.domain.accounts.signin import APP_CHANGED, UNKNOWN
+from benethos_mailbox_service.errors import BadRequestError, ProviderAuthError
 
+from ..clocks import Clock
 from ..conftest import ADMIN
 from ..oauth_fake import (
+    NOW,
+    PENDING,
     REDIRECT,
     TokenEndpoint,
+    code,
     factory,
     granted,
     id_token,
     oauth_client,
+    signed_in,
     state_of,
 )
 
@@ -92,3 +107,64 @@ async def test_an_account_of_another_provider_keeps_its_adapter() -> None:
     clients[MS] = oauth_client(TokenEndpoint())
     assert adapters.get(other) is kept
     assert adapters.get(account_id) is not signed_in
+
+
+# --- a sign-in open while the app changes ---------------------------------------------
+
+
+def _app(endpoint: TokenEndpoint, client_id: str, value: str) -> OAuthClient:
+    app = App(microsoft_endpoints(), client_id, SecretStr(value))
+    return OAuthClient(app, ApiClient(transport=httpx.MockTransport(endpoint)))
+
+
+def _services(
+    clients: dict[ProviderType, OAuthClient], clock: Clock | None = None
+) -> Services:
+    services = build_services(
+        Settings(storage="memory"),
+        provider_factory=factory,
+        oauth_clients=clients,
+        **({"clock": clock} if clock is not None else {}),
+    )
+    services.vault.initialize()
+    return services
+
+
+async def test_a_sign_in_in_the_browser_ends_when_its_app_changed() -> None:
+    endpoint = TokenEndpoint(signed_in())
+    clients = {MS: _app(endpoint, "client-1", "first")}
+    services = _services(clients)
+    state = state_of(services.oauth.start(ADMIN, MS, REDIRECT))
+    clients[MS] = _app(endpoint, "client-2", "second")
+    with pytest.raises(BadRequestError, match=APP_CHANGED):
+        await services.oauth.finish(ADMIN, MS, state, "c")
+    assert endpoint.forms == []
+    # It is gone: the same state is unknown now.
+    with pytest.raises(BadRequestError, match=UNKNOWN):
+        await services.oauth.finish(ADMIN, MS, state, "c")
+
+
+async def test_a_new_secret_for_the_same_app_ends_no_sign_in() -> None:
+    endpoint = TokenEndpoint(signed_in())
+    clients = {MS: _app(endpoint, "client-1", "first")}
+    services = _services(clients)
+    state = state_of(services.oauth.start(ADMIN, MS, REDIRECT))
+    clients[MS] = _app(endpoint, "client-1", "second")
+    account = await services.oauth.finish(ADMIN, MS, state, "c")
+    assert account.email == "me@example.org"
+    assert endpoint.forms[0]["client_secret"] == "second"
+
+
+async def test_a_sign_in_with_a_code_ends_when_its_app_changed() -> None:
+    clock = Clock(NOW)
+    endpoint = TokenEndpoint(code(), PENDING, signed_in())
+    clients = {MS: _app(endpoint, "client-1", "first")}
+    services = _services(clients, clock)
+    started = await services.oauth.start_device(ADMIN, MS)
+    clients[MS] = _app(endpoint, "client-2", "second")
+    clock.now += timedelta(seconds=5)
+    with pytest.raises(BadRequestError, match=APP_CHANGED):
+        await services.oauth.poll_device(ADMIN, MS, started.id)
+    assert len(endpoint.forms) == 1
+    with pytest.raises(BadRequestError, match=UNKNOWN):
+        await services.oauth.poll_device(ADMIN, MS, started.id)

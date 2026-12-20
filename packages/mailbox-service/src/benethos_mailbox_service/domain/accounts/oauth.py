@@ -39,7 +39,7 @@ from benethos_mailbox_common.values import secret
 from ...common.clock import utc_now
 from ...common.urls import is_loopback
 from ...data.models import Account, ProviderType
-from ...data.protocols import OAuthClient, authorize_url, new_pkce
+from ...data.protocols import App, OAuthClient, authorize_url, new_pkce
 from ...errors import BadRequestError
 from ..activity import ActivityLog, Actor
 from ..activity import accounts as said
@@ -61,6 +61,8 @@ class _Pending:
     started: datetime
     # The account when signing in again, None to connect a new one.
     account_id: str | None
+    # The app it started with: a code belongs to it.
+    app: App
 
 
 class OAuthService:
@@ -116,6 +118,7 @@ class OAuthService:
             redirect_uri=redirect_uri,
             started=self._clock(),
             account_id=account_id,
+            app=client.app,
         )
         self._sign_ins.started(access, provider, account)
         return authorize_url(client.app, redirect_uri, state, pkce, login_hint)
@@ -143,7 +146,7 @@ class OAuthService:
             or self._clock() - pending.started > VALID_FOR
         ):
             raise BadRequestError(UNKNOWN)
-        client = self._sign_ins.client(provider)
+        client = self._sign_ins.same_app(provider, pending.app)
         tokens = await client.exchange(code, pending.redirect_uri, pending.verifier)
         return await self._sign_ins.connect(
             access, provider, tokens, pending.account_id

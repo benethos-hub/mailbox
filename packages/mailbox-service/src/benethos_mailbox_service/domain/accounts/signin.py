@@ -15,7 +15,7 @@ from datetime import datetime
 from typing import Protocol, TypeVar
 
 from ...data.models import Account, ProviderType
-from ...data.protocols import OAuthClient, Tokens
+from ...data.protocols import App, OAuthClient, Tokens
 from ...errors import BadRequestError, NotSupportedError
 from ..activity import ActivityLog, Actor
 from ..activity import accounts as said
@@ -36,6 +36,8 @@ class Connected:
 OPEN_PER_USER = 5
 
 UNKNOWN = "this sign-in is unknown or expired: start again"
+# A sign-in that started with an app the settings no longer name.
+APP_CHANGED = "the app of this service changed: start again"
 
 
 class Opened(Protocol):
@@ -73,6 +75,19 @@ class SignIns:
         self._adapters = adapters
         self._clients = clients
         self._activity = activity
+
+    def same_app(self, provider: ProviderType, started: App) -> OAuthClient:
+        """The client of a sign-in that started with ``started``. One whose
+        app changed or was removed since is refused: the code it brings
+        back belongs to the old app. A new secret for the same app ends
+        nothing."""
+        client = self._clients.get(provider)
+        if client is None or (client.app.client_id, client.app.endpoints) != (
+            started.client_id,
+            started.endpoints,
+        ):
+            raise BadRequestError(APP_CHANGED)
+        return client
 
     def client(self, provider: ProviderType) -> OAuthClient:
         client = self._clients.get(provider)
