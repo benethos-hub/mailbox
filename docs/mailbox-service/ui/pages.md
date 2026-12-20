@@ -93,6 +93,7 @@ The click budget, counted from the overview after signing in:
 | Find a setting | 2 | Settings, Search |
 | Change a setting | 4 | Settings, the group, the step, the same in the dialog |
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
+| Change the app of Microsoft or the client of Google | 4 | Settings, Connecting accounts, Change the Microsoft app or Change the Google client, Change in the dialog |
 | Show the times in another zone | 3 | the account menu, Time zone, Save |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |
 

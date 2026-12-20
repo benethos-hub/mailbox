@@ -145,6 +145,18 @@ def test_accounts_keep_their_places(stores: Repositories) -> None:
     assert [a.id for a in stores.accounts.list()] == ["acc_2", "acc_1", "acc_4"]
 
 
+def test_the_accounts_of_a_provider_are_counted(stores: Repositories) -> None:
+    for n, provider in enumerate(
+        (ProviderType.GMAIL, ProviderType.MICROSOFT, ProviderType.GMAIL), 1
+    ):
+        stores.accounts.add(
+            Account(id=f"acc_{n}", provider=provider, email="a@example.org")
+        )
+    assert stores.accounts.count(ProviderType.GMAIL) == 2
+    assert stores.accounts.count(ProviderType.MICROSOFT) == 1
+    assert stores.accounts.count(ProviderType.IMAP) == 0
+
+
 def test_tokens_round_trip(stores: Repositories) -> None:
     stores.users.save(User(id="usr_1", name="u"))
     repo = stores.tokens

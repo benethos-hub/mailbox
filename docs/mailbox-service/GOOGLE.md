@@ -120,7 +120,21 @@ An app set to **Internal** has no such status and shows no warning.
 
 ## 6. Configure the service
 
-Put the secret into a file only the account running the service may
+**On the page**, while the database holds the settings: Settings,
+**Connecting accounts**, **Change the Google client**. Enter the client
+id, the secret and your password. It applies at once, without a
+restart. The secret is sealed under the master key in the database and
+never shown again. **Remove the Google client** ends Gmail over the
+API.
+
+**On the host:** `benethos-mailbox-service settings app google
+--client-id <client id> --secret-file <file>`, or `--secret-asked` to
+type it unseen.
+
+**In the settings file**, while the configuration holds the settings,
+an installation made before its import. A new installation takes these
+lines at its first start and from then on changes the client on the
+page. Put the secret into a file only the account running the service may
 read, e.g. `config/benethos-mailbox-service/google_client_secret`. Then
 set in `config/benethos-mailbox-service/.env` or the service's
 environment:
@@ -201,7 +215,8 @@ when access is taken back under the Google account's security settings.
 
 A refresh token belongs to the client that issued it. With another
 client id, every Gmail account goes to `needs_reauth` and signs in
-again.
+again. The dialog **Change the Google client** says how many accounts
+that are. A new secret for the same client ends nothing.
 
 ## Without Gmail over the API
 

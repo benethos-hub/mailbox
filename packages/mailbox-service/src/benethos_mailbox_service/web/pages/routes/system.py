@@ -5,12 +5,13 @@ service is on the overview and the accounts list."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....domain.system import GROUP_OF, LEVELS, Proof, matching
+from ....domain.system import GROUP_OF, LEVELS, STEPS, Proof, matching
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
@@ -23,6 +24,43 @@ router = APIRouter()
 
 RECOVERY_PAGE = "/ui/recovery-key"
 SETTINGS_PAGE = "/ui/settings"
+# The page with the group of the apps open.
+APPS_OPEN = f"{SETTINGS_PAGE}?open=accounts"
+
+
+@dataclass(frozen=True, slots=True)
+class AppWords:
+    """How the page names the app of a provider: its ``title``, the
+    ``kind`` of its accounts, the word for the ``same`` app, what a
+    change ``asks`` of them, the hint of an ``empty`` client id, and what
+    follows a removal."""
+
+    title: str
+    kind: str
+    same: str
+    asks: str
+    empty: str
+    removed: str
+
+
+APP_WORDS = {
+    "microsoft": AppWords(
+        title="Microsoft app",
+        kind="Microsoft",
+        same="app",
+        asks="A new client id or another tenant asks",
+        empty="Empty: the project's app.",
+        removed="They sign in with the project's app then, with a code.",
+    ),
+    "google": AppWords(
+        title="Google client",
+        kind="Gmail",
+        same="client",
+        asks="A new client id asks",
+        empty="Empty: no sign-in with Google.",
+        removed="Without a client, Gmail connects over IMAP with an app password.",
+    ),
+}
 LOG_LEVELS = [(name, name) for name in LEVELS]
 
 
@@ -80,6 +118,8 @@ async def service_settings(
         },
         changes=changing.offered if changing else {},
         others=changing.others if changing else (),
+        apps=changing.apps if changing else {},
+        app_words=APP_WORDS,
         needs_code=changing.needs_code if changing else False,
         ways=offered(request, caller.user_id) if changing else None,
         audit=caller.allows("list_activity"),
@@ -101,6 +141,61 @@ async def import_settings(
             caller, _proof(confirmed), overwrite=bool(overwrite)
         )
     return back(request, SETTINGS_PAGE, "Taken. They change here now.")
+
+
+@router.post("/settings/app/{step}")
+async def set_app(
+    request: Request,
+    step: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+    client_id: Annotated[str, Form()] = "",
+    secret: Annotated[str, Form()] = "",
+    tenant: Annotated[str | None, Form()] = None,
+) -> Response:
+    """The app of a provider changed as a whole. An empty secret keeps the
+    one set for the same app."""
+    with failing(APPS_OPEN, dialog=_app_dialog("app", step), first=confirmed.first):
+        await settings.set_app(
+            caller, step, client_id, secret, tenant, _proof(confirmed)
+        )
+    return back(request, APPS_OPEN, "App changed.")
+
+
+@router.post("/settings/app/{step}/remove")
+async def remove_app(
+    request: Request,
+    step: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+) -> Response:
+    with failing(
+        APPS_OPEN, dialog=_app_dialog("remove-app", step), first=confirmed.first
+    ):
+        await settings.remove_app(caller, step, _proof(confirmed))
+    return back(request, APPS_OPEN, "App removed.")
+
+
+@router.post("/settings/app/{step}/take")
+async def take_app(
+    request: Request,
+    step: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+) -> Response:
+    with failing(
+        APPS_OPEN, dialog=_app_dialog("take-app", step), first=confirmed.first
+    ):
+        taken = await settings.take_app(caller, step, _proof(confirmed))
+    said = "Taken from the settings file."
+    if taken.outside:
+        said += (
+            f" The secret is still held by {', '.join(taken.outside)}: remove it there."
+        )
+    return back(request, APPS_OPEN, said)
 
 
 @router.post("/settings/{name}/switch")
@@ -206,6 +301,12 @@ def _open(name: str) -> str:
     """The page Settings with the group of setting ``name`` open."""
     group = GROUP_OF.get(name)
     return f"{SETTINGS_PAGE}?open={group}" if group else SETTINGS_PAGE
+
+
+def _app_dialog(kind: str, step: str) -> str | None:
+    """The dialog of an app the page has, None for another: its message
+    is shown on the page then."""
+    return f"{kind}-{step}" if step in STEPS else None
 
 
 def _proof(confirmed: Proven) -> Proof:
