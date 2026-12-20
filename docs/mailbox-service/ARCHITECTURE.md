@@ -197,7 +197,7 @@ An import or a line that breaks a rule fails the suite.
 | a line for the log | a class in `domain/activity/catalogue/<area>.py`, recorded where the thing happens (LOGGING.md) |
 | a change clients hear of | a class in `domain/changes/catalogue.py`, recorded through the feed |
 | a type several layers pass around | `data/models/`, one module per subject, pydantic |
-| a record the service keeps | its model, a repository protocol in `data/storage/`, the in-memory one beside it, the one on SQLAlchemy Core in `data/storage/sql/`, its table in `data/storage/sql/schema.py`, and a step of the schema |
+| a record the service keeps | its model, a repository protocol in `data/storage/`, the in-memory one beside it, the one on SQLAlchemy Core in `data/storage/sql/`, its table in `data/storage/sql/schema.py` after the rules of [a new table](#a-new-table), and a step of the schema. Export, backup and move take a new table by themselves |
 | a mail provider | a directory in `data/providers/`, implementing `Reads` and the protocols of `base.py` it can, reached through the registry |
 | a wire protocol | a module in `data/protocols/`, one library, in our types. The adapters compose it |
 | an autodiscovery source | a module in `data/discovery/`, behind `DiscoverySource`, put in order in `sources.py` |
@@ -214,4 +214,27 @@ An import or a line that breaks a rule fails the suite.
 When none of these fits, the seam is missing. Add the seam first, then
 the code. A change that has to touch several layers to swap one
 technology says the seam is in the wrong place.
+
+### A new table
+
+The tables of today keep their shape. A table made from now on follows
+these rules, and `test_sql_schema.py` holds the first two.
+
+- Its key is NOT NULL, made with `_new_key` in `schema.py`. A key is
+  named `id`.
+- A constraint has a name, the one PostgreSQL would give, in the
+  definition and in the revision: `<table>_<column>_fkey` for a
+  reference, `<table>_<columns joined by _>_key` for a unique one.
+- A sealed value is the three columns of `_sealed`, with their
+  reference to `keys`.
+- A row that has no life without another row refers to it with
+  cascade. A record that must outlive it, such as an audit, does not.
+- Rows that refer to rows of another table are a table of their own
+  with references, not a list as JSON in a column. The lists of today,
+  `users.roles`, the accounts of a grant and `webhooks.accounts`, stay
+  and are no model for a new one.
+- A counting key is `dialect.counter` with `dialect.COUNTED`, as the
+  four of today are.
+- A time is a column `<what>_at`, a reference `<what>_id`. The older
+  names, such as `at`, `credential` and `key_id` as a key, stay.
 
