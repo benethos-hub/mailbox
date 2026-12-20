@@ -131,11 +131,12 @@ def test_the_setup_prints_no_password_and_names_its_file() -> None:
 
 
 def test_it_names_its_own_addresses_alone() -> None:
-    """Every mail address of its files is on the demo's own domain."""
+    """Every mail address of its files is on the demo's own domain. The
+    files the repository keeps, not the .env a run leaves beside them."""
     found = {
         (path.name, match.group(0))
         for path in sorted(CONNECTOR.iterdir())
-        if path.is_file()
+        if path.suffix in {".py", ".sh", ".yaml", ".md"} or path.name == "Caddyfile"
         for match in ADDRESS.finditer(path.read_text("utf-8"))
         if match.group(2).lower() != "demo.test"
     }
