@@ -285,6 +285,13 @@ class LiveSettings:
         rows = self._apps.rows(names, values, "changed")
         self._write(applied, rows, "set", by, changed)
 
+    def app_after(self, step: str, changes: dict[str, Any]) -> Settings:
+        """The settings ``set_app`` would make, checked, nothing written."""
+        names = names_of(step)
+        applied = self._changeable(names[0])
+        values, _ = self._apps.changed(names, changes, applied.settings)
+        return self._checked(applied.settings, with_files(values))
+
     def reset_app(self, step: str, by: Actor) -> None:
         """The app of a provider removed: each setting of ``step`` back to
         its default."""

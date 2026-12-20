@@ -34,6 +34,7 @@ from .apps import (
     tenant_of,
 )
 from .live import Imported, LiveSettings
+from .probe import SecretProbe, Tried
 from .register import CHANGEABLE, ENTRIES, NOT_SHOWN, choices_of, setting_kind
 from .values import IN_STEP, default_of, taken
 
@@ -86,6 +87,15 @@ class Offered:
 
 
 @dataclass(frozen=True, slots=True)
+class AppChanged:
+    """What a change of an app did with its new secret: ``tried`` on an
+    account of the provider, which took it, ``untried``, or None for a
+    change that named no secret."""
+
+    tried: Tried | None
+
+
+@dataclass(frozen=True, slots=True)
 class AppTaken:
     """What taking the app of a provider leaves: ``outside``, where the
     configuration still holds its secret, for the operator to remove it
@@ -134,12 +144,15 @@ class Changes:
         live: LiveSettings,
         auth: AuthService,
         accounts: Callable[[ProviderType], int] | None = None,
+        probe: SecretProbe | None = None,
     ) -> None:
         """``accounts``: how many accounts of a provider there are, of
-        every user."""
+        every user. ``probe`` tries a new secret before it is written,
+        without it a secret is written untried."""
         self._live = live
         self._auth = auth
         self._accounts = accounts
+        self._probe = probe
 
     def offered(self) -> dict[str, Offered]:
         """For each changeable setting that is shown, what the page
@@ -177,10 +190,10 @@ class Changes:
         secret: str,
         tenant: str | None,
         proof: Proof,
-    ) -> None:
+    ) -> AppChanged:
         """The app of ``step`` as the dialog sends it: a client id, empty
         for none, a secret, empty to keep the one set for the same app,
-        and for Microsoft who may sign in."""
+        and for Microsoft who may sign in. A new secret is tried first."""
         self._app(step)
         changes: dict[str, Any] = {client_id_of(step): client_id.strip() or None}
         if secret.strip():
@@ -189,7 +202,19 @@ class Changes:
         if named is not None and tenant is not None:
             changes[named] = tenant.strip() or default_of(named)
         await self._confirm(access, client_id_of(step), proof)
+        tried = await self.tried(step, changes)
         self._live.set_app(step, changes, Actor.of(access))
+        return AppChanged(tried)
+
+    async def tried(self, step: str, changes: dict[str, Any]) -> Tried | None:
+        """Whether the provider took the secret ``changes`` name, None
+        when they name none. Refuses one it refuses: ``SecretProbe``."""
+        if changes.get(secret_of(step)) is None:
+            return None
+        after = self._live.app_after(step, changes)
+        if self._probe is None:
+            return "untried"
+        return await self._probe.tried(step, self._live.current(), after)
 
     async def remove_app(self, access: Access, step: str, proof: Proof) -> None:
         self._app(step)

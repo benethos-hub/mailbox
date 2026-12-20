@@ -7,8 +7,17 @@ settings that apply and their changes (``SettingsView``,
 
 from __future__ import annotations
 
-from .changes import AppOffered, AppTaken, Changing, Offered, Proof, asks_proof
+from .changes import (
+    AppChanged,
+    AppOffered,
+    AppTaken,
+    Changing,
+    Offered,
+    Proof,
+    asks_proof,
+)
 from .live import Applied, Imported, LiveSettings
+from .probe import TRIED_SAID, SecretProbe, Tried
 from .recovery import RecoveryKey
 from .register import (
     AT_START,
@@ -45,9 +54,13 @@ __all__ = [
     "asks_proof",
     "matching",
     "Proof",
+    "AppChanged",
     "AppOffered",
     "AppTaken",
     "Changing",
+    "TRIED_SAID",
+    "SecretProbe",
+    "Tried",
     "Offered",
     "AT_START",
     "CHANGEABLE",

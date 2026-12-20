@@ -19,7 +19,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import SecretStr
 
@@ -31,6 +31,7 @@ from ..domain.system import (
     AT_START,
     SECRET_FILES,
     STEPS,
+    TRIED_SAID,
     LiveSettings,
     Shown,
     applying,
@@ -38,6 +39,9 @@ from ..domain.system import (
     variable,
 )
 from .common import Commands, UsageError, emit, say, stored
+
+if TYPE_CHECKING:
+    from ..assembly import Services
 
 # What a change says of a running service.
 SOON = "A running service takes it within seconds."
@@ -156,19 +160,23 @@ def run(args: argparse.Namespace) -> None:
             live.set(name, _value(name, args.value), HOST)
             say(f"Changed {name}. {SOON}")
         elif command == "app":
-            _app(live, args)
+            _app(services, args)
         else:
             name = _name(args.name)
             live.reset(name, HOST)
             say(f"Set {name} back to its default. {SOON}")
 
 
-def _app(live: LiveSettings, args: argparse.Namespace) -> None:
+def _app(services: Services, args: argparse.Namespace) -> None:
+    """The app of a provider. A new secret is tried first on a connected
+    account of the provider: one it refuses is not written."""
+    import anyio
+
     step = args.provider
     if args.remove:
         if args.client_id is not None or args.tenant is not None:
             raise UsageError("--remove takes no other setting of the app")
-        live.reset_app(step, HOST)
+        services.settings.live.reset_app(step, HOST)
         say(f"Removed the app {step}. {SOON}")
         return
     changes: dict[str, Any] = {}
@@ -186,8 +194,9 @@ def _app(live: LiveSettings, args: argparse.Namespace) -> None:
         changes[secret] = None
     if not changes:
         raise UsageError("name a setting of the app, or --remove")
-    live.set_app(step, changes, HOST)
-    say(f"Changed the app {step}. {SOON}")
+    tried = anyio.run(services.settings.tried, step, changes)
+    services.settings.live.set_app(step, changes, HOST)
+    say(f"Changed the app {step}.{TRIED_SAID[tried]} {SOON}")
 
 
 def _asked() -> SecretStr:

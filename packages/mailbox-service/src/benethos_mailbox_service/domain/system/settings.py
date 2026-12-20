@@ -21,8 +21,9 @@ from ...data.storage import Source
 from ...errors import ForbiddenError
 from ..auth import AuthService
 from ..rights import Access
-from .changes import AppTaken, Changes, Changing, Proof
+from .changes import AppChanged, AppTaken, Changes, Changing, Proof
 from .live import Applied, Imported, LiveSettings
+from .probe import SecretProbe, Tried
 from .register import GROUPS, Entry, Kind, choices_of, setting_kind, variable
 from .values import taken
 
@@ -91,15 +92,22 @@ class SettingsView:
         live: LiveSettings,
         auth: AuthService,
         accounts: Callable[[ProviderType], int] | None = None,
+        probe: SecretProbe | None = None,
     ) -> None:
         """``accounts``: how many accounts of a provider there are, of
-        every user, for what a change of its app asks to connect again."""
+        every user, for what a change of its app asks to connect again.
+        ``probe`` tries a new secret of an app before it is written."""
         self._live = live
-        self._changes = Changes(live, auth, accounts)
+        self._changes = Changes(live, auth, accounts, probe)
 
     @property
     def live(self) -> LiveSettings:
         return self._live
+
+    async def tried(self, step: str, changes: dict[str, Any]) -> Tried | None:
+        """For the host: whether the provider takes the secret of a change
+        of an app, before ``live`` writes it. ``Changes.tried``."""
+        return await self._changes.tried(step, changes)
 
     def shown(self, access: Access) -> ShownSettings:
         """Every group, each with its settings."""
@@ -154,9 +162,11 @@ class SettingsView:
         secret: str,
         tenant: str | None,
         proof: Proof,
-    ) -> None:
+    ) -> AppChanged:
         _allowed(access, "change_settings")
-        await self._changes.set_app(access, step, client_id, secret, tenant, proof)
+        return await self._changes.set_app(
+            access, step, client_id, secret, tenant, proof
+        )
 
     async def remove_app(self, access: Access, step: str, proof: Proof) -> None:
         _allowed(access, "change_settings")

@@ -93,6 +93,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   says how many accounts of the provider a new client id, another
   tenant or a removal asks to connect again, and removes the app or
   takes it from the settings file.
+- `benethos-mailbox-service`: a new secret of the app of a provider, for
+  the same client id, is tried on one connected account of the provider
+  before it is written, on the page and with `settings app`. A secret
+  the provider refuses as the app's is not written and the answer says
+  so. Otherwise it is written, and the answer says whether it was
+  tried: without an account to try it on, for a new client id or when
+  the provider does not answer, it is not. A refresh token the provider
+  rotates on the way is kept.
 
 ### Changed
 - The live setup of the agents runs the gateway's database on

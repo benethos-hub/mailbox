@@ -309,9 +309,10 @@ best before the date:
 1. Create a new secret (step 4). The old one keeps working until it
    expires, so both are valid for a while.
 2. Enter the new secret in **Change the Microsoft app** with the same
-   client id, or give it to `settings app microsoft --secret-file`.
-   With the settings in the configuration, write it into the secret
-   file and restart the service.
+   client id, or give it to `settings app microsoft --secret-file`. The
+   service tries it on a connected account first and keeps the old one
+   when Microsoft refuses it. With the settings in the configuration,
+   write it into the secret file and restart the service.
 3. Delete the old secret in the app.
 
 The connected accounts need no new sign-in. Their refresh tokens belong

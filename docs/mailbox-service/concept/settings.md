@@ -155,6 +155,17 @@ may sign in.
 - **A sealed secret the keys cannot open** is a row this version
   cannot read, as in point 11. A start on it stops and names it. It is
   never read as no secret.
+- **A new secret is tried first,** on the page and on the host, for the
+  same client id: one refresh of one account of the provider that is
+  connected and does not wait for a new sign-in, with the app as the
+  change makes it, through the account's own path, so a refresh token
+  the provider rotates is kept. A secret the provider refuses as the
+  app's (`invalid_client`, `unauthorized_client`) is not written, and
+  the answer says so. An account with trouble of its own
+  (`invalid_grant`) keeps its status, and the secret is written. It is
+  no gate on the provider: without an account to try it on, for a new
+  client id, or when the provider does not answer, the secret is
+  written and the answer says that it was not tried.
 
 ### When a change applies
 

@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 
 from benethos_mailbox_service.cli import main
+from benethos_mailbox_service.domain.system import SecretProbe
+from benethos_mailbox_service.errors import BadRequestError
 
 from .conftest import PipedStdin
 
@@ -186,6 +188,8 @@ def test_the_app_of_a_provider_in_one_step(
     # Asked without being shown, here from stdin.
     monkeypatch.setattr("sys.stdin", PipedStdin("another-value-never-printed\n"))
     assert main([*app, "--secret-asked"]) == 0
+    # No account of the provider to try it on.
+    assert "The new secret was not tried" in capsys.readouterr().err
     assert main([*app, "--remove"]) == 0
     assert main(["settings", "list", "--env-file", named]) == 0
     out = capsys.readouterr().out
@@ -207,3 +211,25 @@ def test_a_secret_is_never_an_argument(
     assert "both its id" in capsys.readouterr().err
     assert main(["settings", "app", "microsoft", "--env-file", named]) != 0
     assert "name a setting of the app" in capsys.readouterr().err
+
+
+def test_a_secret_the_provider_refuses_is_not_written_on_the_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    named = _stored(tmp_path, monkeypatch)
+    secret = tmp_path / "google-secret"
+    secret.write_text(NEVER_PRINTED, encoding="utf-8")
+    app = ["settings", "app", "google", "--env-file", named]
+    assert main([*app, "--client-id", "c-1", "--secret-file", str(secret)]) == 0
+
+    async def refused(*_: object) -> None:
+        raise BadRequestError("google refused this secret, nothing was changed")
+
+    monkeypatch.setattr(SecretProbe, "tried", refused)
+    capsys.readouterr()
+    monkeypatch.setattr("sys.stdin", PipedStdin("another-value-never-printed\n"))
+    assert main([*app, "--secret-asked"]) != 0
+    assert "google refused this secret" in capsys.readouterr().err
+    assert main(["settings", "list", "--env-file", named]) == 0
+    google = _line(capsys.readouterr().out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
+    assert " c-1 " in google

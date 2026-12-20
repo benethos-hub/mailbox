@@ -280,7 +280,10 @@ Microsoft app** and **Change the Google client** take the client id,
 the secret in a field that is never filled, empty to keep the one of
 the same client id, and for Microsoft who may sign in. The dialog says
 how many accounts of the provider, of every user, a new client id,
-another tenant or a removal asks to connect again. **Remove** goes back
+another tenant or a removal asks to connect again. A new secret for
+the same client id is tried on a connected account first: one the
+provider refuses is not written, and the message says whether it was
+tried. **Remove** goes back
 to the project's app or ends Gmail over the API, **Take from the
 settings file** names the line that still holds the secret. An entry the settings
 file names is tagged and has no **Remove**. While the configuration is

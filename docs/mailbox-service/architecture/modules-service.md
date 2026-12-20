@@ -265,7 +265,9 @@ packages/mailbox-service/
                         #   app of each provider changed in one step
                         #   (apps.py). Changes (changes.py): the steps of
                         #   the page, asks_proof the one place that says
-                        #   which asks for the password
+                        #   which asks for the password. SecretProbe
+                        #   (probe.py): a new secret of an app tried on
+                        #   one connected account before it is written
       activity/         # what was done, and by whom: the service log.
                         #   Activity (base.py), ActivityLog (recorder.py),
                         #   catalogue/ one module per area of the domain,
