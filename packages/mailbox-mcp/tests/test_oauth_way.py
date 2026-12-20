@@ -9,23 +9,20 @@ from __future__ import annotations
 
 import logging
 import time
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Callable
 from typing import Any
 
 import anyio
 import pytest
-from mcp.client import Client
-from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 from starlette.testclient import TestClient
 
 from benethos_mailbox_common.values import secret
-from benethos_mailbox_mcp import protected, server, transport
+from benethos_mailbox_mcp import protected
 from benethos_mailbox_mcp.callers import Callers, Way
 
-from .callers_helpers import SHARE, Service, connected, names
+from .callers_helpers import SHARE, Service, app_of, connected, listening, names
 from .clocks import Seconds
-from .http_helpers import serving
+from .http_helpers import INITIALIZE, MCP_HEADERS, PING, serving
 from .rights_helpers import LIST_CHANGED, ME, me_with
 
 PUBLIC = "http://127.0.0.1/mcp"
@@ -33,18 +30,6 @@ FIRST = "first-token-of-the-reader"  # pragma: allowlist secret
 RENEWED = "renewed-token-of-the-reader"  # pragma: allowlist secret
 WRITER = "token-of-the-writer"  # pragma: allowlist secret
 STRANGER = "token-of-another-user"  # pragma: allowlist secret
-INITIALIZE = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {
-        "protocolVersion": "2025-06-18",
-        "capabilities": {},
-        "clientInfo": {"name": "test", "version": "1"},
-    },
-}
-PING = {"jsonrpc": "2.0", "id": 2, "method": "ping"}
-MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 LINKS = "/v1/accounts/acc_1/messages/msg_1/attachments/att_0/links"
 
 
@@ -64,14 +49,10 @@ def two_apps() -> Service:
 
 
 def _app(service: Service, clock: Callable[[], float] = time.monotonic) -> Any:
-    built = server.build_passthrough(service.connect, 60, way=Way(PUBLIC), clock=clock)
-    return transport.http_app(
-        built,
-        path="/mcp",
-        host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
-        token=None,
-        callers=server.callers_of(built),
+    return app_of(
+        service,
+        clock=clock,
+        way=Way(PUBLIC),
         protected=protected.Protected(PUBLIC, "http://127.0.0.1:4444"),
     )
 
@@ -126,28 +107,11 @@ async def test_a_changed_list_reaches_both_tokens_of_an_app(
     told = anyio.Event()
     clock = Seconds()
 
-    @asynccontextmanager
-    async def listening(url: str, token: str) -> AsyncIterator[Client]:
-        async def handler(message: Any) -> None:
-            method = getattr(getattr(message, "root", message), "method", None)
-            if method is not None:
-                received[token].append(method)
-            if token == RENEWED and method == LIST_CHANGED:
-                told.set()
-
-        http = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
-        connection = streamable_http_client(url, http_client=http)
-        async with (
-            http,
-            Client(connection, mode="legacy", message_handler=handler) as client,
-        ):
-            yield client
-
     with caplog.at_level(logging.INFO), serving(_app(two_apps, clock)) as url:
         async with (
-            listening(url, FIRST) as first,
-            listening(url, RENEWED) as renewed,
-            listening(url, WRITER) as writer,
+            listening(url, FIRST, received) as first,
+            listening(url, RENEWED, received, told) as renewed,
+            listening(url, WRITER, received) as writer,
         ):
             for client in (first, renewed, writer):
                 assert SHARE not in await names(client)

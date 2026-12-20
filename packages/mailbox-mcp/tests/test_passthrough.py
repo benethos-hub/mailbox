@@ -5,14 +5,10 @@ service with its caller's token."""
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from typing import Any
 
 import anyio
 import pytest
-from mcp.client import Client
-from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 from benethos_mailbox_common.values import secret
 from benethos_mailbox_mcp.errors import AWAY_FOR_A_CALLER
@@ -25,6 +21,7 @@ from .callers_helpers import (
     Service,
     app_of,
     connected,
+    listening,
     names,
 )
 from .clocks import Seconds
@@ -74,28 +71,14 @@ async def test_a_caller_whose_rights_grew_is_told_alone(
     told = anyio.Event()
     clock = Seconds()
 
-    @asynccontextmanager
-    async def listening(url: str, token: str) -> AsyncIterator[Client]:
-        async def handler(message: Any) -> None:
-            method = getattr(getattr(message, "root", message), "method", None)
-            if method is not None:
-                received[token].append(method)
-            if token == ALICE and method == LIST_CHANGED:
-                told.set()
-
-        http = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
-        connection = streamable_http_client(url, http_client=http)
-        async with (
-            http,
-            Client(connection, mode="legacy", message_handler=handler) as client,
-        ):
-            yield client
-
     with (
         caplog.at_level(logging.INFO),
         serving(app_of(alice_and_bob, clock=clock)) as url,
     ):
-        async with listening(url, ALICE) as alice, listening(url, BOB) as bob:
+        async with (
+            listening(url, ALICE, received, told) as alice,
+            listening(url, BOB, received) as bob,
+        ):
             assert SHARE not in await names(alice)
             await names(bob)
             alice_and_bob.answers[ALICE] = (

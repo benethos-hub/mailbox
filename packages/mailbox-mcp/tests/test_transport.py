@@ -19,6 +19,8 @@ from benethos_mailbox_common.values import sizes
 from benethos_mailbox_mcp import callers, cli, server, transport
 from benethos_mailbox_mcp.tools import compose
 
+from .http_helpers import INITIALIZE, MCP_HEADERS
+
 TOKEN = "s3cret-token"  # pragma: allowlist secret
 
 
@@ -160,18 +162,6 @@ def test_an_open_bind_without_a_list_checks_nothing() -> None:
 
 
 # --- end to end, in process -----------------------------------------------------------
-
-INITIALIZE = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {
-        "protocolVersion": "2025-06-18",
-        "capabilities": {},
-        "clientInfo": {"name": "test", "version": "0"},
-    },
-}
-MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 
 
 def _client() -> MailboxClient:

@@ -18,19 +18,8 @@ from benethos_mailbox_mcp.errors import ConfigurationError
 
 from .callers_helpers import ALICE, BOB, Service
 from .clocks import Seconds
+from .http_helpers import INITIALIZE, MCP_HEADERS, PING
 
-INITIALIZE = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {
-        "protocolVersion": "2025-06-18",
-        "capabilities": {},
-        "clientInfo": {"name": "test", "version": "0"},
-    },
-}
-PING = {"jsonrpc": "2.0", "id": 2, "method": "ping"}
-MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 # Host and Origin checked by no one, as for a server bound to all addresses.
 UNCHECKED = TransportSecuritySettings(enable_dns_rebinding_protection=False)
 

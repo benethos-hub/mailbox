@@ -17,21 +17,11 @@ from benethos_mailbox_mcp import protected, server, transport
 from benethos_mailbox_mcp.callers import Way
 
 from .callers_helpers import ALICE, Service, app_of
+from .http_helpers import INITIALIZE, MCP_HEADERS
 from .rights_helpers import EVERY_OPERATION, ME, connected
 
 PREFIX = "data:image/png;base64,"
 TOKEN = "s3cret-token"  # pragma: allowlist secret
-INITIALIZE = {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {
-        "protocolVersion": "2025-06-18",
-        "capabilities": {},
-        "clientInfo": {"name": "test", "version": "0"},
-    },
-}
-MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 
 
 def _client() -> MailboxClient:
@@ -96,15 +86,9 @@ def _catalogue() -> Any:
 def _oauth() -> Any:
     service = Service()
     service.answers[TOKEN] = (200, CONNECTED)
-    built = server.build_passthrough(service.connect, 60, way=Way(PUBLIC))
-    return transport.http_app(
-        built,
-        path="/mcp",
-        host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
-        token=None,
-        callers=server.callers_of(built),
-        protected=protected.Protected(PUBLIC, "https://auth.example.org"),
+    authorization = "https://auth.example.org"
+    return app_of(
+        service, way=Way(PUBLIC), protected=protected.Protected(PUBLIC, authorization)
     )
 
 

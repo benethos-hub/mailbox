@@ -12,6 +12,20 @@ from typing import Any
 
 import uvicorn
 
+# The first request of a client, a ping, and what a client accepts.
+INITIALIZE = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+        "protocolVersion": "2025-06-18",
+        "capabilities": {},
+        "clientInfo": {"name": "test", "version": "0"},
+    },
+}
+PING = {"jsonrpc": "2.0", "id": 2, "method": "ping"}
+MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
+
 
 @contextmanager
 def serving(app: Any) -> Iterator[str]:
