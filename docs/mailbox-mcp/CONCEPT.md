@@ -63,7 +63,10 @@ answered so for 15 minutes without asking, the window the service
 counts failures in. The service's limit reaches the caller as `429`, a
 service that cannot be asked as `503`, each with `Retry-After`. At most
 1,000 callers and 10,000 refused tokens are kept, the one idle longest
-forgotten first, and at most 8 unknown tokens are asked for at once.
+forgotten first, but for one whose request still runs. A caller not
+asked for an hour is forgotten when the next one comes, since an app's
+renewed token is a new caller. At most 8 unknown tokens are asked for
+at once.
 They are counted apart from the callers known, so a flood of unknown
 tokens shuts none of these out: one due while 8 known ones are asked
 for goes on with the rights it has.

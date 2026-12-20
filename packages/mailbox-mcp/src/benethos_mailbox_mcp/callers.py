@@ -48,6 +48,10 @@ REFUSED_FOR = 15 * 60.0
 MOST_CALLERS = 1_000
 MOST_REFUSED = 10_000
 AT_ONCE = 8
+# A caller not asked for this long is forgotten when the next one comes:
+# longer than the 30 minutes an idle MCP session is kept. An app's token
+# renewed every hour is a new caller, and the old one would stay.
+IDLE = 3600.0
 # Where the door puts the caller of an HTTP request, in its ASGI scope.
 IN_SCOPE = "benethos_mailbox_mcp.caller"
 # How an API token of the service begins. Any other bearer is the token
@@ -67,8 +71,9 @@ class Caller:
     pass-through and the way oauth, ``app_id`` the connected app it named
     in the way oauth. ``refused`` holds once the
     service refused the token, ``trouble`` the reason last logged for a
-    service that could not be asked, and ``asked_at`` when it was last
-    asked what the token may do."""
+    service that could not be asked, ``asked_at`` when it was last
+    asked what the token may do, and ``busy`` the requests it is served
+    now."""
 
     id: str = field(default_factory=lambda: secrets.token_hex(8))
     client: MailboxClient | None = None
@@ -80,6 +85,7 @@ class Caller:
     refused: bool = False
     trouble: str | None = None
     asked_at: float | None = None
+    busy: int = 0
 
     @property
     def subject(self) -> str:
@@ -123,9 +129,11 @@ def serving(caller: Caller | None) -> Iterator[None]:
         yield
         return
     token = _serving.set(caller)
+    caller.busy += 1
     try:
         yield
     finally:
+        caller.busy -= 1
         _serving.reset(token)
 
 
@@ -387,8 +395,17 @@ class Callers:
             await self._changed(caller, before)
 
     async def _add(self, key: str, made: MailboxClient) -> Caller:
+        """A new caller of ``key``. Those idle ``IDLE`` seconds are
+        forgotten first, then the one idle longest at the bound, but for
+        one whose request still runs while another is idle."""
+        now = self._clock()
+        for old, caller in list(self._known.items()):
+            asked = caller.asked_at
+            if not caller.busy and asked is not None and now - asked >= IDLE:
+                await self._forget(old)
         while len(self._known) >= MOST_CALLERS:
-            await self._forget(next(iter(self._known)))
+            idle = (k for k, c in self._known.items() if not c.busy)
+            await self._forget(next(idle, next(iter(self._known))))
         caller = Caller(client=made)
         self._known[key] = caller
         self._keys[caller.id] = key

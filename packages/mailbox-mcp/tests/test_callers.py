@@ -252,6 +252,39 @@ async def test_a_caller_asked_again_is_no_longer_the_idlest(
     assert service.closed == 1
 
 
+async def test_callers_idle_an_hour_are_forgotten(
+    store: Callers, service: Service, clock: Seconds
+) -> None:
+    for name in ("carol", "dave"):
+        service.answers[f"token-of-{name}"] = service.answers[ALICE]
+    for token in (ALICE, BOB, "token-of-carol"):
+        await store.ask(token)
+    clock.now += callers.IDLE - 1
+    await store.ask("token-of-dave")
+    assert len(store) == 4
+    clock.now += 1
+    service.answers["token-of-erin"] = service.answers[ALICE]
+    await store.ask("token-of-erin")
+    assert len(store) == 2
+    assert service.closed == 3
+
+
+async def test_a_caller_served_now_is_kept_at_the_bound(
+    service: Service, clock: Seconds, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(callers, "MOST_CALLERS", 2)
+    store = Callers(service.connect, offer, 60, clock=clock)
+    service.answers["token-of-carol"] = service.answers[ALICE]
+    alice = await store.ask(ALICE)
+    with callers.serving(alice):
+        await store.ask(BOB)
+        await store.ask("token-of-carol")
+        assert alice.client is not None
+        assert store.known(ALICE) is alice
+    assert store.known(BOB) is None
+    assert service.closed == 1
+
+
 async def test_the_refused_are_bounded(
     store: Callers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
