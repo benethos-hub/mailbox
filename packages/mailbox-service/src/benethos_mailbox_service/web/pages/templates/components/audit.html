@@ -1,7 +1,9 @@
 {# The rows of the audit of administration, for its page and the card on
    a user's page. ``outcomes``: the tag class of each outcome,
    ``user_pages``: whether a user's name links to its page. #}
-{% macro credential_of(r) %}{% if not r.credential %}not signed in{% elif r.credential == "password" %}the UI{% elif r.credential == "password+totp" %}the UI, with a code{% elif r.credential == "password+recovery" %}the UI, with a recovery code{% elif r.credential == "password+passkey" %}the UI, with a passkey{% elif r.credential == "host" %}a command on the host{% elif r.credential.startswith("connect:") %}the app <span class="mono">{{ r.credential[8:40] }}</span>{% else %}token <span class="mono">{{ r.credential[6:22] }}…</span>{% endif %}{% endmacro %}
+{# How a caller came, for the audit and the sends: ``nobody`` where no
+   credential is named. A connected app shows its id whole. #}
+{% macro credential_of(credential, nobody="not signed in") %}{% set app = credential | app_of %}{% if not credential %}{{ nobody }}{% elif credential == "password" %}the UI{% elif credential == "password+totp" %}the UI, with a code{% elif credential == "password+recovery" %}the UI, with a recovery code{% elif credential == "password+passkey" %}the UI, with a passkey{% elif credential == "host" %}a command on the host{% elif app is not none %}the app <span class="mono">{{ app }}</span>{% else %}token <span class="mono">{{ credential.removeprefix("token:")[:16] }}…</span>{% endif %}{% endmacro %}
 
 {% macro activity_rows(records, outcomes, user_pages, who=True) %}
 <div class="table-scroll">
@@ -16,7 +18,7 @@
         {% if who %}
         <td class="name">
           {% if r.user_id and user_pages %}<a href="/ui/users/{{ r.user_id }}">{{ r.user_name }}</a>{% else %}{{ r.user_name }}{% endif %}
-          <span class="sub">{{ credential_of(r) }}{% if r.source %} from {{ r.source }}{% endif %}</span>
+          <span class="sub">{{ credential_of(r.credential) }}{% if r.source %} from {{ r.source }}{% endif %}</span>
         </td>
         {% endif %}
         <td>

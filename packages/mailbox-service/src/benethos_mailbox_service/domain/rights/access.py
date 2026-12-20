@@ -80,6 +80,20 @@ class _Rule:
 CONNECTION = "connect:"
 
 
+def through_connection(app_id: str) -> str:
+    """The credential of a caller that came through the connection of
+    the app ``app_id``."""
+    return CONNECTION + app_id
+
+
+def connection_of(credential: str | None) -> str | None:
+    """The app's id where ``credential`` is that of a connection, None
+    for an API token, the UI and the system."""
+    if credential is None or not credential.startswith(CONNECTION):
+        return None
+    return credential.removeprefix(CONNECTION)
+
+
 class Access:
     def __init__(
         self,
@@ -165,10 +179,7 @@ class Access:
     @property
     def connection(self) -> str | None:
         """The app's id where the caller came through a connection."""
-        found = self.credential_id
-        if found is None or not found.startswith(CONNECTION):
-            return None
-        return found.removeprefix(CONNECTION)
+        return connection_of(self.credential_id)
 
     def is_admin(self) -> bool:
         """Whether the caller holds ``admin``: the rights only it gives."""

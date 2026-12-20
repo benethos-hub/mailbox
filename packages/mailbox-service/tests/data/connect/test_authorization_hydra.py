@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from datetime import UTC, datetime
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
@@ -18,6 +18,7 @@ from benethos_mailbox_service.data.connect import (
     HydraAuthorizationServer,
     KeepsConnections,
 )
+from benethos_mailbox_service.data.connect.hydra import MOST_PAGES, PAGE_SIZE
 from benethos_mailbox_service.data.protocols import BesideClient
 from benethos_mailbox_service.errors import (
     ConnectError,
@@ -299,11 +300,15 @@ async def test_a_request_of_another_form_is_an_error_without_its_address() -> No
 
 
 async def test_a_consent_without_a_user_is_refused() -> None:
-    server, _ = server_for(
+    server, admin = server_for(
         lambda r: httpx.Response(200, json={"client": CLIENT, "subject": ""})
     )
     with pytest.raises(ConnectError):
         await server.consent(CHALLENGE)
+    # The request was read, and nothing was accepted.
+    assert [r.method for r in admin.asked] == ["GET"]
+    assert admin.last.url.path == "/admin/oauth2/auth/requests/consent"
+    assert query(admin.last) == {"consent_challenge": CHALLENGE}
 
 
 @pytest.mark.parametrize("status", [400, 404, 409, 410])
@@ -351,7 +356,40 @@ async def test_a_list_that_never_ends_is_refused() -> None:
     )
     with pytest.raises(ConnectError):
         await server.connections("usr_1")
-    assert len(admin.asked) == 20
+    assert len(admin.asked) == MOST_PAGES
+
+
+async def test_pages_of_large_consents_are_read_whole() -> None:
+    """A page of 100 consents of 2,500 bytes each stays under the bound
+    of an answer, and the list is read across the pages."""
+    padding = "x" * 2_300
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        assert query(request)["page_size"] == str(PAGE_SIZE)
+        page = int(query(request).get("page_token", "0"))
+        sessions = [
+            {
+                "consent_request": {
+                    "client": {
+                        **CLIENT,
+                        "client_id": f"app-{page}-{n}",
+                        "client_uri": f"https://claude.example/{padding}",
+                    },
+                    "request_url": padding,
+                },
+                "handled_at": "2026-12-18T10:00:00Z",
+            }
+            for n in range(PAGE_SIZE)
+        ]
+        later = f"<{ADMIN}/admin/oauth2/auth/sessions/consent?page_token={page + 1}>"
+        headers = {"link": f'{later}; rel="next"'} if page < 2 else {}
+        return httpx.Response(200, json=sessions, headers=headers)
+
+    server, admin = server_for(answer)
+    listed = await server.connections("usr_1")
+    assert len(listed) == 3 * PAGE_SIZE
+    assert len(admin.asked) == 3
+    assert PAGE_SIZE * MOST_PAGES >= 10_000
 
 
 async def test_a_connection_is_ended_one_or_all() -> None:
@@ -415,6 +453,33 @@ async def test_an_answer_of_another_form_is_an_error_without_its_text(
     assert not isinstance(raised.value, ConnectUnavailableError)
     assert "secret detail" not in str(raised.value)
     assert TOKEN not in str(raised.value)
+
+
+async def test_a_busy_server_without_retry_after_is_asked_in_30_seconds() -> None:
+    server, _ = server_for(lambda r: httpx.Response(503))
+    with pytest.raises(ConnectUnavailableError) as raised:
+        await server.token(SecretStr(TOKEN))
+    assert raised.value.retry_after == 30
+
+
+async def test_an_answer_that_cannot_be_read_is_no_outage() -> None:
+    """An answer past the bound of bytes: the server cannot be called,
+    and the text names no host."""
+    admin = Admin(lambda r: httpx.Response(200, content=b"x" * 100))
+    client = BesideClient(transport=httpx.MockTransport(admin), max_bytes=10)
+    server = HydraAuthorizationServer(ADMIN + "/", client)
+    with pytest.raises(ConnectError) as raised:
+        await server.token(SecretStr(TOKEN))
+    assert not isinstance(raised.value, ConnectUnavailableError)
+    assert str(raised.value) == "the authorization server cannot be called"
+    assert urlsplit(ADMIN).hostname not in str(raised.value)
+
+
+async def test_connections_that_are_no_list_are_refused() -> None:
+    server, _ = server_for(lambda r: httpx.Response(200, json={"a": 1}))
+    with pytest.raises(ConnectError) as raised:
+        await server.connections("usr_1")
+    assert "no list" in str(raised.value)
 
 
 async def test_close_closes_the_client() -> None:

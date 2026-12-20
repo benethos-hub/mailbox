@@ -32,6 +32,7 @@ from benethos_mailbox_service.domain.auth.connections import (
     REFUSED,
 )
 from benethos_mailbox_service.errors import (
+    ConnectError,
     ConnectUnavailableError,
     RateLimitedError,
     UnauthorizedError,
@@ -256,6 +257,25 @@ async def test_a_token_near_its_expiry_is_kept_no_longer_than_it_holds(
     assert server.asked == asked + 1
 
 
+class Unlisted(MemoryAuthorizationServer):
+    """Takes tokens but cannot list the connections."""
+
+    async def connections(self, user_id: str) -> list[AppConnection]:
+        raise ConnectError("the authorization server sent too many pages")
+
+
+async def test_a_list_that_cannot_be_read_names_the_app_by_its_id(
+    clock: Clock,
+) -> None:
+    server = Unlisted()
+    server.register("An app", ("https://claude.example/back",), "app-1")
+    consent = server.start_consent("app-1", "usr_1")
+    await server.accept_consent(consent, ("mail",), (MCP,))
+    token = server.issue("usr_1", "app-1", (MCP,)).get_secret_value()
+    held = await ConnectionTokens(server, (MCP,), clock=clock).checked(token)
+    assert (held.user_id, held.app_id, held.app_name) == ("usr_1", "app-1", "app-1")
+
+
 async def test_what_is_kept_is_still_checked_against_the_user(
     setup: Setup,
 ) -> None:
@@ -327,11 +347,11 @@ async def test_without_an_authorization_server_every_such_token_is_refused(
 async def test_work_a_connection_left_runs_while_its_user_could_connect(
     setup: Setup,
 ) -> None:
-    access = setup.auth.connected.access("usr_1", "connect:app-1")
+    access = setup.auth.connected.access("usr_1", "app-1")
     assert access is not None and access.connection == "app-1"
     setup.factors.held.clear()
-    assert setup.auth.connected.access("usr_1", "connect:app-1") is None
-    assert setup.auth.connected.access("usr_9", "connect:app-1") is None
+    assert setup.auth.connected.access("usr_1", "app-1") is None
+    assert setup.auth.connected.access("usr_9", "app-1") is None
 
 
 def test_what_keeps_a_user_from_a_connection_is_named(setup: Setup) -> None:

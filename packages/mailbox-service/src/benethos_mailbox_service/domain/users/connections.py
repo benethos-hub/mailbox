@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from ...common.names import app_name
 from ...data.connect import KeepsConnections
 from ...data.models import AppConnection, Page, User
 from ...data.storage import UserRepository
@@ -16,8 +17,7 @@ from .. import paging
 from ..activity import ActivityLog, Actor
 from ..activity import connect as said
 from ..auth import ConnectionTokens
-from ..connect import app_name
-from ..rights import CONNECTION, Access
+from ..rights import Access, through_connection
 from .rules import UserRules
 
 NONE = "no app connects to this service"
@@ -97,7 +97,7 @@ class ConnectionService:
         await server.end(user_id, app_id)
         if self._tokens is not None:
             self._tokens.forget(user_id, app_id)
-        sends = self._end_sends(user_id, CONNECTION + app_id)
+        sends = self._end_sends(user_id, through_connection(app_id))
         app = known[app_id]
         self._activity.record(
             said.ConnectionEnded(

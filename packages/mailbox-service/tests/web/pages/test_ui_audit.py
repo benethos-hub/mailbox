@@ -61,8 +61,13 @@ def test_a_connected_app_is_named_as_one(
     anna = services.users.create_user(ADMIN, "Anna", [], [READER])
     by = Actor("Anna", anna.id, "An app", "192.0.2.7", "connect:app-1")
     services.activity.record(said.ConfirmFailed(by=by))
+    # Hydra's ids of a registered app are UUIDs: shown whole.
+    long_id = "0f8e2a9c-3b1d-4c55-9e7a-6d2b1c0a9f31"
+    by = Actor("Anna", anna.id, "An app", "192.0.2.8", "connect:" + long_id)
+    services.activity.record(said.ConfirmFailed(by=by))
     page = app_client.get("/ui/audit").text
     assert 'the app <span class="mono">app-1</span> from 192.0.2.7' in page
+    assert f'the app <span class="mono">{long_id}</span> from 192.0.2.8' in page
     assert "token <span" not in page
 
 

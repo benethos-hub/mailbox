@@ -37,8 +37,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   checks the others at start and refuses to start without the admin
   address, the resources or `MAILBOX_SERVICE_PUBLIC_URL`, with an admin
   address on plain HTTP to another host unless
-  `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, and on SQLite or in
-  memory.
+  `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` allows it, on SQLite or in
+  memory, and with an entry of `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS`
+  that is no bare host name or IPv4 address, such as a wildcard.
 - `benethos-mailbox-service`: with connected apps set up, the REST API
   takes the token of a connected app as a bearer, its access token
   alone, never its refresh token. It carries the rights
@@ -67,7 +68,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   ends its own without a right, another user's with the new rights
   `list_connections` (in `users.read` and `users.manage`) and
   `end_connection` (in `users.manage`). An ended connection is refused
-  at once, and the sends it left waiting in the outbox are cancelled.
+  at once, and the sends it left waiting in the outbox are cancelled,
+  one in an attempt at that moment once the attempt did not send.
   Deleting a user ends its connections. The audit keeps
   `connect.ended` and `connect.gone_with_user`. Without an
   authorization server both routes answer `404`.
@@ -166,6 +168,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   `server_status`, where it read `none`.
 
 ### Fixed
+- `benethos-mailbox-service`: an attachment whose type is no
+  `type/subtype` in ASCII, as a mail may name it, is listed and
+  downloaded as `application/octet-stream`.
 - The demos and the security test: the invented mail arrives at the
   time it is dated, the oldest first. It arrived at the moment of the
   setup, so a search by day found every mail on that day, and the

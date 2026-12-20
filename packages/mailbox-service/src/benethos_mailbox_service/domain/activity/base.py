@@ -17,7 +17,7 @@ from benethos_mailbox_common.values import text
 
 from ...data.models import Account, ActivityOutcome, User
 from ...errors import MailboxServiceError
-from ..rights import CONNECTION, Access
+from ..rights import Access, connection_of
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,7 +63,7 @@ class Actor:
     def __str__(self) -> str:
         if self.user_id is None:
             return self.name
-        kind = "app" if (self.credential or "").startswith(CONNECTION) else "token"
+        kind = "app" if connection_of(self.credential) is not None else "token"
         token = f", {kind} {self.token}" if self.token else ""
         return f"{self.name} ({self.user_id}{token})"
 

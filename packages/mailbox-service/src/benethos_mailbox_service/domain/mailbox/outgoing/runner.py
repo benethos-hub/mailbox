@@ -32,6 +32,7 @@ from ...activity import OUTBOX, ActivityLog, system
 from ...activity import mailbox as said
 from ...rights import Access
 from ...rounds import rounds
+from .jobs import CANCELLED
 from .outbox import Outbox
 from .queued import Prepared, QueuedSend
 from .sending import INTERRUPTED, SendControl
@@ -283,6 +284,8 @@ class OutboxRunner:
 
     def _looks_later(self, job: OutboxJob, code: str, now: datetime) -> None:
         """The job with an unclear attempt waits, to be looked for again."""
+        if self._stopped(job, unclear=True):
+            return
         self._stored(
             job.model_copy(
                 update={
@@ -359,6 +362,8 @@ class OutboxRunner:
         """The job waits for its next attempt, unless its time is up."""
         wait = seconds if seconds is not None else self._step(job.attempts)
         due = now + timedelta(seconds=wait)
+        if self._stopped(job, unclear=job.unclear_since is not None):
+            return
         if due > job.expires_at:
             self._end(job, "failed", code, note=True)
             return
@@ -369,6 +374,17 @@ class OutboxRunner:
             was="sending",
         )
         self._waits(job, code, wait)
+
+    def _stopped(self, job: OutboxJob, *, unclear: bool) -> bool:
+        """Whether the connection that queued ``job`` ended during its
+        attempt: the job then ends, ``unknown`` where it may have gone
+        out, else ``cancelled``, instead of waiting for another."""
+        stored = self._jobs.get(job.id)
+        if stored.state != job.state or stored.last_error != CANCELLED:
+            return False
+        state: OutboxState = "unknown" if unclear else "cancelled"
+        self._end(job, state, CANCELLED, was=job.state, note=True)
+        return True
 
     def _waits(self, job: OutboxJob, code: str, wait: int) -> None:
         self._activity.record(

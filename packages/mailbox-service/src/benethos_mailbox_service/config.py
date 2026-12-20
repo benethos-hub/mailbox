@@ -14,7 +14,7 @@ from benethos_mailbox_common.paths import folders as system
 from benethos_mailbox_common.settings import files
 from benethos_mailbox_common.storage import server_url
 
-from .common.hosts import ascii_host
+from .common.hosts import ascii_host, is_host_name
 from .common.urls import host_of, is_loopback
 
 APP = "benethos-mailbox-service"
@@ -358,10 +358,15 @@ def _connect_settings(settings: Settings) -> None:
 
 def _redirect_host(value: str) -> str | None:
     """A host as a sign-in may go back to: in ASCII, lower case. None for
-    a value that is no bare host, with a scheme, a port or a path."""
+    a value that is no bare host, with a scheme, a port or a path, and
+    for one that is no name in the DNS, such as a wildcard or a blank
+    inside. An IPv4 address passes as one."""
     if any(mark in value for mark in ":/@?#[]") or not value.strip():
         return None
-    return ascii_host(value)
+    written = ascii_host(value)
+    if written is None or not is_host_name(written, dotted=False):
+        return None
+    return written
 
 
 def _empty(path: Path) -> bool:

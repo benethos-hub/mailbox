@@ -5,12 +5,10 @@ for (``rules.py``), the sign-in and the consent of an app
 from __future__ import annotations
 
 from .rules import (
-    MAX_APP_NAME,
     NO_ADDRESS,
     OTHER_HOST,
     allowed_address,
     app_hosts,
-    app_name,
     app_refusal,
     audience_for,
 )
@@ -22,12 +20,10 @@ __all__ = [
     "Leave",
     "Missing",
     "Refused",
-    "MAX_APP_NAME",
     "NO_ADDRESS",
     "OTHER_HOST",
     "allowed_address",
     "app_hosts",
-    "app_name",
     "app_refusal",
     "audience_for",
 ]

@@ -70,6 +70,10 @@ packages/mailbox-service/
       bounded.py        # trim: tables in memory with a cap
       locks.py          # KeyedLocks: one lock per key, for the services
       chunks.py         # batched: a sequence in slices
+      names.py          # app_name: the name an app gave itself, fit to
+                        #   show, from the connect and the auth packages
+      media.py          # media_type: the type of a file as a header may
+                        #   carry it, else application/octet-stream
       mail_sizes.py     # the sizes of a mail: its attachments, the
                         #   whole message and an answer that carries it
                         #   in base64, derived once

@@ -181,7 +181,9 @@ fix that first, and say so.
   adapter's `shapes.py`. The code behind it reads typed fields, no
   `dict.get` and no `isinstance`. A body of another shape is the
   server's failure, a `ProviderError` whose text names none of the
-  input.
+  input. Under `data/connect`, `data/providers` and `data/protocols` no
+  model derives from `BaseModel` itself, a list or a map at the root is
+  a `RootModel` (`test_code_rules.py`).
 - **Frozen dataclasses** for values inside a layer: an activity, a
   change, a finding of discovery. A value is made once and not changed.
   What an id, a cursor or an account's settings carry is read back

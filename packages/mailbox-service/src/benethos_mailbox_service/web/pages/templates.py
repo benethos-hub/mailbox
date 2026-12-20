@@ -32,6 +32,7 @@ from ...data.models import Address
 from ...domain.accounts import connection_of
 from ...domain.auth import MAX_CODE, MAX_PASSWORD, MIN_PASSWORD
 from ...domain.rights import Access
+from ...domain.rights import connection_of as app_of
 from ...domain.system import Attention
 from ...errors import MailboxServiceError
 from ..services import get_status
@@ -227,6 +228,8 @@ templates.env.filters.update(
     plural=text.plural,
     signs_in_at=signs_in_at,
     sender_tag=sender_tag,
+    # The app's id of a connection's credential, None for any other.
+    app_of=app_of,
 )
 templates.env.globals.update(
     APP_NAME="Mailbox",

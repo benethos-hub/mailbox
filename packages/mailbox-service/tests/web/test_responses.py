@@ -38,6 +38,12 @@ def test_a_text_without_a_known_charset_names_none(charset: str | None) -> None:
     assert sent.headers["content-type"] == "text/plain"
 
 
+@pytest.mark.parametrize("media_type", ["text/h\ufffd", "text/html\x0bfoo", "x"])
+def test_a_type_no_header_can_carry_is_sent_as_bytes(media_type: str) -> None:
+    sent = download(b"x", "a.bin", media_type)
+    assert sent.headers["content-type"] == "application/octet-stream"
+
+
 def _nosniff_once(answer: httpx.Response) -> bool:
     return answer.headers.get_list("x-content-type-options") == ["nosniff"]
 
@@ -194,3 +200,23 @@ def test_the_service_raises_a_late_failure_on_to_the_web_server(
     with pytest.raises(RuntimeError, match="late boom"):
         client.get("/v1/late")
     assert _failures(caplog) == []
+
+
+def test_an_attachment_whose_type_no_header_can_carry_downloads(
+    app_client: TestClient, services: Services, account_id: str
+) -> None:
+    adapter = services.adapters.get(account_id)
+    adapter.messages[0].attachments.append(
+        Attachment(
+            id="att_0", filename="a.pdf", content_type="application/p\xe4df", size=4
+        )
+    )
+    adapter.attachment_data[("m0", "att_0")] = b"%PDF"
+    got = app_client.get(
+        f"/v1/accounts/{account_id}/messages/m0/attachments/att_0",
+        headers=bearer_for(
+            services, Grant(accounts=[account_id], allow=["get_attachment"])
+        ),
+    )
+    assert got.status_code == 200
+    assert got.headers["content-type"] == "application/octet-stream"

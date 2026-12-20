@@ -13,8 +13,6 @@ from urllib.parse import SplitResult, urlsplit
 
 from ...common.hosts import ascii_host, is_loopback_host, unicode_host
 
-# The longest name of an app shown, in characters.
-MAX_APP_NAME = 80
 NO_ADDRESS = "it names no address to go back to"
 OTHER_HOST = "it goes back to a host this service does not allow"
 
@@ -89,16 +87,6 @@ def audience_for(asked: Iterable[str], resources: Collection[str]) -> str | None
         if _comparable(address) in known:
             return known[_comparable(address)]
     return None
-
-
-def app_name(name: str, fallback: str) -> str:
-    """The name an app gave itself, to show: no control characters, at
-    most ``MAX_APP_NAME`` characters. ``fallback``, its id, when nothing
-    is left."""
-    shown = "".join(c for c in name if c.isprintable()).strip()
-    if len(shown) > MAX_APP_NAME:
-        shown = shown[: MAX_APP_NAME - 1].rstrip() + "…"
-    return shown or fallback
 
 
 def app_hosts(redirects: Iterable[str]) -> list[str]:

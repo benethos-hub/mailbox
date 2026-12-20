@@ -44,6 +44,14 @@ CONNECT = {
             {**CONNECT, "MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS": '["x.ai:443"]'},
             "connect_redirect_hosts",
         ),
+        (
+            {**CONNECT, "MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS": '["*.claude.ai"]'},
+            "connect_redirect_hosts",
+        ),
+        (
+            {**CONNECT, "MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS": '["claude ai"]'},
+            "connect_redirect_hosts",
+        ),
         ({**CONNECT, "MAILBOX_SERVICE_STORAGE": "sqlite"}, "storage postgres"),
         ({**CONNECT, "MAILBOX_SERVICE_STORAGE": "memory"}, "storage postgres"),
     ],
@@ -77,6 +85,11 @@ def test_the_connect_settings_are_read() -> None:
         public_url="https://mail.example.org",
     )
     assert found.connect_redirect_hosts == ["claude.ai", "xn--bcher-kva.example"]
+    by_address = Settings(
+        _env_file=None,  # type: ignore[call-arg]
+        connect_redirect_hosts=["127.0.0.1", "localhost"],
+    )
+    assert by_address.connect_redirect_hosts == ["127.0.0.1", "localhost"]
     assert (found.connect_loopback, found.connect_second_factor) == (False, True)
     assert Settings(_env_file=None).connect_redirect_hosts == [  # type: ignore[call-arg]
         "claude.ai",

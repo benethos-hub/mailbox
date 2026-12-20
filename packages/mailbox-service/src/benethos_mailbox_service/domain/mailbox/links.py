@@ -41,7 +41,7 @@ from ...errors import (
 from ..activity import SERVICE, ActivityLog, Actor, someone
 from ..activity import mailbox as said
 from ..auth import AuthService
-from ..rights import CONNECTION, Access
+from ..rights import Access
 from .service import MailboxService
 
 # 96 random bytes are 128 characters of URL-safe text: a link is a
@@ -230,9 +230,7 @@ class AttachmentLinks:
         if link.expires_at <= self._clock():
             return None, "it ended"
         if link.connection is not None and link.user_id is not None:
-            access = self._auth.connected.access(
-                link.user_id, CONNECTION + link.connection, source
-            )
+            access = self._auth.connected.access(link.user_id, link.connection, source)
             if access is None:
                 return None, "the user of its connection can no longer connect"
             return access, ""

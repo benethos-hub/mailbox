@@ -12,6 +12,8 @@ from fastapi import Request
 from fastapi.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from ..common.media import media_type as checked_type
+
 _NOSNIFF = (b"x-content-type-options", b"nosniff")
 
 # The answer of a download in the OpenAPI document: the bytes in the
@@ -34,8 +36,8 @@ def download(
     """Bytes to save as a file, never rendered in the browser. A text
     names ``charset`` where Python knows it as one for text. Without it,
     the type stands alone: the framework would add UTF-8, which the bytes
-    need not be."""
-    content_type = media_type
+    need not be. A type a header cannot carry is sent as bytes."""
+    content_type = checked_type(media_type)
     if charset is not None and _text_charset(charset):
         content_type = f"{media_type}; charset={charset}"
     return Response(

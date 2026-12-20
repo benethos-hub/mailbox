@@ -21,12 +21,13 @@ from benethos_mailbox_common.values import secret
 
 from ...common import bounded
 from ...common.clock import utc_now
+from ...common.names import app_name
 from ...data.connect import AuthorizationServer, KeepsConnections
 from ...data.models import User
-from ...errors import UnauthorizedError
+from ...errors import ConnectError, UnauthorizedError
 from ..activity import ActivityLog, someone
 from ..activity import auth as said
-from ..rights import CONNECTION, Access
+from ..rights import Access
 from .lockouts import Lockouts
 
 # How long what the server said of a token is kept, at most.
@@ -154,12 +155,17 @@ class ConnectionTokens:
 
     async def _name(self, user_id: str, app_id: str) -> str:
         """The name the app gave itself, where the server lists the
-        connections, else its id."""
+        connections, else its id. A list that cannot be read gives the
+        id too: the token held, and the name only labels the caller."""
         if not isinstance(self._server, KeepsConnections):
             return app_id
-        for connection in await self._server.connections(user_id):
+        try:
+            listed = await self._server.connections(user_id)
+        except ConnectError:
+            return app_id
+        for connection in listed:
             if connection.app.id == app_id:
-                return connection.app.name or app_id
+                return app_name(connection.app.name, app_id)
         return app_id
 
 
@@ -240,7 +246,7 @@ class ConnectionAuth:
     ) -> Access | None:
         """What the user of a connection may do now, as long as the user
         could make the connection now, None else. ``connection`` is what
-        the authorization server answered, or the credential of work the
+        the authorization server answered, or the app's id of work the
         connection left to be done, such as a send in the outbox. Asks no
         server."""
         try:
@@ -250,8 +256,7 @@ class ConnectionAuth:
         if self.refusal(user) is not None:
             return None
         if isinstance(connection, str):
-            app_id = connection.removeprefix(CONNECTION)
-            connection = Held(user_id, app_id, app_id, self._clock())
+            connection = Held(user_id, connection, connection, self._clock())
         return self._access(user, source, connection)
 
     def refusal(self, user: User) -> str | None:

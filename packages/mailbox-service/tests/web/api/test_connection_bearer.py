@@ -196,9 +196,7 @@ def test_the_audit_names_a_connection_as_one(connected: Connected) -> None:
         ADMIN, connected.user_id, service=["users.read"]
     )
     connected.client.get("/v1/users", headers=connected.bearer())
-    access = connected.services.auth.connected.access(
-        connected.user_id, "connect:app-1"
-    )
+    access = connected.services.auth.connected.access(connected.user_id, "app-1")
     assert access is not None
     assert Actor.of(access).credential == "connect:app-1"
     assert str(Actor.of(access)) == f"reader ({connected.user_id}, app app-1)"

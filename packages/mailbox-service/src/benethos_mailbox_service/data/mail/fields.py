@@ -11,9 +11,6 @@ from ...common.hosts import idna_ascii, idna_unicode
 from ...errors import BadRequestError
 from ..models import Address
 
-# The content type of an attachment that names none.
-OCTET_STREAM = "application/octet-stream"
-
 
 def message_id(value: object) -> str | None:
     """A ``Message-ID`` as one token: the first ``<...>`` of the header,

@@ -6,12 +6,10 @@ from __future__ import annotations
 import pytest
 
 from benethos_mailbox_service.domain.connect import (
-    MAX_APP_NAME,
     NO_ADDRESS,
     OTHER_HOST,
     allowed_address,
     app_hosts,
-    app_name,
     app_refusal,
     audience_for,
 )
@@ -107,13 +105,6 @@ def test_without_an_address_asked_the_one_set_or_none() -> None:
     assert audience_for([], [MCP]) == MCP
     assert audience_for([""], [MCP]) == MCP
     assert audience_for([], [MCP, "https://other.example.org/mcp"]) is None
-
-
-def test_an_apps_name_is_text_of_a_stranger() -> None:
-    assert app_name("Claude\x00\n\u202e", "app-1") == "Claude"
-    assert app_name("\x07 ", "app-1") == "app-1"
-    long = app_name("A" * 200, "app-1")
-    assert len(long) == MAX_APP_NAME and long.endswith("…")
 
 
 def test_the_hosts_an_app_goes_back_to_read_as_a_person_does() -> None:

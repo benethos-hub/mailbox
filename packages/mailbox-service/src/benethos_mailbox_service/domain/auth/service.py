@@ -23,7 +23,7 @@ from ...errors import (
 from ..activity import PASSWORD, SERVICE, ActivityLog, Actor, someone
 from ..activity import auth as said
 from ..activity import users as users_said
-from ..rights import CONNECTION, Access
+from ..rights import Access, through_connection
 from .connections import ConnectionAuth, ConnectionTokens, Held
 from .factors import SecondFactors, Taken
 from .lockouts import Lockouts
@@ -391,7 +391,7 @@ class AuthService:
         credential, named = (
             (token.id, token.name)
             if token is not None
-            else (CONNECTION + connection.app_id, connection.app_name)
+            else (through_connection(connection.app_id), connection.app_name)
             if connection is not None
             else (None, None)
         )
