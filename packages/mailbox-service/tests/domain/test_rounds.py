@@ -59,3 +59,23 @@ async def test_a_database_away_writes_no_line_a_round_and_sets_the_pause(
         await rounds(one, pause=5.0, sleep=sleep, activity=ActivityLog(), by=WORKER)
     assert paused == [9.0, 9.0, 5.0]
     assert "round" not in caplog.text
+
+
+async def test_a_pause_asked_at_each_round_ends_the_round_it_began() -> None:
+    pause = [5.0]
+    paused: list[float] = []
+
+    async def one() -> None:
+        # Changed during the round: the round keeps the pause it began with.
+        pause[0] = 7.0
+
+    async def sleep(seconds: float) -> None:
+        paused.append(seconds)
+        if len(paused) == 2:
+            raise _StopError
+
+    with pytest.raises(_StopError):
+        await rounds(
+            one, pause=lambda: pause[0], sleep=sleep, activity=ActivityLog(), by=WORKER
+        )
+    assert paused == [5.0, 7.0]

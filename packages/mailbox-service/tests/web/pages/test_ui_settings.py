@@ -85,6 +85,7 @@ def test_the_admin_sees_a_card_per_group(
         "Reading and sharing mail",
         "Retention",
         "Sending and webhooks",
+        "Sync with the mail servers",
         "Connecting accounts",
         "Connected apps",
         "This installation",
@@ -228,6 +229,24 @@ def test_the_longest_retry_names_the_first_when_shorter(
     assert "must not be shorter than webhook_first_retry" in refused.text
     assert 'aria-describedby="set-webhook_longest_retry-text" data-open' in refused.text
     assert services.settings.live.current().webhook_longest_retry == 3600
+
+
+def test_the_syncing_switched_off_and_the_pause_of_a_server(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, password = _admin(running)
+    page = client.get("/ui/settings?open=sync").text
+    assert "0 switches the syncing off, a number on again." in page
+    assert "The watchers end within seconds at the next round" in page
+    done = post(
+        client, "/ui/settings/sync_interval/set", {"number": "0", "password": password}
+    )
+    assert "Setting changed." in done.text
+    assert services.worker is not None and services.worker.state() is None
+    url = "/ui/settings/imap_longest_pause/set"
+    refused = post(client, url, {"number": "10", "password": password})
+    assert "must not be shorter than imap_first_pause" in refused.text
+    assert services.settings.live.current().imap_longest_pause == 900
 
 
 def test_a_kind_of_account_is_added_by_its_name_alone(

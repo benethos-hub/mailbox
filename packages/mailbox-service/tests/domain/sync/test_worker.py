@@ -195,10 +195,12 @@ def test_the_app_starts_and_stops_the_worker(
     assert imap_server.calls[-1] == ("logout",)
 
 
-def test_no_worker_when_the_interval_is_zero(
+def test_an_interval_of_zero_is_a_worker_switched_off(
     imap_services: Services,
 ) -> None:
-    assert imap_services.worker is None
+    # Built always, and off to the status as when none was built.
+    assert imap_services.worker is not None
+    assert imap_services.worker.state() is None
 
 
 async def test_a_deleted_account_ends_the_watcher_at_once(

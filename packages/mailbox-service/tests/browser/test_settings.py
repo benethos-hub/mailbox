@@ -105,6 +105,12 @@ def test_a_number_and_a_limit_of_0_set_with_the_password(
         assert live.current().session_idle_hours == 0.5
         group = page.locator("details#group-sign_in")
         expect(group).to_contain_text("changed here")
+        page.goto(f"{base}/ui/settings?open=sync")
+        expect(page.locator("dialog#set-sync_interval")).to_contain_text(
+            "0 switches the syncing off"
+        )
+        _set(page, "sync_interval", "0", password)
+        assert live.current().sync_interval == 0
         assert violations(page) == []
 
 

@@ -74,20 +74,27 @@ def poster(
     )
 
 
-def provider_factory(settings: Settings, fetcher: SafeFetcher) -> ProviderFactory:
+def provider_factory(
+    settings: Settings, fetcher: SafeFetcher, live: LiveSettings
+) -> ProviderFactory:
     """The adapters, each connection checked by ``fetcher``, paced as the
-    settings say."""
+    settings say when a step begins."""
+
+    def pace() -> Pace:
+        now = live.current()
+        return Pace(
+            now.imap_requests_per_minute,
+            now.imap_burst,
+            attempts=now.imap_attempts,
+            first_pause=now.imap_first_pause,
+            longest_pause=now.imap_longest_pause,
+        )
+
     return partial(
         build_provider,
         pick=fetcher.connect_address,
         watchers=anyio.CapacityLimiter(settings.sync_watchers),
-        pace=Pace(
-            settings.imap_requests_per_minute,
-            settings.imap_burst,
-            attempts=settings.imap_attempts,
-            first_pause=settings.imap_first_pause,
-            longest_pause=settings.imap_longest_pause,
-        ),
+        pace=pace,
     )
 
 

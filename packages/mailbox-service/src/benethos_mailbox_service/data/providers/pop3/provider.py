@@ -22,6 +22,7 @@ from typing import TypeVar
 from benethos_mailbox_common.values import secret
 
 from ....common.chunks import batched
+from ....common.settable import Settable
 from ....errors import (
     MailboxServiceError,
     NotSupportedError,
@@ -114,7 +115,7 @@ class Pop3Provider(MailServerAdapter):
         timing: Timing = REAL_TIME,
         smtp_factory: SmtpFactory = SmtpSession,
         pick: Pick | None = None,
-        pace: Pace | None = None,
+        pace: Settable[Pace] | None = None,
     ) -> None:
         """``pick`` checks the host of each connection, POP3 and SMTP.
         ``pace`` is how fast steps go, unless the settings name a rate."""

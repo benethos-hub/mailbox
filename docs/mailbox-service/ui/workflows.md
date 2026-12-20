@@ -265,16 +265,16 @@ or not set, never its value or the path of its file. The settings read
 at the start alone are not on it but the two of the card **This
 installation**, which change in the configuration with a restart.
 
-Every card but **Sync with the mail servers** changes its settings
-while the database is their source, **Connected apps** with the mark
-experimental: **Switch on** or **Switch off**, **Change** for a number
+Every card changes its settings while the database is their source,
+**Connected apps** with the mark experimental: **Switch on** or **Switch off**, **Change** for a number
 or for one of a setting's values, such as the level of the log, **Add**
 and **Remove** for a list, **Reset to default** and **Take from the
 settings file**. Each step asks in a dialog for the password once
 more, and for the second factor when the user has one, and says what
 the change ends: a limit set to 0 is off, a shorter session time ends
 older sessions at their next request, a shorter time to keep records
-removes the older ones within the hour, for good. An entry the settings
+removes the older ones within the hour, for good, and an interval of 0
+switches the syncing off. An entry the settings
 file names is tagged and has no **Remove**. While the configuration is
 the source a card at the top offers **Take into the database** with the
 same dialog. The other cards say that they are read from the settings

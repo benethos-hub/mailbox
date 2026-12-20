@@ -124,7 +124,7 @@ def build_services(
         adapters = Adapters(
             repositories.accounts,
             vault,
-            provider_factory or providers.provider_factory(settings, fetcher),
+            provider_factory or providers.provider_factory(settings, fetcher, live),
             oauth=clients,
             changes=changes,
             activity=records.activity,
@@ -388,8 +388,7 @@ class _Domain:
 
         def deleted(account_id: str) -> None:
             sync.forget_account(account_id)
-            if worker is not None:
-                worker.forget(account_id)
+            worker.forget(account_id)
 
         def removed(access: Access, account_id: str) -> None:
             self.users.account_removed(access, account_id)
@@ -400,7 +399,7 @@ class _Domain:
             on_delete=deleted,
             on_remove=removed,
             on_connect=self.users.connected,
-            on_ready=worker.take_up if worker is not None else None,
+            on_ready=worker.take_up,
             check_host=self._fetcher.checked_address,
         )
         return AccountService(
@@ -477,17 +476,16 @@ def _auth(
     )
 
 
-def _worker(base: _Base, adapters: Adapters, sync: SyncService) -> SyncWorker | None:
-    """The background sync, None when the settings switch it off."""
-    settings = base.settings
-    if not settings.sync_interval:
-        return None
+def _worker(base: _Base, adapters: Adapters, sync: SyncService) -> SyncWorker:
+    """The background sync, always built: an interval of 0 in the settings
+    switches it off while it runs, and a number on again."""
+    live = base.live
     return SyncWorker(
         adapters,
         sync,
-        interval=settings.sync_interval,
-        push=settings.sync_idle,
-        watchers=settings.sync_watchers,
+        interval=lambda: live.current().sync_interval,
+        push=lambda: live.current().sync_idle,
+        watchers=base.settings.sync_watchers,
         clock=base.clock,
         activity=base.activity,
     )

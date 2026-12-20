@@ -19,6 +19,7 @@ from typing import Protocol, TypeVar
 
 import anyio
 
+from ...common.settable import Settable, value_now
 from ...errors import BadRequestError, NotSupportedError
 from ..models import MailServer
 from ..protocols import Pick, Server, SmtpSession
@@ -94,7 +95,7 @@ class MailServerAdapter:
         timing: Timing = REAL_TIME,
         smtp_factory: SmtpFactory = SmtpSession,
         pick: Pick | None = None,
-        pace: Pace | None = None,
+        pace: Settable[Pace] | None = None,
     ) -> None:
         """``pick`` checks the host of each connection, to the mail server
         and to SMTP. ``pace`` is how fast steps go, unless the settings
@@ -108,11 +109,15 @@ class MailServerAdapter:
         self._credentials = credentials
         # Whose Authentication-Results entry a message's sender check reads.
         self._trust = trust_of(settings)
-        pace = pace or Pace()
-        rate = rate_of(settings, "max_requests_per_minute", pace.per_minute)
-        self._guard = Guard(
-            replace(pace, per_minute=rate), timing, name=f"requests to {login.host}"
-        )
+        # An account's own rate wins over the one of the settings.
+        own = rate_of(settings, "max_requests_per_minute", 0.0)
+        offered = pace or Pace()
+
+        def paced() -> Pace:
+            now = value_now(offered)
+            return replace(now, per_minute=own) if own else now
+
+        self._guard = Guard(paced, timing, name=f"requests to {login.host}")
         self._smtp = SmtpSender.from_settings(
             settings,
             self._username,

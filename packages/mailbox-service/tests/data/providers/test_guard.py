@@ -122,3 +122,44 @@ def test_once_runs_while_the_server_rests() -> None:
     with pytest.raises(ProviderUnavailableError):
         watched.attempts(steps.step, steps.drop)
     assert watched.once(lambda: "sent") == "sent"
+
+
+def test_a_higher_rate_lets_the_next_request_pass_at_once() -> None:
+    time = Seconds()
+    pace = [Pace(per_minute=1, burst=1)]
+    paced = Guard(lambda: pace[0], Timing(clock=time, sleep=time.sleep))
+    paced.acquire()
+    paced.acquire()
+    assert time.sleeps == [60.0]
+    # Asked at the next step: the same guard, no new adapter.
+    pace[0] = Pace(per_minute=6000, burst=10)
+    paced.acquire()
+    assert time.sleeps == [60.0]
+
+
+def test_what_the_guard_holds_survives_a_change_of_its_pace() -> None:
+    time = Seconds()
+    pace = [Pace(per_minute=6000, first_pause=30, longest_pause=900)]
+    watched = Guard(
+        lambda: pace[0],
+        Timing(clock=time, sleep=time.sleep, jitter=lambda low, high: high),
+    )
+    steps = Steps(down(), down(), down())
+    with pytest.raises(ProviderUnavailableError):
+        watched.attempts(steps.step, steps.drop)
+    pace[0] = Pace(per_minute=6000, attempts=1, first_pause=10, longest_pause=20)
+    # The pause the server got stays.
+    time.now += 29
+    with pytest.raises(ProviderUnavailableError, match="next attempt"):
+        watched.check()
+    time.now += 1
+    # The attempts and the pause after the next failure are the new ones.
+    steps = Steps(down())
+    with pytest.raises(ProviderUnavailableError):
+        watched.attempts(steps.step, steps.drop)
+    assert steps.runs == 1
+    time.now += 19
+    with pytest.raises(ProviderUnavailableError):
+        watched.check()
+    time.now += 1
+    watched.check()

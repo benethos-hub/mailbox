@@ -12,6 +12,7 @@ from typing import Protocol
 
 import anyio
 
+from ...common.settable import Settable
 from ...errors import NotSupportedError
 from ..models import CredentialKind, MailServer, ProviderType, Security, ServerProtocol
 from ..protocols import Endpoints, Pick
@@ -60,7 +61,7 @@ _REGISTRY: dict[
             ProviderSettings,
             CredentialReader,
             Pick | None,
-            Pace | None,
+            Settable[Pace] | None,
             anyio.CapacityLimiter | None,
         ],
         Reads,
@@ -158,7 +159,7 @@ def build_provider(
     *,
     tokens: TokenSource | None = None,
     pick: Pick | None = None,
-    pace: Pace | None = None,
+    pace: Settable[Pace] | None = None,
     watchers: anyio.CapacityLimiter | None = None,
 ) -> Reads:
     """A new adapter for one account. ``pick`` checks the host of each

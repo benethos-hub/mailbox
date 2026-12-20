@@ -59,6 +59,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   be connected, the accounts connected before keep working. The level
   of the log applies at once to every line written after it. The page
   chooses the level from its values.
+- `benethos-mailbox-service`: the seven settings of the sync change
+  while the service runs: the interval of the sync worker, whether it
+  waits for a server to report a change, and the pace towards an IMAP
+  server. Each round of the worker asks them when it begins. An
+  interval of 0 switches the syncing off while the service runs, and a
+  number on again, and `GET /v1/status` shows a worker switched off as
+  before, with `worker` null. Watching switched off ends the watchers
+  within seconds. A changed pace reaches the next request to a server,
+  an account's own limit still wins, and a server resting keeps its
+  end.
 
 ### Changed
 - The live setup of the agents runs the gateway's database on

@@ -74,6 +74,7 @@ def test_the_start_names_the_settings_and_the_database(
     lines = [r.getMessage() for r in caplog.records if r.levelname == "INFO"]
     assert lines == [
         f"the service created the database with schema {SCHEMA_VERSION}",
+        "the service took sync_interval from the configuration into the database",
         f"the service started: settings from {named}, database "
         f"{settings.database_path}, schema {SCHEMA_VERSION}",
         "the service stopped",

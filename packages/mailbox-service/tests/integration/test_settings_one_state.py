@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import NoReturn
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 
@@ -91,3 +92,29 @@ def test_outside_a_run_the_newest_state_answers(built: Services, clock: Clock) -
         clock.tick(seconds=10)
         assert live.current() is held.settings
         assert live.latest().settings.connect_loopback is False
+
+
+async def test_a_worker_thread_sees_the_state_of_its_round(
+    built: Services, clock: Clock
+) -> None:
+    """The guard of an IMAP account reads its pace in a worker thread:
+    anyio hands the thread the context of the round that started it."""
+    live = built.settings.live
+    seen: list[int] = []
+
+    def in_thread() -> None:
+        seen.append(live.current().imap_burst)
+
+    async def one() -> None:
+        live.set("imap_burst", 3, HOST)
+        clock.tick(seconds=10)
+        await anyio.to_thread.run_sync(in_thread)
+
+    async def sleep(seconds: float) -> None:
+        raise _StopError
+
+    with each_round_in(live.run), pytest.raises(_StopError):
+        await rounds(one, pause=60.0, sleep=sleep, activity=built.activity, by=SERVICE)
+    # Outside a run a thread gets the newest state.
+    await anyio.to_thread.run_sync(in_thread)
+    assert seen == [10, 3]
