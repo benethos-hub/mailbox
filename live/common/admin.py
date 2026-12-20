@@ -15,7 +15,7 @@ from benethos_mailbox_client import Grant, SyncMailboxClient
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.domain.rights import ADMIN_SERVICE, Access, permissions
 
-from .page import user_link
+from .page import field, user_link
 from .processes import program, run_dir
 
 
@@ -38,20 +38,19 @@ class Made:
 
 
 def csrf_of(html: str) -> str:
-    found = re.search(r'name="csrf_token" value="([^"]+)"', html)
-    return found.group(1) if found else ""
+    """The token against forgery of a page's form, empty without one."""
+    return field(html, "csrf_token") or ""
 
 
 def ui_sign_in(browser: httpx.Client, name: str, password: str) -> httpx.Response:
     """The sign-in form, sent with the nonce of its page."""
     page = browser.get("/ui/login")
-    nonce = re.search(r'name="nonce" value="([^"]+)"', page.text)
     return browser.post(
         "/ui/login",
         data={
             "name": name,
             "password": password,
-            "nonce": nonce.group(1) if nonce else "",
+            "nonce": field(page.text, "nonce") or "",
         },
     )
 

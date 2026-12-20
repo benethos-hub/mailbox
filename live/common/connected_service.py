@@ -21,6 +21,7 @@ from benethos_mailbox_service.data.secrets import totp
 
 from .admin import csrf_of, ui_sign_in
 from .authorization_server import ADMIN, PORT, SERVICE
+from .page import field
 from .processes import program, run_dir, service_env, started
 
 
@@ -103,10 +104,9 @@ def signed_in_with_code(
     after ``after``, since a code counts once."""
     browser = httpx.Client(base_url=SERVICE, timeout=60, follow_redirects=True)
     asked = ui_sign_in(browser, name, password)
-    nonce = re.search(r'name="nonce" value="([^"]+)"', asked.text)
     code, _ = now_code(secret, after)
     done = browser.post(
         "/ui/login/code",
-        data={"code": code, "nonce": nonce.group(1) if nonce else ""},
+        data={"code": code, "nonce": field(asked.text, "nonce") or ""},
     )
     return browser, done.url.path == "/ui"

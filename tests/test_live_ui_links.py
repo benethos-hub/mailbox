@@ -17,7 +17,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from benethos_mailbox_service.assembly import build_services, create_app
+from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import Address, Message, ProviderType
 from benethos_mailbox_service.data.providers import (
@@ -35,6 +35,8 @@ from .repository_helpers import ROOT
 
 LIVE = ROOT / "live"
 UI_MAIL = LIVE / "mailbox-service" / "service_common" / "ui_mail.py"
+# Cheap password hashes for the tests.
+CHEAP = PasswordHasher(Scrypt(log_n=4, r=1, p=1))
 # An id in the form the service gives a message of an IMAP account.
 MESSAGE = "msg_" + secrets.token_hex(8)
 SUBJECT = "A mail of the guard"
@@ -80,15 +82,17 @@ def signed_in() -> tuple[TestClient, str]:
         return build_provider(kind, settings, credentials)
 
     settings = Settings(storage="memory")
-    services = build_services(
-        settings,
-        provider_factory=factory,
-        password_hasher=PasswordHasher(Scrypt(log_n=4, r=1, p=1)),
-    )
+    services = build_services(settings, provider_factory=factory, password_hasher=CHEAP)
     admin = Access("usr_guard", "guard", [], service=ADMIN_SERVICE)
     account = asyncio.run(
         services.accounts.create(admin, ProviderType.MEMORY, "me@example.org")
     )
+    return _admin_in(settings, services), f"/ui/accounts/{account.id}"
+
+
+def _admin_in(settings: Settings, services: Services) -> TestClient:
+    """A browser signed in as the first user, the way the live check signs
+    in: the one-time password, then one of its own."""
     made = asyncio.run(services.users.create_admin("admin"))
     browser = TestClient(create_app(settings, services))
     from common.admin import csrf_of, ui_sign_in
@@ -105,7 +109,7 @@ def signed_in() -> tuple[TestClient, str]:
         },
     )
     assert "Password changed." in changed.text
-    return browser, f"/ui/accounts/{account.id}"
+    return browser
 
 
 def test_the_live_check_finds_a_message_in_a_list_the_service_renders(
@@ -166,3 +170,73 @@ def test_the_live_check_finds_a_conversation_in_a_list_by_conversations() -> Non
     found = _ui_mail().thread_link(page, base)
     assert found is not None
     assert (found["path"], found["id"]) == (f"{base}/threads/{thread}", thread)
+
+
+def test_the_live_checks_read_the_fields_of_the_forms_the_service_renders(
+    signed_in: tuple[TestClient, str],
+) -> None:
+    from common.admin import csrf_of
+    from common.page import field
+
+    browser, base = signed_in
+    with TestClient(browser.app) as stranger:
+        assert field(stranger.get("/ui/login").text, "nonce")
+    compose = browser.get(f"{base}/compose").text
+    assert csrf_of(compose)
+    assert field(compose, "idempotency_key")
+    assert (field(compose, "to"), field(compose, "subject")) == ("", "")
+    assert field(compose, "text") == ""
+    reply = browser.post(
+        f"{base}/compose",
+        data={
+            "csrf_token": csrf_of(compose),
+            "original": MESSAGE,
+            "action": "reply",
+            "text": "A reply & more",
+            "do": "save",
+        },
+    ).text
+    assert field(reply, "to") == "alice@example.org"
+    assert field(reply, "subject") == f"Re: {SUBJECT}"
+    assert (field(reply, "text") or "").startswith("A reply & more")
+    assert field(reply, "no_such_field") is None
+
+
+def test_the_live_check_reads_the_servers_of_an_account(
+    signed_in: tuple[TestClient, str],
+) -> None:
+    from common.page import field
+
+    from benethos_mailbox_service.data.models import Account
+
+    browser, _ = signed_in
+    browser.app.state.services.repositories.accounts.add(  # type: ignore[attr-defined]
+        Account(id="acc_imap", provider=ProviderType.IMAP, email="me@example.org"),
+        {"host": "imap.example.org", "port": 993, "username": "me@example.org"},
+    )
+    page = browser.get("/ui/accounts/acc_imap").text
+    assert field(page, "host") == "imap.example.org"
+
+
+def test_the_live_check_of_connected_apps_reads_the_challenge_of_a_consent() -> None:
+    from common.page import field
+
+    from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
+
+    server = MemoryAuthorizationServer()
+    server.register("An app", ("https://app.example.org/back",), "app-1")
+    resource = "https://mcp.example.org/mcp"
+    settings = Settings(
+        storage="memory",
+        sync_interval=0,
+        connect_resources=[resource],
+        connect_redirect_hosts=["app.example.org"],
+        connect_second_factor=False,
+    )
+    services = build_services(settings, password_hasher=CHEAP, authorization=server)
+    browser = _admin_in(settings, services)
+    user = services.auth.user_named("admin")
+    assert user is not None
+    challenge = server.start_consent("app-1", user.id, (resource,))
+    page = browser.get("/ui/connect/allow", params={"consent_challenge": challenge})
+    assert field(page.text, "consent_challenge") == challenge

@@ -42,8 +42,6 @@ of this run's user names, also those earlier runs left.
 from __future__ import annotations
 
 import asyncio
-import html
-import re
 import secrets
 import sys
 import tempfile
@@ -68,6 +66,7 @@ from common.connected_service import (
     service_settings,
     signed_in_with_code,
 )
+from common.page import field
 from common.run import Run
 from common.test_database import administrator, role
 
@@ -243,8 +242,7 @@ def renewed(
 
 
 def _challenge(page: str) -> str:
-    found = re.search(r'name="consent_challenge" value="([^"]+)"', page)
-    return html.unescape(found.group(1)) if found else ""
+    return field(page, "consent_challenge") or ""
 
 
 def _consent_request(challenge: str) -> str:

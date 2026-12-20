@@ -33,7 +33,7 @@ import sys
 import httpx
 from common.accounts import accounts, imap_settings, read_env, register
 from common.admin import Admin, csrf_of, ui_sign_in
-from common.page import user_link
+from common.page import field, user_link
 from common.run import Run
 from common.service import throwaway_service
 from service_common.ui_factor import check_second_factor
@@ -254,12 +254,10 @@ def check_accounts(
         "discovery answers on the page",
         found.status_code == 200 and "What the sources answered" in found.text,
     )
-    host = re.search(r'name="host" value="([^"]*)"', found.text)
+    host = field(found.text, "host") or ""
     fields = {
         key: str(value)
-        for key, value in imap_settings(
-            env, account, {"host": host.group(1) if host else ""}
-        ).items()
+        for key, value in imap_settings(env, account, {"host": host}).items()
     }
     created = browser.post(
         "/ui/accounts",
@@ -293,10 +291,9 @@ def check_accounts(
     )
     run.check("rename", "Saved." in renamed.text and "UI live check" in renamed.text)
     detail = browser.get(f"/ui/accounts/{account_id}").text
-    host_shown = re.search(r'name="host" value="([^"]+)"', detail)
     run.check(
         "the form shows the servers, never the password",
-        host_shown is not None and account["password"] not in detail,
+        bool(field(detail, "host")) and account["password"] not in detail,
     )
     api = browser.get(
         f"/v1/accounts/{account_id}",

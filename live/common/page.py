@@ -6,10 +6,30 @@ not at the next live run.
 
 from __future__ import annotations
 
+import html
 import re
 
 # The form of a user id the service gives.
 USER_ID = r"usr_[0-9a-f]+"
+
+_TAG = re.compile(r"<(input|textarea)\b([^>]*)>", re.S)
+_VALUE = re.compile(r'\bvalue="([^"]*)"')
+
+
+def field(page: str, name: str) -> str | None:
+    """The value of the input or the text of the textarea ``name`` on
+    ``page``, unescaped, whatever the order of its attributes. None when
+    the page has no such field."""
+    named = re.compile(rf'\bname="{re.escape(name)}"')
+    for tag in _TAG.finditer(page):
+        if named.search(tag.group(2)) is None:
+            continue
+        if tag.group(1) == "textarea":
+            end = page.find("</textarea>", tag.end())
+            return html.unescape(page[tag.end() : end])
+        value = _VALUE.search(tag.group(2))
+        return html.unescape(value.group(1)) if value else ""
+    return None
 
 
 def user_link(page: str, ids: str = USER_ID) -> re.Match[str] | None:
