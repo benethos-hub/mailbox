@@ -99,3 +99,38 @@ def test_a_key_that_may_be_empty_is_one_of_the_first_schema() -> None:
         "a key of a new table is NOT NULL: make it with _new_key in "
         f"schema.py, not with _key ({sorted(found ^ NULLABLE_KEYS)})"
     )
+
+
+# The unique constraints and references of today without a name in the
+# definitions. They stay so.
+UNNAMED = {
+    *("unique message_index(account_id,id)", "unique passkeys(credential_id)"),
+    *("unique message_index(account_id,native_id)", "unique tokens(token_hash)"),
+    *("unique thread_links(account_id,header)", "unique attachment_links(secret_hash)"),
+    *("reference attachment_links(account_id)", "reference attachment_links(token_id)"),
+    *("reference attachment_links(user_id)", "reference changes(account_id)"),
+    *("reference credentials(account_id)", "reference credentials(key_id)"),
+    *("reference folder_states(account_id)", "reference idempotency(account_id)"),
+    *("reference message_index(account_id)", "reference outbox(account_id)"),
+    *("reference passkeys(user_id)", "reference passwords(user_id)"),
+    *("reference recovery_codes(user_id)", "reference thread_links(account_id)"),
+    *("reference tokens(user_id)", "reference totp_devices(user_id)"),
+    *("reference webhook_attempts(webhook_id)", "reference webhooks(key_id)"),
+}
+
+
+def test_a_constraint_without_a_name_is_one_of_today() -> None:
+    kinds = {sa.UniqueConstraint: "unique", sa.ForeignKeyConstraint: "reference"}
+    found = {
+        f"{kinds[type(constraint)]} {table.name}"
+        f"({','.join(column.name for column in constraint.columns)})"
+        for table in METADATA.sorted_tables
+        for constraint in table.constraints
+        if type(constraint) in kinds and constraint.name is None
+    }
+    assert found == UNNAMED, (
+        "a constraint of a new table has the name PostgreSQL would give it, "
+        "in the definition and in the revision: <table>_<column>_fkey for a "
+        "reference, <table>_<columns joined by _>_key for a unique one "
+        f"({sorted(found ^ UNNAMED)})"
+    )
