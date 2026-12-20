@@ -212,8 +212,12 @@ folder's versioned files go there as a tar on stdin, into
 `https://production-check.example`, Caddy's own certificate authority
 and the project `mailbox-production-check`. An override publishes
 Caddy on `127.0.0.1:36443` and the service on `127.0.0.1:36080`, and
-nothing else, and the check confirms it. The two images are built from
-the checkout and removed at the end, or with `--published` are those of
+nothing else, and the check confirms it. After the setup it reads the
+modes under `secrets/` and, where there, of `setup.log` on the Docker
+host, the names alone: nothing but the folder `secrets/tls` and a
+certificate authority gives the group or others a right. The two
+images are built from the checkout and removed at the end, or with
+`--published` are those of
 the checkout's version. The check routes the address to Caddy's port
 itself, with TLS and the name as the server name, so no request of it
 leaves this machine. Nothing `setup.sh` prints is shown.
@@ -437,7 +441,9 @@ app is allowed and stays. An app that goes back to a host not allowed
 is refused on a page of the service, and a user without a second factor
 reads what is missing. The service's removal of the apps nobody
 connected with then runs once against the authorization server, with
-an age of zero: an app registered and left alone is gone, and so is
+an age of zero, counted from a second ahead because the authorization
+server rounds the time of a registration to the second, up as well: an
+app registered and left alone is gone, and so is
 every other app of the authorization server that no connection of the
 run's user names, also those of earlier runs. The second app stays.
 Last, what the admin API answers where the service relies on it: the fields of a consent request, a sign-in and a

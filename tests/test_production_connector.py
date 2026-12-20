@@ -9,6 +9,8 @@ import importlib.util
 import ipaddress
 import itertools
 import re
+import subprocess
+from pathlib import Path
 from types import ModuleType
 
 import pytest
@@ -311,3 +313,48 @@ def test_the_readme_backs_hydra_up_and_restores_it_as_the_live_check_does() -> N
     readme = (FOLDER / "README.md").read_text("utf-8").replace("\\\n  ", "")
     for step in (check.HYDRA_DUMP, check.HYDRA_STOP, check.HYDRA_RESTORE):
         assert f"docker compose {step}" in readme, step
+
+
+class _Answers:
+    """A Docker host that answers every script with a fixed text."""
+
+    def __init__(self, text: str, code: int = 0) -> None:
+        self.done = subprocess.CompletedProcess([], code, text.encode(), b"")
+        self.scripts: list[str] = []
+
+    def in_folder(self, script: str) -> subprocess.CompletedProcess[bytes]:
+        self.scripts.append(script)
+        return self.done
+
+
+def test_the_live_check_names_what_the_setup_leaves_open() -> None:
+    """The live check reads the modes of the setup's secrets on the host
+    and names every path open to the group or others, but the folder
+    Caddy reads through and a certificate authority."""
+    check = _live_check()
+    host = _Answers(
+        "drwxr-xr-x 2 root root 80 Dec 20 12:14 ./secrets/tls\n"
+        "-rw-r--r-- 1 root root 0 Dec 20 12:14 ./secrets/tls/ca.pem\n"
+        "-rw-r--r-- 1 root root 0 Dec 20 12:14 ./secrets/a\n"
+        "-rw-r----- 1 root root 0 Dec 20 12:14 ./setup.log\n"
+    )
+    assert check.open_to_others(host) == [
+        ("-rw-r--r--", "secrets/a"),
+        ("-rw-r-----", "setup.log"),
+    ]
+    assert "-perm /" not in host.scripts[0]
+    assert "$" not in host.scripts[0]
+    assert check.open_to_others(_Answers("")) == []
+
+
+def test_a_host_that_could_not_tell_is_not_clean() -> None:
+    check = _live_check()
+    assert check.open_to_others(_Answers("", code=1)) is None
+
+
+@pytest.mark.parametrize("readme", [FOLDER / "README.md", OTHER / "README.md"])
+def test_the_readme_says_to_close_the_settings_of_the_service(readme: Path) -> None:
+    """A setting in service.env can be a secret."""
+    text = readme.read_text("utf-8")
+    settings = text.split("\n## Settings\n", 1)[1].split("\n## ", 1)[0]
+    assert "`chmod 600 service.env`" in settings

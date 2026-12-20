@@ -21,7 +21,8 @@ It adds the first two test accounts of ``live/.env`` through the API and
 reads only their list and their folders: no mail is opened, marked,
 sent, moved or deleted. Then:
 
-1. the ports of the project are on 127.0.0.1 alone,
+1. the ports of the project are on 127.0.0.1 alone, and no secret of
+   the setup is open to the group or others of the Docker host,
 2. through Caddy: the MCP server's ``401`` and the document it names,
    Hydra's document, and no admin API,
 3. the first administrator from the one-time password of ``setup.sh``,
@@ -389,6 +390,14 @@ def prepared(
     run.check("the folder's files reach the Docker host", sent)
     done, one_time = folder.setup(host, keep_log=bool(args.public))
     run.check("setup.sh sets the folder up", done)
+    found = folder.open_to_others(host)
+    run.check(
+        "no secret of the setup is open to the group or others",
+        found == [],
+        "the host could not tell"
+        if found is None
+        else ", ".join(f"{path} {mode}" for mode, path in found),
+    )
     run.check("setup.sh prints a one-time password for admin", bool(one_time))
     check_ports(run, host)
     return built, one_time

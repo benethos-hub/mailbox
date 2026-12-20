@@ -178,6 +178,8 @@ setting of the service, `MAILBOX_SERVICE_*`, goes into `service.env`
 [packages/mailbox-service/README.md](../../../packages/mailbox-service/README.md#settings).
 `compose.yaml` sets the public address, the proxy, PostgreSQL and
 connected apps. After a change: `docker compose up -d`.
+A setting in `service.env` can be a secret, so close the file to the
+other users of the host: `chmod 600 service.env`.
 
 ## Operation
 
