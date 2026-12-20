@@ -2,16 +2,25 @@
 7.10): those of the start, with the changeable ones from the database
 once it is their source.
 
-Read again when the counter of the store moved, looked at every few
-seconds and after every change made here, so a change from the command
-line beside a running service applies within seconds. A change is held
-to the checks of the start, with their messages.
+A state is whole: one record of everything that applies, with the
+counter it was read at. A run, a request or a round of a background
+loop, takes the newest state when it starts and holds it to its end, so
+nothing that runs gets another setting in the middle. A change reaches
+the runs that start after it. The newest state is read again when the
+counter of the store moved, looked at every few seconds between runs,
+so a change from the command line beside a running service applies
+within seconds. A store away or a row this version cannot read keeps
+the last state: the service never falls back to the defaults or to the
+configuration by itself. A change is held to the checks of the start,
+with their messages.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -23,7 +32,12 @@ from benethos_mailbox_common.settings import files
 from ...common.clock import utc_now
 from ...config import Settings
 from ...data.storage import SettingsRepository, Source, StoredSetting
-from ...errors import BadRequestError, ConflictError, NotFoundError
+from ...errors import (
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+    StorageUnavailableError,
+)
 from ..activity import SERVICE, ActivityLog, Actor
 from ..activity import system as said
 from .register import CHANGEABLE, GROUPS, Entry, variable
@@ -31,6 +45,12 @@ from .register import CHANGEABLE, GROUPS, Entry, variable
 # How long the settings read are taken as they are before the counter of
 # the store is asked again.
 EVERY = timedelta(seconds=5)
+
+# Why a service cannot start on rows it cannot read.
+UNREAD = (
+    "the database holds {} in a form this version cannot read: set them "
+    "anew with settings set, or back to the default with settings unset"
+)
 
 # Every entry by its name.
 _ENTRIES: dict[str, Entry] = {
@@ -40,12 +60,14 @@ _ENTRIES: dict[str, Entry] = {
 
 @dataclass(frozen=True, slots=True)
 class Applied:
-    """What applies now: the settings, where the changeable ones come
-    from, and the rows read."""
+    """One state: the settings, where the changeable ones come from, the
+    rows read, and the counter of the store they were read at. Never
+    changed, a change makes a new one."""
 
     settings: Settings
     source: Source
     rows: dict[str, StoredSetting] = field(default_factory=dict)
+    counter: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,6 +76,17 @@ class Imported:
 
     taken: tuple[str, ...]
     overwritten: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class _Run:
+    live: LiveSettings
+    applied: Applied
+
+
+# The state of the run in progress. Each request and each task has its
+# own, so runs side by side do not see each other's.
+_RUN: ContextVar[_Run | None] = ContextVar("settings_run", default=None)
 
 
 class LiveSettings:
@@ -81,7 +114,17 @@ class LiveSettings:
         return self._start
 
     def now(self) -> Applied:
-        """What applies now, read again when the store changed."""
+        """What applies to the run in progress: the state it took at its
+        start. Outside a run, the newest state."""
+        run = _RUN.get()
+        if run is not None and run.live is self:
+            return run.applied
+        return self.latest()
+
+    def latest(self) -> Applied:
+        """The newest state, read again when the counter of the store
+        moved, looked at every few seconds. A store away keeps the last
+        state."""
         now = self._clock()
         looked = self._looked_at
         applied = self._applied
@@ -89,9 +132,23 @@ class LiveSettings:
             return self._fresh()
         if looked is None or not looked <= now < looked + EVERY:
             self._looked_at = now
-            if self._store.counter() != self._counter:
-                return self._fresh()
+            try:
+                if self._store.counter() != self._counter:
+                    return self._fresh()
+            except StorageUnavailableError:
+                return applied
         return applied
+
+    @contextmanager
+    def run(self) -> Iterator[Applied]:
+        """A run: every read within it answers from one state, the newest
+        when it starts."""
+        applied = self.latest()
+        token = _RUN.set(_Run(self, applied))
+        try:
+            yield applied
+        finally:
+            _RUN.reset(token)
 
     def current(self) -> Settings:
         return self.now().settings
@@ -177,7 +234,7 @@ class LiveSettings:
         """The database made the source, with each changeable setting the
         configuration names. A stored value the configuration names
         otherwise is named and nothing changes, unless ``overwrite``."""
-        applied = self._fresh()
+        applied = self._base()
         rows: list[StoredSetting] = []
         others: list[str] = []
         for name in sorted(CHANGEABLE):
@@ -208,14 +265,14 @@ class LiveSettings:
                     by=by, taken=done.taken, overwritten=done.overwritten
                 )
             )
-        self._fresh()
+        self._looked_at = None
         return done
 
     def use_file(self, by: Actor) -> list[str]:
         """The configuration made the source again. The rows stay. Answers
         the line a settings file needs for each setting whose value would
         change by it."""
-        applied = self._fresh()
+        applied = self._base()
         if applied.source != "database":
             raise ConflictError("the settings come from the configuration already")
         lines = [
@@ -227,7 +284,7 @@ class LiveSettings:
         with self._activity.atomic():
             self._store.write([], source="configuration")
             self._activity.record(said.SettingsSourceChanged(by=by))
-        self._fresh()
+        self._looked_at = None
         return lines
 
     def _changeable(self, name: str) -> Applied:
@@ -235,7 +292,7 @@ class LiveSettings:
             raise NotFoundError(f"there is no setting {name}")
         if name not in CHANGEABLE:
             raise ConflictError(f"{name} is read from the configuration")
-        applied = self._fresh()
+        applied = self._base()
         if applied.source != "database":
             raise ConflictError(
                 "the settings come from the configuration: import them first"
@@ -254,12 +311,13 @@ class LiveSettings:
         before = _written(getattr(applied.settings, name))
         with self._activity.atomic():
             self._store.write([self._row(name, value, origin)])
-            after = _written(getattr(self._fresh().settings, name))
+            after = _written(getattr(self._base().settings, name))
             self._activity.record(
                 said.SettingChanged(
                     by=by, setting=name, how=how, before=before, after=after
                 )
             )
+        self._looked_at = None
 
     def _from_configuration(self, name: str) -> StoredSetting:
         named = None if _ENTRIES[name].adds else self.configured(name)
@@ -271,32 +329,51 @@ class LiveSettings:
         return StoredSetting(name, value, origin, self._clock())
 
     def _fresh(self) -> Applied:
-        """Read now, whatever the counter says."""
+        """The newest state, read now whatever the counter says. A row
+        this version cannot read keeps the last state and the log names
+        it. Without a last state the service cannot start on it."""
         state = self._store.state()
+        settings, unread = _applying(self._start, state.source, state.rows)
         self._counter = state.counter
         self._looked_at = self._clock()
-        self._applied = Applied(
-            _applying(self._start, state.source, state.rows), state.source, state.rows
-        )
+        if unread:
+            self._activity.record(said.SettingsUnread(by=SERVICE, settings=unread))
+            if self._applied is None:
+                raise ConflictError(UNREAD.format(", ".join(unread)))
+            return self._applied
+        self._applied = Applied(settings, state.source, state.rows, state.counter)
         return self._applied
+
+    def _base(self) -> Applied:
+        """The newest rows, for a change. One this version cannot read is
+        left out, so a change can replace it."""
+        state = self._store.state()
+        settings, _ = _applying(self._start, state.source, state.rows)
+        return Applied(settings, state.source, state.rows, state.counter)
 
 
 def _applying(
     start: Settings, source: Source, rows: dict[str, StoredSetting]
-) -> Settings:
+) -> tuple[Settings, tuple[str, ...]]:
     """The settings of ``start`` with the changeable ones as ``rows`` hold
-    them, when the database is their source."""
+    them, when the database is their source, and the names of the rows
+    the checks of the start refuse, which are left out."""
     if source != "database":
-        return start
+        return start, ()
     update: dict[str, Any] = {}
-    for name in CHANGEABLE:
+    unread: list[str] = []
+    for name in sorted(CHANGEABLE):
         row = rows.get(name)
-        if _ENTRIES[name].adds:
-            stored = _value_of(row) if row is not None and row.value else []
-            update[name] = list(dict.fromkeys([*getattr(start, name), *stored]))
-        else:
-            update[name] = _value_of(row) if row is not None else _default(name)
-    return start.model_copy(update=update)
+        try:
+            if _ENTRIES[name].adds:
+                stored = _value_of(row) if row is not None and row.value else []
+                value = list(dict.fromkeys([*getattr(start, name), *_entries(stored)]))
+            else:
+                value = _value_of(row) if row is not None else _default(name)
+            update[name] = getattr(_checked(start, name, value), name)
+        except (BadRequestError, ValueError):
+            unread.append(name)
+    return start.model_copy(update=update), tuple(unread)
 
 
 def _value_of(row: StoredSetting) -> Any:

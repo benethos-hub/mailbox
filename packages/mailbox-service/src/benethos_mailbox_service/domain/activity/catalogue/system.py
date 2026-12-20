@@ -341,6 +341,24 @@ class SettingsSourceChanged(Activity):
 
 
 @dataclass(frozen=True, kw_only=True)
+class SettingsUnread(Activity):
+    """Rows of settings the checks of this version refuse, after a
+    downgrade for example. The last state stays. Their names alone."""
+
+    name: ClassVar[str] = "settings_unread"
+    level: ClassVar[int] = logging.ERROR
+
+    settings: tuple[str, ...]
+
+    def says(self) -> str:
+        return (
+            f"found {', '.join(self.settings)} in the database in a form this "
+            "version cannot read: the settings that applied stay. Set them "
+            "anew, or back to their default"
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
 class SettingNamedOtherwise(Activity):
     """At the start: the configuration names a setting the database rules
     with another value than the one that applies. Its name alone."""

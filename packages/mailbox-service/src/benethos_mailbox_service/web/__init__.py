@@ -31,7 +31,7 @@ from .limits import BodyLimit, Credential, RequestLimit, RequestLimits
 from .pages.errors import error_page
 from .pages.session import carries_session
 from .responses import NoSniff, Unexpected
-from .state import app_services, app_settings
+from .state import OneState, app_services, app_settings
 from .urls import LINKS, client_address, logged_path
 
 # What a failure nobody expected answers: no word of the failure, which
@@ -40,7 +40,10 @@ UNEXPECTED = "The service failed unexpectedly. Its log holds the details."
 
 
 def install(app: FastAPI) -> None:
-    # Added first, so it runs inside every other: its answer carries the
+    # Innermost: a request holds one state of the settings, for the API
+    # and the pages alike.
+    app.add_middleware(OneState)
+    # Added next, so it runs inside every other: its answer carries the
     # headers of the UI and of every answer.
     app.add_middleware(Unexpected, answer=_unexpected)
     api.install(app)

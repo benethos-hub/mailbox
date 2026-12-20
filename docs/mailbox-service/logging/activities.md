@@ -174,6 +174,7 @@ feed reports what changed in a message.
 | INFO | X made the configuration the source of the settings again | user | `system.settings_source` |
 | INFO | took S1, S2 from the configuration into the database | the names | `system.settings_taken`, at the start, for the settings without a row |
 | WARNING | found S named otherwise in the configuration than it applies | the setting's name | `system.setting_differs`, at the start, once per setting, never its value |
+| ERROR | found S1, S2 in the database in a form this version cannot read: the settings that applied stay | the names | `system.settings_unread`, after a downgrade for example, once each time the settings change. Without a state before, the start stops with the same names |
 | ERROR | S sent a request to P that failed unexpectedly: the kind of the failure | source, path, a link's masked, traceback | `http.request_failed`, a bug: answered `500` with `internal_error`, under `/ui` with the error page. A failure after the answer began is not answered again, uvicorn logs it |
 
 ### 5.9 Rate limits

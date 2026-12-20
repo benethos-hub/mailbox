@@ -83,7 +83,9 @@ packages/mailbox-service/
     web/                # PRESENTATION: HTTP only, FastAPI lives here
       __init__.py       # install: both front ends, errors to the right one
       services.py       # the domain services as dependencies, for both
-      state.py          # what the app keeps on app.state, read typed
+      state.py          # what the app keeps on app.state, read typed,
+                        #   and OneState: a request holds one state of
+                        #   the settings
       urls.py           # this service's public address, OAuth callback,
                         #   a link's URL, a path as the log names it
       limits.py         # the size of a request body, the requests a
@@ -262,7 +264,8 @@ packages/mailbox-service/
       paging.py         # the cursors this service hands out itself, the
                         #   page they continue, encode_before and
                         #   decode_before for a list newest first
-      rounds.py         # rounds: the background loops of the services
+      rounds.py         # rounds: the background loops of the services,
+                        #   each round holding one state of the settings
     data/               # DATA: reads and writes, decides nothing. A
                         #   package is imported through its __init__.py
       models/           # provider-neutral types, one module per subject:

@@ -115,11 +115,25 @@ The model, set on 2026-12-20:
 10. **The same checks** as at the start, with the same messages.
 11. **At once.** A change through the running service applies to the
     next request. A change from the command line beside it is seen
-    within 5 seconds.
+    within 5 seconds. A row this version cannot read, or a database
+    away, keeps the state that applied, and the log names the setting.
+    The service never falls back to the defaults or to the
+    configuration by itself. A start on such a row stops and names it.
 12. **The audit** keeps who changed which setting, with the value
     before and after. The log line names the setting alone.
 
-On the host:
+### When a change applies
+
+A run sees one state, and a change reaches the next run. A run is a
+request of the API or of the UI, a round of a background loop with the
+pause after it, or a command on the host. It takes the newest state of
+the settings when it starts and holds it to its end, whatever is
+changed meanwhile, so nothing that runs gets another setting in the
+middle. Each change is one transaction, the import as well, so no run
+sees half of one. The page that saves a change shows it on the next
+request.
+
+### On the host
 
 | Command | What it does |
 |---|---|

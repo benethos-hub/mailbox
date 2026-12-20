@@ -25,6 +25,7 @@ from benethos_mailbox_service.errors import (
     BadRequestError,
     ConflictError,
     NotFoundError,
+    StorageUnavailableError,
 )
 
 from ...clocks import NOW, Clock
@@ -256,3 +257,58 @@ def test_without_a_connect_server_the_group_still_changes() -> None:
     built.live.set("connect_redirect_hosts", ["claude.ai"], HOST)
     assert built.live.current().connect_redirect_hosts == ["claude.ai"]
     assert NOW == built.clock()
+
+
+class Away(InMemorySettingsRepository):
+    """A store whose database goes away on the word."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.away = False
+
+    def counter(self) -> int:
+        if self.away:
+            raise StorageUnavailableError(5, "gone")
+        return super().counter()
+
+
+def test_a_database_away_at_a_re_read_keeps_the_last_state() -> None:
+    store = Away()
+    built = _built(store)
+    built.live.take_once()
+    built.live.set("connect_loopback", True, HOST)
+    assert built.live.current().connect_loopback is True
+    store.away = True
+    built.clock.tick(seconds=10)
+    assert built.live.current().connect_loopback is True
+
+
+def test_a_row_this_version_cannot_read_keeps_the_last_state(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    store = InMemorySettingsRepository()
+    built = _built(store)
+    built.live.take_once()
+    built.live.set("connect_loopback", True, HOST)
+    assert built.live.current().connect_loopback is True
+    # As a later version might have written it.
+    store.write([StoredSetting("connect_loopback", '"maybe"', "changed", NOW)])
+    built.clock.tick(seconds=10)
+    with caplog.at_level(logging.ERROR):
+        assert built.live.current().connect_loopback is True
+    [said] = [r for r in caplog.records if ".activity." in r.name]
+    assert said.levelno == logging.ERROR
+    assert "connect_loopback" in said.getMessage()
+    assert "maybe" not in said.getMessage()
+
+
+def test_a_start_on_a_row_it_cannot_read_names_it_and_the_way_out() -> None:
+    store = InMemorySettingsRepository()
+    _built(store).live.take_once()
+    store.write([StoredSetting("connect_loopback", '"maybe"', "changed", NOW)])
+    again = _built(store)
+    with pytest.raises(ConflictError, match="connect_loopback.*settings unset"):
+        again.live.take_once()
+    # Set back to its default from the host, the service starts again.
+    again.live.reset("connect_loopback", HOST)
+    _built(store).live.take_once()

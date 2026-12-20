@@ -32,7 +32,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   to make the configuration the source again. The audit of
   administration keeps every change with the value before and after.
   The right `change_settings`, in `settings.manage`, has no route of
-  the API. Schema 30.
+  the API. A request or a round of a background loop keeps the
+  settings it started with to its end, and a change reaches the next
+  one. Schema 30.
 - `benethos-mailbox-client`: `get_settings`, in both clients, reads
   them into `ServiceSettings`.
 

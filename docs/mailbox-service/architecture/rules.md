@@ -164,6 +164,19 @@ What still belongs to SQLite alone, behind `FilePlace`:
 The rule that keeps it so: every query that returns several rows names
 its order.
 
+**The settings that change while the service runs.** A part that
+reads such a setting reads it at use, through a callable the assembly
+binds to `LiveSettings` in `domain/system/live.py`, never a value
+handed in at the start. Since 2026-12-20 a run holds one state of the
+settings from its start to its end (CONCEPT 7.10): a request of the
+API or of the UI, which `OneState` in `web/state.py` opens in one place
+for both, and a round of a background loop with its pause, which
+`rounds` in `domain/rounds.py` opens in what `each_round_in` names. A
+read within a run answers from the state it took when it started, so
+nothing that runs gets another setting in the middle. A change reaches
+the runs that start after it. Outside a run, a test that builds a
+service or a command of the command line, the newest state answers.
+
 **When you add something new**, ask first where its seam is. A new
 provider is a new module behind `Reads`, not a branch in a route. A
 new library gets a wrapper before it gets a caller. If a change needs edits
@@ -242,11 +255,13 @@ fix that first, and say so.
 ## 11. State and time
 
 - A service holds its state in the instance. Module-level state is
-  avoided, with two exceptions: `redact`, process-wide by design, and
-  the zone of the page being rendered, a context variable in
+  avoided, with three exceptions: `redact`, process-wide by design, the
+  zone of the page being rendered, a context variable in
   `web/pages/templates.py` that `render` sets and resets around one
   render, since a macro a template imports sees no context of the
-  page.
+  page, and the state of the settings a run holds, a context variable
+  in `domain/system/live.py` and the one in `domain/rounds.py` that
+  opens it for each round (section 8).
 - What the web layer keeps on `app.state` is read with its type in
   `web/state.py`, and nowhere else. What a page request keeps on
   `request.state` is put and read by `current` and `found_for` in

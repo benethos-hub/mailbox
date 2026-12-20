@@ -21,6 +21,7 @@ from ..domain.activity import (
     Actor,
 )
 from ..domain.activity import system as said
+from ..domain.rounds import each_round_in
 from .domain import build_services
 from .services import Services
 
@@ -100,19 +101,23 @@ async def _running(
     activity = services.activity
     try:
         async with anyio.create_task_group() as background:
-            if services.worker is not None:
+            # Each round of a loop holds one state of the settings.
+            with each_round_in(services.settings.live.run):
+                if services.worker is not None:
+                    background.start_soon(
+                        _loop, activity, WORKER, services.worker.run, stop
+                    )
                 background.start_soon(
-                    _loop, activity, WORKER, services.worker.run, stop
+                    _loop, activity, DISPATCHER, services.deliveries.run, stop
                 )
-            background.start_soon(
-                _loop, activity, DISPATCHER, services.deliveries.run, stop
-            )
-            if services.outbox is not None:
-                background.start_soon(
-                    _loop, activity, OUTBOX, services.outbox.run, stop
-                )
-            if services.apps is not None:
-                background.start_soon(_loop, activity, SERVICE, services.apps.run, stop)
+                if services.outbox is not None:
+                    background.start_soon(
+                        _loop, activity, OUTBOX, services.outbox.run, stop
+                    )
+                if services.apps is not None:
+                    background.start_soon(
+                        _loop, activity, SERVICE, services.apps.run, stop
+                    )
             try:
                 yield
             finally:
