@@ -95,7 +95,8 @@ in at the authorization server, where the service asks the person
 (7.9), and brings the token it gets as its bearer. The server calls the
 service with it as in pass-through, and lets it in only when `/v1/me`
 names a connection whose addresses hold the public address, compared
-without a trailing slash. An API token, or the token of a connection
+as the service compares them: scheme and host without their case,
+without the default port and a trailing slash. An API token, or the token of a connection
 made for another MCP server in front of the same service, is refused
 as a token the service refused, and in pass-through the token of a
 connected app is refused alike. A service that takes an app's token and

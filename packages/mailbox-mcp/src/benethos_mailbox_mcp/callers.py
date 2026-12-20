@@ -27,6 +27,7 @@ from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 import anyio
 
@@ -168,10 +169,44 @@ class Way:
             if api_token:
                 return "an API token, in the way oauth"
             return "the service named no connection for it"
-        wanted = self.resource.rstrip("/")
-        if wanted not in {held.rstrip("/") for held in connection.resources}:
+        wanted = comparable(self.resource)
+        if wanted not in {comparable(held) for held in connection.resources}:
             return "the token of a connection made for another address"
         return None
+
+
+# The port a scheme goes to when its address names none.
+_DEFAULT_PORTS = {"http": 80, "https": 443}
+
+
+def comparable(address: str) -> str:
+    """``address`` as two addresses of one resource compare: scheme and
+    host in lower case, the host in ASCII, without the scheme's default
+    port and a slash at the end, path and query as written. Unchanged
+    when it cannot be taken apart. A copy of the service's
+    ``_comparable`` in ``domain/connect/rules.py``, which the service
+    matches the address an app asked for with, and which drops the
+    default port here as well, since the document of the protected
+    resource leaves it out."""
+    try:
+        parts = urlsplit(address)
+        port = parts.port
+    except ValueError:
+        return address
+    host = parts.hostname
+    if host is None:
+        return address
+    host = host.rstrip(".")
+    try:
+        host = host.encode("idna").decode("ascii")
+    except UnicodeError:
+        pass
+    if ":" in host:
+        host = f"[{host}]"
+    scheme = parts.scheme.lower()
+    shown = "" if port is None or port == _DEFAULT_PORTS.get(scheme) else f":{port}"
+    query = f"?{parts.query}" if parts.query else ""
+    return f"{scheme}://{host}{shown}{parts.path.rstrip('/')}{query}"
 
 
 class TokenRefusedError(Exception):
