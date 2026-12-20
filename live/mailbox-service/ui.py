@@ -11,9 +11,9 @@ and sets the user's password, which the user changes at its sign-in.
 It reads mail, by messages and by conversations, opens the pages and
 follows their forms. It reads the state of the service on the overview
 and the Accounts list, adds and removes a webhook,
-shows the recovery key of its own service, reads its log, makes a user
-with a one-time password, and reads what it did in the audit, on its
-page, a user's page and the API. A user
+shows the recovery key of its own service, reads its log and its
+settings, makes a user with a one-time password, and reads what it did
+in the audit, on its page, a user's page and the API. A user
 of its own adds two devices of a second factor from the keys of their QR
 codes, signs in with a code of each and a recovery code, makes new
 codes and removes them, and the admin and the host remove them too. It
@@ -148,6 +148,13 @@ def check_service(
         f"{admin.name} (usr_" in signed
         and f"{admin.name} (usr_" in told
         and (key is None or key.group(1) not in signed + told),
+    )
+    applying = browser.get("/ui/settings").text
+    run.check(
+        "the settings page shows each group, nothing to change",
+        "<h2>Limits and sessions</h2>" in applying
+        and "<h2>Sign-in with Microsoft and Google</h2>" in applying
+        and "MAILBOX_SERVICE_AUDIT_DAYS" in applying,
     )
 
     once = browser.post(

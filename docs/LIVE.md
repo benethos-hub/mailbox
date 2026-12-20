@@ -261,7 +261,7 @@ Checks the configuration UI against the test accounts.
 - It also makes a user, a role and a token and uses the token on the
   API, reads the state of the service on the overview and the Accounts
   list, adds and removes a webhook, shows the recovery key of its own
-  service, reads its log, makes a user with a one-time password and
+  service, reads its log and its settings, makes a user with a one-time password and
   reads the audit of administration.
 - A user of its own adds two devices of the second factor's first
   method, TOTP, from the keys of their QR codes, renames one, signs in
