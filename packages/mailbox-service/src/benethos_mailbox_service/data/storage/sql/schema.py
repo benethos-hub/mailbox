@@ -56,24 +56,30 @@ def _bytes(name: str) -> sa.Column[Any]:
 
 
 def _ref(
-    name: str, target: str, *, cascade: bool = True, required: bool = True
+    name: str,
+    target: str,
+    *,
+    cascade: bool = True,
+    required: bool = True,
+    named: str | None = None,
 ) -> sa.Column[Any]:
     """A column of text that refers to ``target``, and goes with it when
-    ``cascade``. Without ``required`` it may be empty."""
+    ``cascade``. Without ``required`` it may be empty. ``named``: the name
+    of the reference, for a table made from now on."""
     return sa.Column(
         name,
         dialect.TEXT,
-        sa.ForeignKey(target, ondelete="CASCADE" if cascade else None),
+        sa.ForeignKey(target, ondelete="CASCADE" if cascade else None, name=named),
         nullable=not required,
     )
 
 
-def _sealed() -> tuple[sa.Column[Any], ...]:
+def _sealed(named: str | None = None) -> tuple[sa.Column[Any], ...]:
     """A value sealed under a key of ``keys``: the key it was sealed with,
     which refers to it and does not go with it, its nonce and its
-    ciphertext."""
+    ciphertext. ``named``: the name of the reference to the key."""
     return (
-        _ref("key_id", "keys.key_id", cascade=False),
+        _ref("key_id", "keys.key_id", cascade=False, named=named),
         _bytes("nonce"),
         _bytes("ciphertext"),
     )
@@ -432,5 +438,15 @@ settings = sa.Table(
     _new_key(),
     _str("value"),
     _str("origin", required=True),
+    _str("changed_at", required=True),
+)
+
+# The settings that are secrets, sealed under a key of ``keys``: one row
+# per setting. Its row in ``settings`` holds no value.
+sealed_settings = sa.Table(
+    "sealed_settings",
+    METADATA,
+    _new_key(),
+    *_sealed(named="sealed_settings_key_id_fkey"),
     _str("changed_at", required=True),
 )

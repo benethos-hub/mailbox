@@ -5,11 +5,17 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from benethos_mailbox_service.data.storage import Repositories, StoredSetting
+from benethos_mailbox_service.data.storage import (
+    Repositories,
+    Sealed,
+    StoredSetting,
+    WrappedKey,
+)
 
 NOW = datetime(2026, 12, 20, 22, 0, tzinfo=UTC)
 LOOPBACK = StoredSetting("connect_loopback", "true", "changed", NOW)
 HOSTS = StoredSetting("connect_redirect_hosts", None, "default", NOW)
+SECRET = "oauth_google_client_secret"
 
 
 def test_a_new_store_takes_its_settings_from_the_database(
@@ -47,3 +53,17 @@ def test_the_source_changes_with_a_write_and_the_rows_stay(
         ["connect_loopback"],
         2,
     )
+
+
+def test_a_secret_is_kept_sealed_beside_its_row(repositories: Repositories) -> None:
+    repositories.keys.add(WrappedKey("key_a", b"n", b"c"))
+    store = repositories.settings
+    sealed = Sealed("key_a", b"nonce", b"ciphertext")
+    secret = StoredSetting(SECRET, None, "changed", NOW, sealed)
+    store.write([secret, LOOPBACK])
+    rows = store.state().rows
+    assert rows[SECRET] == secret
+    assert rows["connect_loopback"].sealed is None
+    # Written without one, the sealed value is gone.
+    store.write([StoredSetting(SECRET, None, "default", NOW)])
+    assert store.state().rows[SECRET].sealed is None

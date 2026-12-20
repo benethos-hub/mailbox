@@ -4,7 +4,7 @@ source of the installation, and a counter that every write raises, so a
 running service sees a change made beside it.
 
 It only stores. The domain says which settings it holds, checks a value
-and turns it into the text of a row.
+and turns it into the text of a row, or seals a secret.
 """
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
 
+from .webhooks import Sealed
+
 # Where the changeable settings come from: the database, or the
 # environment and the settings file, one word for both.
 Source = Literal["database", "configuration"]
@@ -22,12 +24,14 @@ Source = Literal["database", "configuration"]
 @dataclass(frozen=True, slots=True)
 class StoredSetting:
     """One setting: its value as JSON, None while the default applies,
-    and where it came from (``default``, ``outside`` or ``changed``)."""
+    and where it came from (``default``, ``outside`` or ``changed``). A
+    secret has no value: ``sealed`` holds it, None while none is set."""
 
     name: str
     value: str | None
     origin: str
     changed_at: datetime
+    sealed: Sealed | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,8 +57,9 @@ class SettingsRepository(Protocol):
     def write(
         self, rows: Sequence[StoredSetting], *, source: Source | None = None
     ) -> None:
-        """The rows, each in place of one of its name, and ``source`` when
-        given, with the counter raised, in one transaction."""
+        """The rows, each in place of one of its name, a sealed value with
+        it or none, and ``source`` when given, with the counter raised, in
+        one transaction."""
         ...
 
 
