@@ -48,6 +48,7 @@ mail providers are:
 | `AuthorizationServer` | what a token is: whether it holds, its user, its app, the addresses it is for, until when. Whether the server answers | every server |
 | `HandsSignIn` | the sign-in and the consent handed to the pages of the service, accepted for a user or refused | a server without pages of its own |
 | `KeepsConnections` | the connections of a user, ending one, ending all | some servers |
+| `KeepsApps` | the registered apps with the date of each, removing one | some servers |
 
 Whatever server stands behind the seam issues and renews the tokens,
 keeps data of the service with a token and hands it back when the
@@ -198,6 +199,14 @@ since when it is allowed.
   the sends they left waiting are cancelled. A server away does not
   hold the deletion up: the user is gone, so its tokens are refused
   anyway. The audit keeps `connect.gone_with_user`.
+- Anyone may register an app, before anybody signs in, and the server
+  keeps every registration. With a server that keeps its apps, the
+  service removes once a day, and when it starts, every app
+  registered more than a day ago that no connection of any user
+  names. An app a connection names stays, whatever its age, and so
+  does one the server gives no date. A server away ends the round,
+  the next comes a day later. The activity log says how many went,
+  `connect.apps_removed`, not the audit.
 - `GET /v1/status` says in `authorization_server` whether the server
   answered, asked with a wait of three seconds at most, and the card
   Service of the overview names it. Without a server the field is

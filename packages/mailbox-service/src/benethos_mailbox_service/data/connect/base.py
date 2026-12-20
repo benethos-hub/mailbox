@@ -13,7 +13,13 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import SecretStr
 
-from ..models import AppConnection, ConnectConsent, ConnectSignIn, ConnectToken
+from ..models import (
+    AppConnection,
+    ConnectConsent,
+    ConnectSignIn,
+    ConnectToken,
+    RegisteredApp,
+)
 
 
 @runtime_checkable
@@ -76,3 +82,15 @@ class KeepsConnections(Protocol):
         ...
 
     async def end_all(self, user_id: str) -> None: ...
+
+
+@runtime_checkable
+class KeepsApps(Protocol):
+    """A server that keeps the registrations of apps, whether a person
+    connected them or not, and removes one on request."""
+
+    async def apps(self) -> list[RegisteredApp]: ...
+
+    async def remove_app(self, app_id: str) -> None:
+        """The registration removed. One already gone is no error."""
+        ...

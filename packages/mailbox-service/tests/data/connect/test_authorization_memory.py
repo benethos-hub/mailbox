@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic import SecretStr
@@ -10,6 +10,7 @@ from pydantic import SecretStr
 from benethos_mailbox_service.data.connect import (
     AuthorizationServer,
     HandsSignIn,
+    KeepsApps,
     KeepsConnections,
     MemoryAuthorizationServer,
 )
@@ -30,6 +31,7 @@ def test_it_fulfils_every_capability(server: MemoryAuthorizationServer) -> None:
     assert isinstance(server, AuthorizationServer)
     assert isinstance(server, HandsSignIn)
     assert isinstance(server, KeepsConnections)
+    assert isinstance(server, KeepsApps)
 
 
 async def test_a_token_holds_while_its_connection_does(
@@ -106,6 +108,27 @@ async def test_the_connections_of_a_user_are_listed_and_ended(
     assert await server.connections("usr_1") == []
     assert [c.app.id for c in await server.connections("usr_2")] == ["app-1"]
     await server.end("usr_1", "app-9")
+
+
+async def test_the_apps_are_listed_with_their_dates_and_removed(
+    server: MemoryAuthorizationServer,
+) -> None:
+    then = datetime(2026, 12, 1, tzinfo=UTC)
+    server.register("Another", (BACK,), app_id="app-2", registered_at=then)
+    await server.accept_consent(server.start_consent("app-2", "usr_1"), (), ())
+    token = server.issue("usr_1", "app-2", (MCP,))
+    listed = await server.apps()
+    assert [a.id for a in listed] == ["app-1", "app-2"]
+    assert listed[0].registered_at is not None
+    assert listed[1].registered_at == then
+
+    await server.remove_app("app-2")
+    await server.remove_app("app-2")
+
+    assert [a.id for a in await server.apps()] == ["app-1"]
+    assert server.removed == ["app-2"]
+    assert await server.connections("usr_1") == []
+    assert not (await server.token(token)).active
 
 
 async def test_a_server_away_answers_nothing(

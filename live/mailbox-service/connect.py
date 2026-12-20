@@ -25,21 +25,29 @@ person do it:
 4. an app that goes back to a host not allowed is refused, and the app
    reads ``access_denied``,
 5. a user without a second factor reads what is missing,
-6. what the authorization server answers where the service relies on
+6. the registered apps nobody connected with are removed, as the
+   service does once a day, here with an age of zero: an app left
+   alone and the apps whose connection ended or never came are gone,
+   the app still connected stays,
+7. what the authorization server answers where the service relies on
    it: the fields of a consent, a challenge unknown or used, the pages
    of the connections, ending all of them.
 
 No token, code, challenge or secret is printed. Hydra's state of this
-run stays in its database until ``setup.sh`` makes it anew.
+run stays in its database until ``setup.sh`` makes it anew. Step 6
+removes every app of the test authorization server that no connection
+of this run's user names, also those earlier runs left.
 """
 
 from __future__ import annotations
 
+import asyncio
 import html
 import re
 import secrets
 import sys
 import tempfile
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -64,6 +72,13 @@ from common.run import Run
 from common.test_database import administrator, role
 
 from benethos_mailbox_client import SyncMailboxClient
+from benethos_mailbox_service.common.clock import utc_now
+from benethos_mailbox_service.data.connect import HydraAuthorizationServer
+from benethos_mailbox_service.data.models import User
+from benethos_mailbox_service.data.protocols import BesideClient
+from benethos_mailbox_service.data.storage import InMemoryUserRepository
+from benethos_mailbox_service.domain.activity import ActivityLog
+from benethos_mailbox_service.domain.connect import UnusedApps
 
 TITLE = "connect live check"
 MCP = "https://mcp.example.org/mcp"
@@ -298,6 +313,33 @@ def refuses_a_user(run: Run, mailbox: SyncMailboxClient) -> None:
     mailbox.delete_user(user.id)
 
 
+def removes_unused(run: Run, user_id: str) -> None:
+    """The removal of the service against the test authorization server,
+    with an age of zero: what no connection of the user names goes."""
+    left = register("Left alone", BACK)["client_id"]
+    users = InMemoryUserRepository()
+    users.save(User(id=user_id, name="admin"))
+
+    async def remove() -> tuple[int, set[str], set[str]]:
+        hydra = HydraAuthorizationServer(ADMIN + "/", BesideClient(allow_http=True))
+        try:
+            connected = {c.app.id for c in await hydra.connections(user_id)}
+            apps = UnusedApps(hydra, users, ActivityLog())
+            removed = await apps.remove_unused_apps(utc_now(), timedelta(0))
+            kept = {a.id for a in await hydra.apps()}
+            return removed, connected, kept
+        finally:
+            await hydra.close()
+
+    removed, connected, kept = asyncio.run(remove())
+    run.check("an app left alone is removed", left not in kept, f"{removed} removed")
+    run.check(
+        "the app still connected stays",
+        bool(connected) and connected <= kept,
+        f"{len(connected)} connected",
+    )
+
+
 def server_answers(run: Run, user_id: str) -> None:
     """What the admin API answers where the service relies on it."""
     with httpx.Client(base_url=ADMIN, timeout=30) as hydra:
@@ -364,6 +406,7 @@ def main() -> int:
             finally:
                 browser.close()
             refuses_a_user(run, mailbox)
+            removes_unused(run, mailbox.get_me().user_id)
             server_answers(run, mailbox.get_me().user_id)
         finally:
             process.terminate()

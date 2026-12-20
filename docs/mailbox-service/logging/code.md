@@ -150,6 +150,7 @@ and that each is listed here.
 | `connect.user_refused` | a user who may not connect an app now, and what keeps it |
 | `connect.ended` | a connection ended, and the sends it left in the outbox cancelled |
 | `connect.gone_with_user` | the connections of a deleted user ended with it |
+| `connect.apps_removed` | the registered apps that no connection named, removed |
 | `users.created` | a user created |
 | `users.changed` | a user changed |
 | `users.change_refused` | a user a batch could not change |

@@ -54,6 +54,15 @@ class ConnectConsent(BaseModel):
     scopes: tuple[str, ...] = ()
 
 
+class RegisteredApp(BaseModel):
+    """An app as the authorization server keeps its registration, with
+    or without a connection. ``registered_at``: when it registered,
+    where the server says."""
+
+    id: str
+    registered_at: AwareDatetime | None = None
+
+
 class AppConnection(BaseModel):
     """An app a user allowed, until the connection is ended. ``since``:
     when the person allowed it, where the server says."""

@@ -17,6 +17,7 @@ from ..models import (
     ConnectConsent,
     ConnectSignIn,
     ConnectToken,
+    RegisteredApp,
 )
 
 # Where the server sends a browser next: a page of its own.
@@ -37,10 +38,14 @@ class Issued:
 class MemoryAuthorizationServer:
     """``away``: the server does not answer. ``refused``: the reasons the
     server was told, in order. ``accepted``: the user, the app and the
-    audience of each consent accepted. ``asked``: how often it was asked."""
+    audience of each consent accepted. ``asked``: how often it was asked.
+    ``registered``: when each app registered, None where the server
+    would not say. ``removed``: the apps removed, in order."""
 
     def __init__(self) -> None:
-        self.apps: dict[str, ConnectApp] = {}
+        self._apps: dict[str, ConnectApp] = {}
+        self.registered: dict[str, datetime | None] = {}
+        self.removed: list[str] = []
         self.away = False
         self.refused: list[str] = []
         self.accepted: list[tuple[str, str, tuple[str, ...]]] = []
@@ -53,12 +58,18 @@ class MemoryAuthorizationServer:
     # --- what a test does as the server's own pages would ----------------
 
     def register(
-        self, name: str, redirects: tuple[str, ...], app_id: str | None = None
+        self,
+        name: str,
+        redirects: tuple[str, ...],
+        app_id: str | None = None,
+        registered_at: datetime | None = None,
     ) -> ConnectApp:
+        """An app registered now, or at ``registered_at``."""
         app = ConnectApp(
-            id=app_id or f"app-{len(self.apps) + 1}", name=name, redirects=redirects
+            id=app_id or f"app-{len(self._apps) + 1}", name=name, redirects=redirects
         )
-        self.apps[app.id] = app
+        self._apps[app.id] = app
+        self.registered[app.id] = registered_at or datetime.now(UTC)
         return app
 
     def start_sign_in(
@@ -71,7 +82,7 @@ class MemoryAuthorizationServer:
         knows the person already and would skip the step."""
         challenge = secrets.token_urlsafe(16)
         self._sign_ins[challenge] = ConnectSignIn(
-            app=self.apps[app_id],
+            app=self._apps[app_id],
             skip=user_id is not None,
             user_id=user_id,
             resource=resource,
@@ -85,7 +96,7 @@ class MemoryAuthorizationServer:
         skipped."""
         challenge = secrets.token_urlsafe(16)
         self._consents[challenge] = ConnectConsent(
-            app=self.apps[app_id],
+            app=self._apps[app_id],
             user_id=user_id,
             skip=(user_id, app_id) in self._connections,
             resource=resource,
@@ -178,7 +189,7 @@ class MemoryAuthorizationServer:
     async def connections(self, user_id: str) -> list[AppConnection]:
         self._answer()
         return [
-            AppConnection(app=self.apps[app_id], since=since)
+            AppConnection(app=self._apps[app_id], since=since)
             for (user, app_id), since in sorted(self._connections.items())
             if user == user_id
         ]
@@ -195,6 +206,26 @@ class MemoryAuthorizationServer:
         for user, app_id in list(self._connections):
             if user == user_id:
                 await self.end(user, app_id)
+
+    # --- KeepsApps ----------------------------------------------------------
+
+    async def apps(self) -> list[RegisteredApp]:
+        self._answer()
+        return [
+            RegisteredApp(id=app_id, registered_at=self.registered.get(app_id))
+            for app_id in sorted(self._apps)
+        ]
+
+    async def remove_app(self, app_id: str) -> None:
+        """With the app go its connections and tokens."""
+        self._answer()
+        if self._apps.pop(app_id, None) is None:
+            return
+        self.registered.pop(app_id, None)
+        self.removed.append(app_id)
+        for user, app in list(self._connections):
+            if app == app_id:
+                await self.end(user, app)
 
     def _answer(self) -> None:
         self.asked += 1

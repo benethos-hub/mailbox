@@ -159,7 +159,9 @@ docker compose run --rm hydra-janitor
 
 The registration of an assistant is open to anyone, as an assistant
 registers before anybody signs in. Caddy takes a request to Hydra of
-64 KB at most.
+64 KB at most. The service removes once a day the registrations older
+than a day that no connection names
+([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#hydras-janitor)).
 
 ## Settings
 

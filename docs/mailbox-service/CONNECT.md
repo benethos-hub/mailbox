@@ -128,11 +128,15 @@ docker compose run --rm hydra-janitor
 It reads the same lifetimes as Hydra, so it removes a refresh token only
 after its 30 days.
 
-Each assistant that registers stays a client in Hydra's database, also
-after its connections ended. A client alone reaches nothing: the
-service takes only the token of a connection a user allowed. The
-registration is open to anyone, and Caddy in the folder takes a request
-to Hydra of 64 KB at most.
+An assistant that registers becomes a client in Hydra's database. A
+client alone reaches nothing: the service takes only the token of a
+connection a user allowed. The registration is open to anyone, and
+Caddy in the folder takes a request to Hydra of 64 KB at most. The
+service removes once a day every client registered more than a day ago
+that no connection of a user names, also one registered by hand. A
+client the service should keep has a connection, or is registered
+again when needed. The activity log names how many went
+(`connect.apps_removed`).
 
 ## Backup and update
 
