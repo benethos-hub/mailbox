@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "benethos-mailbox-service"
-version = "0.18.1"
+version = "0.19.0"
 description = "The mail client for AI agents and automations: a self-hosted REST API and web UI for all your mailboxes (IMAP, JMAP, POP3, Gmail, Microsoft 365, Outlook.com), with users, rights and encrypted credentials, a change feed, signed webhooks and an audit."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -109,7 +109,7 @@ dependencies = [
     # the system and its settings file, and the zone the UI shows its
     # times in with its zone data where the system has none. Released
     # with this package under the same version.
-    "benethos-mailbox-common[paths,settings,storage,times]==0.18.1",
+    "benethos-mailbox-common[paths,settings,storage,times]==0.19.0",
     # The QR code a person scans to set up a second factor (web/pages/qr.py).
     "segno~=1.6.6",
     # Passkeys (WebAuthn), a method of the second factor

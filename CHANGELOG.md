@@ -6,6 +6,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-20
+
 ### Added
 - `benethos-mailbox-mcp`: `search_messages` names when a mail was
   received as `received`, and `get_message` and `get_thread` as a line
@@ -4481,7 +4483,8 @@ the configuration may change without notice.
 - One error envelope `{"error": {"code", "message"}}`, authentication errors
   included.
 
-[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/benethos-hub/mailbox/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/benethos-hub/mailbox/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/benethos-hub/mailbox/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/benethos-hub/mailbox/compare/v0.17.2...v0.18.0
 [0.17.2]: https://github.com/benethos-hub/mailbox/compare/v0.17.1...v0.17.2

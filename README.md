@@ -29,7 +29,7 @@ client for it, an MCP server and small AI agents on top. AI assistants
 such as Claude, the agents and your own scripts and tools work with your
 mail through one door you control.
 
-> **Status: beta, version 0.18.1.** Usable with real accounts. A breaking
+> **Status: beta, version 0.19.0.** Usable with real accounts. A breaking
 > change of the API or the configuration is announced in the changelog.
 > Stored data is carried forward by migrations.
 
