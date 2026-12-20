@@ -11,6 +11,7 @@ import importlib.util
 import secrets
 import sys
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -134,3 +135,34 @@ def test_the_live_checks_find_a_user_on_the_pages_the_service_renders(
         assert found is not None, path
         assert found["path"] == f"/ui/users/{found['id']}"
         assert browser.get(found["path"]).status_code == 200
+
+
+def test_the_live_check_finds_a_conversation_in_a_list_by_conversations() -> None:
+    """The list as the service renders it for an IMAP account, the kind of
+    the test accounts: the adapter in memory keeps no conversations."""
+    from benethos_mailbox_service.data.models import ThreadSummary
+    from benethos_mailbox_service.web.pages.templates import templates
+
+    thread = "thr_" + secrets.token_hex(8)
+    base = "/ui/accounts/acc_guard"
+    page = templates.env.get_template("partials/thread_list.html").render(
+        threads=[
+            ThreadSummary(
+                id=thread,
+                account_id="acc_guard",
+                subject=SUBJECT,
+                participants=[Address(email="alice@example.org")],
+                message_count=2,
+                unread_count=0,
+            )
+        ],
+        pages=(None, None),
+        account=SimpleNamespace(id="acc_guard"),
+        current=SimpleNamespace(id="inbox"),
+        tag_names={},
+    )
+    # The list hands its folder on, which the live check must allow for.
+    assert f'href="{base}/threads/{thread}?' in page
+    found = _ui_mail().thread_link(page, base)
+    assert found is not None
+    assert (found["path"], found["id"]) == (f"{base}/threads/{thread}", thread)

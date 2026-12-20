@@ -15,6 +15,8 @@ from common.run import Run, polled
 
 # The form of a message id the service gives an account of the test accounts.
 MESSAGE_ID = r"msg_[0-9a-f]+"
+# The form of a conversation's id.
+THREAD_ID = r"thr_[0-9a-f]+"
 
 
 def message_link(page: str, base: str, ids: str = MESSAGE_ID) -> re.Match[str] | None:
@@ -23,6 +25,14 @@ def message_link(page: str, base: str, ids: str = MESSAGE_ID) -> re.Match[str] |
     message's page, group ``id`` its id. A list hands itself on to the
     page in ``?list=``, which neither group holds."""
     return re.search(rf'href="(?P<path>{re.escape(base)}/mail/(?P<id>{ids}))["?]', page)
+
+
+def thread_link(page: str, base: str, ids: str = THREAD_ID) -> re.Match[str] | None:
+    """The first link of a list by conversations to a conversation of the
+    account at ``base``. Groups as :func:`message_link`."""
+    return re.search(
+        rf'href="(?P<path>{re.escape(base)}/threads/(?P<id>{ids}))["?]', page
+    )
 
 
 def check_mail(run: Run, browser: httpx.Client, account_id: str) -> None:
@@ -66,15 +76,13 @@ def check_conversations(run: Run, browser: httpx.Client, account_id: str) -> Non
         f"/ui/accounts/{account_id}/mail",
         params={"folder": "inbox", "view": "threads"},
     )
-    found = re.search(
-        rf'href="(/ui/accounts/{account_id}/threads/thr_[0-9a-f]+)\?', listed.text
-    )
+    found = thread_link(listed.text, f"/ui/accounts/{account_id}")
     if not run.check(
         "the inbox by conversations", listed.status_code == 200 and found is not None
     ):
         return
     assert found is not None
-    opened = browser.get(found.group(1))
+    opened = browser.get(found["path"])
     run.check(
         "a conversation opens with its messages and their folders",
         opened.status_code == 200 and "<th>Folder</th>" in opened.text,
