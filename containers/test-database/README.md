@@ -64,5 +64,9 @@ The live checks `live/mailbox-service/postgres.py` and
 ```
 docker compose -f containers/test-database/compose.yaml stop
 docker compose -f containers/test-database/compose.yaml start
-docker compose -f containers/test-database/compose.yaml down -v   # remove it
+sh containers/test-database/down.sh   # remove it
 ```
+
+`down.sh` removes the containers, the volumes and the network.
+`secrets/` stays, so the next `setup.sh` gives
+the same password and the same test CAs.

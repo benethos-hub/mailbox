@@ -70,5 +70,9 @@ the rest in `live/common/connected_service.py`.
 ```
 docker compose -f containers/test-authorization-server/compose.yaml stop
 docker compose -f containers/test-authorization-server/compose.yaml start
-docker compose -f containers/test-authorization-server/compose.yaml down -v   # remove it
+sh containers/test-authorization-server/down.sh   # remove it
 ```
+
+`down.sh` removes the containers, the volumes and the network.
+`secrets/` stays, so the next `setup.sh` gives
+the same password and the same system secret.
