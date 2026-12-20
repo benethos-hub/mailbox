@@ -45,7 +45,7 @@ in its README, or as a [container](https://github.com/benethos-hub/mailbox/blob/
 
 <picture>
   <source srcset="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-mcp/architecture/architecture-dark.png" media="(prefers-color-scheme: dark)">
-  <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-mcp/architecture/architecture.png" alt="Claude Desktop, Claude Code and other MCP clients call the tools of mailbox-mcp. A tool call passes the transport, stdio or streamable HTTP with a bearer token, the rights the service grants, one of the tools that read, sort, draft and send, and mail handed to the model as data. Every tool but server_status goes through mailbox-client to the REST API of mailbox-service, with its rights, recipient lists, daily limits and audit, and the service reaches the mail accounts.">
+  <img src="https://raw.githubusercontent.com/benethos-hub/mailbox/main/assets/mailbox-mcp/architecture/architecture.png" alt="Claude Desktop, Claude Code and other MCP clients call the tools of mailbox-mcp. A tool call passes the transport, stdio or streamable HTTP with a bearer token, the rights the service grants, one of the tools that read, sort, draft and send, and mail handed to the model as data. Every tool but server_status goes through mailbox-client to the REST API of mailbox-service, with its rights, recipient lists, daily limits and audit, and the service reaches the mail accounts. The server holds no mail password: one token of the service, or each caller's own.">
 </picture>
 
 A request goes from the assistant over MCP to this server. From there
