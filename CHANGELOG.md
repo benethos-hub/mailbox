@@ -19,7 +19,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   keeps no token of its own, so it starts without
   `MAILBOX_SERVICE_TOKEN`, `MAILBOX_MCP_BEARER_TOKEN` and the files to
   attach from, and only over HTTP. `fixed`, the default, keeps the one
-  token of today.
+  token of today. `Host` and `Origin` are checked before a token is
+  read, and many unknown tokens at once shut no client out that was
+  let in before.
 - `benethos-mailbox-mcp`: users who sign in through an app, with
   `MAILBOX_MCP_CALLERS=oauth`, `MAILBOX_MCP_PUBLIC_URL` and
   `MAILBOX_MCP_AUTHORIZATION_SERVER`. A client finds where to sign in
@@ -171,13 +173,6 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: an attachment whose type is no
   `type/subtype` in ASCII, as a mail may name it, is listed and
   downloaded as `application/octet-stream`.
-- `benethos-mailbox-mcp`: with a token per client, `Host` and `Origin`
-  are checked before the token is read. A refused host gets `421`
-  without the service being asked about its token. The document of the
-  protected resource is still served to any host.
-- `benethos-mailbox-mcp`: in pass-through and the way oauth, unknown
-  tokens asked for at once are counted apart from the callers known, so
-  many of them no longer answer `503` to a caller already let in.
 - The demos and the security test: the invented mail arrives at the
   time it is dated, the oldest first. It arrived at the moment of the
   setup, so a search by day found every mail on that day, and the
