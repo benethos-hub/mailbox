@@ -69,6 +69,23 @@ adheres to [Semantic Versioning](https://semver.org/).
   within seconds. A changed pace reaches the next request to a server,
   an account's own limit still wins, and a server resting keeps its
   end.
+- `benethos-mailbox-service`: the app of each provider changes while
+  the service runs, once the database is the source of the settings:
+  the client id, the secret and who may sign in of an own Microsoft
+  app, the client id and the secret of a Google client. On the host:
+  `settings app microsoft|google` with `--client-id` and `--tenant`,
+  the secret from `--secret-file` or `--secret-asked`, never an
+  argument, `--without-secret` and `--remove`. An app changes in one
+  step, held to the checks as a whole, and a new client id takes no
+  secret of the app before. The secret is sealed under the master key
+  in the database and shown as set or not set, in the audit as well.
+  An installation whose settings the database holds takes the app of
+  its configuration at the next start, `settings import` does the
+  same, and both name the variable or the file that still holds a
+  secret, to remove it there. Without keys an app with a secret stays
+  with the configuration until a start with keys takes it. A connected
+  account takes a new app at its next use, and a sign-in started with
+  the old one ends and asks to start again. Schema 31.
 
 ### Changed
 - The live setup of the agents runs the gateway's database on
@@ -90,6 +107,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   loses its id, and a grant without an account left is dropped. `*`
   stays. A webhook without an account left keeps an empty list and
   hears nothing.
+- `benethos-mailbox-service`: `settings set` refuses a secret: it is
+  set with `settings app`.
 
 ### Fixed
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an

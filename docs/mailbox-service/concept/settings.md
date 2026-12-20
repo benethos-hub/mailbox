@@ -236,8 +236,9 @@ values it names them, and replaces them only when asked to.
 | `settings list` | the source, then each setting with its value, where it comes from, whether it changes while the service runs, and where the configuration names another value |
 | `settings import [--overwrite]` | the database made the source, with the values the configuration names |
 | `settings use-file` | the configuration made the source again, with the lines a settings file needs |
-| `settings set NAME VALUE` | one changeable setting changed. A list is written as JSON |
+| `settings set NAME VALUE` | one changeable setting changed. A list is written as JSON. A secret is refused: it never comes as an argument |
 | `settings unset NAME` | one changeable setting back to its default |
+| `settings app microsoft\|google` | the app of a provider changed in one step: `--client-id`, `--tenant` for Microsoft, the secret from `--secret-file` or `--secret-asked`, `--without-secret`, or `--remove` |
 
 These commands but `settings list` need a stored service. The host
 needs no confirmation, and the audit names it as the actor.

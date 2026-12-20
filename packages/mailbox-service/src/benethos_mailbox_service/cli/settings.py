@@ -5,23 +5,32 @@ the database rules once it is their source (docs/mailbox-service/concept/setting
 comes from. A secret says whether it is set, never its value or the
 path of its file. ``settings import`` makes the database the source,
 ``settings use-file`` the configuration again, ``settings set`` and
-``settings unset`` change one setting. A running service takes a change
-within seconds. The host needs no confirmation.
+``settings unset`` change one setting, ``settings app`` the app of a
+provider in one step, its secret from a file or asked unseen, never an
+argument. A running service takes a change within seconds. The host
+needs no confirmation.
 """
 
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Any
+
+from pydantic import SecretStr
+
+from benethos_mailbox_common.settings import files
 
 from ..config import Settings, load_settings, settings_file
 from ..domain.activity import HOST
 from ..domain.system import (
     AT_START,
     SECRET_FILES,
+    STEPS,
     LiveSettings,
     Shown,
     applying,
@@ -76,6 +85,40 @@ def add(commands: Commands, option: argparse.ArgumentParser) -> None:
         "unset", help="set one setting back to its default", parents=[option]
     )
     unset.add_argument("name")
+    _add_app(settings_commands, option)
+
+
+def _add_app(commands: Commands, option: argparse.ArgumentParser) -> None:
+    app = commands.add_parser(
+        "app",
+        help="change the app of a provider in one step: its client id, its "
+        "secret and, for Microsoft, who may sign in. A setting not named "
+        "stays, a new client id takes no secret of the app before",
+        parents=[option],
+    )
+    app.add_argument("provider", choices=sorted(STEPS))
+    app.add_argument("--client-id", help="the client id of the app")
+    app.add_argument("--tenant", help="Microsoft: who may sign in")
+    secret = app.add_mutually_exclusive_group()
+    secret.add_argument(
+        "--secret-file", type=Path, help="a file that holds the client secret"
+    )
+    secret.add_argument(
+        "--secret-asked",
+        action="store_true",
+        help="ask for the client secret without showing it, or read it from stdin",
+    )
+    secret.add_argument(
+        "--without-secret",
+        action="store_true",
+        help="an app of the operator without a secret, a public client",
+    )
+    secret.add_argument(
+        "--remove",
+        action="store_true",
+        help="remove the app: Microsoft goes back to the project's app, Google "
+        "has no sign-in",
+    )
 
 
 def run(args: argparse.Namespace) -> None:
@@ -100,16 +143,68 @@ def run(args: argparse.Namespace) -> None:
                 f"The database is the source of the settings now. Took {taken} "
                 f"from the configuration. {SOON}"
             )
+            _outside(done.outside)
         elif command == "use-file":
             _use_file(live)
         elif command == "set":
             name = _name(args.name)
+            if name in SECRET_FILES:
+                raise UsageError(
+                    f"{name} is a secret, never an argument: set it with "
+                    "settings app and --secret-file or --secret-asked"
+                )
             live.set(name, _value(name, args.value), HOST)
             say(f"Changed {name}. {SOON}")
+        elif command == "app":
+            _app(live, args)
         else:
             name = _name(args.name)
             live.reset(name, HOST)
             say(f"Set {name} back to its default. {SOON}")
+
+
+def _app(live: LiveSettings, args: argparse.Namespace) -> None:
+    step = args.provider
+    if args.remove:
+        if args.client_id is not None or args.tenant is not None:
+            raise UsageError("--remove takes no other setting of the app")
+        live.reset_app(step, HOST)
+        say(f"Removed the app {step}. {SOON}")
+        return
+    changes: dict[str, Any] = {}
+    names = STEPS[step]
+    if args.client_id is not None:
+        changes[f"oauth_{step}_client_id"] = args.client_id
+    if args.tenant is not None:
+        changes["oauth_microsoft_tenant"] = args.tenant
+    secret = next(name for name in names if name in SECRET_FILES)
+    if args.secret_file is not None:
+        changes[secret] = SecretStr(files.secret_file(args.secret_file))
+    elif args.secret_asked:
+        changes[secret] = _asked()
+    elif args.without_secret:
+        changes[secret] = None
+    if not changes:
+        raise UsageError("name a setting of the app, or --remove")
+    live.set_app(step, changes, HOST)
+    say(f"Changed the app {step}. {SOON}")
+
+
+def _asked() -> SecretStr:
+    """A client secret from the terminal, unseen, or from stdin."""
+    text = (
+        getpass.getpass("Client secret: ")
+        if sys.stdin.isatty()
+        else sys.stdin.readline()
+    ).strip()
+    if not text:
+        raise UsageError("no client secret given")
+    return SecretStr(text)
+
+
+def _outside(places: tuple[str, ...]) -> None:
+    for place in places:
+        say(f"A secret taken is still held by {place}: remove it there.")
 
 
 def _list(live: LiveSettings, named: Path | None) -> None:
