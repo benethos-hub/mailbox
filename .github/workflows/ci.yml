@@ -332,11 +332,15 @@ jobs:
       # production, which is there to listen on 80 and 443 everywhere.
       # Production is checked with the MCP server instances of its
       # example override file. Anyone running them may still publish
-      # wider in their own copy or override file. The test database, the
-      # test mail server and the agents' live setup are checked as well.
-      # Every service of development and production but PostgreSQL keeps
-      # its root file system read-only, drops every capability and gains
-      # no privileges.
+      # wider in their own copy or override file. Production with
+      # connected apps, the test database, the test mail server, the test
+      # authorization server, the agents' live setup and both demos are
+      # checked as well, with what their setup.sh writes first standing
+      # in empty or as an example. Every service of development and
+      # production but PostgreSQL keeps its root file system read-only,
+      # drops every capability and gains no privileges.
+      # tests/test_containers.py holds this list to the compose files of
+      # containers/.
       - name: Compose files are valid and keep every port on the loopback address
         working-directory: containers
         run: |
@@ -344,7 +348,9 @@ jobs:
           # A folder per place and package. The place decides who may
           # listen on every address.
           for folder in development/mailbox-service production/mailbox-service \
-            test-database test-mail-server live/mailbox-agents; do
+            production/mailbox-service-with-mcp-connector test-database \
+            test-mail-server test-authorization-server live/mailbox-agents \
+            demo/mailbox-service demo/mailbox-service-with-mcp-connector; do
             place="${folder%%/*}"
             mkdir -p "$folder/secrets" && touch "$folder/secrets/master_key"
             # The settings and secrets compose reads, empty.
@@ -354,11 +360,24 @@ jobs:
               live/mailbox-agents)
                 touch "$folder/secrets/gateway.env" "$folder/secrets/gateway-db.env" \
                   "$folder/secrets/grafana.env" ;;
+              test-authorization-server)
+                touch "$folder/secrets/hydra.env" "$folder/secrets/db_password" ;;
+              production/mailbox-service-with-mcp-connector)
+                touch "$folder/secrets/hydra_database_admin_password" "$folder/secrets/hydra.env" ;;
+              demo/*)
+                mkdir -p "$folder/secrets/tls"
+                printf '%s\n' "MAILBOX_DEMO_SERVICE_IMAGE=benethos-mailbox-service:ci" \
+                  "MAILBOX_DEMO_MCP_IMAGE=benethos-mailbox-mcp:ci" \
+                  "MAILBOX_DEMO_PUBLIC_URL=https://connector.example" \
+                  "MAILBOX_DEMO_PUBLIC_HOST=connector.example" > "$folder/.env" ;;
             esac
             if [ "$place" = production ]; then
               touch "$folder/secrets/database_password" "$folder/secrets/database_admin_password"
             fi
             if [ -e "$folder/.env.example" ]; then cp "$folder/.env.example" "$folder/.env"; fi
+            if [ "$folder" = production/mailbox-service-with-mcp-connector ]; then
+              printf '%s\n' "MAILBOX_VERSION=ci" "MAILBOX_DOMAIN=mailbox.example" >> "$folder/.env"
+            fi
             if [ -e "$folder/compose.override.yaml.example" ]; then
               cp "$folder/compose.override.yaml.example" "$folder/compose.override.yaml"
               echo "MAILBOX_DOMAIN=mailbox.example" >> "$folder/.env"
@@ -368,6 +387,7 @@ jobs:
               done
             fi
             profiles="--profile mcp --profile https --profile postgres --profile cpu --profile gpu"
+            profiles="$profiles --profile janitor --profile tools"
             # shellcheck disable=SC2086
             (cd "$folder" && docker compose $profiles config -q)
             # shellcheck disable=SC2086
@@ -392,7 +412,7 @@ jobs:
                       f"{host_ip or 'every interface'}, not on the loopback address"
                   )
                   print(f"OK: {folder} {name} publishes {host_ip}:{published}")
-              if place in ("development", "production") and name != "postgres":
+              if place in ("development", "production") and name not in ("postgres", "hydra-postgres"):
                   assert service.get("read_only") is True, f"{folder}: {name} is not read-only"
                   assert service.get("cap_drop") == ["ALL"], f"{folder}: {name} keeps capabilities"
                   assert "no-new-privileges:true" in (service.get("security_opt") or []), (

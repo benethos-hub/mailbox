@@ -58,6 +58,35 @@ def test_the_agents_folders_publish_ports_apart() -> None:
         assert not found[one] & found[other], (one, other, found[one] & found[other])
 
 
+# The folders with compose files the step of ci.yml that checks them
+# leaves out, and why.
+NOT_IN_THE_CI_LOOP = {
+    # Their own step of ci.yml checks them, with every agent's profile.
+    "development/mailbox-agents": "the agents' step",
+    "production/mailbox-agents": "the agents' step",
+    # Its name and every mount need the instance its scripts set, and
+    # test_the_security_test_has_no_way_out holds it to no port at all.
+    "pentest/mailbox-service": "no port at all",
+}
+
+
+def test_the_ci_checks_the_compose_file_of_every_folder() -> None:
+    """The step that checks the compose files is a loop over named
+    folders. A new folder is checked once it joins that loop."""
+    ci = (ROOT / ".github/workflows/ci.yml").read_text("utf-8")
+    loop = re.search(r"for folder in (.*?); do", ci, re.S)
+    assert loop, "no loop over the folders"
+    checked = set(loop.group(1).replace("\\", " ").split())
+    agents = set(re.findall(r"-f containers/(\S+)/compose\.yaml", ci))
+    assert agents == {"development/mailbox-agents", "production/mailbox-agents"}
+    found = {
+        compose.parent.relative_to(CONTAINERS).as_posix()
+        for compose in CONTAINERS.rglob("compose*.yaml")
+    }
+    assert checked | set(NOT_IN_THE_CI_LOOP) == found
+    assert not checked & set(NOT_IN_THE_CI_LOOP)
+
+
 @pytest.mark.parametrize(
     "folder",
     [
