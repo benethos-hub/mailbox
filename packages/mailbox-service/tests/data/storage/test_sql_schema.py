@@ -16,7 +16,7 @@ from benethos_mailbox_common.storage.file_place import sqlite_engine
 from benethos_mailbox_common.storage.tables import BOOKKEEPING
 from benethos_mailbox_service.data.storage import Database
 from benethos_mailbox_service.data.storage.sql import revisions
-from benethos_mailbox_service.data.storage.sql.schema import METADATA
+from benethos_mailbox_service.data.storage.sql.schema import METADATA, _sealed
 
 from ...schema_helpers import at_schema, shape
 
@@ -134,3 +134,12 @@ def test_a_constraint_without_a_name_is_one_of_today() -> None:
         "reference, <table>_<columns joined by _>_key for a unique one "
         f"({sorted(found ^ UNNAMED)})"
     )
+
+
+def test_a_sealed_value_is_its_key_nonce_and_ciphertext() -> None:
+    key, nonce, ciphertext = _sealed()
+    assert [key.name, nonce.name, ciphertext.name] == ["key_id", "nonce", "ciphertext"]
+    [reference] = key.foreign_keys
+    assert reference.target_fullname == "keys.key_id"
+    assert reference.ondelete is None
+    assert not (key.nullable or nonce.nullable or ciphertext.nullable)
