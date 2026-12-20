@@ -65,6 +65,12 @@ containers/
     compose.yaml                 #   the port on 127.0.0.1 only
     setup.sh                     #   makes the server anew
     README.md                    #   how to set it up and run the suite
+  test-authorization-server/     # Ory Hydra with a PostgreSQL of its
+                                 #   own, for the live check of
+                                 #   connected apps
+    compose.yaml                 #   ports on 127.0.0.1 only
+    setup.sh                     #   makes the server anew
+    README.md                    #   how to set it up and use it
   pentest/
     mailbox-service/             # a security test of the service:
                                  #   instances of its own on networks
@@ -81,6 +87,7 @@ containers/
 | `demo/mailbox-service-with-mcp-connector/` | trying the MCP server as a connector of an assistant, behind a public address | Stalwart, PostgreSQL, Ory Hydra, Caddy, the service and the MCP server built from this repository with `MAILBOX_DEMO_SERVICE=local` (a release with connected apps without it) |
 | `test-mail-server/` | the adapters against a mail server of our own | Stalwart |
 | `test-database/` | the storage against PostgreSQL | PostgreSQL |
+| `test-authorization-server/` | the live check of connected apps | Ory Hydra with PostgreSQL |
 | `pentest/mailbox-service/` | a security test of the service, closed off | Stalwart, the mailbox service built from this repository, ZAP, nuclei, schemathesis, Ruff, Bandit and Semgrep |
 | `production/mailbox-agents/` | running the agents, without a clone of the repository | from the GitHub container registry, the version named in `.env` |
 | `development/mailbox-agents/` | trying a change of the agents in a container | built from this repository |
@@ -155,9 +162,10 @@ version as the PyPI packages:
   compose files of `development/` and `production/` add a read-only root
   file system, no capabilities and `no-new-privileges`, to Caddy as
   well, which keeps only `NET_BIND_SERVICE` for its ports 80 and 443.
-  PostgreSQL of the profile `postgres` in `production/` has
-  `no-new-privileges` alone. The
-  test mail server and the test database run without these. The CI checks each of
+  PostgreSQL of the profile `postgres` in `production/mailbox-service/`
+  and both PostgreSQL of `production/mailbox-service-with-mcp-connector/`
+  have `no-new-privileges` alone. The test mail server, the test
+  database and the test authorization server run without these. The CI checks each of
   them, and that every compose file here publishes its ports on the
   loopback address only, Caddy's 80 and 443 aside. The security test's
   publishes none, which `tests/test_containers.py` holds.
