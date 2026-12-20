@@ -308,6 +308,20 @@ async def test_a_caller_served_now_is_kept_at_the_bound(
     assert service.closed == 1
 
 
+async def test_a_refusal_found_after_a_missing_right_is_kept_quiet(
+    store: Callers, service: Service, clock: Seconds
+) -> None:
+    """Asked again after a tool lacked a right, the service refuses the
+    token: the caller is forgotten and the tool's own error stands."""
+    bob = await store.ask(BOB)
+    del service.answers[BOB]
+    clock.now += callers.SOON
+    await store.after(bob, ApiError(403, "forbidden", "no"))
+    assert store.refused(BOB)
+    assert store.known(BOB) is None
+    assert service.closed == 1
+
+
 async def test_the_refused_are_bounded(
     store: Callers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
