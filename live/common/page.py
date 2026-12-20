@@ -15,6 +15,7 @@ USER_ID = r"usr_[0-9a-f]+"
 _TAG = re.compile(r"<(input|textarea)\b([^>]*)>", re.S)
 _VALUE = re.compile(r'\bvalue="([^"]*)"')
 _SHOWN_ONCE = re.compile(r'<code class="secret"[^>]*>([^<]+)</code>')
+_KIND = re.compile(r'<span class="mono">(\w+\.\w+)</span>')
 
 
 def field(page: str, name: str) -> str | None:
@@ -45,3 +46,9 @@ def shown_once(page: str) -> str | None:
     key of an authenticator app or the recovery key. None without one."""
     found = _SHOWN_ONCE.search(page)
     return found.group(1) if found else None
+
+
+def kinds(page: str) -> list[str]:
+    """The kinds of activity a page of the audit lists, such as
+    ``users.created``, in their order."""
+    return _KIND.findall(page)

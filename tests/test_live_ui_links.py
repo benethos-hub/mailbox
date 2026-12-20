@@ -270,3 +270,23 @@ def test_the_live_checks_read_a_secret_the_service_shows_once(
     with TestClient(browser.app) as other:
         landed = ui_sign_in(other, "guard-once", password)
         assert landed.url.path == "/ui/password"
+
+
+def test_the_live_check_reads_the_kinds_of_the_audit(
+    signed_in: tuple[TestClient, str],
+) -> None:
+    """The kinds the audit lists after known steps, on its page, by its
+    filter and on the own page's recent activity."""
+    from common.admin import ui_token
+    from common.page import kinds, user_link
+
+    browser, _ = signed_in
+    ui_token(browser, "guard")
+    listed = kinds(browser.get("/ui/audit").text)
+    assert {"auth.signed_in", "users.token_issued"} <= set(listed)
+    by_area = kinds(browser.get("/ui/audit", params={"activity": "users"}).text)
+    assert by_area and all(kind.startswith("users.") for kind in by_area)
+    own = user_link(browser.get("/ui").text)
+    assert own is not None
+    card = browser.get(f"{own['path']}?tab=activity").text
+    assert "Recent activity" in card and "users.token_issued" in kinds(card)

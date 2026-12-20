@@ -33,7 +33,7 @@ import sys
 import httpx
 from common.accounts import accounts, imap_settings, read_env, register
 from common.admin import Admin, csrf_of, ui_sign_in
-from common.page import field, shown_once, user_link
+from common.page import field, kinds, shown_once, user_link
 from common.run import Run
 from common.service import throwaway_service
 from service_common.ui_factor import check_second_factor
@@ -324,7 +324,7 @@ def check_audit(run: Run, browser: httpx.Client, url: str, admin: Admin) -> None
     """The audit of administration names what this run did, never a
     secret. Read-only."""
     page = browser.get("/ui/audit").text
-    kinds = set(re.findall(r'<span class="mono">(\w+\.\w+)</span>', page))
+    listed = set(kinds(page))
     wanted = {
         "auth.signed_in",
         "users.created",
@@ -339,14 +339,14 @@ def check_audit(run: Run, browser: httpx.Client, url: str, admin: Admin) -> None
     }
     run.check(
         "the Audit page names what this run did",
-        wanted <= kinds,
-        ", ".join(sorted(wanted - kinds)),
+        wanted <= listed,
+        ", ".join(sorted(wanted - listed)),
     )
     run.check("and no token", "mbx_" not in page)
     hooks = browser.get("/ui/audit", params={"activity": "webhooks"}).text
     run.check(
         "its filter keeps an area",
-        set(re.findall(r'<span class="mono">(\w+\.\w+)</span>', hooks))
+        set(kinds(hooks))
         == {
             "webhooks.created",
             "webhooks.changed",
@@ -359,8 +359,7 @@ def check_audit(run: Run, browser: httpx.Client, url: str, admin: Admin) -> None
     # The newest ten: this run did more since its sign-in.
     run.check(
         "the own page shows its recent activity",
-        "Recent activity" in card
-        and len(re.findall(r'<span class="mono">\w+\.\w+</span>', card)) == 10,
+        "Recent activity" in card and len(kinds(card)) == 10,
     )
     with httpx.Client(
         base_url=url, headers={"Authorization": f"Bearer {admin.token}"}, timeout=30
