@@ -82,6 +82,8 @@ fields and whether a quote backs each. Never a quote, and nothing of a
 decision's details (2026-12-03). A result the state does not hold is
 missing, with a code: `no_instance` when no state of that agent is
 found, `not_decided` when its state holds no decision of the message,
+`not_readable` when the decision it holds is in a shape this version
+does not read, as another version of that agent may store it,
 or the code of the error that kept its state from being read, such as
 `config` for a state of another schema. It is not asked again: a rule
 that sends a result before the agent decided sends it as missing, and

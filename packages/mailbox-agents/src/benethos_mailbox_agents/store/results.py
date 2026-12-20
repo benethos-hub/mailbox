@@ -11,16 +11,28 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from pydantic import ValidationError
+
 from ..errors import MailboxAgentError
 from ..records import Classified, Decision, MessageRef
 from .instances import Instance, Source, every
 
-__all__ = ["NOT_DECIDED", "NO_INSTANCE", "Result", "Results", "result_of"]
+__all__ = [
+    "NOT_DECIDED",
+    "NOT_READABLE",
+    "NO_INSTANCE",
+    "Result",
+    "Results",
+    "result_of",
+]
 
 # Why a result is missing, besides the code of the error that kept a
 # state from being read.
 NO_INSTANCE = "no_instance"
 NOT_DECIDED = "not_decided"
+# A decision in a shape this version does not read, as another version
+# of that agent may store it.
+NOT_READABLE = "not_readable"
 # How long the instances found are taken as they are before a label not
 # among them has them looked for again, in seconds.
 FRESH = 60.0
@@ -41,7 +53,9 @@ def result_of(instance: Instance | None, label: str, ref: MessageRef) -> Result:
     """The newest decision the state of ``instance`` holds for ``ref``, as
     the agent ``label``. Its fields always go along, with whether each
     quote was found. A state that cannot be read is missing with the code
-    of its error, one that holds no decision as :data:`NOT_DECIDED`."""
+    of its error, one that holds no decision as :data:`NOT_DECIDED`, one
+    whose decision does not fit the shape read here as
+    :data:`NOT_READABLE`."""
     if instance is None:
         return Result(label, missing=NO_INSTANCE)
     try:
@@ -52,7 +66,10 @@ def result_of(instance: Instance | None, label: str, ref: MessageRef) -> Result:
     if not steps:
         return Result(label, missing=NOT_DECIDED)
     newest = steps[-1]
-    decision = Decision.model_validate(newest.result)
+    try:
+        decision = Decision.model_validate(newest.result)
+    except ValidationError:
+        return Result(label, missing=NOT_READABLE)
     told = Classified.of(label, newest.prompt_version, decision, fields=True)
     return Result(label, told=told)
 

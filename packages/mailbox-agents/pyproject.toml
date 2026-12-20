@@ -47,9 +47,8 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Typing :: Typed",
 ]
-# Each minimum is the version the agents were tested with when they came
-# into this repository: the job lowest-agents of ci.yml checks them
-# against OSV.
+# The floor of each window is a version without a known vulnerability:
+# the job lowest-agents of ci.yml checks it against OSV.
 dependencies = [
     # The REST client. Released with this package under the same version.
     "benethos-mailbox-client==0.18.1",
@@ -80,6 +79,9 @@ dependencies = [
     # The cockpit, pages read from the state files and started by hand,
     # on the framework of the mailbox service.
     "fastapi~=0.168.3",
+    # The entrance for peers and the cockpit's files import it. fastapi
+    # and a2a-sdk bring it, named here for the window of the service.
+    "starlette~=1.11.2",
     "jinja2~=3.1.6",
     # The form of the cockpit's sign-in.
     "python-multipart~=0.0.37",

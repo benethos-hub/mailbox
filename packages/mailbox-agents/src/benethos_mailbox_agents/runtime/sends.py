@@ -180,12 +180,15 @@ async def before(
     ``full`` and not taken, its answer lost, when there is one. Within the
     window it is sent again with the same key, which answers its job, and
     is present. After it, it ends as ``unknown``, is not sent again, and
-    is skipped, so no keyword says it went out."""
+    is skipped, so no keyword says it went out. A row recorded only
+    because it was held names why and is not such a send. A row older
+    than schema 9 names no reason: it counts only with its draft."""
     unsettled = [
         row
         for row in store.actions(request.ref)
         if row.action == _SEND and not row.executed and row.ended is None
-        if row.stage == "full"
+        if row.stage == "full" and row.held is None
+        if isinstance(row.before, dict) and "draft" in row.before
     ]
     if not unsettled:
         return None

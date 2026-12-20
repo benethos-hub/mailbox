@@ -12,7 +12,14 @@ from .instances import Files, Instance, OnServer, Servers, Source, StateFile
 from .listing import Narrowed, Position
 from .messages import STATES, MessageRow, State
 from .migrations import MIGRATIONS
-from .results import NO_INSTANCE, NOT_DECIDED, Result, Results, result_of
+from .results import (
+    NO_INSTANCE,
+    NOT_DECIDED,
+    NOT_READABLE,
+    Result,
+    Results,
+    result_of,
+)
 from .revisions import SCHEMA_VERSION
 from .shape import SHAPE
 from .store import Migrated, Store, Waiting, earlier_file, path_for
@@ -21,6 +28,7 @@ __all__ = [
     "LOGIN",
     "MIGRATIONS",
     "NOT_DECIDED",
+    "NOT_READABLE",
     "NO_INSTANCE",
     "READER",
     "SCHEMA_VERSION",

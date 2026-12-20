@@ -11,7 +11,10 @@ version: one of another version than the agents' ends the worker
    `BACKFILL_DAYS`. The backfill takes up new messages, and `skipped` ones
    anew, as the gap may have given one a keyword an actor waits for. Each
    open item is then observed as if it were updated: a change in the gap,
-   such as a marked invoice moved into a folder, is not lost.
+   such as a marked invoice moved into a folder, is not lost. An account
+   that does not answer the backfill ends the pass before the cursor
+   moves, and the next pass runs it again. One that cannot list a folder,
+   such as POP3 the sent folder, has none to give and is left out.
 2. For each event the agent routes to `decide`, record the message as
    `pending`. Hand each one routed to `observe` to the agent at once, and
    record it as `pending` when `decide_again` says so: an agent that

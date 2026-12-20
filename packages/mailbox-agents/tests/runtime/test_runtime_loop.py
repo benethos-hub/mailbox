@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -191,6 +192,36 @@ async def test_an_expired_cursor_starts_anew_and_backfills(world: Wired) -> None
 
     await run.run_pass()
 
+    assert world.store.cursor() == "0"
+    assert state_of(world, "m1") == "done"
+
+
+async def test_an_account_away_in_the_backfill_keeps_the_expired_cursor(
+    world: Wired, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    run = worker(world)
+    world.service.add(wire_message("m1", subject="Your invoice"), change=None)
+    world.store.set_cursor("stale", world.clock())
+    world.service.expired.add("stale")
+    real = world.service._list
+
+    def away(request: httpx.Request, parts: list[str]) -> httpx.Response:
+        page = json.loads(real(request, parts).content)
+        page["incomplete"] = [
+            {"account_id": "acc_away", "code": "provider_unavailable", "message": "-"}
+        ]
+        return httpx.Response(200, json=page)
+
+    monkeypatch.setattr(world.service, "_list", away)
+    with pytest.raises(MailboxUnavailableError):
+        await run.run_pass()
+
+    assert world.store.cursor() == "stale"
+    assert "backfilled" not in caplog.text
+    monkeypatch.undo()
+    world.fake_gateway.answer(MATCH)
+    await run.run_pass()
     assert world.store.cursor() == "0"
     assert state_of(world, "m1") == "done"
 

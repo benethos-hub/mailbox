@@ -15,6 +15,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from pydantic import ValidationError
+
 from ..contract import (
     NO_ALIKE,
     ActionRequest,
@@ -362,7 +364,14 @@ class StepRunner:
             ref, "decision", self.agent.prompt_version, self.model_alias
         )
         if stored is not None:
-            return self.agent.refresh(Decision.model_validate(stored.result), message)
+            # A decision stored in a shape this version does not read
+            # counts as none stored: it is decided anew.
+            try:
+                kept = Decision.model_validate(stored.result)
+            except ValidationError:
+                pass
+            else:
+                return self.agent.refresh(kept, message)
         started = time.monotonic()
         likeness = self.examples.attempt(ref)
         context = self.context(calls, likeness)

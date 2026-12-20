@@ -165,8 +165,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   in an encoded line break. The image of the service installs
   publicsuffixlist 1.1.2.20261218, the image of the agents
   protobuf 7.37.1.
-- `benethos-mailbox-service` and `benethos-mailbox-mcp` need starlette
-  1.11.2 or newer, the first version without a known vulnerability. Of
+- `benethos-mailbox-service`, `benethos-mailbox-mcp` and
+  `benethos-mailbox-agents` need starlette 1.11.2 or newer, the first
+  version without a known vulnerability. Of
   its two advisories, one concerns routes with several parameters in
   one segment, which neither has. The other concerns `StaticFiles` on
   Windows, which serves the pages of the service and of the agents'
@@ -221,6 +222,21 @@ adheres to [Semantic Versioning](https://semver.org/).
   own per client address, four times the requests without a
   credential. A sign-in no longer runs into the limit per address
   through the files of its pages.
+- `benethos-mailbox-agents`: a forward held in `full`, such as for its
+  sender check, and asked again not held is drafted, sent once and
+  marked. Within a day of the hold the worker ended at that message
+  and started again. After a day the send was left out and logged as
+  ended unknown.
+- `benethos-mailbox-agents`: a hand-over held in `full` and asked again
+  not held is its first attempt. The row of the hold counted as a call
+  without an answer, an attempt and one of the hand-overs of the day.
+- `benethos-mailbox-agents`: a decision of another agent stored in a
+  shape this version does not read goes along a hand-over as missing,
+  with the code `not_readable`. A decision of the agent's own in such a
+  shape is decided anew. Either ended the worker before.
+- `benethos-mailbox-agents`: the backfill after an expired feed state
+  ends the pass when an account does not answer, and runs again in the
+  next. It left that account's messages out and moved the cursor.
 
 ## [0.18.1] - 2026-12-18
 

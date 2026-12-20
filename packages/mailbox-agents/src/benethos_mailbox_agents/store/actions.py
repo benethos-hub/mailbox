@@ -205,13 +205,16 @@ def _unsettled(
     ref: MessageRef, action: str, stage: str
 ) -> tuple[sa.ColumnElement[bool], ...]:
     """The rows of ``action`` of a message in ``stage``, recorded and not
-    taken and with no end."""
+    taken and with no end, and not held: the rows a lost answer leaves.
+    One recorded only because it was held names why, and is no such
+    row."""
     return (
         *_of(ref),
         _a.action == action,
         _a.stage == stage,
         _a.executed == 0,
         _a.ended.is_(None),
+        _a.held.is_(None),
     )
 
 
