@@ -267,3 +267,43 @@ def test_a_file_of_schema_10_keeps_its_rows_and_counts_on(tmp_path: Path) -> Non
             3,
             4,
         ]
+
+
+# The keys the steps of the file made without NOT NULL. They stay so.
+NULLABLE_KEYS = {
+    *("steps.id", "actions.id", "calls.id", "examples.id"),
+    *("cursor.id", "passes.id", "profile.id", "meta.key"),
+}
+# The counting keys without AUTOINCREMENT on SQLite. They stay so.
+PLAIN_COUNTERS = {"steps.id", "actions.id", "calls.id", "examples.id"}
+
+
+def _counted(table: sa.Table) -> bool:
+    return bool(table.dialect_options["sqlite"].get("autoincrement"))
+
+
+def test_a_key_that_may_be_empty_is_one_of_today() -> None:
+    found = {
+        f"{table.name}.{column.name}"
+        for table in METADATA.sorted_tables
+        for column in table.primary_key.columns
+        if column.nullable
+        and not (_counted(table) and column is table.autoincrement_column)
+    }
+    assert found == NULLABLE_KEYS, (
+        "a key of a new table is NOT NULL, a counting key is _counter in "
+        f"store/schema.py ({sorted(found ^ NULLABLE_KEYS)})"
+    )
+
+
+def test_a_counting_key_that_may_count_again_is_one_of_today() -> None:
+    found = {
+        f"{table.name}.{table.autoincrement_column.name}"
+        for table in METADATA.sorted_tables
+        if table.autoincrement_column is not None and not _counted(table)
+    }
+    assert found == PLAIN_COUNTERS, (
+        "the counting key of a new table is _counter in store/schema.py, "
+        "and its table says **dialect.COUNTED "
+        f"({sorted(found ^ PLAIN_COUNTERS)})"
+    )

@@ -37,12 +37,21 @@ def _number(name: str, *, zero: bool = False) -> sa.Column[Any]:
 
 def _id() -> sa.Column[Any]:
     """A key that counts up, as SQLite keeps an INTEGER PRIMARY KEY: without
-    NOT NULL, as the steps of the file made it."""
+    NOT NULL, as the steps of the file made it. For the four tables of
+    today alone: on SQLite it hands the number of a deleted newest row
+    out again. A table made from now on takes ``_counter``."""
     return sa.Column("id", dialect.NUMBER, primary_key=True, nullable=True)
 
 
+def _counter() -> sa.Column[Any]:
+    """The counting key of a table made from now on, which never hands a
+    number out twice. Its table says ``**dialect.COUNTED``."""
+    return dialect.counter("id")
+
+
 def _one() -> sa.Column[Any]:
-    """The key of a table of one row."""
+    """The key of a table of one row, for the tables of today alone. A
+    table made from now on makes its key NOT NULL."""
     return sa.Column(
         "id",
         dialect.NUMBER,
