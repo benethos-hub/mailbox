@@ -151,8 +151,9 @@ some folders, such as the invoices, and end after a week.
 - **MCP server:** reads, sorts, writes drafts, sends and tells what is
   new, over stdio or streamable HTTP, offering only the mail tools its
   token may use, `server_status` always, and following its rights while
-  it runs. Mail content reaches
-  the model marked as foreign text.
+  it runs. Over HTTP one server can serve several users, each with a
+  token of their own. Mail content reaches the model marked as foreign
+  text.
 - **Agents:** small processes that count mail, mark invoices,
   inquiries and mail awaiting a reply, sum up what a mail says,
   categorize and file mail by sender, topic, recognizer or keyword, draft
