@@ -11,6 +11,7 @@ import importlib.util
 import secrets
 import sys
 from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -52,12 +53,31 @@ def _live_common(monkeypatch: pytest.MonkeyPatch) -> None:
 def _ui_mail() -> Any:
     """``service_common/ui_mail.py`` as a module: its folder is not
     installed."""
-    spec = importlib.util.spec_from_file_location("live_ui_mail", UI_MAIL)
+    return _script(UI_MAIL, "live_ui_mail")
+
+
+def _script(path: Path, name: str) -> Any:
+    """A live script or a module of its own as a module."""
+    spec = importlib.util.spec_from_file_location(name, path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.fixture
+def admin(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, str, Services]:
+    """A service in memory with its keys, its first user signed in, with
+    its password."""
+    from benethos_mailbox_service.data.secrets import cipher, encode_recovery
+
+    monkeypatch.setenv("MAILBOX_SERVICE_MASTER_KEY", encode_recovery(cipher.new_key()))
+    settings = Settings(storage="memory", sync_interval=0)
+    services = build_services(settings, password_hasher=CHEAP)
+    services.vault.initialize()
+    browser, password = _admin_in(settings, services)
+    return browser, password, services
 
 
 @pytest.fixture
@@ -87,12 +107,12 @@ def signed_in() -> tuple[TestClient, str]:
     account = asyncio.run(
         services.accounts.create(admin, ProviderType.MEMORY, "me@example.org")
     )
-    return _admin_in(settings, services), f"/ui/accounts/{account.id}"
+    return _admin_in(settings, services)[0], f"/ui/accounts/{account.id}"
 
 
-def _admin_in(settings: Settings, services: Services) -> TestClient:
+def _admin_in(settings: Settings, services: Services) -> tuple[TestClient, str]:
     """A browser signed in as the first user, the way the live check signs
-    in: the one-time password, then one of its own."""
+    in: the one-time password, then one of its own, and that password."""
     made = asyncio.run(services.users.create_admin("admin"))
     browser = TestClient(create_app(settings, services))
     from common.admin import csrf_of, ui_sign_in
@@ -109,7 +129,7 @@ def _admin_in(settings: Settings, services: Services) -> TestClient:
         },
     )
     assert "Password changed." in changed.text
-    return browser
+    return browser, own
 
 
 def test_the_live_check_finds_a_message_in_a_list_the_service_renders(
@@ -234,7 +254,7 @@ def test_the_live_check_of_connected_apps_reads_the_challenge_of_a_consent() -> 
         connect_second_factor=False,
     )
     services = build_services(settings, password_hasher=CHEAP, authorization=server)
-    browser = _admin_in(settings, services)
+    browser, _ = _admin_in(settings, services)
     user = services.auth.user_named("admin")
     assert user is not None
     challenge = server.start_consent("app-1", user.id, (resource,))
@@ -290,3 +310,75 @@ def test_the_live_check_reads_the_kinds_of_the_audit(
     assert own is not None
     card = browser.get(f"{own['path']}?tab=activity").text
     assert "Recent activity" in card and "users.token_issued" in kinds(card)
+
+
+def test_the_live_check_reads_the_hosts_of_connected_apps_on_the_settings_page(
+    admin: tuple[TestClient, str, Services], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from benethos_mailbox_service.domain.activity import HOST
+
+    monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
+    ui = _script(LIVE / "mailbox-service" / "ui.py", "live_ui")
+    browser, _, services = admin
+    assert "guard.example.org" not in ui._hosts(browser)
+    services.settings.live.set("connect_redirect_hosts", ["guard.example.org"], HOST)
+    hosts = ui._hosts(browser)
+    assert hosts.startswith("Hosts a sign-in may go back to")
+    assert "guard.example.org" in hosts
+
+
+def test_the_live_check_reads_new_recovery_codes(
+    admin: tuple[TestClient, str, Services], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first device of a second factor, made as the live check makes
+    it, and the recovery codes its page shows. Nothing printed."""
+    import re
+
+    from common.admin import csrf_of
+    from common.page import shown_once
+
+    monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
+    from service_common import ui_factor
+
+    from benethos_mailbox_service.data.secrets import totp
+
+    browser, password, _ = admin
+    page = browser.get("/ui/second-factor").text
+    scan = browser.post(
+        "/ui/second-factor/totp/begin",
+        data={"csrf_token": csrf_of(page), "name": "Phone", "password": password},
+    ).text
+    key = shown_once(scan)
+    assert key is not None
+    app = ui_factor.App(totp.from_base32(key.replace(" ", "")))
+    done = browser.post(
+        "/ui/second-factor/totp/confirm",
+        data={"csrf_token": csrf_of(scan), "code": app.code()},
+    ).text
+    assert len(re.findall(ui_factor.CODES, done)) == 10
+
+
+def test_the_live_check_finds_a_token_to_revoke_on_the_access_tab(
+    admin: tuple[TestClient, str, Services], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import re
+
+    from common.admin import csrf_of, ui_token
+    from common.page import user_link
+
+    monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
+    from service_common import ui_users
+
+    browser, _, _ = admin
+    ui_token(browser, "guard")
+    own = user_link(browser.get("/ui/users").text)
+    assert own is not None
+    access = browser.get(f"{own['path']}?tab=access").text
+    token_id = re.search(ui_users.TOKEN_ID, access)
+    assert token_id is not None
+    revoked = browser.post(
+        f"{own['path']}/tokens/{token_id.group(1)}/revoke",
+        data={"csrf_token": csrf_of(access)},
+    )
+    assert revoked.status_code == 200
+    assert token_id.group(1) not in browser.get(f"{own['path']}?tab=access").text

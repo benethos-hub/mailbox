@@ -11,6 +11,9 @@ from common.admin import csrf_of, ui_sign_in
 from common.page import shown_once
 from common.run import Run
 
+# A token's id in the link that revokes it, on the access tab of a user.
+TOKEN_ID = r"/tokens/(tok_[0-9a-f]+)/revoke"
+
 
 def check_users(run: Run, browser: httpx.Client, url: str, account_id: str) -> None:
     """A reader of the first test account made through the pages, its
@@ -91,10 +94,7 @@ def check_users(run: Run, browser: httpx.Client, url: str, account_id: str) -> N
             "the token works on the API, with the user's rights",
             me.status_code == 200 and me.json()["name"] == "ui-live-reader",
         )
-        token_id = re.search(
-            r"/tokens/(tok_[0-9a-f]+)/revoke",
-            browser.get(f"{user_path}?tab=access").text,
-        )
+        token_id = re.search(TOKEN_ID, browser.get(f"{user_path}?tab=access").text)
         if token_id is not None:
             browser.post(
                 f"{user_path}/tokens/{token_id.group(1)}/revoke",
