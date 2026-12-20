@@ -12,16 +12,39 @@ adheres to [Semantic Versioning](https://semver.org/).
   removes the containers, the volumes and the network, `secrets/`
   stays.
 - `benethos-mailbox-service`: `GET /v1/settings` answers the settings
-  the service reads while it runs, in five groups, each with its value
-  and where it comes from: the default, or the environment and the
-  settings file. A secret says whether it is set, never its value. It
-  needs the new right `get_settings`, in the group `settings.manage`,
-  and refuses a connected app. `settings list` prints the same on the
-  host. Nothing can be changed this way.
+  the service reads while it runs, in five groups, and a sixth with the
+  public address and the authorization server, read at the start. Each
+  with its value, where it comes from (the default, the environment
+  and the settings file, or a change while the service runs), whether
+  it changes while the service runs, and the value the configuration
+  names where another one applies. `source` says where the changeable
+  settings come from. A secret says whether it is set, never its value.
+  It needs the new right `get_settings`, in the group
+  `settings.manage`, and refuses a connected app. `settings list`
+  prints the same on the host.
+- `benethos-mailbox-service`: the four settings of connected apps
+  change while the service runs: the hosts a sign-in may go back to,
+  the loopback, the second factor, and further MCP servers whose tokens
+  the service takes. They are kept in the database once it is their
+  source, and a change applies to the next request. On the host:
+  `settings set NAME VALUE` and `settings unset NAME`, `settings import
+  [--overwrite]` to make the database the source, `settings use-file`
+  to make the configuration the source again. The audit of
+  administration keeps every change with the value before and after.
+  The right `change_settings`, in `settings.manage`, has no route of
+  the API. Schema 30.
 - `benethos-mailbox-client`: `get_settings`, in both clients, reads
   them into `ServiceSettings`.
 
 ### Changed
+- `benethos-mailbox-service`: a new installation takes the settings of
+  connected apps from its configuration at its first start, and from
+  then on changes them in the database. A later value in the
+  environment or the settings file is not read for them, and the start
+  logs a warning that names such a setting. The MCP servers the
+  configuration names always apply. An installation made before keeps
+  reading them from the configuration, as before, until `settings
+  import`.
 - `benethos-mailbox-service`: `last_used_at` of an API token is noted at
   most every 30 seconds, no longer on every call.
 - `benethos-mailbox-service`: an account that is removed leaves the

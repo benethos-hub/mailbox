@@ -246,9 +246,9 @@ shows.
   page.
 - **The sign-in refuses the assistant.** Its sign-in goes back to a
   host the service does not know. The default allows `claude.ai` and
-  `chatgpt.com`. Another assistant's host goes into
-  `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` in `service.env`. The audit
-  keeps `connect.app_refused`.
+  `chatgpt.com`. Another assistant's host is added on the page
+  Settings, or with `settings set` on the host. The audit keeps
+  `connect.app_refused`.
 - **Every call answers `401` after the sign-in.** The service did not
   take the token. Where Hydra named a user and an app, the service log
   names why in `auth.connection_refused`: it is for another address, or
@@ -269,6 +269,17 @@ to Docker as tight as access to the secrets.
 
 The folder sets every setting connected apps need. The settings with
 their defaults, and what `serve` refuses, are in
-[CONCEPT.md](concept/connect.md#settings), section 7.9. An
+[CONCEPT.md](concept/connect.md#settings), section 7.9.
+
+Four of them change while the service runs: the hosts a sign-in may go
+back to, the loopback, the second factor, and the MCP servers whose
+tokens the service takes. A new installation takes them from
+`service.env` and `compose.yaml` at its first start, and from then on
+the page Settings and `settings set` change them
+([CONCEPT.md](concept/settings.md#where-the-changeable-settings-come-from),
+section 7.10). An installation made before keeps reading them from the
+configuration until `settings import`. The address of the folder's
+MCP server always applies, as `compose.yaml` names it, and follows the
+domain. A further MCP server in the way `oauth` is added on the page. An
 authorization server of your own keeps the previous refresh token
 valid for a grace time, as Hydra here does for 30 seconds.

@@ -197,8 +197,14 @@ the items name.
   done: `GET /v1/settings`, `get_settings` in the client, `settings
   list` and the page Settings show the settings read while the service
   runs, where each comes from, and of a secret only whether it is set.
-  A right of its own, `settings.manage`. Changing them while the service runs is an
-  idea ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
+  A right of its own, `settings.manage`. Stage 2 store done: the
+  settings of connected apps change while the service runs, kept in
+  the database once it is their source, a new installation from its
+  first start, an older one after `settings import`. `settings set`,
+  `unset`, `import` and `use-file` on the host, the audit with the
+  value before and after. Schema 30. The page that changes them is
+  open. The other groups are an idea
+  ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
 
 ## Open
 
