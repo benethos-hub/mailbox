@@ -96,6 +96,24 @@ shipped in a release is never changed, down to a comment: `RELEASED` in
 sha256 of each released old step's module, and `RELEASED_REVISIONS`
 there the sha256 of each released revision's module.
 
+**A new table (2026-12-20).** The tables of today keep their shape. A
+table made from now on follows these rules, and
+`tests/store/test_store_schema.py` holds the first two.
+
+- Its key is NOT NULL. A counting key is `_counting_key` of
+  `store/schema.py`, and the table says `**dialect.COUNTED`: a plain
+  integer key of SQLite hands the number of a deleted newest row out
+  again.
+- A constraint has a name, the one PostgreSQL would give.
+- A time is named as the others of the state are, a bare word such as
+  `created`, `updated` or `at`. An index is `<table>_by_<what>`.
+
+The tables of the state do not refer to each other. Nothing is deleted
+from `messages` and `steps`, and from `actions` only an action the
+mailbox service refused, so a purge of messages needs references
+first. What the agents share with the service stands in its
+[rules for a new table](../../mailbox-service/ARCHITECTURE.md#a-new-table).
+
 What is stored: ids, decisions, evidence quotes, counts and times, and the
 paths of folders and the keywords an action names or found. What is not: the text of a mail, its subject, its sender or an attachment. A message
 is fetched again by its id when it is needed.

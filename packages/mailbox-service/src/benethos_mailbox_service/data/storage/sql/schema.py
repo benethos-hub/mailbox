@@ -19,9 +19,16 @@ METADATA = sa.MetaData()
 
 
 def _key(name: str) -> sa.Column[Any]:
-    """A key of text. SQLite keeps it without NOT NULL, as the migrations
-    made it."""
+    """A key of text of the 14 tables of the first schema alone. SQLite
+    keeps it without NOT NULL, as the migrations made it. A table made
+    from now on takes ``_new_key``."""
     return sa.Column(name, dialect.TEXT, primary_key=True, nullable=True)
+
+
+def _new_key(name: str = "id") -> sa.Column[Any]:
+    """The key of text of a table made from now on: NOT NULL on SQLite
+    as on PostgreSQL."""
+    return sa.Column(name, dialect.TEXT, primary_key=True, nullable=False)
 
 
 def _part(name: str) -> sa.Column[Any]:
@@ -58,6 +65,17 @@ def _ref(
         dialect.TEXT,
         sa.ForeignKey(target, ondelete="CASCADE" if cascade else None),
         nullable=not required,
+    )
+
+
+def _sealed() -> tuple[sa.Column[Any], ...]:
+    """A value sealed under a key of ``keys``: the key it was sealed with,
+    which refers to it and does not go with it, its nonce and its
+    ciphertext."""
+    return (
+        _ref("key_id", "keys.key_id", cascade=False),
+        _bytes("nonce"),
+        _bytes("ciphertext"),
     )
 
 
@@ -189,9 +207,7 @@ credentials = sa.Table(
         nullable=False,
     ),
     _part("field"),
-    _ref("key_id", "keys.key_id", cascade=False),
-    _bytes("nonce"),
-    _bytes("ciphertext"),
+    *_sealed(),
     _str("updated_at", required=True),
 )
 
@@ -312,6 +328,7 @@ recovery_codes = sa.Table(
         primary_key=True,
         nullable=False,
     ),
+    # No reference to keys yet: it comes with keys rotate.
     _str("key_id", required=True),
     _part("hash"),
     _str("used_at"),
@@ -348,6 +365,7 @@ totp_devices = sa.Table(
     _key("id"),
     _ref("user_id", "users.id"),
     _str("name", required=True),
+    # No reference to keys yet: it comes with keys rotate.
     _str("key_id", required=True),
     _bytes("nonce"),
     _bytes("ciphertext"),
@@ -366,9 +384,7 @@ webhooks = sa.Table(
     _str("events", required=True),
     _str("accounts"),
     _str("created_at", required=True),
-    _ref("key_id", "keys.key_id", cascade=False),
-    _bytes("nonce"),
-    _bytes("ciphertext"),
+    *_sealed(),
     _int("cursor", required=True),
     _int("attempts", required=True, zero=True),
     _str("next_attempt_at"),
