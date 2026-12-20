@@ -18,9 +18,16 @@ from typing import Any, Literal, Union, get_args, get_origin
 from pydantic import SecretStr
 
 from ...config import Settings
+from ...errors import ForbiddenError
+from ..rights import Access
 
 # What a value is, as an answer names it.
 Kind = Literal["integer", "number", "boolean", "text", "list", "secret"]
+# Where a value comes from: the default, or the environment or the
+# settings file of the service, one word for both.
+Origin = Literal["default", "outside"]
+# A value as an answer holds it.
+Value = int | float | bool | str | list[str] | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -292,6 +299,92 @@ AT_START: frozenset[str] = frozenset(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class Shown:
+    """One setting as a caller sees it. ``value`` is None for a secret,
+    ``set`` says whether it is given. ``origin`` is ``outside`` when the
+    environment or the settings file names it."""
+
+    name: str
+    variable: str
+    label: str
+    help: str
+    kind: Kind
+    value: Value
+    set: bool
+    origin: Origin
+    minimum: float | None = None
+    exclusive_minimum: float | None = None
+    maximum: float | None = None
+    choices: tuple[str, ...] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ShownGroup:
+    name: str
+    title: str
+    settings: tuple[Shown, ...]
+
+
+class SettingsView:
+    """The settings the service runs with, as a caller with
+    ``get_settings`` sees them."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def groups(self, access: Access) -> list[ShownGroup]:
+        """The five groups, each with its settings. A caller that came
+        through a connected app is refused: the settings are the
+        administration of the service."""
+        access.require("get_settings")
+        if access.connection is not None:
+            raise ForbiddenError("an app cannot read the settings of the service")
+        return [
+            ShownGroup(
+                group.name,
+                group.title,
+                tuple(self._shown(entry) for entry in group.entries),
+            )
+            for group in GROUPS
+        ]
+
+    def _shown(self, entry: Entry) -> Shown:
+        named = self._settings.model_fields_set
+        if entry.secret_file is not None:
+            given = (
+                getattr(self._settings, entry.name) is not None
+                or getattr(self._settings, entry.secret_file) is not None
+            )
+            outside = entry.name in named or entry.secret_file in named
+            return Shown(
+                name=entry.name,
+                variable=variable(entry.name),
+                label=entry.label,
+                help=entry.help,
+                kind="secret",
+                value=None,
+                set=given,
+                origin="outside" if outside else "default",
+            )
+        field = Settings.model_fields[entry.name]
+        bounds = _bounds(field.metadata)
+        return Shown(
+            name=entry.name,
+            variable=variable(entry.name),
+            label=entry.label,
+            help=entry.help,
+            kind=kind_of(field.annotation),
+            value=_value(getattr(self._settings, entry.name)),
+            set=True,
+            origin="outside" if entry.name in named else "default",
+            minimum=bounds.get("minimum"),
+            exclusive_minimum=bounds.get("exclusive_minimum"),
+            maximum=bounds.get("maximum"),
+            choices=_choices(field.annotation),
+        )
+
+
 def variable(name: str) -> str:
     """The variable of the environment that names setting ``name``."""
     return f"{Settings.model_config.get('env_prefix', '')}{name.upper()}"
@@ -338,3 +431,11 @@ def _bounds(metadata: list[Any]) -> dict[str, float]:
             if isinstance(bound, int | float):
                 found[name] = float(bound)
     return found
+
+
+def _value(value: object) -> Value:
+    if value is None or isinstance(value, bool | int | float | str):
+        return value
+    if isinstance(value, list):
+        return [str(item) for item in value]
+    return str(value)
