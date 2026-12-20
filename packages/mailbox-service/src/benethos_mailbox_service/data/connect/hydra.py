@@ -9,6 +9,8 @@ sends and reads, as measured on Hydra v26.2.0:
   ``PUT .../consent/accept`` or ``.../consent/reject``
 - a token: ``POST /admin/oauth2/introspect``
 - the connections: ``GET`` and ``DELETE /admin/oauth2/auth/sessions/consent``
+- the registered apps: ``GET /admin/clients`` and ``DELETE /admin/clients/{id}``,
+  paged as the connections are (read in Hydra's API, not measured)
 - whether it answers: ``GET /health/ready``
 
 Hydra does not read the ``resource`` of an authorization request. The
@@ -32,7 +34,7 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime
 from typing import Annotated, Any, TypeVar
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 from pydantic import Field, RootModel, SecretStr
 
@@ -49,6 +51,7 @@ from ..models import (
     ConnectConsent,
     ConnectSignIn,
     ConnectToken,
+    RegisteredApp,
 )
 from ..protocols import Answer, BesideClient, wire
 
@@ -65,6 +68,12 @@ BUSY = frozenset({429, 502, 503, 504})
 # so a page of 100 stays well below the 1 MiB an answer may have.
 PAGE_SIZE = 100
 MOST_PAGES = 100
+# The registered apps, in pages of this size, at most this many pages:
+# 100,000 apps. A registration may carry what its app writes into it,
+# 64 KB at most at the door of the folders here, so a page of 10 stays
+# below the 1 MiB an answer may have.
+APP_PAGE_SIZE = 10
+MOST_APP_PAGES = 10_000
 # The error an app is told when a sign-in or a consent is refused.
 DENIED = "access_denied"
 # The addresses an app asked a token for: at most this many, each at
@@ -118,6 +127,18 @@ class _Request(wire.Shape):
         ]
         kept = [a for a in dict.fromkeys(asked) if a and len(a) <= LONGEST_RESOURCE]
         return tuple(kept[:MOST_RESOURCES])
+
+
+class _Registered(wire.Shape):
+    client_id: str
+    created_at: datetime | None = None
+
+    def app(self) -> RegisteredApp:
+        return RegisteredApp(id=self.client_id, registered_at=self.created_at)
+
+
+class _Registrations(RootModel[list[_Registered]]):
+    """A page of the registered apps."""
 
 
 class _Redirect(wire.Shape):
@@ -276,6 +297,35 @@ class HydraAuthorizationServer:
 
     async def end_all(self, user_id: str) -> None:
         await self._end({"subject": user_id, "all": "true"})
+
+    # --- KeepsApps ----------------------------------------------------------
+
+    async def apps(self) -> list[RegisteredApp]:
+        """Read page by page. A list longer than ``MOST_APP_PAGES`` pages
+        fails whole with ``ConnectError``."""
+        found: list[RegisteredApp] = []
+        params: dict[str, str] = {"page_size": str(APP_PAGE_SIZE)}
+        for _ in range(MOST_APP_PAGES):
+            answer = await self._call("GET", "/admin/clients", params=params)
+            page = _read(
+                _Registrations,
+                self._ok(answer),
+                "the authorization server sent no list",
+            )
+            found.extend(registered.app() for registered in page.root)
+            token = _next_page(answer.headers.get("link", ""))
+            if token is None:
+                return found
+            params = {**params, "page_token": token}
+        raise ConnectError("the authorization server sent too many pages")
+
+    async def remove_app(self, app_id: str) -> None:
+        """A 404 counts as removed. What Hydra does with the tokens and
+        remembered consents of a removed app is not measured here: the
+        service removes only an app no connection names."""
+        answer = await self._call("DELETE", f"/admin/clients/{quote(app_id, safe='')}")
+        if answer.status != 404:
+            self._ok(answer, body=False)
 
     # --- the wire -----------------------------------------------------------
 

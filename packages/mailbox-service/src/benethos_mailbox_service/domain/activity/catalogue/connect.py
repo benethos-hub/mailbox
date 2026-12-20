@@ -147,6 +147,21 @@ class ConnectionsGone(Activity):
         return self.user.id
 
 
+@dataclass(frozen=True, kw_only=True)
+class AppsRemoved(Activity):
+    """Registered apps that no connection named, removed from the
+    authorization server once they were a day old. Recorded only when
+    one went."""
+
+    name: ClassVar[str] = "apps_removed"
+
+    count: int
+
+    def says(self) -> str:
+        apps = f"{self.count} registered app{'' if self.count == 1 else 's'}"
+        return f"removed {apps} that no connection named"
+
+
 def _cancelled(sends: int) -> str:
     if not sends:
         return ""

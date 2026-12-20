@@ -74,7 +74,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   one in an attempt at that moment once the attempt did not send.
   Deleting a user ends its connections. The audit keeps
   `connect.ended` and `connect.gone_with_user`. Without an
-  authorization server both routes answer `404`.
+  authorization server both routes answer `404`. Once a day the
+  service removes the apps registered more than a day ago that no
+  connection names, and the activity log says how many
+  (`connect.apps_removed`).
 - `benethos-mailbox-service`: `GET /v1/status` has
   `authorization_server`, whether the authorization server of
   connected apps answered, null without one. The card Service of the

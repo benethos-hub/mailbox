@@ -7,14 +7,18 @@ import logging
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import replace
+from datetime import UTC, datetime
 
 import anyio
 import pytest
 
-from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.assembly.lifecycle import serving
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
 from benethos_mailbox_service.data.storage import Availability
+
+from .conftest import CHEAP
 
 
 def broken_dispatcher(services: Services, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -103,3 +107,21 @@ async def test_a_lock_taken_meanwhile_stops_the_server(
     [line] = [r for r in caplog.records if r.name.endswith("db_taken")]
     assert line.levelno == logging.ERROR
     assert "another service" in line.getMessage()
+
+
+async def test_the_unused_apps_are_removed_only_with_a_server_that_keeps_them(
+    settings: Settings, services: Services
+) -> None:
+    """Without an authorization server there is nothing to remove. With
+    one that keeps apps, the service removes the unused at its start."""
+    assert services.apps is None
+    server = MemoryAuthorizationServer()
+    server.register("Left", ("https://claude.example/back",), "app-left")
+    server.registered["app-left"] = datetime(2026, 1, 1, tzinfo=UTC)
+    held = build_services(settings, password_hasher=CHEAP, authorization=server)
+    assert held.apps is not None
+    with anyio.fail_after(5):
+        async with serving(held, settings, None):
+            while not server.removed:
+                await anyio.sleep(0.01)
+    assert server.removed == ["app-left"]

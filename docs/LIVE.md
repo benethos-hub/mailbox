@@ -41,7 +41,7 @@ checks of the agents run against a setup of their own
 | [`jmap.py`](#jmappy) | the test mail server in a container | one mail, a folder and a draft, deleted for good |
 | [`imap.py`](#imappy) | the test mail server in a container | one mail, a folder and a draft, deleted for good |
 | [`postgres.py`](#postgrespy) | the test database and the test mail server in containers | two roles with a schema each, three mails, all removed |
-| [`connect.py`](#connectpy) | the test authorization server and the test database in containers | a role with a schema, removed. Apps and their connections at the authorization server, kept until its `setup.sh` |
+| [`connect.py`](#connectpy) | the test authorization server and the test database in containers | a role with a schema, removed. Apps and their connections at the authorization server, kept until its `setup.sh`, but for the apps no connection of the run's user names: removed, also those of earlier runs |
 | [`outbox.py`](#outboxpy) | the test mail server in a container, with `--bots` the first two test accounts | three mails sent through the outbox, two with `--bots`, and two drafts, deleted for good |
 
 The checks that start a service as a process make its first user with
@@ -432,12 +432,16 @@ shows within 30 seconds), and neither the newest nor the previous
 refresh token renews. A second
 app is allowed and stays. An app that goes back to a host not allowed
 is refused on a page of the service, and a user without a second factor
-reads what is missing. Last, what the admin API answers where the
-service relies on it: the fields of a consent request, a sign-in and a
+reads what is missing. The service's removal of the apps nobody
+connected with then runs once against the authorization server, with
+an age of zero: an app registered and left alone is gone, and so is
+every other app of the authorization server that no connection of the
+run's user names, also those of earlier runs. The second app stays.
+Last, what the admin API answers where the service relies on it: the fields of a consent request, a sign-in and a
 consent used before, an unknown challenge, the connections in pages of
 one, and ending all of a user's connections. No token, code, challenge
-or secret is printed. The apps and connections it made stay at the
-authorization server until its `setup.sh` makes it anew.
+or secret is printed. The connections it made, and the second app, stay
+at the authorization server until its `setup.sh` makes it anew.
 
 ## The agents
 

@@ -10,7 +10,7 @@ from functools import partial
 
 from ..common.clock import utc_now
 from ..config import Settings
-from ..data.connect import AuthorizationServer, HandsSignIn, KeepsConnections
+from ..data.connect import AuthorizationServer, HandsSignIn, KeepsApps, KeepsConnections
 from ..data.logbook import LogBook
 from ..data.models import OutboxJob, ProviderType
 from ..data.protocols import Lookup, OAuthClient, Resolve, SafeFetcher
@@ -31,7 +31,7 @@ from ..domain.auth import (
     Totp,
 )
 from ..domain.changes import ChangeFeed
-from ..domain.connect import ConnectService
+from ..domain.connect import ConnectService, UnusedApps
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import (
     AttachmentLinks,
@@ -181,6 +181,12 @@ def build_services(
             authorization=server,
             connect=_connect(
                 settings, server, services.auth, repositories.users, records.activity
+            ),
+            apps=(
+                UnusedApps(server, repositories.users, records.activity, clock=clock)
+                if isinstance(server, KeepsApps)
+                and isinstance(server, KeepsConnections)
+                else None
             ),
             at_start=(services.sends.settle_interrupted,),
             purges=(

@@ -46,6 +46,7 @@ from .connect import (
     ConnectConsent,
     ConnectSignIn,
     ConnectToken,
+    RegisteredApp,
 )
 from .connections import Connection, SettingField, Summary
 from .discovery import (
@@ -207,6 +208,7 @@ __all__ = [
     "ConnectConsent",
     "ConnectSignIn",
     "ConnectToken",
+    "RegisteredApp",
     "SettingField",
     "Summary",
 ]

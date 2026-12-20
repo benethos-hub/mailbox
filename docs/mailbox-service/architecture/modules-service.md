@@ -200,7 +200,9 @@ packages/mailbox-service/
       connect/          # connected apps (CONCEPT 7.9): which app may
                         #   start, what its token is for (rules.py),
                         #   ConnectService: the sign-in and the consent
-                        #   an authorization server hands over
+                        #   an authorization server hands over,
+                        #   UnusedApps: the registered apps nobody
+                        #   connected with, removed once a day (apps.py)
       discovery/        # DiscoveryService: trust, ranking, cache, limits,
                         #   candidates.py: an address read, candidates
                         #   merged and filled in, what can be connected
@@ -381,8 +383,8 @@ packages/mailbox-service/
                         #   passkeys (fido2)
       connect/          # the authorization server of connected apps:
                         #   base.py the seam (AuthorizationServer, and
-                        #   HandsSignIn and KeepsConnections for what a
-                        #   server may do beyond it), hydra.py Ory
+                        #   HandsSignIn, KeepsConnections and KeepsApps
+                        #   for what a server may do beyond it), hydra.py Ory
                         #   Hydra through its admin API, memory.py a
                         #   server in memory for tests
       backup/           # encrypted backups of the database: the file

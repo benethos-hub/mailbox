@@ -110,6 +110,8 @@ async def _running(
                 background.start_soon(
                     _loop, activity, OUTBOX, services.outbox.run, stop
                 )
+            if services.apps is not None:
+                background.start_soon(_loop, activity, SERVICE, services.apps.run, stop)
             try:
                 yield
             finally:
