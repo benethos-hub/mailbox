@@ -367,8 +367,14 @@ class _Domain:
             if worker is not None:
                 worker.forget(account_id)
 
+        def removed(access: Access, account_id: str) -> None:
+            self.users.account_removed(access, account_id)
+            # Built after the accounts, reached once an account is removed.
+            self.webhooks.account_removed(access, account_id)
+
         hooks = AccountHooks(
             on_delete=deleted,
+            on_remove=removed,
             on_connect=self.users.connected,
             on_ready=worker.take_up if worker is not None else None,
             check_host=self._fetcher.checked_address,

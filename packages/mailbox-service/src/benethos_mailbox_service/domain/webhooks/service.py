@@ -238,6 +238,30 @@ class WebhookService:
                 )
             )
 
+    def account_removed(self, access: Access, account_id: str) -> None:
+        """An account removed leaves the account lists of webhooks. A list
+        left empty stays an empty list, never None, which would be every
+        account: the webhook stays and hears nothing. Called in the
+        removal's atomic step, with its caller as the actor."""
+        by = Actor.of(access)
+        with self._activity.atomic():
+            for record in self._repository.list():
+                hook = record.webhook
+                if hook.accounts is None or account_id not in hook.accounts:
+                    continue
+                rest = [named for named in hook.accounts if named != account_id]
+                self._repository.change(
+                    hook.id, url=hook.url, events=hook.events, accounts=rest
+                )
+                self._activity.record(
+                    said.WebhookChanged(
+                        by=by,
+                        webhook_id=hook.id,
+                        host=_host(hook.url),
+                        changed=("accounts",),
+                    )
+                )
+
     def _own(self, access: Access, webhook_id: str) -> WebhookRecord:
         """Another user's webhook answers as if it did not exist."""
         record = self._repository.get(webhook_id)
