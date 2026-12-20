@@ -33,6 +33,7 @@ import anyio
 
 from ...common.bounded import trim
 from ...common.hosts import unicode_host
+from ...common.settable import Settable, value_now
 from ...data.discovery import (
     DiscoverySource,
     Finding,
@@ -101,7 +102,7 @@ class DiscoveryService:
         check_host: HostCheck,
         trusted_hosts: Iterable[str] = (),
         clock: Clock = time.monotonic,
-        per_user: int = PER_USER,
+        per_user: Settable[int] = PER_USER,
         activity: ActivityLog | None = None,
         offered: Iterable[ProviderType] | None = None,
     ) -> None:
@@ -123,8 +124,8 @@ class DiscoveryService:
 
     @property
     def per_user(self) -> int:
-        """Discoveries a user may ask for in any minute."""
-        return self._per_user
+        """Discoveries a user may ask for in any minute, read at each."""
+        return value_now(self._per_user)
 
     @property
     def sources(self) -> list[DiscoverySourceName]:
@@ -216,15 +217,14 @@ class DiscoveryService:
         calls = self._calls.setdefault(user_id, deque())
         while calls and calls[0] <= now - PER_SECONDS:
             calls.popleft()
-        if len(calls) >= self._per_user:
+        limit = self.per_user
+        if len(calls) >= limit:
             wait = int(calls[0] + PER_SECONDS - now) + 1
             if self._told.get(user_id) != calls[0]:
                 # Once per window, not for every refused call.
                 self._told[user_id] = calls[0]
                 self._activity.record(
-                    said.DiscoveryLimitReached(
-                        by=Actor.of(access), limit=self._per_user
-                    )
+                    said.DiscoveryLimitReached(by=Actor.of(access), limit=limit)
                 )
             raise RateLimitedError(
                 f"too many discoveries, try again in {wait} seconds", wait

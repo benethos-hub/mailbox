@@ -20,7 +20,7 @@ from datetime import timedelta
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
-from ..state import app_services, app_settings
+from ..state import app_services
 from . import handlers
 from .deps import CsrfRefusedError
 from .forms import FormFailedError
@@ -115,12 +115,12 @@ def signs_in(request: Request) -> bool:
 
 
 def install(app: FastAPI) -> None:
-    settings = app_settings(app)
+    live = app_services(app).settings.live
     app.state.ui_sessions = SessionStore(
-        idle=timedelta(hours=settings.session_idle_hours),
-        max_age=timedelta(hours=settings.session_max_hours),
-        per_user=settings.sessions_per_user,
-        shown_once=timedelta(minutes=settings.shown_once_minutes),
+        idle=lambda: timedelta(hours=live.current().session_idle_hours),
+        max_age=lambda: timedelta(hours=live.current().session_max_hours),
+        per_user=lambda: live.current().sessions_per_user,
+        shown_once=lambda: timedelta(minutes=live.current().shown_once_minutes),
     )
     app.mount(STATIC, StaticFiles(directory=STATIC_DIR), name="ui-static")
     for area in AREAS:

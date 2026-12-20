@@ -115,7 +115,7 @@ def run(args: argparse.Namespace) -> None:
 def _list(live: LiveSettings, named: Path | None) -> None:
     shown = applying(live)
     if shown.source == "database":
-        emit("The settings of connected apps come from the database.")
+        emit("The changeable settings come from the database.")
     else:
         emit("The settings come from the environment and the settings file.")
     environment = {name.upper() for name in os.environ}

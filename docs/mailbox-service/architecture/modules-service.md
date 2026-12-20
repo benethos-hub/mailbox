@@ -63,6 +63,9 @@ packages/mailbox-service/
                         #   iso and parse_iso: a time as text, in UTC,
                         #   the three from times of mailbox-common
       ratelimit.py      # pacing: a token bucket and a backoff
+      settable.py       # Settable: a number given as itself or as a
+                        #   function that answers the one that applies
+                        #   now, value_now reads it
       hosts.py          # host names in one form: ASCII, Unicode, syntax,
                         #   is_loopback_host from storage of
                         #   mailbox-common

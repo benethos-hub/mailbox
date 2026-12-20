@@ -14,6 +14,7 @@ from functools import partial
 from typing import Any
 
 from ...common.clock import utc_now
+from ...common.settable import Settable
 from ...data.models import (
     Attachment,
     AttachmentContent,
@@ -70,7 +71,7 @@ class MailboxService:
         outbox: OutboxRepository,
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
-        thread_messages: int = THREAD_MESSAGES,
+        thread_messages: Settable[int] = THREAD_MESSAGES,
         outbox_retry_hours: int = RETRY_HOURS,
     ) -> None:
         self._activity = activity or ActivityLog(clock)

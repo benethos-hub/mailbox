@@ -206,8 +206,11 @@ the items name.
   Settings changes them, each change confirmed with the password once
   more, and each entry of the register says whether it is shown,
   changeable and confirmed. Stage 3 page done: nine groups by subject,
-  each with a description, folded on the page, and a search there. The
-  other groups are an idea
+  each with a description, folded on the page, and a search there.
+  Stage 3 sign-in and requests done: the thirteen settings of the
+  sessions, the sign-in lockout, the request limits, autodiscovery,
+  links and threads change while the service runs, each read when it is
+  used, and the page sets a number. The other groups are an idea
   ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
 
 ## Open

@@ -154,7 +154,7 @@ def build_services(
             links=services.links,
             discovery=discovery
             or providers.build_discovery(
-                settings, fetcher, records.activity, offered=offered
+                settings, fetcher, records.activity, offered=offered, live=base.live
             ),
             sync=services.sync,
             index=repositories.index,
@@ -259,7 +259,7 @@ class _Domain:
             feed=changes,
             clock=clock,
             activity=activity,
-            references=settings.thread_references,
+            references=lambda: base.live.current().thread_references,
         )
         factors = SecondFactors(
             Totp(repositories.totp, vault, clock=clock),
@@ -334,7 +334,7 @@ class _Domain:
             self.sends,
             clock=clock,
             activity=activity,
-            thread_messages=settings.thread_messages,
+            thread_messages=lambda: base.live.current().thread_messages,
             outbox=repositories.outbox,
             outbox_retry_hours=settings.outbox_retry_hours,
         )
@@ -342,7 +342,7 @@ class _Domain:
             repositories.links,
             self.mailbox,
             self.auth,
-            seconds=settings.link_seconds,
+            seconds=lambda: base.live.current().link_seconds,
             clock=clock,
             activity=activity,
             connected=self.connections.holds,
@@ -435,7 +435,17 @@ def _auth(
     """The auth service. With ``server`` it takes the tokens of connected
     apps for the resources of the settings."""
     settings, repositories, clock = base.settings, base.repositories, base.clock
-    lockout = timedelta(minutes=settings.sign_in_lockout_minutes)
+    live = base.live
+
+    def failures() -> int:
+        return live.current().sign_in_failures
+
+    def lockout() -> timedelta:
+        return timedelta(minutes=live.current().sign_in_lockout_minutes)
+
+    def name_wait() -> timedelta:
+        return timedelta(seconds=live.current().sign_in_name_wait)
+
     return AuthService(
         repositories.users,
         repositories.roles,
@@ -447,15 +457,8 @@ def _auth(
             at_once=settings.password_hashes_at_once,
         ),
         clock=clock,
-        throttle=SignInThrottle(
-            settings.sign_in_failures, window=lockout, lockout=lockout, clock=clock
-        ),
-        names=SignInThrottle(
-            settings.sign_in_failures,
-            window=lockout,
-            lockout=timedelta(seconds=settings.sign_in_name_wait),
-            clock=clock,
-        ),
+        throttle=SignInThrottle(failures, window=lockout, lockout=lockout, clock=clock),
+        names=SignInThrottle(failures, window=lockout, lockout=name_wait, clock=clock),
         activity=base.activity,
         factors=factors,
         callers=repositories.callers,

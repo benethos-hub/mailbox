@@ -31,7 +31,7 @@ from .limits import BodyLimit, Credential, RequestLimit, RequestLimits
 from .pages.errors import error_page
 from .pages.session import carries_session
 from .responses import NoSniff, Unexpected
-from .state import OneState, app_services, app_settings
+from .state import OneState, app_services
 from .urls import LINKS, client_address, logged_path
 
 # What a failure nobody expected answers: no word of the failure, which
@@ -48,7 +48,7 @@ def install(app: FastAPI) -> None:
     app.add_middleware(Unexpected, answer=_unexpected)
     api.install(app)
     pages.install(app)
-    app.state.request_limits = RequestLimits.of(app_settings(app))
+    app.state.request_limits = RequestLimits.of(app_services(app).settings.live)
     app.add_middleware(BodyLimit)
     # Added after BodyLimit, so it runs before it: a refused request is
     # not read.

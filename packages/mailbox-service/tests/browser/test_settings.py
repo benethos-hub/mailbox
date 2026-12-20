@@ -1,6 +1,6 @@
 """The settings page in a browser: its groups fold, a search by the
-keyboard, and a host of connected apps added and removed through the
-dialogs that ask for the password once more."""
+keyboard, a host of connected apps added and removed and a number set
+through the dialogs that ask for the password once more."""
 
 from __future__ import annotations
 
@@ -67,4 +67,37 @@ def test_the_groups_fold_and_a_search_by_the_keyboard(
         expect(retention).to_have_attribute("open", "")
         expect(page.get_by_text("Days an audit record is kept")).to_be_visible()
         expect(page.locator("details.card")).to_have_count(1)
+        assert violations(page) == []
+
+
+def _set(page: Page, name: str, number: str, password: str) -> None:
+    """``name`` set to ``number`` through its dialog."""
+    page.click(f'button[data-dialog="set-{name}"]')
+    dialog = page.locator(f"dialog#set-{name}")
+    expect(dialog).to_be_visible()
+    page.fill(f"#f-set-{name}-entry", number)
+    page.fill(f"#f-set-{name}-password", password)
+    dialog.locator('button[type="submit"]').click()
+    expect(page.get_by_text("Setting changed.")).to_be_visible()
+
+
+def test_a_number_and_a_limit_of_0_set_with_the_password(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(browser_admin, services)
+    live = services.settings.live
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/settings?open=requests")
+        expect(page.locator("dialog#set-rate_limit_per_minute")).to_contain_text(
+            "0 switches the limit off."
+        )
+        _set(page, "rate_limit_per_minute", "0", password)
+        assert live.current().rate_limit_per_minute == 0
+        expect(page.locator("details#group-requests")).to_have_attribute("open", "")
+        page.goto(f"{base}/ui/settings?open=sign_in")
+        _set(page, "session_idle_hours", "0.5", password)
+        assert live.current().session_idle_hours == 0.5
+        group = page.locator("details#group-sign_in")
+        expect(group).to_contain_text("changed here")
         assert violations(page) == []

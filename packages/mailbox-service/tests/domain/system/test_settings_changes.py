@@ -15,6 +15,7 @@ from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.domain.system import LiveSettings, Proof
 from benethos_mailbox_service.domain.system import changes as module
 from benethos_mailbox_service.domain.system.changes import Changes
+from benethos_mailbox_service.domain.system.register import CHANGEABLE
 from benethos_mailbox_service.errors import BadRequestError
 
 ADMIN = Access("usr_a", "admin", [], service=["admin"])
@@ -33,22 +34,24 @@ def _changes() -> Changes:
 
 def test_each_setting_changed_here_is_offered_and_confirmed() -> None:
     offered = _changes().offered()
-    assert sorted(offered) == [
-        "connect_loopback",
-        "connect_redirect_hosts",
-        "connect_resources",
-        "connect_second_factor",
-    ]
+    assert sorted(offered) == sorted(CHANGEABLE)
     assert all(offer.confirm for offer in offered.values())
     assert offered["connect_redirect_hosts"].listed
     assert not offered["connect_redirect_hosts"].switch
     assert offered["connect_loopback"].switch
+    assert not offered["connect_loopback"].number
+    assert offered["session_idle_hours"].number
+    assert not offered["session_idle_hours"].switch
 
 
 async def test_a_setting_not_changed_here_is_refused() -> None:
     changes = _changes()
     with pytest.raises(BadRequestError, match="no setting changed here"):
+        await changes.switch(ADMIN, "changes_days", True, Proof())
+    with pytest.raises(BadRequestError, match="is a number"):
         await changes.switch(ADMIN, "rate_limit_per_minute", True, Proof())
+    with pytest.raises(BadRequestError, match="is no number"):
+        await changes.set_number(ADMIN, "connect_loopback", "1", Proof())
     with pytest.raises(BadRequestError, match="is a list"):
         await changes.switch(ADMIN, "connect_resources", True, Proof())
     with pytest.raises(BadRequestError, match="no list"):

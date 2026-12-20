@@ -24,6 +24,7 @@ from datetime import datetime
 from benethos_mailbox_common.values import secret
 
 from ...common.clock import utc_now
+from ...common.settable import Settable
 from ...data.providers import ThreadHeaders
 from ...data.storage import IndexEntry, MessageIndexRepository
 from ...errors import MailboxServiceError
@@ -54,7 +55,7 @@ class SyncService:
         new_id: Callable[[], str] = new_message_id,
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
-        references: int = REFERENCES,
+        references: Settable[int] = REFERENCES,
         new_thread: Callable[[], str] = new_thread_id,
     ) -> None:
         self._adapters = adapters

@@ -112,6 +112,12 @@ class SettingsView:
         _allowed(access, "change_settings")
         await self._changes.switch(access, name, on, proof)
 
+    async def set_number(
+        self, access: Access, name: str, number: str, proof: Proof
+    ) -> None:
+        _allowed(access, "change_settings")
+        await self._changes.set_number(access, name, number, proof)
+
     async def add(self, access: Access, name: str, entry: str, proof: Proof) -> None:
         _allowed(access, "change_settings")
         await self._changes.add(access, name, entry, proof)

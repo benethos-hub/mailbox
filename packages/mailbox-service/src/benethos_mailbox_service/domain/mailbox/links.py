@@ -26,6 +26,7 @@ from benethos_mailbox_common.values import secret
 
 from ...common.clock import utc_now
 from ...common.retention import PURGE_EVERY
+from ...common.settable import Settable, value_now
 from ...data.models import AttachmentContent
 from ...data.storage import LinkRepository, StoredLink
 from ...errors import (
@@ -79,12 +80,13 @@ class AttachmentLinks:
         mailbox: MailboxService,
         auth: AuthService,
         *,
-        seconds: int = LINK_SECONDS,
+        seconds: Settable[int] = LINK_SECONDS,
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
         connected: StillConnected | None = None,
     ) -> None:
-        """``seconds`` is how long a link holds at most. ``connected``
+        """``seconds`` is how long a link holds at most, read when a link
+        is shared: a link keeps the end it was given. ``connected``
         asks whether the connection that made a link still holds where
         the authorization server keeps connections."""
         self._store = store
@@ -99,7 +101,7 @@ class AttachmentLinks:
     @property
     def seconds(self) -> int:
         """How long a link holds at most."""
-        return self._seconds
+        return value_now(self._seconds)
 
     async def share(
         self,
@@ -113,10 +115,11 @@ class AttachmentLinks:
         and at most those of the settings. Needs ``get_attachment`` and
         ``share_attachment``, and an API token or a connection, which the
         link belongs to."""
-        seconds = self._seconds if expires_in is None else expires_in
-        if not 1 <= seconds <= self._seconds:
+        most = self.seconds
+        seconds = most if expires_in is None else expires_in
+        if not 1 <= seconds <= most:
             raise BadRequestError(
-                f"expires_in is 1 to {self._seconds} seconds, as the service is set"
+                f"expires_in is 1 to {most} seconds, as the service is set"
             )
         # A link holds while its token or its connection does. A session
         # of the UI has neither.

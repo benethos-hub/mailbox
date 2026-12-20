@@ -17,6 +17,7 @@ from playwright.sync_api import CDPSession, Page, Playwright, expect
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ActivityFilter, Grant
+from benethos_mailbox_service.domain.activity import HOST
 
 from ..conftest import ADMIN, browser_user
 from .conftest import _RECORD, apart, served, violations
@@ -94,8 +95,9 @@ def test_a_passkey_is_made_and_signs_in(
     services.vault.initialize()
     name, password = apart(browser_user, services, READER)
     # Two sign-ins in a few seconds pass the brake on unknown callers.
-    unlimited = settings.model_copy(update={"rate_limit_anonymous_per_minute": 0})
-    with served(unlimited, services) as served_at:
+    services.settings.live.take_once()
+    services.settings.live.set("rate_limit_anonymous_per_minute", 0, HOST)
+    with served(settings, services) as served_at:
         base = served_at.replace("127.0.0.1", "localhost")
         _password(page, base, name, password)
         page.wait_for_url(f"{base}/ui")

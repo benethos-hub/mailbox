@@ -29,6 +29,7 @@ from fastapi import Request
 from benethos_mailbox_common.values import secret as secret_values
 
 from ...common.clock import utc_now
+from ...common.settable import Settable, value_now
 from ...domain.auth import CODE_TRIES, PENDING, SignedIn
 from ...domain.rights import Access
 from ...errors import MailboxServiceError, StorageError
@@ -144,13 +145,19 @@ class PasswordChangeRequiredError(Exception):
 
 
 class SessionStore:
+    """The sessions of the UI, in memory. Its four numbers are read when
+    they are used: ``idle`` and ``max_age`` at each check, so a shorter
+    time ends an older session at its next request, ``per_user`` when a
+    session is made, and ``shown_once`` when a secret is kept, which
+    keeps the end it was given."""
+
     def __init__(
         self,
         clock: Callable[[], datetime] = utc_now,
-        idle: timedelta = IDLE,
-        max_age: timedelta = MAX_AGE,
-        per_user: int = PER_USER,
-        shown_once: timedelta = SHOWN_ONCE,
+        idle: Settable[timedelta] = IDLE,
+        max_age: Settable[timedelta] = MAX_AGE,
+        per_user: Settable[int] = PER_USER,
+        shown_once: Settable[timedelta] = SHOWN_ONCE,
     ) -> None:
         self._sessions: dict[str, UiSession] = {}
         self._pending: dict[str, PendingSignIn] = {}
@@ -163,17 +170,17 @@ class SessionStore:
     @property
     def idle(self) -> timedelta:
         """How long a session lives without a request."""
-        return self._idle
+        return value_now(self._idle)
 
     @property
     def max_age(self) -> timedelta:
         """How long a session lives at most, used or not."""
-        return self._max_age
+        return value_now(self._max_age)
 
     @property
     def per_user(self) -> int:
         """How many sessions a user holds at most."""
-        return self._per_user
+        return value_now(self._per_user)
 
     def create(self, signed: SignedIn) -> Opened:
         """A new session, with an id of its own: one the browser held
@@ -192,7 +199,7 @@ class SessionStore:
             for s, v in self._sessions.items()
             if v.user_id == signed.user_id
         )
-        ended = own[: max(0, len(own) - self._per_user + 1)]
+        ended = own[: max(0, len(own) - self.per_user + 1)]
         for _, oldest in ended:
             del self._sessions[oldest]
         session_id = secret_values.token()
@@ -212,14 +219,14 @@ class SessionStore:
         """Not idle too long, and not older than the longest a session
         lives."""
         return (
-            now - session.last_seen <= self._idle
-            and now - session.created <= self._max_age
+            now - session.last_seen <= self.idle
+            and now - session.created <= self.max_age
         )
 
     def keep_once(self, session: UiSession, key: str, value: str) -> None:
         """``value`` for the next page that asks for ``key``, for a few
         minutes at most."""
-        session.once[key] = Kept(value, self._clock() + self._shown_once)
+        session.once[key] = Kept(value, self._clock() + value_now(self._shown_once))
 
     def take_once(self, session: UiSession, key: str) -> str | None:
         """What ``keep_once`` kept under ``key``, once, unless its time

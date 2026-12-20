@@ -55,6 +55,19 @@ def test_the_settings_that_change_while_the_service_runs() -> None:
         "connect_loopback",
         "connect_second_factor",
         "connect_resources",
+        "session_idle_hours",
+        "session_max_hours",
+        "sessions_per_user",
+        "shown_once_minutes",
+        "sign_in_failures",
+        "sign_in_lockout_minutes",
+        "sign_in_name_wait",
+        "rate_limit_per_minute",
+        "rate_limit_anonymous_per_minute",
+        "discovery_per_minute",
+        "link_seconds",
+        "thread_messages",
+        "thread_references",
     }
     adds = [e.name for group in GROUPS for e in group.entries if e.adds]
     assert adds == ["connect_resources"]

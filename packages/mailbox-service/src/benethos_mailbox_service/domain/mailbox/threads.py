@@ -21,6 +21,7 @@ from datetime import UTC, datetime
 
 import anyio
 
+from ...common.settable import Settable, value_now
 from ...data.models import (
     Address,
     MessageSummary,
@@ -52,7 +53,7 @@ Found = dict[str, tuple[list[MessageSummary], bool]]
 
 class Threads:
     def __init__(
-        self, calls: Calls, folders: Folders, limit: int = THREAD_MESSAGES
+        self, calls: Calls, folders: Folders, limit: Settable[int] = THREAD_MESSAGES
     ) -> None:
         self._calls = calls
         self._folders = folders
@@ -198,7 +199,8 @@ class Threads:
         self, account_id: str, thread_id: str
     ) -> tuple[list[MessageSummary], bool]:
         found = await self._calls.call(
-            account_id, lambda p: threads(p).thread_messages(thread_id, self._limit)
+            account_id,
+            lambda p: threads(p).thread_messages(thread_id, value_now(self._limit)),
         )
         published = await self._calls.published(account_id, found.messages, listed=True)
         return published, found.truncated
@@ -206,7 +208,8 @@ class Threads:
     async def _from_index(self, account_id: str, thread_ids: list[str]) -> Found:
         """The messages the index names, read in one go, wherever they are."""
         entries = {t: self._calls.thread_entries(account_id, t) for t in thread_ids}
-        wanted = {t: found[-self._limit :] for t, found in entries.items()}
+        limit = value_now(self._limit)
+        wanted = {t: found[-limit:] for t, found in entries.items()}
         natives = [e.native_id for found in wanted.values() for e in found]
         read = (
             await self._calls.call(account_id, lambda p: p.summaries(natives))
@@ -222,7 +225,7 @@ class Threads:
                         if e.native_id in read
                     ]
                 ),
-                len(entries[thread_id]) > self._limit,
+                len(entries[thread_id]) > value_now(self._limit),
             )
             for thread_id, found in wanted.items()
         }

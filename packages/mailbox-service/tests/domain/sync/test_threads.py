@@ -13,6 +13,7 @@ from benethos_mailbox_service.data.models import MessageUpdate
 from benethos_mailbox_service.data.providers import ThreadHeaders
 from benethos_mailbox_service.data.providers.imap import ImapProvider, mappers
 from benethos_mailbox_service.data.storage import InMemoryMessageIndexRepository
+from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.domain.sync import threads
 from benethos_mailbox_service.domain.sync.passes import chain
 from benethos_mailbox_service.errors import ProviderUnavailableError
@@ -219,7 +220,9 @@ async def test_the_references_kept_follow_the_setting(
     imap_services: Services, imap_account_id: str, imap_server: FakeMailBox
 ) -> None:
     """With none kept, a reply finds its thread through In-Reply-To only."""
-    imap_services.sync._threads._references = 0
+    # Read at each message: set while the service runs.
+    imap_services.settings.live.take_once()
+    imap_services.settings.live.set("thread_references", 0, HOST)
     imap_server.add("INBOX", 6, answer("Late", "Mail 1", "Mail 2"))
     await imap_services.sync.sync_account(imap_account_id)
     found = await threads_by_subject(imap_services, imap_account_id)

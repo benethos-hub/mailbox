@@ -13,6 +13,7 @@ from benethos_mailbox_common.values import secret
 from benethos_mailbox_service.config import Settings, load_settings
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.data.storage import InMemoryLinkRepository
+from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.errors import BadRequestError
 
 from ...conftest import ADMIN
@@ -160,6 +161,22 @@ def test_a_link_of_no_seconds_stops_the_start(
     monkeypatch.setenv("MAILBOX_SERVICE_LINK_SECONDS", "0")
     with pytest.raises(ValidationError):
         load_settings()
+
+
+def test_a_changed_time_applies_to_the_next_link_shared() -> None:
+    link = linked(link_seconds=3600)
+    before = link.secret(expires_in=3600)
+    live = link.services.settings.live
+    live.take_once()
+    live.set("link_seconds", 60, HOST)
+    refused = link.share(expires_in=120)
+    assert refused.status_code == 400
+    assert "1 to 60 seconds" in refused.json()["error"]["message"]
+    after = link.secret()
+    link.clock.tick(seconds=61)
+    assert link.fetch(after).status_code != 200
+    # A link shared before keeps its end.
+    assert link.fetch(before).status_code == 200
 
 
 def test_an_hour_is_taken() -> None:

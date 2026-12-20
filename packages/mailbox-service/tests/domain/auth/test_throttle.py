@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.domain.auth.throttle import SignInThrottle
 from benethos_mailbox_service.errors import RateLimitedError, UnauthorizedError
 
@@ -58,6 +59,61 @@ def test_old_failures_leave_the_window(throttle: SignInThrottle, clock: Clock) -
     clock.tick(minutes=16)
     throttle.failed("a")
     throttle.check("a")
+
+
+def test_fewer_failures_allowed_lock_at_the_next_failure(clock: Clock) -> None:
+    limit = [5]
+    throttle = SignInThrottle(
+        limit=lambda: limit[0],
+        window=timedelta(minutes=15),
+        lockout=timedelta(minutes=15),
+        clock=clock,
+    )
+    throttle.failed("a")
+    throttle.failed("a")
+    throttle.check("a")
+    # The failures counted stay.
+    limit[0] = 3
+    throttle.check("a")
+    throttle.failed("a")
+    with pytest.raises(RateLimitedError):
+        throttle.check("a")
+
+
+def test_more_failures_allowed_let_the_next_attempt_count_on(clock: Clock) -> None:
+    limit = [2]
+    throttle = SignInThrottle(
+        limit=lambda: limit[0],
+        window=timedelta(minutes=15),
+        lockout=timedelta(minutes=15),
+        clock=clock,
+    )
+    throttle.failed("a")
+    limit[0] = 4
+    throttle.failed("a")
+    throttle.failed("a")
+    throttle.check("a")
+    throttle.failed("a")
+    with pytest.raises(RateLimitedError):
+        throttle.check("a")
+
+
+def test_a_lockout_keeps_the_end_it_was_given(clock: Clock) -> None:
+    lockout = [timedelta(minutes=15)]
+    throttle = SignInThrottle(
+        limit=1, window=timedelta(minutes=15), lockout=lambda: lockout[0], clock=clock
+    )
+    throttle.failed("a")
+    lockout[0] = timedelta(minutes=1)
+    clock.tick(minutes=2)
+    with pytest.raises(RateLimitedError) as caught:
+        throttle.check("a")
+    assert caught.value.retry_after == 13 * 60
+    # One locked after the change waits the new time.
+    throttle.failed("b")
+    with pytest.raises(RateLimitedError) as caught:
+        throttle.check("b")
+    assert caught.value.retry_after == 60
 
 
 def test_success_clears_the_source(throttle: SignInThrottle) -> None:
@@ -189,7 +245,8 @@ def test_the_ui_says_when_a_client_is_locked_out(
     settings: Settings, services: Services
 ) -> None:
     # The limit on requests would refuse the sign-in page first.
-    settings = settings.model_copy(update={"rate_limit_anonymous_per_minute": 0})
+    services.settings.live.take_once()
+    services.settings.live.set("rate_limit_anonymous_per_minute", 0, HOST)
     client = TestClient(create_app(settings, services))
     name, password = browser_admin(services)
     for _ in range(10):

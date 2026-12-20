@@ -91,7 +91,7 @@ The click budget, counted from the overview after signing in:
 | Read the service log | 1 | Log |
 | See the settings that apply | 2 | Settings, the group, or Open all |
 | Find a setting | 2 | Settings, Search |
-| Change a setting of connected apps | 4 | Settings, Connected apps, the step, the same in the dialog |
+| Change a setting | 4 | Settings, the group, the step, the same in the dialog |
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
 | Show the times in another zone | 3 | the account menu, Time zone, Save |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |

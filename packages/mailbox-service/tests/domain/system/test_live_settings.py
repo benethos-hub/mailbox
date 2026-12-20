@@ -21,6 +21,7 @@ from benethos_mailbox_service.data.storage import (
 from benethos_mailbox_service.domain.activity import HOST, ActivityLog
 from benethos_mailbox_service.domain.activity.audit import Audit
 from benethos_mailbox_service.domain.system import LiveSettings
+from benethos_mailbox_service.domain.system.register import CHANGEABLE
 from benethos_mailbox_service.errors import (
     BadRequestError,
     ConflictError,
@@ -75,16 +76,37 @@ def _configured(store: InMemorySettingsRepository) -> InMemorySettingsRepository
     return store
 
 
+def test_a_setting_made_changeable_later_is_taken_at_the_next_start() -> None:
+    # An installation that took only the settings of connected apps into
+    # the database, started by a version that changes more of them.
+    first = _built()
+    first.live.take_once()
+    kept = [
+        row
+        for name, row in first.store.state().rows.items()
+        if name.startswith("connect_")
+    ]
+    store = InMemorySettingsRepository()
+    store.write(kept, source="database")
+    later = _built(store, session_idle_hours=2, rate_limit_per_minute=7)
+    later.live.take_once()
+    rows = store.state().rows
+    assert sorted(rows) == sorted(CHANGEABLE)
+    assert (rows["session_idle_hours"].value, rows["session_idle_hours"].origin) == (
+        "2.0",
+        "outside",
+    )
+    assert rows["rate_limit_per_minute"].origin == "outside"
+    assert rows["link_seconds"].origin == "default"
+    assert later.live.current().session_idle_hours == 2
+    assert later.live.current().rate_limit_per_minute == 7
+
+
 def test_a_new_installation_takes_the_configuration_once() -> None:
     built = _built(connect_loopback=True)
     built.live.take_once()
     rows = built.store.state().rows
-    assert sorted(rows) == [
-        "connect_loopback",
-        "connect_redirect_hosts",
-        "connect_resources",
-        "connect_second_factor",
-    ]
+    assert sorted(rows) == sorted(CHANGEABLE)
     assert (rows["connect_loopback"].value, rows["connect_loopback"].origin) == (
         "true",
         "outside",
