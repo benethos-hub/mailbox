@@ -25,6 +25,8 @@ packages/mailbox-service/
       openapi.py        # the OpenAPI document on stdout
       alert_rules.py    # the alerts on the metrics on stdout
       paths.py          # where the settings and the data are
+      settings.py       # list: the settings that apply and where each
+                        #   comes from
       users.py          # create-admin, set-password, reset-second-factor
       keys.py           # init, import, generate
       backup.py         # write a backup, verify one

@@ -299,6 +299,15 @@ AT_START: frozenset[str] = frozenset(
 )
 
 
+# The file a secret may be read from instead, by the secret's name.
+SECRET_FILES: dict[str, str] = {
+    entry.name: entry.secret_file
+    for group in GROUPS
+    for entry in group.entries
+    if entry.secret_file is not None
+}
+
+
 @dataclass(frozen=True, slots=True)
 class Shown:
     """One setting as a caller sees it. ``value`` is None for a secret,
@@ -340,49 +349,56 @@ class SettingsView:
         access.require("get_settings")
         if access.connection is not None:
             raise ForbiddenError("an app cannot read the settings of the service")
-        return [
-            ShownGroup(
-                group.name,
-                group.title,
-                tuple(self._shown(entry) for entry in group.entries),
-            )
-            for group in GROUPS
-        ]
+        return applying(self._settings)
 
-    def _shown(self, entry: Entry) -> Shown:
-        named = self._settings.model_fields_set
-        if entry.secret_file is not None:
-            given = (
-                getattr(self._settings, entry.name) is not None
-                or getattr(self._settings, entry.secret_file) is not None
-            )
-            outside = entry.name in named or entry.secret_file in named
-            return Shown(
-                name=entry.name,
-                variable=variable(entry.name),
-                label=entry.label,
-                help=entry.help,
-                kind="secret",
-                value=None,
-                set=given,
-                origin="outside" if outside else "default",
-            )
-        field = Settings.model_fields[entry.name]
-        bounds = _bounds(field.metadata)
+
+def applying(settings: Settings) -> list[ShownGroup]:
+    """The five groups as ``settings`` fill them, for a caller already
+    allowed to read them."""
+    return [
+        ShownGroup(
+            group.name,
+            group.title,
+            tuple(_shown(settings, entry) for entry in group.entries),
+        )
+        for group in GROUPS
+    ]
+
+
+def _shown(settings: Settings, entry: Entry) -> Shown:
+    named = settings.model_fields_set
+    if entry.secret_file is not None:
+        given = (
+            getattr(settings, entry.name) is not None
+            or getattr(settings, entry.secret_file) is not None
+        )
+        outside = entry.name in named or entry.secret_file in named
         return Shown(
             name=entry.name,
             variable=variable(entry.name),
             label=entry.label,
             help=entry.help,
-            kind=setting_kind(field.annotation),
-            value=_value(getattr(self._settings, entry.name)),
-            set=True,
-            origin="outside" if entry.name in named else "default",
-            minimum=bounds.get("minimum"),
-            exclusive_minimum=bounds.get("exclusive_minimum"),
-            maximum=bounds.get("maximum"),
-            choices=_choices(field.annotation),
+            kind="secret",
+            value=None,
+            set=given,
+            origin="outside" if outside else "default",
         )
+    field = Settings.model_fields[entry.name]
+    bounds = _bounds(field.metadata)
+    return Shown(
+        name=entry.name,
+        variable=variable(entry.name),
+        label=entry.label,
+        help=entry.help,
+        kind=setting_kind(field.annotation),
+        value=_value(getattr(settings, entry.name)),
+        set=True,
+        origin="outside" if entry.name in named else "default",
+        minimum=bounds.get("minimum"),
+        exclusive_minimum=bounds.get("exclusive_minimum"),
+        maximum=bounds.get("maximum"),
+        choices=_choices(field.annotation),
+    )
 
 
 def variable(name: str) -> str:

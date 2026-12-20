@@ -8,7 +8,15 @@ from __future__ import annotations
 
 from .recovery import RecoveryKey
 from .servicelog import LEVELS, ServiceLog
-from .settings import SettingsView, Shown, ShownGroup
+from .settings import (
+    AT_START,
+    SECRET_FILES,
+    SettingsView,
+    Shown,
+    ShownGroup,
+    applying,
+    variable,
+)
 from .status import (
     AccountHealth,
     Attention,
@@ -20,7 +28,9 @@ from .status import (
 )
 
 __all__ = [
+    "AT_START",
     "LEVELS",
+    "SECRET_FILES",
     "AccountHealth",
     "OutboxCounts",
     "Attention",
@@ -33,4 +43,6 @@ __all__ = [
     "Shown",
     "ShownGroup",
     "StatusService",
+    "applying",
+    "variable",
 ]
