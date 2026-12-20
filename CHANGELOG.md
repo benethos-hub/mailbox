@@ -221,6 +221,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   own per client address, four times the requests without a
   credential. A sign-in no longer runs into the limit per address
   through the files of its pages.
+- `benethos-mailbox-agents`: a forward held in `full`, such as for its
+  sender check, and asked again not held is drafted, sent once and
+  marked. Within a day of the hold the worker ended at that message
+  and started again. After a day the send was left out and logged as
+  ended unknown.
 
 ## [0.18.1] - 2026-12-18
 

@@ -63,6 +63,7 @@ async def before(
         row.action == Action.DRAFT_FORWARD.value
         and not row.executed
         and row.ended is None
+        and row.held is None
         and row.stage == stage
         for row in store.actions(request.ref)
     )
