@@ -149,10 +149,36 @@ def statements(script: str) -> list[str]:
     return re.findall(r'^\s*"([^"]*;)" \\$', script, re.M)
 
 
+def guard(role: str) -> str:
+    """The statement that makes ``role`` unless it is there, as a setup
+    script writes it inside its double quotes."""
+    return (
+        "DO \\$do\\$ BEGIN IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles"
+        f" WHERE rolname = '{role}') THEN CREATE ROLE {role}; END IF; END \\$do\\$;"
+    )
+
+
+def made_again(script: str) -> list[str]:
+    """The statements that fail when a run before made their object:
+    a CREATE ROLE outside a guard, a CREATE SCHEMA without IF NOT
+    EXISTS."""
+    return [
+        line
+        for line in statements(script)
+        if ("CREATE ROLE" in line and not line.startswith("DO "))
+        or ("CREATE SCHEMA" in line and "IF NOT EXISTS" not in line)
+    ]
+
+
 def around_role(script: str, role: str) -> tuple[list[str], str]:
-    """What a setup script runs between the BEGIN before it makes
-    ``role`` and that statement, and the statement after it."""
+    """What a setup script runs between the BEGIN before it gives
+    ``role`` its password and that statement, and the statement after
+    it."""
     sql = statements(script)
-    create = next(i for i, line in enumerate(sql) if f"CREATE ROLE {role} " in line)
-    begin = max(i for i, line in enumerate(sql[:create]) if line == "BEGIN;")
-    return sql[begin + 1 : create], sql[create + 1]
+    given = next(
+        i
+        for i, line in enumerate(sql)
+        if f" ROLE {role} " in line and "PASSWORD" in line
+    )
+    begin = max(i for i, line in enumerate(sql[:given]) if line == "BEGIN;")
+    return sql[begin + 1 : given], sql[given + 1]

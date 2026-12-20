@@ -22,6 +22,7 @@ from .compose_helpers import (
     around_role,
     block,
     environment,
+    guard,
     internal,
     neighbours,
     networks_of,
@@ -220,7 +221,7 @@ def test_the_setup_prints_no_secret() -> None:
 @pytest.mark.parametrize("role", ["mailbox", "hydra"])
 def test_a_role_password_stands_in_no_log_of_its_database(role: str) -> None:
     script = (FOLDER / "setup.sh").read_text("utf-8")
-    assert around_role(script, role) == (QUIET, "COMMIT;")
+    assert around_role(script, role) == ([*QUIET, guard(role)], "COMMIT;")
     database = "mailbox" if role == "mailbox" else "hydra"
     revoke = f"REVOKE CONNECT, TEMPORARY ON DATABASE {database} FROM PUBLIC;"
     assert revoke in statements(script)

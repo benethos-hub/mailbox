@@ -18,7 +18,9 @@ from .compose_helpers import (
     around_role,
     entries,
     example_settings,
+    guard,
     joined,
+    made_again,
     services,
 )
 from .content_helpers import ADDRESS
@@ -447,4 +449,17 @@ def test_the_role_password_stands_in_no_log_of_the_database() -> None:
     statement runs in a transaction that logs none of its statements,
     also when it fails, so the server's log never holds the password."""
     script = (CONTAINERS / "production/mailbox-service/setup.sh").read_text("utf-8")
-    assert around_role(script, "mailbox") == (QUIET, "COMMIT;")
+    assert around_role(script, "mailbox") == ([*QUIET, guard("mailbox")], "COMMIT;")
+
+
+@pytest.mark.parametrize(
+    "folder",
+    ["production/mailbox-service", "production/mailbox-service-with-mcp-connector"],
+)
+def test_the_production_setup_runs_again_after_a_stop(folder: str) -> None:
+    """A run stopped after it made a role and before it wrote the
+    role's password file enters the same step again. Nothing it makes
+    there may fail for being there."""
+    script = (CONTAINERS / folder / "setup.sh").read_text("utf-8")
+    assert "CREATE ROLE" in script
+    assert made_again(script) == []

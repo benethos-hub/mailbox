@@ -76,15 +76,18 @@ case ",$profiles," in
         # in a transaction that logs none of its statements, so it stands
         # in no log of the server either, not even when it fails. The
         # role owns its schema and has no right beyond it, and the
-        # database is closed to every other role.
+        # database is closed to every other role. A run stopped before
+        # the password file was written leaves the role: the next run
+        # takes it and gives it a new password.
         printf '%s\n' \
             "BEGIN;" \
             "SET LOCAL log_statement = 'none';" \
             "SET LOCAL log_min_duration_statement = -1;" \
             "SET LOCAL log_min_error_statement = 'panic';" \
-            "CREATE ROLE mailbox LOGIN PASSWORD '$role' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT CONNECTION LIMIT 5;" \
+            "DO \$do\$ BEGIN IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'mailbox') THEN CREATE ROLE mailbox; END IF; END \$do\$;" \
+            "ALTER ROLE mailbox LOGIN PASSWORD '$role' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT CONNECTION LIMIT 5;" \
             "COMMIT;" \
-            "CREATE SCHEMA mailbox AUTHORIZATION mailbox;" \
+            "CREATE SCHEMA IF NOT EXISTS mailbox AUTHORIZATION mailbox;" \
             "REVOKE CONNECT, TEMPORARY ON DATABASE mailbox FROM PUBLIC;" \
             "GRANT CONNECT ON DATABASE mailbox TO mailbox;" |
             docker compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U postgres -d mailbox

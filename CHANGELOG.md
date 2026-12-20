@@ -190,6 +190,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   password of PostgreSQL's superuser for its owner alone. Other users of
   the host could read it. A file made before stays as it is, `chmod 600
   secrets/database_admin_password` closes it.
+- `containers/production/mailbox-service/`: `setup.sh` runs again
+  after a first run that stopped once it made the role `mailbox` and
+  before it wrote the role's password. It takes the role and gives it
+  a new password.
 - `containers/production/mailbox-service/`: the restore of its README
   works on Linux. The backup was copied into the stopped container
   with `docker compose cp`, which leaves it to root there, and
