@@ -4,6 +4,8 @@ Part of the [concept](../CONCEPT.md): section 7.9.
 
 ## 7.9 Connected apps
 
+> **Experimental:** it may change a lot or go away. [What that means](../../EXPERIMENTAL.md).
+
 A person can connect a program to their mailbox through an
 authorization server: an assistant such as Claude or ChatGPT signs in,
 the person allows it, and the program gets a token of its own. Such a

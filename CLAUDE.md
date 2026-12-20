@@ -314,6 +314,9 @@ tests/                    # what the repository holds, across the five
                           #   contents at the top, under the 3D icon. No
                           #   document copies a file into a container
                           #   with docker compose cp
+  test_experimental.py    # docs/EXPERIMENTAL.md and the marks: every
+                          #   place it names carries the mark, every
+                          #   document with the mark is named there
   test_module_tree.py     # the trees of docs/mailbox-service/ARCHITECTURE.md section 3
                           #   against the disk, the seams of its
                           #   section 8 against the code

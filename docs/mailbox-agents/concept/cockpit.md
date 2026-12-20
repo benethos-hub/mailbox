@@ -2,6 +2,8 @@
 
 Part of the [concept](../CONCEPT.md).
 
+> **Experimental:** it may change a lot or go away. [What that means](../../EXPERIMENTAL.md).
+
 **Status: prototype, 2026-11-27.** The cockpit is a small tool beside the agents, not a part of them to
 rely on: it may change or go away in any release (2026-11-30).
 

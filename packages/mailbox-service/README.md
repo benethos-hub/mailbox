@@ -346,6 +346,8 @@ names the settings file it read and the database at start.
 | `MAILBOX_SERVICE_CONNECT_LOOPBACK` | `false` | whether an app may go back to this computer over HTTP, as a program on a person's own computer does |
 | `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` | `true` | whether a connection needs a second factor of its user |
 
+> **Experimental:** it may change a lot or go away. [What that means](https://github.com/benethos-hub/mailbox/blob/main/docs/EXPERIMENTAL.md).
+
 Connected apps need `MAILBOX_SERVICE_STORAGE=postgres` and
 `MAILBOX_SERVICE_PUBLIC_URL`, and `serve` names what is missing. How to
 run them: [CONNECT.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/CONNECT.md).

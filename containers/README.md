@@ -81,10 +81,10 @@ containers/
 | Folder | For | Images |
 |---|---|---|
 | `production/mailbox-service/` | running Mailbox, without a clone of the repository | from the GitHub container registry, the version named in `.env` |
-| `production/mailbox-service-with-mcp-connector/` | running Mailbox so that an assistant is added by the address of the MCP server alone, in place of `production/mailbox-service/` | from the GitHub container registry, the version named in `.env`, with PostgreSQL, Ory Hydra and Caddy |
+| `production/mailbox-service-with-mcp-connector/` | experimental: running Mailbox so that an assistant is added by the address of the MCP server alone, in place of `production/mailbox-service/` | from the GitHub container registry, the version named in `.env`, with PostgreSQL, Ory Hydra and Caddy |
 | `development/mailbox-service/` | trying a change in a container | built from this repository |
 | `demo/mailbox-service/` | trying Mailbox with invented mail, from a clone | Stalwart, the published images of the service and the MCP server (built from this repository with `MAILBOX_DEMO_SERVICE=local`) |
-| `demo/mailbox-service-with-mcp-connector/` | trying the MCP server as a connector of an assistant, behind a public address | Stalwart, PostgreSQL, Ory Hydra, Caddy, the service and the MCP server built from this repository with `MAILBOX_DEMO_SERVICE=local` (a release with connected apps without it) |
+| `demo/mailbox-service-with-mcp-connector/` | experimental: trying the MCP server as a connector of an assistant, behind a public address | Stalwart, PostgreSQL, Ory Hydra, Caddy, the service and the MCP server built from this repository with `MAILBOX_DEMO_SERVICE=local` (a release with connected apps without it) |
 | `test-mail-server/` | the adapters against a mail server of our own | Stalwart |
 | `test-database/` | the storage against PostgreSQL | PostgreSQL |
 | `test-authorization-server/` | the live check of connected apps | Ory Hydra with PostgreSQL |

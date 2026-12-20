@@ -76,6 +76,8 @@ them, and whether the service took its token, the rest is the
 server's. A line of the log
 names a caller by its user id, never by its token.
 
+> **Experimental:** it may change a lot or go away. [What that means](../EXPERIMENTAL.md).
+
 With `oauth` one server serves several users as well, and each client
 signs its person in through the browser instead of bringing a token
 made by hand. Fixed token, pass-through and OAuth are the three ways of

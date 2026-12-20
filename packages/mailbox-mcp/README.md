@@ -371,7 +371,7 @@ exits. It needs no service and no token.
 | – | `MAILBOX_SERVICE_URL` | `http://127.0.0.1:8080`, where the service answers |
 | – | `MAILBOX_SERVICE_TOKEN` | none and required, the token of the user it acts as. Not with `passthrough` or `oauth` |
 | – | `MAILBOX_SERVICE_TOKEN_FILE` | none, a file that holds that token, such as a container secret, in place of `MAILBOX_SERVICE_TOKEN` |
-| – | `MAILBOX_MCP_CALLERS` | `fixed`, every client with the tools of `MAILBOX_SERVICE_TOKEN`. `passthrough`: each client over HTTP with an API token of its own, see [Several users on one server](#several-users-on-one-server). `oauth`: each client signs its person in, see [Users who sign in through an app](#users-who-sign-in-through-an-app) |
+| – | `MAILBOX_MCP_CALLERS` | `fixed`, every client with the tools of `MAILBOX_SERVICE_TOKEN`. `passthrough`: each client over HTTP with an API token of its own, see [Several users on one server](#several-users-on-one-server). `oauth`, experimental: each client signs its person in, see [Users who sign in through an app](#users-who-sign-in-through-an-app) |
 | – | `MAILBOX_MCP_PUBLIC_URL` | none, with `oauth` alone and then required: the address clients reach this server at, with its path, such as `https://mcp.example.org/mcp` |
 | – | `MAILBOX_MCP_AUTHORIZATION_SERVER` | none, with `oauth` alone and then required: the public address of the authorization server, such as `https://auth.example.org` |
 | – | `MAILBOX_SERVICE_ALLOW_HTTP` | off. `1` allows `http` to a host other than this machine |
@@ -543,6 +543,8 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   forgotten first. The log names a user by its id, never a token.
 
 ## Users who sign in through an app
+
+> **Experimental:** it may change a lot or go away. [What that means](https://github.com/benethos-hub/mailbox/blob/main/docs/EXPERIMENTAL.md).
 
 With `MAILBOX_MCP_CALLERS=oauth` one server serves several users over
 HTTP, and nobody makes a token by hand. An MCP client that signs in as
