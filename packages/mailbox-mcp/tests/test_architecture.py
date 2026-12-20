@@ -131,6 +131,22 @@ def test_a_module_imports_only_lines_below() -> None:
     assert not violations, "against the lines:\n  " + "\n  ".join(violations)
 
 
+def test_the_document_draws_the_lines_the_code_keeps() -> None:
+    """The block of docs/mailbox-mcp/ARCHITECTURE.md 3.3 names the
+    modules of LINES, line for line."""
+    text = (ROOT.parents[3] / "docs" / "mailbox-mcp" / "ARCHITECTURE.md").read_text(
+        encoding="utf-8"
+    )
+    block = text.split("each importing only lines below:", 1)[1]
+    block = block.split("```", 2)[1]
+    drawn = tuple(
+        {name.strip() for name in row.split("·")}
+        for row in block.splitlines()
+        if row.strip()
+    )
+    assert drawn == LINES
+
+
 def test_inside_tools_each_kind_imports_only_below() -> None:
     violations = []
     for name, path in _modules():

@@ -71,7 +71,8 @@ a lower line, through their `__init__.py`:
  system                      status, recovery key, log page
  mailbox · users · webhooks  mail and sending, users, posts to webhooks
  sync                        stable message ids, the sync pass, IDLE
- accounts                    accounts, their live adapter, OAuth
+ accounts · connect          accounts, their live adapter, OAuth,
+                             connected apps
  auth · discovery · changes  sign-in, autodiscovery, the change feed,
    · rounds                  the background loops of the services
  activity                    what was done, for the log
@@ -84,7 +85,8 @@ The data layer the same way (REFACTORING.md section 8):
 ```
  backup                           encrypted backups of the database
  secrets                          cipher, keys, password hashes, the vault
- storage · providers · discovery  own records, the adapters, autodiscovery
+ storage · providers · discovery  own records, the adapters, autodiscovery,
+   · connect                      the authorization server
  protocols                        the wire: IMAP, POP3, SMTP, JMAP, HTTP, OAuth
  mail                             messages in RFC 5322
  models · logbook                 the neutral types, the newest log lines
