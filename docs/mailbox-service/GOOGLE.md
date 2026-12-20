@@ -216,7 +216,9 @@ when access is taken back under the Google account's security settings.
 A refresh token belongs to the client that issued it. With another
 client id, every Gmail account goes to `needs_reauth` and signs in
 again. The dialog **Change the Google client** says how many accounts
-that are. A new secret for the same client ends nothing.
+that are. A new secret for the same client ends nothing. The service
+tries it on a connected account first and keeps the old one when
+Google refuses it.
 
 ## Without Gmail over the API
 
