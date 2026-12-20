@@ -309,6 +309,9 @@ tests/                    # what the repository holds, across the five
                           #   packages and for live/, no class in a
                           #   package's entry, sizes here, in live/
                           #   and in containers/
+  test_live_ui_links.py   # the link to a message the live check of the
+                          #   UI looks for, held to a list the
+                          #   service renders
   test_common_use.py      # how the others use mailbox-common
   test_readmes.py         # the links of every README, of docs/ and of
                           #   every CLAUDE.md lead somewhere, and a README of
