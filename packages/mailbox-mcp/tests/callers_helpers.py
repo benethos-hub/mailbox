@@ -3,7 +3,8 @@ whose callers each bring their own token."""
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -89,8 +90,10 @@ FOLDERS = "/v1/accounts/acc_1/folders"
 SHARE = "share_attachment"
 
 
-def app_of(service: Service, every: float = 60) -> Any:
-    built = server.build_passthrough(service.connect, every)
+def app_of(
+    service: Service, every: float = 60, clock: Callable[[], float] = time.monotonic
+) -> Any:
+    built = server.build_passthrough(service.connect, every, clock=clock)
     return transport.http_app(
         built,
         path="/mcp",

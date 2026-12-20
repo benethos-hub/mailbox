@@ -8,7 +8,8 @@ and app, never a token."""
 from __future__ import annotations
 
 import logging
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -23,6 +24,7 @@ from benethos_mailbox_mcp import protected, server, transport
 from benethos_mailbox_mcp.callers import Callers, Way
 
 from .callers_helpers import SHARE, Service, connected, names
+from .clocks import Seconds
 from .http_helpers import serving
 from .rights_helpers import LIST_CHANGED, ME, me_with
 
@@ -61,8 +63,8 @@ def two_apps() -> Service:
     return found
 
 
-def _app(service: Service, every: float = 60) -> Any:
-    built = server.build_passthrough(service.connect, every, way=Way(PUBLIC))
+def _app(service: Service, clock: Callable[[], float] = time.monotonic) -> Any:
+    built = server.build_passthrough(service.connect, 60, way=Way(PUBLIC), clock=clock)
     return transport.http_app(
         built,
         path="/mcp",
@@ -116,9 +118,13 @@ async def test_the_subject_is_of_user_and_app(two_apps: Service) -> None:
 
 
 async def test_a_changed_list_reaches_both_tokens_of_an_app(
-    two_apps: Service,
+    two_apps: Service, caplog: pytest.LogCaptureFixture
 ) -> None:
+    """Both tokens of the app are told, the other app's is not: the
+    server tells two clients."""
     received: dict[str, list[str]] = {FIRST: [], RENEWED: [], WRITER: []}
+    told = anyio.Event()
+    clock = Seconds()
 
     @asynccontextmanager
     async def listening(url: str, token: str) -> AsyncIterator[Client]:
@@ -126,6 +132,8 @@ async def test_a_changed_list_reaches_both_tokens_of_an_app(
             method = getattr(getattr(message, "root", message), "method", None)
             if method is not None:
                 received[token].append(method)
+            if token == RENEWED and method == LIST_CHANGED:
+                told.set()
 
         http = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
         connection = streamable_http_client(url, http_client=http)
@@ -135,7 +143,7 @@ async def test_a_changed_list_reaches_both_tokens_of_an_app(
         ):
             yield client
 
-    with serving(_app(two_apps, every=0.3)) as url:
+    with caplog.at_level(logging.INFO), serving(_app(two_apps, clock)) as url:
         async with (
             listening(url, FIRST) as first,
             listening(url, RENEWED) as renewed,
@@ -144,15 +152,18 @@ async def test_a_changed_list_reaches_both_tokens_of_an_app(
             for client in (first, renewed, writer):
                 assert SHARE not in await names(client)
             two_apps.answers[FIRST] = _of("usr_alice", "app-reader", me_with(SHARE))
-            await anyio.sleep(0.35)
+            clock.now += 60
             assert SHARE in await names(first)
             with anyio.fail_after(3):
-                while LIST_CHANGED not in received[RENEWED]:
-                    await anyio.sleep(0.01)
+                await told.wait()
             assert LIST_CHANGED in received[FIRST]
             await names(writer)
-            await anyio.sleep(0.1)
     assert LIST_CHANGED not in received[WRITER]
+    changed = [
+        r.getMessage() for r in caplog.records if "tools changed" in r.getMessage()
+    ]
+    assert len(changed) == 1
+    assert ", 2 clients told" in changed[0]
 
 
 async def test_server_status_tells_a_connection_its_tools(two_apps: Service) -> None:

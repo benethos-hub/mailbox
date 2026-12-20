@@ -164,7 +164,7 @@ async def test_two_at_once_ask_once(store: Callers, service: Service) -> None:
     async with anyio.create_task_group() as tasks:
         tasks.start_soon(ask)
         tasks.start_soon(ask)
-        await anyio.sleep(0.05)
+        await anyio.wait_all_tasks_blocked()
         service.gate.set()
     assert service.asked == {ALICE: 1}
     assert found[0] is found[1]
@@ -211,7 +211,7 @@ async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
     async with anyio.create_task_group() as tasks:
         for number in range(callers.AT_ONCE + 2):
             tasks.start_soon(ask, f"token-{number}")
-        await anyio.sleep(0.05)
+        await anyio.wait_all_tasks_blocked()
         service.gate.set()
     assert len(busy) == 2
     assert len(service.asked) == callers.AT_ONCE
