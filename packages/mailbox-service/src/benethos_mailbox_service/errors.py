@@ -173,6 +173,11 @@ class ProviderError(MailboxServiceError):
     code = "provider_error"
 
 
+class AppRefusedError(ProviderError):
+    """The provider refused the service's own app: its client id, its
+    secret or how it is registered. No account is to blame."""
+
+
 class ProviderUnavailableError(ProviderError):
     """The provider did not answer or dropped the connection. Worth retrying."""
 

@@ -45,6 +45,7 @@ from ..domain.sync import SyncService, SyncWorker
 from ..domain.system import (
     LiveSettings,
     RecoveryKey,
+    SecretProbe,
     ServiceLog,
     SettingsView,
     StatusService,
@@ -199,7 +200,12 @@ def build_services(
             ),
             recovery=RecoveryKey(services.auth, vault),
             log=ServiceLog(logbook or LogBook(), records.activity),
-            settings=SettingsView(live, services.auth, repositories.accounts.count),
+            settings=SettingsView(
+                live,
+                services.auth,
+                repositories.accounts.count,
+                SecretProbe(adapters, providers.candidate_client),
+            ),
             audit=records.audit,
             repositories=repositories,
             activity=records.activity,

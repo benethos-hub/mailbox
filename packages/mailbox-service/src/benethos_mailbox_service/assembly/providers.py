@@ -143,6 +143,16 @@ def build_oauth(settings: Settings) -> dict[ProviderType, OAuthClient]:
     }
 
 
+def candidate_client(settings: Settings, provider: ProviderType) -> OAuthClient | None:
+    """A client of the app ``settings`` name for ``provider``, for a
+    secret to be tried before it is written. None without an app or with
+    one that has no secret. The caller closes it."""
+    app = oauth_apps(settings).get(provider)
+    if app is None or app.client_secret is None:
+        return None
+    return OAuthClient(app, ApiClient())
+
+
 # How many states of the settings the OAuth clients keep in mind: a run
 # that began before a change still asks with the state it began with.
 STATES_KEPT = 4

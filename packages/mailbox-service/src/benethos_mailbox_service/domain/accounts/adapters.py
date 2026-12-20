@@ -307,6 +307,22 @@ class Adapters:
         )
         return self._provider_factory(provider, settings, read, tokens=tokens)
 
+    async def refresh_with(self, account_id: str, client: OAuthClient) -> None:
+        """One refresh of the account's token with ``client``, in place of
+        the client of its provider's app: a new refresh token is stored as
+        every refresh stores it, so a rotation is never lost. The account's
+        status stays: a refusal is the caller's to read."""
+        account = self.record(account_id)
+        tokens = RefreshingTokens(
+            client,
+            lambda: self._vault.read(account_id, REFRESH_TOKEN),
+            lambda value: self._vault.store(account_id, REFRESH_TOKEN, value),
+            on_refresh=lambda: self._activity.record(
+                said.TokenRefreshed(by=SERVICE, account=account)
+            ),
+        )
+        await tokens.access_token()
+
     async def drop(self, account_id: str) -> None:
         """Forget the adapter and what is known of the account: the next
         use reads the record and builds a new one."""

@@ -11,7 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....domain.system import GROUP_OF, LEVELS, STEPS, Proof, matching
+from ....domain.system import GROUP_OF, LEVELS, SECRET_SAID, STEPS, Proof, matching
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
@@ -155,12 +155,12 @@ async def set_app(
     tenant: Annotated[str | None, Form()] = None,
 ) -> Response:
     """The app of a provider changed as a whole. An empty secret keeps the
-    one set for the same app."""
+    one set for the same app. A new one is tried first."""
     with failing(APPS_OPEN, dialog=_app_dialog("app", step), first=confirmed.first):
-        await settings.set_app(
+        changed = await settings.set_app(
             caller, step, client_id, secret, tenant, _proof(confirmed)
         )
-    return back(request, APPS_OPEN, "App changed.")
+    return back(request, APPS_OPEN, "App changed." + SECRET_SAID[changed.secret])
 
 
 @router.post("/settings/app/{step}/remove")

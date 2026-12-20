@@ -11,6 +11,7 @@ from pydantic import Field, RootModel
 
 from ....common.opaque import from_base64
 from ....errors import (
+    AppRefusedError,
     BadRequestError,
     ProviderAuthError,
     ProviderError,
@@ -103,7 +104,7 @@ def refusal(provider: str, status: int, error: str | None) -> Exception:
             f"{provider} could not answer the token request ({error or status})"
         )
     if error in ("invalid_client", "unauthorized_client"):
-        return ProviderError(
+        return AppRefusedError(
             f"{provider} refused this service's app ({error}): check the "
             "client id, the secret and how the app is registered"
         )
