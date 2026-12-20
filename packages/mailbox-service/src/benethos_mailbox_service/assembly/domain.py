@@ -369,6 +369,7 @@ class _Domain:
 
         hooks = AccountHooks(
             on_delete=deleted,
+            on_remove=self.users.account_removed,
             on_connect=self.users.connected,
             on_ready=worker.take_up if worker is not None else None,
             check_host=self._fetcher.checked_address,

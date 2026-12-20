@@ -90,6 +90,8 @@ Two kinds of right, kept in two lists of a user or a role (8.1):
   accounts, in `service` the audit of administration (8.6).
 - Whoever connects an account gets `accounts.manage` on it, unless it
   holds that there already.
+- An account removed leaves the grants of users and roles: each grant
+  loses its id, a grant with no account left goes, and `*` stays.
 - `list_server_names` reads the newest mails of the inbox for choosing a
   setting, and needs `update_account` as well: the service checks both.
 - The outbox of an account: whoever may send from it sees and cancels

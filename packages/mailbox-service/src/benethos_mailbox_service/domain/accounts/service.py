@@ -49,13 +49,16 @@ BY_ADDRESS = paging.Order[Account]("ac_", lambda a: (a.email.casefold(), a.id))
 @dataclass(frozen=True, slots=True)
 class AccountHooks:
     """Who hears of an account. ``on_delete`` of one deleted, with its id:
-    the sync forgets its state there. ``on_connect`` of one connected,
+    the sync forgets its state there. ``on_remove`` of one deleted, with
+    the caller and its id, in the same atomic step: the grants of users
+    and roles forget it there. ``on_connect`` of one connected,
     with the caller and its id: the caller gets ``accounts.manage``
     there. ``on_ready`` of one connected, changed or verified, with its
     id: the sync worker takes it up at once. ``check_host`` checks a host
     a user typed before anything connects to it."""
 
     on_delete: Callable[[str], None] | None = None
+    on_remove: Callable[[Access, str], None] | None = None
     on_connect: Callable[[Access, str], None] | None = None
     on_ready: Callable[[str], None] | None = None
     check_host: HostCheck | None = None
@@ -116,6 +119,7 @@ class AccountService:
         self._vault = vault
         self._adapters = adapters
         self._on_delete = hooks.on_delete
+        self._on_remove = hooks.on_remove
         self._on_connect = hooks.on_connect
         self._on_ready = hooks.on_ready
         self._idempotency = idempotency
@@ -398,6 +402,8 @@ class AccountService:
             self._vault.delete(account_id)
             if self._on_delete is not None:
                 self._on_delete(account_id)
+            if self._on_remove is not None:
+                self._on_remove(access, account_id)
             if self._idempotency is not None:
                 self._idempotency.forget_account(account_id)
             if self._changes is not None:

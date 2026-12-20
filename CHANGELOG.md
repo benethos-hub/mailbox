@@ -6,6 +6,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- `benethos-mailbox-service`: an account that is removed leaves the
+  grants of users and roles. A grant loses its id, and a grant without
+  an account left is dropped. `*` stays.
+
 ### Fixed
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
