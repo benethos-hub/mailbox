@@ -183,6 +183,21 @@ chat. Note its expiry date (see "When the secret expires").
 
 ## 5. Configure the service
 
+**On the page**, while the database holds the settings: Settings,
+**Connecting accounts**, **Change the Microsoft app**. Enter the
+application (client) id, the secret and who may sign in (see below),
+and your password. It applies at once, without a restart. The secret
+is sealed under the master key in the database and never shown again.
+**Remove the Microsoft app** goes back to the project's app.
+
+**On the host:** `benethos-mailbox-service settings app microsoft
+--client-id <application (client) id> --secret-file <file>`, or
+`--secret-asked` to type it unseen. A running service takes it within
+seconds.
+
+**In the settings file**, while the configuration holds the settings,
+an installation made before its import. A new installation takes these
+lines at its first start and from then on changes the app on the page.
 Put the secret into a file that only the account running the service may
 read, e.g. `config/benethos-mailbox-service/microsoft_client_secret`. (The
 `config/` folder keeps it out of the repository.) Then set the following
@@ -213,7 +228,8 @@ MAILBOX_SERVICE_OAUTH_MICROSOFT_CLIENT_SECRET_FILE=config/benethos-mailbox-servi
   of step 2.
 
 Restart the service. It now signs in with your app instead of the
-project's.
+project's. After the settings are taken into the database, the service
+names the line that still holds the secret: remove it there.
 
 ## 6. Connect an account
 
@@ -292,7 +308,10 @@ best before the date:
 
 1. Create a new secret (step 4). The old one keeps working until it
    expires, so both are valid for a while.
-2. Write the new value into the secret file and restart the service.
+2. Enter the new secret in **Change the Microsoft app** with the same
+   client id, or give it to `settings app microsoft --secret-file`.
+   With the settings in the configuration, write it into the secret
+   file and restart the service.
 3. Delete the old secret in the app.
 
 The connected accounts need no new sign-in. Their refresh tokens belong

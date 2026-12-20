@@ -1,19 +1,24 @@
 """The settings page in a browser: its groups fold, a search by the
 keyboard, a host of connected apps added and removed, a number set and
 the level of the log chosen through the dialogs that ask for the
-password once more."""
+password once more, and a Google client set in its dialog."""
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Page, expect
 
-from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.config import Settings
 
-from ..conftest import browser_admin
+from ..conftest import CHEAP, browser_admin
 from .conftest import apart, served, sign_in, violations
 
 HOSTS = "connect_redirect_hosts"
+
+# What stands in for a client secret here, never on the page.
+NEVER_SHOWN = "never-shown-on-the-page"
 
 
 def test_a_host_added_and_removed_with_the_password(
@@ -131,4 +136,39 @@ def test_the_log_level_chosen_in_its_dialog(
         dialog.locator('button[type="submit"]').click()
         expect(page.get_by_text("Setting changed.")).to_be_visible()
         assert live.current().log_level == "debug"
+        assert violations(page) == []
+
+
+def test_a_google_client_set_in_its_dialog_and_its_secret_never_shown(
+    page: Page, master_key: None
+) -> None:
+    settings = Settings(storage="memory")
+    services = build_services(settings, password_hasher=CHEAP)
+    services.vault.initialize()
+    services.settings.live.take_once()
+    name, password = apart(browser_admin, services)
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/settings?open=accounts")
+        page.click('button[data-dialog="app-google"]')
+        dialog = page.locator("dialog#app-google")
+        expect(dialog).to_be_visible()
+        page.fill("#f-app-google-client", "client.example.org")
+        page.fill("#f-app-google-secret", NEVER_SHOWN)
+        page.fill("#f-app-google-password", password)
+        dialog.locator('button[type="submit"]').click()
+        expect(page.get_by_text("App changed.")).to_be_visible()
+        group = page.locator("details#group-accounts")
+        expect(group).to_have_attribute("open", "")
+        expect(group).to_contain_text("client.example.org")
+        secret = group.locator(
+            "xpath=.//dt[normalize-space()='Google: client secret']"
+            "/following-sibling::dd[1]"
+        )
+        expect(secret).to_have_text(re.compile(r"^\s*set\b"))
+        # Opened again, the secret's field is empty.
+        page.click('button[data-dialog="app-google"]')
+        expect(page.locator("#f-app-google-secret")).to_have_value("")
+        expect(page.locator("#f-app-google-client")).to_have_value("client.example.org")
+        assert NEVER_SHOWN not in page.content()
         assert violations(page) == []

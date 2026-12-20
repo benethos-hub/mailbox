@@ -131,6 +131,31 @@ The model, set on 2026-12-20:
 12. **The audit** keeps who changed which setting, with the value
     before and after. The log line names the setting alone.
 
+### The apps of the providers
+
+The app of Microsoft and the client of Google are settings of the
+database as well: the client id, the secret and, for Microsoft, who
+may sign in.
+
+- **One step.** The settings of one app change together and are held
+  to the checks as a whole. A setting not named stays. A new client id
+  takes no secret of the app before, as a secret belongs to its app.
+  The secret of the same app and the tenant change alone.
+- **The secret** is sealed under the master key, in a table of its
+  own beside its row, which holds no value. It is never shown and
+  never comes as an argument of a command. The audit records it as set
+  or not set.
+- **Taken** at the start of a new installation and by the import, its
+  secret read from its file or the environment. The answer names the
+  variable or the file that still holds it, to remove it there. The
+  service edits no file.
+- **Before the keys exist** an app with a secret cannot be sealed. It
+  stays with the configuration and is not changeable until a start
+  with keys takes it.
+- **A sealed secret the keys cannot open** is a row this version
+  cannot read, as in point 11. A start on it stops and names it. It is
+  never read as no secret.
+
 ### When a change applies
 
 A run sees one state, and a change reaches the next run. A run is a
@@ -170,6 +195,7 @@ follows the new value for what exists as well:
 | `imap_requests_per_minute`, `imap_burst` | at the next request to a server: a changed rate or burst starts a bucket of its own. An account's own limit wins |
 | `imap_attempts`, `imap_first_pause`, `imap_longest_pause` | from the next failure. A server resting already keeps its end, and the failures counted stay. `imap_longest_pause` is not shorter than `imap_first_pause` |
 | `log_level` | at once, see below |
+| `oauth_microsoft_*`, `oauth_google_*` | at the next use of an account, which refreshes its token with the new app. A new secret for the same app ends nothing. After a new client id, another tenant or a removed app, the provider decides: an account it refuses has to be connected again. A sign-in started with the old app ends and asks to start again |
 
 The level of the log is the one setting no run holds to its start. It
 is the level of the process, so a change applies at once to every line
@@ -189,6 +215,8 @@ group says three things of its setting:
   A change of a setting without it asks in a dialog alone.
 - `shown`: it is on the page, in the answer of `GET /v1/settings` and
   in `settings list`. Today every entry is shown.
+- `step`: the settings of one step change together, held to the
+  checks as a whole: the app of a provider.
 
 An entry that names none of them is confirmed, not changeable and
 shown. Whether a setting is a secret follows from its type. Decided
@@ -212,8 +240,13 @@ While the database is the source, every card changes its settings: a yes or no s
 of a setting's values chosen, an entry added to or removed from a list,
 a setting set back to its default or taken from the value the settings
 file names. Of the card **Connecting accounts** the kinds of account
-and the ISPDB change, the apps of Microsoft and Google stay in the
-configuration. Each step of a confirmed setting
+and the ISPDB change, and the app of each provider in a dialog of its
+own: the client id, the secret in a field that is never filled, empty
+to keep the one of the same client id, and for Microsoft who may sign
+in. The dialog says how many accounts of the provider, of every user,
+a new client id, another tenant or a removal asks to connect again. A
+second button removes the app, a third takes the one the settings file
+names. Each step of a confirmed setting
 opens a dialog that asks for the password and the second factor, and
 says what the change ends. A limit set to 0 is off. A shorter time to
 keep records says the records it removes cannot come back. Removing

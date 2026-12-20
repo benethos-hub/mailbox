@@ -274,7 +274,15 @@ more, and for the second factor when the user has one, and says what
 the change ends: a limit set to 0 is off, a shorter session time ends
 older sessions at their next request, a shorter time to keep records
 removes the older ones within the hour, for good, and an interval of 0
-switches the syncing off. An entry the settings
+switches the syncing off. The card **Connecting accounts** changes
+the app of each provider in a dialog of its own: **Change the
+Microsoft app** and **Change the Google client** take the client id,
+the secret in a field that is never filled, empty to keep the one of
+the same client id, and for Microsoft who may sign in. The dialog says
+how many accounts of the provider, of every user, a new client id,
+another tenant or a removal asks to connect again. **Remove** goes back
+to the project's app or ends Gmail over the API, **Take from the
+settings file** names the line that still holds the secret. An entry the settings
 file names is tagged and has no **Remove**. While the configuration is
 the source a card at the top offers **Take into the database** with the
 same dialog. The other cards say that they are read from the settings
