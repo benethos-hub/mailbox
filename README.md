@@ -39,6 +39,7 @@ mail through one door you control.
   - [Working with an AI assistant in your mail](#working-with-an-ai-assistant-in-your-mail)
   - [More uses](#more-uses)
 - [What it can do today](#what-it-can-do-today)
+- [Experimental](#experimental)
 - [Providers](#providers)
 - [The five packages](#the-five-packages)
 - [Tools](#tools)
@@ -173,6 +174,23 @@ some folders, such as the invoices, and end after a week.
 What comes next, and in which order, is in
 [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Experimental
+
+Two features are experimental: built, tested and usable, and they may
+change a lot or go away.
+
+- **Connected apps:** an assistant such as Claude or ChatGPT is added by
+  the address of the MCP server alone and signs in as a person, through
+  an authorization server:
+  [docs/mailbox-service/CONNECT.md](docs/mailbox-service/CONNECT.md) and
+  [the demo with the connector](containers/demo/mailbox-service-with-mcp-connector/README.md).
+- **The cockpit of the agents:** pages of what every agent did,
+  read-only, started by hand:
+  [packages/mailbox-agents](packages/mailbox-agents/README.md).
+
+What that means, and where each is described:
+[docs/EXPERIMENTAL.md](docs/EXPERIMENTAL.md).
+
 ## Providers
 
 | Provider | Connected via | Credential | State |
@@ -258,7 +276,8 @@ for clients: [packages/mailbox-mcp](packages/mailbox-mcp/README.md#tools).
 To try it first with two mailboxes of invented mail and a mail server
 of their own, from a clone with Docker:
 [the demo](containers/demo/mailbox-service/README.md). The same with the
-MCP server as a connector of an assistant, behind a public address:
+MCP server as a connector of an assistant, behind a public address,
+which is [experimental](#experimental):
 [the demo with the connector](containers/demo/mailbox-service-with-mcp-connector/README.md).
 
 ## Documentation
