@@ -1,7 +1,7 @@
 """The area system: the service itself, its start, schema and stop, its
 background loops, the recovery key, the log page, the keys and backups
-of the host. What the assembly records is here as well (docs/mailbox-service/LOGGING.md
-5.1, 5.8)."""
+of the host, the settings the database rules. What the assembly records
+is here as well (docs/mailbox-service/LOGGING.md 5.1, 5.8)."""
 
 from __future__ import annotations
 
@@ -267,3 +267,92 @@ class NotAudited(Failure):
 
     def says(self) -> str:
         return f"could not keep {self.activity} in the audit"
+
+
+@dataclass(frozen=True, kw_only=True)
+class SettingChanged(Activity):
+    """A setting the database rules changed. The audit keeps the value
+    before and after, the log line names the setting alone. ``how``:
+    ``set``, ``reset`` to the default, or ``taken`` from the
+    configuration."""
+
+    name: ClassVar[str] = "setting_changed"
+    audited: ClassVar[bool] = True
+
+    setting: str
+    how: str
+    before: str
+    after: str
+
+    def says(self) -> str:
+        if self.how == "reset":
+            return f"set the setting {self.setting} back to its default"
+        if self.how == "taken":
+            return f"took the setting {self.setting} from the configuration"
+        return f"changed the setting {self.setting}"
+
+    def detail(self) -> str:
+        return f"{self.says()}: {self.before} to {self.after}"
+
+
+@dataclass(frozen=True, kw_only=True)
+class SettingsTaken(Activity):
+    """At the start: the settings the database had no row for, taken
+    from the configuration, as at the first start of a new installation.
+    Their names alone."""
+
+    name: ClassVar[str] = "settings_taken"
+
+    taken: tuple[str, ...]
+
+    def says(self) -> str:
+        return f"took {', '.join(self.taken)} from the configuration into the database"
+
+
+@dataclass(frozen=True, kw_only=True)
+class SettingsImported(Activity):
+    """The database became the source of the settings that change while
+    the service runs, with the values the configuration names."""
+
+    name: ClassVar[str] = "settings_import"
+    audited: ClassVar[bool] = True
+
+    taken: tuple[str, ...]
+    overwritten: tuple[str, ...] = ()
+
+    def says(self) -> str:
+        taken = ", ".join(self.taken) or "no setting"
+        text = f"took {taken} from the configuration into the database"
+        if self.overwritten:
+            text += f", over the values of {', '.join(self.overwritten)}"
+        return text
+
+
+@dataclass(frozen=True, kw_only=True)
+class SettingsSourceChanged(Activity):
+    """The configuration became the source of the settings again. The
+    rows stay in the database."""
+
+    name: ClassVar[str] = "settings_source"
+    audited: ClassVar[bool] = True
+
+    def says(self) -> str:
+        return "made the configuration the source of the settings again"
+
+
+@dataclass(frozen=True, kw_only=True)
+class SettingNamedOtherwise(Activity):
+    """At the start: the configuration names a setting the database rules
+    with another value than the one that applies. Its name alone."""
+
+    name: ClassVar[str] = "setting_differs"
+    level: ClassVar[int] = logging.WARNING
+
+    setting: str
+
+    def says(self) -> str:
+        return (
+            f"found {self.setting} named otherwise in the configuration than "
+            "it applies: change it on the page Settings, or import the "
+            "settings with the word to overwrite"
+        )

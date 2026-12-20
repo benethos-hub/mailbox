@@ -57,7 +57,7 @@ async def service_settings(
         request,
         "pages/settings.html",
         page="settings",
-        groups=settings.groups(caller),
+        groups=settings.shown(caller).groups,
     )
 
 

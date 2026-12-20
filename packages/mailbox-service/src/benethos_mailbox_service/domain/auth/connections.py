@@ -11,8 +11,8 @@ source each time, as a wrong API token does."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Collection
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from pydantic import SecretStr
@@ -90,18 +90,20 @@ def refusal(
 
 
 class ConnectionTokens:
-    """``resources``: the addresses whose tokens are taken."""
+    """``resources``: the addresses whose tokens are taken, read at each
+    call, so one added or removed while the service runs applies to the
+    next."""
 
     def __init__(
         self,
         server: AuthorizationServer,
-        resources: tuple[str, ...],
+        resources: Callable[[], Collection[str]],
         *,
         clock: Callable[[], datetime] = utc_now,
         most: int = MOST_KEPT,
     ) -> None:
         self._server = server
-        self._resources = frozenset(resources)
+        self._resources = resources
         self._clock = clock
         self._most = most
         self._kept: dict[str, Held] = {}
@@ -115,16 +117,18 @@ class ConnectionTokens:
         key = secret.digest(token)
         now = self._clock()
         kept = self._kept.get(key)
+        taken = frozenset(self._resources())
         if kept is not None and kept.until > now:
-            return kept
+            still = tuple(a for a in kept.resources if a in taken)
+            if not still:
+                raise ConnectionRefusedError(OTHER_ADDRESS, kept.app_id, kept.user_id)
+            return kept if still == kept.resources else replace(kept, resources=still)
         forgets = self._forgets
         said = await self._server.token(SecretStr(token))
         if not said.active or not said.user_id or not said.app_id:
             self._kept.pop(key, None)
             raise ConnectionRefusedError(DOES_NOT_HOLD, said.app_id, said.user_id)
-        resources = tuple(
-            dict.fromkeys(a for a in said.audience if a in self._resources)
-        )
+        resources = tuple(dict.fromkeys(a for a in said.audience if a in taken))
         if not resources:
             raise ConnectionRefusedError(OTHER_ADDRESS, said.app_id, said.user_id)
         until = now + KEEP
@@ -185,12 +189,12 @@ class ConnectionAuth:
         access: Callable[[User, str | None, Held], Access],
         password_held: Callable[[str], bool],
         has_factor: Callable[[str], bool],
-        needs_factor: bool,
+        needs_factor: Callable[[], bool],
         clock: Callable[[], datetime] = utc_now,
     ) -> None:
         """``tokens``: None without an authorization server.
         ``needs_factor``: whether a connection needs a second factor of
-        its user."""
+        its user, asked at each call."""
         self._tokens = tokens
         self._lockouts = lockouts
         self._activity = activity
@@ -266,5 +270,5 @@ class ConnectionAuth:
             user,
             has_password=self._password_held(user.id),
             has_factor=self._has_factor(user.id),
-            needs_factor=self._needs_factor,
+            needs_factor=self._needs_factor(),
         )

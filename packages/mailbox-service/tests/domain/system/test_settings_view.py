@@ -9,37 +9,50 @@ import pytest
 from pydantic import SecretStr
 
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.storage import InMemorySettingsRepository
+from benethos_mailbox_service.domain.activity import ActivityLog
 from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.domain.rights.access import through_connection
-from benethos_mailbox_service.domain.system import SettingsView, Shown
+from benethos_mailbox_service.domain.system import LiveSettings, SettingsView, Shown
 from benethos_mailbox_service.errors import ForbiddenError
 
 ADMIN = Access("usr_a", "admin", [], service=["admin"])
 READER = Access("usr_r", "reader", [], service=["settings.manage"])
 
 
+def _view(settings: Settings) -> SettingsView:
+    """The view on ``settings``, a new installation whose service took
+    them at its start."""
+    live = LiveSettings(settings, InMemorySettingsRepository(), ActivityLog())
+    live.take_once()
+    return SettingsView(live)
+
+
 def _shown(view: SettingsView, name: str) -> Shown:
-    for group in view.groups(READER):
+    for group in view.shown(READER).groups:
         for setting in group.settings:
             if setting.name == name:
                 return setting
     raise AssertionError(f"{name} not shown")
 
 
-def test_the_five_groups_with_their_settings() -> None:
-    groups = SettingsView(Settings(storage="memory")).groups(ADMIN)
+def test_the_six_groups_with_their_settings() -> None:
+    shown = _view(Settings(storage="memory")).shown(ADMIN)
+    assert shown.source == "database"
+    groups = shown.groups
     assert [group.name for group in groups] == [
         "limits",
         "retention",
         "connect",
         "running",
         "identities",
+        "installation",
     ]
-    assert sum(len(group.settings) for group in groups) == 39
+    assert sum(len(group.settings) for group in groups) == 41
 
 
 def test_a_value_named_outside_says_so() -> None:
-    view = SettingsView(Settings(storage="memory", rate_limit_per_minute=5))
+    view = _view(Settings(storage="memory", rate_limit_per_minute=5))
     named = _shown(view, "rate_limit_per_minute")
     assert (named.value, named.origin, named.kind) == (5, "outside", "integer")
     assert named.variable == "MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE"
@@ -49,7 +62,7 @@ def test_a_value_named_outside_says_so() -> None:
 
 
 def test_bounds_choices_and_lists_come_from_the_fields() -> None:
-    view = SettingsView(Settings(storage="memory"))
+    view = _view(Settings(storage="memory"))
     timeout = _shown(view, "webhook_timeout")
     assert (timeout.kind, timeout.exclusive_minimum) == ("number", 0)
     level = _shown(view, "log_level")
@@ -61,11 +74,11 @@ def test_bounds_choices_and_lists_come_from_the_fields() -> None:
 
 
 def test_a_secret_shows_whether_it_is_set_never_its_value() -> None:
-    plain = SettingsView(Settings(storage="memory"))
+    plain = _view(Settings(storage="memory"))
     unset = _shown(plain, "oauth_google_client_secret")
     assert (unset.kind, unset.value, unset.set) == ("secret", None, False)
     assert unset.origin == "default"
-    given = SettingsView(
+    given = _view(
         Settings(
             storage="memory",
             oauth_google_client_id="client.example.org",
@@ -74,7 +87,7 @@ def test_a_secret_shows_whether_it_is_set_never_its_value() -> None:
     )
     shown = _shown(given, "oauth_google_client_secret")
     assert (shown.value, shown.set, shown.origin) == (None, True, "outside")
-    assert "a-value-never-shown" not in repr(given.groups(READER))
+    assert "a-value-never-shown" not in repr(given.shown(READER))
 
 
 def test_a_secret_in_a_file_is_set_and_its_path_is_not_shown(
@@ -82,7 +95,7 @@ def test_a_secret_in_a_file_is_set_and_its_path_is_not_shown(
 ) -> None:
     secret = tmp_path / "microsoft-secret"
     secret.write_text("x", encoding="utf-8")
-    view = SettingsView(
+    view = _view(
         Settings(
             storage="memory",
             oauth_microsoft_client_id="app-id",
@@ -91,19 +104,19 @@ def test_a_secret_in_a_file_is_set_and_its_path_is_not_shown(
     )
     shown = _shown(view, "oauth_microsoft_client_secret")
     assert (shown.value, shown.set, shown.origin) == (None, True, "outside")
-    assert str(tmp_path) not in repr(view.groups(READER))
+    assert str(tmp_path) not in repr(view.shown(READER))
 
 
 def test_a_caller_without_the_right_is_refused() -> None:
-    view = SettingsView(Settings(storage="memory"))
+    view = _view(Settings(storage="memory"))
     with pytest.raises(ForbiddenError):
-        view.groups(Access("usr_m", "monitor", [], service=["metrics"]))
+        view.shown(Access("usr_m", "monitor", [], service=["metrics"]))
 
 
 def test_a_connected_app_is_refused_even_for_an_admin() -> None:
-    view = SettingsView(Settings(storage="memory"))
+    view = _view(Settings(storage="memory"))
     connected = Access(
         "usr_a", "admin", [], through_connection("app-1"), service=["admin"]
     )
     with pytest.raises(ForbiddenError, match="app"):
-        view.groups(connected)
+        view.shown(connected)

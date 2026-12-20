@@ -65,7 +65,7 @@ class AuthService:
         activity: ActivityLog | None = None,
         factors: SecondFactors | None = None,
         connections: ConnectionTokens | None = None,
-        connect_second_factor: bool = True,
+        connect_second_factor: Callable[[], bool] = lambda: True,
         callers: CallerRepository | None = None,
     ) -> None:
         """``throttle`` slows down a client address that fails to sign
@@ -73,9 +73,9 @@ class AuthService:
         ``factors`` no user has a second factor. ``connections`` asks for
         the tokens of connected apps, None without an authorization
         server. ``connect_second_factor``: whether a connection needs a
-        second factor of its user. ``callers`` reads a token, its user
-        and the roles at once, the three repositories one after the
-        other without it."""
+        second factor of its user, asked at each call. ``callers`` reads
+        a token, its user and the roles at once, the three repositories
+        one after the other without it."""
         self._users = users
         self._roles = roles
         self._clock = clock

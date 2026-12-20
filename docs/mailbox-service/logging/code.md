@@ -132,6 +132,11 @@ and that each is listed here.
 | `system.backup_restored` | the host restored a backup |
 | `system.audit_purged` | old records purged from the audit of administration |
 | `system.not_audited` | an activity the audit could not keep |
+| `system.setting_changed` | a setting the database rules was changed, set back to its default or taken from the configuration |
+| `system.settings_import` | the settings were imported: the database became their source |
+| `system.settings_source` | the configuration became the source of the settings again |
+| `system.settings_taken` | at the start, the settings without a row taken from the configuration |
+| `system.setting_differs` | at the start, a setting the configuration names otherwise than it applies |
 | `auth.signed_in` | a sign-in to the UI |
 | `auth.sign_in_failed` | a failed sign-in to the UI |
 | `auth.code_failed` | a wrong code or passkey of the second factor at the sign-in |

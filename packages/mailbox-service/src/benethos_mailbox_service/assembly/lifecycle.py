@@ -27,8 +27,9 @@ from .services import Services
 
 @contextmanager
 def opened(settings: Settings) -> Iterator[Services]:
-    """The services for one command on the host, closed afterwards."""
-    services = build_services(settings)
+    """The services for one command on the host, closed afterwards. A
+    command administers: it takes no setting from the configuration."""
+    services = build_services(settings, take=False)
     try:
         yield services
     finally:

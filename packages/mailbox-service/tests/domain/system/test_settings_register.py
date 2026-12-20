@@ -4,8 +4,9 @@ and what each entry shows read from the field itself."""
 from __future__ import annotations
 
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.domain.system.settings import (
+from benethos_mailbox_service.domain.system import (
     AT_START,
+    CHANGEABLE,
     GROUPS,
     setting_kind,
     variable,
@@ -28,16 +29,36 @@ def test_every_field_of_the_settings_stands_in_one_place() -> None:
     assert set(placed) == set(Settings.model_fields)
 
 
-def test_the_five_groups_in_their_order() -> None:
+def test_the_six_groups_in_their_order() -> None:
     assert [group.name for group in GROUPS] == [
         "limits",
         "retention",
         "connect",
         "running",
         "identities",
+        "installation",
     ]
-    runtime = len(Settings.model_fields) - len(AT_START)
-    assert runtime == 41
+    shown = len(Settings.model_fields) - len(AT_START)
+    assert shown == 43
+
+
+def test_the_groups_that_change_while_the_service_runs() -> None:
+    # A later stage makes a further group changeable: on purpose, here.
+    assert [group.name for group in GROUPS if group.changeable] == ["connect"]
+    assert CHANGEABLE == {
+        "connect_redirect_hosts",
+        "connect_loopback",
+        "connect_second_factor",
+        "connect_resources",
+    }
+    adds = [e.name for group in GROUPS for e in group.entries if e.adds]
+    assert adds == ["connect_resources"]
+
+
+def test_two_settings_of_the_start_are_shown() -> None:
+    [installation] = [group for group in GROUPS if group.at_start]
+    assert [e.name for e in installation.entries] == ["public_url", "connect_server"]
+    assert not installation.changeable
 
 
 def test_a_secret_names_its_file_and_nothing_else_does() -> None:

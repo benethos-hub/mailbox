@@ -10,13 +10,13 @@ from functools import partial
 
 from ..common.clock import utc_now
 from ..config import Settings
-from ..data.connect import AuthorizationServer, HandsSignIn, KeepsApps, KeepsConnections
+from ..data.connect import AuthorizationServer, KeepsApps, KeepsConnections
 from ..data.logbook import LogBook
 from ..data.models import OutboxJob, ProviderType
 from ..data.protocols import Lookup, OAuthClient, Resolve, SafeFetcher
 from ..data.providers import ProviderFactory
 from ..data.secrets import CredentialVault, KeyProvider, PasswordHasher
-from ..data.storage import Repositories, UserRepository, open_repositories
+from ..data.storage import Repositories, open_repositories
 from ..domain.accounts import AccountHooks, AccountService, Adapters, OAuthService
 from ..domain.activity import ActivityLog
 from ..domain.auth import (
@@ -31,7 +31,7 @@ from ..domain.auth import (
     Totp,
 )
 from ..domain.changes import ChangeFeed
-from ..domain.connect import ConnectService, UnusedApps
+from ..domain.connect import UnusedApps
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import (
     AttachmentLinks,
@@ -42,7 +42,13 @@ from ..domain.mailbox import (
 )
 from ..domain.rights import Access, connection_of
 from ..domain.sync import SyncService, SyncWorker
-from ..domain.system import RecoveryKey, ServiceLog, SettingsView, StatusService
+from ..domain.system import (
+    LiveSettings,
+    RecoveryKey,
+    ServiceLog,
+    SettingsView,
+    StatusService,
+)
 from ..domain.users import (
     ConnectionService,
     Effective,
@@ -74,6 +80,7 @@ def build_services(
     clock: Callable[[], datetime] = utc_now,
     logbook: LogBook | None = None,
     authorization: AuthorizationServer | None = None,
+    take: bool = True,
 ) -> Services:
     """``resolve`` answers DNS for the host check that autodiscovery and the
     hosts of an account pass (CONCEPT 5.8, rule 6), ``lookup`` the same
@@ -82,13 +89,20 @@ def build_services(
     replaces the key provider the settings name, ``clock`` the time of
     every service. ``logbook`` holds the log lines the log page shows:
     ``serve`` hands in the one its log writes to. ``authorization``
-    replaces the authorization server the settings name."""
+    replaces the authorization server the settings name. ``take``: the
+    settings without a row in the database taken from the configuration,
+    as a service does at its start, not a command that administers."""
     repositories = open_repositories(
         settings.storage, settings.database_path, server_of(settings)
     )
     try:
         records = storage(repositories, settings, clock)
-        base = _Base(settings, repositories, records.activity, clock)
+        live = LiveSettings(
+            settings, repositories.settings, records.activity, clock=clock
+        )
+        if take:
+            live.take_once()
+        base = _Base(settings, repositories, records.activity, clock, live)
         fetcher = providers.guard(settings, resolve, lookup)
         clients = (
             oauth_clients
@@ -174,14 +188,14 @@ def build_services(
             ),
             recovery=RecoveryKey(services.auth, vault),
             log=ServiceLog(logbook or LogBook(), records.activity),
-            settings=SettingsView(settings),
+            settings=SettingsView(live),
             audit=records.audit,
             repositories=repositories,
             activity=records.activity,
             oauth_clients=clients,
             authorization=server,
-            connect=_connect(
-                settings, server, services.auth, repositories.users, records.activity
+            connect=providers.build_connect(
+                live, server, services.auth, repositories.users, records.activity
             ),
             apps=(
                 UnusedApps(server, repositories.users, records.activity, clock=clock)
@@ -213,6 +227,7 @@ class _Base:
     repositories: Repositories
     activity: ActivityLog
     clock: Callable[[], datetime]
+    live: LiveSettings
 
 
 class _Domain:
@@ -445,11 +460,13 @@ def _auth(
         factors=factors,
         callers=repositories.callers,
         connections=(
-            ConnectionTokens(server, tuple(settings.connect_resources), clock=clock)
+            ConnectionTokens(
+                server, lambda: base.live.current().connect_resources, clock=clock
+            )
             if server is not None
             else None
         ),
-        connect_second_factor=settings.connect_second_factor,
+        connect_second_factor=lambda: base.live.current().connect_second_factor,
     )
 
 
@@ -466,26 +483,4 @@ def _worker(base: _Base, adapters: Adapters, sync: SyncService) -> SyncWorker | 
         watchers=settings.sync_watchers,
         clock=base.clock,
         activity=base.activity,
-    )
-
-
-def _connect(
-    settings: Settings,
-    server: AuthorizationServer | None,
-    auth: AuthService,
-    users: UserRepository,
-    activity: ActivityLog,
-) -> ConnectService | None:
-    """The sign-in and the consent of connected apps, for a server that
-    hands them to this service."""
-    if not isinstance(server, HandsSignIn):
-        return None
-    return ConnectService(
-        server,
-        auth,
-        users,
-        activity,
-        hosts=settings.connect_redirect_hosts,
-        loopback=settings.connect_loopback,
-        resources=settings.connect_resources,
     )

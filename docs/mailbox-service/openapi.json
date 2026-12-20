@@ -11927,7 +11927,7 @@
           "settings"
         ],
         "summary": "Get Settings",
-        "description": "The settings the service reads while it runs, in groups, each with\nthe value that applies and where it comes from: `default`, or\n`outside` when the environment or the settings file names it. A\nsecret says whether it is set, never its value or the path of its\nfile. The settings read at the start alone, such as the address, the\nstorage and the master key, are not listed. Needs the right\n`get_settings` of the service. A caller that came through a connected\napp is refused.",
+        "description": "The settings the service reads while it runs, in groups, each with\nthe value that applies and where it comes from: `default`, `outside`\nwhen the environment or the settings file names it, or `changed`\nwhile the service runs. `source` says where the changeable settings\ncome from. A secret says whether it is set, never its value or the\npath of its file. The group `installation` shows two settings read at\nthe start. The others read at the start alone, such as the storage\nand the master key, are not listed. Settings change on the page\nSettings of the UI and on the command line of the host. Needs the\nright `get_settings` of the service. A caller that came through a\nconnected app is refused.",
         "operationId": "get_settings",
         "responses": {
           "200": {
@@ -15967,10 +15967,63 @@
             "type": "string",
             "enum": [
               "default",
-              "outside"
+              "outside",
+              "changed"
             ],
             "title": "Origin",
-            "description": "`default`, or `outside` when the environment or the settings file of the service names it"
+            "description": "Where the value comes from: `default`, `outside` from the environment or the settings file of the service, or `changed` while the service runs"
+          },
+          "changeable": {
+            "type": "boolean",
+            "title": "Changeable",
+            "description": "Whether it can be changed while the service runs: its group is changeable and the database is the source"
+          },
+          "at_start": {
+            "type": "boolean",
+            "title": "At Start",
+            "description": "Whether it is read at the start alone. It changes in the configuration, with a restart"
+          },
+          "configured": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configured",
+            "description": "The value the environment or the settings file names where another one applies, null otherwise"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed",
+            "description": "For a list that adds to the configuration: the entries the environment or the settings file names, which always apply"
           },
           "minimum": {
             "anyOf": [
@@ -16033,13 +16086,24 @@
           "type",
           "value",
           "set",
-          "origin"
+          "origin",
+          "changeable",
+          "at_start"
         ],
         "title": "ServiceSetting",
-        "description": "One setting the service reads while it runs."
+        "description": "One setting: one the service reads while it runs, or one read at\nthe start that is shown."
       },
       "ServiceSettings": {
         "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "database",
+              "configuration"
+            ],
+            "title": "Source",
+            "description": "Where the settings that change while the service runs come from: the `database`, or the `configuration`, the environment and the settings file"
+          },
           "groups": {
             "items": {
               "$ref": "#/components/schemas/SettingsGroup"
@@ -16050,10 +16114,11 @@
         },
         "type": "object",
         "required": [
+          "source",
           "groups"
         ],
         "title": "ServiceSettings",
-        "description": "The settings the service reads while it runs, in groups. Those it\nreads at the start alone are not listed."
+        "description": "The settings the service reads while it runs, in groups, and a\ngroup of two read at the start. The others it reads at the start\nalone are not listed."
       },
       "ServiceStatus": {
         "properties": {

@@ -69,7 +69,7 @@ class Setup:
         self.users.save(User(id="usr_admin", name="admin"))
         passwords = Passwords(InMemoryPasswordRepository(), CHEAP)
         passwords.keep("usr_1", "hashed", must_change=False)
-        self.tokens = ConnectionTokens(self.server, (MCP,), clock=clock)
+        self.tokens = ConnectionTokens(self.server, lambda: (MCP,), clock=clock)
         self.auth = AuthService(
             self.users,
             InMemoryRoleRepository(),

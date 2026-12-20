@@ -10,7 +10,8 @@ from ....domain import system
 
 
 class ServiceSetting(BaseModel):
-    """One setting the service reads while it runs."""
+    """One setting: one the service reads while it runs, or one read at
+    the start that is shown."""
 
     name: str = Field(description="The name of the setting, in lower case")
     variable: str = Field(description="The variable of the environment that names it")
@@ -27,9 +28,28 @@ class ServiceSetting(BaseModel):
         description="Whether it has a value. For a secret: whether it, or "
         "the file it is read from, is given"
     )
-    origin: Literal["default", "outside"] = Field(
-        description="`default`, or `outside` when the environment or the "
-        "settings file of the service names it"
+    origin: Literal["default", "outside", "changed"] = Field(
+        description="Where the value comes from: `default`, `outside` from "
+        "the environment or the settings file of the service, or `changed` "
+        "while the service runs"
+    )
+    changeable: bool = Field(
+        description="Whether it can be changed while the service runs: its "
+        "group is changeable and the database is the source"
+    )
+    at_start: bool = Field(
+        description="Whether it is read at the start alone. It changes in "
+        "the configuration, with a restart"
+    )
+    configured: bool | int | float | str | list[str] | None = Field(
+        default=None,
+        description="The value the environment or the settings file names "
+        "where another one applies, null otherwise",
+    )
+    fixed: list[str] | None = Field(
+        default=None,
+        description="For a list that adds to the configuration: the entries "
+        "the environment or the settings file names, which always apply",
     )
     minimum: float | None = Field(
         default=None, description="The least value it takes, where it has one"
@@ -59,6 +79,10 @@ class ServiceSetting(BaseModel):
             exclusive_minimum=shown.exclusive_minimum,
             maximum=shown.maximum,
             choices=list(shown.choices) if shown.choices is not None else None,
+            changeable=shown.changeable,
+            at_start=shown.at_start,
+            configured=shown.configured,
+            fixed=list(shown.fixed) if shown.fixed is not None else None,
         )
 
 
@@ -71,20 +95,27 @@ class SettingsGroup(BaseModel):
 
 
 class ServiceSettings(BaseModel):
-    """The settings the service reads while it runs, in groups. Those it
-    reads at the start alone are not listed."""
+    """The settings the service reads while it runs, in groups, and a
+    group of two read at the start. The others it reads at the start
+    alone are not listed."""
 
+    source: Literal["database", "configuration"] = Field(
+        description="Where the settings that change while the service runs "
+        "come from: the `database`, or the `configuration`, the environment "
+        "and the settings file"
+    )
     groups: list[SettingsGroup]
 
     @classmethod
-    def of(cls, groups: list[system.ShownGroup]) -> ServiceSettings:
+    def of(cls, shown: system.ShownSettings) -> ServiceSettings:
         return cls(
+            source=shown.source,
             groups=[
                 SettingsGroup(
                     name=group.name,
                     title=group.title,
                     settings=[ServiceSetting.of(shown) for shown in group.settings],
                 )
-                for group in groups
-            ]
+                for group in shown.groups
+            ],
         )

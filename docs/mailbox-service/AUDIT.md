@@ -36,6 +36,7 @@ record changes hands, and every sign-in. By area:
 | Links to attachments (5.6) | a link made, a link used, with the address that fetched it, a link handed back when the mail server failed. Never the secret, never the URL | `mailbox.link_shared`, `mailbox.link_used`, `mailbox.link_returned` |
 | Rate limits (5.9) | address locked out, name waiting, token or address limited | `auth.locked_out`, `auth.name_braked`, `http.rate_limited` |
 | The rest (5.8) | recovery key shown, service log read, one-time password made on the host | `system.recovery_shown`, `system.log_read`, `users.password_set` |
+| Settings (5.8) | a setting changed, set back to its default or taken from the configuration, with the value before and after. The settings imported, the configuration made their source again | `system.setting_changed`, `system.settings_import`, `system.settings_source` |
 
 A test checks that the activities marked `audited` are those named here.
 
