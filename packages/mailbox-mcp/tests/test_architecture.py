@@ -15,6 +15,8 @@ from pathlib import Path
 
 from benethos_mailbox_mcp.tools import TOOLS
 
+from .repository_helpers import ROOT as REPOSITORY
+
 PACKAGE = "benethos_mailbox_mcp"
 ROOT = Path(__file__).resolve().parents[1] / "src" / PACKAGE
 
@@ -134,7 +136,7 @@ def test_a_module_imports_only_lines_below() -> None:
 def test_the_document_draws_the_lines_the_code_keeps() -> None:
     """The block of docs/mailbox-mcp/ARCHITECTURE.md 3.3 names the
     modules of LINES, line for line."""
-    text = (ROOT.parents[3] / "docs" / "mailbox-mcp" / "ARCHITECTURE.md").read_text(
+    text = (REPOSITORY / "docs" / "mailbox-mcp" / "ARCHITECTURE.md").read_text(
         encoding="utf-8"
     )
     block = text.split("each importing only lines below:", 1)[1]
