@@ -10,7 +10,9 @@ sends and reads, as measured on Hydra v26.2.0:
 - a token: ``POST /admin/oauth2/introspect``
 - the connections: ``GET`` and ``DELETE /admin/oauth2/auth/sessions/consent``
 - the registered apps: ``GET /admin/clients`` and ``DELETE /admin/clients/{id}``,
-  paged as the connections are (read in Hydra's API, not measured)
+  paged as the connections are, a ``Link`` with ``rel="next"`` and its
+  ``page_token``. A delete answers 204 and takes the app's tokens and
+  remembered consents with it, an app that is gone answers 404
 - whether it answers: ``GET /health/ready``
 
 Hydra does not read the ``resource`` of an authorization request. The
@@ -320,9 +322,9 @@ class HydraAuthorizationServer:
         raise ConnectError("the authorization server sent too many pages")
 
     async def remove_app(self, app_id: str) -> None:
-        """A 404 counts as removed. What Hydra does with the tokens and
-        remembered consents of a removed app is not measured here: the
-        service removes only an app no connection names."""
+        """A 404 counts as removed. Hydra takes the tokens and remembered
+        consents of a removed app with it: they are refused from then on.
+        The service removes only an app no connection names."""
         answer = await self._call("DELETE", f"/admin/clients/{quote(app_id, safe='')}")
         if answer.status != 404:
             self._ok(answer, body=False)
