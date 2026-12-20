@@ -186,6 +186,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   time it is dated, the oldest first. It arrived at the moment of the
   setup, so a search by day found every mail on that day, and the
   order was that of the list.
+- `containers/production/mailbox-service/`: `setup.sh` writes the
+  password of PostgreSQL's superuser for its owner alone. Other users of
+  the host could read it. A file made before stays as it is, `chmod 600
+  secrets/database_admin_password` closes it.
 - `containers/production/mailbox-service/`: the restore of its README
   works on Linux. The backup was copied into the stopped container
   with `docker compose cp`, which leaves it to root there, and

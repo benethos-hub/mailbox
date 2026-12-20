@@ -64,8 +64,9 @@ case ",$profiles," in
 *,postgres,*)
     if [ ! -s secrets/database_admin_password ]; then
         password >secrets/database_admin_password
-        # The image reads it as its user postgres.
-        chmod 644 secrets/database_admin_password
+        # For the owner alone. The image reads it as root at each start,
+        # before it changes to its user postgres.
+        chmod 600 secrets/database_admin_password
     fi
     if [ ! -s secrets/database_password ]; then
         say "Making the role mailbox in PostgreSQL"

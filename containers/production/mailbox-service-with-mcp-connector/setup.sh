@@ -69,11 +69,12 @@ if [ ! -s secrets/master_key ]; then
     own master_key
 fi
 
-# The superusers' passwords. The images read them as their user postgres.
+# The superusers' passwords, for the owner alone. The images read them
+# as root at each start, before they change to their user postgres.
 for file in database_admin_password hydra_database_admin_password; do
     if [ ! -s "secrets/$file" ]; then
         password >"secrets/$file"
-        chmod 644 "secrets/$file"
+        chmod 600 "secrets/$file"
     fi
 done
 

@@ -425,6 +425,23 @@ def test_the_check_of_no_way_out_counts_a_name_that_resolves(
     assert closed.main() == 0
 
 
+@pytest.mark.parametrize(
+    "folder",
+    ["production/mailbox-service", "production/mailbox-service-with-mcp-connector"],
+)
+def test_the_production_setup_lets_no_other_user_read_a_secret(folder: str) -> None:
+    """Every mode it sets on a file of secrets/ gives other users of the
+    host no right. Caddy needs the folder secrets/tls open, inside
+    secrets/, which is the owner's alone, and a CA is no secret."""
+    script = (CONTAINERS / folder / "setup.sh").read_text("utf-8")
+    modes = re.findall(r"chmod (\d{3}) (\S+)", script)
+    secret = [(mode, path) for mode, path in modes if "secrets" in path]
+    assert ("700", "secrets") in modes
+    for mode, path in secret:
+        if path != "secrets/tls" and not path.endswith("ca.pem"):
+            assert mode.endswith("0"), (mode, path)
+
+
 def test_the_role_password_stands_in_no_log_of_the_database() -> None:
     """setup.sh of production makes the role mailbox with a password. The
     statement runs in a transaction that logs none of its statements,
