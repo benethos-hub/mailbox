@@ -202,6 +202,10 @@ docker compose exec -T hydra-postgres pg_restore -U postgres -d hydra \
 docker compose up -d
 ```
 
+`docker compose pull` brings the fixes of Caddy and PostgreSQL within
+their lines. Hydra's image names one version, so a pull brings no fix
+of Hydra: a newer one comes with the compose file of a newer release.
+
 Hydra logs each token it does not take at the level error, such as one
 that ran out. Those lines are no fault
 ([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#when-it-does-not-connect)).

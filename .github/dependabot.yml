@@ -84,7 +84,9 @@ updates:
   # Stalwart for the test mail server, PostgreSQL for the test database,
   # Hydra and PostgreSQL for the test authorization server. Their tags name a
   # line without a digest, so a pull brings each fix within the line, also
-  # to an operator who runs the compose file. Dependabot raises the tag
+  # to an operator who runs the compose file. Hydra's tag names one
+  # version, so a pull brings no fix of it: Dependabot proposes each new
+  # version. Dependabot raises the tag
   # when a new line comes out, such as caddy 3 or Stalwart v1.3. A new
   # line of Caddy also changes setup.sh and the README of
   # containers/production/mailbox-service.
