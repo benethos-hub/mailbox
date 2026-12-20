@@ -8061,7 +8061,7 @@
           "mailbox"
         ],
         "summary": "List Sends",
-        "description": "The audit of sends from this account, newest first: every attempt\nthrough `send_message` or `send_draft`, sent, denied by a grant or\nfailed, with user, token and recipients, never content. A direct send\nis `sending` while the mail server has not answered, and `unknown`\nwhen it may have gone out. A send through the outbox adds `queued`,\nand its end `cancelled` or `unknown`. The filter parameters narrow the\nlist together.",
+        "description": "The audit of sends from this account, newest first: every attempt\nthrough `send_message` or `send_draft`, sent, denied by a grant or\nfailed, with user, token or connected app and recipients, never\ncontent. A direct send is `sending` while the mail server has not\nanswered, and `unknown` when it may have gone out. A send through the outbox adds `queued`,\nand its end `cancelled` or `unknown`. The filter parameters narrow the\nlist together.",
         "operationId": "list_sends",
         "security": [
           {
@@ -15381,7 +15381,7 @@
               }
             ],
             "title": "Credential Id",
-            "description": "The token used, null for a send from the UI."
+            "description": "The id of the API token used, `connect:<app id>` for a connected app, null for a send from the UI."
           },
           "account_id": {
             "type": "string",

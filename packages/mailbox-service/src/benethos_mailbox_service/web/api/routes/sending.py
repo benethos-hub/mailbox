@@ -58,9 +58,9 @@ async def list_sends(
 ) -> Page[SendRecord]:
     """The audit of sends from this account, newest first: every attempt
     through `send_message` or `send_draft`, sent, denied by a grant or
-    failed, with user, token and recipients, never content. A direct send
-    is `sending` while the mail server has not answered, and `unknown`
-    when it may have gone out. A send through the outbox adds `queued`,
+    failed, with user, token or connected app and recipients, never
+    content. A direct send is `sending` while the mail server has not
+    answered, and `unknown` when it may have gone out. A send through the outbox adds `queued`,
     and its end `cancelled` or `unknown`. The filter parameters narrow the
     list together."""
     return mailbox.outgoing.list_sends(

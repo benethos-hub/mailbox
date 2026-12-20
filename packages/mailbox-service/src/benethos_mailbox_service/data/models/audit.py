@@ -20,7 +20,10 @@ class SendRecord(BaseModel):
     created_at: datetime
     user_id: str
     credential_id: str | None = Field(
-        description="The token used, null for a send from the UI."
+        description=(
+            "The id of the API token used, `connect:<app id>` for a connected"
+            " app, null for a send from the UI."
+        )
     )
     account_id: str
     operation: Literal["send_message", "send_draft"]

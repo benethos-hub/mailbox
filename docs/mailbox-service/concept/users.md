@@ -270,8 +270,8 @@ accounts and webhooks, read by `GET /v1/audit` with `audit` in
 
 **Decided 2026-09-24:** the audit of sends is built first, together with
 the send limits, which count from it. Every attempt through `send_message`
-or `send_draft` is one record: time, user, token,
-account, operation, recipients, outcome (`sent`, `denied` by a grant,
+or `send_draft` is one record: time, user, token (`connect:<app id>`
+for a connected app), account, operation, recipients, outcome (`sent`, `denied` by a grant,
 `failed`, or `unknown` when a send may have gone out but this cannot be
 told), error code, refused recipients and the Message-ID. A direct send
 is on record as `sending` before the provider is called (6.4), and the
