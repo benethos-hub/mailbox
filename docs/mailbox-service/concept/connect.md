@@ -37,6 +37,19 @@ invented mail:
 In operation, with the published images:
 [CONNECT.md](../CONNECT.md).
 
+### The names
+
+`connect` is the feature, in the domain, the data layer and the
+activities. A connection is what a person allowed an app: in the
+service the record `AppConnection`, `ConnectionInfo` in the API,
+`CallerConnection` for the caller of a request, and the field
+`connection` of a link, which names the app. In the client it is
+`ConnectedApp`, and `MeConnection` for the caller's own. Two older
+names mean other things: `Connection` in the service's
+`data/models/connections.py` is how accounts of one kind are
+connected, and `Connection` in the client's `environment.py` is where
+the service is and the token that opens it.
+
 ### The seam
 
 The service reaches the authorization server through a seam of its own
