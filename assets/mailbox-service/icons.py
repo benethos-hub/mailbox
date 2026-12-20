@@ -42,6 +42,7 @@ ICONS = (
     "person-badge",
     "journal-text",
     "terminal",
+    "gear",
     "key",
     "layout-sidebar",
     # the account menu
