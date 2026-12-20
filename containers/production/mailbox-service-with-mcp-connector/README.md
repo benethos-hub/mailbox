@@ -204,8 +204,7 @@ registered assistants and the connections, sealed with the secret in
 `secrets/hydra.env`: keep that file with the dump.
 
 A restore of the service goes into an empty schema, with the service
-stopped. The old schema is set aside first, then dropped once the
-service runs on the restored one and a new backup is taken:
+stopped. The old schema is set aside first:
 
 ```sh
 docker compose stop mailbox-service mcp-connector
@@ -216,6 +215,12 @@ docker compose run --rm -T --entrypoint sh mailbox-service \
   -c 'umask 077 && cat > /data/backup.mbx' < backup.mbx
 docker compose run --rm mailbox-service restore /data/backup.mbx
 docker compose up -d
+```
+
+Once the service runs on the restored schema and a new backup is
+taken, drop the old one:
+
+```sh
 docker compose exec postgres psql -U postgres -d mailbox \
   -c "DROP SCHEMA mailbox_before CASCADE"
 ```
