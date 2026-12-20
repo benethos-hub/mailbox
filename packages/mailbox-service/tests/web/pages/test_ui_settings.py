@@ -67,15 +67,23 @@ def test_the_admin_sees_a_card_per_group(
     ):
         assert f"<h2>{title}</h2>" in page
     assert "How long the service keeps its records." in page
-    # Forms that change something in the card of connected apps alone.
+    # Forms that change something in the groups changed here alone.
     main = page.split("<main", 1)[-1].split("</main>", 1)[0]
     cards = [
         part.split("</details>", 1)[0]
         for part in main.split('<details class="card"')[1:]
     ]
     assert len(cards) == 9
-    assert [c for c in cards if 'method="post"' in c or "data-dialog" in c] == [
-        c for c in cards if "<h2>Connected apps</h2>" in c
+    changed = [
+        re.findall(r"<h2>(.*?)</h2>", c)[0]
+        for c in cards
+        if 'method="post"' in c or "data-dialog" in c
+    ]
+    assert changed == [
+        "Sign-in and sessions",
+        "Request limits",
+        "Reading and sharing mail",
+        "Connected apps",
     ]
     assert "experimental" in main
     assert "read at the start" in main
@@ -146,6 +154,45 @@ def test_switching_this_computer_asks_for_the_password_both_ways(
         done = post(client, url, {"on": "1" if on else "", "password": password})
         assert "Setting changed." in done.text
         assert live.current().connect_loopback is on
+
+
+def test_a_number_is_set_with_the_password(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, password = _admin(running)
+    live = services.settings.live
+    url = "/ui/settings/session_idle_hours/set"
+    page = client.get("/ui/settings?open=sign_in").text
+    assert 'id="set-session_idle_hours"' in page
+    assert 'name="number" value="8.0" inputmode="decimal"' in page
+    assert "A shorter time ends older sessions at their next request." in page
+    refused = post(client, url, {"number": "0.5", "password": "wrong"})
+    assert "notice err" in refused.text
+    assert live.current().session_idle_hours == 8
+    wrong = post(client, url, {"number": "soon", "password": password})
+    assert "session_idle_hours" in wrong.text
+    assert 'aria-describedby="set-session_idle_hours-text" data-open' in wrong.text
+    assert live.current().session_idle_hours == 8
+    done = post(client, url, {"number": "0.5", "password": password})
+    assert "Setting changed." in done.text
+    assert live.current().session_idle_hours == 0.5
+    assert 'id="group-sign_in" open' in done.text
+
+
+def test_a_limit_set_to_0_is_off_and_says_so(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, password = _admin(running)
+    live = services.settings.live
+    page = client.get("/ui/settings?open=requests").text
+    assert "0 switches the limit off. It applies from the next request." in page
+    url = "/ui/settings/rate_limit_per_minute/set"
+    done = post(client, url, {"number": "0", "password": password})
+    assert "Setting changed." in done.text
+    assert live.current().rate_limit_per_minute == 0
+    refused = post(client, url, {"number": "-1", "password": password})
+    assert "notice err" in refused.text
+    assert live.current().rate_limit_per_minute == 0
 
 
 def test_a_second_factor_switched_on_says_what_it_ends(

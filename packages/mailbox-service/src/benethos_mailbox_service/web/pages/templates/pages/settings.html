@@ -3,7 +3,7 @@
 {% from "components/factor.html" import confirm_fields with context %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
 {% block heading %}Settings{% endblock %}
-{% block subheading %}<div class="sub">What this service runs with, by subject. Connected apps change here once the database holds their settings. The others change in the settings file or the environment, with a restart</div>{% endblock %}
+{% block subheading %}<div class="sub">What this service runs with, by subject. A setting marked changeable changes here once the database holds the settings. The others change in the settings file or the environment, with a restart</div>{% endblock %}
 
 {# The value of a setting in words. #}
 {% macro shown_value(setting) %}{% if setting.kind == "secret" %}{{ "set" if setting.set else "not set" }}{% else %}{{ words(setting.value) }}{% endif %}{% endmacro %}
@@ -15,18 +15,18 @@
 {% macro help_line(setting) %}<span class="sub"><span class="mono">{{ setting.variable }}</span> · {{ setting.help }}</span>{% endmacro %}
 
 {# What a change ends, or when it applies. #}
-{% macro after(name, on=None) %}{% if name == "connect_second_factor" and on %}Users without a second factor are refused with their connected apps from the next request.{% elif name == "connect_resources" and on is sameas false %}Tokens for it are refused from the next request.{% else %}It applies from the next request.{% endif %}{% endmacro %}
+{% macro after(name, on=None) %}{% if name == "connect_second_factor" and on %}Users without a second factor are refused with their connected apps from the next request.{% elif name == "connect_resources" and on is sameas false %}Tokens for it are refused from the next request.{% elif name in ("rate_limit_per_minute", "rate_limit_anonymous_per_minute") %}0 switches the limit off. It applies from the next request.{% elif name in ("session_idle_hours", "session_max_hours") %}A shorter time ends older sessions at their next request.{% elif name == "sessions_per_user" %}It applies at a user's next sign-in, which ends the oldest sessions until the number fits.{% elif name in ("shown_once_minutes", "link_seconds", "sign_in_lockout_minutes", "sign_in_name_wait") %}What was given an end before keeps it. It applies from the next request.{% else %}It applies from the next request.{% endif %}{% endmacro %}
 
 {# A step of a setting whose changes are confirmed opens a dialog with
    the password once more, the step of another asks in a dialog alone. #}
 {% macro step(id, url, label, offer, question, icon, fields={}, cls="small", alone=False, name=None) %}{% if offer.confirm %}{{ dialog_button(id, label, icon=icon, alone=alone, name=name, danger="danger" in cls) }}{% else %}{{ action(url, label, confirm=question, fields=fields, icon=icon, cls=cls, alone=alone, name=name) }}{% endif %}{% endmacro %}
 
-{% macro confirmed(id, url, label, question, fields={}, entry=None, proof=True, danger=False) %}
+{% macro confirmed(id, url, label, question, fields={}, entry=None, proof=True, danger=False, field="entry", value="", inputmode=None) %}
 {% call form_dialog(id, label ~ "?", question) %}
   <form method="post" action="{{ url }}">
     {{ csrf_field() }}
     {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
-    {% set field %}<div class="field"><label for="f-{{ id }}-entry">{{ entry }}</label><input id="f-{{ id }}-entry" name="entry" required autofocus /></div>{% endset %}
+    {% set field %}<div class="field"><label for="f-{{ id }}-entry">{{ entry }}</label><input id="f-{{ id }}-entry" name="{{ field }}" value="{{ value }}"{% if inputmode %} inputmode="{{ inputmode }}"{% endif %} required autofocus /></div>{% endset %}
     {% if entry and proof %}{% call confirm_fields(id, step=needs_code) %}{{ field }}{% endcall %}
     {% elif entry %}{{ field }}
     {% else %}{{ confirm_fields(id, step=needs_code, focus=True) }}{% endif %}
@@ -37,11 +37,11 @@
 
 {% block content %}
 {% if changes and source == "configuration" %}
-{% call card("Change connected apps here") %}
-  <p class="muted">The settings of connected apps come from the settings file and the environment. Take them into the database to change them on this page. The settings file is not changed, and the service reads these four from the database from then on.</p>
+{% call card("Change the settings here") %}
+  <p class="muted">The settings come from the settings file and the environment. Take them into the database to change those marked changeable on this page. The settings file is not changed, and the service reads them from the database from then on.</p>
   <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="download", alone=False, danger=False) }}</div>
 {% endcall %}
-{% call form_dialog("import", "Take the settings into the database?", "Enter your password to take the settings of connected apps into the database.") %}
+{% call form_dialog("import", "Take the settings into the database?", "Enter your password to take the changeable settings into the database.") %}
   <form method="post" action="/ui/settings/import">
     {{ csrf_field() }}
     {% if others %}<div class="notice warn">The database holds other values for {{ others | join(", ") }}. Tick the box to replace them with those of the settings file.</div>
@@ -89,6 +89,7 @@
       {% set label = "Switch off" if setting.value else "Switch on" %}
       {{ step("switch-" ~ setting.name, "/ui/settings/" ~ setting.name ~ "/switch", label, offer, label ~ "? " ~ after(setting.name, not setting.value), "slash-circle" if setting.value else "check-circle", {"on": "" if setting.value else "1"}) }}
       {% endif %}
+      {% if offer.number %}{{ dialog_button("set-" ~ setting.name, "Change", icon="pencil", alone=False, danger=False) }}{% endif %}
       {% if offer.listed %}{{ dialog_button("add-" ~ setting.name, "Add", icon="plus-lg", alone=False, danger=False) }}{% endif %}
       {% if offer.reset %}{{ step("reset-" ~ setting.name, "/ui/settings/" ~ setting.name ~ "/reset", "Reset to default", offer, "Set " ~ setting.label ~ " back to its default? " ~ after(setting.name), "arrow-clockwise") }}{% endif %}
       {% if offer.take %}{{ step("take-" ~ setting.name, "/ui/settings/" ~ setting.name ~ "/take", "Take from the settings file", offer, "Take the value the settings file names? " ~ after(setting.name), "download") }}{% endif %}
@@ -106,6 +107,7 @@
 {% set offer = changes.get(setting.name) if setting.changeable else none %}
 {% if offer %}
 {% set base = "/ui/settings/" ~ setting.name %}
+{% if offer.number %}{{ confirmed("set-" ~ setting.name, base ~ "/set", "Change", ("Enter the new number and your password. " if offer.confirm else "Enter the new number. ") ~ after(setting.name), entry=setting.label, proof=offer.confirm, field="number", value=setting.value, inputmode="decimal") }}{% endif %}
 {% if offer.listed %}{{ confirmed("add-" ~ setting.name, base ~ "/add", "Add", ("Enter the new entry and your password. " if offer.confirm else "Enter the new entry. ") ~ after(setting.name, True), entry="New entry", proof=offer.confirm) }}{% endif %}
 {% if offer.confirm %}
 {% if offer.switch %}{% set label = "Switch off" if setting.value else "Switch on" %}{{ confirmed("switch-" ~ setting.name, base ~ "/switch", label, "Enter your password to change " ~ setting.label ~ ". " ~ after(setting.name, not setting.value), {"on": "" if setting.value else "1"}) }}{% endif %}

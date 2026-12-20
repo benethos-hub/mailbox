@@ -64,38 +64,64 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "session_idle_hours",
                 "Hours a session lives without a request",
-                "A session of the UI ends after so long unused.",
+                (
+                    "A session of the UI ends after so long unused. A shorter time ends"
+                    " "
+                    "older sessions at their next request."
+                ),
+                changeable=True,
             ),
             Entry(
                 "session_max_hours",
                 "Hours a session lives at most",
-                "Used or not, a session of the UI ends after so long.",
+                (
+                    "Used or not, a session of the UI ends after so long. A shorter "
+                    "time "
+                    "ends older sessions at their next request."
+                ),
+                changeable=True,
             ),
             Entry(
                 "sessions_per_user",
                 "Sessions of one user",
-                "At most. A new one ends the oldest.",
+                (
+                    "At most. A new one ends the oldest. A change applies at a user's "
+                    "next"
+                    " sign-in."
+                ),
+                changeable=True,
             ),
             Entry(
                 "shown_once_minutes",
                 "Minutes a secret shown once waits",
-                "For the page that shows it.",
+                "For the page that shows it. A secret shown before keeps its time.",
+                changeable=True,
             ),
             Entry(
                 "sign_in_failures",
                 "Failed sign-ins before a lockout",
                 "From one client address within the lockout time. Wrong "
                 "API tokens and wrong UI passwords count alike.",
+                changeable=True,
             ),
             Entry(
                 "sign_in_lockout_minutes",
                 "Minutes of a lockout",
-                "How long an address that failed too often waits.",
+                (
+                    "How long an address that failed too often waits. An address locked"
+                    " "
+                    "before keeps its end."
+                ),
+                changeable=True,
             ),
             Entry(
                 "sign_in_name_wait",
                 "Seconds a user name waits",
-                "After as many failures with that name from anywhere.",
+                (
+                    "After as many failures with that name from anywhere. A name that "
+                    "waits already keeps its end."
+                ),
+                changeable=True,
             ),
         ),
     ),
@@ -109,16 +135,19 @@ GROUPS: tuple[Group, ...] = (
                 "Requests a minute",
                 "Per API token or UI session. A burst of half as many passes "
                 "at once. 0 switches the limit off.",
+                changeable=True,
             ),
             Entry(
                 "rate_limit_anonymous_per_minute",
                 "Requests a minute without a credential",
                 "Per client address. 0 switches the limit off.",
+                changeable=True,
             ),
             Entry(
                 "discovery_per_minute",
                 "Lookups of autodiscovery a minute",
-                "Per user.",
+                "Per user. A change applies to the next lookup.",
+                changeable=True,
             ),
         ),
     ),
@@ -130,18 +159,24 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "link_seconds",
                 "Seconds a link to an attachment holds",
-                "At most: share_attachment may ask for fewer.",
+                (
+                    "At most: share_attachment may ask for fewer. A link shared before "
+                    "keeps its end."
+                ),
+                changeable=True,
             ),
             Entry(
                 "thread_messages",
                 "Messages of a thread",
-                "At most, the newest.",
+                "At most, the newest. A change applies to the next thread read.",
+                changeable=True,
             ),
             Entry(
                 "thread_references",
                 "References kept to find a thread",
                 "Of a message's References, the last ones, for the threads "
                 "the service keeps itself (IMAP).",
+                changeable=True,
             ),
         ),
     ),

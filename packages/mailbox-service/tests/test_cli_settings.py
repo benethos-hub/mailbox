@@ -101,7 +101,7 @@ def test_a_setting_set_and_unset_on_the_host(
     assert "Changed connect_loopback" in capsys.readouterr().err
     assert main(["settings", "list", "--env-file", named]) == 0
     out = capsys.readouterr().out
-    assert out.startswith("The settings of connected apps come from the database.")
+    assert out.startswith("The changeable settings come from the database.")
     loopback = _line(out, "MAILBOX_SERVICE_CONNECT_LOOPBACK")
     assert " true " in loopback and "(changed) changeable" in loopback
     hosts = ["settings", "set", "MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS"]

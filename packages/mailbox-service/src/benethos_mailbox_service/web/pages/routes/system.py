@@ -94,13 +94,13 @@ async def import_settings(
     settings: SettingsShown,
     overwrite: Annotated[str, Form()] = "",
 ) -> Response:
-    """The settings of connected apps taken into the database, which is
-    their source from then on."""
+    """The changeable settings taken into the database, which is their
+    source from then on."""
     with failing(SETTINGS_PAGE, dialog="import", first=confirmed.first):
         await settings.import_settings(
             caller, _proof(confirmed), overwrite=bool(overwrite)
         )
-    return back(request, SETTINGS_PAGE, "Taken. Connected apps change here now.")
+    return back(request, SETTINGS_PAGE, "Taken. They change here now.")
 
 
 @router.post("/settings/{name}/switch")
@@ -114,6 +114,20 @@ async def switch_setting(
 ) -> Response:
     with failing(_open(name), dialog=f"switch-{name}", first=confirmed.first):
         await settings.switch(caller, name, bool(on), _proof(confirmed))
+    return back(request, _open(name), "Setting changed.")
+
+
+@router.post("/settings/{name}/set")
+async def set_setting(
+    request: Request,
+    name: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+    number: Annotated[str, Form()] = "",
+) -> Response:
+    with failing(_open(name), dialog=f"set-{name}", first=confirmed.first):
+        await settings.set_number(caller, name, number, _proof(confirmed))
     return back(request, _open(name), "Setting changed.")
 
 

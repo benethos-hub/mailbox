@@ -1,7 +1,7 @@
 """The settings changed on the page (docs/mailbox-service/concept/settings.md
-7.10): a yes or no switched, an entry of a list added or removed, a
-setting set back to its default or taken from the configuration, the
-import.
+7.10): a yes or no switched, a number set, an entry of a list added or
+removed, a setting set back to its default or taken from the
+configuration, the import.
 
 A change of a setting whose entry in the register says ``confirm`` is
 confirmed with the password once more and, where the user has one, the
@@ -50,12 +50,14 @@ class Proof:
 class Offered:
     """What the page offers for one changeable setting. ``confirm``: each
     step asks for the password once more. ``switch``: a yes or no
-    switched. ``listed``: entries added and removed. ``reset``: back to
-    the default, not when it is there. ``take``: the value the
-    configuration names, not when it names none or the same."""
+    switched. ``number``: a number set. ``listed``: entries added and
+    removed. ``reset``: back to the default, not when it is there.
+    ``take``: the value the configuration names, not when it names none
+    or the same."""
 
     confirm: bool
     switch: bool
+    number: bool
     listed: bool
     reset: bool
     take: bool
@@ -100,9 +102,24 @@ class Changes:
         )
 
     async def switch(self, access: Access, name: str, on: bool, proof: Proof) -> None:
-        if self._known(name).listed:
+        offered = self._known(name)
+        if offered.listed:
             raise BadRequestError(f"{name} is a list: an entry is added or removed")
+        if offered.number:
+            raise BadRequestError(f"{name} is a number: it is set")
         await self._change(access, name, on, proof)
+
+    async def set_number(
+        self, access: Access, name: str, number: str, proof: Proof
+    ) -> None:
+        """``name`` set to ``number``, a text as the form sends it, held to
+        the rules the start holds it to."""
+        if not self._known(name).number:
+            raise BadRequestError(f"{name} is no number")
+        number = number.strip()
+        if not number:
+            raise BadRequestError("a number is not empty")
+        await self._change(access, name, number, proof)
 
     async def add(self, access: Access, name: str, entry: str, proof: Proof) -> None:
         self._listed(name)
@@ -159,7 +176,7 @@ class Changes:
 
     def _listed(self, name: str) -> None:
         if not self._known(name).listed:
-            raise BadRequestError(f"{name} is no list: it is switched")
+            raise BadRequestError(f"{name} is no list")
 
     async def _confirm(self, access: Access, name: str, proof: Proof) -> None:
         if asks_proof(name):
@@ -168,12 +185,14 @@ class Changes:
     def _offered(self, current: Settings, name: str) -> Offered:
         value = getattr(current, name)
         listed = isinstance(value, list)
+        switch = isinstance(value, bool)
         default = self._default(name)
         named = self._live.configured(name)
         takes = named is not None and name not in _ADDS and named != value
         return Offered(
             confirm=asks_proof(name),
-            switch=not listed,
+            switch=switch,
+            number=not listed and not switch,
             listed=listed,
             reset=default != value,
             take=takes,
