@@ -212,6 +212,20 @@ def test_a_user_without_a_second_factor_is_told_what_is_missing() -> None:
     assert connecting.server.refused == []
 
 
+def test_a_disabled_user_does_not_reach_the_sign_in_of_an_app(
+    connecting: Connecting,
+) -> None:
+    """Its session ends with the user, so the sign-in sends it to the UI's
+    own: the rule of connected apps is not asked."""
+    users = connecting.services.repositories.users
+    users.save(users.get(connecting.user_id).model_copy(update={"disabled": True}))
+    challenge = connecting.server.start_sign_in("app-1", (MCP,))
+    answer = connecting.login(challenge)
+    assert answer.status_code == 303
+    assert answer.headers["location"].startswith("/ui/login")
+    assert connecting.server.accepted == []
+
+
 def test_a_consent_of_another_user_is_refused(connecting: Connecting) -> None:
     challenge = connecting.server.start_consent("app-1", "usr_other", (MCP,))
     answer = connecting.client.get(
