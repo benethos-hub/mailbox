@@ -175,7 +175,8 @@ def told(request: ActionRequest, results: ResultsReader) -> dict[str, Any]:
     """The one data part handed to the other agent: the ids of the
     message, the keywords it was handed on for and each result asked for,
     told as a peer is told it, or missing with its code. Never a quote and
-    nothing the mail says."""
+    no detail of a decision. The fields of each result go along, and a
+    field may hold a value taken from the mail."""
     found = []
     for label in request.results:
         result = results.result(label, request.ref)
