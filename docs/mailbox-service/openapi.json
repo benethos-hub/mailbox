@@ -8061,7 +8061,7 @@
           "mailbox"
         ],
         "summary": "List Sends",
-        "description": "The audit of sends from this account, newest first: every attempt\nthrough `send_message` or `send_draft`, sent, denied by a grant or\nfailed, with user, token or connected app and recipients, never\ncontent. A direct send is `sending` while the mail server has not\nanswered, and `unknown` when it may have gone out. A send through the outbox adds `queued`,\nand its end `cancelled` or `unknown`. The filter parameters narrow the\nlist together.",
+        "description": "The audit of sends from this account, newest first: every attempt\nthrough `send_message` or `send_draft`, sent, denied by a grant or\nfailed, with user, token or connected app and recipients, never\ncontent. A direct send is `sending` while the mail server has not\nanswered, and `unknown` when it may have gone out. A send through the\noutbox adds `queued`, and its end `cancelled` or `unknown`. The filter\nparameters narrow the list together.",
         "operationId": "list_sends",
         "security": [
           {
