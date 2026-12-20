@@ -142,8 +142,9 @@ GROUPS: dict[str, tuple[str, ...]] = {
     # address or the text of an error.
     "metrics": ("get_metrics",),
     # The settings the service runs with and where each comes from: never
-    # a secret's value or the path of its file.
-    "settings.manage": ("get_settings",),
+    # a secret's value or the path of its file. ``change_settings`` has no
+    # route of the API: the page Settings changes them.
+    "settings.manage": ("get_settings", "change_settings"),
 }
 
 # The groups of the service: named in ``service``. Never in a grant,

@@ -1,5 +1,5 @@
-"""The settings the service reads while it runs, read into
-``ServiceSettings``."""
+"""The settings the service reads while it runs, and two read at the
+start, read into ``ServiceSettings``."""
 
 from __future__ import annotations
 
@@ -26,12 +26,14 @@ def _settings(found: dict[str, Any]) -> ServiceSettings:
                 settings=tuple(_setting(s) for s in group["settings"]),
             )
             for group in found["groups"]
-        )
+        ),
+        source=str(found["source"]),
     )
 
 
 def _setting(found: dict[str, Any]) -> ServiceSetting:
     choices = found.get("choices")
+    fixed = found.get("fixed")
     return ServiceSetting(
         name=str(found["name"]),
         variable=str(found["variable"]),
@@ -41,10 +43,14 @@ def _setting(found: dict[str, Any]) -> ServiceSetting:
         value=_value(found.get("value")),
         set=bool(found["set"]),
         origin=str(found["origin"]),
+        changeable=bool(found["changeable"]),
+        at_start=bool(found["at_start"]),
         minimum=_number(found.get("minimum")),
         exclusive_minimum=_number(found.get("exclusive_minimum")),
         maximum=_number(found.get("maximum")),
         choices=tuple(str(c) for c in choices) if choices is not None else None,
+        configured=_value(found.get("configured")),
+        fixed=tuple(str(f) for f in fixed) if fixed is not None else None,
     )
 
 

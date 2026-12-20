@@ -2,7 +2,7 @@
 {% from "components/ui.html" import fact, facts %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
 {% block heading %}Settings{% endblock %}
-{% block subheading %}<div class="sub">What this service runs with, read at its start. A value changes in its settings file or its environment, and with a restart</div>{% endblock %}
+{% block subheading %}<div class="sub">What this service runs with. Once the database holds them, connected apps change on the command line of the host. The others change in the settings file or the environment, with a restart</div>{% endblock %}
 {% block content %}
 {% for group in groups %}
 {% call facts(group.title) %}
@@ -14,7 +14,7 @@
     {% elif setting.value is sameas false %}no
     {% elif setting.kind == "list" %}{{ setting.value | join(", ") or "none" }}
     {% else %}{{ setting.value }}{% endif %}
-    {% if setting.origin == "outside" %}<span class="tag accent">set outside</span>{% else %}<span class="tag">default</span>{% endif %}
+    {% if setting.origin == "outside" %}<span class="tag accent">set outside</span>{% elif setting.origin == "changed" %}<span class="tag accent">changed here</span>{% else %}<span class="tag">default</span>{% endif %}
     <span class="sub"><span class="mono">{{ setting.variable }}</span> · {{ setting.help }}</span>
   {% endcall %}
   {% endfor %}

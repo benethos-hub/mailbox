@@ -31,6 +31,7 @@ from .passkeys import InMemoryPasskeyRepository, PasskeyRepository
 from .passwords import InMemoryPasswordRepository, PasswordRepository
 from .recovery_codes import InMemoryRecoveryCodeRepository, RecoveryCodeRepository
 from .sends import InMemorySendLogRepository, SendLogRepository
+from .settings import InMemorySettingsRepository, SettingsRepository
 from .sql import (
     Database,
     Server,
@@ -50,6 +51,7 @@ from .sql import (
     SqlRecoveryCodeRepository,
     SqlRoleRepository,
     SqlSendLogRepository,
+    SqlSettingsRepository,
     SqlTokenRepository,
     SqlTotpRepository,
     SqlUserRepository,
@@ -98,6 +100,7 @@ class Repositories:
     audit: AuditRepository
     links: LinkRepository
     outbox: OutboxRepository
+    settings: SettingsRepository
     # The store behind them, for backups and for closing. None in memory.
     store: Store | None = None
     # On a server: whether its database is closed to every other role.
@@ -157,6 +160,7 @@ def open_repositories(
         audit=InMemoryAuditRepository(),
         links=InMemoryLinkRepository(),
         outbox=InMemoryOutboxRepository(),
+        settings=InMemorySettingsRepository(),
     )
 
 
@@ -183,5 +187,6 @@ def repositories_on(db: Database) -> Repositories:
         audit=SqlAuditRepository(db),
         links=SqlLinkRepository(db),
         outbox=SqlOutboxRepository(db),
+        settings=SqlSettingsRepository(db),
         store=db,
     )

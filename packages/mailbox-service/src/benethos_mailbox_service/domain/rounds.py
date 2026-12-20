@@ -1,13 +1,39 @@
 """The background loops of the services: a round, then a pause, until the
-service stops."""
+service stops.
+
+A round, the pause after it included, is a run (concept 7.10): it holds
+one state of the settings from its start to its end, as the opener that
+``each_round_in`` names hands it out.
+"""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
+from contextvars import ContextVar
 from typing import NoReturn
 
 from ..errors import StorageUnavailableError
 from .activity import ActivityLog, Actor, system
+
+# What each round of the loops started in this context runs in. A task
+# takes it over from the context that started it.
+_ROUND: ContextVar[Callable[[], AbstractContextManager[object]] | None] = ContextVar(
+    "round", default=None
+)
+
+
+@contextmanager
+def each_round_in(
+    opener: Callable[[], AbstractContextManager[object]],
+) -> Iterator[None]:
+    """Every round of a loop started within runs in what ``opener``
+    opens."""
+    token = _ROUND.set(opener)
+    try:
+        yield
+    finally:
+        _ROUND.reset(token)
 
 
 async def rounds(
@@ -24,11 +50,13 @@ async def rounds(
     it goes. The pause is then at least the seconds until the database
     is tried again."""
     while True:
-        wait = pause
-        try:
-            await one()
-        except StorageUnavailableError as exc:
-            wait = max(pause, float(exc.retry_after))
-        except Exception as exc:
-            activity.record(system.RoundFailed(by=by, error=exc))
-        await sleep(wait)
+        opener = _ROUND.get()
+        with opener() if opener is not None else nullcontext():
+            wait = pause
+            try:
+                await one()
+            except StorageUnavailableError as exc:
+                wait = max(pause, float(exc.retry_after))
+            except Exception as exc:
+                activity.record(system.RoundFailed(by=by, error=exc))
+            await sleep(wait)

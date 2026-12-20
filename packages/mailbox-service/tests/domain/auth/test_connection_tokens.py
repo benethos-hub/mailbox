@@ -74,7 +74,7 @@ class Setup:
         self.passwords.keep("usr_1", "hashed", must_change=False)
         self.factors = Factors()
         self.factors.held.add("usr_1")
-        self.tokens = ConnectionTokens(self.server, (MCP,), clock=clock)
+        self.tokens = ConnectionTokens(self.server, lambda: (MCP,), clock=clock)
         self.auth = AuthService(
             self.users,
             InMemoryRoleRepository(),
@@ -84,7 +84,7 @@ class Setup:
             throttle=SignInThrottle(10, clock=clock),
             factors=self.factors,  # type: ignore[arg-type]
             connections=self.tokens,
-            connect_second_factor=second_factor,
+            connect_second_factor=lambda: second_factor,
         )
 
     async def connected(self, audience: tuple[str, ...] = (MCP,)) -> str:
@@ -209,7 +209,7 @@ async def test_a_check_in_flight_keeps_no_token_of_a_connection_ended(
     consent = server.start_consent("app-1", "usr_1")
     await server.accept_consent(consent, ("mail",), (MCP,))
     token = server.issue("usr_1", "app-1", (MCP,)).get_secret_value()
-    tokens = ConnectionTokens(server, (MCP,), clock=clock)
+    tokens = ConnectionTokens(server, lambda: (MCP,), clock=clock)
     in_flight = asyncio.create_task(tokens.checked(token))
     await server.listing.wait()
     await server.end("usr_1", "app-1")
@@ -249,7 +249,7 @@ async def test_a_token_near_its_expiry_is_kept_no_longer_than_it_holds(
     consent = server.start_consent("app-1", "usr_1")
     await server.accept_consent(consent, ("mail",), (MCP,))
     token = server.issue("usr_1", "app-1", (MCP,)).get_secret_value()
-    tokens = ConnectionTokens(server, (MCP,), clock=clock)
+    tokens = ConnectionTokens(server, lambda: (MCP,), clock=clock)
     await tokens.checked(token)
     await server.end("usr_1", "app-1")
     asked = server.asked
@@ -277,7 +277,7 @@ async def test_a_list_that_cannot_be_read_names_the_app_by_its_id(
     consent = server.start_consent("app-1", "usr_1")
     await server.accept_consent(consent, ("mail",), (MCP,))
     token = server.issue("usr_1", "app-1", (MCP,)).get_secret_value()
-    held = await ConnectionTokens(server, (MCP,), clock=clock).checked(token)
+    held = await ConnectionTokens(server, lambda: (MCP,), clock=clock).checked(token)
     assert (held.user_id, held.app_id, held.app_name) == ("usr_1", "app-1", "app-1")
 
 

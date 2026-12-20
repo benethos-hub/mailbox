@@ -10,13 +10,19 @@ from __future__ import annotations
 import io
 import sqlite3
 from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import sqlalchemy as sa
 
 from benethos_mailbox_common.storage import export, sqlite_file
-from benethos_mailbox_service.data.storage import Database, Records
+from benethos_mailbox_service.data.storage import (
+    Database,
+    Records,
+    StoredSetting,
+    repositories_on,
+)
 from benethos_mailbox_service.data.storage.sqlite.migrations import MIGRATIONS
 from benethos_mailbox_service.errors import STORAGE_ERRORS
 
@@ -24,6 +30,8 @@ from benethos_mailbox_service.errors import STORAGE_ERRORS
 # wrote that do not fit their columns: a text for a number, texts for
 # bytes.
 SEED = Path(__file__).parent / "data" / "storage" / "seeds" / "schema_25.sql"
+# When the setting of a seed was stored.
+SETTING_AT = datetime(2026, 12, 20, 22, 0, tzinfo=UTC)
 
 
 def seed_25(path: Path, *, fitting: bool = False) -> Database:
@@ -40,7 +48,16 @@ def seed_25(path: Path, *, fitting: bool = False) -> Database:
             " credential = CAST(credential AS BLOB)"
         )
     raw.close()
-    return Database(path)
+    return with_a_setting(Database(path))
+
+
+def with_a_setting(db: Database) -> Database:
+    """``db`` with a setting stored, so the table of settings holds a row
+    as every other table does."""
+    repositories_on(db).settings.write(
+        [StoredSetting("connect_loopback", "true", "changed", SETTING_AT)]
+    )
+    return db
 
 
 def exported(records: Records) -> bytes:

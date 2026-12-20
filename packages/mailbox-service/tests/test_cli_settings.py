@@ -1,5 +1,6 @@
-"""``settings list``: each setting read while the service runs, its
-value and where it comes from, never a secret's value."""
+"""``settings``: each setting read while the service runs, its value and
+where it comes from, never a secret's value, and the changes on the
+host of those the database rules."""
 
 from __future__ import annotations
 
@@ -67,5 +68,93 @@ def test_the_settings_of_the_start_are_counted_not_listed(
     assert "MAILBOX_SERVICE_MASTER_KEY" not in out
     assert "MAILBOX_SERVICE_DATABASE_URL" not in out
     assert out.rstrip().endswith(
-        "22 settings are read at the start alone, not listed here."
+        "20 settings are read at the start alone, not listed here."
     )
+
+
+def _stored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *lines: str) -> str:
+    """A settings file of a stored service with its keys made. A new
+    installation: the database is the source from its first start."""
+    for name in ("DATA_DIR", "STORAGE", "KEY_PROVIDER"):
+        monkeypatch.delenv(f"MAILBOX_SERVICE_{name}")
+    named = tmp_path / "service.env"
+    named.write_text(
+        "MAILBOX_SERVICE_STORAGE=sqlite\n"
+        "MAILBOX_SERVICE_DATA_DIR=data\n"
+        "MAILBOX_SERVICE_KEY_PROVIDER=file\n"
+        "MAILBOX_SERVICE_KEY_FILE=secrets/master.key\n"
+        + "".join(f"{line}\n" for line in lines),
+        encoding="utf-8",
+    )
+    assert main(["keys", "init", "--env-file", str(named)]) == 0
+    return str(named)
+
+
+def test_a_setting_set_and_unset_on_the_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    named = _stored(tmp_path, monkeypatch)
+    capsys.readouterr()
+    assert (
+        main(["settings", "set", "connect_loopback", "true", "--env-file", named]) == 0
+    )
+    assert "Changed connect_loopback" in capsys.readouterr().err
+    assert main(["settings", "list", "--env-file", named]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("The settings of connected apps come from the database.")
+    loopback = _line(out, "MAILBOX_SERVICE_CONNECT_LOOPBACK")
+    assert " true " in loopback and "(changed) changeable" in loopback
+    hosts = ["settings", "set", "MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS"]
+    assert main([*hosts, '["claude.ai"]', "--env-file", named]) == 0
+    assert main(["settings", "unset", "connect_loopback", "--env-file", named]) == 0
+    assert main(["settings", "list", "--env-file", named]) == 0
+    out = capsys.readouterr().out
+    assert "(default) changeable" in _line(out, "MAILBOX_SERVICE_CONNECT_LOOPBACK")
+    assert ' ["claude.ai"] ' in _line(out, "MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS")
+
+
+def test_a_refused_change_names_the_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    named = _stored(tmp_path, monkeypatch)
+    capsys.readouterr()
+    hosts = ["settings", "set", "connect_redirect_hosts"]
+    assert main([*hosts, '["not a host"]', "--env-file", named]) != 0
+    assert "holds a value that is no host" in capsys.readouterr().err
+    assert main([*hosts, "claude.ai", "--env-file", named]) != 0
+    assert "written as JSON" in capsys.readouterr().err
+    assert main(["settings", "set", "audit_days", "5", "--env-file", named]) != 0
+    assert "read from the configuration" in capsys.readouterr().err
+
+
+def test_the_way_back_and_the_import(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    named = _stored(tmp_path, monkeypatch, "MAILBOX_SERVICE_CONNECT_LOOPBACK=true")
+    assert (
+        main(["settings", "set", "connect_loopback", "false", "--env-file", named]) == 0
+    )
+    capsys.readouterr()
+    assert main(["settings", "use-file", "--env-file", named]) == 0
+    out = capsys.readouterr().out
+    assert "MAILBOX_SERVICE_CONNECT_LOOPBACK=false" in out
+    assert main(["settings", "list", "--env-file", named]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("The settings come from the environment")
+    assert main(["settings", "import", "--env-file", named]) != 0
+    assert "import with the word to overwrite" in capsys.readouterr().err
+    assert main(["settings", "import", "--overwrite", "--env-file", named]) == 0
+    assert "Took connect_loopback" in capsys.readouterr().err
+    assert main(["settings", "list", "--env-file", named]) == 0
+    loopback = _line(capsys.readouterr().out, "MAILBOX_SERVICE_CONNECT_LOOPBACK")
+    assert " true " in loopback and "taken from the configuration" in loopback
+
+
+def test_a_change_needs_a_stored_service(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    named = str(_file(tmp_path))
+    assert (
+        main(["settings", "set", "connect_loopback", "true", "--env-file", named]) != 0
+    )
+    assert "sqlite or postgres" in capsys.readouterr().err

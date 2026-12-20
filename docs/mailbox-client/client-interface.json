@@ -2326,6 +2326,12 @@
         "origin": {
           "type": "str"
         },
+        "changeable": {
+          "type": "bool"
+        },
+        "at_start": {
+          "type": "bool"
+        },
         "minimum": {
           "type": "float | None",
           "default": "None"
@@ -2341,6 +2347,14 @@
         "choices": {
           "type": "tuple[str, ...] | None",
           "default": "None"
+        },
+        "configured": {
+          "type": "SettingValue",
+          "default": "None"
+        },
+        "fixed": {
+          "type": "tuple[str, ...] | None",
+          "default": "None"
         }
       }
     },
@@ -2352,6 +2366,9 @@
       "fields": {
         "groups": {
           "type": "tuple[SettingsGroup, ...]"
+        },
+        "source": {
+          "type": "str"
         }
       }
     },

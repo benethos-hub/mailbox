@@ -26,7 +26,8 @@ packages/mailbox-service/
       alert_rules.py    # the alerts on the metrics on stdout
       paths.py          # where the settings and the data are
       settings.py       # list: the settings that apply and where each
-                        #   comes from
+                        #   comes from. import, use-file, set, unset: the
+                        #   settings of connected apps changed on the host
       users.py          # create-admin, set-password, reset-second-factor
       keys.py           # init, import, generate
       backup.py         # write a backup, verify one
@@ -82,7 +83,9 @@ packages/mailbox-service/
     web/                # PRESENTATION: HTTP only, FastAPI lives here
       __init__.py       # install: both front ends, errors to the right one
       services.py       # the domain services as dependencies, for both
-      state.py          # what the app keeps on app.state, read typed
+      state.py          # what the app keeps on app.state, read typed,
+                        #   and OneState: a request holds one state of
+                        #   the settings
       urls.py           # this service's public address, OAuth callback,
                         #   a link's URL, a path as the log names it
       limits.py         # the size of a request body, the requests a
@@ -246,8 +249,11 @@ packages/mailbox-service/
                         #   retries)
       system/           # the service at a glance: StatusService, and to
                         #   admin RecoveryKey and ServiceLog. SettingsView:
-                        #   the settings that apply, their register in
-                        #   five groups and those read at the start
+                        #   the settings that apply (settings.py), their
+                        #   register in six groups and those read at the
+                        #   start (register.py). LiveSettings (live.py):
+                        #   the changeable ones from the database once it
+                        #   is their source, and their changes
       activity/         # what was done, and by whom: the service log.
                         #   Activity (base.py), ActivityLog (recorder.py),
                         #   catalogue/ one module per area of the domain,
@@ -258,7 +264,8 @@ packages/mailbox-service/
       paging.py         # the cursors this service hands out itself, the
                         #   page they continue, encode_before and
                         #   decode_before for a list newest first
-      rounds.py         # rounds: the background loops of the services
+      rounds.py         # rounds: the background loops of the services,
+                        #   each round holding one state of the settings
     data/               # DATA: reads and writes, decides nothing. A
                         #   package is imported through its __init__.py
       models/           # provider-neutral types, one module per subject:
@@ -374,6 +381,7 @@ packages/mailbox-service/
                         #   (tables.py), the rows of a list newest
                         #   first before a cursor (keyset.py), and the
                         #   repositories, one module per subject,
+                        #   the settings the database rules among them,
                         #   sql/revisions/ the steps of the schema from
                         #   schema 26 on, as revisions of Alembic, with
                         #   their base (revision.py). repositories.py

@@ -422,3 +422,15 @@ webhook_attempts = sa.Table(
     sa.Index("webhook_attempts_webhook", "webhook_id", "seq"),
     **dialect.COUNTED,
 )
+
+# The settings the database rules once it is their source
+# (docs/mailbox-service/concept/settings.md): one row per setting, its
+# value as JSON, NULL while the default applies, and where it came from.
+settings = sa.Table(
+    "settings",
+    METADATA,
+    _new_key(),
+    _str("value"),
+    _str("origin", required=True),
+    _str("changed_at", required=True),
+)

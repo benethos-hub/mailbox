@@ -1,5 +1,6 @@
 """The settings the service reads while it runs, in groups, each with
-the value that applies and where it comes from."""
+the value that applies and where it comes from, and a group of two read
+at the start."""
 
 from __future__ import annotations
 
@@ -14,8 +15,13 @@ class ServiceSetting:
     """One setting: ``variable`` names it in the environment, ``type`` is
     ``integer``, ``number``, ``boolean``, ``text``, ``list`` or ``secret``.
     A secret's ``value`` is None, ``set`` says whether it is given.
-    ``origin`` is ``default``, or ``outside`` when the environment or the
-    settings file of the service names it."""
+    ``origin`` is ``default``, ``outside`` when the environment or the
+    settings file of the service names it, or ``changed`` while the
+    service runs. ``changeable``: it can be changed while the service
+    runs. ``at_start``: it is read at the start alone. ``configured``:
+    the value the configuration names where another one applies.
+    ``fixed``: for a list that adds to the configuration, the entries
+    the configuration names, which always apply."""
 
     name: str
     variable: str
@@ -25,10 +31,14 @@ class ServiceSetting:
     value: SettingValue
     set: bool
     origin: str
+    changeable: bool
+    at_start: bool
     minimum: float | None = None
     exclusive_minimum: float | None = None
     maximum: float | None = None
     choices: tuple[str, ...] | None = None
+    configured: SettingValue = None
+    fixed: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,6 +52,9 @@ class SettingsGroup:
 
 @dataclass(frozen=True, slots=True)
 class ServiceSettings:
-    """The groups, in the order the service names them."""
+    """The groups, in the order the service names them. ``source`` is
+    where the settings that change while the service runs come from:
+    ``database`` or ``configuration``."""
 
     groups: tuple[SettingsGroup, ...]
+    source: str

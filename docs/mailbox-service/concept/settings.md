@@ -4,11 +4,12 @@ Part of the [concept](../CONCEPT.md): section 7.10.
 
 ## 7.10 The settings that apply
 
-The service reads its settings once, at the start: from the
-environment and from its settings file (7.4 names where that file is).
-What applies then can be looked at, by someone with the right to it,
-without a look at the host. Nothing can be changed this way. A value
-changes in the environment or the settings file and with a restart.
+The service reads its settings at the start: from the environment and
+from its settings file (7.4 names where that file is). What applies can
+be looked at, by someone with the right to it, without a look at the
+host. Since 2026-12-20 the settings of one group, connected apps, can
+also be changed while the service runs. Every other setting changes in
+the environment or the settings file and with a restart.
 
 ### Where to see them
 
@@ -30,6 +31,7 @@ changes in the environment or the settings file and with a restart.
 | `connect` | Connected apps | the hosts a sign-in may go back to, the loopback, the second factor, the MCP servers whose tokens are taken |
 | `running` | Sync and delivery | the sync worker, the retries of webhooks, the pace towards an IMAP server, the ISPDB, the kinds of account, the level of the log |
 | `identities` | Sign-in with Microsoft and Google | the client ids, the secrets, the tenant |
+| `installation` | This installation | the public address and the authorization server of connected apps, read at the start and shown |
 
 Each setting names:
 
@@ -40,9 +42,15 @@ Each setting names:
 - `value`: the value that applies.
 - `set`: whether it has a value. For a secret, whether the secret or
   the file it is read from is given.
-- `origin`: `default`, or `outside` when the environment or the
-  settings file names it. The command line tells the two apart and
+- `origin`: `default`, `outside` when the environment or the settings
+  file names it, or `changed` when it was changed while the service
+  runs. The command line tells the environment and the file apart and
   names the path of the file.
+- `changeable`: whether it can be changed while the service runs.
+- `at_start`: whether it is read at the start alone.
+- `configured`: the value the configuration names, where another one
+  applies.
+- `fixed`: for the MCP instances, the entries the configuration names.
 - `minimum`, `exclusive_minimum`, `maximum` and `choices`, where the
   setting has them.
 
@@ -50,7 +58,8 @@ Each setting names:
 
 - **A secret** says whether it is set. Its value and the path of its
   file are in no answer and no line.
-- **The settings read at the start alone** are in no answer: what the
+- **The settings read at the start alone** are in no answer but two,
+  the public address and the authorization server: what the
   process needs before it reads its database and what binds it to its
   machine. The address and the port, the public address and the
   proxies, the format of the log, the data folder, the storage and
@@ -62,10 +71,80 @@ Each setting names:
 
 ### Who sees them
 
-`get_settings`, in the group `settings.manage`, is a right of the
-service. `admin` holds it. A caller that came through a connected app
-is refused, whatever its user holds. Reading the settings is not in
-the audit of administration.
+`get_settings` and `change_settings`, in the group `settings.manage`,
+are rights of the service. `admin` holds them. `change_settings` has no
+route of the API: settings are changed on the page and on the command
+line of the host. A caller that came through a connected app is
+refused, whatever its user holds. Reading the settings is not in the
+audit of administration, a change is.
 
-The settings changed while the service runs are an idea, not a plan:
+### Where the changeable settings come from
+
+The model, set on 2026-12-20:
+
+1. **The source.** One mark of the installation says where the
+   changeable settings come from: the database, or the configuration
+   (the environment and the settings file, one word for both).
+2. **A new installation** has the database as the source from its
+   first start. An installation made before keeps the configuration
+   until its settings are imported.
+3. **Which settings the database rules:** those of a changeable group,
+   today `connect` alone. Every other setting comes from the
+   configuration whatever the mark says.
+4. **What applies,** with the database as the source: the stored
+   value, or the default when none is stored. The configuration is not
+   read for it, but for the MCP instances.
+5. **The MCP instances add to the configuration:** the entries the
+   configuration names, in its order, then the entries added, without
+   doubles. The first part cannot be removed while the service runs.
+6. **Taken once.** At the start of `serve`, a changeable setting that
+   has no row yet gets one: the value the configuration names, or "the
+   default applies". A setting the configuration names with another
+   value than the one that applies gets a warning in the log, its name
+   alone.
+7. **The import** makes the database the source and takes every
+   changeable setting the configuration names. Where a row holds
+   another value it names the setting and changes nothing without the
+   word to overwrite. It never writes a file.
+8. **The way back** makes the configuration the source again. The rows
+   stay. It prints the line a settings file needs for every setting
+   whose value changes by it.
+9. **Back to the default** keeps the row as "the default applies", so a
+   default a later version changes arrives. For the MCP instances it
+   removes every added entry.
+10. **The same checks** as at the start, with the same messages.
+11. **At once.** A change through the running service applies to the
+    next request. A change from the command line beside it is seen
+    within 5 seconds. A row this version cannot read, or a database
+    away, keeps the state that applied, and the log names the setting.
+    The service never falls back to the defaults or to the
+    configuration by itself. A start on such a row stops and names it.
+12. **The audit** keeps who changed which setting, with the value
+    before and after. The log line names the setting alone.
+
+### When a change applies
+
+A run sees one state, and a change reaches the next run. A run is a
+request of the API or of the UI, a round of a background loop with the
+pause after it, or a command on the host. It takes the newest state of
+the settings when it starts and holds it to its end, whatever is
+changed meanwhile, so nothing that runs gets another setting in the
+middle. Each change is one transaction, the import as well, so no run
+sees half of one. The page that saves a change shows it on the next
+request.
+
+### On the host
+
+| Command | What it does |
+|---|---|
+| `settings list` | the source, then each setting with its value, where it comes from, whether it changes while the service runs, and where the configuration names another value |
+| `settings import [--overwrite]` | the database made the source, with the values the configuration names |
+| `settings use-file` | the configuration made the source again, with the lines a settings file needs |
+| `settings set NAME VALUE` | one changeable setting changed. A list is written as JSON |
+| `settings unset NAME` | one changeable setting back to its default |
+
+These commands but `settings list` need a stored service. The host
+needs no confirmation, and the audit names it as the actor.
+
+Changing a setting through the API is an idea, not a plan:
 [IDEAS.md](../../IDEAS.md#settings-changed-while-the-service-runs).

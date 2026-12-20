@@ -301,7 +301,8 @@ lives, the hosts the sign-in of a connected app may go back to.
   first start and take the values named outside once.
 - **In steps:** first a page that only shows what applies and where it
   comes from, built (CONCEPT 7.10). Then the store with one group of
-  settings, then the others.
+  settings, connected apps, built with its commands on the host (CONCEPT
+  7.10). Then the others.
 - **Open questions:** whether a client id and its secret for Microsoft
   or Google belong on a page, encrypted under the master key and never
   shown again, or stay in files. What the MCP server takes from the

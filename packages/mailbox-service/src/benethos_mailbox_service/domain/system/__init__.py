@@ -1,21 +1,31 @@
 """The service at a glance: the status of accounts, sync and webhooks
 and its figures for a monitor (``StatusService``), the recovery key
 (``RecoveryKey``), the newest lines of the log (``ServiceLog``) and the
-settings that apply (``SettingsView``).
+settings that apply and their changes (``SettingsView``,
+``LiveSettings``).
 """
 
 from __future__ import annotations
 
+from .live import Applied, Imported, LiveSettings
 from .recovery import RecoveryKey
+from .register import (
+    AT_START,
+    CHANGEABLE,
+    GROUPS,
+    SECRET_FILES,
+    Entry,
+    Group,
+    variable,
+)
 from .servicelog import LEVELS, ServiceLog
 from .settings import (
-    AT_START,
-    SECRET_FILES,
     SettingsView,
     Shown,
     ShownGroup,
+    ShownSettings,
     applying,
-    variable,
+    setting_kind,
 )
 from .status import (
     AccountHealth,
@@ -29,12 +39,19 @@ from .status import (
 
 __all__ = [
     "AT_START",
+    "CHANGEABLE",
+    "GROUPS",
     "LEVELS",
     "SECRET_FILES",
     "AccountHealth",
     "OutboxCounts",
+    "Applied",
     "Attention",
+    "Entry",
     "Figures",
+    "Group",
+    "Imported",
+    "LiveSettings",
     "Overview",
     "ServiceStatus",
     "RecoveryKey",
@@ -42,7 +59,9 @@ __all__ = [
     "SettingsView",
     "Shown",
     "ShownGroup",
+    "ShownSettings",
     "StatusService",
     "applying",
+    "setting_kind",
     "variable",
 ]

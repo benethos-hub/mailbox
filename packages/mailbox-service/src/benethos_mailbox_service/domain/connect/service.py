@@ -73,7 +73,9 @@ class _Checked:
 class ConnectService:
     """The sign-in and the consent of an app, for the signed-in user of
     the UI. ``hosts`` and ``loopback``: where an app may go back to.
-    ``resources``: the addresses whose tokens the service takes."""
+    ``resources``: the addresses whose tokens the service takes. Each is
+    asked at its use, so a change while the service runs applies to the
+    next sign-in."""
 
     def __init__(
         self,
@@ -82,17 +84,17 @@ class ConnectService:
         users: UserRepository,
         activity: ActivityLog,
         *,
-        hosts: Collection[str],
-        loopback: bool,
-        resources: Collection[str],
+        hosts: Callable[[], Collection[str]],
+        loopback: Callable[[], bool],
+        resources: Callable[[], Collection[str]],
     ) -> None:
         self._server = server
         self._auth = auth
         self._users = users
         self._activity = activity
-        self._hosts = frozenset(hosts)
+        self._hosts = hosts
         self._loopback = loopback
-        self._resources = tuple(resources)
+        self._resources = resources
 
     async def sign_in(
         self, access: Access, challenge: str
@@ -100,7 +102,7 @@ class ConnectService:
         """The sign-in of an app, for ``access``'s user."""
         request = await self._server.sign_in(_given(challenge))
         app = request.app
-        why = app_refusal(app.redirects, self._hosts, self._loopback)
+        why = app_refusal(app.redirects, frozenset(self._hosts()), self._loopback())
         if why is not None:
             await self._server.refuse_sign_in(challenge, why)
             return self._app_refused(access, app, why)
@@ -163,14 +165,14 @@ class ConnectService:
         app = request.app
         if request.user_id != access.user_id:
             return self._user_refused(access, app, ANOTHER_USER, Refused)
-        why = app_refusal(app.redirects, self._hosts, self._loopback)
+        why = app_refusal(app.redirects, frozenset(self._hosts()), self._loopback())
         if why is not None:
             await self._server.refuse_consent(challenge, why)
             return self._app_refused(access, app, why)
         missing = self._missing(access)
         if missing is not None:
             return self._user_refused(access, app, missing, Missing)
-        audience = audience_for(request.resource, self._resources)
+        audience = audience_for(request.resource, tuple(self._resources()))
         if audience is None:
             await self._server.refuse_consent(challenge, NO_AUDIENCE)
             return self._app_refused(access, app, NO_AUDIENCE)

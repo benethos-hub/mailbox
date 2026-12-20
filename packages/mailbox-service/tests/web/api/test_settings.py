@@ -51,7 +51,9 @@ def test_the_groups_with_values_and_where_they_come_from(named: TestClient) -> N
         "connect",
         "running",
         "identities",
+        "installation",
     ]
+    assert body["source"] == "database"
     audit = _setting(body, "audit_days")
     assert (audit["value"], audit["origin"], audit["type"]) == (
         30,
@@ -90,3 +92,18 @@ def test_another_right_of_the_service_is_not(
     answer = client.get("/v1/settings", headers=headers)
     assert answer.status_code == 403
     assert answer.json()["error"]["code"] == "forbidden"
+
+
+def test_a_setting_says_whether_it_changes_while_the_service_runs(
+    named: TestClient,
+) -> None:
+    body = named.get("/v1/settings").json()
+    loopback = _setting(body, "connect_loopback")
+    assert (loopback["changeable"], loopback["at_start"]) == (True, False)
+    assert loopback["configured"] is None
+    audit = _setting(body, "audit_days")
+    assert (audit["changeable"], audit["at_start"]) == (False, False)
+    public = _setting(body, "public_url")
+    assert (public["changeable"], public["at_start"]) == (False, True)
+    resources = _setting(body, "connect_resources")
+    assert resources["fixed"] == []

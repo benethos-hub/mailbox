@@ -12,7 +12,7 @@ import anyio
 from benethos_mailbox_common.log import redact
 
 from ..config import Settings
-from ..data.connect import AuthorizationServer, HydraAuthorizationServer
+from ..data.connect import AuthorizationServer, HandsSignIn, HydraAuthorizationServer
 from ..data.discovery import default_sources, preset_hosts
 from ..data.models import ProviderType
 from ..data.protocols import (
@@ -35,8 +35,12 @@ from ..data.providers import (
     project_client_id,
     sign_in,
 )
+from ..data.storage import UserRepository
 from ..domain.activity import ActivityLog
+from ..domain.auth import AuthService
+from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
+from ..domain.system import LiveSettings
 from ..errors import BadRequestError
 
 
@@ -148,4 +152,26 @@ def build_discovery(
         per_user=settings.discovery_per_minute,
         activity=activity,
         offered=offered,
+    )
+
+
+def build_connect(
+    live: LiveSettings,
+    server: AuthorizationServer | None,
+    auth: AuthService,
+    users: UserRepository,
+    activity: ActivityLog,
+) -> ConnectService | None:
+    """The sign-in and the consent of connected apps, for a server that
+    hands them to this service."""
+    if not isinstance(server, HandsSignIn):
+        return None
+    return ConnectService(
+        server,
+        auth,
+        users,
+        activity,
+        hosts=lambda: live.current().connect_redirect_hosts,
+        loopback=lambda: live.current().connect_loopback,
+        resources=lambda: live.current().connect_resources,
     )
