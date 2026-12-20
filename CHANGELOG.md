@@ -164,7 +164,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   starlette 1.11.2 and python-multipart 0.0.37 from the lockfile.
   Since 1.11.1 starlette no longer matches a route to a path that ends
   in an encoded line break. The image of the service installs
-  publicsuffixlist 1.1.2.20261218, the image of the agents
+  publicsuffixlist 1.1.2.20261220, the image of the agents
   protobuf 7.37.1.
 - `benethos-mailbox-service`, `benethos-mailbox-mcp` and
   `benethos-mailbox-agents` need starlette 1.11.2 or newer, the first
