@@ -256,11 +256,24 @@ message and the source and sets the least level.
 
 The Settings page shows the settings the service reads while it runs,
 to a user with `settings.manage` in `service` (CONCEPT 7.10): a card
-per group, each setting with its value, a tag `default` or `set
-outside`, its variable and a line of help. A secret shows set or not
-set, never its value or the path of its file. The settings read at the
-start alone are not on it. Nothing can be changed there: a value
-changes in the settings file or the environment, and with a restart.
+per group, each setting with its value, a tag `default`, `set outside`
+or `changed here`, its variable and a line of help. A secret shows set
+or not set, never its value or the path of its file. The settings read
+at the start alone are not on it but the two of the card **This
+installation**, which change in the configuration with a restart.
+
+The card **Connected apps** carries the mark experimental and changes
+its settings while the database is their source: **Switch on** or
+**Switch off**, **Add** and **Remove** for a list, **Reset to
+default** and **Take from the settings file**. Each step asks in a
+dialog for the password once more, and for the second factor when the
+user has one, and says what the change ends. An entry the settings
+file names is tagged and has no **Remove**. While the configuration is
+the source a card at the top offers **Take into the database** with the
+same dialog. The other cards say that they are read from the settings
+file and the environment for now. Each change saves with one message
+and is in the audit, which the link **Changes in the audit** opens. A
+user who may read the settings and not change them sees no step.
 
 ### 6.6 Writing mail
 

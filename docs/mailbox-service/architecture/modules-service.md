@@ -251,9 +251,13 @@ packages/mailbox-service/
                         #   admin RecoveryKey and ServiceLog. SettingsView:
                         #   the settings that apply (settings.py), their
                         #   register in six groups and those read at the
-                        #   start (register.py). LiveSettings (live.py):
-                        #   the changeable ones from the database once it
-                        #   is their source, and their changes
+                        #   start, each entry shown, changeable and
+                        #   confirmed or not (register.py). LiveSettings
+                        #   (live.py): the changeable ones from the
+                        #   database once it is their source, and their
+                        #   changes. Changes (changes.py): the steps of
+                        #   the page, asks_proof the one place that says
+                        #   which asks for the password
       activity/         # what was done, and by whom: the service log.
                         #   Activity (base.py), ActivityLog (recorder.py),
                         #   catalogue/ one module per area of the domain,

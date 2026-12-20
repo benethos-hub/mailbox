@@ -16,7 +16,8 @@ the environment or the settings file and with a restart.
 - `GET /v1/settings` answers the settings in groups, each with its
   value and where it comes from. `get_settings` in the Python client
   reads it in both clients.
-- The page **Settings** of the UI shows them, a card per group
+- The page **Settings** of the UI shows them, a card per group, and
+  changes those of connected apps
   ([UI 6.5](../ui/workflows.md#65-the-state-of-the-service-and-the-recovery-key)).
 - `benethos-mailbox-service settings list` prints the same on the host,
   for the settings file that `--env-file` names or that the service
@@ -88,9 +89,9 @@ The model, set on 2026-12-20:
 2. **A new installation** has the database as the source from its
    first start. An installation made before keeps the configuration
    until its settings are imported.
-3. **Which settings the database rules:** those of a changeable group,
-   today `connect` alone. Every other setting comes from the
-   configuration whatever the mark says.
+3. **Which settings the database rules:** those whose entry in the
+   register is changeable, today the four of `connect`. Every other
+   setting comes from the configuration whatever the mark says.
 4. **What applies,** with the database as the source: the stored
    value, or the default when none is stored. The configuration is not
    read for it, but for the MCP instances.
@@ -132,6 +133,41 @@ changed meanwhile, so nothing that runs gets another setting in the
 middle. Each change is one transaction, the import as well, so no run
 sees half of one. The page that saves a change shows it on the next
 request.
+
+### What each entry of the register says
+
+The register of the service names every setting once. Each entry of a
+group says three things of its setting:
+
+- `changeable`: it comes from the database once that is the source,
+  and changes while the service runs.
+- `confirm`: a change of it asks for the password once more and, where
+  the user has one, the second factor, whichever way the change goes.
+  A change of a setting without it asks in a dialog alone.
+- `shown`: it is on the page, in the answer of `GET /v1/settings` and
+  in `settings list`. Today every entry is shown.
+
+An entry that names none of them is confirmed, not changeable and
+shown. Whether a setting is a secret follows from its type. Decided
+2026-12-20: whether a change asks for the password is set per setting,
+not by the way the change goes.
+
+### On the page
+
+The card **Connected apps** changes its four settings while the
+database is the source: a yes or no switched, an entry added to or
+removed from a list, a setting set back to its default or taken from
+the value the settings file names. Each step of a confirmed setting
+opens a dialog that asks for the password and the second factor, and
+says what the change ends. A second factor switched on refuses the
+users without one with their connected apps from the next request. A
+removed MCP server has its tokens refused from the next request. An
+entry the configuration names cannot be removed there. Each value
+carries a tag: the default, from the settings file, or changed here.
+
+While the configuration is the source the page offers the import
+instead, with the same confirmation. Where the database holds other
+values it names them, and replaces them only when asked to.
 
 ### On the host
 

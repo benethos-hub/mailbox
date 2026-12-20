@@ -18,7 +18,8 @@ server, Ory Hydra. The person allows the app in the service, and the
 MCP server runs in the way `oauth`. With it come the settings
 `MAILBOX_SERVICE_CONNECT_*`, the way `oauth` of `MAILBOX_MCP_CALLERS`,
 the production folder with connected apps and the demo with the
-connector.
+connector. The card of the settings page that changes these settings
+carries the mark as a tag.
 
 Described in:
 
