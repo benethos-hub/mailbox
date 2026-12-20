@@ -294,8 +294,8 @@ service of their own version (decided 2026-11-22):
   `get_message_summaries`, which a service of their own version has.
   They ask no version first. A service of an older version refuses the
   route, and the rows show without subject and sender. No second way of
-  reading for an older service while the agents are alpha (decided
-  2026-11-30).
+  reading for an older service, since the agents take only a service of
+  their own version (decided 2026-11-30).
 - **The client** is pinned to the agents' version, `==X.Y.Z`, as the
   workspace releases both together.
 

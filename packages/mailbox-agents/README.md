@@ -23,14 +23,17 @@
 
 [![benethos-mailbox-mcp on Glama](https://glama.ai/mcp/servers/benethos-hub/mailbox/badges/card.svg)](https://glama.ai/mcp/servers/benethos-hub/mailbox)
 
-> **Alpha, version 0.18.1.** Built, and run on a test account of
-> invented mail. On a real mailbox, read-only and in the stage `shadow`:
+> **Beta, version 0.18.1.** Usable with real accounts. A breaking change
+> of the API or the configuration is announced in the changelog. Stored
+> data is carried forward by migrations.
+>
+> Built, and run on a test account of invented mail. On a real
+> mailbox, read-only and in the stage `shadow`:
 > `invoices` version 3 on 2026-11-18, `categorization` and `invoices` on
 > 2026-11-22, `invoices`, `inquiries` and `awaiting_reply` in the
 > versions of 0.11.0 on 2026-11-23, and the recognizer `invoice` of
 > `categorization` on 2026-11-25. None changed anything. The agent
-> `invoices` is gone since: `categorization` asks its question. Names, settings and
-> the state file may still change from one version to the next. The
+> `invoices` is gone since: `categorization` asks its question. The
 > design is written down in
 > [docs/mailbox-agents/CONCEPT.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-agents/CONCEPT.md).
 
@@ -69,7 +72,7 @@ back to the service.
 | Package | Its part | How you get it |
 |---|---|---|
 | [`mailbox-service`](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-service) | It holds the connections to your mail accounts and their credentials, encrypted. It offers one REST API for every provider and decides what a token may do. It has to be running. | [Getting started](https://github.com/benethos-hub/mailbox/blob/main/packages/mailbox-service/README.md#getting-started), before the agents |
-| **`mailbox-agents`** | This package. Small AI agents that sort and mark mail. Alpha. | [Install](#install) |
+| **`mailbox-agents`** | This package. Small AI agents that sort and mark mail. | [Install](#install) |
 | [`mailbox-client`](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-client) | The Python client of the REST API. The agents make every request with it. | installed with the agents |
 | [`mailbox-mcp`](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-mcp) | The MCP server. It turns the REST API into tools for an AI assistant. The agents do not use it. | not needed here |
 | [`mailbox-common`](https://github.com/benethos-hub/mailbox/tree/main/packages/mailbox-common) | What the service, the MCP server and the agents share. | installed with this package |

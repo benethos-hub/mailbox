@@ -497,7 +497,7 @@ packages/
                           #   docs/mailbox-common/ARCHITECTURE.md
     tests/                # in folders like the groups
   mailbox-agents/         # small AI agents on a mailbox, on top of
-                          #   mailbox-client, alpha
+                          #   mailbox-client
     CLAUDE.md             # the agents' own rules
     src/benethos_mailbox_agents/    # layers and modules:
                           #   docs/mailbox-agents/ARCHITECTURE.md

@@ -180,6 +180,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   every tool the client is offered, `server_status` among them, in the
   order they are listed. With a refused token it reads
   `server_status`, where it read `none`.
+- `benethos-mailbox-agents` is beta.
 - `benethos-mailbox-agents`: the cockpit is experimental: it may change
   a lot or go away ([docs/EXPERIMENTAL.md](docs/EXPERIMENTAL.md)).
 - `containers/production/`: the READMEs of both folders say to close

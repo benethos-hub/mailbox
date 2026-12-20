@@ -62,7 +62,7 @@ Everything else talks to that service only, through one REST API that
 looks the same for every provider. `mailbox-client` is the Python
 client of that API, for scripts and apps. `mailbox-mcp`, the MCP
 server, builds on the client and opens the service to AI assistants
-such as Claude. `mailbox-agents`, still alpha, are small AI agents that
+such as Claude. `mailbox-agents` are small AI agents that
 work on a mailbox through the client, one narrow question each.
 `mailbox-common` holds what the service, the MCP server and the agents
 share. The service decides who may do what. A script, an app, an AI
@@ -153,7 +153,7 @@ some folders, such as the invoices, and end after a week.
   token may use, `server_status` always, and following its rights while
   it runs. Mail content reaches
   the model marked as foreign text.
-- **Agents (alpha):** small processes that count mail, mark invoices,
+- **Agents:** small processes that count mail, mark invoices,
   inquiries and mail awaiting a reply, sum up what a mail says,
   categorize and file mail by sender, topic, recognizer or keyword, draft
   a forward by keyword, sent through the outbox only where a rule asks
@@ -213,7 +213,7 @@ provider in [the concept, section 5.3](docs/mailbox-service/concept/providers.md
 | `mailbox-client` | the Python client of the REST API, async and sync | inside your own code | [packages/mailbox-client](packages/mailbox-client/README.md) |
 | `mailbox-mcp` | the MCP server, on top of `mailbox-client` | per client over stdio, or as a server over HTTP | [packages/mailbox-mcp](packages/mailbox-mcp/README.md) |
 | `mailbox-common` | what the service, the MCP server and the agents share | installed with them | [packages/mailbox-common](packages/mailbox-common/README.md) |
-| `mailbox-agents` | small AI agents that sort and mark mail, on top of `mailbox-client`, alpha | a process per agent or instance | [packages/mailbox-agents](packages/mailbox-agents/README.md) |
+| `mailbox-agents` | small AI agents that sort and mark mail, on top of `mailbox-client` | a process per agent or instance | [packages/mailbox-agents](packages/mailbox-agents/README.md) |
 
 A release publishes all five to PyPI under the same version, as
 `benethos-mailbox-service`, `benethos-mailbox-client`,
