@@ -171,6 +171,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: an attachment whose type is no
   `type/subtype` in ASCII, as a mail may name it, is listed and
   downloaded as `application/octet-stream`.
+- `benethos-mailbox-mcp`: in pass-through and the way oauth, unknown
+  tokens asked for at once are counted apart from the callers known, so
+  many of them no longer answer `503` to a caller already let in.
 - The demos and the security test: the invented mail arrives at the
   time it is dated, the oldest first. It arrived at the moment of the
   setup, so a search by day found every mail on that day, and the

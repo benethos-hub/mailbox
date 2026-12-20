@@ -279,10 +279,18 @@ class Callers:
     async def _once(
         self, key: str, make: Callable[[], MailboxClient], api_token: bool = False
     ) -> Caller:
+        """Asks for ``key`` once at a time. Strangers count against
+        ``AT_ONCE`` apart from the callers known, so a flood of unknown
+        tokens refuses none of them: a known caller due while ``AT_ONCE``
+        known ones are asked for goes on with the rights it has."""
         if key in self._asking:
             raise BusyError
-        if len(self._asking) >= AT_ONCE:
+        entry = self._known.get(key)
+        strangers = sum(1 for k in self._asking if k not in self._known)
+        if entry is None and strangers >= AT_ONCE:
             raise BusyError
+        if entry is not None and len(self._asking) - strangers >= AT_ONCE:
+            return entry
         asking = self._asking[key] = anyio.Event()
         try:
             return await self._ask(key, make, api_token)

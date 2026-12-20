@@ -37,6 +37,8 @@ class Service:
         self.down = False
         self.closed = 0
         self.gate: anyio.Event | None = None
+        # Tokens the gate lets through at once.
+        self.ungated: set[str] = set()
         self.routes: dict[str, Any] = {}
         self.calls: list[tuple[str, str]] = []
 
@@ -46,7 +48,7 @@ class Service:
         if request.url.path != "/v1/me":
             return self._other(token, request.url.path)
         self.asked[token] = self.asked.get(token, 0) + 1
-        if self.gate is not None:
+        if self.gate is not None and token not in self.ungated:
             await self.gate.wait()
         if self.down:
             raise httpx.ConnectError("refused", request=request)

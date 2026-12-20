@@ -64,6 +64,9 @@ counts failures in. The service's limit reaches the caller as `429`, a
 service that cannot be asked as `503`, each with `Retry-After`. At most
 1,000 callers and 10,000 refused tokens are kept, the one idle longest
 forgotten first, and at most 8 unknown tokens are asked for at once.
+They are counted apart from the callers known, so a flood of unknown
+tokens shuts none of these out: one due while 8 known ones are asked
+for goes on with the rights it has.
 An MCP session belongs to the caller that opened it, and another gets
 `404`. `server_status` tells each caller its own tools, itself among
 them, and whether the service took its token, the rest is the

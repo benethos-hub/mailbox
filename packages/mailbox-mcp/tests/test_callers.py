@@ -195,6 +195,32 @@ async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
     assert len(refused) == callers.AT_ONCE
 
 
+async def test_a_flood_of_strangers_shuts_no_known_caller_out(
+    store: Callers, service: Service, clock: Seconds
+) -> None:
+    alice = await store.ask(ALICE)
+    clock.now += 60
+    service.gate = anyio.Event()
+    service.ungated = {ALICE}
+    busy: list[str] = []
+
+    async def stranger(token: str) -> None:
+        try:
+            await store.ask(token)
+        except (BusyError, TokenRefusedError):
+            busy.append(token)
+
+    async with anyio.create_task_group() as tasks:
+        for number in range(callers.AT_ONCE):
+            tasks.start_soon(stranger, f"token-{number}")
+        await anyio.wait_all_tasks_blocked()
+        with pytest.raises(BusyError):
+            await store.ask("one-stranger-more")
+        assert await store.ask(ALICE) is alice
+        assert service.asked[ALICE] == 2
+        service.gate.set()
+
+
 async def test_the_bound_forgets_the_idlest_and_closes_its_client(
     service: Service, clock: Seconds, monkeypatch: pytest.MonkeyPatch
 ) -> None:

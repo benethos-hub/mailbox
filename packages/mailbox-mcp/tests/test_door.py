@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import anyio
 import pytest
 from starlette.testclient import TestClient
 
@@ -13,6 +14,7 @@ from benethos_mailbox_mcp import callers, server, transport
 from benethos_mailbox_mcp.callers import IN_SCOPE, Callers
 
 from .callers_helpers import ALICE, BOB, Service
+from .clocks import Seconds
 
 INITIALIZE = {
     "jsonrpc": "2.0",
@@ -176,6 +178,24 @@ async def test_too_many_asked_at_once_is_503(
     assert answer["status"] == 503
     assert answer["headers"][b"retry-after"] == b"1"
     assert fake.asked == {}
+
+
+async def test_a_known_caller_passes_while_strangers_fill_the_door(
+    fake: Service,
+) -> None:
+    clock = Seconds()
+    door = Callers(fake.connect, offer, 60, clock=clock)
+    assert (await knock(door, bearer(ALICE)))["status"] == 200
+    clock.now += 60
+    fake.gate = anyio.Event()
+    fake.ungated = {ALICE}
+    async with anyio.create_task_group() as tasks:
+        for number in range(callers.AT_ONCE):
+            tasks.start_soon(knock, door, bearer(f"token-{number}"))
+        await anyio.wait_all_tasks_blocked()
+        assert (await knock(door, bearer("one-stranger-more")))["status"] == 503
+        assert (await knock(door, bearer(ALICE)))["status"] == 200
+        fake.gate.set()
 
 
 async def test_lifespan_passes_and_a_websocket_is_closed(door: Callers) -> None:
