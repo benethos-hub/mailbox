@@ -203,7 +203,13 @@ The server names its icon in its server info, the same in every way and
 over stdio: the 3D icon as a PNG of 64 by 64 pixels, inline as a
 `data:` URI. `assets/build.py --icon` makes it from
 `assets/brand/icon.svg`, and it ships in the package. A client that
-shows icons can show it.
+shows icons can show it. On the protocol of 2026-07-28 the MCP library
+puts the server info into the `_meta` of every result, the icon with
+it, so each answer there is about 7.3 KB larger, a call of
+`server_status` about 7.6 KB where its own text is some 100
+characters. On the earlier revisions only the answer to `initialize`
+carries it. [TOOL-SIZES.md](TOOL-SIZES.md#the-server-info-on-every-answer)
+counts it.
 
 **Decided 2026-11-30:** the container image is the entry's third
 package, started by `docker run` over stdio, read-only, without

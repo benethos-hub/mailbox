@@ -57,3 +57,14 @@ reaches it, so the estimate gives the order of size and not the bill.
 | **20 tools** | 9,696 | **50,142** | **12,536** |
 
 <!-- /tool-sizes -->
+
+## The server info on every answer
+
+The table counts the tool list alone. On the protocol of 2026-07-28 the
+MCP library adds the server's info to the `_meta` of every result, as
+`io.modelcontextprotocol/serverInfo`, and the info holds the server's
+icon, a PNG of 64 by 64 pixels as a `data:` URI of about 7,200
+characters. Every answer on that revision so grows by about 7.3 KB:
+measured on 2026-12-19, a call of `server_status` answered 7,623 bytes,
+of which 7,356 were the server info and 113 the tool's own text. The
+earlier revisions name the info in the answer to `initialize` alone.
