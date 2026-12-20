@@ -107,8 +107,7 @@ printed. The file holds `admin:` and the password after it.
 ## Connect an assistant
 
 1. **Sign in** at `https://connector.example/ui` as `admin`, with the
-   password from `secrets/service-admin`, and choose a password of
-   your own.
+   password from `secrets/service-admin`. The page Password changes it.
 2. **Add a second factor** on the page Second factor. A connection
    needs one: the UI is behind a public address here.
 3. **Enter the address** `https://connector.example/mcp` in the
