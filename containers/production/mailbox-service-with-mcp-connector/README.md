@@ -195,6 +195,10 @@ docker compose exec -T hydra-postgres pg_restore -U postgres -d hydra \
 docker compose up -d
 ```
 
+Hydra logs each token it does not take at the level error, such as one
+that ran out. Those lines are no fault
+([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#when-it-does-not-connect)).
+
 The backup of the service holds its database. Hydra's dump holds the
 registered assistants and the connections, sealed with the secret in
 `secrets/hydra.env`: keep that file with the dump.

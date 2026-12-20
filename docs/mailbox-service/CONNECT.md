@@ -257,6 +257,12 @@ shows.
   so in `authorization_server`, and the card Service of the overview
   names it. `docker compose ps` shows whether Hydra runs.
 
+The service asks Hydra about every bearer token that is not one of its
+API tokens. Hydra logs each token it does not take at the level error,
+so its log fills with such lines from tokens that ran out or were
+ended. They are no fault. The log holds no live token, but keep access
+to Docker as tight as access to the secrets.
+
 ## Settings
 
 The folder sets every setting connected apps need. The settings with
