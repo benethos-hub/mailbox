@@ -106,7 +106,9 @@ def test_a_setting_says_whether_it_changes_while_the_service_runs(
     assert (loopback["changeable"], loopback["at_start"]) == (True, False)
     assert loopback["configured"] is None
     audit = _setting(body, "audit_days")
-    assert (audit["changeable"], audit["at_start"]) == (False, False)
+    assert (audit["changeable"], audit["at_start"]) == (True, False)
+    client_id = _setting(body, "oauth_google_client_id")
+    assert (client_id["changeable"], client_id["at_start"]) == (False, False)
     public = _setting(body, "public_url")
     assert (public["changeable"], public["at_start"]) == (False, True)
     resources = _setting(body, "connect_resources")

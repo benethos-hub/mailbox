@@ -210,7 +210,12 @@ the items name.
   Stage 3 sign-in and requests done: the thirteen settings of the
   sessions, the sign-in lockout, the request limits, autodiscovery,
   links and threads change while the service runs, each read when it is
-  used, and the page sets a number. The other groups are an idea
+  used, and the page sets a number. Stage 3 retention and delivery
+  done: the days changes and audit records are kept, the hours of the
+  outbox, the attempts, pauses and timeout of webhooks, the kinds of
+  account, the ISPDB and the level of the log change while the service
+  runs, the level at once for the whole process. The other groups are
+  an idea
   ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
 
 ## Open

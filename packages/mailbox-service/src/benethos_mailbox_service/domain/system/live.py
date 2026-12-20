@@ -94,14 +94,27 @@ class LiveSettings:
         activity: ActivityLog,
         *,
         clock: Callable[[], datetime] = utc_now,
+        check: Callable[[Settings], object] | None = None,
     ) -> None:
+        """``check``: a check of a changed state the register cannot make,
+        such as the kinds of account it names, which raises to refuse it."""
         self._start = start
         self._store = store
         self._activity = activity
         self._clock = clock
+        self._check = check
+        self._follow: Callable[[Settings], None] | None = None
         self._applied: Applied | None = None
         self._counter = 0
         self._looked_at: datetime | None = None
+
+    def follow(self, told: Callable[[Settings], None]) -> None:
+        """``told`` each new state that applies from now on, for what
+        applies to the whole process at once, such as the level of the
+        log: the one setting no run holds to its start. A change through
+        the service tells it at once, one from the command line beside it
+        when the service next looks at the store."""
+        self._follow = told
 
     @property
     def start(self) -> Settings:
@@ -216,11 +229,11 @@ class LiveSettings:
                 raise BadRequestError(
                     f"{name}: the configuration names {named[0]} already"
                 )
-            _checked(applied.settings, name, fixed + added)
+            self._checked(applied.settings, name, fixed + added)
             stored = list(dict.fromkeys(added))
             self._write(applied, name, json.dumps(stored), "changed", "set", by)
             return
-        checked = _checked(applied.settings, name, value)
+        checked = self._checked(applied.settings, name, value)
         written = json.dumps(_as_json(getattr(checked, name)))
         self._write(applied, name, written, "changed", "set", by)
 
@@ -229,7 +242,7 @@ class LiveSettings:
         changes arrives."""
         applied = self._changeable(name)
         if not ENTRIES[name].adds:
-            _checked(applied.settings, name, default_of(name))
+            self._checked(applied.settings, name, default_of(name))
         self._write(applied, name, None, "default", "reset", by)
 
     def take(self, name: str, by: Actor) -> None:
@@ -242,7 +255,7 @@ class LiveSettings:
         named = self.configured(name)
         if named is None:
             raise ConflictError(f"the configuration names no value for {name}")
-        _checked(applied.settings, name, named)
+        self._checked(applied.settings, name, named)
         self._write(applied, name, json.dumps(_as_json(named)), "outside", "taken", by)
 
     def import_settings(self, by: Actor, *, overwrite: bool = False) -> Imported:
@@ -333,6 +346,8 @@ class LiveSettings:
                 )
             )
         self._looked_at = None
+        # What applies to the whole process follows at once.
+        self.latest()
 
     def _from_configuration(self, name: str) -> StoredSetting:
         named = None if ENTRIES[name].adds else self.configured(name)
@@ -342,6 +357,14 @@ class LiveSettings:
 
     def _row(self, name: str, value: str | None, origin: str) -> StoredSetting:
         return StoredSetting(name, value, origin, self._clock())
+
+    def _checked(self, settings: Settings, name: str, value: Any) -> Settings:
+        """``settings`` with ``name`` at ``value``, held to the checks of
+        the start and to the one handed in."""
+        checked = _checked(settings, name, value)
+        if self._check is not None:
+            self._check(checked)
+        return checked
 
     def _fresh(self) -> Applied:
         """The newest state, read now whatever the counter says. A row
@@ -356,7 +379,11 @@ class LiveSettings:
             if self._applied is None:
                 raise ConflictError(UNREAD.format(", ".join(unread)))
             return self._applied
+        before = self._applied
         self._applied = Applied(settings, state.source, state.rows, state.counter)
+        if self._follow is not None and before is not None:
+            if before.settings != settings:
+                self._follow(settings)
         return self._applied
 
     def _base(self) -> Applied:

@@ -319,7 +319,9 @@ async def test_kinds_not_offered_cannot_be_connected(
     clock.now += timedelta(seconds=5)
     account = await services.oauth.poll_device(ADMIN, MS, started.id)
     assert account is not None
-    monkeypatch.setattr(services.accounts, "_offered", frozenset({ProviderType.IMAP}))
+    monkeypatch.setattr(
+        services.accounts, "_offered", lambda: frozenset({ProviderType.IMAP})
+    )
     assert services.oauth.providers() == []
     with pytest.raises(NotSupportedError, match="cannot be connected"):
         await services.accounts.create(ADMIN, ProviderType.MEMORY, "a@example.org")

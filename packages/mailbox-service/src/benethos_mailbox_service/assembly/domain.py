@@ -62,7 +62,7 @@ from ..domain.users import (
     UserService,
     ZoneService,
 )
-from ..domain.webhooks import Retries, WebhookDispatcher, WebhookService
+from ..domain.webhooks import WebhookDispatcher, WebhookService
 from . import providers, secrets
 from .services import Services
 from .storage import server_of, storage
@@ -98,10 +98,15 @@ def build_services(
     try:
         records = storage(repositories, settings, clock)
         live = LiveSettings(
-            settings, repositories.settings, records.activity, clock=clock
+            settings,
+            repositories.settings,
+            records.activity,
+            clock=clock,
+            check=providers.offered_providers,
         )
         if take:
             live.take_once()
+        records.audit.keep_for(lambda: live.current().audit_days)
         base = _Base(settings, repositories, records.activity, clock, live)
         fetcher = providers.guard(settings, resolve, lookup)
         clients = (
@@ -112,7 +117,7 @@ def build_services(
         vault = secrets.vault(repositories, settings, records.activity, keys)
         changes = ChangeFeed(
             repositories.changes,
-            days=settings.changes_days,
+            days=lambda: live.current().changes_days,
             clock=clock,
             activity=records.activity,
         )
@@ -124,7 +129,12 @@ def build_services(
             changes=changes,
             activity=records.activity,
         )
-        offered = providers.offered_providers(settings)
+        # A kind the settings name wrongly stops the start.
+        providers.offered_providers(live.current())
+
+        def offered() -> frozenset[ProviderType] | None:
+            return providers.offered_providers(live.current())
+
         server = authorization or providers.build_authorization(settings)
         services = _Domain(
             base,
@@ -242,7 +252,7 @@ class _Domain:
         adapters: Adapters,
         fetcher: SafeFetcher,
         password_hasher: PasswordHasher | None,
-        offered: frozenset[ProviderType] | None,
+        offered: providers.Offered,
         resolve: Resolve | None,
         server: AuthorizationServer | None = None,
     ) -> None:
@@ -251,7 +261,7 @@ class _Domain:
         self._changes = changes
         self._adapters = adapters
         self._fetcher = fetcher
-        settings, repositories = base.settings, base.repositories
+        repositories = base.repositories
         clock, activity = base.clock, base.activity
         self.sync = SyncService(
             adapters,
@@ -275,7 +285,7 @@ class _Domain:
             repositories.sends,
             clock=clock,
             activity=activity,
-            days=settings.audit_days,
+            days=lambda: base.live.current().audit_days,
             transaction=(
                 repositories.store.transaction
                 if repositories.store is not None
@@ -336,7 +346,7 @@ class _Domain:
             activity=activity,
             thread_messages=lambda: base.live.current().thread_messages,
             outbox=repositories.outbox,
-            outbox_retry_hours=settings.outbox_retry_hours,
+            outbox_retry_hours=lambda: base.live.current().outbox_retry_hours,
         )
         self.links = AttachmentLinks(
             repositories.links,
@@ -373,9 +383,7 @@ class _Domain:
             return None
         return access
 
-    def _account_service(
-        self, offered: frozenset[ProviderType] | None
-    ) -> AccountService:
+    def _account_service(self, offered: providers.Offered) -> AccountService:
         worker, sync = self.worker, self.sync
 
         def deleted(account_id: str) -> None:
@@ -407,20 +415,16 @@ class _Domain:
         )
 
     def _dispatcher(self, resolve: Resolve | None) -> WebhookDispatcher:
-        settings = self._base.settings
+        settings, live = self._base.settings, self._base.live
         return WebhookDispatcher(
             self._base.repositories.webhooks,
             self._vault,
             self._changes,
-            providers.poster(settings, resolve),
+            providers.poster(settings, resolve, live),
             access_of=self.auth.access_of,
             account_ids=self._adapters.ids,
             hearing=self.mailbox.hearing_now,
-            retries=Retries(
-                attempts=settings.webhook_attempts,
-                first_retry=settings.webhook_first_retry,
-                longest_retry=settings.webhook_longest_retry,
-            ),
+            retries=providers.webhook_retries(live),
             clock=self._base.clock,
             activity=self._base.activity,
         )

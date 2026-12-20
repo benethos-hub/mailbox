@@ -47,7 +47,8 @@ packages/mailbox-service/
       web.py            # create_app, openapi_json
     logs.py             # assembly: the log of serve, its dictConfig for
                         #   uvicorn, the access line, the lines of
-                        #   mailbox-common
+                        #   mailbox-common, set_level for a level changed
+                        #   while serve runs
     config.py           # cross-cutting: Settings (MAILBOX_SERVICE_* env and
                         #   the .env, on the base of mailbox-common), the
                         #   folders that apply: named, the repository's,

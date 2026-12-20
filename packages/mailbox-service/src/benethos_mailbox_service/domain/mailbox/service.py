@@ -72,7 +72,7 @@ class MailboxService:
         clock: Callable[[], datetime] = utc_now,
         activity: ActivityLog | None = None,
         thread_messages: Settable[int] = THREAD_MESSAGES,
-        outbox_retry_hours: int = RETRY_HOURS,
+        outbox_retry_hours: Settable[int] = RETRY_HOURS,
     ) -> None:
         self._activity = activity or ActivityLog(clock)
         self._calls = Calls(adapters, sync)

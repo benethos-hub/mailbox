@@ -17,6 +17,7 @@ from benethos_mailbox_common.values import secret
 
 from ...common.clock import utc_now
 from ...common.retention import Purged, Retention
+from ...common.settable import Settable
 from ...data.models import ActivityFilter, ActivityRecord, Page
 from ...data.storage import AuditRepository
 from .. import paging
@@ -34,11 +35,16 @@ class Audit:
         self,
         store: AuditRepository,
         clock: Callable[[], datetime] = utc_now,
-        days: int = KEEP_DAYS,
+        days: Settable[int] = KEEP_DAYS,
     ) -> None:
         """``days`` is how long a record is kept, 0 for ever."""
         self._store = store
         self._clock = clock
+        self._retention = Retention(days)
+
+    def keep_for(self, days: Settable[int]) -> None:
+        """``days`` from now on: the audit is made before the settings
+        that change while the service runs, which name them then."""
         self._retention = Retention(days)
 
     @property

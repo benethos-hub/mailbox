@@ -17,6 +17,7 @@ from collections.abc import Mapping
 
 import httpx
 
+from ....common.settable import Settable, value_now
 from ....errors import ProviderError, ProviderUnavailableError
 from .base import new_client, parse_url, pinned_request, unreachable, wire_host
 from .safe import Resolve, host_addresses, unwrapped
@@ -49,7 +50,7 @@ class WebhookPoster:
         self,
         resolve: Resolve = host_addresses,
         transport: httpx.AsyncBaseTransport | None = None,
-        timeout: float = TIMEOUT,
+        timeout: Settable[float] = TIMEOUT,
     ) -> None:
         self._resolve = resolve
         self._transport = transport
@@ -69,7 +70,8 @@ class WebhookPoster:
         refused = [a for a in addresses if not is_receiver_address(a)]
         if refused:
             raise ProviderError(f"refused to post to {host}: not an address to post to")
-        async with new_client(self._transport, self._timeout) as client:
+        # Read once a post: a post in flight keeps its timeout.
+        async with new_client(self._transport, value_now(self._timeout)) as client:
             request = pinned_request(
                 client,
                 "POST",

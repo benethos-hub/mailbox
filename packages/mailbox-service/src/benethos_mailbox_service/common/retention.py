@@ -5,6 +5,9 @@ first call is due at once, so a service that has just started purges
 before it writes. Then at most once per ``every``. The service removes
 what is older than ``cutoff`` and says ``done``, or hands ``purge`` its
 store's removal and records what it answers.
+
+The days are read when they are used, so a change applies at the next
+purge. A purge reads them once, for its cutoff and for what it answers.
 """
 
 from __future__ import annotations
@@ -12,6 +15,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+
+from .settable import Settable, value_now
 
 # How often at most old records are purged while new ones come in.
 PURGE_EVERY = timedelta(hours=1)
@@ -26,7 +31,7 @@ class Purged:
 
 
 class Retention:
-    def __init__(self, days: int, every: timedelta = PURGE_EVERY) -> None:
+    def __init__(self, days: Settable[int], every: timedelta = PURGE_EVERY) -> None:
         """``days`` is how long a record is kept, 0 for ever."""
         self._days = days
         self._every = every
@@ -35,17 +40,17 @@ class Retention:
     @property
     def days(self) -> int:
         """How long a record is kept, 0 for ever."""
-        return self._days
+        return value_now(self._days)
 
     def due(self, now: datetime) -> bool:
         """Whether old records are to go now. Never when kept for ever."""
-        if not self._days:
+        if not self.days:
             return False
         return self._done_at is None or now - self._done_at >= self._every
 
     def cutoff(self, now: datetime) -> datetime:
         """Records older than this go."""
-        return now - timedelta(days=self._days)
+        return now - timedelta(days=self.days)
 
     def done(self, now: datetime) -> None:
         """The old records went at ``now``."""
@@ -54,9 +59,10 @@ class Retention:
     def purge(self, now: datetime, remove: Callable[[datetime], int]) -> Purged | None:
         """Remove with ``remove`` what is older than the days to keep, and
         say it is done. None when records are kept for ever or none went."""
-        if not self._days:
+        days = self.days
+        if not days:
             return None
-        before = self.cutoff(now)
+        before = now - timedelta(days=days)
         count = remove(before)
         self.done(now)
         return Purged(count, before) if count else None

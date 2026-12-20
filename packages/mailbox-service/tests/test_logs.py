@@ -64,6 +64,20 @@ def test_the_level_names_what_the_service_writes(
     assert "a debug line" in err
 
 
+def test_a_changed_level_applies_to_the_next_line(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure("info")
+    service = logging.getLogger(f"{logs.PACKAGE}.domain.users")
+    service.debug("a line before the change")
+    logs.set_level("debug")
+    service.debug("a line after the change")
+    assert logging.getLogger("uvicorn.error").isEnabledFor(logging.DEBUG)
+    err = capsys.readouterr().err
+    assert "a line before the change" not in err
+    assert "a line after the change" in err
+
+
 def test_libraries_speak_from_warning_on(capsys: pytest.CaptureFixture[str]) -> None:
     """httpx names every request with its URL at INFO, and a library at
     debug may echo what it sends to a server."""

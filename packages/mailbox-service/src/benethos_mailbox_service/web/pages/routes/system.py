@@ -131,6 +131,20 @@ async def set_setting(
     return back(request, _open(name), "Setting changed.")
 
 
+@router.post("/settings/{name}/choose")
+async def choose_setting(
+    request: Request,
+    name: str,
+    caller: Actor,
+    confirmed: Confirmed,
+    settings: SettingsShown,
+    choice: Annotated[str, Form()] = "",
+) -> Response:
+    with failing(_open(name), dialog=f"choose-{name}", first=confirmed.first):
+        await settings.choose(caller, name, choice, _proof(confirmed))
+    return back(request, _open(name), "Setting changed.")
+
+
 @router.post("/settings/{name}/add")
 async def add_entry(
     request: Request,

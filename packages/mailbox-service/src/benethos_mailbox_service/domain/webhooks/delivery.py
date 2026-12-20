@@ -35,6 +35,7 @@ from benethos_mailbox_common.values import secret as secret_values
 
 from ... import __version__
 from ...common.clock import utc_now
+from ...common.settable import Settable, value_now
 from ...data.models import ChangeRecord
 from ...data.secrets import CredentialVault
 from ...data.storage import (
@@ -130,7 +131,7 @@ class WebhookDispatcher:
         access_of: Callable[[str], Access | None],
         account_ids: Callable[[], list[str]],
         hearing: Hearing | None = None,
-        retries: Retries = DEFAULT_RETRIES,
+        retries: Settable[Retries] = DEFAULT_RETRIES,
         clock: Callable[[], datetime] = utc_now,
         sleep: Sleep = anyio.sleep,
         activity: ActivityLog | None = None,
@@ -278,8 +279,11 @@ class WebhookDispatcher:
     ) -> bool:
         """After a post the receiver did not take: another try later, or
         after the last one its events dropped. True when more events wait."""
+        # Read once a failure: a next try stored keeps its time, the pause
+        # after this failure follows the numbers that apply now.
+        retries = value_now(self._retries)
         failed = pending.delivery.attempts + 1
-        if failed >= self._retries.attempts:
+        if failed >= retries.attempts:
             self._activity.record(
                 said.GaveUp(
                     by=DISPATCHER,
@@ -300,7 +304,7 @@ class WebhookDispatcher:
                 by=DISPATCHER,
                 webhook_id=record.webhook.id,
                 attempt=failed,
-                attempts=self._retries.attempts,
+                attempts=retries.attempts,
                 reason=error,
             )
         )
@@ -309,7 +313,7 @@ class WebhookDispatcher:
             replace(
                 pending.delivery,
                 attempts=failed,
-                next_attempt_at=now + self._retries.pause(failed),
+                next_attempt_at=now + retries.pause(failed),
             ),
             error,
         )

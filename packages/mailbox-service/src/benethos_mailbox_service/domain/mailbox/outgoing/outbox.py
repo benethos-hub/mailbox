@@ -13,6 +13,7 @@ from benethos_mailbox_common.values import secret
 
 from ....common.clock import utc_now
 from ....common.locks import KeyedLocks
+from ....common.settable import Settable, value_now
 from ....data.mail import compose
 from ....data.models import OutboxJob, OutgoingMessage
 from ....data.storage import OutboxRepository
@@ -45,14 +46,15 @@ class Outbox:
         sends: SendControl,
         jobs: OutboxRepository,
         clock: Callable[[], datetime] = utc_now,
-        retry_hours: int = RETRY_HOURS,
+        retry_hours: Settable[int] = RETRY_HOURS,
     ) -> None:
         self._calls = calls
         self._composer = composer
         self._sends = sends
         self._jobs = jobs
         self._clock = clock
-        self._retry = timedelta(hours=retry_hours)
+        # Read when a job is put: a job keeps the end it was given.
+        self._retry_hours = retry_hours
         # One queue of a draft at a time: the look for a job that waits
         # with it and the job kept are one step.
         self._drafts: KeyedLocks[tuple[str, str]] = KeyedLocks()
@@ -170,7 +172,7 @@ class Outbox:
             recipients=recipients,
             state="queued",
             due_at=due,
-            expires_at=due + self._retry,
+            expires_at=due + timedelta(hours=value_now(self._retry_hours)),
             send_at=send_at,
             created_at=now,
         )
