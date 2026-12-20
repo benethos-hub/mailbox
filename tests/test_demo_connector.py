@@ -8,16 +8,15 @@ from __future__ import annotations
 import re
 import sys
 
-from .content_helpers import ADDRESS
-from .demo_helpers import (
+from .compose_helpers import (
     CONTAINERS,
-    imports,
     internal,
-    mounts,
     networks_of,
     ports_elsewhere,
     published,
 )
+from .content_helpers import ADDRESS
+from .demo_helpers import imports, mounts
 
 CONNECTOR = CONTAINERS / "demo/mailbox-service-with-mcp-connector"
 DOOR = 37443

@@ -4,7 +4,6 @@ download, and the security test with no way out."""
 
 from __future__ import annotations
 
-import ast
 import importlib.util
 import itertools
 import re
@@ -13,10 +12,19 @@ import sys
 
 import pytest
 
+from .compose_helpers import (
+    CONTAINERS,
+    QUIET,
+    around_role,
+    entries,
+    example_settings,
+    joined,
+    services,
+)
 from .content_helpers import ADDRESS
+from .demo_helpers import imports
 from .repository_helpers import ROOT
 
-CONTAINERS = ROOT / "containers"
 # The agents' folders a host may run side by side.
 AGENT_FOLDERS = (
     "development/mailbox-agents",
@@ -25,17 +33,13 @@ AGENT_FOLDERS = (
 )
 # A published port on the loopback address, given or with a default.
 PUBLISHED = re.compile(r'"127\.0\.0\.1:(?:\$\{([A-Z_]+):-(\d+)\}|(\d+)):\d+"')
-SETTING = re.compile(r"^([A-Z_]+)=(\d+)$", re.M)
 
 
 def _host_ports(folder: str) -> set[int]:
     """The host ports the compose files of ``folder`` publish, as its
     example settings set them where they name the port."""
     place = CONTAINERS / folder
-    example = place / ".env.example"
-    given: dict[str, str] = {}
-    if example.is_file():
-        given = dict(SETTING.findall(example.read_text("utf-8")))
+    given = example_settings(place)
     ports: set[int] = set()
     for compose in place.glob("compose*.yaml"):
         for name, default, fixed in PUBLISHED.findall(compose.read_text("utf-8")):
@@ -78,55 +82,6 @@ def test_the_production_readme_downloads_every_file_of_its_folder(
     assert named == {path.removeprefix(f"{folder}/") for path in kept}
 
 
-def _blocks(text: str, indent: int) -> dict[str, list[str]]:
-    """The entries of a mapping at ``indent`` spaces, each with the lines
-    below it, as compose writes services and networks."""
-    found: dict[str, list[str]] = {}
-    name = None
-    for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        depth = len(line) - len(line.lstrip())
-        if depth < indent:
-            name = None
-        elif depth == indent and stripped.endswith(":"):
-            name = stripped[:-1]
-            found[name] = []
-        elif name is not None:
-            found[name].append(stripped)
-    return found
-
-
-def _top(text: str, key: str) -> str:
-    """The lines of a top-level key of a compose file."""
-    found = re.search(rf"^{key}:\n(.*?)(?=^\S|\Z)", text, re.M | re.S)
-    assert found, f"no {key}"
-    return found.group(1)
-
-
-def _joined(text: str) -> dict[str, list[str]]:
-    """The networks each service names under its networks:, as a list or
-    as a mapping."""
-    found: dict[str, list[str]] = {}
-    service = None
-    inside = False
-    for line in _top(text, "services").splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        depth = len(line) - len(line.lstrip())
-        if depth == 2:
-            service = stripped.removesuffix(":")
-            found[service] = []
-            inside = False
-        elif depth == 4:
-            inside = stripped == "networks:"
-        elif depth == 6 and inside and service is not None:
-            found[service].append(stripped.removeprefix("- ").removesuffix(":"))
-    return found
-
-
 # The options that leave an internal bridge no address on the host.
 ISOLATED = (
     "com.docker.network.bridge.gateway_mode_ipv4: isolated",
@@ -134,11 +89,15 @@ ISOLATED = (
 )
 
 
+def _stripped(found: dict[str, list[str]]) -> dict[str, list[str]]:
+    return {name: [line.strip() for line in lines] for name, lines in found.items()}
+
+
 def _closed(text: str) -> None:
     """No port, no network with a way out or with an address on the host,
     no service on the default network compose would make."""
     assert not re.search(r"^\s+(ports|expose):", text, re.M), "a port"
-    networks = _blocks(_top(text, "networks"), 2)
+    networks = _stripped(entries(text, "networks"))
     assert networks, "no network"
     open_ = [name for name, lines in networks.items() if "internal: true" not in lines]
     assert not open_, f"not internal: {open_}"
@@ -148,12 +107,12 @@ def _closed(text: str) -> None:
         if not all(option in lines for option in ISOLATED)
     ]
     assert not hosted, f"an address on the host: {hosted}"
-    for name, lines in _blocks(_top(text, "services"), 2).items():
+    for name, lines in _stripped(services(text)).items():
         modes = [line for line in lines if line.startswith("network_mode:")]
         assert modes in ([], ["network_mode: none"]), name
         assert "networks:" in lines or modes, f"{name} would get the default network"
-    for name, joined in _joined(text).items():
-        unknown = [network for network in joined if network not in networks]
+    for name, names in joined(text).items():
+        unknown = [network for network in names if network not in networks]
         assert not unknown, f"{name} joins a network the file does not make: {unknown}"
 
 
@@ -163,9 +122,8 @@ def test_the_security_test_has_no_way_out() -> None:
     with no address on the host, and each service is on such a network or
     on none at all."""
     text = (CONTAINERS / "pentest/mailbox-service/compose.yaml").read_text("utf-8")
-    services = _blocks(_top(text, "services"), 2)
     assert {"stalwart", "mailbox-service", "zap", "nuclei", "schemathesis"} <= set(
-        services
+        services(text)
     )
     _closed(text)
 
@@ -210,21 +168,10 @@ def test_every_module_a_script_of_the_security_test_imports_is_mounted() -> None
     mounted = set(re.findall(r":/env/(\w+)\.py:ro", compose))
     assert "summary" in mounted and "seed" in mounted
     for name in sorted(mounted):
-        path = PENTEST / f"{name}.py"
-        if not path.exists():
+        if not (PENTEST / f"{name}.py").exists():
             continue
-        tree = ast.parse(path.read_text("utf-8"))
-        imported = {
-            alias.name.split(".")[0]
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Import)
-            for alias in node.names
-        } | {
-            node.module.split(".")[0]
-            for node in ast.walk(tree)
-            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module
-        }
-        own = imported - set(sys.stdlib_module_names) - {"__future__"}
+        standard = set(sys.stdlib_module_names) | {"__future__"}
+        own = imports(PENTEST, f"{name}.py") - standard
         assert own <= mounted, f"{name}.py imports {sorted(own - mounted)}"
 
 
@@ -483,12 +430,4 @@ def test_the_role_password_stands_in_no_log_of_the_database() -> None:
     statement runs in a transaction that logs none of its statements,
     also when it fails, so the server's log never holds the password."""
     script = (CONTAINERS / "production/mailbox-service/setup.sh").read_text("utf-8")
-    sql = re.findall(r'^\s*"([^"]*;)" \\$', script, re.M)
-    create = next(i for i, line in enumerate(sql) if "CREATE ROLE mailbox" in line)
-    begin = max(i for i, line in enumerate(sql[:create]) if line == "BEGIN;")
-    assert sql[begin + 1 : create] == [
-        "SET LOCAL log_statement = 'none';",
-        "SET LOCAL log_min_duration_statement = -1;",
-        "SET LOCAL log_min_error_statement = 'panic';",
-    ]
-    assert sql[create + 1] == "COMMIT;"
+    assert around_role(script, "mailbox") == (QUIET, "COMMIT;")

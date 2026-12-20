@@ -16,13 +16,18 @@ import pytest
 from benethos_mailbox_mcp.config import Settings as McpSettings
 from benethos_mailbox_service.config import Settings as ServiceSettings
 
-from .demo_helpers import (
+from .compose_helpers import (
     CONTAINERS,
+    QUIET,
+    around_role,
+    block,
+    environment,
     internal,
     networks_of,
     ports_elsewhere,
     published,
-    section,
+    services,
+    statements,
 )
 
 FOLDER = CONTAINERS / "production/mailbox-service-with-mcp-connector"
@@ -37,27 +42,15 @@ def _compose() -> str:
 
 
 def _services() -> list[str]:
-    services = "\n".join(section(_compose(), 0, "services"))
-    return [
-        line.strip().removesuffix(":")
-        for line in services.splitlines()
-        if len(line) - len(line.lstrip()) == 2
-    ]
+    return list(services(_compose()))
 
 
 def _block(service: str) -> str:
-    services = "\n".join(section(_compose(), 0, "services"))
-    return "\n".join(section(services, 2, service))
+    return block(_compose(), service)
 
 
 def _environment(service: str) -> dict[str, str]:
-    lines = section(_block(service), 4, "environment")
-    found: dict[str, str] = {}
-    for line in lines:
-        key, _, value = line.strip().partition(":")
-        if key != "<<":
-            found[key] = value.strip().strip("'\"")
-    return found
+    return environment(_compose(), service)
 
 
 def test_the_template_of_an_instance_is_the_other_folders() -> None:
@@ -197,17 +190,10 @@ def test_the_setup_prints_no_secret() -> None:
 @pytest.mark.parametrize("role", ["mailbox", "hydra"])
 def test_a_role_password_stands_in_no_log_of_its_database(role: str) -> None:
     script = (FOLDER / "setup.sh").read_text("utf-8")
-    sql = re.findall(r'^\s*"([^"]*;)" \\$', script, re.M)
-    create = next(i for i, line in enumerate(sql) if f"CREATE ROLE {role} " in line)
-    begin = max(i for i, line in enumerate(sql[:create]) if line == "BEGIN;")
-    assert sql[begin + 1 : create] == [
-        "SET LOCAL log_statement = 'none';",
-        "SET LOCAL log_min_duration_statement = -1;",
-        "SET LOCAL log_min_error_statement = 'panic';",
-    ]
-    assert sql[create + 1] == "COMMIT;"
+    assert around_role(script, role) == (QUIET, "COMMIT;")
     database = "mailbox" if role == "mailbox" else "hydra"
-    assert f"REVOKE CONNECT, TEMPORARY ON DATABASE {database} FROM PUBLIC;" in sql
+    revoke = f"REVOKE CONNECT, TEMPORARY ON DATABASE {database} FROM PUBLIC;"
+    assert revoke in statements(script)
 
 
 def _subnets() -> dict[str, ipaddress.IPv4Network]:

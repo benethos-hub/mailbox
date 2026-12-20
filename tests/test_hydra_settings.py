@@ -13,26 +13,13 @@ import re
 
 import pytest
 
-from .demo_helpers import CONTAINERS, section
+from .compose_helpers import CONTAINERS, services
 
 GRACE = "OAUTH2_GRANT_REFRESH_TOKEN_ROTATION_GRACE_PERIOD"
 LEAST_SECONDS = 30
 # A duration as Hydra reads it, in the units a compose file here uses.
 DURATION = re.compile(r"^(\d+)(s|m)$")
 UNIT = {"s": 1, "m": 60}
-
-
-def services(compose: str) -> dict[str, list[str]]:
-    """The lines of each service of a compose file, by its name."""
-    found: dict[str, list[str]] = {}
-    name = ""
-    for line in section(compose, 0, "services"):
-        if len(line) - len(line.lstrip()) == 2:
-            name = line.strip().removesuffix(":")
-            found[name] = []
-        elif name:
-            found[name].append(line)
-    return found
 
 
 def serves_hydra(lines: list[str]) -> bool:
