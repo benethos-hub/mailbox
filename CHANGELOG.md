@@ -289,6 +289,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   Name, and the card of a new token says it goes to the API as a Bearer
   token and to the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list
   of connected apps says that an app connects from its own side.
+- `benethos-mailbox-service`: the UI calls the rights bound to no
+  account Service rights wherever a label stands, with Groups over
+  their ticks.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

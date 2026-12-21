@@ -380,7 +380,10 @@ never a dash. A date that has none says why: a token that never expires
 reads "never", one not used "not yet". A token is named by its
 **Name**, and its card says where it goes: the API as a Bearer token,
 the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list of connected
-apps says that an app connects from its own side.
+apps says that an app connects from its own side. The rights bound to
+no account are **Service rights** wherever a label stands, with
+**Groups** over their ticks and **Single rights** over the field of
+operation names.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

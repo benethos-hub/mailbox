@@ -87,3 +87,16 @@ def test_a_token_says_never_not_yet_and_where_it_goes(
     assert row is not None
     assert "<td>never</td>" in row[0] and "<td>not yet</td>" in row[0]
     assert '<label for="f-token-name">Name</label>' in page
+
+
+def test_service_rights_have_one_name_wherever_a_label_stands(
+    admin: TestClient, services: Services
+) -> None:
+    user = services.users.create_user(ADMIN, "keeper", [], [], service=["users.read"])
+    listed = admin.get("/ui/users").text
+    assert '<span class="muted">Service rights</span>' in listed
+    page = admin.get(f"/ui/users/{user.id}").text
+    assert "<dt>Service rights</dt>" in page and "Of the service" not in page
+    form = admin.get("/ui/users/new").text
+    assert '<span class="label">Groups</span>' in form
+    assert ">Single rights</label>" in form and "Rights of the service" not in form
