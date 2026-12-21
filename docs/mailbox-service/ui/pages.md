@@ -458,7 +458,11 @@ as a sentence of its own, without that advice. Where a value comes
 from has one word: the **configuration** is the settings file and the
 environment together. The page Settings explains it once in its head
 and tags each value `default`, `from the configuration` or `changed
-here`.
+here`. The line under its heading says what holds now, by where the
+settings come from: from the database, that a field changes its
+setting with Save and that a setting tagged `read at the start`
+changes in the configuration, with a restart. From the configuration,
+that they change here once taken into the database.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

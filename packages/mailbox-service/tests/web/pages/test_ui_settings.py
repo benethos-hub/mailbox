@@ -211,6 +211,23 @@ def test_the_search_lists_the_settings_that_hold_a_text(
     assert 'href="/ui/settings"' in none
 
 
+def test_the_line_under_the_heading_says_what_holds_now(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, _ = _admin(running)
+    database = client.get("/ui/settings").text
+    assert "A field changes its setting with Save." in database
+    assert "A setting tagged read at the start changes in the configuration" in (
+        database
+    )
+    assert "marked changeable" not in database
+    services.settings.live.use_file(HOST)
+    configuration = client.get("/ui/settings").text
+    assert "Take them into the database to change them here." in configuration
+    assert "A field changes its setting with Save." not in configuration
+    assert "marked changeable" not in configuration
+
+
 def test_where_a_value_comes_from_has_one_word(
     running: tuple[TestClient, Services],
 ) -> None:

@@ -4,7 +4,8 @@
 {% from "components/lists.html" import list_rows with context %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
 {% block heading %}Settings{% endblock %}
-{% block subheading %}<div class="sub">What this service runs with, by subject. A setting marked changeable changes here once the database holds the settings. The others change in the configuration, that is the settings file and the environment, with a restart</div>{% endblock %}
+{# What holds now, by where the settings come from. #}
+{% block subheading %}<div class="sub">{% if source == "configuration" %}The settings come from the configuration, that is the settings file and the environment. Take them into the database to change them here.{% elif editing %}A field changes its setting with Save. A setting tagged read at the start changes in the configuration, that is the settings file and the environment, with a restart.{% else %}The settings come from the database. A setting tagged read at the start changes in the configuration, that is the settings file and the environment, with a restart.{% endif %}</div>{% endblock %}
 {# The form of the page saved at once: the count of what changed, Discard
    and Save, at the head that stays in view. With the script they show
    only while something is changed. #}
@@ -80,7 +81,7 @@
 {% block content %}
 {% if changes and source == "configuration" %}
 {% call card("Change the settings here") %}
-  <p class="muted">The settings come from the configuration. Take them into the database to change those marked changeable on this page. The configuration is not changed, and the service reads them from the database from then on.</p>
+  <p class="muted">Taken into the database, they change on this page. The configuration is not changed, and the service reads them from the database from then on.</p>
   <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="file-earmark-arrow-down", alone=False, danger=False) }}</div>
 {% endcall %}
 {% call form_dialog("import", "Take the settings into the database?", "This takes the changeable settings into the database.") %}

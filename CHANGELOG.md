@@ -349,6 +349,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   removed each at its row, as passkeys are, with the same dialog. The
   bar for ticked devices and `POST /ui/second-factor/totp/remove-ticked`
   are gone.
+- `benethos-mailbox-service`: the line under the heading of the page
+  Settings says what holds now. From the database: a field changes its
+  setting with Save, and a setting tagged read at the start changes in
+  the configuration, with a restart. From the configuration: take them
+  into the database to change them here.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
