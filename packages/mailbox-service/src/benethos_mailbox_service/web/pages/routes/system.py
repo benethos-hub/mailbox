@@ -45,14 +45,15 @@ SAVING = "save-settings"
 class AppWords:
     """How the page names the app of a provider: its ``title``, the
     ``kind`` of its accounts, the word for the ``same`` app, what a
-    change ``asks`` of them, the hint of an ``empty`` client id, and what
-    follows a removal."""
+    change ``asks`` of them, the hint of an ``empty`` client id, what
+    signs in ``without`` one, and what follows a removal."""
 
     title: str
     kind: str
     same: str
     asks: str
     empty: str
+    without: str
     removed: str
 
 
@@ -63,6 +64,7 @@ APP_WORDS = {
         same="app",
         asks="A new client id or another tenant asks",
         empty="Empty: the project's app.",
+        without="the project's app",
         removed="They sign in with the project's app then, with a code.",
     ),
     "google": AppWords(
@@ -71,6 +73,7 @@ APP_WORDS = {
         same="client",
         asks="A new client id asks",
         empty="Empty: no sign-in with Google.",
+        without="none",
         removed="Without a client, Gmail connects over IMAP with an app password.",
     ),
 }

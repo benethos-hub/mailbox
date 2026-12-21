@@ -97,7 +97,7 @@
 {% macro app_removed(app) %}{% if app.accounts %}{{ app_accounts(app) | trim(",") }} have to be connected again.{% else %}{{ app_none(app) }}{% endif %} {{ app_words[app.step].removed }}{% endmacro %}
 
 {# The value of a setting of an app: what an empty client id means. #}
-{% macro app_value(step, setting) %}{% if setting.name.endswith("_client_id") and setting.value is none %}{{ "the project's app" if step == "microsoft" else "none" }}{% else %}{{ shown_value(setting) }}{% endif %}{% endmacro %}
+{% macro app_value(step, setting) %}{% if setting.name.endswith("_client_id") and setting.value is none %}{{ app_words[step].without }}{% else %}{{ shown_value(setting) }}{% endif %}{% endmacro %}
 
 {% block content %}
 {% if changes and source == "configuration" %}
