@@ -140,8 +140,9 @@ def _session(
     request: Request, store: SessionStore, signed: SignedIn, next: str
 ) -> Response:
     """The session of a sign-in that passed every step. A password set by
-    someone else is changed first."""
-    opened = store.create(signed)
+    someone else is changed first, the page asked for kept until then."""
+    target = local_path(next, PATH)
+    opened = store.create(signed, after_change=target if signed.must_change else None)
     if opened.ended:
         get_auth(request).sessions_ended(
             signed.user_id,
@@ -150,8 +151,9 @@ def _session(
             limit=store.per_user,
         )
     session_id = opened.id
-    target = PASSWORD_PAGE if signed.must_change else local_path(next, PATH)
-    response = RedirectResponse(target, status_code=303)
+    response = RedirectResponse(
+        PASSWORD_PAGE if signed.must_change else target, status_code=303
+    )
     _set(response, request, COOKIE, session_id)
     response.delete_cookie(LOGIN_COOKIE, path=PATH)
     response.delete_cookie(PENDING_COOKIE, path=PATH)
@@ -318,5 +320,7 @@ async def change_password(
     session = session_of(request)
     session.stamp = stamp
     session.must_change = False
-    done = here if back_to == "settings" else PATH
+    # After a change that was owed, on to the page asked for at the sign-in.
+    after, session.after_change = session.after_change, None
+    done = here if back_to == "settings" else (after or PATH)
     return back(request, done, f"Password changed. {SIGNED_OUT}")

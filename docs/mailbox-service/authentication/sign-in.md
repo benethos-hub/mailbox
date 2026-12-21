@@ -79,7 +79,10 @@ A user may hold several passkeys, each with a name of its own,
 4. A right code makes the session. Only then the sign-in counts:
    the last sign-in is stored, the brakes are cleared, and the audit
    writes `auth.signed_in`.
-5. Then the forced password change, if one is due.
+5. Then the forced password change, if one is due. The session keeps
+   the page asked for at the sign-in until the change is made, and the
+   change leads there, such as the consent of a connected app
+   (2026-12-22).
 
 Each of the two pages names a way back in, in a muted line under its
 form (2026-12-22): without the password an administrator can make a

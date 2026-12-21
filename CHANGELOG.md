@@ -509,6 +509,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   second factor name a way back in, an administrator's one-time
   password and the removal of the second factor. The command for the
   first user stands in a code element with a copy button.
+- `benethos-mailbox-service`: a password set by someone else, changed
+  at the first sign-in, leads on to the page asked for, such as the
+  consent of a connected app, and no longer to the overview.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
