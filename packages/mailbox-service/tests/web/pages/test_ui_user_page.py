@@ -226,6 +226,11 @@ def test_what_a_right_gives_stands_beside_its_tick(ui: TestClient) -> None:
         '<input type="checkbox" name="service" value="audit" /> audit '
         '<span class="right-words">read the audit of administration</span>'
     ) in page
+    # mail.write moves mail to the trash as well, which its words say.
+    assert (
+        'value="mail.write" /> mail.write <span class="right-words">mark, flag '
+        "and move mail, also to the trash, make and rename folders</span>"
+    ) in page
     assert page.count('<div class="checks rights">') >= 3
     assert 'title="list_accounts, get_account, get_status' in page
 

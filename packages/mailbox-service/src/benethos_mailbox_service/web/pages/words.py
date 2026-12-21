@@ -96,7 +96,9 @@ def provider_options(present: Iterable[ProviderType]) -> list[tuple[str, str]]:
 RIGHTS_ON_AN_ACCOUNT = {
     "accounts.read": "see the account and how it syncs",
     "mail.read": "read mail, folders, threads and attachments",
-    "mail.write": "mark, flag and move mail, make and rename folders",
+    "mail.write": (
+        "mark, flag and move mail, also to the trash, make and rename folders"
+    ),
     "mail.delete": "delete mail for good and remove folders",
     "drafts": "write, change and delete drafts",
     "send": "send mail and see its outbox",

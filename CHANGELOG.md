@@ -455,6 +455,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the search in the page Settings finds the
   rows its search on the server finds. A tag such as "default" no
   longer keeps every row, and a value in a field is found.
+- `benethos-mailbox-service`: the words beside the right `mail.write`
+  say that it moves mail to the trash as well.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
