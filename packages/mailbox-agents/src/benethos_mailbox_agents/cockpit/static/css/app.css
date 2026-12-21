@@ -35,6 +35,9 @@
   --gap: 16px;
   --pad: 20px;
   --row: 40px;
+  /* The height of every control of the normal size: a text field's own,
+   * its line of 22.5px, its padding and its frame. */
+  --control: 38.5px;
   --sidebar: 224px;
 
   --shadow: 0 1px 2px rgba(20, 33, 61, .05), 0 1px 3px rgba(20, 33, 61, .04);
@@ -512,7 +515,7 @@ ul.lines li:last-child { border-bottom: 0; }
   padding: 0 4px 0 2px; border-bottom: 1px solid var(--border);
 }
 .list-new { border-bottom: 0; }
-input.entry { font-family: var(--mono); flex: 1; min-width: 0; padding-block: 6px; border-color: transparent; background: transparent; }
+input.entry { font-family: var(--mono); flex: 1; min-width: 0; height: calc(var(--control) - 2px); padding-block: 6px; border-color: transparent; background: transparent; }
 input.entry:hover { border-color: var(--border); }
 input.entry:focus { border-color: var(--accent); }
 .list-part > .hint { display: block; margin-top: 6px; font-size: 12px; color: var(--text-faint); }
@@ -633,6 +636,17 @@ input, select, textarea {
   min-width: 0;
 }
 textarea { width: 100%; min-height: 8em; resize: vertical; }
+/* One height for the controls of the normal size: a text, date or
+ * choice field and a button stand as high as a text field, in every
+ * browser. A tick, a text of several lines, a link button, an icon
+ * button, an entry of a menu and the small size keep their own
+ * (docs/mailbox-service/ui/look.md). */
+input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"])),
+select:where(:not([multiple])),
+button:where(:not(.link, .icon-btn, .small, .item)),
+.btn:where(:not(.icon-btn, .small)) {
+  height: var(--control); box-sizing: border-box;
+}
 /* A date and a time as high as a text field: Chromium pads its parts. */
 input::-webkit-datetime-edit, input::-webkit-datetime-edit-fields-wrapper { padding-block: 0; }
 input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
@@ -691,7 +705,7 @@ input.code { font-family: var(--mono); letter-spacing: .08em; }
 .factor-other { align-self: flex-start; font-size: 13px; padding: 8px 0; }
 .factor-choices { display: flex; flex-direction: column; gap: 6px; }
 .factor-choices .label { font-size: 12px; color: var(--text-muted); }
-.factor-choices button { text-align: left; white-space: normal; }
+.factor-choices button { height: auto; text-align: left; white-space: normal; }
 .factor-choices button .hint { display: block; font-size: 12px; color: var(--text-faint); }
 
 .check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }

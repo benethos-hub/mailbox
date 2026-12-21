@@ -496,6 +496,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the mail page, Drafts and Outbox share
   one head, with New message as the primary on all three, and an empty
   Drafts says "No drafts." and how a draft comes there.
+- `benethos-mailbox-service`: every control of the normal size, a
+  text, date or choice field, a button and an empty list, stands as
+  high as a text field in every browser, a choice field no longer
+  higher in Safari or lower in Firefox. The choice of a role over the
+  grants is small, as the buttons beside it.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

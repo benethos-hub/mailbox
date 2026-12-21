@@ -134,7 +134,16 @@ Part of [UI.md](../UI.md): section 7.
   filled. A batch bar and the form at a row use the small size
   (`small`, 30 px high), for its selects as well. A bar of fields
   without a search puts its fields and Show on one line. Cancel is a
-  button everywhere.
+  button everywhere. The tools over the grants of a form, Add a grant
+  and the choice of a role with Import, are small as well.
+- **One height for the normal size** (2026-12-22): a text field's
+  height is the measure, 38.5 px (`--control` in `app.css`). A text,
+  date or choice field, a button and the row of a list stand at it in
+  every browser. An empty list shows only the row for a new entry and
+  is one text field high, and with entries it grows by rows of that
+  height. The small size stays 30 px. A tick, a text of several
+  lines, a link button, an icon button and an entry of a menu keep
+  their own height.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the

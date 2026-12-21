@@ -10,7 +10,7 @@
 {% macro _role_import(loads, action) %}
 <span class="role-import">
   <label for="f-load">From a role</label>
-  <select id="f-load" name="load">{% for role in loads %}<option value="{{ role }}">{{ role }}</option>{% endfor %}</select>
+  <select class="small" id="f-load" name="load">{% for role in loads %}<option value="{{ role }}">{{ role }}</option>{% endfor %}</select>
   <button class="small" type="submit" formaction="{{ action }}" formnovalidate>{{ icon("box-arrow-in-down") }} Import</button>
 </span>
 {% endmacro %}
