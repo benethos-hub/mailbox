@@ -1,7 +1,8 @@
 """A user's own addresses the MCP server may fetch a file to attach from:
 kept with the user, read through the API and changed by none of its
-routes, set after the proof of whoever sets them, each held to the
-rules the MCP server compares a URL by."""
+routes, saved as a whole after the proof of whoever saves it, a list as
+it was without one, each held to the rules the MCP server compares a
+URL by."""
 
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.domain.activity import HOST
+from benethos_mailbox_service.domain.auth import Proof
 from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.errors import BadRequestError, ForbiddenError
 
@@ -19,6 +21,7 @@ from ...conftest import ADMIN, UI_PASSWORD, browser_admin, browser_user
 
 SHARED = "https://files.example.org/shared/"
 LOCAL = "http://127.0.0.1:8080/v1/links/"
+OTHER = "https://other.example.org/files/"
 
 
 def _access(services: Services, name: str) -> Access:
@@ -63,32 +66,61 @@ def test_the_api_documents_the_list_as_read_alone(client: TestClient) -> None:
     assert "attach_urls" in schemas["UserInfo"]["properties"]
 
 
-def test_an_administrator_sets_a_list_with_its_own_password(
+def _proof(password: str = UI_PASSWORD) -> Proof:
+    return Proof(password)
+
+
+def test_an_administrator_saves_a_list_with_its_own_password(
     services: Services,
 ) -> None:
     admin = _admin(services)
     user = services.users.create_user(ADMIN, "files", [], [])
-    urls = [SHARED, LOCAL, f" {SHARED} "]
-    kept = asyncio.run(services.attach_urls.set_for(admin, user.id, urls, UI_PASSWORD))
-    # Once each, in their order, without the spaces around them.
-    assert kept.attach_urls == [SHARED, LOCAL]
+    urls = [SHARED, "", LOCAL, f" {SHARED} "]
+    saved = asyncio.run(services.attach_urls.set_for(admin, user.id, urls, _proof()))
+    # Once each, in their order, without the spaces around them or an
+    # empty field.
+    assert (saved.urls, saved.changed) == ([SHARED, LOCAL], True)
     assert services.users.get_user(ADMIN, user.id).attach_urls == [SHARED, LOCAL]
     newest = services.audit.list_activity(ADMIN, limit=1).items[0]
     said = newest.model_dump_json()
     assert "changed user" in said and "attach_urls" in said
-    assert "files.example.org" not in said
+    assert "127.0.0.1" not in said and "files.example.org" not in said
     assert newest.user_id == admin.user_id
+    # Several changes at once: one taken out, one added, one save.
+    again = asyncio.run(
+        services.attach_urls.set_for(admin, user.id, [LOCAL, OTHER], _proof())
+    )
+    assert again.urls == [LOCAL, OTHER]
 
 
-def test_a_wrong_or_missing_password_sets_nothing(services: Services) -> None:
+def test_a_list_as_it_was_asks_nothing_and_saves_nothing(
+    services: Services,
+) -> None:
     admin = _admin(services)
     user = services.users.create_user(ADMIN, "files", [], [])
+    _kept(services, user.id, [SHARED])
+    before = services.audit.list_activity(ADMIN, limit=1).items[0].id
+    for proof in (Proof(), _proof("not the password")):
+        saved = asyncio.run(
+            services.attach_urls.set_for(admin, user.id, [f" {SHARED}", ""], proof)
+        )
+        assert (saved.urls, saved.changed) == ([SHARED], False)
+    # No change recorded, no wrong password counted.
+    assert services.audit.list_activity(ADMIN, limit=1).items[0].id == before
+
+
+def test_a_wrong_or_missing_password_saves_nothing(services: Services) -> None:
+    admin = _admin(services)
+    user = services.users.create_user(ADMIN, "files", [], [])
+    _kept(services, user.id, [LOCAL])
     for password in ("", "not the password"):
         with pytest.raises(BadRequestError, match="the password is not right"):
             asyncio.run(
-                services.attach_urls.set_for(admin, user.id, [SHARED], password)
+                services.attach_urls.set_for(
+                    admin, user.id, [LOCAL, SHARED], _proof(password)
+                )
             )
-    assert services.users.get_user(ADMIN, user.id).attach_urls == []
+    assert services.users.get_user(ADMIN, user.id).attach_urls == [LOCAL]
 
 
 def test_a_refused_address_names_the_rule_before_the_password_is_asked(
@@ -104,27 +136,39 @@ def test_a_refused_address_names_the_rule_before_the_password_is_asked(
         with pytest.raises(BadRequestError) as refused:
             asyncio.run(
                 services.attach_urls.set_for(
-                    admin, user.id, [SHARED, value], "not the password"
+                    admin, user.id, [SHARED, value], _proof("not the password")
                 )
             )
         message = str(refused.value)
         assert "attach_urls" in message and rule in message
         assert "hidden" not in message
     assert services.users.get_user(ADMIN, user.id).attach_urls == []
+    # No refusal above counted as a wrong password.
+    asyncio.run(services.attach_urls.set_for(admin, user.id, [SHARED], _proof()))
 
 
-def test_only_who_may_update_the_user_sets_its_list(services: Services) -> None:
+def test_only_who_may_update_the_user_saves_its_list(services: Services) -> None:
     name, _ = browser_user(services, service=["attach.own"])
     holder = _access(services, name)
     other = services.users.create_user(ADMIN, "other", [], [])
     with pytest.raises(ForbiddenError, match="update_user"):
-        asyncio.run(
-            services.attach_urls.set_for(holder, other.id, [SHARED], UI_PASSWORD)
-        )
+        asyncio.run(services.attach_urls.set_for(holder, other.id, [SHARED], _proof()))
     assert services.users.get_user(ADMIN, other.id).attach_urls == []
-    # Its own list it sets, with its own password.
-    asyncio.run(services.attach_urls.set_own(holder, [SHARED], UI_PASSWORD))
+    # Its own list it saves, with its own password.
+    asyncio.run(services.attach_urls.set_own(holder, [SHARED], _proof()))
     assert services.users.get_user(ADMIN, holder.user_id).attach_urls == [SHARED]
+    with pytest.raises(BadRequestError, match="the password is not right"):
+        asyncio.run(
+            services.attach_urls.set_own(holder, [], _proof("not the password"))
+        )
+    assert services.attach_urls.own(holder) == [SHARED]
+
+
+def test_without_the_right_no_own_list_is_saved(services: Services) -> None:
+    name, _ = browser_user(services)
+    plain = _access(services, name)
+    with pytest.raises(ForbiddenError, match="set_own_attach_urls"):
+        asyncio.run(services.attach_urls.set_own(plain, [SHARED], _proof()))
 
 
 def _me(client: TestClient, user_id: str) -> list[str]:

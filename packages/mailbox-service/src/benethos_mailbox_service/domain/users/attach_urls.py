@@ -1,11 +1,12 @@
 """A user's own addresses the MCP server may fetch a file to attach from.
 
-Two ways change a list, each on a page of the UI alone and each after
-the password once more, and a code or a passkey where the one who
-changes it has a second factor (``AuthService.reconfirm``): the holder
-of ``set_own_attach_urls`` sets their own (``set_own``), an
-administrator who may update the user sets the user's (``set_for``).
-The API reads a list and changes none. Each address follows the rules
+A list is saved as a whole on a page of the UI alone, after the password
+once more, and a code or a passkey where the one who saves it has a
+second factor (``AuthService.reconfirm``): the holder of
+``set_own_attach_urls`` saves their own (``set_own``), an administrator
+who may update the user saves the user's (``set_for``). A list the user
+holds already asks nothing and saves nothing. The API reads a list and
+changes none. Each address follows the rules
 ``rules.fetch_addresses`` holds, and a change is recorded in the audit
 as a change of that user, by whoever made it. What a caller may fetch
 from in effect, the installation's list and the user's together, is
@@ -15,15 +16,25 @@ from in effect, the installation's list and the user's together, is
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from ...data.models import User
 from ...data.storage import UserRepository
 from ...errors import NotFoundError
 from ..activity import ActivityLog, Actor
 from ..activity import users as said
-from ..auth import Answer, AuthService
+from ..auth import AuthService, Proof
 from ..rights import Access
 from .rules import UserRules, fetch_addresses
+
+
+@dataclass(frozen=True, slots=True)
+class Saved:
+    """A list as saved: its addresses, and whether it changed. One the
+    user held already asked no proof."""
+
+    urls: list[str]
+    changed: bool
 
 
 class AttachUrlService:
@@ -66,50 +77,29 @@ class AttachUrlService:
         access.require("set_own_attach_urls")
         return self._users.get(access.user_id).attach_urls
 
-    async def set_own(
-        self,
-        access: Access,
-        urls: list[str],
-        password: str,
-        code: str = "",
-        answer: Answer | None = None,
-    ) -> User:
-        """The caller's own list set to ``urls``, each once in its order,
-        after the caller's proof. Only the caller's own: no other user is
-        reached through it."""
+    async def set_own(self, access: Access, urls: list[str], proof: Proof) -> Saved:
+        """The caller's own list as ``urls``, after the caller's proof.
+        Only the caller's own: no other user is reached through it."""
         access.require("set_own_attach_urls")
-        user = self._users.get(access.user_id)
-        return await self._set(access, user, urls, password, code, answer)
+        return await self._set(access, self._users.get(access.user_id), urls, proof)
 
     async def set_for(
-        self,
-        access: Access,
-        user_id: str,
-        urls: list[str],
-        password: str,
-        code: str = "",
-        answer: Answer | None = None,
-    ) -> User:
-        """The list of user ``user_id`` set to ``urls`` by a caller who may
+        self, access: Access, user_id: str, urls: list[str], proof: Proof
+    ) -> Saved:
+        """The list of user ``user_id`` as ``urls``, by a caller who may
         update that user, after the caller's own proof."""
         user = self._rules.managed(access, "update_user", user_id)
-        return await self._set(access, user, urls, password, code, answer)
+        return await self._set(access, user, urls, proof)
 
     async def _set(
-        self,
-        access: Access,
-        user: User,
-        urls: list[str],
-        password: str,
-        code: str,
-        answer: Answer | None,
-    ) -> User:
-        # A list that breaks a rule is refused before the proof is asked,
-        # so a mistyped address costs no attempt.
-        kept = fetch_addresses(urls)
-        await self._auth.reconfirm(access, password, code, answer)
+        self, access: Access, user: User, urls: list[str], proof: Proof
+    ) -> Saved:
+        # An address that breaks a rule is refused before the proof is
+        # asked, so a mistake costs no attempt. An empty field is no entry.
+        kept = fetch_addresses(url for url in urls if url.strip())
         if kept == user.attach_urls:
-            return user
+            return Saved(kept, changed=False)
+        await self._auth.reconfirm(access, proof.password, proof.code, proof.answer)
         updated = user.model_copy(update={"attach_urls": kept})
         with self._activity.atomic():
             self._users.save(updated)
@@ -118,4 +108,4 @@ class AttachUrlService:
                     by=Actor.of(access), user=updated, changed=("attach_urls",)
                 )
             )
-        return updated
+        return Saved(kept, changed=True)

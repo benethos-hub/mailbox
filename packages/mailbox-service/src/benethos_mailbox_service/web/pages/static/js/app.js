@@ -86,6 +86,82 @@ document.addEventListener("click", (event) => {
   if (open) target.querySelector("input:not([type=hidden]), select")?.focus();
 });
 
+// --- a list edited in the page, saved once (components/lists.html) ----------
+
+// <form data-list> holds a field per entry (data-list-entry), the last
+// one for a new entry (data-list-new). Remove (data-list-remove) takes a
+// row out, Add (data-list-add) or Enter in the new field makes it a row.
+// Nothing is sent before the Save, and what it asks (data-list-save)
+// shows only while the list differs from the one the service holds
+// (data-list-was). Without this script the fields are sent as they stand.
+function listOf(form) {
+  const entries = form.querySelectorAll("[data-list-entry]");
+  return [...entries].map((field) => field.value.trim()).filter(Boolean);
+}
+
+function showSave(form) {
+  const same = JSON.stringify(listOf(form)) === form.dataset.listWas;
+  for (const part of form.querySelectorAll("[data-list-save]")) part.hidden = same;
+  for (const button of form.querySelectorAll("button[type=submit]")) button.disabled = same;
+}
+
+function addEntry(form) {
+  const field = form.querySelector("[data-list-new]");
+  const value = field.value.trim();
+  if (!value) return field.focus();
+  const row = form.querySelector("[data-list-template]").content.firstElementChild.cloneNode(true);
+  row.querySelector("[data-list-entry]").value = value;
+  row.querySelector("[data-list-remove]").setAttribute("aria-label", `Remove ${value}`);
+  row.querySelector("[data-list-remove]").hidden = false;
+  form.querySelector("[data-list-rows]").append(row);
+  field.value = "";
+  field.focus();
+  showSave(form);
+}
+
+function startList(form) {
+  for (const hidden of form.querySelectorAll("[data-list-remove], [data-list-add]")) {
+    hidden.hidden = false;
+  }
+  for (const plain of form.querySelectorAll("[data-list-plain]")) plain.hidden = true;
+  showSave(form);
+}
+
+document.addEventListener("click", (event) => {
+  const form = event.target.closest?.("form[data-list]");
+  if (!form) return;
+  if (event.target.closest("[data-list-add]")) return addEntry(form);
+  const remove = event.target.closest("[data-list-remove]");
+  if (!remove) return;
+  remove.closest("[data-list-row]").remove();
+  form.querySelector("[data-list-new]").focus();
+  showSave(form);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !event.target.matches?.("form[data-list] [data-list-entry]")) {
+    return;
+  }
+  event.preventDefault();
+  const form = event.target.form;
+  if (event.target.matches("[data-list-new]")) addEntry(form);
+});
+
+document.addEventListener("input", (event) => {
+  const form = event.target.closest?.("form[data-list]");
+  if (form && event.target.matches("[data-list-entry]")) showSave(form);
+});
+
+function startLists() {
+  for (const form of document.querySelectorAll("form[data-list]")) startList(form);
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startLists);
+} else {
+  startLists();
+}
+
 // A dialog whose form came back refused opens again, the cursor in its
 // first field.
 function reopen() {

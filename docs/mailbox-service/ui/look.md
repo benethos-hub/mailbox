@@ -64,7 +64,8 @@ Part of [UI.md](../UI.md): section 7.
   connection fields in `components/connection.html`, the rows of the
   audit in `components/audit.html`, the fields of a webhook in
   `components/webhook.html`, the step of the second factor in
-  `components/factor.html`. The filter bar, the pager, the related
+  `components/factor.html`, a list edited in the page and saved once in
+  `components/lists.html`. The filter bar, the pager, the related
   list, the Danger card, the secret card and every icon are macros. A
   tag, a field and a plain button may be written in the page with the
   classes of `app.css`. `filter_bar` with its chips, `facts`, `related`

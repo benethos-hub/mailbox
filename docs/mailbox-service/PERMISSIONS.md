@@ -74,7 +74,7 @@ The groups as `domain/rights/permissions.py` holds them:
 | `webhooks.manage` | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `renew_webhook_secret`, `delete_webhook` | the service |
 | `metrics` | `get_metrics`: the figures of the service for a monitor ([CONCEPT 6.1](concept/api-mail.md#61-accounts)) | the service |
 | `settings.manage` | `get_settings`: the settings the service runs with and where each comes from, never a secret. `change_settings`: a setting of connected apps changed on the page Settings, with no route of the API ([CONCEPT 7.10](concept/settings.md#710-the-settings-that-apply)) | the service |
-| `attach.own` | `set_own_attach_urls`: the caller's own addresses the MCP server may fetch a file to attach from, read and changed on its page of the UI alone, with no route of the API. Its holder decides where the machine that fetches reaches | the service |
+| `attach.own` | `set_own_attach_urls`: the caller's own addresses the MCP server may fetch a file to attach from, read and changed on its page of the UI alone, after the password once more and a code or a passkey with a second factor, with no route of the API. Its holder decides where the machine that fetches reaches | the service |
 | `users.read` | `list_users`, `get_user`, `list_tokens`, `list_connections`, `get_second_factor`, `list_roles`, `get_role` | the service |
 | `users.manage` | `users.read` and changes to users, tokens, connected apps, passwords, second factors and roles: twenty rights | the service |
 | `admin` | everything, and `show_recovery_key` and `read_service_log`, which nothing else gives | the service |

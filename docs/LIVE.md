@@ -160,7 +160,8 @@ with a read user's API token as its bearer, lists the tools, calls
 `list_accounts` and `server_status`, and is refused without a token
 and with one the service does not know. Then a second user, who may
 write drafts in the first test account, gets an address of its own on
-a file server the check runs on `127.0.0.1`. The check attaches a text
+a file server the check runs on `127.0.0.1`, set on the user's page by
+the administrator with the password once more. The check attaches a text
 file from that address to a draft of the first test account, reads it
 back through the API and deletes the draft. A URL of the same file
 server outside the address is refused before anything is fetched,
@@ -189,8 +190,9 @@ an app goes: the `401`, the document, the authorization server's own
 document, its registration, the sign-in and the consent on the
 service's pages, the token. With the token it lists the tools, calls
 `list_accounts` and `server_status`, and, where the test accounts hold
-a PDF, makes two links to it and uses one. The person gets an address
-of their own on a file server the check runs on `127.0.0.1`, and the
+a PDF, makes two links to it and uses one. The person sets an address
+of their own on a file server the check runs on `127.0.0.1`, on their
+user's page with the password and a code of their app, and the
 session attaches a text file from it to a draft of the first test
 account, which is read back and deleted. A URL outside the address and
 a path are refused, nothing fetched. The second MCP server

@@ -54,16 +54,18 @@ adheres to [Semantic Versioning](https://semver.org/).
   group `attach.own` in `service`. Its holder keeps a list of their own
   addresses to fetch a file from on the page `/ui/attach-urls`, from the
   account menu, without another user's list and with no route of the
-  API. A change asks the password once more, and a code or a passkey
-  with a second factor. It is in the audit of administration as a
-  change of that user, by that user.
+  API. The list is edited in the page and saved once, after the
+  password once more, and a code or a passkey with a second factor. A
+  list as it was asks nothing. It is in the audit of administration as
+  a change of that user, by that user.
 - `benethos-mailbox-service`: a user's own addresses the MCP server may
   fetch a file to attach from, `attach_urls` of a user, beside those of
   the installation. The API answers them with a user and changes them
-  nowhere. Whoever may `update_user` sets them on the user's page, in a
-  form of their own, after their own password once more, and a code or
-  a passkey with a second factor. Each address is held to the rules of
-  the setting `attach_urls` and kept once, in its order. A change is in
+  nowhere. Whoever may `update_user` edits the list on the user's page,
+  apart from the form of name, roles and rights, and saves it once after
+  their own password once more, and a code or a passkey with a second
+  factor. Each address is held to the rules of the setting
+  `attach_urls` and kept once, in its order. A change is in
   the audit of administration. Schema 32.
 - `benethos-mailbox-client`: `User.attach_urls`, in both clients, to
   read. Empty from a service that sends none.

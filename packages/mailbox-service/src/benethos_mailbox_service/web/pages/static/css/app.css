@@ -453,6 +453,9 @@ ul.lines li {
   padding: 8px 0; border-bottom: 1px solid var(--border);
 }
 ul.lines li:last-child { border-bottom: 0; }
+/* A list edited in the page before one Save (components/lists.html). */
+input.entry { font-family: var(--mono); flex: 1; min-width: 0; }
+.list-new { display: flex; gap: 8px; align-items: center; }
 
 /* A secret shown once, e.g. a new token: selectable in one piece. */
 .secret {

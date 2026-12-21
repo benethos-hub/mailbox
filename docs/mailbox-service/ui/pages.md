@@ -21,10 +21,10 @@ initial in a circle, the name and the roles. It opens a menu upwards:
 "Signed in as" the name, then Your page (with `users.read`), Password,
 Time zone with the zone that holds, Addresses to fetch files from
 (with `set_own_attach_urls`, the page `/ui/attach-urls`: the person's
-own addresses the MCP server may fetch a file to attach from, one per
-line, without a password prompt, as the administrator's field on the
-user's page has none, and those of the installation shown beside them,
-not changeable), Second factor with its state (on or
+own addresses the MCP server may fetch a file to attach from, shown as
+a list edited in the page and saved once (4.2) after the password once
+more, and a code or a passkey with a second factor, and those of the
+installation shown beside them, not changeable), Second factor with its state (on or
 off), API documentation (the page `/ui/docs`, Swagger UI over the
 OpenAPI document, which needs a sign-in like every page of the UI,
 and where `/docs` leads), and Sign out in red, still a form that posts. A click elsewhere or Escape closes it. It is the one
@@ -100,7 +100,8 @@ The click budget, counted from the overview after signing in:
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
 | Change the app of Microsoft or the client of Google | 4 | Settings, Connecting accounts, Change the Microsoft app or Change the Google client, Change in the dialog |
 | Show the times in another zone | 3 | the account menu, Time zone, Save |
-| Change one's own addresses to fetch files from | 3 | the account menu, Addresses to fetch files from, Save |
+| Change one's own addresses to fetch files from | 4 | the account menu, Addresses to fetch files from, Add or Remove beside each, Save |
+| Change a user's addresses to fetch files from | 4 | Users, the user, Add or Remove beside each, Save |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |
 
 A task that needs more than five clicks is a bug of the navigation, not
@@ -155,6 +156,17 @@ One record. Cards from top to bottom, always in this order:
 4. **Danger**: the last card, always. One button, red, with a question
    before it: **Remove account**, **Delete user**, **Delete role**,
    **Remove webhook**. It says what happens and what stays.
+
+A list of values the record keeps, such as a user's addresses to fetch
+files from, is edited in its card and saved once (2026-12-21): a field
+per entry with its bin, a field for a new entry with **Add**, and one
+**Save** for the whole list, with the proof it asks. Nothing reaches the
+service before the Save, and leaving the page drops what was typed.
+What the Save asks shows only once the list differs from the one the
+service holds, and a list as it was saves nothing and asks nothing. A
+refused Save shows the list as typed with the reason. Without the
+script every field is sent as it stands: an emptied field takes its
+entry out, a filled new one adds it (`components/lists.html`).
 
 A person finds the delete button of a record in the same place on every
 detail page, and never anywhere else. The entries of its lists have

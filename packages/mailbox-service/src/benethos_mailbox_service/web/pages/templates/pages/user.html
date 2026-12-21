@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, dialog_button, dialog_buttons, empty, fact, facts, form_dialog, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
+{% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
 {% from "components/factor.html" import confirm_fields with context %}
+{% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
 {% from "components/grants.html" import grant_editor, grants_of, role_checks, role_tags, sending_of, service_editor, service_of %}
 {% block title %}{{ user.name }} · {{ APP_NAME }}{% endblock %}
@@ -89,26 +90,17 @@
 {% endif %}
 
 {% call card("Addresses to fetch files from", meta="The MCP server may fetch a file to attach from these for the user, beside those of the installation.") %}
+  {% if can_update %}
+  {% call list_editor("urls", "/ui/users/" ~ user.id ~ "/attach-urls", "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address") %}
+    {{ confirm_fields("urls", step=needs_code) }}
+  {% endcall %}
+  {% else %}
   <ul class="lines">
     {% for entry in user.attach_urls %}<li><span class="mono">{{ entry }}</span></li>
     {% else %}<li class="muted">none</li>{% endfor %}
   </ul>
-  {% if can_update %}<div class="form-actions">{{ dialog_button("change-urls", "Change", icon="pencil", alone=False, danger=False) }}</div>{% endif %}
+  {% endif %}
 {% endcall %}
-{% if can_update %}
-{% call form_dialog("change-urls", "Change the addresses of " ~ user.name ~ "?", "One a line: https, http only for this computer. No user, query or fragment. Enter your own password to save them.") %}
-  <form method="post" action="/ui/users/{{ user.id }}/attach-urls">
-    {{ csrf_field() }}
-    {% call confirm_fields("urls", step=needs_code) %}
-    <div class="field">
-      <label for="f-attach-urls">Addresses of {{ user.name }}</label>
-      <textarea id="f-attach-urls" name="attach_urls" rows="6">{{ user.attach_urls | join("\n") }}</textarea>
-    </div>
-    {% endcall %}
-    {{ dialog_buttons("Save", icon="check-lg", danger=False) }}
-  </form>
-{% endcall %}
-{% endif %}
 
 {% elif tab == "access" %}
 {% call facts("Sign-in", tags=state) %}
