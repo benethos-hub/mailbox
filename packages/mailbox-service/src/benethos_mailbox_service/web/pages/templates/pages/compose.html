@@ -33,6 +33,7 @@
   {% if values.get("original") %}
   <input type="hidden" name="original" value="{{ values.original }}" />
   <input type="hidden" name="action" value="{{ values.action }}" />
+  {% if values.get("list") %}<input type="hidden" name="list" value="{{ values.list }}" />{% endif %}
   {% endif %}
   <section class="card">
     <div class="body">
@@ -107,7 +108,7 @@
         {% if can_queue %}<button type="submit" name="do" value="queue" data-confirm="Put this message into the outbox? It goes out in the background, also when the mail server is away now." data-confirm-label="Put in outbox">{{ icon("hourglass-split") }} Put in outbox</button>{% endif %}
         {% if can_save %}<button type="submit" name="do" value="save">{{ "Save" if draft_id else "Save as draft" }}</button>{% endif %}
         {% if can_delete %}<button class="danger" type="submit" name="do" value="delete" formnovalidate data-confirm="Delete this draft for good?" data-confirm-label="Delete draft" data-confirm-danger>Delete draft</button>{% endif %}
-        <a class="btn" href="{{ trail[-1][1] }}">Cancel</a>
+        <a class="btn" href="{{ back_to or trail[-1][1] }}">Cancel</a>
       </div>
       {% if can_send or can_queue or can_save %}
       <p class="actions-note">

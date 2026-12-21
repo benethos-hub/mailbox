@@ -15,6 +15,7 @@ from ..mailform import (
     ACTIONS,
     MESSAGE_FIELDS,
     ComposeError,
+    answered_url,
     build,
     queued_text,
     read_fields,
@@ -42,7 +43,12 @@ async def compose(
     action = request.query_params.get("action", "")
     if wanted and action in ACTIONS:
         original = await mailbox.get_message(caller, account_id, wanted)
-        values.update(original=wanted, action=action, forward_as="inline")
+        values.update(
+            original=wanted,
+            action=action,
+            forward_as="inline",
+            list=request.query_params.get("list", ""),
+        )
     return show(request, caller, account, values, original=original)
 
 
@@ -72,7 +78,14 @@ async def compose_submit(
                 build(OutgoingMessage, fields),
                 text_of(form, "idempotency_key", strip=False) or None,
             )
-            return back(request, mail_url(account_id), sent_text(result))
+            answered = answered_url(
+                account_id,
+                {
+                    key: text_of(form, key, strip=False)
+                    for key in ("original", "action", "list")
+                },
+            )
+            return back(request, answered or mail_url(account_id), sent_text(result))
         saved = await mailbox.outgoing.create_draft(
             caller, account_id, build(DraftMessage, fields)
         )

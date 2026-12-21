@@ -443,6 +443,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a role's page is headed by the role's
   name, and in the Roles list the count of its users links to those
   users.
+- `benethos-mailbox-service`: an action on a message keeps the list it
+  was opened from, with Newer and Older. Move to the trash and Delete
+  for good go on to the next message of that list, or back to the
+  message's own folder, no longer to the inbox. A reply goes back to
+  the message, with Cancel and after Send.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

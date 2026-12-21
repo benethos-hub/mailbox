@@ -9,25 +9,29 @@
 {% block actions %}
 {% set url = "/ui/accounts/" ~ account.id ~ "/mail/" ~ message.id %}
 {% set compose = "/ui/accounts/" ~ account.id ~ "/compose?" %}
-{% set mail = "/ui/accounts/" ~ account.id ~ "/mail" %}
+{# The list the page was opened from goes along with every form. #}
+{% set kept = {"list": listed} if listed else {} %}
+{% set along = [("list", listed)] if listed else [] %}
 {% if can.write %}
-{{ link_button(compose ~ ([('original', message.id), ('action', 'reply_all')] | urlencode), "Reply to all", "reply-all", alone=True) }}
-{{ link_button(compose ~ ([('original', message.id), ('action', 'forward')] | urlencode), "Forward", "forward", alone=True) }}
+{{ link_button(compose ~ (([('original', message.id), ('action', 'reply_all')] + along) | urlencode), "Reply to all", "reply-all", alone=True) }}
+{{ link_button(compose ~ (([('original', message.id), ('action', 'forward')] + along) | urlencode), "Forward", "forward", alone=True) }}
 {% endif %}
 {% if can_raw %}{{ link_button(url ~ "/raw", "Download original", "download", alone=True, word=True) }}{% endif %}
 {% if can.read_state %}
-{{ action(url ~ "/flags", "Mark read" if message.unread else "Mark unread", fields={"unread": "0" if message.unread else "1"}, icon="envelope-open" if message.unread else "envelope", alone=True, word=True) }}
+{{ action(url ~ "/flags", "Mark read" if message.unread else "Mark unread", fields=dict(kept, unread="0" if message.unread else "1"), icon="envelope-open" if message.unread else "envelope", alone=True, word=True) }}
 {% endif %}
 {% if can.star %}
-{{ action(url ~ "/flags", "Unstar" if message.starred else "Star", fields={"starred": "0" if message.starred else "1"}, icon="star-fill" if message.starred else "star", alone=True) }}
+{{ action(url ~ "/flags", "Unstar" if message.starred else "Star", fields=dict(kept, starred="0" if message.starred else "1"), icon="star-fill" if message.starred else "star", alone=True) }}
 {% endif %}
 {% if can.move and tree %}{{ dialog_button("move-message", "Move", "folder-symlink", danger=False) }}{% endif %}
-{% if can.trash and not in_trash %}{{ action(url ~ "/delete", "Move to the trash", fields={"back": mail}, icon="trash", alone=True) }}{% endif %}
-{% if can.purge %}{{ action(url ~ "/delete", "Delete for good", confirm="Delete this message for good? This cannot be undone.", cls="small danger", fields={"permanent": "1", "back": mail}, icon="x-octagon", alone=True, word=True) }}{% endif %}
-{% if can.write %}{{ link_button(compose ~ ([('original', message.id), ('action', 'reply')] | urlencode), "Reply", "reply", cls="primary") }}{% endif %}
+{% set gone = dict(kept, back=listing, next=following) if following else dict(kept, back=listing) %}
+{% if can.trash and not in_trash %}{{ action(url ~ "/delete", "Move to the trash", fields=gone, icon="trash", alone=True) }}{% endif %}
+{% if can.purge %}{{ action(url ~ "/delete", "Delete for good", confirm="Delete this message for good? This cannot be undone.", cls="small danger", fields=dict(gone, permanent="1"), icon="x-octagon", alone=True, word=True) }}{% endif %}
+{% if can.write %}{{ link_button(compose ~ (([('original', message.id), ('action', 'reply')] + along) | urlencode), "Reply", "reply", cls="primary") }}{% endif %}
 {% endblock %}
 {% block content %}
 {% set url = "/ui/accounts/" ~ account.id ~ "/mail/" ~ message.id %}
+{% set kept = {"list": listed} if listed else {} %}
 <section class="card">
   {# The messages beside this one in the list it was opened from. #}
   {{ pager(neighbours, back="Newer", on="Older") }}
@@ -51,10 +55,11 @@
       {% if can.shows_keywords and (own or can.keywords) %}
       <dt>Keywords</dt>
       <dd class="keywords">
-        {% for keyword in own %}<span class="chip">{{ keyword }}{% if can.keywords %}{{ action(url ~ "/keywords", "Remove", fields={"remove": keyword}, cls="small", icon="x-lg", alone=True, name="Remove the keyword " ~ keyword) }}{% endif %}</span> {% endfor %}
+        {% for keyword in own %}<span class="chip">{{ keyword }}{% if can.keywords %}{{ action(url ~ "/keywords", "Remove", fields=dict(kept, remove=keyword), cls="small", icon="x-lg", alone=True, name="Remove the keyword " ~ keyword) }}{% endif %}</span> {% endfor %}
         {% if can.keywords %}
         <form class="inline toolbar" method="post" action="{{ url }}/keywords">
           {{ csrf_field() }}
+          {% if listed %}<input type="hidden" name="list" value="{{ listed }}" />{% endif %}
           <input name="add" aria-label="New keyword" placeholder="New keyword" maxlength="100" />
           <button class="small" type="submit">{{ icon("plus-lg") }} Add</button>
         </form>
@@ -70,6 +75,7 @@
 {% call form_dialog("move-message", "Move the message?", "It goes to the folder you choose and leaves this one.") %}
   <form method="post" action="{{ url }}/move">
     {{ csrf_field() }}
+    {% if listed %}<input type="hidden" name="list" value="{{ listed }}" />{% endif %}
     <div class="form-grid">
       <div class="field">
         <label for="f-move-folder">To the folder</label>

@@ -40,7 +40,7 @@ from ..deps import Viewer, account_of, accounts_for, emails_of
 from ..errors import error_page
 from ..filters import Field, FilterBar, Kind, filter_bar
 from ..forms import REFUSED, first_problem
-from ..navigation import mail_trail, mail_url, message_url
+from ..navigation import list_url, mail_trail, mail_url, message_url
 from ..refusals import sentence
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, page_links, render
@@ -286,10 +286,18 @@ async def message(
     newer, older = await _neighbours(
         request, caller, account_id, mailbox, folders, message_id
     )
+    # Every form of the page carries the list it was opened from, and the
+    # two that take the message away go on to the next one of it.
+    listed = request.query_params.get("list") or ""
     return render(
         request,
         "pages/message.html",
         neighbours=(older, newer),
+        listed=listed,
+        listing=list_url(account_id, listed)
+        if listed
+        else mail_url(account_id, folder),
+        following=older or newer,
         page="accounts",
         account=account,
         trail=[*trail, (found.subject or "(no subject)", None)],

@@ -40,7 +40,7 @@ from ...errors import MailboxServiceError
 from ..errors import status_of
 from ..services import get_mailbox
 from .forms import FormError, model_of, text_of
-from .navigation import mail_trail
+from .navigation import mail_trail, message_url
 from .refusals import in_page_words
 from .templates import render
 
@@ -153,6 +153,15 @@ def sent_text(result: SendResult) -> str:
 ACTION_NAMES = {"reply": "Reply", "reply_all": "Reply to all", "forward": "Forward"}
 
 
+def answered_url(account_id: str, values: dict[str, str]) -> str | None:
+    """The page of the message a new reply or forward answers, with the
+    list it was opened from. None for a new message."""
+    original = values.get("original")
+    if not original or values.get("action") not in ACTIONS:
+        return None
+    return message_url(account_id, original, values.get("list") or None)
+
+
 def show(
     request: Request,
     caller: Access,
@@ -193,6 +202,8 @@ def show(
         values=values,
         draft_id=draft_id,
         original=original,
+        # A reply or forward goes back to its message and the list of it.
+        back_to=answered_url(account_id, values),
         # A stored draft: its attachments, and what it answers.
         stored=stored,
         error=error,
@@ -223,7 +234,14 @@ async def show_again(
     must be chosen again: a browser cannot be handed files."""
     values = {
         key: text_of(form, key, strip=False)
-        for key in (*MESSAGE_FIELDS, "original", "action", "forward_as", "send_at")
+        for key in (
+            *MESSAGE_FIELDS,
+            "original",
+            "action",
+            "forward_as",
+            "send_at",
+            "list",
+        )
     }
     original = None
     if values["original"] and values["action"] in ACTIONS:

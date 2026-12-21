@@ -290,7 +290,13 @@ to its folder. Opened from the list of a folder, it links **Newer** and
 page, and at the page's end Older leads to the list's next page. The
 page reads that page of the list once more for it, one call of the
 list, which an IMAP account's pace counts ([LIMITS.md](../LIMITS.md)).
-Opened by its address alone it shows neither (2026-12-12). Not a
+Opened by its address alone it shows neither (2026-12-12). Every form
+of the page carries the list it was opened from, so Mark read, a star,
+a keyword or Move come back to the message with Newer and Older. Move
+to the trash and Delete for good go on to the next message of that
+list, without one back to the list, or to the message's own folder. A
+reply or forward goes back to the message and its list, with Cancel as
+after Send (2026-12-21). Not a
 three-pane client. It has
 the filter bar and the pager of every other list. The batch bar above the list asks for a folder only
 while "move to" is chosen, and the head of the list ticks every row.
