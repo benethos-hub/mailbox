@@ -21,7 +21,7 @@ from .factors import DeviceAdded, SecondFactorService
 from .passkeys import PasskeyService, PasskeySetup
 from .passwords import OneTimePassword, PasswordService
 from .roles import RoleService
-from .rules import UserRules
+from .rules import UserRules, is_template
 from .service import BATCH_ACTIONS, BatchOutcome, Refused, UserService
 from .tokens import TokenService
 from .totp import TotpService, TotpSetup
@@ -51,4 +51,5 @@ __all__ = [
     "UserRules",
     "UserService",
     "ZoneService",
+    "is_template",
 ]

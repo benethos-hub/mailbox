@@ -189,6 +189,18 @@ def validate(
         permissions.check_grant(grant.allow)
 
 
+def is_template(role: Role) -> bool:
+    """Whether ``role`` is a template (PERMISSIONS.md 2): it has a grant,
+    no grant names an account, and it holds no right of the service. A
+    template is loaded into a user's grants, and nobody holds it. A role
+    with no grant is an empty role, not a template."""
+    return (
+        bool(role.grants)
+        and not role.service
+        and not any(grant.accounts for grant in role.grants)
+    )
+
+
 def _administrators(users: Iterable[User], roles: dict[str, Role]) -> list[str]:
     """The enabled users with ``admin`` who may sign in to the UI."""
     return [

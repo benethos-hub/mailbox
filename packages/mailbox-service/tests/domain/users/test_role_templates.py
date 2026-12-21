@@ -5,11 +5,13 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.data.models import Grant, Role
 from benethos_mailbox_service.domain.rights import Access
+from benethos_mailbox_service.domain.users import is_template
 
 from ...conftest import ADMIN, bearer_for
 
@@ -102,3 +104,37 @@ def test_a_held_grant_without_an_account_adds_nothing_to_the_rights(
     access = Access.for_user(held, {r.id: r for r in services.roles.list_roles(ADMIN)})
     assert not access.anywhere("send_message")
     assert access.folder_scopes("get_message", account_id) is None
+
+
+# --- what a template is -----------------------------------------------------------
+
+_NONE = Grant(accounts=[], allow=["mail.read"])
+_ONE = Grant(accounts=["acc_a"], allow=["mail.read"])
+_EVERY = Grant(accounts=["*"], allow=["mail.read"])
+
+
+@pytest.mark.parametrize(
+    ("role", "template"),
+    [
+        (Role(id="r", grants=[_NONE]), True),
+        (Role(id="r", grants=[_NONE, _NONE]), True),
+        (Role(id="r"), False),
+        (Role(id="r", grants=[_NONE, _ONE]), False),
+        (Role(id="r", grants=[_EVERY]), False),
+        (Role(id="r", grants=[_NONE], service=["webhooks.manage"]), False),
+        (Role(id="r", service=["webhooks.manage"]), False),
+    ],
+    ids=[
+        "no-account",
+        "two-without",
+        "empty",
+        "one-names-an-account",
+        "every-account",
+        "a-right-of-the-service",
+        "service-alone",
+    ],
+)
+def test_a_template_names_no_account_and_no_right_of_the_service(
+    role: Role, template: bool
+) -> None:
+    assert is_template(role) is template
