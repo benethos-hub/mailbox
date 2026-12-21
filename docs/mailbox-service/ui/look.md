@@ -84,6 +84,9 @@ Part of [UI.md](../UI.md): section 7.
   Download original, Mark read, Delete for good) gets its word back
   there and in a narrow window. Pencil, bin, plus and envelope stand
   alone.
+- **A locked control looks locked**: a button the page locks
+  (`disabled`, or `aria-disabled="true"` on a link) is faded to half,
+  shows no hand and does not change when pointed at.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the

@@ -520,25 +520,25 @@ button, .btn {
   white-space: nowrap;
   display: inline-block;
 }
-button:hover, .btn:hover { background: var(--surface-2); text-decoration: none; }
+button:where(:enabled):hover, .btn:where(:not([aria-disabled="true"])):hover { background: var(--surface-2); text-decoration: none; }
 button.primary, .btn.primary {
   background: var(--accent); border-color: var(--accent); color: var(--on-accent);
 }
-button.primary:hover, .btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
+button.primary:where(:enabled):hover, .btn.primary:where(:not([aria-disabled="true"])):hover { filter: brightness(1.08); background: var(--accent); }
 button.danger { color: var(--bad); border-color: var(--bad); }
-button.danger:hover { background: var(--err-soft); }
+button.danger:where(:enabled):hover { background: var(--err-soft); }
 button.link {
   padding: 0; border: 0; background: none;
   color: var(--accent); font-size: inherit;
 }
-button.link:hover { background: none; text-decoration: underline; }
+button.link:where(:enabled):hover { background: none; text-decoration: underline; }
 button.ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
-button.ghost:hover { background: var(--surface-2); color: var(--text); }
+button.ghost:where(:enabled):hover { background: var(--surface-2); color: var(--text); }
 button.small, .btn.small { padding: 4px 9px; font-size: 13px; }
 
 /* A red button that is filled: the one a dialog asks for. */
 button.danger.solid { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
-button.danger.solid:hover { filter: brightness(1.08); background: var(--bad); }
+button.danger.solid:where(:enabled):hover { filter: brightness(1.08); background: var(--bad); }
 
 /* An icon of the sprite (docs/mailbox-service/UI.md 7), in the colour of the text around it. */
 .i {
@@ -557,9 +557,13 @@ button.icon-btn, .btn.icon-btn {
   color: var(--text-muted);
 }
 button.icon-btn .i, .btn.icon-btn .i { margin-right: 0; }
-button.icon-btn:hover, .btn.icon-btn:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
-button.icon-btn.danger:hover { background: var(--err-soft); color: var(--bad); }
+button.icon-btn:where(:enabled):hover, .btn.icon-btn:where(:not([aria-disabled="true"])):hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+button.icon-btn.danger:where(:enabled):hover { background: var(--err-soft); color: var(--bad); }
 .icon-btn .word { display: none; }
+
+/* A locked control looks locked: faded, without the hand, and pointing
+ * at it changes nothing (the hover rules above leave it out). */
+button:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 form.inline { display: inline; }
 
 input, select, textarea {

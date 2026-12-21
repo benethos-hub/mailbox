@@ -209,6 +209,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   grant may stay without an account there.
 
 ### Changed
+- `benethos-mailbox-service`: a locked button of the UI looks locked:
+  faded, without the hand, and unchanged when pointed at.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron
