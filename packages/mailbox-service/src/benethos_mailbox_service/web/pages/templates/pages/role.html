@@ -28,7 +28,7 @@
     <details class="fold"{% if err %} open{% endif %}>
       <summary>Grants</summary>
       <p class="muted">In a role a grant may name no account: it gives nothing then.</p>
-      {{ grant_editor(rows, account_choices, groups, group_ops, open=err) }}
+      {{ grant_editor(rows, account_choices, groups, group_ops, open=err, marked=err_field, error=err | default(none)) }}
     </details>
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
   {% endcall %}

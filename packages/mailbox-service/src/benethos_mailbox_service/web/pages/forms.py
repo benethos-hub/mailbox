@@ -22,7 +22,12 @@ REFUSED = 400
 
 class FormError(ValueError):
     """What the form holds is not what the domain takes yet. ``message``
-    reads like a domain error's, so a page shows either the same way."""
+    reads like a domain error's, so a page shows either the same way.
+    ``field`` names the field it belongs to, when the form knows it."""
+
+    def __init__(self, message: str, field: str | None = None) -> None:
+        super().__init__(message)
+        self.field = field
 
     @property
     def message(self) -> str:
@@ -160,12 +165,15 @@ def failing(
     again with the message. A form with a second factor names the
     method it came by as ``first`` (``first_way``): the page shows it
     first again. ``field`` names the field the error belongs to, or
-    finds it from the error: the page marks it (UI.md 4.7)."""
+    finds it from the error, else a form error names its own: the page
+    marks it (UI.md 4.7)."""
     try:
         yield
     except (MailboxServiceError, FormError) as exc:
         said = in_page_words(exc.message)
         where = field(exc) if callable(field) else field
+        if where is None and isinstance(exc, FormError):
+            where = exc.field
         raise FormFailedError(
             path, redact.redact(f"{prefix}{said}"), again, dialog, first, where
         ) from None

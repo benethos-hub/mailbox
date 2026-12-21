@@ -84,7 +84,7 @@
     </details>
     <details class="fold"{% if typed %} open{% endif %}>
       <summary>Grants</summary>
-      {{ grant_editor(rows, account_choices, groups, group_ops, open=typed) }}
+      {{ grant_editor(rows, account_choices, groups, group_ops, open=typed, marked=err_field, error=err | default(none)) }}
     </details>
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
   {% endcall %}

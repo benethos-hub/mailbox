@@ -315,6 +315,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the cursor goes there: the passwords of the Password page, the
   password a provider refused on Connect and on an account's page, and
   each value the page Settings refused.
+- `benethos-mailbox-service`: a refused grant in the rights of a user or
+  a role unfolds alone, with the field marked, and its number counts
+  the grants as the page shows them.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

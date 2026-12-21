@@ -131,6 +131,7 @@ def test_a_loaded_grant_that_sends_names_the_field_of_its_addresses(
     page = post(ui, "/ui/users", fields)
     assert (
         _refusal(page.text) == "Grant 1 may send: name the addresses in Send only to."
+        " The field is marked below."
     )
 
 

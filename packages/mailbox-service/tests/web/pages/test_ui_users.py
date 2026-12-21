@@ -13,6 +13,7 @@ from starlette.datastructures import FormData
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.errors import MailboxServiceError
+from benethos_mailbox_service.web.pages.forms import FormError
 from benethos_mailbox_service.web.pages.grants import (
     GrantFormError,
     read_grants,
@@ -83,7 +84,7 @@ def test_rows_round_trip() -> None:
 
 
 def test_a_bad_recipient_is_named() -> None:
-    with pytest.raises(GrantFormError, match=r"grant 1: nobody is not an address"):
+    with pytest.raises(GrantFormError, match=r"Grant 1: nobody is not an address"):
         read_grants(
             _form(grants="1", g0_accounts="*", g0_allow="send", g0_recipients="nobody"),
             UTC,
@@ -91,7 +92,7 @@ def test_a_bad_recipient_is_named() -> None:
 
 
 def test_the_row_count_is_capped_before_the_rows_are_read() -> None:
-    with pytest.raises(GrantFormError, match="100 grants at most"):
+    with pytest.raises(FormError, match="100 grants at most"):
         read_grants(_form(grants="2000000000"), UTC)
     assert read_grants(_form(grants="100"), UTC) == []
 

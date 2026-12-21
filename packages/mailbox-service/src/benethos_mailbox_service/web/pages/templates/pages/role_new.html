@@ -31,7 +31,7 @@
     {{ service_editor(service, service_names, service_ops) }}
   {% endcall %}
   {% call card("Grants", meta="Rights on accounts. In a role a grant may name no account: it gives nothing then.") %}
-    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded, role=True) }}
+    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded, role=True, marked=err_field, error=err | default(none)) }}
   {% endcall %}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Create</button>
