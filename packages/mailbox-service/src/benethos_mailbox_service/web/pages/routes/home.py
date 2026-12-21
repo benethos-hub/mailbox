@@ -11,8 +11,9 @@ from fastapi.responses import HTMLResponse
 
 from ....domain.rights import Access
 from ....domain.system import Overview
-from ....domain.users import AccountRights
-from ...services import Status, Users
+from ....domain.users import AccountRights, TokenService
+from ....errors import ForbiddenError
+from ...services import Status, Tokens, Users
 from ..deps import Viewer
 from ..effective import AccountRow, view_of
 from ..navigation import mail_url, outboxes
@@ -34,7 +35,7 @@ class Row:
 
 @router.get("")
 async def home(
-    request: Request, caller: Viewer, users: Users, status: Status
+    request: Request, caller: Viewer, users: Users, tokens: Tokens, status: Status
 ) -> HTMLResponse:
     """The rights per account as the user page shows them: whole groups
     as groups, the rest as single operations. A reload of the card
@@ -73,10 +74,28 @@ async def home(
         rows=rows,
         anywhere=any(row.view.warnings for row in rows),
         previous_sign_in=session_of(request).previous_sign_in,
+        # The next steps of a new installation: the first account, a token.
+        can_connect=caller.allows("create_account"),
+        token_step=_token_step(caller, tokens),
         # The dots of the page, from what the card read.
         dots=overview.attention if overview is not None else None,
         **card,
     )
+
+
+def _token_step(caller: Access, tokens: TokenService) -> str | None:
+    """What the card You says of the caller's own tokens: "make" without
+    an active one where it may make one, "ask" where it may not, nothing
+    with one or where it may not see them."""
+    if not caller.allows("list_tokens"):
+        return None
+    try:
+        own = tokens.list_tokens(caller, caller.user_id)
+    except ForbiddenError:
+        return None
+    if any(tokens.token_state(token) == "active" for token in own):
+        return None
+    return "make" if caller.allows("create_token") else "ask"
 
 
 def _service_card(caller: Access, overview: Overview | None) -> dict[str, Any]:

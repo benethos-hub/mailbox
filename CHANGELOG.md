@@ -501,6 +501,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   high as a text field in every browser, a choice field no longer
   higher in Safari or lower in Firefox. The choice of a role over the
   grants is small, as the buttons beside it.
+- `benethos-mailbox-service`: the overview of a new installation offers
+  the next step: Connect an account where no account is there yet, a
+  token where the user has none, and the second factor with a link
+  while it is off.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
