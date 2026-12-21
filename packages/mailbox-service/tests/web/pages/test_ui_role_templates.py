@@ -35,3 +35,22 @@ def test_the_editor_of_a_user_still_asks_for_an_account(
     assert refused.status_code == 400
     assert "a grant needs at least one account" in refused.text
     assert all(u.name != "anna" for u in services.users.list_users(ADMIN))
+
+
+def test_the_effective_rights_show_nothing_of_a_grant_without_an_account(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    services.roles.create_role(
+        ADMIN,
+        "mixed",
+        [
+            Grant(accounts=[account_id], allow=["mail.read"]),
+            Grant(accounts=[], allow=["send"]),
+        ],
+    )
+    held = services.users.create_user(ADMIN, "held", ["mixed"], [])
+    page = ui.get(f"/ui/users/{held.id}").text
+    effective = page.split("Effective rights", 1)[1].split("<h2>Change</h2>", 1)[0]
+    assert '<span class="tag accent">mail.read</span>' in effective
+    assert '<span class="tag accent">send</span>' not in effective
+    assert "reads and sends anywhere" not in effective
