@@ -99,6 +99,9 @@ Part of [UI.md](../UI.md): section 7.
   fact, such as "you", "default", "changed here" or "recommended".
   Green, amber and red are a state. What waits for the person, such
   as "changed, not saved", is amber.
+- **Distances**: cards stand 16 px apart (`--gap`), also inside a form
+  that holds several of them. Fields stand 12 px apart, in a grid and
+  one under another outside it.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the

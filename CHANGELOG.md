@@ -219,6 +219,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   "you", "changed here", "from the settings file" and "recommended"
   have a grey outline, "changed, not saved" is amber, and a single
   right is as large as a group beside it.
+- `benethos-mailbox-service`: the cards of a form such as New user
+  stand apart as on every other page, and a field under the grid of a
+  card, such as the roles, keeps its distance.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

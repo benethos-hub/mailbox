@@ -233,6 +233,9 @@ a:hover { text-decoration: underline; }
 .topbar .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 
 main { padding: var(--pad); display: flex; flex-direction: column; gap: var(--gap); }
+/* A form that holds several cards spaces them as main spaces its own. */
+main > form:not([class]) { display: flex; flex-direction: column; gap: var(--gap); }
+main > form:not([class]) > .form-actions { margin-top: 0; }
 
 footer {
   margin-top: auto;
@@ -599,6 +602,8 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 .form-grid .wide { grid-column: 1 / -1; }
+/* Fields one under another outside a grid keep the grid's distance. */
+.body > :is(.field, .form-grid) + :is(.field, .form-grid) { margin-top: 12px; }
 .field .field-error { font-size: 13px; color: var(--bad); }
 .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--bad); }
 .form-actions { display: flex; gap: 8px; align-items: center; margin-top: var(--gap); }
