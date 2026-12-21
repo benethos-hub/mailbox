@@ -278,6 +278,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   session ended. Sign in again." when the browser brought a session
   that ended, after the idle time, a restart or a password changed
   elsewhere.
+- `benethos-mailbox-service`: the UI says "device" for an authenticator
+  app alone, "passkey" for a passkey and "second factor" for both:
+  another user's page removes it with **Remove the second factor**.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

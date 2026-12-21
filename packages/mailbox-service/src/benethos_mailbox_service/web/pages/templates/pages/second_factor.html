@@ -171,7 +171,7 @@
 {% endif %}
 {% set last = (devices | length) + (keys | length) == 1 %}
 {% for device in devices %}
-{% call form_dialog("remove-" ~ device.id, "Remove " ~ device.name ~ "?", "Its codes stop working." ~ (" It is the last device: the second factor is off then, and the recovery codes go with it." if last else "")) %}
+{% call form_dialog("remove-" ~ device.id, "Remove " ~ device.name ~ "?", "Its codes stop working." ~ (" It is the last one: the second factor is off then, and the recovery codes go with it." if last else "")) %}
   <form method="post" action="/ui/second-factor/totp/remove">
     {{ csrf_field() }}
     <input type="hidden" name="device" value="{{ device.id }}" />
@@ -190,7 +190,7 @@
 {% endcall %}
 {% endif %}
 {% for key in keys %}
-{% call form_dialog("remove-" ~ key.id, "Remove " ~ key.name ~ "?", "It no longer signs you in. Remove it from the device or the password manager as well." ~ (" It is the last device: the second factor is off then, and the recovery codes go with it." if last else "")) %}
+{% call form_dialog("remove-" ~ key.id, "Remove " ~ key.name ~ "?", "It no longer signs you in. Remove it from the device or the password manager as well." ~ (" It is the last one: the second factor is off then, and the recovery codes go with it." if last else "")) %}
   <form method="post" action="/ui/second-factor/passkeys/remove">
     {{ csrf_field() }}
     <input type="hidden" name="device" value="{{ key.id }}" />

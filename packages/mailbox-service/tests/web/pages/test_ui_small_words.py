@@ -1,0 +1,63 @@
+"""The small words of the UI: one name for one thing (UI 4.7)."""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from datetime import UTC, datetime
+
+import pytest
+from fastapi.testclient import TestClient
+
+from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.secrets import totp
+
+from ...conftest import UI_PASSWORD, browser_admin, browser_user
+from ...ui_helpers import sign_in, try_sign_in
+
+pytestmark = pytest.mark.usefixtures("master_key")
+
+
+def _one_device(services: Services, name: str) -> str:
+    """A phone as the one device of the user of this name: its secret's
+    next code, to sign in with."""
+    user = services.auth.user_named(name)
+    assert user is not None
+    access = services.auth.access_of(user.id)
+    assert access is not None
+    begun = asyncio.run(services.totp.begin(access, "Phone", UI_PASSWORD))
+    step = totp.step_of(datetime.now(UTC))
+    services.totp.confirm(
+        access, begun.name, begun.secret, totp.code(begun.secret, step)
+    )
+    return totp.code(begun.secret, step + 1)
+
+
+@pytest.fixture
+def admin(app_client: TestClient, services: Services) -> TestClient:
+    """A second browser, signed in as a user with every right."""
+    browser = TestClient(app_client.app)
+    sign_in(browser, *browser_admin(services))
+    return browser
+
+
+def test_device_passkey_and_second_factor_each_have_one_meaning(
+    app_client: TestClient, admin: TestClient, services: Services
+) -> None:
+    services.vault.initialize()
+    name, password = browser_user(services, service=["admin"])
+    code = _one_device(services, name)
+    try_sign_in(app_client, name, password)
+    page = app_client.get("/ui/login/code")
+    nonce = re.search(r'name="nonce" value="([^"]+)"', page.text)
+    assert nonce is not None
+    app_client.post("/ui/login/code", data={"code": code, "nonce": nonce[1]})
+    own = app_client.get("/ui/second-factor").text
+    assert "It is the last one: the second factor is off then" in own
+    assert "It is the last device" not in own
+    user = services.auth.user_named(name)
+    assert user is not None
+    other = admin.get(f"/ui/users/{user.id}?tab=access").text
+    assert "<th>Name</th><th>Method</th>" in other
+    assert ">Remove the second factor<" in other.replace("</svg> ", "</svg>")
+    assert "Remove every device" not in other

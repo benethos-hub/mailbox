@@ -371,6 +371,11 @@ installation offers, and a kind chosen by its address. A count is
 counted, "1 account", never "account(s)". Writing a mail has one word:
 **New message**, the button and the page.
 
+One thing has one name in every page. A **device** is an authenticator
+app, a **passkey** is a passkey, and the **second factor** is both
+together: "It is the last one", the column "Name", the button "Remove
+the second factor".
+
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password
 changed elsewhere, lands there with "Your session ended. Sign in

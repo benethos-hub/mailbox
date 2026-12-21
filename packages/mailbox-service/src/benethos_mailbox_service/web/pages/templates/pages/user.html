@@ -144,7 +144,7 @@
   <div class="body tight">
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Device</th><th>Method</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>
+        <thead><tr><th>Name</th><th>Method</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>
         <tbody>
           {% for device in factor.totp %}
           <tr>
@@ -174,8 +174,8 @@
   </div>
   {% if can_remove_factor %}
   <div class="body toolbar">
-    <span class="muted grow">Removing every device lets {{ user.name }} sign in with the password alone, e.g. after every device is lost. Its sessions end.</span>
-    {{ action("/ui/users/" ~ user.id ~ "/second-factor/remove", "Remove every device", confirm="Remove every device of the second factor of " ~ user.name ~ "? It signs in with the password alone then.", cls="danger", icon="trash") }}
+    <span class="muted grow">Removing the second factor lets {{ user.name }} sign in with the password alone, e.g. after every device and passkey is lost. Its sessions end.</span>
+    {{ action("/ui/users/" ~ user.id ~ "/second-factor/remove", "Remove the second factor", confirm="Remove the second factor of " ~ user.name ~ ", every device and passkey? It signs in with the password alone then.", cls="danger", icon="trash") }}
   </div>
   {% endif %}
 {% endcall %}

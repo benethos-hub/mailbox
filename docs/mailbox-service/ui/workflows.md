@@ -172,7 +172,8 @@ its head makes new ones after the password and the second factor in a
 dialog. New ones show once in a card of their own, **Your new recovery
 codes**. Another user's page lists its devices to a user with
 `get_second_factor`, with **Remove** for one to a user with
-`remove_totp_device`, as the bin on its row, and **Remove every device** to a user with
+`remove_totp_device`, as the bin on its row, and **Remove the second
+factor** to a user with
 `remove_second_factor`. After the password, a user with a factor sees
 the code page, **Confirm it is you**, outside the layout as the
 sign-in is.

@@ -118,7 +118,7 @@ def test_another_users_device_goes_from_its_row(
     user = services.auth.user_named(name)
     assert user is not None
     page = ui.get(f"/ui/users/{user.id}?tab=access").text
-    assert 'aria-label="Remove Phone"' in page and "Remove every device" in page
+    assert 'aria-label="Remove Phone"' in page and "Remove the second factor" in page
     phone = _devices(services, user)["Phone"]
     post(ui, f"/ui/users/{user.id}/second-factor/totp/{phone}/remove")
     assert list(_devices(services, user)) == ["Tablet"]
