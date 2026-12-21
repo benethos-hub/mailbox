@@ -74,7 +74,13 @@ receiving server's name. It shows for whoever holds
 The page reads nothing from the mailbox without it.
 OAuth accounts have
 **Sign in again** and, where the provider offers codes, **Sign in again
-with a code** instead of a password. **Look in the
+with a code** instead of a password.
+An account that needs attention carries its fix in its notice at the
+top (2026-12-22): **Sign in again** where the provider no longer
+accepts the token, **Verify** where it could not be reached. **Verify**
+says in its tooltip what it does, and a refusal stands in the
+provider's words, without a prefix that called every refusal
+unreachable. **Look in the
 mailbox** reads through `server_names`, as
 `GET /v1/accounts/{account_id}/server-names` does.
 

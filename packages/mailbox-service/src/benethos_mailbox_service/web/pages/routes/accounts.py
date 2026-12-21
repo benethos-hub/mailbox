@@ -399,7 +399,7 @@ async def verify_account(
     request: Request, caller: Actor, account_id: str, accounts: Accounts
 ) -> Response:
     here = f"/ui/accounts/{account_id}"
-    with failing(here, "Not reachable: "):
+    with failing(here):
         checked = await accounts.verify(caller, account_id)
     return back(
         request,
