@@ -93,7 +93,10 @@ These rules bind every page.
    destructive form asks first. Every list with a filter is a `GET`.
    Enter in a field means the form's own button: a form with another
    submit button before it, such as a role to import, starts with an
-   unseen copy of its own (`enter_button`).
+   unseen copy of its own (`enter_button`). In a dialog Enter means the
+   dialog's own button, also where its form has one earlier in the
+   page, as Save in the head of Settings: the script sends it
+   (2026-12-21).
 6. **Words**: the button names of 6.2, tags in lower case but for an
    acronym (`API only`), headings in
    sentence case, the record's name in the heading of its detail page.

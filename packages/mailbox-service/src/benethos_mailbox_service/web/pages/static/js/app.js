@@ -87,6 +87,21 @@ document.addEventListener("submit", (event) => {
   });
 });
 
+// Enter in a field of a dialog means the dialog's own submit button. The
+// browser means the first of the form, which is not the dialog's where
+// the form has one earlier in the page, as Save in the head of Settings.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.defaultPrevented || event.isComposing) return;
+  const field = event.target;
+  const dialog = field.closest?.("dialog");
+  if (!(field instanceof HTMLInputElement) || !field.form || !dialog) return;
+  const buttons = [...field.form.elements].filter((one) => one.type === "submit");
+  const own = buttons.filter((one) => dialog.contains(one));
+  if (!own.length || dialog.contains(buttons[0])) return;
+  event.preventDefault();
+  field.form.requestSubmit(own[own.length - 1]);
+});
+
 // --- password fields (docs/mailbox-service/ui/pages.md 4.7) -----------------------
 
 // <button data-reveal="id"> shows what was typed in the password field
