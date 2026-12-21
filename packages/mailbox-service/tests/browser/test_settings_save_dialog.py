@@ -63,3 +63,37 @@ def test_enter_in_the_other_dialogs_that_ask_the_password(
         page.fill("#f-app-google-password", password)
         page.locator("#f-app-google-password").press("Enter")
         expect(page.get_by_text("App changed.")).to_be_visible()
+
+
+# Where the colon after a change's label stands against the label: the
+# gap between them and whether it is on the label's line.
+COLON = """li => {
+    const label = li.querySelector("strong");
+    const text = label.nextSibling;
+    const range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, 1);
+    const colon = range.getBoundingClientRect();
+    const box = label.getBoundingClientRect();
+    return [text.textContent[0], colon.left - box.right, colon.top - box.top];
+}"""
+
+
+def test_the_colon_of_a_change_stands_at_its_label(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(browser_admin, services)
+    long = [f"app-{at}.example.org" for at in range(12)]
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/settings?open=all")
+        page.fill('input[name="s.session_idle_hours"]', "81")
+        for host in long:
+            page.fill("#f-s-connect_redirect_hosts-new", host)
+            page.keyboard.press("Enter")
+        page.locator('button[form="settings-form"]').click()
+        rows = page.locator("dialog#save-settings ul.changes > li")
+        expect(rows).to_have_count(2)
+        for at in range(2):
+            mark, gap, drop = rows.nth(at).evaluate(COLON)
+            assert mark == ":" and abs(gap) < 1 and abs(drop) < 4, (mark, gap, drop)

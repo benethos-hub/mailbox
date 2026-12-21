@@ -175,7 +175,9 @@
   <div class="form-body">
     <ul class="lines changes">
       {% for change in review.changes %}
-      <li><strong>{{ labels.get(change.name, change.name) }}</strong>: {{ words(change.before) }} to {{ words(change.after) }}{% if change.reset %}, its default{% endif %}.<span class="sub">{{ after_change(change) }}</span></li>
+      {# One span for the line, so the colon stays at the label: a row
+         of ul.lines sets its parts apart. #}
+      <li><span><strong>{{ labels.get(change.name, change.name) }}</strong>: {{ words(change.before) }} to {{ words(change.after) }}{% if change.reset %}, its default{% endif %}.</span><span class="sub">{{ after_change(change) }}</span></li>
       {% endfor %}
     </ul>
     {% if review.asks %}{{ confirm_fields("save-settings", step=needs_code, focus=True) }}{% endif %}

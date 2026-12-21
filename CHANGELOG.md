@@ -470,6 +470,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: Enter in the password of the dialog of a
   Save on the page Settings saves. It sent the form for its review once
   more, and the dialog came back with an empty password.
+- `benethos-mailbox-service`: in the dialog of a Save on the page
+  Settings the colon after a setting's label stands at the label, also
+  before the long value of a list.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

@@ -222,7 +222,9 @@ changed field is marked, a folded card counts its own, **Open all** and
 **Fold all** act in the page. The Save asks the service first: a value
 it refuses comes back in its field, marked with its rule, its card
 open, and no dialog. Otherwise the page comes back with what was typed
-and a dialog that lists each change and asks the proof once. A wrong
+and a dialog that lists each change and asks the proof once, each as
+its label, a colon at it and what changes, "Hours a session lives
+without a request: 8 to 81." (2026-12-21). A wrong
 proof comes back with the dialog open. **Reset to default** puts the
 default into the field, and a later change of the field takes it back.
 The steps that stay their own, such as the app of a provider, wait
