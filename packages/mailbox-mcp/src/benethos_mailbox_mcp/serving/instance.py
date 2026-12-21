@@ -20,8 +20,7 @@ from ..callers import Caller, Callers, serving_now
 from ..errors import MailboxError, reason
 from ..tools import TOOLS, Running, Tool, calling, client, saw
 
-# The source the log has always named: the server.
-logger = logging.getLogger("benethos_mailbox_mcp.server")
+logger = logging.getLogger(__name__)
 
 
 class Follows(Protocol):

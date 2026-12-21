@@ -11,6 +11,14 @@ through the REST API, with the client package `mailbox-client`, in
 packages that cannot see the service. Anything the MCP server needs
 that the API lacks is added to the API first.
 
+## Its log
+
+The source of a line of the log is its module: one logger per module,
+`logging.getLogger(__name__)`, never a name written out, as the
+service's rule says (`docs/mailbox-service/LOGGING.md` 3 and 6). Only
+`cli/log.py` names other loggers, those of the libraries it holds at
+WARNING. `tests/test_logging.py` holds the package to it.
+
 ## Its tools
 
 Each program has a record of its tools as a client of it lists them

@@ -18,8 +18,7 @@ from ..errors import ToolError
 from ..settings import variable
 from .refusals import listed, refused, too_large, within
 
-# The source the log has always named, from before the folders.
-logger = logging.getLogger("benethos_mailbox_mcp.sources")
+logger = logging.getLogger(__name__)
 
 # One fetch, connecting and reading together.
 FETCH_SECONDS = 30

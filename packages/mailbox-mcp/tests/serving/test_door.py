@@ -239,7 +239,9 @@ async def test_why_the_service_could_not_be_asked_is_logged_once(
     with caplog.at_level(logging.WARNING):
         for token in ("token-0", "token-1"):
             assert (await knock(door, bearer(token), app=app))["status"] == 503
-    said = [r.getMessage() for r in caplog.records if r.name.endswith("transport")]
+    said = [
+        r.getMessage() for r in caplog.records if r.name == door_serving.logger.name
+    ]
     assert said == [
         "could not ask mailbox-service about a token: the REST client is not configured"
     ]

@@ -11,8 +11,7 @@ from ...callers import Protected, Way
 from .. import passthrough
 from .settings import OAuthSettings
 
-# The source the log has always named, from before the programs.
-logger = logging.getLogger("benethos_mailbox_mcp.cli")
+logger = logging.getLogger(__name__)
 
 
 def serve(settings: OAuthSettings) -> None:

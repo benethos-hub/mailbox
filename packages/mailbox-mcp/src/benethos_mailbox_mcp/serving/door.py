@@ -38,8 +38,7 @@ from ..callers import (
 from ..errors import ApiError, MailboxError, reason
 from .guards import answer, bearer_bytes, not_http, unauthorized
 
-# The source the log has always named, from before the folders.
-logger = logging.getLogger("benethos_mailbox_mcp.transport")
+logger = logging.getLogger(__name__)
 
 # The error envelope of the REST API.
 _LIMITED = (

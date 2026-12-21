@@ -9,6 +9,9 @@ import logging
 import anyio
 import pytest
 
+from benethos_mailbox_mcp.serving import listeners as listeners_serving
+from benethos_mailbox_mcp.serving import rights as rights_serving
+
 from ..rights_helpers import (
     ME,
     READ,
@@ -20,7 +23,8 @@ from ..rights_helpers import (
 )
 
 SHARE = "share_attachment"
-LOG = "benethos_mailbox_mcp.server"
+# The source of the lines of the rights: their module.
+LOG = rights_serving.logger.name
 
 
 async def test_a_granted_right_adds_its_tool() -> None:
@@ -201,7 +205,7 @@ async def test_a_tool_taken_away_answers_the_right_it_misses(
     """A client that calls the tool before it lists anew learns why, not
     "Unknown tool". The log names the tool and none of the arguments."""
     service = Service(me_with(SHARE))
-    with caplog.at_level(logging.WARNING, logger="benethos_mailbox_mcp.listeners"):
+    with caplog.at_level(logging.WARNING, logger=listeners_serving.logger.name):
         async with connected(following(service, [*READ, SHARE])) as client:
             service.me = ME
             await client.told()

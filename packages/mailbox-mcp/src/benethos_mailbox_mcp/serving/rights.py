@@ -20,8 +20,7 @@ from ..tools import Tool, calling, client
 from .instance import Instance, always, chosen, names
 from .listeners import Listeners
 
-# The lines of the rights keep the source they always had: the server.
-logger = logging.getLogger("benethos_mailbox_mcp.server")
+logger = logging.getLogger(__name__)
 
 
 class Rights:

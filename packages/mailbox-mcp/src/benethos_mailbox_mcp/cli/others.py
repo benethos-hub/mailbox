@@ -10,8 +10,7 @@ from collections.abc import Collection, Mapping
 
 from ..settings import APP, CALLERS, variable
 
-# The source the log has always named.
-logger = logging.getLogger("benethos_mailbox_mcp.cli")
+logger = logging.getLogger(__name__)
 
 # The program each value of MAILBOX_MCP_CALLERS named, as a way.
 WAYS = {"fixed": "token", "passthrough": "passthrough", "oauth": "oauth"}
