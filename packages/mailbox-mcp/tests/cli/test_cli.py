@@ -14,8 +14,9 @@ from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_common.log import redact
 from benethos_mailbox_mcp import __version__, cli
 from benethos_mailbox_mcp.errors import ToolError
+from benethos_mailbox_mcp.programs.token import TokenSettings
+from benethos_mailbox_mcp.programs.token import start as token_start
 from benethos_mailbox_mcp.serving import server
-from benethos_mailbox_mcp.settings import config
 from benethos_mailbox_mcp.tools import client
 
 # What the token may do, as the start reads it.
@@ -294,12 +295,12 @@ def _folders_given(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> list[Pat
     """The folders the settings hold after ``argv``, the start left out."""
     found: list[list[Path]] = []
 
-    def built(settings: config.Settings, _: object) -> None:
+    def built(settings: TokenSettings, _: object) -> None:
         found.append(settings.attach_dirs)
         raise _StartedError
 
     monkeypatch.setenv("MAILBOX_SERVICE_TOKEN", "tok")
-    monkeypatch.setattr(cli.start, "built", built)
+    monkeypatch.setattr(token_start, "with_tools", built)
     with pytest.raises(_StartedError):
         cli.main(argv)
     return found[0]
@@ -354,10 +355,7 @@ def test_attach_dir_with_an_empty_folder_is_not_the_working_directory(
 
 # --- callers with their own tokens ----------------------------------------------------
 
-PASSTHROUGH = {
-    "MAILBOX_MCP_CALLERS": "passthrough",
-    "MAILBOX_MCP_TRANSPORT": "streamable-http",
-}
+PASSTHROUGH = {"MAILBOX_MCP_TRANSPORT": "streamable-http"}
 
 
 def _passing_through(
@@ -385,23 +383,35 @@ def _passing_through(
     [
         (
             {"MAILBOX_MCP_TRANSPORT": "stdio"},
-            "MAILBOX_MCP_CALLERS=passthrough needs MAILBOX_MCP_TRANSPORT",
+            "MAILBOX_MCP_TRANSPORT: Input should be 'streamable-http'",
         ),
         (
             {"MAILBOX_SERVICE_TOKEN": "a-service-token"},  # pragma: allowlist secret
-            "takes no MAILBOX_SERVICE_TOKEN or MAILBOX_SERVICE_TOKEN_FILE",
+            "MAILBOX_SERVICE_TOKEN is a setting of the token program",
+        ),
+        (
+            {"MAILBOX_SERVICE_TOKEN_FILE": "token.txt"},
+            "MAILBOX_SERVICE_TOKEN_FILE is a setting of the token program",
         ),
         (
             {"MAILBOX_MCP_BEARER_TOKEN": "a-bearer-token"},  # pragma: allowlist secret
-            "takes no MAILBOX_MCP_BEARER_TOKEN or MAILBOX_MCP_BEARER_TOKEN_FILE",
+            "MAILBOX_MCP_BEARER_TOKEN is a setting of the token program",
+        ),
+        (
+            {"MAILBOX_MCP_BEARER_TOKEN_FILE": "bearer.txt"},
+            "MAILBOX_MCP_BEARER_TOKEN_FILE is a setting of the token program",
         ),
         (
             {"MAILBOX_MCP_RIGHTS_SECONDS": "0"},
-            "needs MAILBOX_MCP_RIGHTS_SECONDS above 0",
+            "MAILBOX_MCP_RIGHTS_SECONDS: Input should be greater than or equal to 1",
         ),
         (
             {"MAILBOX_MCP_ATTACH_URLS": "https://files.example.org/"},
-            "unset MAILBOX_MCP_ATTACH_DIRS and MAILBOX_MCP_ATTACH_URLS",
+            "MAILBOX_MCP_ATTACH_URLS is a setting of the token program",
+        ),
+        (
+            {"MAILBOX_MCP_ATTACH_DIRS": "outgoing"},
+            "MAILBOX_MCP_ATTACH_DIRS is a setting of the token program",
         ),
         (
             {"MAILBOX_MCP_HOST": "0.0.0.0"},
@@ -417,8 +427,9 @@ def test_passthrough_refuses_a_start_by_the_names_of_its_settings(
 ) -> None:
     served = _passing_through(monkeypatch, **variables)
     with pytest.raises(SystemExit) as caught:
-        cli.main([])
-    said = str(caught.value)
+        cli.main(["passthrough"])
+    # A setting's rule goes to standard error, as argparse refuses.
+    said = f"{caught.value} {capsys.readouterr().err}"
     assert named in said
     for value in variables.values():
         if value not in ("stdio", "0", "0.0.0.0"):
@@ -426,12 +437,15 @@ def test_passthrough_refuses_a_start_by_the_names_of_its_settings(
     assert served == []
 
 
-def test_passthrough_refuses_a_folder_to_attach_from(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+def test_passthrough_has_no_option_of_a_folder_to_attach_from(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
 ) -> None:
     served = _passing_through(monkeypatch)
-    with pytest.raises(SystemExit, match="MAILBOX_MCP_ATTACH_DIRS"):
-        cli.main(["--attach-dir", str(tmp_path)])
+    with pytest.raises(SystemExit):
+        cli.main(["passthrough", "--attach-dir", str(tmp_path)])
+    assert "unrecognized arguments: --attach-dir" in capsys.readouterr().err
     assert served == []
 
 
@@ -440,7 +454,7 @@ def test_passthrough_starts_on_loopback_without_asking_the_service(
 ) -> None:
     served = _passing_through(monkeypatch)
     with caplog.at_level(logging.INFO):
-        cli.main([])
+        cli.main(["passthrough"])
     [call] = served
     assert call["token"] is None
     assert call["callers"] is not None
@@ -457,7 +471,7 @@ def test_passthrough_does_not_start_for_an_address_the_client_refuses(
         MAILBOX_SERVICE_ALLOW_HTTP="0",
     )
     with pytest.raises(SystemExit) as caught:
-        cli.main([])
+        cli.main(["passthrough"])
     assert "MAILBOX_SERVICE_URL is http to mail.example.org" in str(caught.value)
     assert served == []
 
@@ -470,13 +484,15 @@ def test_passthrough_on_an_open_address_needs_the_hosts_alone(
         MAILBOX_MCP_HOST="0.0.0.0",
         MAILBOX_MCP_ALLOWED_HOSTS="mcp.example.org",
     )
-    cli.main([])
+    cli.main(["passthrough"])
     assert [call["host"] for call in served] == ["0.0.0.0"]
 
 
-def test_a_catalogue_comes_before_passthrough(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_catalogue_is_the_token_programs(monkeypatch: pytest.MonkeyPatch) -> None:
     served = _passing_through(monkeypatch, MAILBOX_MCP_CATALOGUE="true")
-    cli.main([])
-    [call] = served
-    assert call["catalogue"] is True
-    assert call["callers"] is None
+    with pytest.raises(SystemExit) as caught:
+        cli.main(["passthrough"])
+    assert "MAILBOX_MCP_CATALOGUE is a setting of the token program" in str(
+        caught.value
+    )
+    assert served == []

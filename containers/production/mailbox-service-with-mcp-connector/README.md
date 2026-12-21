@@ -16,7 +16,7 @@ and no clone of the repository is needed: this folder is enough.
 It takes the place of [Mailbox in operation](../mailbox-service/README.md)
 on a host, with the same service, and adds what connected apps need:
 PostgreSQL, Ory Hydra, which registers an assistant and issues and
-renews its tokens, and the MCP server in the way `oauth`, where each
+renews its tokens, and the MCP server as the program `oauth`, where each
 caller brings a token of their own. The two folders are alternatives:
 both take the ports 80, 443 and the service's port.
 [Connected apps in operation](../../../docs/mailbox-service/CONNECT.md)
@@ -64,7 +64,7 @@ One compose project, `benethos-mailbox-connector`:
 | `hydra-migrate` | brings Hydra's tables up to date at each start, then ends |
 | `hydra-public` | Ory Hydra's public API: an assistant registers, signs in and gets its tokens |
 | `hydra-admin` | Ory Hydra's admin API, for the service alone |
-| `mcp-connector` | the MCP server with `MAILBOX_MCP_CALLERS=oauth` |
+| `mcp-connector` | the MCP server, its program `oauth` as the command |
 | `hydra-janitor` | removes expired tokens when started, see [Hydra's janitor](#hydras-janitor) |
 
 The service listens on `127.0.0.1` of the host, Caddy on every address.

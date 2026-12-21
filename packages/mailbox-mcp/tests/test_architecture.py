@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1] / "src" / PACKAGE
 # The folders and modules of the package in lines, the top first.
 LINES = (
     {"cli"},
+    {"programs"},
     {"serving"},
     {"callers", "tools"},
     {"rendering", "attach"},
@@ -33,7 +34,9 @@ LINES = (
 )
 # The same inside each folder, its entry left out.
 FOLDER_LINES = {
-    "cli": ({"start", "log"},),
+    "cli": ({"options", "others", "log"},),
+    # Each program a folder of its own, oauth on top of pass-through.
+    "programs": ({"oauth"}, {"passthrough", "token"}),
     "serving": (
         {"catalogue", "http", "stdio"},
         {"server", "door"},
@@ -51,7 +54,7 @@ FOLDER_LINES = {
     "rendering": ({"mail", "outbox"}, {"answers", "pdf", "images"}),
     "attach": ({"sources"}, {"fetch", "folders"}, {"refusals"}),
     "service": ({"client", "models"},),
-    "settings": ({"config"},),
+    "settings": ({"base", "seen"}, {"config"}, {"fields"}),
 }
 # Where each library may be imported: a module, or a folder with all its
 # modules.
@@ -199,6 +202,9 @@ def test_inside_a_folder_each_module_imports_only_below() -> None:
         for imported, line in _imports(name, path):
             if not imported.startswith(folder + "."):
                 continue
+            # Inside a program's own folder.
+            if imported.split(".")[1] == own_name.split(".")[0]:
+                continue
             other = _line(FOLDER_LINES[folder], imported.split(".")[1])
             if other is not None and own is not None and other <= own:
                 violations.append(f"{name}:{line} imports {imported}")
@@ -252,12 +258,12 @@ def test_every_library_has_a_home_or_a_reason() -> None:
 
 
 def test_the_command_line_leaves_the_tools_to_the_server() -> None:
-    """What the token may do and the tools are ``server``'s: the command
-    line chooses how to start and starts it there."""
+    """What the token may do and the tools are ``serving``'s: the command
+    line chooses the program, and the program starts the server there."""
     imported = [
         found
         for name, path in _modules()
-        if name.split(".")[0] == "cli"
+        if name.split(".")[0] in ("cli", "programs")
         for found, _ in _imports(name, path)
     ]
     assert not [name for name in imported if name.split(".")[0] == "tools"]

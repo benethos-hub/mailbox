@@ -4,7 +4,7 @@
 
 The mailbox service with the MCP server as a connector, to try from an
 AI assistant such as Claude or ChatGPT. It is no package of its own: it
-is the service with the MCP server in the way `oauth`, where each person
+is the service with the MCP server as the program `oauth`, where each person
 signs in through the app and allows it, and nobody makes a token by
 hand. Behind one public address the assistant finds the MCP server, the
 sign-in and the consent. The mail in it is invented, as in
@@ -41,7 +41,7 @@ One compose project, `mailbox-demo-connector`:
 | `hydra-public` | Ory Hydra's public API, the authorization server of connected apps |
 | `hydra-admin` | Ory Hydra's admin API, for the service alone |
 | `mailbox-service` | the service on PostgreSQL, with connected apps set up |
-| `mailbox-mcp` | the MCP server with `MAILBOX_MCP_CALLERS=oauth` |
+| `mailbox-mcp` | the MCP server, its program `oauth` as the command |
 | `caddy` | the one door, plain HTTP on `127.0.0.1:37443` |
 
 Only Caddy publishes a port, on the loopback address. How connected

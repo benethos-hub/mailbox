@@ -4,13 +4,12 @@
 
 Starts a service of its own with a throwaway database, as mcp_http.py
 does, adds the first two test accounts and makes a user that may only
-read them. Then it starts ``benethos-mailbox-mcp --transport
-streamable-http`` with ``MAILBOX_MCP_CALLERS=passthrough`` on a free
-port, without a token of its own. It connects with the user's API token
-as the bearer, lists the tools, calls ``list_accounts`` and
-``server_status``, and checks that a token the service does not know is
-refused. Nothing in the mailboxes is written. Credentials and mail
-content are never printed.
+read them. Then it starts ``benethos-mailbox-mcp passthrough``, the
+pass-through program, on a free port, without a token of its own. It
+connects with the user's API token as the bearer, lists the tools, calls
+``list_accounts`` and ``server_status``, and checks that a token the
+service does not know is refused. Nothing in the mailboxes is written.
+Credentials and mail content are never printed.
 """
 
 from __future__ import annotations
@@ -48,11 +47,9 @@ def start_mcp(api_url: str, port: int) -> subprocess.Popen[bytes]:
     env = {
         **{k: v for k, v in os.environ.items() if k not in OWN_TOKENS},
         "MAILBOX_SERVICE_URL": api_url,
-        "MAILBOX_MCP_CALLERS": "passthrough",
     }
     process = subprocess.Popen(
-        [program("benethos-mailbox-mcp"), "--transport", "streamable-http"]
-        + ["--port", str(port)],
+        [program("benethos-mailbox-mcp"), "passthrough", "--port", str(port)],
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

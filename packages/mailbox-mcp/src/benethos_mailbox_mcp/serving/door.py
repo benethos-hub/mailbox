@@ -1,16 +1,16 @@
-"""The door of the MCP server over HTTP in pass-through and in the way
-oauth.
+"""The door of the MCP server over HTTP in the pass-through and the
+oauth program.
 
-In pass-through (``MAILBOX_MCP_CALLERS=passthrough``) each caller brings
-an API token of the service, and the door (``caller_door``) lets in a
-token the service takes. The caller goes on in the request's ASGI scope,
-and as the MCP library's user, so a session belongs to the caller that
-opened it.
+In the pass-through program (``benethos-mailbox-mcp passthrough``) each
+caller brings an API token of the service, and the door
+(``caller_door``) lets in a token the service takes. The caller goes on
+in the request's ASGI scope, and as the MCP library's user, so a session
+belongs to the caller that opened it.
 
-In the way oauth (``MAILBOX_MCP_CALLERS=oauth``) each caller brings the
-token an authorization server gave it. The door is the same, and its
-``401`` names the document of the protected resource (``Protected`` of
-``callers``), which tells a client where to sign in (RFC 9728).
+In the oauth program (``benethos-mailbox-mcp oauth``) each caller brings
+the token an authorization server gave it. The door is the same, and
+its ``401`` names the document of the protected resource (``Protected``
+of ``callers``), which tells a client where to sign in (RFC 9728).
 """
 
 from __future__ import annotations

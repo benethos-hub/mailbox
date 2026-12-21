@@ -37,20 +37,30 @@ its user may do, and only those tools exist.
 It asks again while it runs and tells its clients when they change
 (7.5).
 
-`MAILBOX_MCP_CALLERS` chooses who calls the service. `fixed`, the
-default, is the way above: one token of the server's own, for every
-client alike. With `passthrough` one server serves several users: each
+Three programs of one package choose who calls the service, named by
+the first argument. `token`, the default and the bare command, is the
+way above: one token of the server's own, for every client alike. Each
+program has a settings class, a start and a settings template of its
+own. A setting only another program has stops the start by its name
+and the program it belongs to, never its value. A name under
+`MAILBOX_MCP_` that no program has stays ignored, so a stale name stops
+no installation. `MAILBOX_MCP_CALLERS`, which chose the way before,
+stops a program it does not name and says which to start, and the
+program it names starts with a warning to unset it. One image serves
+the three, its command names the program, and the three read the same
+`.env` (**decided 2026-12-21**). With `passthrough` one server serves
+several users: each
 client over HTTP brings an API token of the service as its bearer, and
 the server calls the service with that token, so each caller is offered
 the tools its own user's rights allow. The server keeps no token of its
-own. A start is refused over stdio, with `MAILBOX_SERVICE_TOKEN` or
-`MAILBOX_MCP_BEARER_TOKEN` or their files, with
-`MAILBOX_MCP_RIGHTS_SECONDS=0`, with folders or addresses to attach
-files from, and on an address other hosts reach without a list of
-allowed hosts or origins. Each refusal names the settings, never a
-value. Pass-through is a way chosen by a setting, and the rule of
-2026-11-10 that the bearer token is not passed on holds for the fixed
-way. Files to attach from folders or addresses stay off in it
+own. It serves over streamable HTTP alone. A start is refused with
+`MAILBOX_SERVICE_TOKEN` or `MAILBOX_MCP_BEARER_TOKEN` or their files,
+with `MAILBOX_MCP_RIGHTS_SECONDS=0`, with folders or addresses to
+attach files from, and on an address other hosts reach without a list
+of allowed hosts or origins. Each refusal names the settings, never a
+value. Pass-through is a program of its own, and the rule of
+2026-11-10 that the bearer token is not passed on holds for `token`.
+Files to attach from folders or addresses stay off in it
 (**decided 2026-12-18**).
 
 A caller is kept by the SHA-256 of its token, never by the token, which
@@ -107,8 +117,9 @@ says once which version it needs. A session belongs to the user and the
 app that opened it, so the token the app gets on renewal goes on in it,
 and a line of the log names both. The way refuses a start as
 pass-through does, and without both addresses, each `https`, or `http`
-to this machine, without a user, a query or a fragment. Either address
-in another way refuses a start too.
+to this machine, without a user, a query or a fragment. Both addresses
+are settings of `oauth` alone, and another program refuses a start
+with either.
 
 Tools are hand-written, not generated from OpenAPI: generated tools mirror
 every parameter and cost far more context than they give. Each tool but

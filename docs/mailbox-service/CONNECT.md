@@ -17,8 +17,8 @@ Three programs take part. **The service** is the mailbox service: it
 reaches the mail, shows the sign-in and the consent, and decides what a
 user may do. **Ory Hydra** is the authorization server: it registers an
 assistant and issues and renews its tokens. **The MCP server** offers
-the tools to the assistant. It runs in the way `oauth`
-(`MAILBOX_MCP_CALLERS=oauth`), where each caller brings a token of its
+the tools to the assistant. It runs as the program `oauth`
+(`benethos-mailbox-mcp oauth`), where each caller brings a token of its
 own, and calls the service with it. A **connection** is what one user
 allowed one assistant.
 

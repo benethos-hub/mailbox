@@ -8,7 +8,11 @@ from pathlib import Path
 
 import pytest
 
+from benethos_mailbox_common.settings import files
 from benethos_mailbox_mcp import addresses, cli
+from benethos_mailbox_mcp.programs.oauth import OAuthSettings
+from benethos_mailbox_mcp.programs.passthrough import PassthroughSettings
+from benethos_mailbox_mcp.programs.token import TokenSettings
 from benethos_mailbox_mcp.settings import config
 
 # The real one: conftest.py puts the config folder into a test's own.
@@ -33,7 +37,7 @@ def test_the_file_fills_what_the_environment_lacks(
     )
     monkeypatch.setenv("MAILBOX_MCP_HOST", "127.0.0.2")
     before = dict(os.environ)
-    found = config.load_settings(named)
+    found = config.load_settings(TokenSettings, named)
     assert found.service_url == "http://127.0.0.1:9090"
     assert found.service_token is not None
     assert found.service_token.get_secret_value() == "from-the-file"
@@ -44,7 +48,7 @@ def test_the_file_fills_what_the_environment_lacks(
 
 def test_the_command_line_wins(tmp_path: Path) -> None:
     named = write(tmp_path / "mcp.env", "MAILBOX_MCP_PORT=9001\n")
-    found = config.load_settings(named, port=9002, host=None)
+    found = config.load_settings(TokenSettings, named, port=9002, host=None)
     assert (found.port, found.host) == (9002, "127.0.0.1")
 
 
@@ -55,28 +59,21 @@ def test_a_bearer_token_of_blanks_is_none(
     monkeypatch: pytest.MonkeyPatch, value: str, token: str | None
 ) -> None:
     monkeypatch.setenv("MAILBOX_MCP_BEARER_TOKEN", value)
-    found = config.load_settings(None).bearer_token
+    found = config.load_settings(TokenSettings, None).bearer_token
     assert (found.get_secret_value() if found else None) == token
-
-
-def test_the_callers_are_fixed_unless_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("MAILBOX_MCP_CALLERS", raising=False)
-    assert config.load_settings(None).callers == "fixed"
-    monkeypatch.setenv("MAILBOX_MCP_CALLERS", "passthrough")
-    assert config.load_settings(None).callers == "passthrough"
-    assert config.variable("callers") == "MAILBOX_MCP_CALLERS"
-
-
-def test_a_way_of_callers_is_one_of_three(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("MAILBOX_MCP_CALLERS", "everyone")
-    with pytest.raises(ValueError, match="fixed"):
-        config.load_settings(None)
 
 
 def test_a_setting_is_named_as_it_is_read() -> None:
     assert config.variable("port") == "MAILBOX_MCP_PORT"
     assert config.variable("service_token") == "MAILBOX_SERVICE_TOKEN"
     assert config.variable("MAILBOX_SERVICE_TOKEN") == "MAILBOX_SERVICE_TOKEN"
+
+
+@pytest.mark.parametrize("kind", [TokenSettings, PassthroughSettings, OAuthSettings])
+def test_every_program_names_its_settings_alike(kind: type[files.FileSettings]) -> None:
+    """One name per setting in every program, the one the messages use."""
+    for field in kind.model_fields:
+        assert config.variable(field) == files.env_name(kind, field)
 
 
 def test_first_found_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -130,7 +127,7 @@ def test_both_tokens_are_read_from_their_files(
     bearer = write(tmp_path / "bearer_token", "bearer-from-a-secret\n")
     monkeypatch.setenv("MAILBOX_SERVICE_TOKEN_FILE", str(service))
     monkeypatch.setenv("MAILBOX_MCP_BEARER_TOKEN_FILE", str(bearer))
-    found = config.load_settings(None)
+    found = config.load_settings(TokenSettings, None)
     assert found.service_token is not None and found.bearer_token is not None
     assert found.service_token.get_secret_value() == "from-a-secret"
     assert found.bearer_token.get_secret_value() == "bearer-from-a-secret"
@@ -187,7 +184,7 @@ def test_a_token_file_with_the_mark_of_utf8_in_front(
     service = tmp_path / "service_token"
     service.write_bytes(b"\xef\xbb\xbffrom-powershell\r\n")
     monkeypatch.setenv("MAILBOX_SERVICE_TOKEN_FILE", str(service))
-    found = config.load_settings(None)
+    found = config.load_settings(TokenSettings, None)
     assert found.service_token is not None
     assert found.service_token.get_secret_value() == "from-powershell"
 
@@ -201,7 +198,7 @@ def test_a_relative_token_file_counts_from_the_settings_file(tmp_path: Path) -> 
         "MAILBOX_SERVICE_TOKEN_FILE=token.txt\n"
         "MAILBOX_MCP_BEARER_TOKEN_FILE=bearer.txt\n",
     )
-    found = config.load_settings(config.settings_file(named))
+    found = config.load_settings(TokenSettings, config.settings_file(named))
     assert found.service_token is not None and found.bearer_token is not None
     assert found.service_token.get_secret_value() == "token-beside-the-settings"
     assert found.bearer_token.get_secret_value() == "bearer-beside-the-settings"
@@ -212,13 +209,13 @@ def test_an_absolute_token_file_stays_as_it_is(tmp_path: Path) -> None:
     named = write(
         tmp_path / "conf" / "mcp.env", f"MAILBOX_SERVICE_TOKEN_FILE={token}\n"
     )
-    found = config.load_settings(config.settings_file(named))
+    found = config.load_settings(TokenSettings, config.settings_file(named))
     assert found.service_token is not None
     assert found.service_token.get_secret_value() == "absolute-token"
 
 
 def test_no_folder_and_no_address_unless_set() -> None:
-    found = config.load_settings(None)
+    found = config.load_settings(TokenSettings, None)
     assert (found.attach_dirs, found.attach_urls) == ([], [])
 
 
@@ -229,14 +226,14 @@ def test_the_folders_are_resolved_each_once_in_their_order(
         (tmp_path / name).mkdir()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", "more, out,more,")
-    found = config.load_settings(None).attach_dirs
+    found = config.load_settings(TokenSettings, None).attach_dirs
     assert found == [(tmp_path / "more").resolve(), (tmp_path / "out").resolve()]
 
 
 def test_an_empty_folder_setting_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", "")
     monkeypatch.setenv("MAILBOX_MCP_ATTACH_URLS", "")
-    found = config.load_settings(None)
+    found = config.load_settings(TokenSettings, None)
     assert (found.attach_dirs, found.attach_urls) == ([], [])
 
 
@@ -244,7 +241,7 @@ def test_the_old_setting_of_one_folder_is_not_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIR", str(tmp_path))
-    assert config.load_settings(None).attach_dirs == []
+    assert config.load_settings(TokenSettings, None).attach_dirs == []
 
 
 def test_each_relative_folder_counts_from_the_settings_file(tmp_path: Path) -> None:
@@ -256,7 +253,7 @@ def test_each_relative_folder_counts_from_the_settings_file(tmp_path: Path) -> N
     named = write(
         folder / "mcp.env", f"MAILBOX_MCP_ATTACH_DIRS=outgoing,{absolute},more\n"
     )
-    found = config.load_settings(config.settings_file(named))
+    found = config.load_settings(TokenSettings, config.settings_file(named))
     assert found.attach_dirs == [
         (folder / "outgoing").resolve(),
         absolute.resolve(),
@@ -290,7 +287,7 @@ def test_a_line_of_folders_in_a_settings_file(tmp_path: Path, line: str) -> None
         (base / name).mkdir(parents=True)
     value = written.format(d=f"{base}{os.sep}")
     named = write(tmp_path / "mcp.env", f"MAILBOX_MCP_ATTACH_DIRS={value}\n")
-    found = config.load_settings(config.settings_file(named)).attach_dirs
+    found = config.load_settings(TokenSettings, config.settings_file(named)).attach_dirs
     assert found == [(base / name).resolve() for name in names]
 
 
@@ -300,7 +297,7 @@ def test_forward_slashes_name_a_folder_on_every_system(tmp_path: Path) -> None:
         tmp_path / "mcp.env",
         f"MAILBOX_MCP_ATTACH_DIRS={(tmp_path / 'a').as_posix()}\n",
     )
-    found = config.load_settings(config.settings_file(named)).attach_dirs
+    found = config.load_settings(TokenSettings, config.settings_file(named)).attach_dirs
     assert found == [(tmp_path / "a").resolve()]
 
 
@@ -324,7 +321,10 @@ def test_a_line_that_starts_quoted_and_goes_on_is_not_read(tmp_path: Path) -> No
     named = write(
         tmp_path / "mcp.env", f'MAILBOX_MCP_ATTACH_DIRS="{tmp_path}, x",{tmp_path}\n'
     )
-    assert config.load_settings(config.settings_file(named)).attach_dirs == []
+    assert (
+        config.load_settings(TokenSettings, config.settings_file(named)).attach_dirs
+        == []
+    )
 
 
 @pytest.mark.parametrize("given", ["missing", "file", "home", "root"])
@@ -359,15 +359,18 @@ def test_a_folder_that_holds_the_home_folder_is_refused(
     home = tmp_path / "users" / "someone"
     (home / "outgoing").mkdir(parents=True)
     monkeypatch.setattr(Path, "home", lambda: home)
-    found = config.load_settings(None, attach_dirs=[str(home / "outgoing")])
+    found = config.load_settings(
+        TokenSettings, None, attach_dirs=[str(home / "outgoing")]
+    )
     assert found.attach_dirs == [(home / "outgoing").resolve()]
     with pytest.raises(ValueError, match="folder 1: a folder of its own") as caught:
-        config.load_settings(None, attach_dirs=[str(tmp_path / "users")])
+        config.load_settings(TokenSettings, None, attach_dirs=[str(tmp_path / "users")])
     assert str(tmp_path) not in str(caught.value)
 
 
 def test_the_addresses_are_taken_apart() -> None:
     found = config.load_settings(
+        TokenSettings,
         None,
         attach_urls="https://Files.example.org/shared/, http://127.0.0.1:8080/v1/links",
     )
@@ -410,5 +413,7 @@ def test_an_address_is_refused_by_its_rule(
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "[::1]", "localhost"])
 def test_http_only_for_this_machine(host: str) -> None:
-    found = config.load_settings(None, attach_urls=f"http://{host}:8080/v1/links/")
+    found = config.load_settings(
+        TokenSettings, None, attach_urls=f"http://{host}:8080/v1/links/"
+    )
     assert found.attach_addresses[0].scheme == "http"

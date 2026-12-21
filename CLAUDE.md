@@ -79,7 +79,9 @@ alone. Before a change in a package, read its file as well as this one:
   `http://127.0.0.1:8080/ui` as `admin`, choose a password, and make a
   token on the user's page for the API (`/ui/docs`).
 - Run the MCP server: `MAILBOX_SERVICE_TOKEN=... uv run benethos-mailbox-mcp`
-  (stdio, `--transport streamable-http` for HTTP).
+  (the program `token`, stdio, `--transport streamable-http` for HTTP).
+  `benethos-mailbox-mcp passthrough` and `... oauth` are the other two
+  programs, over HTTP, each caller with a token of its own.
   For Claude Code and Claude Desktop see `packages/mailbox-mcp/README.md`.
 - The configuration UI: `http://127.0.0.1:8080/ui`, sign in with a user
   name and a password. How the pages look and behave, and the checklist
@@ -114,7 +116,7 @@ alone. Before a change in a package, read its file as well as this one:
 - A demo with the connector:
   `MAILBOX_DEMO_SERVICE=local MAILBOX_DEMO_PUBLIC_URL=https://... sh
   containers/demo/mailbox-service-with-mcp-connector/setup.sh` makes the
-  service on PostgreSQL with Hydra, the MCP server in the way oauth and
+  service on PostgreSQL with Hydra, the MCP server's program oauth and
   two mailboxes of invented mail, behind one door on `127.0.0.1:37443`
   for a proxy that ends TLS for the public address, `down.sh` removes it
   (`containers/demo/mailbox-service-with-mcp-connector/README.md`).
@@ -130,11 +132,11 @@ alone. Before a change in a package, read its file as well as this one:
     [--own-service]`: the test accounts in a running service.
   - `uv run python live/mailbox-mcp/mcp_stdio.py` and `live/mailbox-mcp/mcp_http.py`: the MCP
     server over stdio and over streamable HTTP.
-  - `uv run python live/mailbox-mcp/mcp_passthrough.py`: the MCP server
-    in the way passthrough, read-only, with a service and database of
+  - `uv run python live/mailbox-mcp/mcp_passthrough.py`: the MCP server's
+    program passthrough, read-only, with a service and database of
     its own.
-  - `uv run python live/mailbox-mcp/mcp_oauth.py`: the MCP server in the
-    way oauth, the SDK's own client signed in, against the test
+  - `uv run python live/mailbox-mcp/mcp_oauth.py`: the MCP server's
+    program oauth, the SDK's own client signed in, against the test
     authorization server and the test database in containers.
   - `uv run python live/mailbox-mcp/mcp_production.py [--published]
     [--keep]`, `--public HOST` and `--down`: the production folder with
@@ -173,7 +175,9 @@ glama.json                # the GitHub accounts that maintain the MCP
                           #   server's listing on Glama, at the root
                           #   where Glama looks for it
 config/                   # one folder per package: .env.example versioned,
-                          #   for the agents their example lists too,
+                          #   for the MCP server one per program
+                          #   (token, passthrough, oauth), for the
+                          #   agents their example lists too,
                           #   .env and key files local
 data/                     # one folder per package, created when missing,
                           #   only .gitkeep is versioned
@@ -236,7 +240,7 @@ containers/               # images/ (one folder per image), and one folder
                           #   packages: production/ (the
                           #   published images, Caddy, MCP instances,
                           #   and beside it the same with Hydra and
-                          #   the MCP server in the way oauth),
+                          #   the MCP server's program oauth),
                           #   development/ (built from the repository),
                           #   live/ (the agents' mail server, service
                           #   and model gateway of their own),

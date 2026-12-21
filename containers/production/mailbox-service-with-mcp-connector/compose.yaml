@@ -301,11 +301,12 @@ services:
     extends:
       file: mcp.yaml
       service: mailbox-mcp
+    # The oauth program of the image.
+    command: ["oauth"]
     depends_on:
       mailbox-service:
         condition: service_healthy
     environment:
-      MAILBOX_MCP_CALLERS: oauth
       MAILBOX_MCP_PATH: /mcp/connector
       MAILBOX_MCP_PUBLIC_URL: https://${MAILBOX_DOMAIN:?set MAILBOX_DOMAIN in .env}/mcp/connector
       MAILBOX_MCP_AUTHORIZATION_SERVER: https://${MAILBOX_DOMAIN}

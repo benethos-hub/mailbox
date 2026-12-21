@@ -17,16 +17,40 @@ packages/mailbox-mcp/
     icon.png            # the server's icon, 64 by 64, made by
                         #   assets/build.py --icon
     cli/                # the command line
-      __init__.py       # main() and the parser: options, MAILBOX_MCP_*,
-                        #   --list-tools, the start over stdio or HTTP,
-                        #   HTTP on an open address only with its guards
+      __init__.py       # main(): the program named first, its settings
+                        #   read, the log, the tokens noted for masking,
+                        #   then the program's start. --list-tools
+                        #   prints the tools and starts nothing
+      options.py        # the programs (PROGRAMS), the token program
+                        #   without a sub-command, and the options of
+                        #   each over its settings
+      others.py         # what stops a program at its start:
+                        #   MAILBOX_MCP_CALLERS, and a setting only
+                        #   another program has
       log.py            # the log in the lines of mailbox-common, the
                         #   libraries held at WARNING
-      start.py          # the service as the settings name it, why a
-                        #   way may not serve as set, the server of
-                        #   each way: the catalogue, the fixed way
-                        #   with the token's rights asked at start, the
-                        #   per-caller ways, the protected resource
+    programs/           # the three programs, a folder each with its
+                        #   settings and its start
+      token/            # the server with its one token
+        settings.py     # TokenSettings: the shared ones, the transport,
+                        #   the catalogue, the two tokens, the files to
+                        #   attach
+        start.py        # serve(): the service as the settings name it,
+                        #   why it may not serve as set, the catalogue or
+                        #   the server with the token's rights asked at
+                        #   start, over stdio or HTTP
+      passthrough/      # each caller with an API token of its own
+        settings.py     # PassthroughSettings: the shared ones, over
+                        #   HTTP alone, rights asked again after a
+                        #   second or more
+        start.py        # serve(): the service asked nothing at start,
+                        #   the door of the callers. with_callers() and
+                        #   served(), which the oauth program shares
+      oauth/            # each caller with the token of a connected app
+        settings.py     # OAuthSettings: those of pass-through, and the
+                        #   public address and the authorization server
+        start.py        # serve(): pass-through's start with a way of
+                        #   its own and the protected resource
     serving/            # a running server
       server.py         # start: what the token may do, asked at the
                         #   service, and the service's version from
@@ -36,7 +60,7 @@ packages/mailbox-mcp/
                         #   offered, each logged when it fails.
                         #   build_passthrough: the same for callers that
                         #   bring their own tokens, API tokens or in the
-                        #   way oauth those of connected apps, each
+                        #   oauth program those of connected apps, each
                         #   request served as the caller the door named.
                         #   Server: that library's class.
                         #   icon: icon.png as the server info names it
@@ -49,8 +73,8 @@ packages/mailbox-mcp/
                         #   where files are attached from, the caller of
                         #   the request (caller())
       rights.py         # Rights: the token's rights asked again while
-                        #   it runs in the fixed way, the tools offered
-                        #   changed to match
+                        #   it runs in the token program, the tools
+                        #   offered changed to match
       listeners.py      # the clients told that the tool list changed:
                         #   their connections, the announcement, the
                         #   bus of listen streams, and the answer to a
@@ -60,28 +84,28 @@ packages/mailbox-mcp/
                         #   behind the bearer guard or the door
       guards.py         # the binds and hosts it may serve on, the
                         #   Host and Origin checks, the bearer guard of
-                        #   the fixed way
-      door.py           # in pass-through and the way oauth the door
+                        #   the token program
+      door.py           # in passthrough and oauth the door
                         #   that lets in each caller by its own token
     callers/            # who a tool runs for
       caller.py         # the caller (Caller): the REST client of its
                         #   token, the tools it is offered, what the
                         #   service said of that token, and the subject
                         #   a session belongs to
-      store.py          # Callers: in pass-through and the way oauth
+      store.py          # Callers: in passthrough and oauth
                         #   those that bring their own tokens, kept by
                         #   the token's digest, refused tokens
                         #   remembered, bounded
-      way.py            # Way: which tokens a way lets in
-      protected.py      # the way oauth: Protected, the 401 that names
+      way.py            # Way: which tokens a program lets in
+      protected.py      # oauth: Protected, the 401 that names
                         #   where to sign in, and serve_document, the
                         #   document of the protected resource
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
       base.py           # Tool, reads()/changes(), result(): text and
                         #   images, client(): the one the server set
-                        #   around the call, its own in the fixed way,
-                        #   the caller's in the per-caller ways, the
+                        #   around the call, its own in token, the
+                        #   caller's in passthrough and oauth, the
                         #   arguments the kinds share (AccountId,
                         #   MessageId, AttachmentId, DraftId, FolderId,
                         #   Limit, Cursor)
@@ -124,13 +148,17 @@ packages/mailbox-mcp/
       client.py         # the client package's MailboxClient, the
                         #   one way to the REST API
       models.py         # the client package's records
-    settings/           # the settings of the server
-      config.py         # Settings (MAILBOX_MCP_* and the service's
-                        #   address and token, catalogue), the optional
-                        #   .env and the folder of the system, from
-                        #   mailbox-common, APP, the program's name,
-                        #   and variable(): a setting's name in the
-                        #   environment
+    settings/           # what the programs share of their settings
+      config.py         # where the settings file is, APP, the program's
+                        #   name, variable(): a setting's name in the
+                        #   environment, load_settings() of a program
+      base.py           # Base: the settings every program shares, the
+                        #   address and port, the log, the rights'
+                        #   interval, the service
+      fields.py         # the kinds of value and their rules: folders
+                        #   to attach from, addresses, a token's file
+      seen.py           # which settings are set at all, by name, for a
+                        #   program to refuse another program's
     errors.py           # ToolError with the kind of its failure, the
                         #   client's errors turned into one for the
                         #   model, why one failed for the log
@@ -147,6 +175,7 @@ each importing only lines below:
 
 ```
  cli
+ programs
  serving
  callers · tools
  rendering · attach

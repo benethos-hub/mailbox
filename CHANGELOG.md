@@ -103,6 +103,30 @@ adheres to [Semantic Versioning](https://semver.org/).
   rotates on the way is kept.
 
 ### Changed
+- **Breaking:** `benethos-mailbox-mcp`: the MCP server is three
+  programs, named by the first argument: `token` (one API token of
+  its own, stdio or streamable HTTP), `passthrough` (each caller
+  brings its own API token) and `oauth` (each caller brings the token
+  of a connected app). The bare command starts `token` with the same
+  options as before. `MAILBOX_MCP_CALLERS` no longer chooses the way:
+  start `benethos-mailbox-mcp passthrough` or `benethos-mailbox-mcp
+  oauth` in its place. Where it is still set, it stops a program it
+  does not name and says which to start, and the program it names
+  starts with a warning to unset it. The two have no option `--transport`, they
+  serve over streamable HTTP, and no `--attach-dir`. The image takes
+  the program as its command, `oauth` in the two folders of connected
+  apps.
+- `benethos-mailbox-mcp`: each program takes its own settings, and a
+  setting of another program, from the environment or the settings
+  file, stops the start with its name and the program it belongs to.
+  The value is never shown. A name under `MAILBOX_MCP_` that no program
+  has is still left alone. A mistake in a setting is reported with the
+  name of the setting.
+- `benethos-mailbox-mcp`: a settings template per program in place of
+  the one `config/benethos-mailbox-mcp/.env.example`:
+  `token.env.example`, `passthrough.env.example` and
+  `oauth.env.example`, each with the settings of its program alone. All
+  three programs read the same `.env`.
 - The live setup of the agents runs the gateway's database on
   `postgres:19`, the image of production and the tests, in place of
   `postgres:19.0-alpine`. A setup made before runs `setup.sh` once, which

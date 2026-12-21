@@ -33,6 +33,7 @@ Thumbs.db
 config/**
 !config/**/
 !config/*/.env.example
+!config/*/*.env.example
 !config/*/*.example.json
 *.token.json
 # containers/*/secrets/: the master key of a deployment, the passwords
