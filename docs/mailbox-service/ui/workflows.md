@@ -161,8 +161,10 @@ created at the head of the Tokens list and shown once.
 The grant editor, on a user's and a role's page alike, shows one line
 per grant as it reads. Its pencil unfolds the grant's fields under it,
 its bin marks it removed, struck through, a tick box under the icon.
-The plus at the top unfolds an empty grant. Nothing is stored before
-the one Save of the Change card. Service rights and grants fold alike
+**Add a grant** at the top unfolds an empty grant, and with the script
+adds a further one at each click, each with a bin that takes it out
+again. Without the script the empty grant shows, one more at each
+Save. Nothing is stored before the one Save of the Change card. Service rights and grants fold alike
 on both pages. In a grant's fields the accounts and the rights stand
 open, its limits (single rights, sends per day, folders, valid until
 and send only to) in a fold **Limits**, open when one of them holds a

@@ -92,7 +92,26 @@ def test_without_a_grant_the_new_one_is_open(
     bot = services.users.create_user(ADMIN, "bot", [], [])
     page = ui.get(f"/ui/users/{bot.id}").text
     assert '<div class="row-form open" id="grant-new">' in page
-    assert '<div class="grant-line">' not in page
+    assert '<div class="grant-line">' not in page.split("<template", 1)[0]
+
+
+def test_add_a_grant_brings_a_further_one_from_its_template(
+    ui: TestClient, services: Services
+) -> None:
+    """With the script each click adds a grant from the template, its
+    fields numbered on and a bin of its own. Without it the empty grant
+    shows as before."""
+    bot = services.users.create_user(ADMIN, "bot", [], [])
+    page = ui.get(f"/ui/users/{bot.id}").text
+    add = page.split("data-grant-add", 1)[0].rsplit("<button", 1)[1]
+    assert "data-toggle" not in add
+    template = page.split("<template data-grant-template>", 1)[1].split("</template>")[
+        0
+    ]
+    assert 'name="g__i___allow" value="mail.read"' in template
+    assert 'id="f-g__i___max"' in template
+    assert "data-grant-drop" in template
+    assert 'name="grants" value="1"' in page
 
 
 # --- the batch of the users list ------------------------------------------------------

@@ -404,6 +404,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the form and keeps what was typed, as an import of a role does, in
   place of a link that replaced the form. Empty form asks first while
   something was typed.
+- `benethos-mailbox-service`: "Add a grant" adds a further grant at each
+  click, each with a bin, so several grants are added in one Save. A
+  second click no longer folds the grant being filled.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
