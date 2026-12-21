@@ -406,8 +406,11 @@ from the folder of the settings
 file, when it was named or is the one of the operating system, and from
 the working directory otherwise. A
 wrong value stops the start and names the setting. The file holds the
-API token, so keep it readable by its owner alone. Template:
-[config/benethos-mailbox-mcp/.env.example](https://github.com/benethos-hub/mailbox/blob/main/config/benethos-mailbox-mcp/.env.example).
+API token, so keep it readable by its owner alone. A template per
+program, each with its settings alone:
+[token.env.example](https://github.com/benethos-hub/mailbox/blob/main/config/benethos-mailbox-mcp/token.env.example),
+[passthrough.env.example](https://github.com/benethos-hub/mailbox/blob/main/config/benethos-mailbox-mcp/passthrough.env.example) and
+[oauth.env.example](https://github.com/benethos-hub/mailbox/blob/main/config/benethos-mailbox-mcp/oauth.env.example).
 
 `MAILBOX_SERVICE_URL` takes `https` anywhere and `http` to this machine
 only (`localhost` or a loopback address such as `127.0.0.1` or `::1`),

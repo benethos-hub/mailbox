@@ -122,6 +122,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   The value is never shown. A name under `MAILBOX_MCP_` that no program
   has is still left alone. A mistake in a setting is reported with the
   name of the setting.
+- `benethos-mailbox-mcp`: a settings template per program in place of
+  the one `config/benethos-mailbox-mcp/.env.example`:
+  `token.env.example`, `passthrough.env.example` and
+  `oauth.env.example`, each with the settings of its program alone. All
+  three programs read the same `.env`.
 - The live setup of the agents runs the gateway's database on
   `postgres:19`, the image of production and the tests, in place of
   `postgres:19.0-alpine`. A setup made before runs `setup.sh` once, which
