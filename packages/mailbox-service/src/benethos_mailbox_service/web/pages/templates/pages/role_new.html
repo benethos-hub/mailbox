@@ -29,8 +29,9 @@
   {% call card("Service rights", meta="You can hand out only rights you hold yourself.") %}
     {{ service_editor(service, service_names, service_ops) }}
   {% endcall %}
-  {% call card("Grants", meta="Rights on accounts. In a role a grant may name no account: it gives nothing then.") %}
-    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded, role=True, marked=err_field, error=err | default(none), loads=loads, load_action="/ui/roles/new/load", button="Create") }}
+  {% call card("Grants", meta="Rights on accounts. In a role a grant may name no account: it gives nothing then. A role with no account in any grant is a template: nobody holds it, and it is imported into other forms.") %}
+    {# Open after a template, an import and a refusal alike. #}
+    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded or chosen is not none or err | default(none) is not none, role=True, marked=err_field, error=err | default(none), loads=loads, load_action="/ui/roles/new/load", button="Create") }}
   {% endcall %}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Create</button>

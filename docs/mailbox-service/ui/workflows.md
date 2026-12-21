@@ -120,8 +120,11 @@ templates that fill the form, Reader, Agent, Sender and Operator
 ([PERMISSIONS.md](../PERMISSIONS.md) 8.7), and loads a role as the pages of a
 user do: the id is typed, and a loaded grant may stay without an
 account. Nothing is stored until the role is created, and Sender wants
-the recipients named. The page Roles tags a template, and the page of
-one says what it is.
+the recipients named. A grant a template or an import filled shows
+open, and so after a refusal, as on the page of a role. The card
+Grants says before Create that a role with no account in any grant
+is a template nobody holds. The page Roles tags a template, and the
+page of one says what it is.
 
 The user page has three tabs, each an address of its own (`?tab=`),
 drawn by the service: **Rights** with the facts, the effective rights

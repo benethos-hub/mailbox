@@ -397,6 +397,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   "Start from a role". The cursor stands in the first imported row, a
   hint under Roles tells a ticked role from an imported one, and a
   loaded row asks to check its folders only where it holds folders.
+- `benethos-mailbox-service`: on New role a grant a template filled
+  shows open, and so after a refusal. The card Grants says that a role
+  with no account in any grant is a template nobody holds.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
