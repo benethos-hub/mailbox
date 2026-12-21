@@ -34,8 +34,7 @@ from .fetch import Fetches, fetched
 from .folders import on_disk
 from .refusals import refused
 
-# The source the log has always named, from before the folders.
-logger = logging.getLogger("benethos_mailbox_mcp.sources")
+logger = logging.getLogger(__name__)
 
 # A scheme of two letters or more and ``//``: a URL. A drive letter is
 # one letter, and a name such as ``notes:v2.txt`` has no ``//``.

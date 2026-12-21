@@ -185,13 +185,13 @@ def test_every_line_is_written_as_the_service_writes_it(
     [handler] = root.handlers
     redact.note("a-token-in-a-line")
     record = logging.makeLogRecord(
-        {"created": 1790590342.1239, "name": "benethos_mailbox_mcp.server"}
+        {"created": 1790590342.1239, "name": "benethos_mailbox_mcp.serving.server"}
     )
     record.levelname = "INFO"
     record.msg = "started with a-token-in-a-line"
     assert re.fullmatch(
         r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.123[+-]\d\d:\d\d INFO     "
-        r"benethos_mailbox_mcp\.server: started with \*\*\*",
+        r"benethos_mailbox_mcp\.serving\.server: started with \*\*\*",
         handler.format(record),
     )
 

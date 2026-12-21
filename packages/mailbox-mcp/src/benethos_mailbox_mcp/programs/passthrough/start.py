@@ -17,8 +17,7 @@ from ...service import Environment, check, connector_as, from_environment
 from ...settings import APP
 from .settings import PassthroughSettings
 
-# The source the log has always named, from before the programs.
-logger = logging.getLogger("benethos_mailbox_mcp.cli")
+logger = logging.getLogger(__name__)
 
 
 def serve(settings: PassthroughSettings) -> None:

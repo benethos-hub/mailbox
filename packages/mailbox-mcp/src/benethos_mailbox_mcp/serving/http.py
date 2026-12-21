@@ -26,8 +26,7 @@ from .guards import (
     unguarded,
 )
 
-# The source the log has always named, from before the folders.
-logger = logging.getLogger("benethos_mailbox_mcp.transport")
+logger = logging.getLogger(__name__)
 
 
 def http_app(

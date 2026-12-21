@@ -176,6 +176,21 @@ adheres to [Semantic Versioning](https://semver.org/).
   rotates on the way is kept.
 
 ### Changed
+- `benethos-mailbox-mcp`: each line of the log names its module as its
+  source, as the service's lines do. The lines themselves are the same.
+  A filter on the old sources takes the new ones:
+
+  | Before | Now |
+  |---|---|
+  | `benethos_mailbox_mcp.sources` | `.attach.fetch`, `.attach.sources` |
+  | `benethos_mailbox_mcp.callers` | `.callers.store` |
+  | `benethos_mailbox_mcp.cli` | `.cli.others`, `.programs.token.start`, `.programs.passthrough.start`, `.programs.oauth.start` |
+  | `benethos_mailbox_mcp.transport` | `.serving.door`, `.serving.http`, `.serving.stdio` |
+  | `benethos_mailbox_mcp.server` | `.serving.instance`, `.serving.rights`, `.serving.server` |
+  | `benethos_mailbox_mcp.listeners` | `.serving.listeners` |
+
+  Each new source starts with `benethos_mailbox_mcp`, so a filter on the
+  package takes every line as before.
 - `benethos-mailbox-mcp`: as a catalogue every program leaves its other
   settings unheeded but those of serving and refuses none of them for
   standing beside it. The token program starts as a catalogue beside

@@ -28,8 +28,7 @@ from ..service import ConnectAs, MailboxClient, Me
 from .caller import Caller, Named, addresses_of, of, operations_of
 from .way import Way
 
-# The source the log has always named, from before the folders.
-logger = logging.getLogger("benethos_mailbox_mcp.callers")
+logger = logging.getLogger(__name__)
 
 # A tool refused for a missing right asks again at most this often.
 SOON = 5.0

@@ -43,8 +43,7 @@ from .listeners import Listeners, Middleware, withdrawn
 from .rights import Rights, changes, warn
 from .wording import by_url
 
-# The source the log has always named, from before the folders.
-logger = logging.getLogger("benethos_mailbox_mcp.server")
+logger = logging.getLogger(__name__)
 
 # The MCP library's server, as the command line sees it.
 Server = MCPServer

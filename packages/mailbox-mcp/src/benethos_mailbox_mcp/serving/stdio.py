@@ -8,8 +8,7 @@ from mcp.server.mcpserver import MCPServer
 
 from .guards import ENV_VAR
 
-# The source the log has always named, from before the folders.
-logger = logging.getLogger("benethos_mailbox_mcp.transport")
+logger = logging.getLogger(__name__)
 
 
 def serve_stdio(server: MCPServer, token: str | None) -> None:
