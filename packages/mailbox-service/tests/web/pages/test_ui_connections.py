@@ -120,11 +120,12 @@ def test_the_service_card_names_the_authorization_server(apps: Apps) -> None:
     page = client.get("/ui").text
     assert "Authorization server" in page
     assert "answers" in page
-    assert "All is well" in page
+    # No account yet: the card says so, and not that all is well.
+    assert "No account is connected yet." in page
     apps.server.away = True
     page = client.get("/ui").text
     assert "does not answer" in page
-    assert "All is well" not in page
+    assert "No account is connected yet." not in page
 
 
 def test_without_a_server_the_card_names_none(ui: TestClient) -> None:

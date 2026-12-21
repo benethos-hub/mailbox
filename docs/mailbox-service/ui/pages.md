@@ -383,7 +383,11 @@ the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list of connected
 apps says that an app connects from its own side. The rights bound to
 no account are **Service rights** wherever a label stands, with
 **Groups** over their ticks and **Single rights** over the field of
-operation names.
+operation names. A state names the page that changes it, not a
+variable: the Service card links a switched off sync to its setting
+for whom may open Settings. It says "No account is connected yet."
+before the first account, not "All is well", and "none" for a count
+of 0.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

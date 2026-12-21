@@ -100,3 +100,23 @@ def test_service_rights_have_one_name_wherever_a_label_stands(
     form = admin.get("/ui/users/new").text
     assert '<span class="label">Groups</span>' in form
     assert ">Single rights</label>" in form and "Rights of the service" not in form
+
+
+def test_the_service_card_says_no_account_and_links_the_setting(
+    admin: TestClient, services: Services
+) -> None:
+    card = admin.get("/ui").text
+    assert "No account is connected yet." in card and "All is well" not in card
+    link = '<a href="/ui/settings?open=sync#group-sync">Seconds between two polls</a>'
+    assert link in card and "MAILBOX_SERVICE_SYNC_INTERVAL" not in card
+    assert "<dt>Webhooks of all users</dt><dd>none</dd>" in card
+
+
+def test_the_service_card_names_the_setting_without_a_link_where_one_may_not(
+    app_client: TestClient, services: Services
+) -> None:
+    status = Grant(accounts=["*"], allow=["accounts.read"])
+    sign_in(app_client, *browser_user(services, status))
+    card = app_client.get("/ui").text
+    assert "</span> Seconds between two polls is 0." in card
+    assert "/ui/settings?open=sync" not in card
