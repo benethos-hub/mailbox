@@ -17,4 +17,13 @@
   </section>
   <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
 </form>
+<section class="card">
+  <header><h2>Of the installation</h2><span class="meta">For every user. An administrator keeps them on the page Settings.</span></header>
+  <div class="body">
+    <ul class="lines">
+      {% for entry in shared %}<li><span class="mono">{{ entry }}</span></li>
+      {% else %}<li class="muted">none</li>{% endfor %}
+    </ul>
+  </div>
+</section>
 {% endblock %}

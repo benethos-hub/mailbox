@@ -7,6 +7,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.domain.activity import HOST
 
 from ...conftest import ADMIN
 from ...ui_helpers import post, signed_in
@@ -98,3 +99,43 @@ def test_a_form_without_the_field_leaves_the_addresses(services: Services) -> No
     user = services.users.create_user(ADMIN, "files", [], [], attach_urls=[SHARED])
     post(browser, f"/ui/users/{user.id}", {"name": "renamed"})
     assert services.users.get_user(ADMIN, user.id).attach_urls == [SHARED]
+
+
+def _me(client: TestClient, user_id: str) -> list[str]:
+    """What /v1/me answers a token of the user, which holds no right."""
+    token = client.post(f"/v1/users/{user_id}/tokens", json={"name": "t"}).json()
+    answer = client.get("/v1/me", headers={"Authorization": f"Bearer {token['token']}"})
+    assert answer.status_code == 200
+    urls: list[str] = answer.json()["attach_urls"]
+    return urls
+
+
+def test_me_answers_the_installations_addresses_then_the_users(
+    client: TestClient, services: Services
+) -> None:
+    installation = "https://shared.example.org/files/"
+    live = services.settings.live
+    live.take_once()
+    live.set("attach_urls", [installation, SHARED], HOST)
+    made = client.post(
+        "/v1/users", json={"name": "caller", "attach_urls": [LOCAL, SHARED]}
+    ).json()
+    # The installation's first, then the user's, each once.
+    assert _me(client, made["id"]) == [installation, SHARED, LOCAL]
+    # Every caller is told, the administrator too.
+    assert client.get("/v1/me").json()["attach_urls"] == [installation, SHARED]
+
+
+def test_a_change_shows_at_the_next_call(
+    client: TestClient, services: Services
+) -> None:
+    made = client.post("/v1/users", json={"name": "caller"}).json()
+    assert _me(client, made["id"]) == []
+    client.patch(f"/v1/users/{made['id']}", json={"attach_urls": [LOCAL]})
+    assert _me(client, made["id"]) == [LOCAL]
+    live = services.settings.live
+    live.take_once()
+    live.set("attach_urls", [SHARED], HOST)
+    assert _me(client, made["id"]) == [SHARED, LOCAL]
+    live.set("attach_urls", [], HOST)
+    assert _me(client, made["id"]) == [LOCAL]

@@ -324,6 +324,7 @@ class _Domain:
             Effective(adapters, sent=self.sends.sent_recently, synced=self.sync.state),
             rules,
             activity,
+            self.attach_urls,
             self.connections,
         )
         self.worker = _worker(base, adapters, self.sync)

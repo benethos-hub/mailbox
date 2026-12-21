@@ -84,3 +84,11 @@ async def test_me_without_a_connection(make_client: Callable) -> None:
         await make_client(FakeApi({**ME, "connection": None})).get_me()
     ).connection is None
     assert (await make_client(FakeApi(ME)).get_me()).connection is None
+
+
+async def test_me_names_the_addresses_to_fetch_from(make_client: Callable) -> None:
+    urls = ["https://files.example.org/shared/", "http://127.0.0.1:8080/files/"]
+    me = await make_client(FakeApi({**ME, "attach_urls": urls})).get_me()
+    assert me.attach_urls == tuple(urls)
+    # A service that sends none: no address.
+    assert (await make_client(FakeApi(ME)).get_me()).attach_urls == ()

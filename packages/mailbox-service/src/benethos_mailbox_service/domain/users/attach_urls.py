@@ -5,7 +5,9 @@ Each holder reads and sets their own list alone, by the rules of an
 administrator's change on the user (``rules.fetch_addresses``), and the
 change is recorded in the audit as a change of that user, with the user
 as the actor. An administrator sets any user's list through
-``UserService``.
+``UserService``. What a caller may fetch from in effect, the
+installation's list and the user's together, is ``of_caller``, which
+``GET /v1/me`` answers.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from collections.abc import Callable
 
 from ...data.models import User
 from ...data.storage import UserRepository
+from ...errors import NotFoundError
 from ..activity import ActivityLog, Actor
 from ..activity import users as said
 from ..rights import Access
@@ -31,6 +34,20 @@ class AttachUrlService:
         self._activity = activity
         # The setting attach_urls as it applies now, read at each call.
         self._installation = installation
+
+    def installation(self) -> list[str]:
+        """The setting ``attach_urls`` as it applies now."""
+        return list(self._installation())
+
+    def of_caller(self, access: Access) -> list[str]:
+        """Where the caller may have a file fetched from: the setting
+        ``attach_urls`` as it applies now first, then the user's own list,
+        each address once. For every kind of caller, no right needed."""
+        try:
+            own = self._users.get(access.user_id).attach_urls
+        except NotFoundError:
+            own = []
+        return list(dict.fromkeys([*self.installation(), *own]))
 
     def own(self, access: Access) -> list[str]:
         """The caller's own list."""

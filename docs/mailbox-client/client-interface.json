@@ -1654,6 +1654,10 @@
         "connection": {
           "type": "MeConnection | None",
           "default": "None"
+        },
+        "attach_urls": {
+          "type": "tuple[str, ...]",
+          "default": "()"
         }
       }
     },

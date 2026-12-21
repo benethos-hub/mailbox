@@ -75,6 +75,9 @@ class EffectiveRights:
     every_account: bool = False
     # The connection the caller came through, None for every other caller.
     connection: CallerConnection | None = None
+    # The addresses the MCP server may fetch a file to attach from for the
+    # caller: the installation's first, then the user's own, each once.
+    attach_urls: list[str] = field(default_factory=list)
 
 
 class Effective:

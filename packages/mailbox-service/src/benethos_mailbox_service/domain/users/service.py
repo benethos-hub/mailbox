@@ -21,6 +21,7 @@ from ..activity import HOST, ActivityLog, Actor
 from ..activity import users as said
 from ..auth import AuthService
 from ..rights import ADMIN_SERVICE, Access, permissions
+from .attach_urls import AttachUrlService
 from .connections import ConnectionService
 from .effective import CallerConnection, Effective, EffectiveRights
 from .passwords import OneTimePassword, PasswordService
@@ -72,6 +73,7 @@ class UserService:
         effective: Effective,
         rules: UserRules,
         activity: ActivityLog,
+        attach_urls: AttachUrlService,
         connections: ConnectionService | None = None,
     ) -> None:
         self._users = users
@@ -84,13 +86,16 @@ class UserService:
         self._effective = effective
         self._rules = rules
         self._activity = activity
+        self._attach_urls = attach_urls
 
     # --- what a user may do ---------------------------------------------------
 
     def me(self, access: Access) -> EffectiveRights:
-        """What the caller may do, and the connection it came through."""
-        rights = self._effective.rights(
-            access, visible_to=None, roles=list(access.roles)
+        """What the caller may do, the addresses it may have a file
+        fetched from, and the connection it came through."""
+        rights = replace(
+            self._effective.rights(access, visible_to=None, roles=list(access.roles)),
+            attach_urls=self._attach_urls.of_caller(access),
         )
         app_id = access.connection
         if app_id is None:

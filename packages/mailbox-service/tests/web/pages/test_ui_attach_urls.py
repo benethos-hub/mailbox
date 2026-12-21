@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.domain.activity import HOST
 
 from ...conftest import ADMIN, browser_user
 from ...ui_helpers import csrf_of, post, sign_in
@@ -74,4 +75,21 @@ def test_a_refused_address_names_the_rule_and_keeps_the_list(
     refused = post(client, PAGE, {"attach_urls": "http://files.example.org/hidden/"})
     assert "http only for 127.0.0.1" in refused.text
     assert "files.example.org/hidden" not in refused.text
+    assert services.users.get_user(ADMIN, user_id).attach_urls == [SHARED]
+
+
+def test_the_page_shows_the_installations_addresses_unchangeable(
+    services: Services,
+) -> None:
+    client, user_id = _browser(services, "attach.own")
+    assert "Of the installation" in client.get(PAGE).text
+    installation = "https://shared.example.org/files/"
+    live = services.settings.live
+    live.take_once()
+    live.set("attach_urls", [installation], HOST)
+    page = client.get(PAGE).text
+    assert f'<span class="mono">{installation}</span>' in page
+    # Saving one's own list leaves the installation's as it is.
+    post(client, PAGE, {"attach_urls": SHARED})
+    assert services.settings.live.current().attach_urls == [installation]
     assert services.users.get_user(ADMIN, user_id).attach_urls == [SHARED]

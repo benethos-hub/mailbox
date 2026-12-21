@@ -53,6 +53,7 @@ def _me(found: dict[str, Any]) -> Me:
         ],
         operations=frozenset(found.get("operations", [])),
         connection=_connection(found.get("connection")),
+        attach_urls=tuple(str(url) for url in found.get("attach_urls", [])),
     )
 
 

@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-service`: `GET /v1/me` answers `attach_urls`, the
+  addresses the MCP server may fetch a file to attach from for the
+  caller: the setting's first, then the user's own, each once. For every
+  caller, and a change shows at the next call.
+- `benethos-mailbox-client`: `Me.attach_urls`, in both clients. Empty
+  from a service that sends none.
 - `benethos-mailbox-service`: the right `set_own_attach_urls`, the
   group `attach.own` in `service`. Its holder keeps a list of their own
   addresses to fetch a file from on the page `/ui/attach-urls`, from the

@@ -23,7 +23,8 @@ Time zone with the zone that holds, Addresses to fetch files from
 (with `set_own_attach_urls`, the page `/ui/attach-urls`: the person's
 own addresses the MCP server may fetch a file to attach from, one per
 line, without a password prompt, as the administrator's field on the
-user's page has none), Second factor with its state (on or
+user's page has none, and those of the installation shown beside them,
+not changeable), Second factor with its state (on or
 off), API documentation (the page `/ui/docs`, Swagger UI over the
 OpenAPI document, which needs a sign-in like every page of the UI,
 and where `/docs` leads), and Sign out in red, still a form that posts. A click elsewhere or Escape closes it. It is the one

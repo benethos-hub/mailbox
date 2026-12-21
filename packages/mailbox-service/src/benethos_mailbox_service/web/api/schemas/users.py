@@ -123,6 +123,15 @@ class Me(BaseModel):
             "token or a session of the UI"
         ),
     )
+    attach_urls: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The addresses the MCP server may fetch a file to attach from "
+            "for the caller: those of the installation first, then the "
+            "user's own, each once. A URL is allowed with the scheme, host "
+            "and port of one and a path beneath its own, segment by segment."
+        ),
+    )
 
 
 class PermissionCatalogue(BaseModel):

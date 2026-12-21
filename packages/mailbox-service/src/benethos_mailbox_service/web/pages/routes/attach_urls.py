@@ -29,6 +29,7 @@ async def attach_urls_page(
         "pages/attach_urls.html",
         page="attach_urls",
         urls=attach_urls.own(caller),
+        shared=attach_urls.installation(),
     )
 
 
