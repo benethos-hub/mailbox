@@ -120,3 +120,15 @@ def test_the_service_card_names_the_setting_without_a_link_where_one_may_not(
     card = app_client.get("/ui").text
     assert "</span> Seconds between two polls is 0." in card
     assert "/ui/settings?open=sync" not in card
+
+
+def test_the_recovery_key_says_it_can_be_shown_again(
+    admin: TestClient, services: Services
+) -> None:
+    services.vault.initialize()
+    asked = admin.get("/ui/recovery-key").text
+    assert "The service log and the audit note that it was shown" in asked
+    shown = post(admin, "/ui/recovery-key", {"password": UI_PASSWORD}).text
+    assert '<span class="tag warn">gone when you leave this page</span>' in shown
+    assert "You can show it again here, with your password." in shown
+    assert "shown this once" not in shown

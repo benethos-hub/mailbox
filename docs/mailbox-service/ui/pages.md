@@ -387,7 +387,10 @@ operation names. A state names the page that changes it, not a
 variable: the Service card links a switched off sync to its setting
 for whom may open Settings. It says "No account is connected yet."
 before the first account, not "All is well", and "none" for a count
-of 0.
+of 0. A secret shown in a card is tagged by what holds for it: "shown
+this once" for a token, a one-time password and a signing secret, "gone
+when you leave this page" for the recovery key, which can be shown
+again with the password.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

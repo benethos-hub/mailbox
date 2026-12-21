@@ -296,6 +296,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   account is connected yet." before the first account, links a switched
   off sync to its setting on the page Settings, and says "none" for no
   webhook.
+- `benethos-mailbox-service`: the recovery key in the UI is tagged
+  "gone when you leave this page" and says it can be shown again with
+  the password, and its warning names the audit beside the service log.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron
