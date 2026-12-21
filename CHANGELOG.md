@@ -254,6 +254,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   shows the icon of the button that asked, a screen reader hears its
   sentence as well, and where the action is a Cancel, such as Cancel
   send, the way back reads "Keep it".
+- `benethos-mailbox-service`: the message after a batch or the end of a
+  connection in the UI names what was done: "2 users disabled.", "3
+  messages marked read.", "Connection to Claude ended.".
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

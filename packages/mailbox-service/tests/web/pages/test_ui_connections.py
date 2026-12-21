@@ -69,7 +69,7 @@ def test_a_user_sees_and_ends_its_own_connected_apps(apps: Apps) -> None:
     assert f"/ui/users/{apps.user_id}/connections/app-1/end" in page
     answer = post(client, f"/ui/users/{apps.user_id}/connections/app-1/end")
     assert answer.status_code == 200
-    assert "Connection ended." in answer.text
+    assert "Connection to Claude &lt;b&gt; ended." in answer.text
     assert asyncio.run(apps.server.connections(apps.user_id)) == []
     assert "No app connected." in apps.page(client)
 

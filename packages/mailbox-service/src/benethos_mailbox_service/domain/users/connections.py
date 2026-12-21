@@ -86,9 +86,9 @@ class ConnectionService:
         found = await self.list_connections(access, user_id)
         return paging.page(found, BY_NAME, limit=limit, cursor=cursor)
 
-    async def end_connection(self, access: Access, user_id: str, app_id: str) -> None:
+    async def end_connection(self, access: Access, user_id: str, app_id: str) -> str:
         """The connection ended at the server, its tokens refused at once,
-        what it left in the outbox cancelled."""
+        what it left in the outbox cancelled. Returns the app's name."""
         server = self._present()
         owner = self._owner(access, "end_connection", user_id)
         known = {c.app.id: c.app for c in await server.connections(user_id)}
@@ -98,16 +98,17 @@ class ConnectionService:
         if self._tokens is not None:
             self._tokens.forget(user_id, app_id)
         sends = self._end_sends(user_id, through_connection(app_id))
-        app = known[app_id]
+        name = app_name(known[app_id].name, app_id)
         self._activity.record(
             said.ConnectionEnded(
                 by=Actor.of(access),
                 app_id=app_id,
-                app_name=app_name(app.name, app_id),
+                app_name=name,
                 user=owner,
                 sends=sends,
             )
         )
+        return name
 
     async def user_deleted(self, access: Access, user: User) -> None:
         """The connections of a deleted user end with it. The server away

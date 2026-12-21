@@ -138,20 +138,20 @@ def test_the_batch_menu(ui: TestClient, services: Services, account_id: str) -> 
         f"/ui/accounts/{account_id}/mail/batch",
         {"ids": ["m0", "m1"], "action": "read", "back": here},
     )
-    assert "2 done." in read.text
+    assert "2 messages marked read." in read.text
     assert not any(m.unread for m in adapter.messages if m.id in ("m0", "m1"))
     moved = post(
         ui,
         f"/ui/accounts/{account_id}/mail/batch",
         {"ids": ["m0", "nope"], "action": "move", "folder": "archive", "back": here},
     )
-    assert "1 done." in moved.text and "1 failed" in moved.text
+    assert "1 message moved." in moved.text and "1 failed" in moved.text
     purged = post(
         ui,
         f"/ui/accounts/{account_id}/mail/batch",
         {"ids": ["m0"], "action": "delete", "back": here},
     )
-    assert "1 done." in purged.text
+    assert "1 message deleted for good." in purged.text
     assert all(m.id != "m0" for m in adapter.messages)
 
 

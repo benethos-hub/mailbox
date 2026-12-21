@@ -112,6 +112,13 @@ async def list_users(request: Request, caller: Viewer, users: Users) -> HTMLResp
     )
 
 
+# What a batch of users did, where its word is not the action's own.
+BATCH_SAID = {
+    "give_role": "The role {role} given to {users}.",
+    "take_role": "The role {role} taken from {users}.",
+}
+
+
 @router.post("/users/batch")
 async def change_users(
     request: Request,
@@ -131,8 +138,11 @@ async def change_users(
     refused = "; ".join(f"{r.name}: {r.reason}" for r in done.refused)
     if refused:
         return back(request, here, None, f"Nothing changed. {refused}.")
-    message = f"{text.plural(len(done.changed), 'user')} changed."
-    return back(request, here, message if done.changed else "Nothing to change.")
+    if not done.changed:
+        return back(request, here, "Nothing to change.")
+    said = BATCH_SAID.get(action, "{users} " + action + "d.")
+    users = text.plural(len(done.changed), "user")
+    return back(request, here, said.format(users=users, role=role))
 
 
 @router.get("/users/new")

@@ -109,7 +109,7 @@ def test_ticked_users_are_disabled_and_enabled(
         'data-confirm="Apply to the ticked users?" data-confirm-label="Apply"' in page
     )
     done = post(ui, "/ui/users/batch", {"user": [one.id, two.id], "action": "disable"})
-    assert "2 users changed." in done.text
+    assert "2 users disabled." in done.text
     assert all(services.users.get_user(ADMIN, u.id).disabled for u in (one, two))
     post(ui, "/ui/users/batch", {"user": [one.id], "action": "enable"})
     assert not services.users.get_user(ADMIN, one.id).disabled
@@ -129,13 +129,14 @@ def test_a_role_is_given_and_taken_and_the_caller_never_disabled(
         "/ui/users/batch",
         {"user": [one.id], "action": "give_role", "role": "readers"},
     )
-    assert "1 user changed." in given.text
+    assert "The role readers given to 1 user." in given.text
     assert services.users.get_user(ADMIN, one.id).roles == ["readers"]
-    post(
+    taken = post(
         ui,
         "/ui/users/batch",
         {"user": [one.id], "action": "take_role", "role": "readers"},
     )
+    assert "The role readers taken from 1 user." in taken.text
     assert services.users.get_user(ADMIN, one.id).roles == []
     mixed = post(ui, "/ui/users/batch", {"user": [one.id, me.id], "action": "disable"})
     assert "Nothing changed. admin: a user cannot disable itself." in mixed.text

@@ -354,6 +354,10 @@ is never shown again. An action without fields, such as a delete, goes
 back to its page with the reason. A page that cannot be shown at all is
 the error page with a way back.
 
+A success names what was done, with the number and the record: "2
+users disabled.", "3 messages marked read.", "The role readers given to
+1 user.", "Connection to Claude ended.", never "2 done." or "changed".
+
 Where the browser goes afterwards, the `back` a form carries or the
 `next` of the sign-in, is a path of this UI, never another site. A value
 with a scheme, a host or a dot segment, also written as `%2e%2e`, lands
