@@ -14,7 +14,7 @@ a request to those names goes as http to 127.0.0.1 with its Host
 header (``mcp_oauth_client.Routed``), and a request to any other host
 but 127.0.0.1 is an error of the check. Every check of the SDK's client
 stays. It adds the first two test accounts of ``live/.env`` to read
-them, and sends no mail. Then:
+them, writes a draft and deletes it, and sends no mail. Then:
 
 1. the first MCP server answers ``401`` with where to sign in, and the
    document of the protected resource without a token,
@@ -23,8 +23,11 @@ them, and sends no mail. Then:
    registration, the sign-in and the consent on the service's pages,
    the token,
 3. with that token: the addresses it was made for, the tool list, a
-   tool that reads, ``server_status``, and a link to an attachment made
-   and used, where the test accounts hold a PDF,
+   tool that reads, ``server_status``, a link to an attachment made
+   and used, where the test accounts hold a PDF, and a file attached by
+   a URL below the person's own address on a file server of the
+   check's own on 127.0.0.1, in a draft that is deleted, and refused
+   from a URL outside it and by a path,
 4. the second MCP server refuses the token, made for the first,
 5. an app that signs in at the second MCP server gets a token made for
    the second, which the second takes and the first refuses,
@@ -66,6 +69,7 @@ from common.run import Run
 from common.test_database import administrator, role
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+from mcp_common.mcp_caller_attach import Files, allow, check_caller_attach, file_server
 from mcp_common.mcp_links import first_pdf
 from mcp_common.mcp_oauth_client import Kept, Seen, oauth_client, plain
 from mcp_common.mcp_session import text_of
@@ -162,8 +166,10 @@ async def first_session(
     kept: Kept,
     seen: Seen,
     ports: dict[str, int],
+    files: tuple[SyncMailboxClient, Files],
 ) -> tuple[str, str, str] | None:
-    """The SDK's client signs in and works. The PDF found, for a link."""
+    """The SDK's client signs in and works, and attaches a file from the
+    person's own address. The PDF found, for a link."""
     async with (
         oauth_client(url, kept, seen, browser, ports) as http,
         streamable_http_client(url, http_client=http) as streams,
@@ -187,7 +193,11 @@ async def first_session(
         token = kept.tokens.access_token if kept.tokens else ""
         made_for(run, token, seen, ONE)
         await check_status(run, session, token, "streamable-http")
-        return await shared_links(run, session)
+        shared = await shared_links(run, session)
+        if found:
+            admin, server = files
+            await check_caller_attach(run, session, admin, found[0]["id"], server)
+        return shared
 
 
 def made_for(run: Run, token: str, seen: Seen, url: str) -> None:
@@ -379,14 +389,20 @@ def report(seen: Seen) -> None:
 
 
 async def check_way(
-    run: Run, browser: httpx.Client, mailbox: SyncMailboxClient, ports: dict[str, int]
+    run: Run,
+    browser: httpx.Client,
+    mailbox: SyncMailboxClient,
+    ports: dict[str, int],
+    files: Files,
 ) -> None:
     print("\n== the door and the document")
     await check_door(run, ONE, ports)
     print("\n== the SDK's client, as an app goes the way")
     kept, seen = Kept(), Seen()
     try:
-        shared = await first_session(run, ONE, browser, kept, seen, ports)
+        shared = await first_session(
+            run, ONE, browser, kept, seen, ports, (mailbox, files)
+        )
     except Exception as exc:  # noqa: BLE001 - the check reports any end
         run.check("the SDK's client signs in", False, type(exc).__name__)
         report(seen)
@@ -446,7 +462,9 @@ def main() -> int:
                 for public, port in zip((ONE, TWO), ports.values(), strict=True)
             ]
             try:
-                anyio.run(check_way, run, browser, mailbox, ports)
+                with file_server() as files:
+                    allow(mailbox, mailbox.get_me().user_id, files)
+                    anyio.run(check_way, run, browser, mailbox, ports, files)
             finally:
                 browser.close()
         finally:

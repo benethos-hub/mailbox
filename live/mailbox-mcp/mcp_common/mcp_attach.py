@@ -42,7 +42,7 @@ async def check_attach(
             await _by_link(run, session, url, admin, account_id)
 
 
-async def _drafted(
+async def drafted(
     session: ClientSession, account_id: str, filename: str, source: str
 ) -> tuple[str | None, str]:
     """The id of a draft with the file at ``source``, and the error the
@@ -61,7 +61,7 @@ async def _drafted(
     return (created.structured_content or {}).get("id"), ""
 
 
-def _stored(
+def stored_file(
     admin: SyncMailboxClient, account_id: str, draft_id: str
 ) -> tuple[str, str, bytes]:
     """Name, type and bytes of the one file of the stored draft."""
@@ -76,11 +76,11 @@ def _stored(
 async def _by_path(
     run: Run, session: ClientSession, admin: SyncMailboxClient, account_id: str
 ) -> None:
-    draft_id, error = await _drafted(
+    draft_id, error = await drafted(
         session, account_id, "mcp-attach.txt", "mcp-attach.txt"
     )
     try:
-        stored = _stored(admin, account_id, draft_id) if draft_id else None
+        stored = stored_file(admin, account_id, draft_id) if draft_id else None
         run.check(
             "create_draft attaches a file of the second folder by its bare name",
             stored == ("mcp-attach.txt", "text/plain", CONTENT),
@@ -95,7 +95,7 @@ async def _outside(
     run: Run, session: ClientSession, account_id: str, folders: tuple[str, str]
 ) -> None:
     before = await session.call_tool("list_drafts", {"account_id": account_id})
-    draft_id, error = await _drafted(
+    draft_id, error = await drafted(
         session, account_id, "outside.txt", "../outside.txt"
     )
     after = await session.call_tool("list_drafts", {"account_id": account_id})
@@ -142,9 +142,9 @@ async def _by_link(
     expected = admin.get_attachment(
         owner, message_id, attachment_id, max_bytes=MAX_BYTES
     ).data
-    draft_id, error = await _drafted(session, account_id, "mcp-attach.pdf", link)
+    draft_id, error = await drafted(session, account_id, "mcp-attach.pdf", link)
     try:
-        stored = _stored(admin, account_id, draft_id) if draft_id else None
+        stored = stored_file(admin, account_id, draft_id) if draft_id else None
         run.check(
             "create_draft attaches a file fetched from a link of the service",
             stored == ("mcp-attach.pdf", "application/pdf", expected),
@@ -153,7 +153,7 @@ async def _by_link(
     finally:
         if draft_id:
             admin.delete_draft(account_id, draft_id)
-    again, error = await _drafted(session, account_id, "again.pdf", link)
+    again, error = await drafted(session, account_id, "again.pdf", link)
     if again:
         admin.delete_draft(account_id, again)
     run.check(

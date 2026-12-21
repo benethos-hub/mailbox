@@ -31,8 +31,8 @@ checks of the agents run against a setup of their own
 | [`mark_read.py`](#mark_readpy) | one account of a running service | with `--apply` its unread messages marked read, with `--undo` unread again |
 | [`mcp_stdio.py`](#mcp_stdiopy) | the test accounts, a service of its own | mail, a folder, drafts, all put back or deleted |
 | [`mcp_http.py`](#mcp_httppy) | the test accounts, a service of its own | nothing |
-| [`mcp_passthrough.py`](#mcp_passthroughpy) | the test accounts, a service of its own | nothing |
-| [`mcp_oauth.py`](#mcp_oauthpy) | the test authorization server and the test database in containers, the test accounts | a role with a schema, removed. Two apps and their connections at the authorization server, kept until its `setup.sh` |
+| [`mcp_passthrough.py`](#mcp_passthroughpy) | the test accounts, a service of its own, a file server of its own on 127.0.0.1 | a draft in the first test account, deleted |
+| [`mcp_oauth.py`](#mcp_oauthpy) | the test authorization server and the test database in containers, the test accounts, a file server of its own on 127.0.0.1 | a role with a schema, removed. A draft in the first test account, deleted. Two apps and their connections at the authorization server, kept until its `setup.sh` |
 | [`mcp_production.py`](#mcp_productionpy) | the Docker host of `LIVE_DOCKER_SHELL`, the first two test accounts | the production folder with connected apps as a project of its own, its images built, the two accounts added through its API, an app and its connection in its Hydra. All removed at the end |
 | [`ui.py`](#uipy) | the test accounts, a service of its own | mail, a folder, drafts, all removed |
 | [`microsoft.py`](#microsoftpy) | the Microsoft test account | mail to the first test account, a folder and a reply draft, all deleted for good |
@@ -154,11 +154,18 @@ read-only, with a service and database of its own.
 
 `uv run python live/mailbox-mcp/mcp_passthrough.py`
 
-Checks the MCP server's program `passthrough`, read-only,
-with a service and database of its own. The server keeps no token: the
-check connects with a read user's API token as its bearer, lists the
-tools, calls `list_accounts` and `server_status`, and is refused
-without a token and with one the service does not know.
+Checks the MCP server's program `passthrough` with a service and
+database of its own. The server keeps no token: the check connects
+with a read user's API token as its bearer, lists the tools, calls
+`list_accounts` and `server_status`, and is refused without a token
+and with one the service does not know. Then a second user, who may
+write drafts in the first test account, gets an address of its own on
+a file server the check runs on `127.0.0.1`. The check attaches a text
+file from that address to a draft of the first test account, reads it
+back through the API and deletes the draft. A URL of the same file
+server outside the address is refused before anything is fetched,
+naming the user's address and no setting of the MCP server, and so is
+a path. It sends nothing.
 
 ## `mcp_oauth.py`
 
@@ -174,7 +181,7 @@ do in production, the way to the servers, is replaced: a request to
 those names goes as plain HTTP to `127.0.0.1` with its Host header, a
 request to any other host but `127.0.0.1` stops the check, and every
 check of the SDK's client stays. The way with real TLS is not checked
-here. It adds the first two test accounts and reads them, and sends no
+here. It adds the first two test accounts and reads them, writes one draft and deletes it, and sends no
 mail.
 The first MCP server answers `401` with where to sign in, and its
 document without a token. The MCP SDK's own client then goes the way
@@ -182,7 +189,11 @@ an app goes: the `401`, the document, the authorization server's own
 document, its registration, the sign-in and the consent on the
 service's pages, the token. With the token it lists the tools, calls
 `list_accounts` and `server_status`, and, where the test accounts hold
-a PDF, makes two links to it and uses one. The second MCP server
+a PDF, makes two links to it and uses one. The person gets an address
+of their own on a file server the check runs on `127.0.0.1`, and the
+session attaches a text file from it to a draft of the first test
+account, which is read back and deleted. A URL outside the address and
+a path are refused, nothing fetched. The second MCP server
 refuses the token. A second app signs in at the second MCP server and
 gets a token made for the second, which the second takes and the first
 refuses. The authorization server renews the first token, the renewed
