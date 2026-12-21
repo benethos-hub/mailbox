@@ -153,6 +153,8 @@ ISOLATION = {
     "mailbox-common": None,
     "mailbox-agents": "no_configuration_from_this_machine",
 }
+# The same for the tests at the root of the repository.
+ROOT_ISOLATION = "no_configuration_from_this_machine"
 
 
 def _autouse_fixtures(conftest: Path) -> set[str]:
@@ -176,8 +178,9 @@ def _autouse_fixtures(conftest: Path) -> set[str]:
 
 def test_every_suite_keeps_the_settings_of_the_machine_out() -> None:
     """The conftest.py at the top of each package's suite makes the
-    fixture of ``ISOLATION`` autouse, so no setting of the developer's
-    machine reaches a test."""
+    fixture of ``ISOLATION`` autouse, and the one of the tests at the root
+    ``ROOT_ISOLATION``, so no setting of the developer's machine reaches a
+    test."""
     packages = sorted(p.name for p in (ROOT / "packages").iterdir() if p.is_dir())
     assert sorted(ISOLATION) == packages
     missing = [
@@ -187,7 +190,25 @@ def test_every_suite_keeps_the_settings_of_the_machine_out() -> None:
         and fixture
         not in _autouse_fixtures(ROOT / "packages" / package / "tests" / "conftest.py")
     ]
+    if ROOT_ISOLATION not in _autouse_fixtures(ROOT / "tests" / "conftest.py"):
+        missing.append(f"tests: {ROOT_ISOLATION}")
     assert not missing, "no autouse fixture:\n  " + "\n  ".join(missing)
+
+
+def test_a_test_at_the_root_sees_none_of_the_settings_of_the_machine() -> None:
+    """Inside a test at the root no settings file is found, no variable of
+    the packages is set but those of tests/conftest.py, and the service
+    takes its key from the environment."""
+    from benethos_mailbox_service import config
+
+    assert config.Settings.model_config["env_file"] is None
+    assert config.settings_file() is None
+    prefixes = ("MAILBOX_SERVICE_", "MAILBOX_MCP_", "MAILBOX_AGENTS_")
+    assert sorted(n for n in os.environ if n.startswith(prefixes)) == [
+        "MAILBOX_SERVICE_DATA_DIR",
+        "MAILBOX_SERVICE_KEY_PROVIDER",
+    ]
+    assert config.Settings().key_provider == "env"
 
 
 def _helpers_imported(path: Path) -> Iterator[Path]:
