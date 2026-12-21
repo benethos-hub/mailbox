@@ -487,6 +487,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: Send with a time in Send at no longer
   sends at once. The form comes back and names Put in outbox, which
   takes the time.
+- `benethos-mailbox-service`: a draft in its folder, also in Mail
+  search, opens the mail form, as on the page Drafts.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

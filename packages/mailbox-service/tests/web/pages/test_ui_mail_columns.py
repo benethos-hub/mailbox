@@ -1,5 +1,6 @@
 """The columns of a mail list: sent mail and drafts by their recipients,
-every other folder by its sender."""
+every other folder by its sender. A draft opens the mail form from its
+folder as from Drafts."""
 
 from __future__ import annotations
 
@@ -46,3 +47,19 @@ def test_the_drafts_page_lists_by_the_recipients(
     assert "Ann, bo@example.org and 1 more" in drafts
     folder = ui.get(f"/ui/accounts/{account_id}/mail?folder=drafts").text
     assert "<th>To</th>" in folder
+
+
+def test_a_draft_in_its_folder_opens_the_mail_form(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    memory_of(services, account_id).messages[0].folder_ids = ["drafts"]
+    for url in (
+        f"/ui/accounts/{account_id}/mail?folder=drafts",
+        "/ui/mail?folder=drafts",
+    ):
+        listed = ui.get(url).text
+        assert f'href="/ui/accounts/{account_id}/drafts/m0"' in listed, url
+        assert "/mail/m0" not in listed
+    # Another folder opens a message's page.
+    inbox = ui.get(f"/ui/accounts/{account_id}/mail?folder=inbox").text
+    assert f"/ui/accounts/{account_id}/mail/m1?list=" in inbox

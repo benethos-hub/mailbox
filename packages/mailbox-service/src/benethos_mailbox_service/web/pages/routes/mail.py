@@ -145,9 +145,9 @@ async def all_mail(request: Request, caller: Viewer, mailbox: Mailbox) -> HTMLRe
         incomplete=page.incomplete,
         pages=page_links(request, page.next_cursor),
         emails=emails_of(accounts),
-        open_as="mail",
+        open_as="drafts" if role is FolderRole.DRAFTS else "mail",
         # A message opened from here walks the hits and comes back to them.
-        list_query=search_list(request),
+        list_query=None if role is FolderRole.DRAFTS else search_list(request),
         addressed=role in ADDRESSED,
         selectable=False,
         chosen=chosen,
@@ -211,6 +211,7 @@ async def account_mail_page(
         purge=can["purge"] and caller.batches("delete_message_permanent", account_id),
     )
     cursor = request.query_params.get("cursor")
+    drafting = current.role is FolderRole.DRAFTS
     by_threads = can["threads"] and request.query_params.get("view") == "threads"
     messages: list[MessageSummary] = []
     threads: list[ThreadSummary] = []
@@ -251,9 +252,10 @@ async def account_mail_page(
         problem=problem,
         can=can,
         emails=None,
-        open_as="mail",
+        # A draft opens the mail form, from the folder as from Drafts.
+        open_as="drafts" if drafting else "mail",
         # A message opened from this list reads it again for its neighbours.
-        list_query=None if by_threads else folder_list(request, current.id),
+        list_query=None if by_threads or drafting else folder_list(request, current.id),
         addressed=current.role in ADDRESSED,
         selectable=not by_threads and (can["change"] or can["trash"] or can["purge"]),
         here=(
