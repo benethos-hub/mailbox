@@ -36,6 +36,13 @@ def _sender(services: Services) -> None:
     )
 
 
+def _import_of(page: str) -> str:
+    """The import of a role in the tools of the grant editor."""
+    tools = page.split('<div class="grant-tools">', 1)[1].split("</div>", 1)[0]
+    assert 'id="f-load" name="load"' in tools
+    return tools
+
+
 def test_both_pages_of_a_user_offer_every_role_to_load(
     ui: TestClient, services: Services
 ) -> None:
@@ -49,11 +56,13 @@ def test_both_pages_of_a_user_offer_every_role_to_load(
         (f"/ui/users/{anna.id}", f"/ui/users/{anna.id}/load"),
     ):
         page = ui.get(url).text
+        tools = _import_of(page)
         for role in ("readers", "tpl"):
-            assert (
-                f'name="load" value="{role}" formaction="{action}" formnovalidate>'
-                in page
-            )
+            assert f'<option value="{role}">{role}</option>' in tools
+        assert f'formaction="{action}" formnovalidate>' in tools
+        assert "Import</button>" in tools
+        # A ticked role and an imported one are told apart under Roles.
+        assert "A ticked role is held" in page
 
 
 def test_a_load_on_a_new_user_adds_rows_and_keeps_what_was_typed(
@@ -82,7 +91,11 @@ def test_a_load_on_a_new_user_adds_rows_and_keeps_what_was_typed(
     assert 'name="g0_accounts" value="' + account_id + '" checked' in page.text
     assert 'name="g1_loaded" value="sender"' in page.text
     assert 'name="g1_allow" value="send" checked' in page.text
-    assert 'name="g1_accounts" value="*" />' in page.text
+    # The first row of the import takes the cursor, the name gives it up.
+    assert 'name="g1_accounts" value="*" autofocus />' in page.text
+    assert 'id="f-name" name="name" value="anna" required placeholder' in page.text
+    # The row holds folders, so the page asks to check them.
+    assert "Check its folders too" in page.text
     assert 'id="f-g1_max" name="g1_max" inputmode="numeric" value="5"' in page.text
     assert ">inbox</textarea>" in page.text
     assert 'name="g1_expires" type="datetime-local" value=""' in page.text
@@ -114,6 +127,8 @@ def test_a_load_on_a_user_page_keeps_its_rows_and_stores_nothing(
     assert 'value="Anna B"' in page.text
     assert '<span class="tag">from the role tpl</span>' in page.text
     assert "From the role tpl: choose its accounts." in page.text
+    # The role holds no folders, so nothing asks to check them.
+    assert "Check its folders too" not in page.text
     stored = services.users.get_user(ADMIN, anna.id)
     assert stored.name == "anna" and stored.grants == [own]
 
@@ -177,13 +192,14 @@ def test_new_role_offers_the_roles_beside_its_four_templates(
     page = ui.get("/ui/roles/new").text
     for template in ("reader", "agent", "sender", "operator"):
         assert f'href="/ui/roles/new?template={template}"' in page
-    assert (
-        'name="load" value="readers" formaction="/ui/roles/new/load" formnovalidate>'
-        in page
-    )
+    tools = _import_of(page)
+    assert '<option value="readers">readers</option>' in tools
+    assert 'formaction="/ui/roles/new/load" formnovalidate>' in tools
     assert "Nothing is stored before Create." in page
-    # The roles are offered inside the form, so a load sends what was typed.
-    assert page.index('action="/ui/roles"') < page.index('value="readers" formaction')
+    # The roles are offered inside the form, right of Add a grant, so an
+    # import sends what was typed.
+    assert page.index('action="/ui/roles"') < page.index('class="role-import"')
+    assert page.index("Add a grant") < page.index('class="role-import"')
 
 
 def test_a_load_on_new_role_keeps_the_typed_id_and_creates_a_template(

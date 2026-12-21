@@ -377,7 +377,8 @@ The four need nothing of the API: each is a filled form of the code.
 **Decided 2026-10-05:** these four, the second named Agent.
 
 **A role loads as well.** New role, New user and the page of a user
-offer every role the caller sees under **Start from a role**. A load
+offer every role the caller sees under **From a role**, right of **Add
+a grant**, with the button **Import**. A load
 copies the role's grants into the form as further rows, with their
 single rights, sends per day, folders and recipients, each without its
 accounts and without an end, and ticks the role's service rights. What

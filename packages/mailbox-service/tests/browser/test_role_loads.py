@@ -1,6 +1,7 @@
-"""A role loaded into a form of rights, in a browser: the button posts
+"""A role imported into a form of rights, in a browser: Import posts
 the form even with a required field left empty, what was typed stays,
-and the loaded rows come back with a refused Save."""
+the cursor stands in the first imported row, and the loaded rows come
+back with a refused Save."""
 
 from __future__ import annotations
 
@@ -14,6 +15,12 @@ from ..conftest import ADMIN, browser_user
 from .conftest import apart, served, sign_in, violations
 
 
+def _import(page: Page, role: str) -> None:
+    """``role`` chosen right of Add a grant, and imported."""
+    page.get_by_label("From a role").select_option(role)
+    page.get_by_role("button", name="Import").click()
+
+
 def test_a_role_loads_into_the_form_of_a_new_user_and_of_a_new_role(
     page: Page, settings: Settings, services: Services
 ) -> None:
@@ -24,9 +31,11 @@ def test_a_role_loads_into_the_form_of_a_new_user_and_of_a_new_role(
     with served(settings, services) as base:
         sign_in(page, base, name, password)
         page.goto(f"{base}/ui/users/new")
-        # The name is required: the load posts the form without it.
-        page.get_by_role("button", name="tpl").click()
+        # The name is required: the import posts the form without it.
+        _import(page, "tpl")
         expect(page.get_by_text("The role tpl is loaded")).to_be_visible()
+        # The cursor stands in the first imported row.
+        expect(page.locator('input[name="g0_accounts"][value="*"]')).to_be_focused()
         loaded = page.locator('input[name="g0_loaded"]')
         expect(loaded).to_have_value("tpl")
         expect(page.locator("#f-g0_folders")).to_have_value("inbox")
@@ -42,7 +51,7 @@ def test_a_role_loads_into_the_form_of_a_new_user_and_of_a_new_role(
         assert violations(page) == []
         page.goto(f"{base}/ui/roles/new")
         page.fill("#f-id", "helper")
-        page.get_by_role("button", name="tpl").click()
+        _import(page, "tpl")
         expect(page.get_by_text("The role tpl is loaded")).to_be_visible()
         expect(page.locator("#f-id")).to_have_value("helper")
         page.get_by_role("button", name="Create").click()

@@ -128,6 +128,8 @@ class GrantRow:
     folders: str = ""
     # The role a load brought it from, empty for none.
     loaded: str = ""
+    # The first row of the import just made: it takes the cursor.
+    fresh: bool = False
 
 
 EMPTY_ROW = GrantRow([], [], "", "", "")
@@ -277,6 +279,7 @@ def _typed(form: FormData) -> Iterator[tuple[int, GrantRow]]:
                 expires=text_of(form, prefix + "expires"),
                 folders=text_of(form, prefix + "folders"),
                 loaded=text_of(form, prefix + "loaded"),
+                fresh=bool(form.get(prefix + "fresh")),
             ),
         )
 
@@ -359,8 +362,13 @@ def with_role(form: FormData, role: Role) -> FormData:
     marked with the role, without its accounts and without an end, and
     the role's service rights ticked (PERMISSIONS.md 8.7). What the form
     held stays. Nothing is stored."""
-    pairs = [(k, v) for k, v in form.multi_items() if k not in _LOAD_FIELDS]
+    pairs = [
+        (k, v)
+        for k, v in form.multi_items()
+        if k not in _LOAD_FIELDS and not k.endswith("_fresh")
+    ]
     index = min(_count(form), MAX_ROWS)
+    first = index
     for grant in role.grants:
         if not grant.allow:
             continue
@@ -375,6 +383,8 @@ def with_role(form: FormData, role: Role) -> FormData:
             (prefix + "folders", "\n".join(grant.folders or [])),
             (prefix + "loaded", role.id),
         ]
+        if index == first:
+            pairs.append((prefix + "fresh", "1"))
         index += 1
     ticked = texts_of(form, "service")
     more = [v for v in _SPLIT.split(text_of(form, "service_more")) if v]

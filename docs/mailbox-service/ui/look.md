@@ -101,7 +101,7 @@ Part of [UI.md](../UI.md): section 7.
   | `send-check` | the sends, what went out |
   | `download` | save a file to this computer |
   | `file-earmark-arrow-down` | take from the configuration into the database |
-  | `box-arrow-in-down` | load a role into a form |
+  | `box-arrow-in-down` | import a role into a form |
   | `slash-circle` | revoke a token |
   | `x-circle` | end the connection of an app |
   | `trash` | remove |

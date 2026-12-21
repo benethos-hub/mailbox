@@ -86,10 +86,14 @@ exist only here (a user, a role, a folder), **Revoke** for a token.
 
 New user: name, where it signs in, roles as tick boxes, grants in the
 grant editor. A template is no tick box, but where the user holds one.
-**Start from a role** loads a role into the form, on New user and on
-the page of a user: its grants are added as rows without their
-accounts, marked with the role, and nothing is stored before the
-form's button ([PERMISSIONS.md](../PERMISSIONS.md) 8.7). **Signs in to** is "the API only" by default, or "the UI
+**From a role** with **Import**, right of **Add a grant**, loads a role
+into the form, on New user, New role and the page of a user: its
+grants are added as rows without their accounts, marked with the role,
+the cursor in the first of them, and nothing is stored before the
+form's button ([PERMISSIONS.md](../PERMISSIONS.md) 8.7). The hint
+under Roles tells the two apart: a ticked role is held and its rights
+follow it, an import copies its grants once. A loaded row asks to
+check its folders only where it holds folders. **Signs in to** is "the API only" by default, or "the UI
 and the API" (CONCEPT 7.5, the UI sign-in switch). With the UI, a
 tick box, set at first, has the service make a one-time password and
 show it once, as a token. The box shows for a caller with

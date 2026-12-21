@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, icon with context %}
-{% from "components/grants.html" import grant_editor, role_loads, service_editor %}
+{% from "components/grants.html" import grant_editor, service_editor %}
 {% block title %}New role · {{ APP_NAME }}{% endblock %}
 {% block heading %}New role{% endblock %}
 {% block subheading %}{{ breadcrumb([("Roles", "/ui/roles"), ("New role", None)]) }}{% endblock %}
@@ -15,14 +15,13 @@
     {% endfor %}
     {% if chosen %}<li><a href="/ui/roles/new">Empty form</a></li>{% endif %}
   </ul>
-  {{ role_loads(loads, "/ui/roles/new/load", "Create") }}
 {% endcall %}
   {% if chosen %}<input type="hidden" name="template" value="{{ chosen.id }}" />{% endif %}
   {% call card("Role", meta=("From the template " ~ chosen.title ~ (". Name the recipients before you create it" if chosen.recipients_required else "") ~ ".") if chosen else None) %}
     <div class="form-grid">
       <div class="field">
         <label for="f-id">Name</label>
-        <input id="f-id" name="id" value="{{ typed_id }}" required autofocus placeholder="e.g. reader" />
+        <input id="f-id" name="id" value="{{ typed_id }}" required{% if not rows | selectattr("fresh") | list %} autofocus{% endif %} placeholder="e.g. reader" />
         <span class="hint">Cannot be changed later.</span>
       </div>
     </div>
@@ -31,7 +30,7 @@
     {{ service_editor(service, service_names, service_ops) }}
   {% endcall %}
   {% call card("Grants", meta="Rights on accounts. In a role a grant may name no account: it gives nothing then.") %}
-    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded, role=True, marked=err_field, error=err | default(none)) }}
+    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded, role=True, marked=err_field, error=err | default(none), loads=loads, load_action="/ui/roles/new/load", button="Create") }}
   {% endcall %}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Create</button>

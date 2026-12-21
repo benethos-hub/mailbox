@@ -3,19 +3,15 @@
    Roles: as tags, and as checkboxes to give. #}
 {% from "components/ui.html" import field_error, icon, invalid, toggle %}
 
-{# The roles a form of rights loads (PERMISSIONS.md 8.7): each a button
-   that posts the form to ``action``, so what was typed stays. ``button``:
-   the word of the form's own button. #}
-{% macro role_loads(loads, action, button="Save") %}
-{% if loads %}
-<div class="field">
-  <span class="label">Start from a role</span>
-  <div class="checks">
-    {% for role in loads %}<button class="small" type="submit" name="load" value="{{ role }}" formaction="{{ action }}" formnovalidate>{{ icon("box-arrow-in-down") }} {{ role }}</button>{% endfor %}
-  </div>
-  <span class="hint">Adds the role's grants below without their accounts, and ticks its service rights. Nothing is stored before {{ button }}.</span>
-</div>
-{% endif %}
+{# The roles a form of rights imports (PERMISSIONS.md 8.7), right of "Add
+   a grant": the role chosen and a button that posts the form to
+   ``action``, so what was typed stays. #}
+{% macro _role_import(loads, action) %}
+<span class="role-import">
+  <label for="f-load">From a role</label>
+  <select id="f-load" name="load">{% for role in loads %}<option value="{{ role }}">{{ role }}</option>{% endfor %}</select>
+  <button class="small" type="submit" formaction="{{ action }}" formnovalidate>{{ icon("box-arrow-in-down") }} Import</button>
+</span>
 {% endmacro %}
 
 {% macro grants_of(grants, names) %}{% for grant in grants %}{{ grant_summary(grant, names) }}{% else %}—{% endfor %}{% endmacro %}
@@ -36,6 +32,7 @@
   <div class="checks">
     {% for role in choices %}<label class="check"><input type="checkbox" name="roles" value="{{ role }}"{% if role in held %} checked{% endif %} /> {{ role }}</label>{% endfor %}
   </div>
+  <span class="hint">A ticked role is held: its rights follow the role when it changes. An import under Grants copies a role's grants into this form once, to be changed here.</span>
 </div>
 {% endmacro %}
 
@@ -78,7 +75,7 @@
    ``open``: every grant unfolded, e.g. when the form came back refused.
    ``marked``: the field a refusal belongs to, ``g<row>_<field>``. Then
    that row alone unfolds, and the field is marked (UI.md 4.7). #}
-{% macro grant_editor(rows, account_choices, groups, group_ops, open=False, role=False, marked=none, error=none) %}
+{% macro grant_editor(rows, account_choices, groups, group_ops, open=False, role=False, marked=none, error=none, loads=(), load_action=none, button="Save") %}
 {% set names = dict(account_choices) %}
 {% set existing = rows | length - 1 %}
 {% set parts = marked[1:].split("_", 1) if marked and marked.startswith("g") else [] %}
@@ -87,7 +84,8 @@
 {% if hit %}{% set open = False %}{% endif %}
 <input type="hidden" name="grants" value="{{ rows | length }}" />
 <div class="grant-lines">
-  <div class="grant-tools">{{ toggle("grant-new", "Add a grant", "plus-lg", alone=False, open=open or not existing or at == existing) }}</div>
+  <div class="grant-tools">{{ toggle("grant-new", "Add a grant", "plus-lg", alone=False, open=open or not existing or at == existing) }}{% if loads and load_action %}{{ _role_import(loads, load_action) }}{% endif %}</div>
+  {% if loads and load_action %}<span class="hint">Import adds the role's grants below without their accounts, and ticks its service rights. Nothing is stored before {{ button }}.</span>{% endif %}
   {% for row in rows %}
   {% set i = loop.index0 %}
   {% if loop.last %}
@@ -140,9 +138,9 @@
   {% if row.loaded %}<input type="hidden" name="g{{ i }}_loaded" value="{{ row.loaded }}" />{% endif %}
   <div class="field{{ ' invalid' if on.accounts }}">
     <span class="label">Accounts</span>
-    {% if row.loaded %}<span class="hint">From the role {{ row.loaded }}: choose its accounts{{ ", or none for a template" if role }}. Check its folders too: one named by its name or id fits the account it was named for.</span>{% endif %}
+    {% if row.loaded %}<span class="hint">From the role {{ row.loaded }}: choose its accounts{{ ", or none for a template" if role }}.{% if row.folders %} Check its folders too: one named by its name or id fits the account it was named for.{% endif %}</span>{% endif %}
     <div class="checks">
-      <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="*"{% if "*" in row.accounts %} checked{% endif %}{{ invalid("g" ~ i ~ "_accounts", on.accounts) }} /> every account, also later ones</label>
+      <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="*"{% if "*" in row.accounts %} checked{% endif %}{% if row.fresh %} autofocus{% endif %}{{ invalid("g" ~ i ~ "_accounts", on.accounts) }} /> every account, also later ones</label>
       {% for id, email in account_choices %}
       <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="{{ id }}"{% if id in row.accounts %} checked{% endif %} /> {{ email }}</label>
       {% endfor %}

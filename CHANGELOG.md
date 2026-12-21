@@ -391,6 +391,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   loaded, so changes typed on Settings stay. Accounts does so while its
   list fits on one page. A link with a search still searches on the
   server.
+- `benethos-mailbox-service`: a role is imported into the form of a
+  user or of a new role with a choice "From a role" and a button
+  "Import" right of "Add a grant", in place of a button per role under
+  "Start from a role". The cursor stands in the first imported row, a
+  hint under Roles tells a ticked role from an imported one, and a
+  loaded row asks to check its folders only where it holds folders.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
