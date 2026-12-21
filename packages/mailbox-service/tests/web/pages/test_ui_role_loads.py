@@ -163,3 +163,63 @@ def test_a_load_asks_to_read_the_role(
     assert LOADED.format("tpl") not in page.text
     headers = bearer_for(services, service=["admin"])
     assert app_client.post("/ui/users/new/load", headers=headers).status_code != 200
+
+
+# --- New role starts from a role -------------------------------------------------
+
+
+def test_new_role_offers_the_roles_beside_its_four_templates(
+    ui: TestClient, services: Services
+) -> None:
+    services.roles.create_role(
+        ADMIN, "readers", [Grant(accounts=["*"], allow=["mail.read"])]
+    )
+    page = ui.get("/ui/roles/new").text
+    for template in ("reader", "agent", "sender", "operator"):
+        assert f'href="/ui/roles/new?template={template}"' in page
+    assert (
+        'name="load" value="readers" formaction="/ui/roles/new/load" formnovalidate>'
+        in page
+    )
+    assert "Nothing is stored before Create." in page
+    # The roles are offered inside the form, so a load sends what was typed.
+    assert page.index('action="/ui/roles"') < page.index('value="readers" formaction')
+
+
+def test_a_load_on_new_role_keeps_the_typed_id_and_creates_a_template(
+    ui: TestClient, services: Services
+) -> None:
+    _sender(services)
+    page = post(
+        ui,
+        "/ui/roles/new/load",
+        {"id": "helper", "grants": "1", "load": "sender"},
+    )
+    assert LOADED.format("sender") in page.text
+    assert "or none for a template" in page.text
+    assert 'name="id" value="helper"' in page.text
+    assert 'name="g0_loaded" value="sender"' in page.text
+    assert "choose its accounts, or none for a template." in page.text
+    assert [r.id for r in services.roles.list_roles(ADMIN)] == ["sender"]
+    row = {
+        "id": "helper",
+        "grants": "1",
+        "g0_allow": ["mail.read", "send"],
+        "g0_loaded": "sender",
+    }
+    refused = post(ui, "/ui/roles", row)
+    assert "grant 1: name the recipients it may send to" in refused.text
+    made = post(ui, "/ui/roles", {**row, "g0_recipients": "*@example.org"})
+    assert "Role helper created." in made.text
+    [grant] = services.roles.get_role(ADMIN, "helper").grants
+    assert grant.accounts == [] and grant.recipients == ["*@example.org"]
+
+
+def test_a_load_on_new_role_asks_to_create_a_role(
+    app_client: TestClient, services: Services
+) -> None:
+    services.roles.create_role(ADMIN, "tpl", [Grant(accounts=[], allow=["drafts"])])
+    sign_in(app_client, *browser_user(services, service=["list_roles", "get_role"]))
+    page = post(app_client, "/ui/roles/new/load", {"id": "x", "load": "tpl"})
+    assert page.status_code == 403
+    assert LOADED.format("tpl") not in page.text

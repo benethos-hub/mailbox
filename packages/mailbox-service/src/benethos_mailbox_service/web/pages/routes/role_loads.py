@@ -1,7 +1,8 @@
-"""A role loaded into the rights of a user's form (PERMISSIONS.md 8.7):
-its grants added as rows without their accounts, its service rights
-ticked. A post of the form, so what was typed stays without the script.
-Nothing is stored and no proof is asked: the form's Save does both."""
+"""A role loaded into a form of rights, of a user or of a new role
+(PERMISSIONS.md 8.7): its grants added as rows without their accounts,
+its service rights ticked. A post of the form, so what was typed stays
+without the script. Nothing is stored and no proof is asked: the form's
+own button does both. The id of a new role is typed, not taken over."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from ...services import Users, get_roles
 from ..deps import Actor
 from ..forms import failing, text_of
 from ..grants import with_role
+from .roles import new_role_page
 from .users import new_user_page, user_page
 
 router = APIRouter()
@@ -24,7 +26,9 @@ async def load_into_new_user(request: Request, caller: Actor) -> HTMLResponse:
     caller.require("create_user")
     form = await request.form()
     role = _role(request, caller, text_of(form, "load"), "/ui/users/new")
-    return new_user_page(request, caller, with_role(form, role), msg=loaded(role))
+    return new_user_page(
+        request, caller, with_role(form, role), msg=loaded(role, "Create")
+    )
 
 
 @router.post("/users/{user_id}/load")
@@ -38,17 +42,29 @@ async def load_into_user(
     )
 
 
+@router.post("/roles/new/load")
+async def load_into_new_role(request: Request, caller: Actor) -> HTMLResponse:
+    caller.require("create_role")
+    form = await request.form()
+    role = _role(request, caller, text_of(form, "load"), "/ui/roles/new")
+    return new_role_page(
+        request, caller, with_role(form, role), msg=loaded(role, "Create", True)
+    )
+
+
 def _role(request: Request, caller: Access, role_id: str, back: str) -> Role:
     """The role to load, as the caller may read it."""
     with failing(back):
         return get_roles(request).get_role(caller, role_id)
 
 
-def loaded(role: Role) -> str:
-    """What the page says after a load."""
+def loaded(role: Role, button: str = "Save", into_role: bool = False) -> str:
+    """What the page says after a load, before the form's ``button``. In
+    a role a grant may stay without an account."""
+    accounts = "or none for a template, " if into_role else ""
     return (
         f"The role {role.id} is loaded: its grants are added below without "
         "their accounts, and its service rights are ticked. Choose the "
-        "accounts of each grant and check its folders. Nothing is stored "
-        "before you save."
+        f"accounts of each grant, {accounts}and check its folders. Nothing is "
+        f"stored before {button}."
     )

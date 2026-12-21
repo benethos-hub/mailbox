@@ -204,7 +204,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   rows without their accounts and without an end, and its service
   rights are ticked. What the form held stays, and nothing is stored
   before Save. A grant that sends and came by a load names its
-  recipients before Save.
+  recipients before Save. New role loads a role the same way, beside
+  its four templates: the id of the new role is typed, and a loaded
+  grant may stay without an account there.
 
 ### Changed
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all

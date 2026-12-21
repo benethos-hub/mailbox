@@ -43,18 +43,19 @@ async def new_role(
     the path of a role named "new", whose page the UI then cannot open:
     the API still can."""
     caller.require("create_role")
-    return _new_role_page(request, caller, template=template)
+    return new_role_page(request, caller, template=template)
 
 
-def _new_role_page(
+def new_role_page(
     request: Request,
     caller: Access,
     form: FormData | None = None,
     err: str | None = None,
     template: str = "",
+    msg: str | None = None,
 ) -> HTMLResponse:
     """The editor of a new role: empty, filled from ``template``, or as
-    ``form`` held it."""
+    ``form`` held it. ``msg``: what a load of a role says."""
     if form is not None:
         template = str(form.get("template") or "")
     chosen = ROLE_TEMPLATES.get(template)
@@ -68,6 +69,8 @@ def _new_role_page(
         page="roles",
         status_code=REFUSED if err else 200,
         err=err,
+        msg=msg,
+        loaded=msg is not None,
         typed_id=typed_id,
         templates=ROLE_TEMPLATES.values(),
         chosen=chosen,
@@ -96,7 +99,7 @@ async def create_role(request: Request, caller: Actor, roles: Roles) -> Response
     form = await request.form()
     role_id = text_of(form, "id")
     with failing(
-        "/ui/roles/new", again=lambda err: _new_role_page(request, caller, form, err)
+        "/ui/roles/new", again=lambda err: new_role_page(request, caller, form, err)
     ):
         grants = read_grants(form, zone_of(request))
         chosen = ROLE_TEMPLATES.get(str(form.get("template") or ""))

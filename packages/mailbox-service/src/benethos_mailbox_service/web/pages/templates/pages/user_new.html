@@ -22,7 +22,7 @@
       </div>
     </div>
     {% if role_choices %}{{ role_checks(role_choices, typed.roles if typed else []) }}{% endif %}
-    {{ role_loads(loads, "/ui/users/new/load") }}
+    {{ role_loads(loads, "/ui/users/new/load", "Create") }}
   {% endcall %}
   {% call card("Service rights", meta="You can hand out only rights you hold yourself.") %}
     {{ service_editor(service, service_names, service_ops) }}
