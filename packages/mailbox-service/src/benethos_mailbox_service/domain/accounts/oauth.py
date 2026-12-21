@@ -63,6 +63,17 @@ class _Pending:
     account_id: str | None
     # The app it started with: a code belongs to it.
     app: App
+    # The address the provider was told to sign in, where one was given.
+    login_hint: str | None = None
+
+
+@dataclass(frozen=True)
+class SignInStart:
+    """Where a sign-in in the browser began: the account it signs in
+    again, None for a new one, and the address it was started for."""
+
+    account_id: str | None
+    address: str | None
 
 
 class OAuthService:
@@ -119,6 +130,7 @@ class OAuthService:
             started=self._clock(),
             account_id=account_id,
             app=client.app,
+            login_hint=login_hint,
         )
         self._sign_ins.started(access, provider, account)
         return authorize_url(client.app, redirect_uri, state, pkce, login_hint)
@@ -183,6 +195,14 @@ class OAuthService:
         without asking it. Another user's sign-in answers as an unknown
         one."""
         return await self._devices.poll(access, provider, sign_in_id)
+
+    def began(self, access: Access, state: str) -> SignInStart | None:
+        """Where the open sign-in ``state`` of this user began, so a sign-in
+        that fails goes back there. None for another user's or none."""
+        pending = self._pending.get(state)
+        if pending is None or pending.user_id != access.user_id:
+            return None
+        return SignInStart(pending.account_id, pending.login_hint)
 
     def cancel(self, access: Access, state: str, reason: str | None = None) -> bool:
         """The provider sent back an error instead of a code, ``reason``.

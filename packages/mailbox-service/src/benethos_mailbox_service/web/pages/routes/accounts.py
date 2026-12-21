@@ -35,9 +35,10 @@ from ..filters import Field, filter_bar
 from ..forms import REFUSED, FormError, failing, text_of, whole_number
 from ..navigation import outboxes
 from ..refusals import in_page_words
-from ..session import is_reload
+from ..session import is_reload, take_once
 from ..templates import PAGE_SIZE, back, page_links, render, render_part
 from ..words import options, provider_options, word
+from .oauth import CONNECT_ADDRESS
 
 router = APIRouter()
 
@@ -180,7 +181,8 @@ async def list_accounts(
 @router.get("/accounts/new")
 async def new_account(request: Request, caller: Viewer) -> HTMLResponse:
     caller.require("create_account")
-    return _connect_page(request, "")
+    # The address of a sign-in at a provider that failed, kept for the field.
+    return _connect_page(request, take_once(request, CONNECT_ADDRESS) or "")
 
 
 def _connect_page(

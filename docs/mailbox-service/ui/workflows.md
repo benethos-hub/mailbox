@@ -22,7 +22,13 @@ next step appears under the last one:
      person signed in. **Check now** asks without script. Where the
      provider cannot send the browser back, as with the project's app
      away from localhost, only the code is offered. Google offers no
-     code for Gmail: **Sign in with Google** stands alone
+     code for Gmail: **Sign in with Google** stands alone. A sign-in
+     at the provider that fails goes back where it began (2026-12-22): the
+     connect page with the address in its field, the account's page
+     for one signed in again. The messages name the provider as its
+     button does, Google for Gmail, and a sign-in that is done says
+     **connected**, or **signed in again** for an account that was
+     connected before
    - a provider found with servers: the password field, then
      **Display name**, optional, a name for the account in the lists
      here, the servers folded under **Servers**, and whether the source

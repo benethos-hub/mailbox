@@ -23,17 +23,43 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from benethos_mailbox_common.log import redact
 
-from ....data.models import ProviderType
-from ....domain.accounts import DeviceSignIn
+from ....data.models import Account, ProviderType
+from ....domain.accounts import DeviceSignIn, SignInStart
 from ....errors import MailboxServiceError
 from ...services import OAuth
 from ...urls import oauth_callback
 from ..deps import Actor, Viewer
-from ..forms import failing, text_of
+from ..forms import FormFailedError, failing, text_of
 from ..refusals import in_page_words
-from ..templates import back, is_htmx, leave, local_path, render
+from ..session import show_once
+from ..templates import back, is_htmx, leave, local_path, render, signs_in_at
 
 router = APIRouter()
+
+NEW = "/ui/accounts/new"
+# The address of a sign-in for a new account that failed, kept for the
+# connect page: never in a URL, so it stays out of the access log.
+CONNECT_ADDRESS = "connect_address"
+
+
+def connected(account: Account, again: bool) -> str:
+    """What a sign-in says when it is done, by either way."""
+    return f"{account.email} {'signed in again' if again else 'connected'}."
+
+
+def _began_at(start: SignInStart | None) -> str:
+    """Where a sign-in that fails goes back to: the account it signs in
+    again, the connect page for a new one, the list for one unknown."""
+    if start is None:
+        return "/ui/accounts"
+    return f"/ui/accounts/{start.account_id}" if start.account_id else NEW
+
+
+def _keep_address(request: Request, start: SignInStart | None) -> None:
+    """The address of a new account's sign-in that failed, for the field
+    of the connect page."""
+    if start is not None and start.account_id is None and start.address:
+        show_once(request, CONNECT_ADDRESS, start.address)
 
 
 def _provider(value: str) -> ProviderType | None:
@@ -86,18 +112,27 @@ async def finish(
     state = query.get("state", "")
     if kind is None:
         return back(request, "/ui/accounts", error=f"Unknown provider: {provider}")
+    start = oauth.began(caller, state)
+    here = _began_at(start)
+    name = signs_in_at(kind.value)
     if query.get("error"):
         # The provider's words only for a sign-in this user started: a link
         # with a made-up error must not put text into the UI.
         reason = query.get("error_description") or query["error"]
         if oauth.cancel(caller, state, reason):
-            error = f"{kind.value} did not sign in: {reason}"
+            error = f"{name} did not sign in: {reason}"
         else:
-            error = f"{kind.value} did not sign in."
-        return back(request, "/ui/accounts", error=error)
-    with failing("/ui/accounts"):
-        account = await oauth.finish(caller, kind, state, query.get("code", ""))
-    return back(request, f"/ui/accounts/{account.id}", f"{account.email} signed in.")
+            error = f"{name} did not sign in."
+        _keep_address(request, start)
+        return back(request, here, error=error)
+    try:
+        with failing(here):
+            account = await oauth.finish(caller, kind, state, query.get("code", ""))
+    except FormFailedError:
+        _keep_address(request, start)
+        raise
+    again = start is not None and start.account_id is not None
+    return back(request, f"/ui/accounts/{account.id}", connected(account, again))
 
 
 @router.post("/oauth/{provider}/device")
@@ -152,7 +187,7 @@ async def device_check(
         account = await oauth.poll_device(caller, kind, sign_in_id)
         if account is None and not is_htmx(request):
             started = oauth.device(caller, kind, sign_in_id)
-            error = f"{kind.value} has not seen the sign-in yet."
+            error = f"{signs_in_at(kind.value)} has not seen the sign-in yet."
             return back(request, _device_url(started, here), error=error)
     except MailboxServiceError as exc:
         return leave(
@@ -162,7 +197,8 @@ async def device_check(
     if account is None:
         return Response(status_code=204)
     page = f"/ui/accounts/{account.id}"
-    return leave(request, back(request, page, f"{account.email} signed in."))
+    said = connected(account, again=here == page)
+    return leave(request, back(request, page, said))
 
 
 def _device_url(started: DeviceSignIn, here: str) -> str:

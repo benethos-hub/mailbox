@@ -12,35 +12,33 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
 
-from benethos_mailbox_service.assembly import Services, build_services, create_app
-from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import (
     Candidate,
     Discovery,
     Grant,
     ProviderType,
 )
-from benethos_mailbox_service.data.protocols.http import ApiClient
-from benethos_mailbox_service.data.protocols.oauth import App, OAuthClient
+from benethos_mailbox_service.data.protocols.oauth import App
 from benethos_mailbox_service.data.providers.microsoft import (
     endpoints as microsoft_endpoints,
 )
 
 from ...clocks import Clock
-from ...conftest import CHEAP, admin_bearer, bearer_for, browser_admin
+from ...conftest import admin_bearer, bearer_for, browser_admin
 from ...oauth_fake import (
     NOW,
     PENDING,
     TokenEndpoint,
     code,
-    factory,
     granted,
     id_token,
     signed_in,
 )
 from ...ui_helpers import csrf_of, post, sign_in
+from .oauth_page_helpers import build
+from .oauth_page_helpers import start_sign_in as _start
 
 pytestmark = pytest.mark.usefixtures("master_key")
 
@@ -53,37 +51,11 @@ def endpoint() -> TokenEndpoint:
     )
 
 
-def build(
-    endpoint: TokenEndpoint,
-    clock: Clock | None = None,
-    app: App | None = None,
-    **settings: Any,
-) -> tuple[TestClient, Services]:
-    config = Settings(storage="memory", **settings)
-    app = app or App(microsoft_endpoints(), "client-1", SecretStr("app-secret"))
-    client = OAuthClient(app, ApiClient(transport=httpx.MockTransport(endpoint)))
-    services = build_services(
-        config,
-        provider_factory=factory,
-        oauth_clients={ProviderType.MICROSOFT: client},
-        password_hasher=CHEAP,
-        **({"clock": clock} if clock is not None else {}),
-    )
-    services.vault.initialize()
-    return TestClient(create_app(config, services)), services
-
-
 @pytest.fixture
 def browser(endpoint: TokenEndpoint) -> tuple[TestClient, Services]:
     client, services = build(endpoint)
     sign_in(client, *browser_admin(services))
     return client, services
-
-
-def _start(client: TestClient, **fields: str) -> httpx.Response:
-    answer = post(client, "/ui/oauth/microsoft/start", fields, follow_redirects=False)
-    assert answer.status_code == 303, answer.text
-    return answer
 
 
 def _round_trip(client: TestClient, **fields: str) -> httpx.Response:
@@ -148,7 +120,7 @@ def test_back_through_the_bounce_page(browser: tuple[TestClient, Services]) -> N
     assert "/ui/oauth/microsoft/finish?code=c&amp;state=s" in bounce.text
     assert "dropped" not in bounce.text
     finished = _round_trip(client)
-    assert "me@example.org signed in." in finished.text
+    assert "me@example.org connected." in finished.text
     [account_id] = services.adapters.ids()
     assert finished.url.path == f"/ui/accounts/{account_id}"
     assert "Sign in again" in finished.text and "New password" not in finished.text
@@ -177,7 +149,7 @@ def test_the_provider_refused(browser: tuple[TestClient, Services]) -> None:
             "error_description": "the user said no",
         },
     )
-    assert "microsoft did not sign in: the user said no" in answer.text
+    assert "Microsoft did not sign in: the user said no" in answer.text
     again = client.get(
         "/ui/oauth/microsoft/finish", params={"state": state, "code": "c"}
     )
@@ -197,7 +169,7 @@ def test_a_made_up_refusal_shows_no_words_of_its_own(
             "error_description": "Your account is locked. Call this number",
         },
     )
-    assert "microsoft did not sign in." in answer.text
+    assert "Microsoft did not sign in." in answer.text
     assert "Call this number" not in answer.text
 
 
@@ -354,7 +326,7 @@ def test_sign_in_with_a_code() -> None:
     [account_id] = services.adapters.ids()
     assert answer.headers["HX-Redirect"] == f"/ui/accounts/{account_id}"
     landed = client.get(answer.headers["HX-Redirect"]).text
-    assert "me@example.org signed in." in landed
+    assert "me@example.org connected." in landed
     assert "Sign in again with a code" in landed
 
 
@@ -389,7 +361,7 @@ def test_check_now_without_script() -> None:
     assert answer.status_code == 303
     assert answer.headers["location"].startswith(url + "?back=")
     shown = client.get(answer.headers["location"]).text
-    assert "microsoft has not seen the sign-in yet." in shown
+    assert "Microsoft has not seen the sign-in yet." in shown
     assert "ABCD-EFGH" in shown
     clock.now += timedelta(seconds=5)
     answer = _check(client, url, htmx=False)

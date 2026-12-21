@@ -520,6 +520,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   the password of the first card, the password comes before the
   display name, which says what it is for, and the source of a way
   stands under What the sources answered.
+- `benethos-mailbox-service`: a sign-in at the provider that fails goes
+  back where it began, the connect page with the address in its field
+  or the account's page, no longer the list of accounts. Its messages
+  name the provider as the button does, Google for Gmail, and a sign-in
+  that is done says "connected." or "signed in again.".
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
