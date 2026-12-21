@@ -16,7 +16,8 @@ class User:
     rights bound to no account, ``ui_sign_in`` whether it may sign in to
     the UI, ``second_factor`` whether the second factor follows its
     password. ``attach_urls`` are its own addresses the MCP server may
-    fetch a file to attach from, empty from a service that sends none."""
+    fetch a file to attach from, empty from a service that sends none.
+    The API reads them alone: they change on the pages of the UI."""
 
     id: str
     name: str

@@ -19,8 +19,10 @@ from ....domain.rights import Access
 from ....domain.users import ConnectionService, UserService
 from ....errors import ConnectError, ForbiddenError
 from ...services import (
+    AttachUrls,
     Passwords,
     Users,
+    get_attach_urls,
     get_audit,
     get_connections,
     get_factors,
@@ -37,10 +39,12 @@ from ..grants import (
     read_grants,
     read_service,
 )
+from ..passkeys import Confirmed, offered
 from ..session import show_once, take_once
 from ..templates import PAGE_SIZE, back, local_path, page_links, render
 from ..zone import zone_of
 from . import audit as audit_routes
+from .attach_urls import kept_note, typed_entries
 
 router = APIRouter()
 
@@ -159,8 +163,6 @@ class UserForm:
     one_time: bool
     ui_sign_in: bool
     disabled: bool
-    # The user's own addresses to fetch from, as typed: one a line.
-    attach_urls: str
 
     @classmethod
     def of(cls, form: FormData) -> UserForm:
@@ -171,12 +173,7 @@ class UserForm:
             one_time="one_time" in form,
             ui_sign_in="ui_sign_in" in form,
             disabled="disabled" in form,
-            attach_urls=str(form.get("attach_urls") or ""),
         )
-
-    def addresses(self) -> list[str]:
-        """The addresses typed, one a line, the empty lines left out."""
-        return [line.strip() for line in self.attach_urls.splitlines() if line.strip()]
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +230,7 @@ async def user_page(
     *,
     form: FormData | None = None,
     token_form: FormData | None = None,
+    typed_urls: list[str] | None = None,
     err: str | None = None,
 ) -> HTMLResponse:
     """A user's page, at one of its tabs. With ``form`` its editor shows
@@ -257,6 +255,9 @@ async def user_page(
         status_code=REFUSED if err else 200,
         err=err,
         typed=typed,
+        typed_urls=[url for url in typed_urls if url.strip()]
+        if typed_urls is not None
+        else None,
         typed_token=TokenForm.of(token_form) if token_form is not None else None,
         user=found,
         effective=view_of(users.rights_of(caller, user_id)),
@@ -272,6 +273,7 @@ async def user_page(
         names=account_names(request, caller),
         is_me=found.id == caller.user_id,
         can_update=covers and caller.allows("update_user"),
+        **_proof_of(request, caller, covers and caller.allows("update_user")),
         can_delete=covers
         and caller.allows("delete_user")
         and found.id != caller.user_id,
@@ -303,6 +305,17 @@ async def user_page(
         **editor(request, caller, found.service, found.grants, form),
         **_tabs(request, caller, user_id, form, token_form),
     )
+
+
+def _proof_of(request: Request, caller: Access, asked: bool) -> dict[str, Any]:
+    """What the save of the user's addresses asks of the caller, where it
+    is shown: a code or a passkey as well with a second factor."""
+    if not asked:
+        return {"needs_code": False, "ways": None}
+    return {
+        "needs_code": get_attach_urls(request).needs_code(caller),
+        "ways": offered(request, caller.user_id),
+    }
 
 
 async def _connections(
@@ -377,7 +390,6 @@ async def update_user(
     # The tick box of the UI sign-in changes something only where the page
     # showed it: not on the own page, since nobody takes its own sign-in.
     ui_sign_in = typed.ui_sign_in if "ui_sign_in_shown" in form else None
-    attach_urls = typed.addresses() if "attach_urls_shown" in form else None
     with failing(
         here,
         again=lambda err: user_page(
@@ -393,9 +405,35 @@ async def update_user(
             grants=read_grants(form, zone_of(request)),
             disabled=typed.disabled,
             ui_sign_in=ui_sign_in,
-            attach_urls=attach_urls,
         )
     return back(request, here, "Saved.")
+
+
+@router.post("/users/{user_id}/attach-urls")
+async def save_attach_urls(
+    request: Request,
+    caller: Actor,
+    user_id: str,
+    confirmed: Confirmed,
+    users: Users,
+    addresses: AttachUrls,
+) -> Response:
+    """The user's list, saved once after the caller's own proof. Apart
+    from the form of name, roles and rights, which asks none."""
+    here = f"/ui/users/{user_id}"
+    entries = await typed_entries(request)
+    # Without the right the post is refused as a page is, not sent back.
+    caller.require("update_user")
+    with failing(
+        here,
+        again=lambda err: user_page(
+            request, caller, user_id, users, typed_urls=entries, err=err
+        ),
+    ):
+        saved = await addresses.set_for(caller, user_id, entries, confirmed.proven())
+    if not saved.changed:
+        return back(request, here, "Nothing changed.")
+    return back(request, here, f"Addresses saved. {kept_note(saved.urls)}")
 
 
 @router.post("/users/{user_id}/delete")

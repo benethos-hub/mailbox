@@ -75,6 +75,13 @@ def now_code(secret: bytes, after: int | None = None) -> tuple[str, int]:
         time.sleep(1)
 
 
+def next_code(secret: bytes) -> str:
+    """A code of the step after the current one, which no code typed
+    before can have taken."""
+    code, _ = now_code(secret, totp.step_of(datetime.now(UTC)))
+    return code
+
+
 def add_authenticator(browser: httpx.Client, password: str) -> tuple[bytes, int]:
     """An authenticator app on the page Second factor, as a person adds
     one: its key read off the page, the first code typed."""

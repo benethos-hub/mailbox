@@ -108,7 +108,7 @@ with the role
   | `webhooks.manage` | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `renew_webhook_secret`, `delete_webhook`. Of the service |
   | `metrics` | `get_metrics`, the figures of the service for a monitor (6.1), of every account. Of the service |
   | `settings.manage` | `get_settings`, the settings the service runs with and where each comes from (7.10), never a secret. `change_settings`, a setting of connected apps changed on the page, with no route of the API. Of the service |
-  | `attach.own` | `set_own_attach_urls`, the caller's own addresses the MCP server may fetch a file to attach from, changed on a page of the UI, with no route of the API. Of the service |
+  | `attach.own` | `set_own_attach_urls`, the caller's own addresses the MCP server may fetch a file to attach from, changed on a page of the UI after the password once more, and a code or a passkey with a second factor, with no route of the API. Of the service |
   | `users.read` | `list_users`, `get_user`, `list_tokens`, `get_second_factor`, `list_roles`, `get_role`. Of the service |
   | `users.manage` | those of `users.read`, and `create_user`, `update_user`, `delete_user`, `create_token`, `revoke_token`, `set_password`, `remove_second_factor`, `remove_totp_device`, `remove_passkey`, `create_role`, `replace_role`, `delete_role`. Of the service |
   | `admin` | everything, and `show_recovery_key` (the recovery key in the UI) and `read_service_log` (the log page), [UI.md](../UI.md) 6.5, which nothing else gives. Of the service |

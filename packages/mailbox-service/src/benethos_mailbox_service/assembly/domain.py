@@ -302,6 +302,8 @@ class _Domain:
             repositories.users,
             activity,
             lambda: list(base.live.current().attach_urls),
+            self.auth,
+            rules,
         )
         self.connections = ConnectionService(
             server if isinstance(server, KeepsConnections) else None,

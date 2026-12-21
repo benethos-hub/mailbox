@@ -1,0 +1,32 @@
+{# A list edited in the page and saved as a whole, once (docs/mailbox-service/ui/pages.md
+   4.2): a field per entry, a field for a new one, and one Save. Nothing
+   reaches the service before the Save, and leaving the page drops what
+   was typed. ``name`` is the field every entry is sent as, ``entries``
+   what the fields show, ``was`` the list the service holds, ``fields``
+   hidden values sent along. The caller gives what the Save asks, such as
+   ``confirm_fields``. Without app.js every field is sent as it stands:
+   an emptied field takes its entry out, a filled new one adds it. With
+   it, Remove and Add act in the page, and what the Save asks shows only
+   once the list differs from ``was``. #}
+{% from "components/ui.html" import csrf_field, icon with context %}
+{% macro _row(name, entry, label) %}<li data-list-row><input class="entry" name="{{ name }}" value="{{ entry }}" aria-label="{{ label }}" data-list-entry /> <button class="small icon-btn danger" type="button" title="Remove" aria-label="Remove {{ entry }}" data-list-remove hidden>{{ icon("trash") }}</button></li>{% endmacro %}
+{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}) %}
+<form method="post" action="{{ url }}" id="{{ id }}" data-list data-list-was='{{ was | tojson }}'>
+  {{ csrf_field() }}
+  {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+  <ul class="lines" data-list-rows>
+    {% for entry in entries %}{{ _row(name, entry, label) }}
+    {% endfor %}
+  </ul>
+  <template data-list-template>{{ _row(name, "", label) }}</template>
+  <div class="field">
+    <label for="f-{{ id }}-new">{{ new_label }}</label>
+    <div class="list-new"><input id="f-{{ id }}-new" class="entry" name="{{ name }}" data-list-entry data-list-new /> <button class="small" type="button" data-list-add hidden>{{ icon("plus-lg") }} Add</button></div>
+    <span class="hint" data-list-plain>Empty a field to take its entry out.</span>
+  </div>
+  <div data-list-save>
+    {{ caller() }}
+    <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
+  </div>
+</form>
+{% endmacro %}

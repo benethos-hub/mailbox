@@ -1,104 +1,174 @@
 """A user's own addresses the MCP server may fetch a file to attach from:
-kept with the user, changed through the API and on the user's page, each
-held to the rules the MCP server compares a URL by."""
+kept with the user, read through the API and changed by none of its
+routes, saved as a whole after the proof of whoever saves it, a list as
+it was without one, each held to the rules the MCP server compares a
+URL by."""
 
 from __future__ import annotations
 
+import asyncio
+
+import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.domain.activity import HOST
+from benethos_mailbox_service.domain.auth import Proof
+from benethos_mailbox_service.domain.rights import Access
+from benethos_mailbox_service.errors import BadRequestError, ForbiddenError
 
-from ...conftest import ADMIN
-from ...ui_helpers import post, signed_in
+from ...conftest import ADMIN, UI_PASSWORD, browser_admin, browser_user
 
 SHARED = "https://files.example.org/shared/"
 LOCAL = "http://127.0.0.1:8080/v1/links/"
+OTHER = "https://other.example.org/files/"
 
 
-def test_a_user_keeps_its_addresses(client: TestClient) -> None:
-    made = client.post("/v1/users", json={"name": "files"}).json()
-    assert made["attach_urls"] == []
-    path = f"/v1/users/{made['id']}"
-    changed = client.patch(path, json={"attach_urls": [SHARED, LOCAL, f" {SHARED} "]})
-    assert changed.status_code == 200
-    # Once each, in their order, without the spaces around them.
-    assert changed.json()["attach_urls"] == [SHARED, LOCAL]
-    assert client.get(path).json()["attach_urls"] == [SHARED, LOCAL]
-    # Left out, they stay. An empty list takes them away.
-    assert client.patch(path, json={"name": "renamed"}).json()["attach_urls"] == [
-        SHARED,
-        LOCAL,
-    ]
-    assert client.patch(path, json={"attach_urls": []}).json()["attach_urls"] == []
-    given = client.post("/v1/users", json={"name": "given", "attach_urls": [LOCAL]})
-    assert given.json()["attach_urls"] == [LOCAL]
+def _access(services: Services, name: str) -> Access:
+    user = services.auth.user_named(name)
+    assert user is not None
+    access = services.auth.access_of(user.id)
+    assert access is not None
+    return access
 
 
-def test_a_refused_address_names_the_rule_and_never_the_value(
-    client: TestClient,
+def _admin(services: Services) -> Access:
+    name, _ = browser_admin(services)
+    return _access(services, name)
+
+
+def _kept(services: Services, user_id: str, urls: list[str]) -> None:
+    """The user's list stored as it is, without a proof, for a test of
+    what is read."""
+    user = services.repositories.users.get(user_id)
+    services.repositories.users.save(user.model_copy(update={"attach_urls": urls}))
+
+
+def test_the_api_reads_the_list_and_changes_it_nowhere(
+    client: TestClient, services: Services
 ) -> None:
-    made = client.post("/v1/users", json={"name": "files"}).json()
-    path = f"/v1/users/{made['id']}"
+    made = client.post("/v1/users", json={"name": "files", "attach_urls": [LOCAL]})
+    assert made.status_code == 201
+    assert made.json()["attach_urls"] == []
+    path = f"/v1/users/{made.json()['id']}"
+    _kept(services, made.json()["id"], [SHARED])
+    assert client.get(path).json()["attach_urls"] == [SHARED]
+    changed = client.patch(path, json={"attach_urls": [], "name": "renamed"})
+    assert changed.status_code == 200
+    assert changed.json()["attach_urls"] == [SHARED]
+    assert client.get(path).json()["attach_urls"] == [SHARED]
+
+
+def test_the_api_documents_the_list_as_read_alone(client: TestClient) -> None:
+    schemas = client.app.openapi()["components"]["schemas"]  # type: ignore[attr-defined]
+    assert "attach_urls" not in schemas["UserCreate"]["properties"]
+    assert "attach_urls" not in schemas["UserUpdate"]["properties"]
+    assert "attach_urls" in schemas["UserInfo"]["properties"]
+
+
+def _proof(password: str = UI_PASSWORD) -> Proof:
+    return Proof(password)
+
+
+def test_an_administrator_saves_a_list_with_its_own_password(
+    services: Services,
+) -> None:
+    admin = _admin(services)
+    user = services.users.create_user(ADMIN, "files", [], [])
+    urls = [SHARED, "", LOCAL, f" {SHARED} "]
+    saved = asyncio.run(services.attach_urls.set_for(admin, user.id, urls, _proof()))
+    # Once each, in their order, without the spaces around them or an
+    # empty field.
+    assert (saved.urls, saved.changed) == ([SHARED, LOCAL], True)
+    assert services.users.get_user(ADMIN, user.id).attach_urls == [SHARED, LOCAL]
+    newest = services.audit.list_activity(ADMIN, limit=1).items[0]
+    said = newest.model_dump_json()
+    assert "changed user" in said and "attach_urls" in said
+    assert "127.0.0.1" not in said and "files.example.org" not in said
+    assert newest.user_id == admin.user_id
+    # Several changes at once: one taken out, one added, one save.
+    again = asyncio.run(
+        services.attach_urls.set_for(admin, user.id, [LOCAL, OTHER], _proof())
+    )
+    assert again.urls == [LOCAL, OTHER]
+
+
+def test_a_list_as_it_was_asks_nothing_and_saves_nothing(
+    services: Services,
+) -> None:
+    admin = _admin(services)
+    user = services.users.create_user(ADMIN, "files", [], [])
+    _kept(services, user.id, [SHARED])
+    before = services.audit.list_activity(ADMIN, limit=1).items[0].id
+    for proof in (Proof(), _proof("not the password")):
+        saved = asyncio.run(
+            services.attach_urls.set_for(admin, user.id, [f" {SHARED}", ""], proof)
+        )
+        assert (saved.urls, saved.changed) == ([SHARED], False)
+    # No change recorded, no wrong password counted.
+    assert services.audit.list_activity(ADMIN, limit=1).items[0].id == before
+
+
+def test_a_wrong_or_missing_password_saves_nothing(services: Services) -> None:
+    admin = _admin(services)
+    user = services.users.create_user(ADMIN, "files", [], [])
+    _kept(services, user.id, [LOCAL])
+    for password in ("", "not the password"):
+        with pytest.raises(BadRequestError, match="the password is not right"):
+            asyncio.run(
+                services.attach_urls.set_for(
+                    admin, user.id, [LOCAL, SHARED], _proof(password)
+                )
+            )
+    assert services.users.get_user(ADMIN, user.id).attach_urls == [LOCAL]
+
+
+def test_a_refused_address_names_the_rule_before_the_password_is_asked(
+    services: Services,
+) -> None:
+    admin = _admin(services)
+    user = services.users.create_user(ADMIN, "files", [], [])
     for value, rule in [
         ("http://files.example.org/hidden-part/", "http only for 127.0.0.1"),
         ("https://files.example.org/hidden-part/?q=1", "has no query"),
         ("https://who@files.example.org/hidden-part/", "names no user"),
     ]:
-        refused = client.patch(path, json={"attach_urls": [SHARED, value]})
-        assert refused.status_code == 400
-        message = refused.json()["error"]["message"]
+        with pytest.raises(BadRequestError) as refused:
+            asyncio.run(
+                services.attach_urls.set_for(
+                    admin, user.id, [SHARED, value], _proof("not the password")
+                )
+            )
+        message = str(refused.value)
         assert "attach_urls" in message and rule in message
         assert "hidden" not in message
-    assert client.get(path).json()["attach_urls"] == []
-    created = client.post(
-        "/v1/users",
-        json={"name": "other", "attach_urls": ["ftp://files.example.org/hidden/"]},
-    )
-    assert created.status_code == 400
-    assert "hidden" not in created.text
+    assert services.users.get_user(ADMIN, user.id).attach_urls == []
+    # No refusal above counted as a wrong password.
+    asyncio.run(services.attach_urls.set_for(admin, user.id, [SHARED], _proof()))
 
 
-def test_a_change_of_the_addresses_is_in_the_audit(
-    client: TestClient, services: Services
-) -> None:
-    made = client.post("/v1/users", json={"name": "files"}).json()
-    client.patch(f"/v1/users/{made['id']}", json={"attach_urls": [SHARED]})
-    newest = services.audit.list_activity(ADMIN, limit=1).items[0]
-    said = newest.model_dump_json()
-    assert "changed user" in said and "attach_urls" in said
-    assert "files.example.org" not in said
+def test_only_who_may_update_the_user_saves_its_list(services: Services) -> None:
+    name, _ = browser_user(services, service=["attach.own"])
+    holder = _access(services, name)
+    other = services.users.create_user(ADMIN, "other", [], [])
+    with pytest.raises(ForbiddenError, match="update_user"):
+        asyncio.run(services.attach_urls.set_for(holder, other.id, [SHARED], _proof()))
+    assert services.users.get_user(ADMIN, other.id).attach_urls == []
+    # Its own list it saves, with its own password.
+    asyncio.run(services.attach_urls.set_own(holder, [SHARED], _proof()))
+    assert services.users.get_user(ADMIN, holder.user_id).attach_urls == [SHARED]
+    with pytest.raises(BadRequestError, match="the password is not right"):
+        asyncio.run(
+            services.attach_urls.set_own(holder, [], _proof("not the password"))
+        )
+    assert services.attach_urls.own(holder) == [SHARED]
 
 
-def test_the_page_of_a_user_changes_its_addresses(services: Services) -> None:
-    browser = signed_in(services)
-    user = services.users.create_user(ADMIN, "files", [], [])
-    page = browser.get(f"/ui/users/{user.id}").text
-    assert 'name="attach_urls"' in page
-    form = {"name": "files", "attach_urls_shown": "1"}
-    saved = post(
-        browser,
-        f"/ui/users/{user.id}",
-        {**form, "attach_urls": f"{SHARED}\n\n{LOCAL}\n"},
-    )
-    assert saved.status_code == 200
-    assert services.users.get_user(ADMIN, user.id).attach_urls == [SHARED, LOCAL]
-    page = browser.get(f"/ui/users/{user.id}").text
-    assert f"{SHARED}\n{LOCAL}</textarea>" in page
-    refused = post(
-        browser,
-        f"/ui/users/{user.id}",
-        {**form, "attach_urls": "http://files.example.org/hidden-part/"},
-    )
-    assert "http only for 127.0.0.1" in refused.text
-    assert services.users.get_user(ADMIN, user.id).attach_urls == [SHARED, LOCAL]
-
-
-def test_a_form_without_the_field_leaves_the_addresses(services: Services) -> None:
-    browser = signed_in(services)
-    user = services.users.create_user(ADMIN, "files", [], [], attach_urls=[SHARED])
-    post(browser, f"/ui/users/{user.id}", {"name": "renamed"})
-    assert services.users.get_user(ADMIN, user.id).attach_urls == [SHARED]
+def test_without_the_right_no_own_list_is_saved(services: Services) -> None:
+    name, _ = browser_user(services)
+    plain = _access(services, name)
+    with pytest.raises(ForbiddenError, match="set_own_attach_urls"):
+        asyncio.run(services.attach_urls.set_own(plain, [SHARED], _proof()))
 
 
 def _me(client: TestClient, user_id: str) -> list[str]:
@@ -117,9 +187,8 @@ def test_me_answers_the_installations_addresses_then_the_users(
     live = services.settings.live
     live.take_once()
     live.set("attach_urls", [installation, SHARED], HOST)
-    made = client.post(
-        "/v1/users", json={"name": "caller", "attach_urls": [LOCAL, SHARED]}
-    ).json()
+    made = client.post("/v1/users", json={"name": "caller"}).json()
+    _kept(services, made["id"], [LOCAL, SHARED])
     # The installation's first, then the user's, each once.
     assert _me(client, made["id"]) == [installation, SHARED, LOCAL]
     # Every caller is told, the administrator too.
@@ -131,7 +200,7 @@ def test_a_change_shows_at_the_next_call(
 ) -> None:
     made = client.post("/v1/users", json={"name": "caller"}).json()
     assert _me(client, made["id"]) == []
-    client.patch(f"/v1/users/{made['id']}", json={"attach_urls": [LOCAL]})
+    _kept(services, made["id"], [LOCAL])
     assert _me(client, made["id"]) == [LOCAL]
     live = services.settings.live
     live.take_once()

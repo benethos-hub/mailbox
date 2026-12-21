@@ -10,7 +10,8 @@ connects with the user's API token as the bearer, lists the tools, calls
 ``list_accounts`` and ``server_status``, and checks that a token the
 service does not know is refused. A second user, who may write drafts
 in the first account, is allowed an address of a file server of the
-check's own: a file from it lands in a draft, which is deleted, and a
+check's own, set on the user's page by the administrator with the
+password once more: a file from it lands in a draft, which is deleted, and a
 URL outside it and a path are refused. Nothing is sent. Credentials,
 URLs and mail content are never printed.
 """
@@ -25,7 +26,7 @@ import sys
 import anyio
 import httpx
 from common.accounts import accounts, read_env, register_all
-from common.admin import made_user, user_token
+from common.admin import made_user, ui_sign_in, user_token
 from common.processes import free_port, program, started, stop
 from common.run import Run
 from common.service import throwaway_service
@@ -153,8 +154,15 @@ def main() -> int:
                 {a["email"].lower() for a in test_accounts},
             )
             print("\n== a file from the caller's own address")
-            with service.mailbox() as client, file_server() as files:
-                allow(client, writer.user_id, files)
+            with (
+                service.mailbox() as client,
+                file_server() as files,
+                httpx.Client(base_url=service.url, follow_redirects=True) as browser,
+            ):
+                ui_sign_in(
+                    browser, service.admin_user.name, service.admin_user.password
+                )
+                allow(browser, writer.user_id, files, service.admin_user.password)
                 anyio.run(
                     check_files,
                     run,

@@ -1,29 +1,20 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import csrf_field, icon with context %}
+{% from "components/ui.html" import card with context %}
+{% from "components/factor.html" import confirm_fields with context %}
+{% from "components/lists.html" import list_editor with context %}
 {% block title %}Addresses to fetch files from · {{ APP_NAME }}{% endblock %}
 {% block heading %}Addresses to fetch files from{% endblock %}
 {% block subheading %}<div class="sub">The MCP server may fetch a file to attach for you from these, beside those of the installation.</div>{% endblock %}
 {% block content %}
-<form method="post" action="/ui/attach-urls">
-  {{ csrf_field() }}
-  <section class="card">
-    <header><h2>Your addresses</h2><span class="meta">Whatever lies below one of them can be attached to a mail you send.</span></header>
-    <div class="body">
-      <div class="field">
-        <label for="f-attach-urls">One a line: https, http only for this computer. No user, query or fragment.</label>
-        <textarea id="f-attach-urls" name="attach_urls" rows="6">{{ urls | join("\n") }}</textarea>
-      </div>
-    </div>
-  </section>
-  <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
-</form>
-<section class="card">
-  <header><h2>Of the installation</h2><span class="meta">For every user. An administrator keeps them on the page Settings.</span></header>
-  <div class="body">
-    <ul class="lines">
-      {% for entry in shared %}<li><span class="mono">{{ entry }}</span></li>
-      {% else %}<li class="muted">none</li>{% endfor %}
-    </ul>
-  </div>
-</section>
+{% call card("Your addresses", meta="Whatever lies below one of them can be attached to a mail you send. Each is https, or http for this computer alone, with no user, query or fragment.") %}
+  {% call list_editor("urls", "/ui/attach-urls", "attach_urls", urls, was, "Address", "New address") %}
+    {{ confirm_fields("urls", step=needs_code) }}
+  {% endcall %}
+{% endcall %}
+{% call card("Of the installation", meta="For every user. An administrator keeps them on the page Settings.") %}
+  <ul class="lines">
+    {% for entry in shared %}<li><span class="mono">{{ entry }}</span></li>
+    {% else %}<li class="muted">none</li>{% endfor %}
+  </ul>
+{% endcall %}
 {% endblock %}
