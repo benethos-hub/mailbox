@@ -215,6 +215,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   outbox of an account without drafts, is neutral. Green is left for
   the message that a form was done. Where passkeys work is one sentence
   at every place that says it.
+- `benethos-mailbox-service`: blue tags in the UI are rights alone.
+  "you", "changed here", "from the settings file" and "recommended"
+  have a grey outline, "changed, not saved" is amber, and a single
+  right is as large as a group beside it.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

@@ -41,7 +41,7 @@
         {% if can_batch %}<td class="tick">{{ tick("users-batch", "user", user.id, "Tick " ~ user.name) }}</td>{% endif %}
         <td class="name">
           <a href="/ui/users/{{ user.id }}">{{ user.name }}</a>
-          {% if user.id == me.user_id %}<span class="tag accent">you</span>{% endif %}
+          {% if user.id == me.user_id %}<span class="tag">you</span>{% endif %}
           {% if not user.ui_sign_in %}<span class="tag">API only</span>{% endif %}
           {% if user.disabled %}<span class="tag bad">disabled</span>{% endif %}
         </td>

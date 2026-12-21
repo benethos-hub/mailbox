@@ -93,6 +93,12 @@ Part of [UI.md](../UI.md): section 7.
   amber (`notice warn`) and red (`notice err`) what needs a look. A
   remark that stands at several places is one sentence, kept once in
   the code, such as where passkeys work.
+- **A tag's colour has one meaning**: blue (`tag accent`) is a right
+  and nothing else, a group in the text's font and a single right in
+  the font of a name, both of one size. A grey outline (`tag`) is a
+  fact, such as "you", "default", "changed here" or "recommended".
+  Green, amber and red are a state. What waits for the person, such
+  as "changed, not saved", is amber.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the

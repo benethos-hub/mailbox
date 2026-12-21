@@ -431,6 +431,8 @@ tr.unread td.name, tr.unread td.who { font-weight: 650; }
 .tag.warn { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
 .tag.accent { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
 .tag .i { width: 11px; height: 11px; vertical-align: -1px; }
+/* A single right is no larger than a group beside it. */
+.tag.mono { font-size: 11px; }
 .chip .i { width: 11px; height: 11px; }
 
 .muted { color: var(--text-muted); }

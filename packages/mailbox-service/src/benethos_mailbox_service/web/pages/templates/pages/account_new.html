@@ -91,7 +91,7 @@
   <header>
     <h2>{{ candidate.name or discovery.domain }}</h2>
     <span class="meta">found by {{ candidate.source.value }}</span>
-    {% if loop.first %}<span class="right"><span class="tag accent">recommended</span></span>{% endif %}
+    {% if loop.first %}<span class="right"><span class="tag">recommended</span></span>{% endif %}
   </header>
   <div class="body toolbar">
     {{ sign_in_form(candidate.oauth_provider, discovery.email) }}
@@ -106,7 +106,7 @@
     <h2>{{ candidate.name or discovery.domain }}</h2>
     <span class="meta">found by {{ candidate.source.value }}</span>
     <span class="right">
-      {% if loop.first and not sign_ins %}<span class="tag accent">recommended</span>{% endif %}
+      {% if loop.first and not sign_ins %}<span class="tag">recommended</span>{% endif %}
       {% if candidate.confirmed %}<span class="tag ok">trusted source</span>{% else %}<span class="tag warn">check these servers</span>{% endif %}
     </span>
   </header>
