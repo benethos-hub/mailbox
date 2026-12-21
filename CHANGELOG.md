@@ -533,6 +533,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the consent of a connected app offers a
   way to be someone else, Sign out, to start connecting in the app
   again.
+- `benethos-mailbox-service`: a number of the settings that is not
+  finite, inf, nan or one too large, is refused from the environment,
+  the settings file and `settings import` too, as the page Settings
+  refuses it. One stored in the database before is a row the service
+  cannot read: a start names it and `settings unset NAME` as the way
+  out.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
