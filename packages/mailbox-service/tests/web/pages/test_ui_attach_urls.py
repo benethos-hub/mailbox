@@ -2,7 +2,7 @@
 the own page: for the holder of set_own_attach_urls alone, only the
 caller's own list, edited in the page and saved once after the password
 once more, and a code with a second factor. A list as it was asks
-nothing. The page of its own the list had leads to the tab."""
+nothing."""
 
 from __future__ import annotations
 
@@ -31,6 +31,11 @@ def _browser(services: Services, *service: str) -> tuple[TestClient, str, str]:
     sign_in(client, name, password)
     [user] = [u for u in services.users.list_users(ADMIN) if u.name == name]
     return client, user.id, name
+
+
+def _tab(user_id: str) -> str:
+    """The tab Settings of the user's own page, where its list is."""
+    return f"/ui/users/{user_id}?tab=settings"
 
 
 def _saved(client: TestClient, urls: list[str], **proof: str) -> str:
@@ -62,9 +67,7 @@ def test_the_holder_of_the_right_finds_the_list_on_its_own_page(
     client, user_id, _ = _browser(services, "attach.own")
     assert f'href="{PAGE}"' not in client.get("/ui").text
     _kept(services, user_id, [SHARED, LOCAL])
-    moved = client.get(PAGE, follow_redirects=False)
-    assert moved.headers["location"] == f"/ui/users/{user_id}?tab=settings"
-    page = client.get(PAGE)
+    page = client.get(_tab(user_id))
     assert page.status_code == 200
     # A field per entry with its Remove, a field for a new one, one Save
     # that shows the changes first, and the list the service holds for
@@ -82,7 +85,7 @@ def test_without_the_right_the_list_is_read_and_the_save_refused(
     services: Services,
 ) -> None:
     client, user_id, _ = _browser(services, "metrics")
-    opened = client.get(PAGE)
+    opened = client.get(_tab(user_id))
     assert opened.status_code == 200
     assert "Addresses to fetch files from" in opened.text
     assert "data-list-new" not in opened.text
@@ -181,12 +184,12 @@ def test_the_page_shows_the_installations_addresses_unchangeable(
     services: Services,
 ) -> None:
     client, user_id, _ = _browser(services, "attach.own")
-    assert "Addresses of the installation" in client.get(PAGE).text
+    assert "Addresses of the installation" in client.get(_tab(user_id)).text
     installation = "https://shared.example.org/files/"
     live = services.settings.live
     live.take_once()
     live.set("attach_urls", [installation], HOST)
-    page = client.get(PAGE).text
+    page = client.get(_tab(user_id)).text
     assert f'<span class="mono">{installation}</span>' in page
     assert _field(installation) not in page
     # Saving one's own list leaves the installation's as it is.

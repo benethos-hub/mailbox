@@ -4,8 +4,7 @@ own, on the tab Settings of their own page for the holder of
 page for whoever may update the user (docs/mailbox-service/ui/pages.md
 3). The list is edited in the page. Save shows in a dialog what would
 change and asks the password once more, and a code or a passkey with a
-second factor, then saves it once. A list as it was asks nothing. The
-page of its own the own list had leads to the tab."""
+second factor, then saves it once. A list as it was asks nothing."""
 
 from __future__ import annotations
 
@@ -14,18 +13,12 @@ from fastapi.responses import Response
 
 from ...services import AttachUrls, Users
 from ..address_lists import save_list
-from ..deps import Actor, Viewer
+from ..deps import Actor
 from ..navigation import settings_tab
 from ..passkeys import Confirmed
-from ..templates import redirect_to
 from .users import user_page
 
 router = APIRouter()
-
-
-@router.get("/attach-urls")
-async def attach_urls_page(request: Request, caller: Viewer) -> Response:
-    return redirect_to(request, settings_tab(caller.user_id))
 
 
 @router.post("/attach-urls")

@@ -28,7 +28,7 @@ def test_times_follow_the_browser_and_then_the_choice(
             expect(page.locator("footer")).to_contain_text("Times in Asia/Tokyo")
             assert re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d JST", page.content())
 
-            page.goto(f"{base}/ui/time-zone")
+            page.goto(f"{base}{own}?tab=settings")
             zone = page.locator("#f-zone")
             expect(zone).to_have_attribute(
                 "placeholder", "As this browser (Asia/Tokyo)"

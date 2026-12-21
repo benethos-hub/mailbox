@@ -63,6 +63,10 @@ def install(app: FastAPI) -> None:
     @app.exception_handler(HTTPException)
     async def _http_error(request: Request, exc: HTTPException) -> Response:
         if pages.owns(request):
+            # An address of the UI that only takes a form is no page to
+            # read: it answers as any page that does not exist.
+            if exc.status_code == 405 and request.method in ("GET", "HEAD"):
+                return error_page(request, 404, "Not Found")
             return error_page(request, exc.status_code, str(exc.detail))
         return http_error(exc)
 

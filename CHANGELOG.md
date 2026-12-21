@@ -428,7 +428,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   UI, also without `users.read`. Its new tab Settings holds the own
   password, the time zone and the own addresses to fetch files from,
   which left the account menu. The pages `/ui/time-zone` and
-  `/ui/attach-urls` lead there, and the page Password stays where a
+  `/ui/attach-urls` are gone, and the page Password stays where a
   one-time password leads. On another user's page the tab shows that
   user's zone to read and its addresses. The account menu marks the
   entry of the page shown.

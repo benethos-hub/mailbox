@@ -77,7 +77,8 @@ def test_a_list_of_addresses_takes_the_keyboard_of_an_address(
     ui: TestClient, services: Services
 ) -> None:
     rule = "Each is https, or http for this computer alone"
-    own = ui.get("/ui/attach-urls").text
+    [admin] = [u for u in services.users.list_users(ADMIN) if u.name == "admin"]
+    own = ui.get(f"/ui/users/{admin.id}?tab=settings").text
     user = services.users.create_user(ADMIN, "anna", [], [])
     others = ui.get(f"/ui/users/{user.id}?tab=settings").text
     for page in (own, others):

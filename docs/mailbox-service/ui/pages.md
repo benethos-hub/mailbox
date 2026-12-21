@@ -40,7 +40,8 @@ Without the right they are shown to read. Those of the installation
 stand beside them, not changeable. A last line gives the state of the
 second factor and links to its page. The page Password stays where a one-time password leads
 after the sign-in. The addresses `/ui/time-zone` and `/ui/attach-urls`
-lead to the tab. On another user's page the tab shows the zone that
+only take the tab's forms, and a link to either answers as a page that
+does not exist (2026-12-21). On another user's page the tab shows the zone that
 user chose, to read, and the user's addresses, which whoever may update
 the user edits.
 

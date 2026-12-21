@@ -55,7 +55,7 @@ def test_the_five_places_ask_in_a_dialog(ui: TestClient, services: Services) -> 
     services.vault.initialize()
     for path in ("/ui/second-factor", "/ui/recovery-key", "/ui/settings"):
         _asks_in_dialogs_alone(ui.get(path).text)
-    own = ui.get("/ui/attach-urls").text
+    own = ui.get(f"/ui/users/{_admin_id(services)}?tab=settings").text
     assert 'name="password"' not in own
     _asks_in_dialogs_alone(_review(ui, "/ui/attach-urls", [SHARED]))
     user = services.users.create_user(ADMIN, "files", [], [])

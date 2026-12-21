@@ -88,8 +88,6 @@ def test_the_password_and_the_zone_return_to_the_tab(services: Services) -> None
     assert str(zoned.url).endswith(tab)
     assert "Times are now in Europe/Berlin." in zoned.text
     assert 'list="zone-names" value="Europe/Berlin"' in zoned.text
-    moved = client.get("/ui/time-zone", follow_redirects=False)
-    assert moved.headers["location"] == tab
 
 
 def test_on_anothers_page_the_zone_is_read_only(
@@ -137,3 +135,16 @@ def test_a_new_api_user_lands_where_its_token_is_made(
     # A user of the UI gets its one-time password on Rights, as before.
     person = post(ui, "/ui/users", {"name": "person", "signs_in_to": "ui"})
     assert "person created." in person.text and "no token yet" not in person.text
+
+
+def test_an_address_that_only_takes_a_form_is_no_page(
+    ui: TestClient, app_client: TestClient
+) -> None:
+    unknown = ui.get("/ui/no-such-page")
+    assert unknown.status_code == 404
+    for path in ("/ui/time-zone", "/ui/attach-urls"):
+        for client in (ui, app_client):
+            answer = client.get(path, follow_redirects=False)
+            assert answer.status_code == 404, path
+            assert "<title>" in answer.text
+        assert ui.get(path).text == unknown.text.replace("/ui/no-such-page", path)

@@ -249,7 +249,8 @@ The addresses are two lists, both empty at first:
   `service.env` before the first start, a JSON list such as
   `["https://files.example.org/shared/"]`.
 - **For one user:** on that user's page, by an administrator, or by the
-  user on their own page `/ui/attach-urls` with the right `attach.own`.
+  user on the tab Settings of their own page with the right
+  `attach.own`.
   The list is edited in the page and saved once, after the password of
   whoever saves it once more, and a code or a passkey with a second
   factor. The API reads a list and changes none.
