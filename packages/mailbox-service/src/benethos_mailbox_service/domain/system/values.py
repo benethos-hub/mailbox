@@ -63,22 +63,14 @@ def applying(
     """The settings of ``start`` with the changeable ones as ``rows`` hold
     them, when the database is their source, and the names of the rows
     the checks of the start refuse or the vault cannot open, which are
-    left out."""
+    left out. The rows are held to the checks as a whole, as they were
+    saved, so two values that hold only together are read. When the
+    whole is refused, each row alone against the start."""
     if source != "database":
         return start, ()
-    update: dict[str, Any] = {}
-    unread: list[str] = []
-    for name in sorted(CHANGEABLE - IN_STEP):
-        row = rows.get(name)
-        try:
-            if ENTRIES[name].adds:
-                stored = value_of(row) if row is not None and row.value else []
-                value = list(dict.fromkeys([*getattr(start, name), *entries(stored)]))
-            else:
-                value = value_of(row) if row is not None else default_of(name)
-            update[name] = getattr(checked(start, {name: value}), name)
-        except (BadRequestError, ValueError):
-            unread.append(name)
+    read, unread = _read(start, rows)
+    update, refused = _held(start, read)
+    unread.extend(refused)
     for names in STEPS.values():
         if not any(name in rows for name in names):
             # Not taken yet, as before the keys exist: the configuration's.
@@ -91,6 +83,48 @@ def applying(
             continue
         update.update({name: getattr(whole, name) for name in values})
     return start.model_copy(update=update), tuple(sorted(unread))
+
+
+def _read(
+    start: Settings, rows: dict[str, StoredSetting]
+) -> tuple[dict[str, Any], list[str]]:
+    """The value of each changeable setting outside a step as ``rows``
+    hold it, and the names of the rows that cannot be read."""
+    read: dict[str, Any] = {}
+    unread: list[str] = []
+    for name in sorted(CHANGEABLE - IN_STEP):
+        row = rows.get(name)
+        try:
+            if ENTRIES[name].adds:
+                stored = value_of(row) if row is not None and row.value else []
+                value = list(dict.fromkeys([*getattr(start, name), *entries(stored)]))
+            else:
+                value = value_of(row) if row is not None else default_of(name)
+        except (BadRequestError, ValueError):
+            unread.append(name)
+            continue
+        read[name] = value
+    return read, unread
+
+
+def _held(start: Settings, read: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """``read`` held to the checks of the start as a whole, as it was
+    saved. When the whole is refused, each value alone against the start,
+    and the names of those refused."""
+    try:
+        whole = checked(start, read)
+    except BadRequestError:
+        pass
+    else:
+        return {name: getattr(whole, name) for name in read}, []
+    held: dict[str, Any] = {}
+    refused: list[str] = []
+    for name, value in read.items():
+        try:
+            held[name] = getattr(checked(start, {name: value}), name)
+        except (BadRequestError, ValueError):
+            refused.append(name)
+    return held, refused
 
 
 def taken(name: str, rows: dict[str, StoredSetting]) -> bool:

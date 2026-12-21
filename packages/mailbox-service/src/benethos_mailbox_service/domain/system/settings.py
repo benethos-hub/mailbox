@@ -6,7 +6,8 @@ whether it is set, never its value or the path of its file.
 
 Which settings there are and how they are grouped: ``register``. What
 applies now and how it changes: ``live``. The changes of the page and
-which of them are confirmed: ``changes``.
+which of them are confirmed: ``changes``, the save of the page:
+``saving``.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from .kinds import Kind, choices_of, setting_kind
 from .live import Applied, Imported, LiveSettings
 from .probe import SecretProbe, Tried
 from .register import GROUPS, Entry, variable
+from .saving import Review, Saving, Typed
 from .values import taken
 
 # What a value is, as an answer names it.
@@ -100,6 +102,7 @@ class SettingsView:
         ``probe`` tries a new secret of an app before it is written."""
         self._live = live
         self._changes = Changes(live, auth, accounts, probe)
+        self._saving = Saving(live, auth, self._changes.offered)
 
     @property
     def live(self) -> LiveSettings:
@@ -122,6 +125,16 @@ class SettingsView:
         if not access.allows("change_settings"):
             return None
         return self._changes.changing(access)
+
+    def review(self, access: Access, typed: dict[str, Typed]) -> Review:
+        """What saving ``typed`` would change, and what it refuses."""
+        _allowed(access, "change_settings")
+        return self._saving.review(typed)
+
+    async def save(self, access: Access, typed: dict[str, Typed], proof: Proof) -> int:
+        """``typed`` saved with one proof: ``Saving.save``."""
+        _allowed(access, "change_settings")
+        return await self._saving.save(access, typed, proof)
 
     async def switch(self, access: Access, name: str, on: bool, proof: Proof) -> None:
         _allowed(access, "change_settings")

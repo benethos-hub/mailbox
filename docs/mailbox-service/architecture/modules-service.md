@@ -270,9 +270,13 @@ packages/mailbox-service/
                         #   changes. Their values as rows hold them, a
                         #   secret sealed by the vault (values.py), the
                         #   app of each provider changed in one step
-                        #   (apps.py). Changes (changes.py): the steps of
-                        #   the page, asks_proof the one place that says
-                        #   which asks for the password. SecretProbe
+                        #   (apps.py), what a save of several writes
+                        #   (plan.py). Changes (changes.py): what the
+                        #   page offers and its steps of their own,
+                        #   asks_proof the one place that says which
+                        #   asks for the password. Saving (saving.py):
+                        #   the form of the page saved at once, with
+                        #   one proof. SecretProbe
                         #   (probe.py): a new secret of an app tried on
                         #   one connected account before it is written
       activity/         # what was done, and by whom: the service log.

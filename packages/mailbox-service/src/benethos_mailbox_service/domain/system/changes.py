@@ -43,7 +43,7 @@ from .values import IN_STEP, default_of, taken
 IMPORT = "import"
 
 # The changeable settings that add to the configuration.
-_ADDS = frozenset(name for name in CHANGEABLE if ENTRIES[name].adds)
+ADDS = frozenset(name for name in CHANGEABLE if ENTRIES[name].adds)
 
 
 def asks_proof(name: str) -> bool:
@@ -66,7 +66,9 @@ class Offered:
     chosen from, empty for another kind. ``listed``: entries added and
     removed. ``reset``: back to the default, not when it is there.
     ``take``: the value the configuration names, not when it names none
-    or the same."""
+    or the same. ``default``: what the field holds back at the default,
+    for a list that adds to the configuration none of the entries
+    added."""
 
     confirm: bool
     switch: bool
@@ -75,6 +77,7 @@ class Offered:
     listed: bool
     reset: bool
     take: bool
+    default: Any = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -265,7 +268,7 @@ class Changes:
         current = list(getattr(self._live.newest(), name) or [])
         if entry not in current:
             raise BadRequestError(f"{name} holds no {entry}")
-        if name in _ADDS and entry in getattr(self._live.start, name):
+        if name in ADDS and entry in getattr(self._live.start, name):
             raise ConflictError(
                 f"the configuration names {entry}: it changes there, with a restart"
             )
@@ -292,7 +295,7 @@ class Changes:
     ) -> None:
         """``name`` set so that ``after`` applies."""
         await self._confirm(access, name, proof)
-        if name in _ADDS:
+        if name in ADDS:
             fixed = set(getattr(self._live.start, name))
             after = [entry for entry in after if entry not in fixed]
         self._live.set(name, after, Actor.of(access))
@@ -347,7 +350,7 @@ class Changes:
         choices = choices_of(annotation) or ()
         default = self._default(name)
         named = self._live.configured(name)
-        takes = named is not None and name not in _ADDS and named != value
+        takes = named is not None and name not in ADDS and named != value
         return Offered(
             confirm=asks_proof(name),
             switch=kind == "boolean",
@@ -356,10 +359,11 @@ class Changes:
             listed=listed,
             reset=default != value,
             take=takes,
+            default=[] if name in ADDS else default,
         )
 
     def _default(self, name: str) -> Any:
         """What applies after ``name`` is set back to its default."""
-        if name in _ADDS:
+        if name in ADDS:
             return list(getattr(self._live.start, name))
         return default_of(name)

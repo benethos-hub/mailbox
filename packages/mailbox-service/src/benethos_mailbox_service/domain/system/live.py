@@ -19,11 +19,12 @@ change together, and a secret among them is sealed by the vault.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 
 from ...common.clock import utc_now
@@ -38,6 +39,7 @@ from ...errors import (
 from ..activity import SERVICE, ActivityLog, Actor
 from ..activity import system as told
 from .apps import ALONE, Apps, names_of, step_of, with_files
+from .plan import planned
 from .register import CHANGEABLE, ENTRIES, variable
 from .values import (
     IN_STEP,
@@ -46,7 +48,6 @@ from .values import (
     as_json,
     checked,
     default_of,
-    entries,
     is_secret,
     said,
     value_of,
@@ -243,10 +244,8 @@ class LiveSettings:
             self._activity.record(told.SettingNamedOtherwise(by=SERVICE, setting=name))
 
     def set(self, name: str, value: Any, by: Actor) -> None:
-        """``name`` set to ``value``, held to the checks of the start. For
-        a setting that adds to the configuration, ``value`` is the entries
-        added. Of a step, what is whole by itself changes alone: a secret
-        for the same app, the tenant."""
+        """``name`` set to ``value``, a ``save`` of one. Of a step, what is
+        whole by itself changes alone: a secret for the same app, a tenant."""
         if name in IN_STEP:
             if name not in ALONE:
                 raise BadRequestError(
@@ -255,24 +254,24 @@ class LiveSettings:
                 )
             self.set_app(step_of(name), {name: value}, by)
             return
-        applied = self._changeable(name)
-        if ENTRIES[name].adds:
-            fixed = list(getattr(self._start, name))
-            added = entries(value)
-            named = [entry for entry in added if entry in fixed]
-            if named:
-                raise BadRequestError(
-                    f"{name}: the configuration names {named[0]} already"
-                )
-            self._checked(applied.settings, {name: fixed + added})
-            stored = list(dict.fromkeys(added))
-            self._write(
-                applied, [self._row(name, json.dumps(stored), "changed")], "set", by
-            )
-            return
-        held = self._checked(applied.settings, {name: value})
-        value = json.dumps(as_json(getattr(held, name)))
-        self._write(applied, [self._row(name, value, "changed")], "set", by)
+        self.save({name: value}, (), by)
+
+    def save(self, values: dict[str, Any], resets: Collection[str], by: Actor) -> None:
+        """Settings in one step, checked as a whole (``plan``): ``values``
+        set, ``resets`` back to the default, a record each with its how."""
+        applied, _, rows = self.planned(values, resets)
+        hows = {name: "set" for name in values} | {name: "reset" for name in resets}
+        self._write(applied, rows, hows, by)
+
+    def planned(
+        self, values: dict[str, Any], resets: Collection[str]
+    ) -> tuple[Applied, Settings, list[StoredSetting]]:
+        """What ``save`` would write, checked, nothing written: the state
+        it starts from, the settings it makes and its rows."""
+        applied = self._changeable(*values, *resets)
+        check = partial(self._checked, applied.settings)
+        held, rows = planned(self._start, values, resets, check, self._row)
+        return applied, held, rows
 
     def set_app(self, step: str, changes: dict[str, Any], by: Actor) -> None:
         """The app of a provider, the settings of ``step``, changed in one
@@ -324,10 +323,7 @@ class LiveSettings:
             else:
                 self.reset_app(step_of(name), by)
             return
-        applied = self._changeable(name)
-        if not ENTRIES[name].adds:
-            self._checked(applied.settings, {name: default_of(name)})
-        self._write(applied, [self._row(name, None, "default")], "reset", by)
+        self.save({}, (name,), by)
 
     def take(self, name: str, by: Actor) -> tuple[str, ...]:
         """``name`` set to the value the configuration names, a setting of
@@ -412,11 +408,12 @@ class LiveSettings:
         self._looked_at = None
         return lines
 
-    def _changeable(self, name: str) -> Applied:
-        if name not in ENTRIES:
-            raise NotFoundError(f"there is no setting {name}")
-        if name not in CHANGEABLE:
-            raise ConflictError(f"{name} is read from the configuration")
+    def _changeable(self, *names: str) -> Applied:
+        for name in names:
+            if name not in ENTRIES:
+                raise NotFoundError(f"there is no setting {name}")
+            if name not in CHANGEABLE:
+                raise ConflictError(f"{name} is read from the configuration")
         applied = self._base()
         if applied.source != "database":
             raise ConflictError(
@@ -428,13 +425,14 @@ class LiveSettings:
         self,
         applied: Applied,
         rows: list[StoredSetting],
-        how: str,
+        how: str | dict[str, str],
         by: Actor,
         recorded: list[str] | None = None,
     ) -> None:
         """``rows`` written in one step, and a record of each setting in
-        ``recorded``, every one written when None. A secret is recorded as
-        set or not set."""
+        ``recorded``, every one written when None, with ``how`` it changed,
+        one for all or by setting. A secret is recorded as set or not
+        set."""
         names = [row.name for row in rows] if recorded is None else recorded
         before = {name: said(applied.settings, name) for name in names}
         with self._activity.atomic():
@@ -445,7 +443,7 @@ class LiveSettings:
                     told.SettingChanged(
                         by=by,
                         setting=name,
-                        how=how,
+                        how=how if isinstance(how, str) else how[name],
                         before=before[name],
                         after=said(now, name),
                     )
