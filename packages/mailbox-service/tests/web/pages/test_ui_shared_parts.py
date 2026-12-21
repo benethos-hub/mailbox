@@ -3,6 +3,8 @@ notices, the words that stand in several places."""
 
 from __future__ import annotations
 
+import re
+
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
@@ -90,3 +92,37 @@ def test_a_list_of_addresses_takes_the_keyboard_of_an_address(
     providers = settings.split('data-setting="providers"')[1].split('data-setting="')[0]
     assert 'autocapitalize="none"' in providers
     assert 'inputmode="url"' not in providers
+
+
+def _icon_of(page: str, start: str) -> str:
+    """The icon of the control that begins with ``start``."""
+    found = re.search(
+        re.escape(start) + r'[^>]*>\s*<svg[^>]*><use href="[^"#]*#([\w-]+)"', page
+    )
+    assert found, start
+    return found[1]
+
+
+def test_two_controls_side_by_side_never_share_an_icon(
+    ui: TestClient, account_id: str
+) -> None:
+    form = ui.get(f"/ui/accounts/{account_id}/compose").text
+    send = _icon_of(
+        form, '<button class="primary" type="submit" name="do" value="send"'
+    )
+    queue = _icon_of(form, '<button type="submit" name="do" value="queue"')
+    assert (send, queue) == ("send", "hourglass-split")
+    mail = ui.get(f"/ui/accounts/{account_id}/mail").text
+    heads = {
+        word: _icon_of(mail, f'href="/ui/accounts/{account_id}/{path}"')
+        for word, path in (
+            ("Outbox", "outbox"),
+            ("Drafts", "drafts"),
+            ("Write", "compose"),
+        )
+    }
+    assert heads == {
+        "Outbox": "hourglass-split",
+        "Drafts": "file-earmark-text",
+        "Write": "pencil-square",
+    }

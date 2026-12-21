@@ -84,6 +84,25 @@ Part of [UI.md](../UI.md): section 7.
   Download original, Mark read, Delete for good) gets its word back
   there and in a narrow window. Pencil, bin, plus and envelope stand
   alone.
+- **One icon, one meaning**: an icon says one thing on every page, and
+  two controls side by side never share one. A new meaning takes an
+  icon of its own.
+
+  | Icon | Means |
+  |---|---|
+  | `pencil` | change this row or this part |
+  | `pencil-square` | write a new mail |
+  | `file-earmark-text` | the drafts |
+  | `send` | send now |
+  | `hourglass-split` | the outbox, and putting a mail into it |
+  | `send-check` | the sends, what went out |
+  | `download` | save a file to this computer |
+  | `file-earmark-arrow-down` | take from the settings file into the database |
+  | `box-arrow-in-down` | load a role into a form |
+  | `slash-circle` | revoke a token |
+  | `x-circle` | end the connection of an app |
+  | `trash` | remove |
+  | `plus-lg` | add or create |
 - **A locked control looks locked**: a button the page locks
   (`disabled`, or `aria-disabled="true"` on a link) is faded to half,
   shows no hand and does not change when pointed at.

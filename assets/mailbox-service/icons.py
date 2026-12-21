@@ -83,6 +83,14 @@ ICONS = (
     # the page Settings: open and fold every group
     "arrows-expand",
     "arrows-collapse",
+    # one icon, one meaning (docs/mailbox-service/ui/look.md 7)
+    "send-check",
+    "hourglass-split",
+    "pencil-square",
+    "file-earmark-text",
+    "x-circle",
+    "box-arrow-in-down",
+    "file-earmark-arrow-down",
 )
 
 _SYMBOL = re.compile(r'^<svg [^>]*viewBox="([^"]+)"[^>]*>(.*)</svg>\s*$', re.S)

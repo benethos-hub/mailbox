@@ -80,7 +80,7 @@
 {% if changes and source == "configuration" %}
 {% call card("Change the settings here") %}
   <p class="muted">The settings come from the settings file and the environment. Take them into the database to change those marked changeable on this page. The settings file is not changed, and the service reads them from the database from then on.</p>
-  <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="download", alone=False, danger=False) }}</div>
+  <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="file-earmark-arrow-down", alone=False, danger=False) }}</div>
 {% endcall %}
 {% call form_dialog("import", "Take the settings into the database?", "Enter your password to take the changeable settings into the database.") %}
   <form method="post" action="/ui/settings/import">
@@ -121,7 +121,7 @@
     {{ help_line(setting) }}
     {% if setting.configured is not none %}<span class="sub">The settings file names {{ words(setting.configured) }}.</span>{% endif %}
     {% if offer and field %}{{ setting_field(setting, offer, field) }}
-    {% if offer.take %}<div class="form-actions">{{ own_step("take-" ~ setting.name, "Take from the settings file", "download") }}</div>{% endif %}
+    {% if offer.take %}<div class="form-actions">{{ own_step("take-" ~ setting.name, "Take from the settings file", "file-earmark-arrow-down") }}</div>{% endif %}
     {% endif %}
   {% endcall %}
   {% endfor %}
@@ -129,7 +129,7 @@
     {% for app in apps.values() %}
     {{ own_step("app-" ~ app.step, "Change the " ~ app_title(app), "pencil") }}
     {% if app.remove %}{{ own_step("remove-app-" ~ app.step, "Remove the " ~ app_title(app), "trash", danger=True) }}{% endif %}
-    {% if app.take %}{{ own_step("take-app-" ~ app.step, "Take the " ~ app_title(app) ~ " from the settings file", "download") }}{% endif %}
+    {% if app.take %}{{ own_step("take-app-" ~ app.step, "Take the " ~ app_title(app) ~ " from the settings file", "file-earmark-arrow-down") }}{% endif %}
     {% endfor %}
   </div></dd>{% endif %}
   {% if ruled and audit %}<dt></dt><dd>{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text") }}</dd>

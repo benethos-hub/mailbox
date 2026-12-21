@@ -243,6 +243,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   Its fields neither correct nor capitalise, an address brings the
   keyboard of an address, and the rule an address meets stands under
   the list.
+- `benethos-mailbox-service`: an icon of the UI has one meaning. Sends,
+  the outbox, the drafts and Write, a file to save, a value taken from
+  the settings file, a role loaded and the end of a connection each
+  have an icon of their own, so two buttons side by side never share
+  one.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

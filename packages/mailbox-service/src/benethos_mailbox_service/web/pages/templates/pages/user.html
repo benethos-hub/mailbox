@@ -250,7 +250,7 @@
             <td>{{ hosts | join(", ") }}</td>
             <td>{{ ago(connection.since) }}</td>
             <td class="actions">
-              {% if can_end %}{{ action("/ui/users/" ~ user.id ~ "/connections/" ~ connection.app.id ~ "/end", "End", confirm="End the connection of " ~ connection.app.name ~ "? It is locked out at once, and what it left in the outbox is cancelled.", cls="small danger", icon="slash-circle", alone=True, name="End " ~ connection.app.name) }}{% endif %}
+              {% if can_end %}{{ action("/ui/users/" ~ user.id ~ "/connections/" ~ connection.app.id ~ "/end", "End", confirm="End the connection of " ~ connection.app.name ~ "? It is locked out at once, and what it left in the outbox is cancelled.", cls="small danger", icon="x-circle", alone=True, name="End " ~ connection.app.name) }}{% endif %}
             </td>
           </tr>
           {% endfor %}
