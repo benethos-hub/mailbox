@@ -16,7 +16,9 @@ from starlette.testclient import TestClient
 
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_common.values import sizes
-from benethos_mailbox_mcp import callers, cli, server, transport
+from benethos_mailbox_mcp import cli
+from benethos_mailbox_mcp.callers import caller as callers
+from benethos_mailbox_mcp.serving import server, transport
 from benethos_mailbox_mcp.tools import compose
 
 from .http_helpers import INITIALIZE, MCP_HEADERS

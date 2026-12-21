@@ -10,7 +10,7 @@ import pytest
 from mcp.server.mcpserver import MCPServer
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import server
+from benethos_mailbox_mcp.serving import server
 
 from .rights_helpers import connected
 

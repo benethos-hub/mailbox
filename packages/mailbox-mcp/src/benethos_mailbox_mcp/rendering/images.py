@@ -5,6 +5,7 @@ the standard library, never the picture."""
 from __future__ import annotations
 
 import struct
+from dataclasses import dataclass
 
 __all__ = ["MAX_IMAGE_SIDE", "dimensions"]
 
@@ -19,7 +20,15 @@ _PNG = b"\x89PNG\r\n\x1a\n"
 _FRAMES = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
 
 
-def dimensions(data: bytes, kind: str) -> tuple[int, int] | None:
+@dataclass(frozen=True, slots=True)
+class Size:
+    """The width and the height of an image, in pixels."""
+
+    width: int
+    height: int
+
+
+def dimensions(data: bytes, kind: str) -> Size | None:
     """Width and height of ``data`` as an image of media type ``kind``,
     None when its header does not read as one."""
     reader = _READERS.get(kind)
@@ -31,7 +40,7 @@ def dimensions(data: bytes, kind: str) -> tuple[int, int] | None:
         return None
     if found is None or min(found) < 1:
         return None
-    return found
+    return Size(*found)
 
 
 def _png(data: bytes) -> tuple[int, int] | None:

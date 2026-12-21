@@ -8,8 +8,9 @@ from pydantic import Field
 
 from benethos_mailbox_common.mail import marks
 
-from .. import answers, render
 from ..errors import ToolError
+from ..rendering import answers
+from ..rendering import mail as render
 from .base import AccountId, FolderId, changes, client
 
 MAX_BATCH = 100

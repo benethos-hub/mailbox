@@ -11,7 +11,10 @@ from pathlib import Path
 from typing import Any, get_args
 
 from benethos_mailbox_common.values import sizes
-from benethos_mailbox_mcp import answers, callers, instance, sources
+from benethos_mailbox_mcp.attach import sources
+from benethos_mailbox_mcp.callers import caller as callers
+from benethos_mailbox_mcp.rendering import answers
+from benethos_mailbox_mcp.serving import instance
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.domain.auth import tokens
 from benethos_mailbox_service.domain.mailbox import links
@@ -19,7 +22,7 @@ from benethos_mailbox_service.domain.mailbox.outgoing import checks, idempotency
 
 from .repository_helpers import ROOT
 
-RENDER = ROOT / "packages/mailbox-mcp/src/benethos_mailbox_mcp/render.py"
+RENDER = ROOT / "packages/mailbox-mcp/src/benethos_mailbox_mcp/rendering/mail.py"
 
 
 def _keys_of(path: Path, name: str) -> set[str]:

@@ -13,8 +13,8 @@ import gc
 
 from mcp.server.subscriptions import ServerEvent, ToolsListChanged
 
-from benethos_mailbox_mcp import server
-from benethos_mailbox_mcp.listeners import Listeners
+from benethos_mailbox_mcp.serving import server
+from benethos_mailbox_mcp.serving.listeners import Listeners
 
 from .rights_helpers import ME, READ, Service, connected, until
 

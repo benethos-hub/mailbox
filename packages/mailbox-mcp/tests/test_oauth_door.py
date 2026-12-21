@@ -21,8 +21,8 @@ from mcp.shared.auth import ProtectedResourceMetadata
 from pydantic import AnyHttpUrl
 from starlette.testclient import TestClient
 
-from benethos_mailbox_mcp import protected, server, transport
-from benethos_mailbox_mcp.callers import Callers, Way
+from benethos_mailbox_mcp.callers import Callers, Way, protected
+from benethos_mailbox_mcp.serving import server, transport
 
 from .callers_helpers import ALICE, Service
 

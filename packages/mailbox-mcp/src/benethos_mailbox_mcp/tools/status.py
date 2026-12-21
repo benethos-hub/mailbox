@@ -17,8 +17,8 @@ from typing import Annotated
 from pydantic import Field
 
 from .. import __version__
-from ..config import APP
 from ..errors import ApiError, ConfigurationError, MailboxError, refused_token
+from ..settings import APP
 from .base import Tool, ToolResult, result
 
 NAME = APP

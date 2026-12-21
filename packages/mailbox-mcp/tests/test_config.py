@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from benethos_mailbox_mcp import addresses, cli, config
+from benethos_mailbox_mcp import addresses, cli
+from benethos_mailbox_mcp.settings import config
 
 # The real one: conftest.py puts the config folder into a test's own.
 

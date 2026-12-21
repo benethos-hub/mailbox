@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import get_args
 
-from benethos_mailbox_mcp import answers, render_outbox
+from benethos_mailbox_mcp.rendering import answers
+from benethos_mailbox_mcp.rendering import outbox as render_outbox
 
 
 def test_the_note_on_the_outbox_explains_every_state() -> None:

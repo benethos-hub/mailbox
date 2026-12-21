@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 import pypdfium2 as pdfium
 
-from .errors import ToolError
+from ..errors import ToolError
 
 DPI = 150
 # Pixels per page at most. A page's MediaBox decides its size, and a
@@ -29,7 +29,7 @@ MAX_TOTAL_PIXELS = 12_000_000
 _ONE_AT_A_TIME = threading.Lock()
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Pages:
     images: list[bytes]  # PNG, one per rendered page
     first: int  # number of the first rendered page, from 1

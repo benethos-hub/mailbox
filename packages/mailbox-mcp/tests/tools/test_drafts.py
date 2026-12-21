@@ -10,8 +10,11 @@ from pathlib import Path
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError as SdkToolError
 
-from benethos_mailbox_mcp import render, server, sources
+from benethos_mailbox_mcp import attach
+from benethos_mailbox_mcp.attach import sources
 from benethos_mailbox_mcp.errors import ToolError
+from benethos_mailbox_mcp.rendering import mail as render
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import drafts
 from benethos_mailbox_mcp.tools.compose import NewFile
 
@@ -215,7 +218,7 @@ async def test_the_size_counts_the_data_before_a_source(
     api: Callable, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """What the files before it took is no longer left for a file read."""
-    monkeypatch.setattr(sources, "MAX_BYTES", 10)
+    monkeypatch.setattr(attach, "MAX_BYTES", 10)
     handler = api(SUMMARY, status=201)
     (tmp_path / "b.pdf").write_bytes(b"12345")
     data = base64.b64encode(b"123456").decode()

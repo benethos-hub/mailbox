@@ -9,8 +9,9 @@ import httpx
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError as SdkToolError
 
-from benethos_mailbox_mcp import render, server
 from benethos_mailbox_mcp.errors import ApiError, ToolError
+from benethos_mailbox_mcp.rendering import mail as render
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import reading
 
 # --- search_messages ------------------------------------------------------------------

@@ -6,7 +6,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from benethos_mailbox_mcp import render_outbox
+from benethos_mailbox_mcp.rendering import outbox as render_outbox
 from benethos_mailbox_mcp.tools import sending
 
 JOB = {

@@ -8,7 +8,8 @@ import json
 import anyio
 import pytest
 
-from benethos_mailbox_mcp import cli, server
+from benethos_mailbox_mcp import cli
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import TOOLS
 
 from .repository_helpers import ROOT

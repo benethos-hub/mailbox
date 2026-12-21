@@ -20,7 +20,7 @@ from pydantic import (
 from benethos_mailbox_common.paths import folders
 from benethos_mailbox_common.settings import files
 
-from .addresses import LOOPBACK, Address, address
+from ..addresses import LOOPBACK, Address, address
 
 APP = "benethos-mailbox-mcp"
 # The layout of the repository, relative to the working directory.

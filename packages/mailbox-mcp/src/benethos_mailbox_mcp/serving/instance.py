@@ -19,15 +19,15 @@ import anyio
 
 from benethos_mailbox_common.values import text
 
-from . import sources
-from .callers import SOON, Caller, Callers, operations_of, serving_now
-from .errors import MailboxError, forbidden, missing_right, reason, refused_token
+from .. import attach
+from ..callers import SOON, Caller, Callers, operations_of, serving_now
+from ..errors import MailboxError, forbidden, missing_right, reason, refused_token
+from ..service import Me
+from ..tools import TOOLS, Running, Tool, calling, client, saw
 from .listeners import Listeners
-from .models import Me
-from .tools import TOOLS, Running, Tool, calling, client, saw
 
 # The lines of the rights keep the source they always had: the server.
-logger = logging.getLogger(f"{__package__}.server")
+logger = logging.getLogger("benethos_mailbox_mcp.server")
 
 
 @dataclass(slots=True)
@@ -38,7 +38,7 @@ class Instance:
     pass-through, and when it last asked the service's version."""
 
     running: Running = field(default_factory=Running)
-    allowed: sources.Allowed = field(default_factory=sources.Allowed)
+    allowed: attach.Allowed = field(default_factory=attach.Allowed)
     one: Caller = field(default_factory=Caller)
     rights: Rights | None = None
     callers: Callers | None = None

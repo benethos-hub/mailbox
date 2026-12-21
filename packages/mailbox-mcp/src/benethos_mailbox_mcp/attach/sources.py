@@ -28,11 +28,12 @@ from typing import NoReturn
 import anyio
 import httpx
 
-from .addresses import LOOPBACK, Address, address
-from .config import variable
-from .errors import ToolError
+from ..addresses import LOOPBACK, Address, address
+from ..errors import ToolError
+from ..settings import variable
 
-logger = logging.getLogger(__name__)
+# The source the log has always named, from before the folders.
+logger = logging.getLogger("benethos_mailbox_mcp.sources")
 
 # What the service takes for the new files of one mail together.
 # tests/test_api_names.py holds it to the service's number.

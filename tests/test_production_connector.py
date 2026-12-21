@@ -15,7 +15,7 @@ from types import ModuleType
 
 import pytest
 
-from benethos_mailbox_mcp.config import Settings as McpSettings
+from benethos_mailbox_mcp.settings import Settings as McpSettings
 from benethos_mailbox_service.config import Settings as ServiceSettings
 
 from .compose_helpers import (

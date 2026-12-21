@@ -33,12 +33,12 @@ import anyio
 
 from benethos_mailbox_common.values import secret
 
-from . import __version__
-from .client import ConnectAs, MailboxClient
-from .errors import MailboxError, forbidden, missing_right, reason, refused_token
-from .models import Me
+from .. import __version__
+from ..errors import MailboxError, forbidden, missing_right, reason, refused_token
+from ..service import ConnectAs, MailboxClient, Me
 
-logger = logging.getLogger(__name__)
+# The source the log has always named, from before the folders.
+logger = logging.getLogger("benethos_mailbox_mcp.callers")
 
 # A tool refused for a missing right asks again at most this often.
 SOON = 5.0

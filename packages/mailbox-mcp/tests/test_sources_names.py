@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from benethos_mailbox_mcp import sources
+from benethos_mailbox_mcp.attach import sources
 from benethos_mailbox_mcp.errors import ToolError
 
 

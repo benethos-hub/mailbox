@@ -11,8 +11,10 @@ import pytest
 from pydantic import ValidationError
 
 from benethos_mailbox_common.settings import files
-from benethos_mailbox_mcp import cli, config, server
+from benethos_mailbox_mcp import cli
 from benethos_mailbox_mcp.callers import Callers, Way
+from benethos_mailbox_mcp.serving import server
+from benethos_mailbox_mcp.settings import config
 
 PUBLIC = "https://mcp.example.org/mcp"
 AUTHORIZATION = "https://auth.example.org"
@@ -42,7 +44,7 @@ def _starting(
             monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(server, "allowed_operations", asked)
     monkeypatch.setattr(
-        cli.transport, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
     )
     return served
 

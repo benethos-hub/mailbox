@@ -3,8 +3,8 @@ page of jobs, each with the note on what its state means."""
 
 from __future__ import annotations
 
+from ..service import OutboxEntry, Paged
 from . import answers
-from .models import OutboxEntry, Paged
 
 QUEUED_NOTE = (
     "Not sent yet. The service sends it in the background and tries again "

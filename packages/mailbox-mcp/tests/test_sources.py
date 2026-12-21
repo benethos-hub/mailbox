@@ -17,7 +17,8 @@ import anyio
 import httpx
 import pytest
 
-from benethos_mailbox_mcp import addresses, sources
+from benethos_mailbox_mcp import addresses
+from benethos_mailbox_mcp.attach import sources
 from benethos_mailbox_mcp.errors import ToolError
 
 NOTHING = "Nothing was saved or sent."

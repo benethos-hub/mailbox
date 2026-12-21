@@ -12,9 +12,10 @@ import pytest
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.testclient import TestClient
 
-from benethos_mailbox_mcp import callers, server, transport
 from benethos_mailbox_mcp.callers import IN_SCOPE, Callers
+from benethos_mailbox_mcp.callers import caller as callers
 from benethos_mailbox_mcp.errors import ConfigurationError
+from benethos_mailbox_mcp.serving import server, transport
 
 from .callers_helpers import ALICE, BOB, Service
 from .clocks import Seconds

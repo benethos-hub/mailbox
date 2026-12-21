@@ -12,8 +12,9 @@ import httpx
 import pytest
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import __version__, server
+from benethos_mailbox_mcp import __version__
 from benethos_mailbox_mcp.errors import ApiError, ServiceUnavailableError
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import Running, Seen, status
 
 from ..rights_helpers import (

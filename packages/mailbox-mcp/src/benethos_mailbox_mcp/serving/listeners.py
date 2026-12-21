@@ -30,7 +30,8 @@ from mcp.server.context import CallNext, HandlerResult, ServerRequestContext
 from mcp.server.subscriptions import InMemorySubscriptionBus, ToolsListChanged
 from mcp.types import CallToolResult, TextContent
 
-logger = logging.getLogger(__name__)
+# The source the log has always named, from before the folders.
+logger = logging.getLogger("benethos_mailbox_mcp.listeners")
 
 Middleware = Callable[
     [ServerRequestContext[Any, Any], CallNext], Awaitable[HandlerResult]

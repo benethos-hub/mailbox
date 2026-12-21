@@ -13,8 +13,8 @@ from mcp.types import Icon
 from starlette.testclient import TestClient
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import protected, server, transport
-from benethos_mailbox_mcp.callers import Way
+from benethos_mailbox_mcp.callers import Way, protected
+from benethos_mailbox_mcp.serving import server, transport
 
 from .callers_helpers import ALICE, Service, app_of
 from .http_helpers import INITIALIZE, MCP_HEADERS

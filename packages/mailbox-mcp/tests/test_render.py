@@ -9,8 +9,8 @@ from typing import Any
 
 import pytest
 
-from benethos_mailbox_mcp import render
-from benethos_mailbox_mcp.models import Address, AttachedFile, Message, SenderCheck
+from benethos_mailbox_mcp.rendering import mail as render
+from benethos_mailbox_mcp.service import Address, AttachedFile, Message, SenderCheck
 
 
 def mail(**given: Any) -> Message:

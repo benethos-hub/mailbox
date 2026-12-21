@@ -10,7 +10,8 @@ from collections.abc import Callable
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from benethos_mailbox_mcp import cli, server
+from benethos_mailbox_mcp import cli
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import TOOLS
 
 from .rights_helpers import EVERY_OPERATION
@@ -57,7 +58,7 @@ def test_main_serves_the_catalogue_without_a_token(
     served: list[object] = []
     monkeypatch.setattr(server, "allowed_operations", asked)
     monkeypatch.setattr(
-        cli.transport, "serve_stdio", lambda built, token: served.append(built)
+        cli.serving, "serve_stdio", lambda built, token: served.append(built)
     )
     cli.main([])
     assert len(served) == 1

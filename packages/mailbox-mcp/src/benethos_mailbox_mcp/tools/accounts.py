@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from .. import answers, render
+from ..rendering import answers
+from ..rendering import mail as render
 from . import drafts, reading, sending, writing
 from .base import Tool, client
 

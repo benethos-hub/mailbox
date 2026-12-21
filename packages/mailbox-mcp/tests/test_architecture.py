@@ -23,11 +23,12 @@ ROOT = Path(__file__).resolve().parents[1] / "src" / PACKAGE
 # The modules of the package in lines, the top first.
 LINES = (
     {"cli"},
-    {"server", "transport"},
-    {"instance"},
-    {"tools", "listeners", "callers", "protected"},
-    {"client", "render", "render_outbox", "pdf", "images", "sources"},
-    {"models", "errors", "config", "answers"},
+    {"serving"},
+    {"callers", "tools"},
+    {"rendering", "attach"},
+    {"service"},
+    {"settings"},
+    {"errors"},
     {"addresses"},
 )
 # The same inside tools/.
@@ -42,18 +43,25 @@ TOOL_LINES = (
 LIBRARY_HOMES = {
     # The REST client, and its records and errors. The server speaks no
     # HTTP to the service itself: httpx fetches a file to attach alone.
-    "benethos_mailbox_client": {"client", "models", "errors"},
-    "httpx": {"sources"},
-    "pypdfium2": {"pdf"},
-    "starlette": {"transport", "protected"},
-    "uvicorn": {"transport"},
-    "mcp": {"server", "transport", "protected", "listeners", "errors", "tools.base"},
+    "benethos_mailbox_client": {"service.client", "service.models", "errors"},
+    "httpx": {"attach.sources"},
+    "pypdfium2": {"rendering.pdf"},
+    "starlette": {"serving.transport", "callers.protected"},
+    "uvicorn": {"serving.transport"},
+    "mcp": {
+        "serving.server",
+        "serving.transport",
+        "callers.protected",
+        "serving.listeners",
+        "errors",
+        "tools.base",
+    },
     # The folders of the operating system and the settings file come from
     # the common package.
     "platformdirs": set(),
     "pydantic_settings": set(),
     # TypedDict for pydantic before Python 3.12.
-    "typing_extensions": {"answers"},
+    "typing_extensions": {"rendering.answers"},
 }
 # Libraries used across the modules: the records of the tool arguments,
 # the async runtime, the shared package.
@@ -112,7 +120,7 @@ def _line(lines: tuple[set[str], ...], part: str) -> int | None:
 
 def test_every_module_is_in_a_line() -> None:
     top = {name.split(".")[0] for name, _ in _modules()}
-    inside = {name.split(".")[1] for name, _ in _modules() if name.count(".") == 1}
+    inside = {name.split(".")[1] for name, _ in _modules() if name.startswith("tools.")}
     assert top == set().union(*LINES)
     assert inside == set().union(*TOOL_LINES)
 
@@ -209,7 +217,12 @@ def test_every_library_has_a_home_or_a_reason() -> None:
 def test_the_command_line_leaves_the_tools_to_the_server() -> None:
     """What the token may do and the tools are ``server``'s: the command
     line chooses how to start and starts it there."""
-    imported = [found for found, _ in _imports("cli", ROOT / "cli.py")]
+    imported = [
+        found
+        for name, path in _modules()
+        if name.split(".")[0] == "cli"
+        for found, _ in _imports(name, path)
+    ]
     assert not [name for name in imported if name.split(".")[0] == "tools"]
 
 

@@ -39,12 +39,20 @@ from mcp.server.transport_security import (
 from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .callers import IN_SCOPE, BusyError, Caller, Callers, TokenRefusedError
-from .config import variable
-from .errors import ApiError, MailboxError, reason
-from .protected import Protected, serve_document
+from ..callers import (
+    IN_SCOPE,
+    BusyError,
+    Caller,
+    Callers,
+    Protected,
+    TokenRefusedError,
+    serve_document,
+)
+from ..errors import ApiError, MailboxError, reason
+from ..settings import variable
 
-logger = logging.getLogger(__name__)
+# The source the log has always named, from before the folders.
+logger = logging.getLogger("benethos_mailbox_mcp.transport")
 
 ENV_VAR = variable("bearer_token")
 

@@ -7,7 +7,7 @@ import struct
 
 import pytest
 
-from benethos_mailbox_mcp import images
+from benethos_mailbox_mcp.rendering import images
 
 
 def png(width: int, height: int) -> bytes:
@@ -63,7 +63,7 @@ def webp_extended(width: int, height: int) -> bytes:
     ],
 )
 def test_the_header_names_the_size(data: bytes, kind: str) -> None:
-    assert images.dimensions(data, kind) == (640, 480)
+    assert images.dimensions(data, kind) == images.Size(640, 480)
 
 
 @pytest.mark.parametrize(

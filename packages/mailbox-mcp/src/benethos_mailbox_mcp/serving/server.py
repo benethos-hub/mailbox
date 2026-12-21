@@ -34,16 +34,17 @@ from mcp.types import Tool as Listed
 
 from benethos_mailbox_common.values import text
 
-from . import __version__, sources
-from .callers import IN_SCOPE, Caller, Callers, Way, of, operations_of, serving
-from .client import Connect, ConnectAs, MailboxClient
-from .config import APP, variable
-from .errors import MailboxError, ToolError, for_the_model, reason
+from .. import __version__, attach
+from ..callers import IN_SCOPE, Caller, Callers, Way, of, operations_of, serving
+from ..errors import MailboxError, ToolError, for_the_model, reason
+from ..service import Connect, ConnectAs, MailboxClient
+from ..settings import APP, variable
+from ..tools import TOOLS, Running, Seen, calling, client, reporting, seen_at_start
 from .instance import Instance, Rights, always, changes, chosen, names, warn
 from .listeners import Listeners, Middleware, withdrawn
-from .tools import TOOLS, Running, Seen, calling, client, reporting, seen_at_start
 
-logger = logging.getLogger(__name__)
+# The source the log has always named, from before the folders.
+logger = logging.getLogger("benethos_mailbox_mcp.server")
 
 # The MCP library's server, as the command line sees it.
 Server = MCPServer
@@ -65,7 +66,7 @@ def build_server(
     *,
     transport: str = "stdio",
     seen: Seen | None = None,
-    allowed: sources.Allowed | None = None,
+    allowed: attach.Allowed | None = None,
 ) -> MCPServer:
     """A server with the tools ``operations`` allow. While it runs, its
     tools call a client of its own that ``connect`` makes. It asks what
@@ -77,7 +78,7 @@ def build_server(
     nowhere."""
     held = Instance(
         running=Running(transport, seen=seen or Seen()),
-        allowed=allowed or sources.Allowed(),
+        allowed=allowed or attach.Allowed(),
     )
     held.one.token_valid = held.running.seen.token_valid
     held.one.shown = names(chosen(set(operations)))
@@ -212,7 +213,9 @@ def icon() -> Icon:
     """The server's icon, the small PNG of the package inline as a data:
     URI, as a client that shows icons takes it. Its size comes from the
     file's header."""
-    png = resources.files(__package__).joinpath("icon.png").read_bytes()
+    # The icon lies at the top of the package.
+    top = __package__.rpartition(".")[0]
+    png = resources.files(top).joinpath("icon.png").read_bytes()
     width, height = (int.from_bytes(png[at : at + 4], "big") for at in (16, 20))
     return Icon(
         src="data:image/png;base64," + base64.b64encode(png).decode("ascii"),
@@ -319,7 +322,7 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
     async def run(*args: Any, **kwargs: Any) -> Any:
         caller = held.caller()
         try:
-            with calling(caller.client), sources.allowing(held.allowed):
+            with calling(caller.client), attach.allowing(held.allowed):
                 found = await fn(*args, **kwargs)
         except MailboxError as exc:
             held.saw(caller, exc)
@@ -416,7 +419,7 @@ def start(
     transport: str,
     url: str,
     token_set: bool,
-    allowed: sources.Allowed | None = None,
+    allowed: attach.Allowed | None = None,
 ) -> Server:
     """The server with the tools the token may use, as the service at
     ``url`` answers at start, asked again every ``every`` seconds, its

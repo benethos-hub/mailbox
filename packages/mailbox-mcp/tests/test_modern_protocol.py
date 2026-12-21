@@ -17,7 +17,7 @@ from mcp.client.streamable_http import (
     streamable_http_client,
 )
 
-from benethos_mailbox_mcp import transport
+from benethos_mailbox_mcp.serving import transport
 
 from .http_helpers import serving
 from .rights_helpers import ME, READ, Service, following, me_with

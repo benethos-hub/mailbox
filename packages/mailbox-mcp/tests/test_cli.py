@@ -12,8 +12,10 @@ import pytest
 
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_common.log import redact
-from benethos_mailbox_mcp import __version__, cli, config, server
+from benethos_mailbox_mcp import __version__, cli
 from benethos_mailbox_mcp.errors import ToolError
+from benethos_mailbox_mcp.serving import server
+from benethos_mailbox_mcp.settings import config
 from benethos_mailbox_mcp.tools import client
 
 # What the token may do, as the start reads it.
@@ -58,9 +60,9 @@ def test_main_runs_stdio_with_the_allowed_tools(
 def test_the_log_names_no_request_url(
     name: str, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    for held in cli.HELD_AT_WARNING:
+    for held in cli.log.HELD_AT_WARNING:
         monkeypatch.setattr(logging.getLogger(held), "level", logging.NOTSET)
-    cli.configure_logging("INFO")
+    cli.log.configure_logging("INFO")
     with caplog.at_level(logging.INFO):
         logging.getLogger(name).info("HTTP Request: GET /v1/messages?q=invoice")
     assert "invoice" not in caplog.text
@@ -70,7 +72,9 @@ def test_the_log_names_no_request_url(
 def test_every_held_logger_is_an_installed_module() -> None:
     """A name no installed module logs under holds nothing, as when a
     library moves to new names, the way the MCP library moved to httpx2."""
-    missing = [n for n in cli.HELD_AT_WARNING if importlib.util.find_spec(n) is None]
+    missing = [
+        n for n in cli.log.HELD_AT_WARNING if importlib.util.find_spec(n) is None
+    ]
     assert missing == []
 
 
@@ -163,7 +167,7 @@ def test_the_start_names_the_service_and_the_tools(
 
 def test_the_mcp_library_logs_from_warning_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(logging.getLogger("mcp"), "level", logging.NOTSET)
-    cli.configure_logging("INFO")
+    cli.log.configure_logging("INFO")
     assert logging.getLogger("mcp").getEffectiveLevel() == logging.WARNING
 
 
@@ -176,7 +180,7 @@ def test_every_line_is_written_as_the_service_writes_it(
     root = logging.getLogger()
     monkeypatch.setattr(root, "handlers", [])
     monkeypatch.setattr(root, "level", root.level)
-    cli.configure_logging("INFO")
+    cli.log.configure_logging("INFO")
     [handler] = root.handlers
     redact.note("a-token-in-a-line")
     record = logging.makeLogRecord(
@@ -206,7 +210,7 @@ def _serving_http(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
         lambda ops, connect=None, every=0, **_: object(),
     )
     monkeypatch.setattr(
-        cli.transport, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
     )
     return served
 
@@ -276,7 +280,7 @@ def test_the_catalogue_over_http_serves_without_them(
     served: list[dict[str, object]] = []
     monkeypatch.setenv("MAILBOX_MCP_CATALOGUE", "true")
     monkeypatch.setattr(
-        cli.transport, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
     )
     cli.main(["--transport", "streamable-http", "--host", "0.0.0.0"])
     assert [call["host"] for call in served] == ["0.0.0.0"]
@@ -295,7 +299,7 @@ def _folders_given(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> list[Pat
         raise _StartedError
 
     monkeypatch.setenv("MAILBOX_SERVICE_TOKEN", "tok")
-    monkeypatch.setattr(cli, "_built", built)
+    monkeypatch.setattr(cli.start, "built", built)
     with pytest.raises(_StartedError):
         cli.main(argv)
     return found[0]
@@ -371,7 +375,7 @@ def _passing_through(
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(server, "allowed_operations", asked)
     monkeypatch.setattr(
-        cli.transport, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
     )
     return served
 

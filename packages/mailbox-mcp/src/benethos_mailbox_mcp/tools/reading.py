@@ -14,9 +14,10 @@ from benethos_mailbox_common.mail import plaintext
 from benethos_mailbox_common.values import sizes
 from benethos_mailbox_common.values import text as text_values
 
-from .. import answers, images, pdf, render
 from ..errors import ToolError
-from ..models import Message
+from ..rendering import answers, images, pdf
+from ..rendering import mail as render
+from ..service import Message
 from .base import (
     AccountId,
     AttachmentId,
@@ -367,7 +368,9 @@ async def get_attachment(
             + render.foreign(source, name)
         )
     seen = images.dimensions(found.data, kind) if kind in IMAGE_TYPES else None
-    if kind in IMAGE_TYPES and (seen is None or max(seen) > images.MAX_IMAGE_SIDE):
+    if kind in IMAGE_TYPES and (
+        seen is None or max(seen.width, seen.height) > images.MAX_IMAGE_SIDE
+    ):
         return result(
             f"{head} Not handed over: it does not read as an image of its type, "
             f"or a side is over {images.MAX_IMAGE_SIDE} pixels.\n\n"
@@ -391,7 +394,8 @@ async def get_attachment(
         # What a person sees of it, as of an HTML body: hidden parts out.
         decoded = plaintext.from_html(decoded)
         head += " As text, made from its HTML."
-    text, note = render.cut(decoded, max_chars)
+    taken = render.cut(decoded, max_chars)
+    text, note = taken.text, taken.note
     shortened = f" {note[0].upper()}{note[1:]}." if note else ""
     return result(
         f"{head}{shortened}\n\n" + render.foreign(source, f"{name}\n\n{text}")

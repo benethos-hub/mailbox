@@ -15,7 +15,6 @@ from mcp import Client, MCPDeprecationWarning
 from mcp.server.mcpserver.exceptions import ToolError as SdkToolError
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import server
 from benethos_mailbox_mcp.errors import (
     ApiError,
     ConfigurationError,
@@ -23,7 +22,8 @@ from benethos_mailbox_mcp.errors import (
     ServiceUnavailableError,
     ToolError,
 )
-from benethos_mailbox_mcp.instance import Instance
+from benethos_mailbox_mcp.serving import server
+from benethos_mailbox_mcp.serving.instance import Instance
 from benethos_mailbox_mcp.tools import (
     MAX_LIMIT,
     TOOLS,

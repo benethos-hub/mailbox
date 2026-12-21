@@ -14,9 +14,8 @@ from mcp.client import Client
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import server, transport
-from benethos_mailbox_mcp.callers import Way
-from benethos_mailbox_mcp.protected import Protected
+from benethos_mailbox_mcp.callers import Protected, Way
+from benethos_mailbox_mcp.serving import server, transport
 
 from .rights_helpers import LIST_CHANGED, ME, me_with
 

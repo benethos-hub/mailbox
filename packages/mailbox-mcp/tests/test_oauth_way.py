@@ -17,8 +17,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from benethos_mailbox_common.values import secret
-from benethos_mailbox_mcp import protected
-from benethos_mailbox_mcp.callers import Callers, Way
+from benethos_mailbox_mcp.callers import Callers, Way, protected
 
 from .callers_helpers import SHARE, Service, app_of, connected, listening, names
 from .clocks import Seconds

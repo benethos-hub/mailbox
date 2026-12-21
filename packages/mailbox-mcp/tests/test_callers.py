@@ -10,15 +10,15 @@ import anyio
 import pytest
 
 from benethos_mailbox_common.values import secret
-from benethos_mailbox_mcp import callers
 from benethos_mailbox_mcp.callers import (
     BusyError,
     Caller,
     Callers,
     TokenRefusedError,
 )
+from benethos_mailbox_mcp.callers import caller as callers
 from benethos_mailbox_mcp.errors import ApiError, ServiceUnavailableError
-from benethos_mailbox_mcp.instance import Instance
+from benethos_mailbox_mcp.serving.instance import Instance
 
 from .callers_helpers import ALICE, BOB, Service
 from .clocks import Seconds

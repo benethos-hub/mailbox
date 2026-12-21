@@ -47,7 +47,7 @@ def estimate(characters: int) -> int:
 
 def catalogue() -> Any:
     """The server that lists every tool, without a service or a token."""
-    from benethos_mailbox_mcp.server import build_catalogue
+    from benethos_mailbox_mcp.serving import build_catalogue
 
     return build_catalogue()
 
