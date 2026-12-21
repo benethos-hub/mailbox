@@ -13,10 +13,10 @@ from starlette.datastructures import FormData
 from benethos_mailbox_common.values import text
 
 from ....common.urls import path_and_query
-from ....data.models import ActivityFilter
+from ....data.models import ActivityFilter, Role
 from ....domain.connect import app_hosts
 from ....domain.rights import Access
-from ....domain.users import ConnectionService, UserService
+from ....domain.users import ConnectionService, UserService, is_template
 from ....errors import ConnectError, ForbiddenError
 from ...services import (
     AttachUrls,
@@ -52,15 +52,24 @@ router = APIRouter()
 RECENT = 10
 
 
-def _role_choices(request: Request, caller: Access, held: list[str]) -> list[str]:
-    """The roles a user may be given: every role the caller sees, and those
-    the user holds already, so a save keeps them."""
-    known: set[str] = if_allowed(
-        caller,
-        "list_roles",
-        lambda: {role.id for role in get_roles(request).list_roles(caller)},
-        set(),
+def _role_choices(
+    request: Request, caller: Access, held: list[str], *, anyone: bool = False
+) -> list[str]:
+    """The roles a user may be given: every role the caller sees but a
+    template, and those the user holds already, so a save keeps them.
+    ``anyone``: a template some user holds stays as well, to be taken."""
+    roles = get_roles(request)
+    found: list[Role] = if_allowed(
+        caller, "list_roles", lambda: roles.list_roles(caller), []
     )
+    kept = set(held)
+    if anyone:
+        kept |= {
+            role.id
+            for role in found
+            if is_template(role) and roles.holders_of(caller, role.id)
+        }
+    known = {role.id for role in found if not is_template(role) or role.id in kept}
     return sorted(known | set(held))
 
 
@@ -69,7 +78,7 @@ def _role_choices(request: Request, caller: Access, held: list[str]) -> list[str
 
 @router.get("/users")
 async def list_users(request: Request, caller: Viewer, users: Users) -> HTMLResponse:
-    roles = _role_choices(request, caller, [])
+    roles = _role_choices(request, caller, [], anyone=True)
     bar = filter_bar(
         request,
         (

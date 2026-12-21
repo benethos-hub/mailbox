@@ -8,7 +8,7 @@ from starlette.datastructures import FormData
 
 from ....data.models import Role
 from ....domain.rights import Access
-from ....domain.users import RoleService
+from ....domain.users import RoleService, is_template
 from ...services import Roles
 from ..deps import Actor, Viewer, account_names, if_allowed
 from ..editor import editor
@@ -28,6 +28,7 @@ async def list_roles(request: Request, caller: Viewer, roles: Roles) -> HTMLResp
         "pages/roles.html",
         page="roles",
         roles=found,
+        templates={role.id for role in found if is_template(role)},
         used=_used_by(caller, roles, found),
         names=account_names(request, caller),
         can_create=caller.allows("create_role"),
@@ -132,6 +133,7 @@ def _role_page(
         status_code=REFUSED if err else 200,
         err=err,
         role=found,
+        role_template=is_template(found),
         holders=holders,
         names=account_names(request, caller),
         can_update=caller.allows("replace_role"),

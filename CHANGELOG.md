@@ -195,6 +195,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   A template is not given: creating or changing a user with one answers
   409, and the batch of the list Users refuses it. A user who holds one
   keeps it until it is taken away.
+  The page Roles tags a template, the page of one says what it is, and
+  a grant without an account reads "no account". A template is no tick
+  among the roles of a user and no choice of the filter and the batch
+  of the list Users, unless a user holds it.
 
 ### Changed
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
