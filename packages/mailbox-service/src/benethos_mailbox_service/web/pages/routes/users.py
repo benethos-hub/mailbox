@@ -141,8 +141,8 @@ async def change_users(
     if not done.changed:
         return back(request, here, "Nothing to change.")
     said = BATCH_SAID.get(action, "{users} " + action + "d.")
-    users = text.plural(len(done.changed), "user")
-    return back(request, here, said.format(users=users, role=role))
+    who = text.plural(len(done.changed), "user")
+    return back(request, here, said.format(users=who, role=role))
 
 
 @router.get("/users/new")
