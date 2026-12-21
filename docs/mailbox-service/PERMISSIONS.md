@@ -394,7 +394,9 @@ form**. A template adds its grants to the form as an import does, with
 their accounts and unmarked, keeps what was typed and gives its name
 only where none was typed. Empty form asks first while something was
 typed. A stored role is imported under Grants, not started from
-there.
+there. Each template is one line of text, its name and after the colon
+what it gives, so on a phone it wraps as a sentence and never before
+the colon.
 
 **Decided 2026-12-21:** a role is loaded into the rights of a user as a
 copy with its accounts left empty, and roles stay as they are. A grant

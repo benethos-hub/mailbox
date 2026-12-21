@@ -421,6 +421,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   are lists in the page, a row per entry with its bin, instead of a text
   field with one entry per line. A form that sends them as lines is
   still read.
+- `benethos-mailbox-service`: on New role each template of Start from
+  reads as one line, its name directly before the colon, and on a phone
+  it wraps as a sentence.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

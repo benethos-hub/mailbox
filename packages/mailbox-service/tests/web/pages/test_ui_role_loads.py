@@ -211,7 +211,9 @@ def test_start_from_on_new_role_holds_the_four_alone(
     )
     page = ui.get("/ui/roles/new?template=reader").text
     card = page.split("<h2>Start from</h2>", 1)[1].split("</section>", 1)[0]
-    actions = re.findall(r'<li><button class="link"[^>]*formaction="([^"]+)"', card)
+    actions = re.findall(
+        r'<li>(?:<span>)?<button class="link"[^>]*formaction="([^"]+)"', card
+    )
     assert actions == [*(["/ui/roles/new/fill"] * 4), "/ui/roles/new/empty"]
     filled = re.findall(r'name="fill" value="(\w+)"', card)
     assert filled == ["reader", "agent", "sender", "operator"]

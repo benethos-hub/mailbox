@@ -11,7 +11,8 @@
 {% call card("Start from", meta="A template adds its grants to the form and keeps what was typed. Nothing is stored until you create the role, and every field can be changed.") %}
   <ul class="lines">
     {% for t in templates %}
-    <li><button class="link" type="submit" name="fill" value="{{ t.id }}" formaction="/ui/roles/new/fill" formnovalidate><strong>{{ t.title }}</strong></button>: {{ t.summary }}.</li>
+    {# One span, so the line flows as text and never breaks before the colon. #}
+    <li><span><button class="link" type="submit" name="fill" value="{{ t.id }}" formaction="/ui/roles/new/fill" formnovalidate><strong>{{ t.title }}</strong></button>: {{ t.summary }}.</span></li>
     {% endfor %}
     <li><button class="link" type="submit" formaction="/ui/roles/new/empty" formnovalidate data-confirm="Drop what was typed and start with an empty form?" data-confirm-label="Empty form" data-confirm-when="edited" data-confirm-danger>Empty form</button></li>
   </ul>

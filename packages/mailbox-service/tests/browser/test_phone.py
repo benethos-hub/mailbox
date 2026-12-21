@@ -103,3 +103,26 @@ def test_the_mail_list_stacks_on_a_phone(
         assert abs(who["y"] - date["y"]) < 8
         assert subject["y"] >= who["y"] + who["height"] - 1
         assert violations(page) == []
+
+
+def test_a_template_of_new_role_keeps_its_colon_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, _):
+        page.goto(f"{base}/ui/roles/new")
+        # Where the first letter after each template's button stands.
+        places = page.eval_on_selector_all(
+            'button[name="fill"]',
+            """buttons => buttons.map(button => {
+                const range = document.createRange();
+                range.setStart(button.nextSibling, 0);
+                range.setEnd(button.nextSibling, 1);
+                const colon = range.getBoundingClientRect();
+                const box = button.getBoundingClientRect();
+                return [colon.left - box.right, colon.bottom - box.bottom];
+            })""",
+        )
+        assert len(places) == 4
+        for gap, drop in places:
+            assert abs(gap) < 1 and abs(drop) < 4
+        assert violations(page) == []
