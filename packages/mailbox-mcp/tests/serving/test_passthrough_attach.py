@@ -145,3 +145,15 @@ async def test_an_address_this_server_does_not_take_is_left_out_unnamed(
         "they break a rule this server compares a URL by"
     ]
     assert not any("hidden" in r.getMessage() for r in caplog.records)
+
+
+async def test_a_caller_reads_of_a_url_alone(service: Service) -> None:
+    with serving(app_of(service)) as url:
+        async with connected(url, ALICE) as alice:
+            listed = (await alice.list_tools()).tools
+    [draft] = [tool for tool in listed if tool.name == "create_draft"]
+    said = " ".join((draft.description or "").split())
+    assert "attachments attaches new files, by content or URL, attach_from" in said
+    source = draft.input_schema["$defs"]["NewFile"]["properties"]["source"]
+    assert source["description"].startswith("An https URL another service")
+    assert all(len(tool.description or "") < 700 for tool in listed)

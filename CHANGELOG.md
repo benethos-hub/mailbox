@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-mcp`: `--list-tools` for each program. `passthrough`
+  and `oauth` list the tools that attach a file by its content or a URL,
+  never a path, in `create_draft`, `update_draft` and `send_message` and
+  in `source` of their attachments.
+  `docs/mailbox-mcp/mcp-tools-per-caller.json` records that list beside
+  the token program's `mcp-tools.json`, which stays as it was.
 - `benethos-mailbox-mcp`: `passthrough` and `oauth` say at their start
   that a file to attach is fetched below the addresses the service
   allows each caller, with the two caps, and name no address.

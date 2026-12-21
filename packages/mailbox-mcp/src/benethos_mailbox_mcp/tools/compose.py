@@ -103,6 +103,41 @@ Html = Annotated[
 ]
 
 
+# What the token program says of a file to attach by its source, which
+# may be a path or a URL.
+SOURCE = (
+    "A path on the machine this server runs on, or an https "
+    "URL another service handed out. The server reads the file itself, so "
+    "its content does not pass through you. Only from the folders and the "
+    "addresses its operator allowed, a bare file name looked for in each "
+    "folder. A refusal names them. In place of data, for a file that "
+    "exists already"
+)
+ATTACHMENTS = (
+    "Files to attach, each by its content, a path or a URL, "
+    "25 MiB together at most. Over HTTP a call takes 4 MiB, about 2.9 MiB "
+    "of files by their content"
+)
+
+# What a program per caller says in their place: it fetches a file by a
+# URL alone, below the addresses the mail service allows the caller.
+BY_URL = {
+    SOURCE: (
+        "An https URL another service handed out. The server fetches the "
+        "file itself, so its content does not pass through you. Only below "
+        "the addresses the mail service allows you, which a refusal names. "
+        "In place of data, for a file that exists already"
+    ),
+    ATTACHMENTS: (
+        "Files to attach, each by its content or a URL, "
+        "25 MiB together at most. Over HTTP a call takes 4 MiB, about 2.9 MiB "
+        "of files by their content"
+    ),
+    # The words of create_draft, update_draft and send_message.
+    "content, path or URL": "content or URL",
+}
+
+
 # The types of the endings Python knows, without those this machine adds,
 # so a name gives the same type everywhere.
 _TYPES = mimetypes.MimeTypes().types_map[True]
@@ -131,12 +166,7 @@ class NewFile(BaseModel):
         default=None,
         min_length=1,
         max_length=2000,
-        description="A path on the machine this server runs on, or an https "
-        "URL another service handed out. The server reads the file itself, so "
-        "its content does not pass through you. Only from the folders and the "
-        "addresses its operator allowed, a bare file name looked for in each "
-        "folder. A refusal names them. In place of data, for a file that "
-        "exists already",
+        description=SOURCE,
     )
 
 
@@ -149,12 +179,7 @@ class FromMessage(BaseModel):
 
 Attachments = Annotated[
     list[NewFile] | None,
-    Field(
-        max_length=20,
-        description="Files to attach, each by its content, a path or a URL, "
-        "25 MiB together at most. Over HTTP a call takes 4 MiB, about 2.9 MiB "
-        "of files by their content",
-    ),
+    Field(max_length=20, description=ATTACHMENTS),
 ]
 
 

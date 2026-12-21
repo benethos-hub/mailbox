@@ -2,7 +2,8 @@
 server lists.
 
 scripts/mailbox-mcp/sync_tool_sizes.py writes the table in
-docs/mailbox-mcp/TOOL-SIZES.md and the total in the MCP server's README.
+docs/mailbox-mcp/TOOL-SIZES.md and the total in the MCP server's README,
+and a second table of the tools as the programs per caller list them.
 These tests fail while either differs from what it would write. That also
 catches a new version of ``mcp`` or ``pydantic`` that writes the schemas
 differently.
@@ -32,8 +33,8 @@ def server() -> Any:
     return SYNC.catalogue()
 
 
-def _rows(text: str) -> list[str]:
-    block = text.split(SYNC.START, 1)[1].split(SYNC.END, 1)[0]
+def _rows(text: str, start: str = SYNC.START, end: str = SYNC.END) -> list[str]:
+    block = text.split(start, 1)[1].split(end, 1)[0]
     return re.findall(r"^\| `([a-z_]+)` \|", block, flags=re.MULTILINE)
 
 
@@ -48,6 +49,14 @@ def test_the_readme_states_the_total_of_the_table(server: Any) -> None:
 def test_every_listed_tool_has_one_row(server: Any) -> None:
     names = [t.name for t in asyncio.run(server.list_tools())]
     assert _rows(DOC) == names
+    assert _rows(DOC, SYNC.PER_CALLER_START, SYNC.PER_CALLER_END) == names
+
+
+def test_the_table_per_caller_counts_the_words_of_a_url_alone() -> None:
+    per_caller = {name: size for name, _, size in SYNC.sizes(SYNC.catalogue(True))}
+    token = {name: size for name, _, size in SYNC.sizes(SYNC.catalogue())}
+    differ = {name for name in token if token[name] != per_caller[name]}
+    assert differ == {"create_draft", "update_draft", "send_message"}
 
 
 def test_the_tokens_are_the_estimate_and_said_to_be_one() -> None:
@@ -99,7 +108,9 @@ def test_the_readme_holds_the_total_once(copies: int, server: Any) -> None:
         SYNC.synced_readme(sentence * copies, server)
 
 
-@pytest.mark.parametrize("marker", [SYNC.START, SYNC.END])
+@pytest.mark.parametrize(
+    "marker", [SYNC.START, SYNC.END, SYNC.PER_CALLER_START, SYNC.PER_CALLER_END]
+)
 def test_a_missing_marker_is_named(marker: str, server: Any) -> None:
     with pytest.raises(ValueError, match="0 of") as caught:
         SYNC.synced_doc(DOC.replace(marker, ""), server)

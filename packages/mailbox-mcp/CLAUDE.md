@@ -14,10 +14,15 @@ that the API lacks is added to the API first.
 ## Its tools
 
 `docs/mailbox-mcp/mcp-tools.json` holds the MCP server's tools as a
-client lists them (golden rule 4). After any change to a tool,
-regenerate it with
+client of the token program lists them (golden rule 4), and
+`docs/mailbox-mcp/mcp-tools-per-caller.json` as a client of
+`passthrough` and `oauth` lists them, which take a file to attach by a
+URL alone. After any change to a tool, regenerate both with
 `uv run benethos-mailbox-mcp --list-tools > docs/mailbox-mcp/mcp-tools.json`
-and review the diff of its descriptions like code. Then write the sizes
+and
+`uv run benethos-mailbox-mcp passthrough --list-tools > docs/mailbox-mcp/mcp-tools-per-caller.json`
+and review the diff of their descriptions like code. The words of the
+programs per caller stand in `BY_URL` of `tools/compose.py`. Then write the sizes
 of the definitions anew with
 `uv run python scripts/mailbox-mcp/sync_tool_sizes.py`, the table of
 `docs/mailbox-mcp/TOOL-SIZES.md` and the total in the README, which

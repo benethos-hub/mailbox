@@ -15,6 +15,7 @@ from ..settings import variable
 from ..tools import TOOLS, Running
 from .instance import Instance, names
 from .server import Offering, register
+from .wording import by_url
 
 CATALOGUE = (
     f"This server only lists its tools ({variable('catalogue')}) and calls "
@@ -23,23 +24,26 @@ CATALOGUE = (
 )
 
 
-def build_catalogue(*, transport: str = "stdio") -> MCPServer:
+def build_catalogue(*, transport: str = "stdio", per_caller: bool = False) -> MCPServer:
     """A server that lists every tool and runs none but ``server_status``,
     for a directory that reads the tool list in a sandbox without a
     service or a token. It reaches no service: it has no client and asks
-    for no rights."""
+    for no rights. ``per_caller``: the tools as a program per caller lists
+    them."""
     held = Instance(running=Running(transport))
     held.one.shown = names(list(TOOLS))
-    server = Offering()
+    server = Offering(worded=by_url if per_caller else None)
     register(server, held, wrap=_listed_only)
     return server
 
 
-async def tools_json() -> str:
+async def tools_json(per_caller: bool = False) -> str:
     """Every tool as a client lists it, as JSON: names, descriptions,
-    schemas and hints. ``docs/mailbox-mcp/mcp-tools.json`` holds it, so a change to a
-    tool shows in the diff of a pull request."""
-    listed = await build_catalogue().list_tools()
+    schemas and hints. ``docs/mailbox-mcp/mcp-tools.json`` holds it as
+    the token program lists them, ``mcp-tools-per-caller.json`` beside it
+    as the programs per caller do, so a change to a tool shows in the diff
+    of a pull request."""
+    listed = await build_catalogue(per_caller=per_caller).list_tools()
     dumped = [
         tool.model_dump(mode="json", by_alias=True, exclude_none=True)
         for tool in listed

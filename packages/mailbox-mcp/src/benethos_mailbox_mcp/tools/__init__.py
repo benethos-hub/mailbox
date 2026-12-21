@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from . import accounts, drafts, reading, sending, status, writing
 from .base import MAX_LIMIT, Tool, calling, client
+from .compose import BY_URL
 from .status import Running, Seen, reporting, saw, seen_at_start
 
 TOOLS = (
@@ -21,6 +22,7 @@ TOOLS = (
 )
 
 __all__ = [
+    "BY_URL",
     "MAX_LIMIT",
     "TOOLS",
     "Running",

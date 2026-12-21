@@ -67,7 +67,12 @@ packages/mailbox-mcp/
       catalogue.py      # build_catalogue: every tool, none run but
                         #   server_status (CATALOGUE).
                         #   tools_json: the tools as a client lists
-                        #   them, docs/mailbox-mcp/mcp-tools.json
+                        #   them, docs/mailbox-mcp/mcp-tools.json, and
+                        #   as the programs per caller list them,
+                        #   mcp-tools-per-caller.json beside it
+      wording.py        # by_url: a tool as a program per caller lists
+                        #   it, a file to attach by its content or a
+                        #   URL, never a path (BY_URL of tools/compose)
       instance.py       # what one server knows while it runs
                         #   (Instance): server_status's view of it,
                         #   where files are attached from, the caller of

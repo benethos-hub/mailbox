@@ -1,7 +1,8 @@
 """The command line of the MCP server: the program, named first, its
 options over its settings (``options``), the settings it does not take
 (``others``), and the log (``log``). Then the program starts itself.
-``--list-tools`` prints the tools and starts nothing. The tools and what
+``--list-tools`` prints the tools as the program lists them and starts
+nothing. The tools and what
 a token may do are ``serving``'s."""
 
 from __future__ import annotations
@@ -54,7 +55,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = options.parser(program)
     args = parser.parse_args(rest)
     if getattr(args, "list_tools", False):
-        sys.stdout.write(anyio.run(serving.tools_json))
+        per_caller = program != options.DEFAULT
+        sys.stdout.write(anyio.run(serving.tools_json, per_caller))
         return
     try:
         found = settings_file(args.env_file)
