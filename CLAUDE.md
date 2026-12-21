@@ -297,6 +297,9 @@ containers/               # images/ (one folder per image), and one folder
                           #   Claude Desktop bundle (test_mcpb.py)
 tests/                    # what the repository holds, across the five
                           #   packages
+  conftest.py             # keeps the settings, the environment and the
+                          #   credential store of the machine out of
+                          #   every test here
   test_boundaries.py      # records, not tuples, where a package hands
                           #   values on, in all five
   test_api_names.py       # names the MCP server takes from the API,

@@ -190,6 +190,22 @@ def test_every_suite_keeps_the_settings_of_the_machine_out() -> None:
     assert not missing, "no autouse fixture:\n  " + "\n  ".join(missing)
 
 
+def test_a_test_at_the_root_sees_none_of_the_settings_of_the_machine() -> None:
+    """Inside a test at the root no settings file is found, no variable of
+    the packages is set but those of tests/conftest.py, and the service
+    takes its key from the environment."""
+    from benethos_mailbox_service import config
+
+    assert config.Settings.model_config["env_file"] is None
+    assert config.settings_file() is None
+    prefixes = ("MAILBOX_SERVICE_", "MAILBOX_MCP_", "MAILBOX_AGENTS_")
+    assert sorted(n for n in os.environ if n.startswith(prefixes)) == [
+        "MAILBOX_SERVICE_DATA_DIR",
+        "MAILBOX_SERVICE_KEY_PROVIDER",
+    ]
+    assert config.Settings().key_provider == "env"
+
+
 def _helpers_imported(path: Path) -> Iterator[Path]:
     """The helpers of the tests a module imports by a relative import."""
     for node in ast.walk(ast.parse(path.read_text("utf-8"))):

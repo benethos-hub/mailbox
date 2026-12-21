@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import importlib.util
-import os
 import re
 import secrets
 import sys
@@ -68,17 +67,6 @@ def _script(path: Path, name: str) -> Any:
     return module
 
 
-@pytest.fixture(autouse=True)
-def no_local_settings(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Neither the settings of this machine nor its credential store: the
-    service's settings come from the test alone, its key from the
-    environment."""
-    for name in list(os.environ):
-        if name.startswith("MAILBOX_SERVICE_"):
-            monkeypatch.delenv(name)
-    monkeypatch.setenv("MAILBOX_SERVICE_KEY_PROVIDER", "env")
-
-
 def _listed(fragment: str) -> list[str]:
     """The words a fragment of a page shows between its tags."""
     return re.findall(r">\s*([^<>\s]+)\s*<", fragment)
@@ -91,7 +79,7 @@ def admin(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, str, Services]:
     from benethos_mailbox_service.data.secrets import cipher, encode_recovery
 
     monkeypatch.setenv("MAILBOX_SERVICE_MASTER_KEY", encode_recovery(cipher.new_key()))
-    settings = Settings(_env_file=None, storage="memory", sync_interval=0)
+    settings = Settings(storage="memory", sync_interval=0)
     services = build_services(settings, password_hasher=CHEAP)
     services.vault.initialize()
     browser, password = _admin_in(settings, services)
@@ -119,7 +107,7 @@ def signed_in() -> tuple[TestClient, str]:
             return MemoryProvider(messages=[message])
         return build_provider(kind, settings, credentials)
 
-    settings = Settings(_env_file=None, storage="memory")
+    settings = Settings(storage="memory")
     services = build_services(settings, provider_factory=factory, password_hasher=CHEAP)
     admin = Access("usr_guard", "guard", [], service=ADMIN_SERVICE)
     account = asyncio.run(
@@ -265,7 +253,6 @@ def test_the_live_check_of_connected_apps_reads_the_challenge_of_a_consent() -> 
     server.register("An app", ("https://app.example.org/back",), "app-1")
     resource = "https://mcp.example.org/mcp"
     settings = Settings(
-        _env_file=None,
         storage="memory",
         sync_interval=0,
         connect_resources=[resource],
