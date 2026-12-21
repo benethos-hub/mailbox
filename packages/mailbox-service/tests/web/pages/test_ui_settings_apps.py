@@ -164,7 +164,8 @@ def test_each_app_is_a_block_with_its_facts_and_its_steps(
     # An empty client id says what signs in instead of a dash.
     client_id = microsoft.split("<dt>Client id</dt>", 1)[1].split("</dd>", 1)[0]
     assert client_id.split("<dd>", 1)[1].split()[:3] == ["the", "project&#39;s", "app"]
-    assert google.split("<dt>Client id</dt><dd>", 1)[1].startswith("client.example.org")
+    shown = google.split("<dt>Client id</dt><dd>", 1)[1].split()[0]
+    assert shown == "client.example.org"
 
 
 def test_an_empty_google_client_reads_none() -> None:
