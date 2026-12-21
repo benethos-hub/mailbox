@@ -138,9 +138,12 @@ Part of [UI.md](../UI.md): section 7.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the
-  form's button word (`data-confirm-label`) and red where it cannot be
-  undone (`data-confirm-danger`). Escape and Cancel close it, nothing
-  is sent. Without the dialog the browser asks.
+  form's button word (`data-confirm-label`) and its icon, and red
+  where it cannot be undone (`data-confirm-danger`). A screen reader
+  hears the question and the sentence (`aria-describedby`). Escape and
+  Cancel close it, nothing is sent. Where the action is itself a
+  Cancel, such as Cancel send, the way back reads "Keep it". Without
+  the dialog the browser asks.
 - **Copy**: every secret shown once has a copy button beside it, the
   recovery codes one for all of them. Where the browser offers no
   clipboard, a page not on https or localhost, the button selects the

@@ -250,6 +250,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   one.
 - `benethos-mailbox-service`: in dark mode the menus and dialogs of the
   UI cast a dark shadow, and the veil behind a dialog is dark.
+- `benethos-mailbox-service`: the question before a form in the UI
+  shows the icon of the button that asked, a screen reader hears its
+  sentence as well, and where the action is a Cancel, such as Cancel
+  send, the way back reads "Keep it".
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

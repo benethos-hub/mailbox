@@ -3,13 +3,18 @@ tests cannot see, since the stylesheet decides it."""
 
 from __future__ import annotations
 
-from playwright.sync_api import Locator, Page
+from datetime import UTC, datetime, timedelta
 
-from benethos_mailbox_service.assembly import Services
+from fastapi.testclient import TestClient
+from playwright.sync_api import Locator, Page, expect
+
+from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import Grant, ProviderType
 
 from ..conftest import ADMIN, browser_admin, browser_user, create_account
+from ..ui_helpers import queue_mail
+from ..ui_helpers import sign_in as ui_sign_in
 from .conftest import apart, served, sign_in
 
 
@@ -153,3 +158,40 @@ def test_a_dialog_in_dark_mode_takes_the_dark_veil_and_shadow(
         shadow = dialog.evaluate("e => getComputedStyle(e).boxShadow")
         assert veil == "rgba(0, 0, 0, 0.65)", veil
         assert "rgba(0, 0, 0, 0.6)" in shadow, shadow
+
+
+def test_the_question_carries_its_sentence_its_icon_and_a_way_back(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    other = services.users.create_user(ADMIN, "anna", [], [])
+    account = apart(
+        create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
+    )
+    admin = apart(browser_admin, services)
+    # A send in the outbox, queued as the page tests queue it.
+    client = TestClient(create_app(settings, services))
+    ui_sign_in(client, *admin)
+    later = (datetime.now(UTC) + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
+    queue_mail(client, account.id, send_at=later)
+    with served(settings, services) as base:
+        sign_in(page, base, *admin)
+        page.goto(f"{base}/ui/users/{other.id}")
+        page.get_by_role("button", name="Delete user").click()
+        dialog = page.locator("dialog#confirm")
+        expect(dialog).to_be_visible()
+        # A screen reader hears the sentence as well as the heading.
+        assert dialog.get_attribute("aria-describedby") == "confirm-text"
+        ok = dialog.locator("#confirm-ok")
+        expect(ok.locator('svg.i use[href$="#trash"]')).to_have_count(1)
+        expect(ok).to_contain_text("Delete user")
+        expect(dialog.locator("#confirm-cancel")).to_have_text("Cancel")
+        dialog.locator("#confirm-cancel").click()
+        page.goto(f"{base}/ui/accounts/{account.id}/outbox")
+        page.get_by_role("button", name="Cancel send").click()
+        expect(dialog).to_be_visible()
+        # The action is a Cancel itself: the way back says so.
+        expect(dialog.locator("#confirm-cancel")).to_have_text("Keep it")
+        expect(ok).to_contain_text("Cancel send")
+        dialog.locator("#confirm-cancel").click()
+        expect(dialog).to_be_hidden()
+        expect(page.get_by_role("button", name="Cancel send")).to_be_visible()
