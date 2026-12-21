@@ -393,8 +393,11 @@ one of its filters, paged with one cursor across the accounts.
 A page that shows all its rows at once searches in the page as well
 (2026-12-21): Settings, Webhooks, and Accounts while its list fits on
 one page. With the script the field narrows the rows as it is typed,
-by the text a row of Settings shows, by the address of an account and
-the URL of a webhook, case ignored. Nothing is loaded and what was
+by the address of an account and the URL of a webhook, case ignored.
+Settings looks in the words its search on the server looks in, so both
+find the same rows: the label, the help, the name, the variable and
+the stored value of a setting, the title and the description of a
+group, never a tag or a mark (2026-12-21). Nothing is loaded and what was
 typed elsewhere stays. A group of Settings without a row left is
 hidden, one with a row left opens, and "No setting holds these words."
 stands where nothing is left. The button **Search** loads only where

@@ -699,13 +699,17 @@ if (document.documentElement.classList.contains("nav-folded")) fold(true);
 
 // A search field with data-narrow names the rows it narrows. As it is
 // typed, a row stays when its text holds what is typed, case ignored: the
-// parts marked data-narrow-text, or all of it. A <dt> is one row with its
+// parts marked data-narrow-text, or all of it. Where a row, the <dd> of a
+// <dt> or the heading of a card holds data-narrow-words, it looks in
+// those words alone, the words the service searches. A <dt> is one row with its
 // <dd>. A folding card whose heading holds the text keeps every row, a
 // card without a row left is hidden, one with a row left opens. Nothing
 // is loaded, so what was typed elsewhere stays. The search button loads
 // only where the page came with a search or another filter changed: a
 // link, and the page without the script, search as before.
 function narrowText(row) {
+  const words = (row.tagName === "DT" ? row.nextElementSibling : row)?.dataset.narrowWords;
+  if (words !== undefined) return words;
   const parts = row.tagName === "DT" ? [row, row.nextElementSibling] : [row];
   return parts
     .map((part) => {
@@ -722,7 +726,8 @@ function narrow(field) {
   let left = 0;
   for (const row of document.querySelectorAll(field.dataset.narrow)) {
     const card = row.closest("details.card");
-    const heading = card?.querySelector(":scope > summary")?.textContent.toLowerCase() || "";
+    const summary = card?.querySelector(":scope > summary");
+    const heading = summary?.dataset.narrowWords ?? (summary?.textContent.toLowerCase() || "");
     const keep = !wanted || heading.includes(wanted) || narrowText(row).includes(wanted);
     row.hidden = !keep;
     if (row.tagName === "DT" && row.nextElementSibling) row.nextElementSibling.hidden = !keep;

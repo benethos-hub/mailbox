@@ -130,12 +130,12 @@
 {% set count = group.settings | length %}
 {% set marked = group_changes.get(group.name, 0) %}
 <details class="card" id="group-{{ group.name }}"{% if group.name in opened %} open{% endif %}>
-  <summary class="card-summary"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}.</span>{% if not_default[group.name] %} <span class="tag">{{ not_default[group.name] }} not default</span>{% endif %}{% if editing %} <span class="tag warn" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
+  <summary class="card-summary" data-narrow-words="{{ group_words[group.name] }}"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}.</span>{% if not_default[group.name] %} <span class="tag">{{ not_default[group.name] }} not default</span>{% endif %}{% if editing %} <span class="tag warn" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
   <div class="body"><dl class="facts settings">
   {% for setting in group.settings if setting.name not in app_settings %}
   {% set offer = changes.get(setting.name) if setting.changeable else none %}
   {% set field = fields.get(setting.name) %}
-  {% call fact(setting.label) %}
+  {% call fact(setting.label, words=setting_words[setting.name]) %}
     {# The value or its field with its tags, the help, the variable small at the end. #}
     {% if offer and field %}{{ setting_field(setting, offer, field) }}{% else %}{{ shown_value(setting) }} {{ value_tags(setting) }}{% endif %}
     <span class="sub">{{ setting.help }}</span>
@@ -148,7 +148,7 @@
   {% for step, names in steps.items() %}
   {% set own = group.settings | selectattr("name", "in", names) | list %}
   {% if own %}
-  <dt>{{ app_words[step].title }}</dt><dd>
+  <dt>{{ app_words[step].title }}</dt><dd data-narrow-words="{% for setting in own %}{{ setting_words[setting.name] }}{{ "\n" if not loop.last }}{% endfor %}">
     <dl class="facts app-facts">
     {% for setting in own %}
     {% call fact(setting.label.split(": ", 1)[-1] | capitalize) %}{{ app_value(step, setting) }} {{ value_tags(setting) }}<span class="sub">{{ setting.help }}</span><span class="sub mono">{{ setting.variable }}</span>{% endcall %}

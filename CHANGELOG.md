@@ -452,6 +452,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   refuses "inf", "nan" and a number too large to hold at its field. It
   was stored as infinity before, and the dialog of a Save answered an
   error page for it.
+- `benethos-mailbox-service`: the search in the page Settings finds the
+  rows its search on the server finds. A tag such as "default" no
+  longer keeps every row, and a value in a field is found.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
