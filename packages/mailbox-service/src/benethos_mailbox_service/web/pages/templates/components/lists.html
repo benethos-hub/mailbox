@@ -1,5 +1,7 @@
 {# A list edited in the page and saved as a whole, once (docs/mailbox-service/ui/pages.md
-   4.2): a field per entry, a field for a new one, and one Save. Nothing
+   4.2): a field per entry, a field for a new one, and one Save. The
+   rows alone (``list_rows``) stand in a larger form as well, such as
+   the one of the page Settings. Nothing
    reaches the service before the Save, and leaving the page drops what
    was typed. ``name`` is the field every entry is sent as, ``entries``
    what the fields show, ``was`` the list the service holds, ``fields``
@@ -10,10 +12,11 @@
    once the list differs from ``was``. #}
 {% from "components/ui.html" import csrf_field, icon with context %}
 {% macro _row(name, entry, label) %}<li data-list-row><input class="entry" name="{{ name }}" value="{{ entry }}" aria-label="{{ label }}" data-list-entry /> <button class="small icon-btn danger" type="button" title="Remove" aria-label="Remove {{ entry }}" data-list-remove hidden>{{ icon("trash") }}</button></li>{% endmacro %}
-{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}) %}
-<form method="post" action="{{ url }}" id="{{ id }}" data-list data-list-was='{{ was | tojson }}'>
-  {{ csrf_field() }}
-  {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+{# The rows of a list and the field of a new entry, without a form of
+   their own, so a larger form holds them as well. ``id`` names the
+   field of a new entry, ``was`` the entries as the page showed them. #}
+{% macro list_rows(id, name, entries, was, label, new_label) %}
+<div data-list data-list-was='{{ was | tojson }}'>
   <ul class="lines" data-list-rows>
     {% for entry in entries %}{{ _row(name, entry, label) }}
     {% endfor %}
@@ -24,6 +27,13 @@
     <div class="list-new"><input id="f-{{ id }}-new" class="entry" name="{{ name }}" data-list-entry data-list-new /> <button class="small" type="button" data-list-add hidden>{{ icon("plus-lg") }} Add</button></div>
     <span class="hint" data-list-plain>Empty a field to take its entry out.</span>
   </div>
+</div>
+{% endmacro %}
+{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}) %}
+<form method="post" action="{{ url }}" id="{{ id }}" data-list-form>
+  {{ csrf_field() }}
+  {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+  {{ list_rows(id, name, entries, was, label, new_label) }}
   <div data-list-save>
     {{ caller() }}
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>

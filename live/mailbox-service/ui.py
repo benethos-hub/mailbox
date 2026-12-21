@@ -12,8 +12,8 @@ It reads mail, by messages and by conversations, opens the pages and
 follows their forms. It reads the state of the service on the overview
 and the Accounts list, adds and removes a webhook,
 shows the recovery key of its own service, reads its log and its
-settings, adds a host of connected apps on the settings page with the
-password once more and removes it, makes a user with a one-time
+settings, adds a host of connected apps through the one form of the
+settings page with the password once more and removes it, makes a user with a one-time
 password, and reads what it did
 in the audit, on its page, a user's page and the API. A user
 of its own adds two devices of a second factor from the keys of their QR
@@ -27,7 +27,7 @@ printed.
 
 from __future__ import annotations
 
-import re
+import json
 import sys
 
 import httpx
@@ -203,39 +203,51 @@ def check_settings_change(
     run: Run, browser: httpx.Client, admin: Admin, csrf: str
 ) -> None:
     """A host of connected apps added and removed on the settings page,
-    each with the password once more, and refused without it."""
-    url = "/ui/settings/connect_redirect_hosts"
-    refused = browser.post(
-        f"{url}/add", data={"csrf_token": csrf, "entry": HOST}, follow_redirects=True
+    each through the one form of the page with the password once more,
+    and refused without it."""
+    before = _hosts(browser)
+    refused = _save_hosts(browser, csrf, [*before, HOST], None)
+    run.check(
+        "a host without the password is refused",
+        refused.status_code == 400 and HOST not in _hosts(browser),
     )
-    run.check("a host without the password is refused", HOST not in _hosts(browser))
-    added = browser.post(
-        f"{url}/add",
-        data={"csrf_token": csrf, "entry": HOST, "password": admin.password},
-        follow_redirects=True,
-    )
+    added = _save_hosts(browser, csrf, [*before, HOST], admin.password)
     run.check(
         "a host with the password is added",
-        "notice err" in refused.text
-        and "Entry added." in added.text
-        and HOST in _hosts(browser),
+        "1 setting changed." in added.text and HOST in _hosts(browser),
     )
-    removed = browser.post(
-        f"{url}/remove",
-        data={"csrf_token": csrf, "entry": HOST, "password": admin.password},
-        follow_redirects=True,
-    )
+    removed = _save_hosts(browser, csrf, before, admin.password)
     run.check(
         "the host is removed with the password",
-        "Entry removed." in removed.text and HOST not in _hosts(browser),
+        "1 setting changed." in removed.text and HOST not in _hosts(browser),
     )
 
 
-def _hosts(browser: httpx.Client) -> str:
-    """The hosts a sign-in may go back to, as the settings page lists them."""
+HOSTS = "connect_redirect_hosts"
+
+
+def _hosts(browser: httpx.Client) -> list[str]:
+    """The hosts a sign-in may go back to, as the form of the settings
+    page holds them."""
+    held = field(browser.get("/ui/settings").text, f"was.{HOSTS}")
+    return list(json.loads(held)) if held else []
+
+
+def _save_hosts(
+    browser: httpx.Client, csrf: str, hosts: list[str], password: str | None
+) -> httpx.Response:
+    """The form of the settings page sent with ``hosts``, confirmed with
+    ``password``, a confirmation without one when None."""
     page = browser.get("/ui/settings").text
-    found = re.search(r"Hosts a sign-in may go back to.*?</ul>", page, re.S)
-    return found.group(0) if found else ""
+    data = {
+        "csrf_token": csrf,
+        "held": HOSTS,
+        f"was.{HOSTS}": field(page, f"was.{HOSTS}") or "[]",
+        f"s.{HOSTS}": hosts,
+        "step": "save",
+        "password": password or "",
+    }
+    return browser.post("/ui/settings", data=data, follow_redirects=True)
 
 
 def check_accounts(

@@ -30,6 +30,7 @@ from .register import (
     Group,
     variable,
 )
+from .saving import Change, Review, Typed
 from .search import matching
 from .servicelog import LEVELS, ServiceLog
 from .settings import (
@@ -52,6 +53,9 @@ from .status import (
 
 __all__ = [
     "asks_proof",
+    "Change",
+    "Review",
+    "Typed",
     "matching",
     "Proof",
     "AppChanged",

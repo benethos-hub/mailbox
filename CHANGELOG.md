@@ -119,8 +119,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   threads. An installation whose settings the database holds takes
   them from its configuration once, at the next start. A change applies
   at the next request, a number that a record kept when it was made,
-  such as the end of a link or of a lockout, stays with it. The page
-  sets a number in a dialog that asks for the password.
+  such as the end of a link or of a lockout, stays with it.
 - `benethos-mailbox-service`: ten further settings change while the
   service runs: the days changes and audit records are kept, the hours
   the outbox tries a send, the attempts, pauses and timeout of a
@@ -130,8 +129,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   within the hour. A job in the outbox and a retry of a post planned
   already keep their times. A kind of account no longer named cannot
   be connected, the accounts connected before keep working. The level
-  of the log applies at once to every line written after it. The page
-  chooses the level from its values.
+  of the log applies at once to every line written after it.
 - `benethos-mailbox-service`: the seven settings of the sync change
   while the service runs: the interval of the sync worker, whether it
   waits for a server to report a change, and the pace towards an IMAP
@@ -159,13 +157,27 @@ adheres to [Semantic Versioning](https://semver.org/).
   with the configuration until a start with keys takes it. A connected
   account takes a new app at its next use, and a sign-in started with
   the old one ends and asks to start again. Schema 31.
+- `benethos-mailbox-service`: the page Settings is one form for every
+  setting changed there, saved at once: a tick, a number, a choice, the
+  entries of a list, and Reset to default, with Save, Discard and the
+  count of the changes at the head of the page. A changed field is
+  marked and a folded group counts its own. A Save shows a refused value
+  in its field with its rule and saves nothing. Otherwise a dialog lists
+  each change and asks for the password, and the second factor, once
+  for all of them: every change is written, or none, and the audit has
+  a record of each. A field nobody touched writes nothing. Leaving the
+  page with a change asks first. Two settings that hold only together,
+  such as the first and the longest retry of a webhook, change in one
+  Save.
 - `benethos-mailbox-service`: the page Settings changes the app of
   each provider in a dialog of its own, in the card Connecting
   accounts, with the password once more: the client id, the secret in
   a field that is never filled, and for Microsoft who may sign in. It
   says how many accounts of the provider a new client id, another
   tenant or a removal asks to connect again, and removes the app or
-  takes it from the settings file.
+  takes it from the settings file. These steps, and taking one value
+  from the settings file, wait while the form of the page holds a
+  change.
 - `benethos-mailbox-service`: a new secret of the app of a provider, for
   the same client id, is tried on one connected account of the provider
   before it is written, on the page and with `settings app`. A secret
@@ -176,6 +188,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   rotates on the way is kept.
 
 ### Changed
+- `benethos-mailbox-service`: on the page Settings Open all and Fold all
+  open and fold the groups in the page, with an icon each, beside the
+  search on one line. Every card of the UI that folds shows a chevron
+  that turns when it opens.
 - `benethos-mailbox-mcp`: each line of the log names its module as its
   source, as the service's lines do. The lines themselves are the same.
   A filter on the old sources takes the new ones:

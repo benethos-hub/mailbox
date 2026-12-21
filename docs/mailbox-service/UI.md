@@ -178,3 +178,8 @@ These rules bind every page.
 - 2026-12-20: the page Settings sorts its settings into groups by
   subject, folds each group and has a search field of its own, a `GET`
   of the page that `GET /v1/settings` does not take (6.5).
+- 2026-12-21: the page Settings is one form saved at once: a field per
+  setting, one Save with one proof for every change, the values typed
+  kept and marked after a refusal. The app of a provider and taking a
+  value from the settings file stay steps of their own. A folding card
+  shows a chevron (4.2, 6.5).

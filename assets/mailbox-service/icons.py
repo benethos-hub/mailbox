@@ -80,6 +80,9 @@ ICONS = (
     "person-dash",
     "tag",
     "exclamation-circle",
+    # the page Settings: open and fold every group
+    "arrows-expand",
+    "arrows-collapse",
 )
 
 _SYMBOL = re.compile(r'^<svg [^>]*viewBox="([^"]+)"[^>]*>(.*)</svg>\s*$', re.S)

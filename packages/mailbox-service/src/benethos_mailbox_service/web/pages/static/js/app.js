@@ -88,72 +88,84 @@ document.addEventListener("click", (event) => {
 
 // --- a list edited in the page, saved once (components/lists.html) ----------
 
-// <form data-list> holds a field per entry (data-list-entry), the last
-// one for a new entry (data-list-new). Remove (data-list-remove) takes a
-// row out, Add (data-list-add) or Enter in the new field makes it a row.
-// Nothing is sent before the Save, and what it asks (data-list-save)
-// shows only while the list differs from the one the service holds
-// (data-list-was). Without this script the fields are sent as they stand.
-function listOf(form) {
-  const entries = form.querySelectorAll("[data-list-entry]");
+// [data-list] holds a field per entry (data-list-entry), the last one
+// for a new entry (data-list-new). Remove (data-list-remove) takes a row
+// out, Add (data-list-add) or Enter in the new field makes it a row.
+// Nothing is sent before the Save. In a form of its own
+// (data-list-form), what the Save asks (data-list-save) shows only while
+// the list differs from the one the service holds (data-list-was).
+// Without this script the fields are sent as they stand.
+function listOf(list) {
+  const entries = list.querySelectorAll("[data-list-entry]");
   return [...entries].map((field) => field.value.trim()).filter(Boolean);
 }
 
-function showSave(form) {
-  const same = JSON.stringify(listOf(form)) === form.dataset.listWas;
-  for (const part of form.querySelectorAll("[data-list-save]")) part.hidden = same;
-  for (const button of form.querySelectorAll("button[type=submit]")) button.disabled = same;
+function listChanged(list) {
+  return JSON.stringify(listOf(list)) !== JSON.stringify(JSON.parse(list.dataset.listWas || "[]"));
 }
 
-function addEntry(form) {
-  const field = form.querySelector("[data-list-new]");
-  const value = field.value.trim();
-  if (!value) return field.focus();
-  const row = form.querySelector("[data-list-template]").content.firstElementChild.cloneNode(true);
+function showSave(list) {
+  const form = list.closest("form[data-list-form]");
+  if (form) {
+    const same = !listChanged(list);
+    for (const part of form.querySelectorAll("[data-list-save]")) part.hidden = same;
+    for (const button of form.querySelectorAll("button[type=submit]")) button.disabled = same;
+  }
+  list.dispatchEvent(new Event("list-changed", { bubbles: true }));
+}
+
+function listRow(list, value) {
+  const row = list.querySelector("[data-list-template]").content.firstElementChild.cloneNode(true);
   row.querySelector("[data-list-entry]").value = value;
   row.querySelector("[data-list-remove]").setAttribute("aria-label", `Remove ${value}`);
   row.querySelector("[data-list-remove]").hidden = false;
-  form.querySelector("[data-list-rows]").append(row);
-  field.value = "";
-  field.focus();
-  showSave(form);
+  list.querySelector("[data-list-rows]").append(row);
 }
 
-function startList(form) {
-  for (const hidden of form.querySelectorAll("[data-list-remove], [data-list-add]")) {
+function addEntry(list) {
+  const field = list.querySelector("[data-list-new]");
+  const value = field.value.trim();
+  if (!value) return field.focus();
+  listRow(list, value);
+  field.value = "";
+  field.focus();
+  showSave(list);
+}
+
+function startList(list) {
+  for (const hidden of list.querySelectorAll("[data-list-remove], [data-list-add]")) {
     hidden.hidden = false;
   }
-  for (const plain of form.querySelectorAll("[data-list-plain]")) plain.hidden = true;
-  showSave(form);
+  for (const plain of list.querySelectorAll("[data-list-plain]")) plain.hidden = true;
+  showSave(list);
 }
 
 document.addEventListener("click", (event) => {
-  const form = event.target.closest?.("form[data-list]");
-  if (!form) return;
-  if (event.target.closest("[data-list-add]")) return addEntry(form);
+  const list = event.target.closest?.("[data-list]");
+  if (!list) return;
+  if (event.target.closest("[data-list-add]")) return addEntry(list);
   const remove = event.target.closest("[data-list-remove]");
   if (!remove) return;
   remove.closest("[data-list-row]").remove();
-  form.querySelector("[data-list-new]").focus();
-  showSave(form);
+  list.querySelector("[data-list-new]").focus();
+  showSave(list);
 });
 
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" || !event.target.matches?.("form[data-list] [data-list-entry]")) {
+  if (event.key !== "Enter" || !event.target.matches?.("[data-list] [data-list-entry]")) {
     return;
   }
   event.preventDefault();
-  const form = event.target.form;
-  if (event.target.matches("[data-list-new]")) addEntry(form);
+  if (event.target.matches("[data-list-new]")) addEntry(event.target.closest("[data-list]"));
 });
 
 document.addEventListener("input", (event) => {
-  const form = event.target.closest?.("form[data-list]");
-  if (form && event.target.matches("[data-list-entry]")) showSave(form);
+  const list = event.target.closest?.("[data-list]");
+  if (list && event.target.matches("[data-list-entry]")) showSave(list);
 });
 
 function startLists() {
-  for (const form of document.querySelectorAll("form[data-list]")) startList(form);
+  for (const list of document.querySelectorAll("[data-list]")) startList(list);
 }
 
 if (document.readyState === "loading") {
@@ -161,6 +173,134 @@ if (document.readyState === "loading") {
 } else {
   startLists();
 }
+
+// --- the page Settings, saved at once (pages/settings.html) -----------------
+
+// <form data-settings> holds a field per setting ([data-setting]): a tick
+// (data-kind="switch"), a number or a choice ("text") or a list ("list"),
+// with the field as the page made it (data-was) and at its default
+// (data-default). A field that differs is marked (data-changed-mark),
+// each folded group counts its own (data-group-count), and the head shows
+// the count, Discard and Save (data-save-head) while anything differs.
+// The steps of their own (data-own-step) wait meanwhile, and leaving the
+// page asks first, but for the form's own Save and for Discard.
+function settingChanged(setting) {
+  if (setting.querySelector("[data-reset-tick]")?.checked) return true;
+  const was = setting.dataset.was || "";
+  if (setting.dataset.kind === "list") return listChanged(setting.querySelector("[data-list]"));
+  const field = setting.querySelector("[data-value]");
+  if (setting.dataset.kind === "switch") return field.checked !== (was === "1");
+  return field.value.trim() !== was.trim();
+}
+
+function countChanges(form) {
+  let all = 0;
+  for (const group of form.querySelectorAll("details.card")) {
+    let here = 0;
+    for (const setting of group.querySelectorAll("[data-setting]")) {
+      const changed = settingChanged(setting);
+      setting.querySelector("[data-changed-mark]").hidden = !changed;
+      if (changed) here += 1;
+    }
+    const mark = group.querySelector("[data-group-count]");
+    if (mark) {
+      mark.textContent = `${here} changed`;
+      mark.hidden = here === 0;
+    }
+    all += here;
+  }
+  form.dataset.changes = String(all);
+  for (const head of document.querySelectorAll("[data-save-head]")) head.hidden = all === 0;
+  for (const count of document.querySelectorAll("[data-save-count]")) {
+    count.textContent = all ? `${all} change${all === 1 ? "" : "s"}` : "";
+  }
+  for (const step of document.querySelectorAll("[data-own-step]")) step.disabled = all > 0;
+  for (const note of document.querySelectorAll("[data-own-note]")) note.hidden = all === 0;
+}
+
+// Reset sets the field to its default, ticks it back to its default, and
+// a later change of the field takes that back.
+function resetSetting(setting) {
+  const value = setting.dataset.default || "";
+  if (setting.dataset.kind === "list") {
+    const list = setting.querySelector("[data-list]");
+    for (const row of list.querySelectorAll("[data-list-row]")) row.remove();
+    for (const entry of JSON.parse(value || "[]")) listRow(list, entry);
+    list.querySelector("[data-list-new]").value = "";
+  } else {
+    const field = setting.querySelector("[data-value]");
+    if (setting.dataset.kind === "switch") field.checked = value === "1";
+    else field.value = value;
+  }
+  setting.querySelector("[data-reset-tick]").checked = true;
+}
+
+function untick(event) {
+  const setting = event.target.closest?.("[data-setting]");
+  if (!setting || event.target.matches?.("[data-reset-tick]")) return;
+  const tick = setting.querySelector("[data-reset-tick]");
+  if (tick) tick.checked = false;
+}
+
+function startSettings() {
+  const form = document.querySelector("form[data-settings]");
+  if (!form) return;
+  for (const plain of form.querySelectorAll("[data-reset-plain]")) plain.hidden = true;
+  for (const button of form.querySelectorAll("[data-reset]")) button.hidden = false;
+  const recount = () => countChanges(form);
+  form.addEventListener("input", (event) => {
+    untick(event);
+    recount();
+  });
+  form.addEventListener("change", (event) => {
+    untick(event);
+    recount();
+  });
+  form.addEventListener("list-changed", (event) => {
+    untick(event);
+    recount();
+  });
+  form.addEventListener("click", (event) => {
+    const button = event.target.closest?.("[data-reset]");
+    if (!button) return;
+    resetSetting(button.closest("[data-setting]"));
+    recount();
+  });
+  recount();
+}
+
+// The question before the page is left with changes not saved. The
+// form's own Save and Discard are no leaving of that kind.
+let leaving = false;
+
+document.addEventListener("submit", (event) => {
+  if (event.defaultPrevented) return;
+  if (event.target.matches?.("form[data-settings], form[data-discard]")) leaving = true;
+});
+
+window.addEventListener("beforeunload", (event) => {
+  const form = document.querySelector("form[data-settings]");
+  if (!form || leaving || !(Number(form.dataset.changes) > 0)) return;
+  event.preventDefault();
+  event.returnValue = "";
+});
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startSettings);
+} else {
+  startSettings();
+}
+
+// --- the groups of the page Settings ---------------------------------------
+
+// Open all and Fold all act in the page, so what was typed stays.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.("[data-open-all], [data-fold-all]");
+  if (!link) return;
+  event.preventDefault();
+  const open = link.hasAttribute("data-open-all");
+  for (const group of document.querySelectorAll("main details.card")) group.open = open;
+});
 
 // A dialog whose form came back refused opens again, the cursor in its
 // first field.

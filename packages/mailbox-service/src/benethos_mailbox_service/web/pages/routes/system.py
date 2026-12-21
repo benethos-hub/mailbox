@@ -11,13 +11,23 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....domain.system import GROUP_OF, LEVELS, STEPS, TRIED_SAID, matching
+from ....domain.rights import Access
+from ....domain.system import (
+    GROUP_OF,
+    LEVELS,
+    STEPS,
+    TRIED_SAID,
+    Review,
+    SettingsView,
+    matching,
+)
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
-from ..forms import failing
+from ..forms import REFUSED, failing
 from ..passkeys import Confirmed, offered
 from ..session import show_once, take_once
+from ..settings_form import Sent, field_states, sent
 from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
@@ -26,6 +36,8 @@ RECOVERY_PAGE = "/ui/recovery-key"
 SETTINGS_PAGE = "/ui/settings"
 # The page with the group of the apps open.
 APPS_OPEN = f"{SETTINGS_PAGE}?open=accounts"
+# The dialog that lists what a save changes and asks the proof once.
+SAVING = "save-settings"
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,33 +108,103 @@ async def service_settings(
     """The settings the service reads while it runs, a card per group that
     folds. ``q`` lists the settings that hold a text, ``open`` names the
     group shown open, or ``all``. The changeable ones change here once
-    the database is their source."""
+    the database is their source, all in one form saved at once."""
+    return _settings_page(request, caller, settings)
+
+
+@router.post("/settings")
+async def save_settings(
+    request: Request, caller: Actor, confirmed: Confirmed, settings: SettingsShown
+) -> Response:
+    """The form of the page saved at once (docs/mailbox-service/ui/pages.md
+    4.2). Its Save asks what would change: a refused value comes back
+    marked, else a dialog lists each change and asks the proof once. Its
+    Confirm saves with the proof, every change or none."""
+    form = await sent(request)
+    review = settings.review(caller, form.typed)
+    if not review.holds:
+        count = len(review.refused)
+        err = review.whole or (
+            f"Nothing saved: {count} value{'s are' if count != 1 else ' is'}"
+            " refused, marked below."
+        )
+        return _settings_page(request, caller, settings, form, review, REFUSED, err=err)
+    if not review.changes:
+        return back(request, SETTINGS_PAGE, "Nothing changed.")
+    if not form.saves:
+        return _settings_page(request, caller, settings, form, review, dialog=SAVING)
+
+    def again(err: str) -> HTMLResponse:
+        return _settings_page(
+            request, caller, settings, form, review, REFUSED, SAVING, err
+        )
+
+    with failing(SETTINGS_PAGE, again=again, first=confirmed.first):
+        count = await settings.save(caller, form.typed, confirmed.proven())
+    groups = {GROUP_OF.get(change.name) for change in review.changes}
+    [group] = groups if len(groups) == 1 else [None]
+    where = f"{SETTINGS_PAGE}?open={group}" if group else SETTINGS_PAGE
+    return back(request, where, f"{count} setting{'s' if count != 1 else ''} changed.")
+
+
+def _settings_page(
+    request: Request,
+    caller: Access,
+    settings: SettingsView,
+    form: Sent | None = None,
+    review: Review | None = None,
+    status: int = 200,
+    dialog: str | None = None,
+    err: str | None = None,
+) -> HTMLResponse:
+    """The page, with what was typed into a form that came back: its
+    fields marked, a refused one with its rule, its groups open, and
+    ``dialog`` open with ``err`` in it."""
     bar = filter_bar(request, (), search=Field("q", "Search the settings"))
     text = bar.value("q")
     shown = matching(settings.shown(caller), text)
     asked = request.query_params.get("open", "")
     every = bool(text) or asked == "all"
     changing = settings.changing(caller)
+    offered_here = changing.offered if changing else {}
+    typed = field_states(shown.groups, offered_here, form, review)
+    marked = {name for name, field in typed.items() if field.changed}
+    changed_in = {
+        g.name: sum(1 for s in g.settings if s.name in marked) for g in shown.groups
+    }
     return render(
         request,
         "pages/settings.html",
         page="settings",
+        status_code=status,
         bar=bar,
         source=shown.source,
         groups=shown.groups,
-        opened={g.name for g in shown.groups if every or g.name == asked},
+        opened={
+            g.name
+            for g in shown.groups
+            if every or g.name == asked or changed_in[g.name]
+        },
         searched=bool(text),
         not_default={
             g.name: sum(1 for s in g.settings if s.origin != "default")
             for g in shown.groups
         },
-        changes=changing.offered if changing else {},
+        changes=offered_here,
+        fields=typed,
+        editing=bool(typed),
+        pending=len(marked),
+        group_changes=changed_in,
+        labels={s.name: s.label for g in shown.groups for s in g.settings},
+        review=review,
         others=changing.others if changing else (),
         apps=changing.apps if changing else {},
         app_words=APP_WORDS,
         needs_code=changing.needs_code if changing else False,
         ways=offered(request, caller.user_id) if changing else None,
         audit=caller.allows("list_activity"),
+        open_dialog=dialog,
+        err=err,
     )
 
 
@@ -196,92 +278,6 @@ async def take_app(
             f" The secret is still held by {', '.join(taken.outside)}: remove it there."
         )
     return back(request, APPS_OPEN, said)
-
-
-@router.post("/settings/{name}/switch")
-async def switch_setting(
-    request: Request,
-    name: str,
-    caller: Actor,
-    confirmed: Confirmed,
-    settings: SettingsShown,
-    on: Annotated[str, Form()] = "",
-) -> Response:
-    with failing(_open(name), dialog=f"switch-{name}", first=confirmed.first):
-        await settings.switch(caller, name, bool(on), confirmed.proven())
-    return back(request, _open(name), "Setting changed.")
-
-
-@router.post("/settings/{name}/set")
-async def set_setting(
-    request: Request,
-    name: str,
-    caller: Actor,
-    confirmed: Confirmed,
-    settings: SettingsShown,
-    number: Annotated[str, Form()] = "",
-) -> Response:
-    with failing(_open(name), dialog=f"set-{name}", first=confirmed.first):
-        await settings.set_number(caller, name, number, confirmed.proven())
-    return back(request, _open(name), "Setting changed.")
-
-
-@router.post("/settings/{name}/choose")
-async def choose_setting(
-    request: Request,
-    name: str,
-    caller: Actor,
-    confirmed: Confirmed,
-    settings: SettingsShown,
-    choice: Annotated[str, Form()] = "",
-) -> Response:
-    with failing(_open(name), dialog=f"choose-{name}", first=confirmed.first):
-        await settings.choose(caller, name, choice, confirmed.proven())
-    return back(request, _open(name), "Setting changed.")
-
-
-@router.post("/settings/{name}/add")
-async def add_entry(
-    request: Request,
-    name: str,
-    caller: Actor,
-    confirmed: Confirmed,
-    settings: SettingsShown,
-    entry: Annotated[str, Form()] = "",
-) -> Response:
-    with failing(_open(name), dialog=f"add-{name}", first=confirmed.first):
-        await settings.add(caller, name, entry, confirmed.proven())
-    return back(request, _open(name), "Entry added.")
-
-
-@router.post("/settings/{name}/remove")
-async def remove_entry(
-    request: Request,
-    name: str,
-    caller: Actor,
-    confirmed: Confirmed,
-    settings: SettingsShown,
-    entry: Annotated[str, Form()] = "",
-    at: Annotated[str, Form()] = "",
-) -> Response:
-    # The dialog of the entry, by its place in the list.
-    dialog = f"remove-{name}-{at}" if at.isdigit() else None
-    with failing(_open(name), dialog=dialog, first=confirmed.first):
-        await settings.remove(caller, name, entry, confirmed.proven())
-    return back(request, _open(name), "Entry removed.")
-
-
-@router.post("/settings/{name}/reset")
-async def reset_setting(
-    request: Request,
-    name: str,
-    caller: Actor,
-    confirmed: Confirmed,
-    settings: SettingsShown,
-) -> Response:
-    with failing(_open(name), dialog=f"reset-{name}", first=confirmed.first):
-        await settings.reset(caller, name, confirmed.proven())
-    return back(request, _open(name), "Set back to its default.")
 
 
 @router.post("/settings/{name}/take")
