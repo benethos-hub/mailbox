@@ -717,6 +717,9 @@ input.code { font-family: var(--mono); letter-spacing: .08em; }
 .grant-line > .row-form .grant-row { margin: 0; border: 0; padding: 0; }
 .grant-line:has(input[name$="_remove"]:checked) .grant { text-decoration: line-through; opacity: .55; }
 .grant-line:has(input[name$="_remove"]:checked) label.icon-btn { background: var(--err-soft); color: var(--bad); }
+/* What the bin did, beside the struck line, by the tick alone. */
+.removed-note { display: none; flex: 0 0 auto; align-self: center; font-size: 12px; color: var(--bad); }
+.grant-line:has(input[name$="_remove"]:checked) .removed-note { display: inline; }
 #grant-new .grant-row { margin: 0; }
 label.icon-btn { display: inline-block; cursor: pointer; padding: 5px 7px; border-radius: var(--radius-sm); border: 1px solid transparent; color: var(--text-muted); }
 label.icon-btn:hover { background: var(--err-soft); color: var(--bad); }

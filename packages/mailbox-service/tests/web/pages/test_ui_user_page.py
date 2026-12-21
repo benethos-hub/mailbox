@@ -71,6 +71,8 @@ def test_each_grant_is_a_line_with_its_pencil_and_bin(
     assert "me@example.com" in line and "mail.read" in line and "5" in line
     assert 'aria-label="Change grant 1"' in line
     assert 'name="g0_remove" value="1" aria-label="Remove grant 1"' in line
+    # The line says what its bin does, shown by the tick alone.
+    assert "removed at Save · click the bin to keep it" in line
     # Its fields are folded under it, the new one folded at the top.
     assert '<div class="row-form" id="grant-0">' in page
     assert '<div class="row-form" id="grant-new">' in page

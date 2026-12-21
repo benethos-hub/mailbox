@@ -1,6 +1,6 @@
 """The grant editor in a browser: Add a grant opens the empty grant,
-then adds a further one at each click with a bin of its own, and the
-form saves every grant at once."""
+then adds a further one at each click with a bin of its own, the form
+saves every grant at once, and a grant the bin marks says so."""
 
 from __future__ import annotations
 
@@ -60,4 +60,9 @@ def test_add_a_grant_opens_the_folded_one_first(
         page.get_by_role("button", name="Add a grant").click()
         expect(new).to_be_visible()
         expect(page.locator('input[name="g2_allow"]').first).to_be_visible()
+        # The bin marks the grant, and its line says so.
+        note = page.get_by_text("removed at Save · click the bin to keep it")
+        expect(note).to_be_hidden()
+        page.locator('label:has(input[name="g0_remove"])').click()
+        expect(note).to_be_visible()
         assert violations(page) == []

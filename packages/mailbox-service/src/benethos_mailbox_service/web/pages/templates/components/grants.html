@@ -101,6 +101,7 @@
   <div class="grant-line">
     <div class="grant-head">
       {{ row_summary(row, names) }}
+      <span class="removed-note">removed at Save · click the bin to keep it</span>
       <span class="grant-actions">
         {{ toggle("grant-" ~ i, "Change", "pencil", name="Change grant " ~ loop.index, open=open or at == i) }}
         <label class="small icon-btn danger" title="Remove"><input class="sr" type="checkbox" name="g{{ i }}_remove" value="1" aria-label="Remove grant {{ loop.index }}" />{{ icon("trash") }}</label>

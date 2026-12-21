@@ -412,6 +412,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   Grants of a user's page stand open. Single rights stand under the
   rights of a grant, out of the limits, and New user shows its grants
   before its service rights.
+- `benethos-mailbox-service`: a grant the bin marks says "removed at
+  Save · click the bin to keep it" beside its struck line.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

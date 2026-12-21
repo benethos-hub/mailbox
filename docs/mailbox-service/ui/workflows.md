@@ -160,7 +160,9 @@ created at the head of the Tokens list and shown once.
 
 The grant editor, on a user's and a role's page alike, shows one line
 per grant as it reads. Its pencil unfolds the grant's fields under it,
-its bin marks it removed, struck through, a tick box under the icon.
+its bin marks it removed, struck through, a tick box under the icon,
+and the line then says "removed at Save · click the bin to keep it",
+shown by the tick alone, with no script.
 **Add a grant** at the top unfolds an empty grant, and with the script
 adds a further one at each click, each with a bin that takes it out
 again. Without the script the empty grant shows, one more at each
