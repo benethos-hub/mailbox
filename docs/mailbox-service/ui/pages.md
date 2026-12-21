@@ -374,7 +374,9 @@ counted, "1 account", never "account(s)". Writing a mail has one word:
 One thing has one name in every page. A **device** is an authenticator
 app, a **passkey** is a passkey, and the **second factor** is both
 together: "It is the last one", the column "Name", the button "Remove
-the second factor".
+the second factor". The list Users names its column **Own rights**, and
+a user whose rights all come from its roles reads "by its roles" there,
+never a dash.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

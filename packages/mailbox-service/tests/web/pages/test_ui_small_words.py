@@ -10,12 +10,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.data.secrets import totp
 
-from ...conftest import UI_PASSWORD, browser_admin, browser_user
+from ...conftest import ADMIN, UI_PASSWORD, browser_admin, browser_user
 from ...ui_helpers import sign_in, try_sign_in
 
 pytestmark = pytest.mark.usefixtures("master_key")
+READER = Grant(accounts=["*"], allow=["mail.read"])
 
 
 def _one_device(services: Services, name: str) -> str:
@@ -61,3 +63,15 @@ def test_device_passkey_and_second_factor_each_have_one_meaning(
     assert "<th>Name</th><th>Method</th>" in other
     assert ">Remove the second factor<" in other.replace("</svg> ", "</svg>")
     assert "Remove every device" not in other
+
+
+def test_the_users_list_names_own_rights_and_rights_by_roles(
+    admin: TestClient, services: Services
+) -> None:
+    services.roles.create_role(ADMIN, "readers", [READER])
+    services.users.create_user(ADMIN, "guest", ["readers"], [])
+    page = admin.get("/ui/users").text
+    assert "<th>Own rights</th>" in page and "<th>Rights</th>" not in page
+    row = re.search(r'href="/ui/users/usr_[^"]+">guest</a>.*?</tr>', page, re.S)
+    assert row is not None
+    assert '<span class="muted">by its roles</span>' in row[0]
