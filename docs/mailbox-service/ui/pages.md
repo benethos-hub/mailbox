@@ -354,6 +354,13 @@ is never shown again. An action without fields, such as a delete, goes
 back to its page with the reason. A page that cannot be shown at all is
 the error page with a way back.
 
+The error page speaks to the person. A missing right reads "You may not
+open this page. It needs the right to list users.", a record that is
+gone "This user does not exist, or no longer.", an address with no page
+"There is no page at this address.", under the headings "Not allowed"
+and "Not found". The domain's text stays small under the sentence, so
+the operation it names can still be read.
+
 A success names what was done, with the number and the record: "2
 users disabled.", "3 messages marked read.", "The role readers given to
 1 user.", "Connection to Claude ended.", never "2 done." or "changed".

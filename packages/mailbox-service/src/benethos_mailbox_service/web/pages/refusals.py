@@ -9,6 +9,8 @@ capital where it starts with a word, and a full stop.
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
+from http import HTTPStatus
 
 # The refusals a person meets most, by the domain's text, as a page says them.
 _IN_PAGE_WORDS = (
@@ -65,3 +67,40 @@ def in_page_words(message: str) -> str:
         if pattern.fullmatch(message.strip()):
             return words
     return sentence(message)
+
+
+# A refusal of the domain that an error page meets: a right missing, a
+# record not found. Its text stays small under the sentence, so the
+# operation it names can still be read.
+_MISSING_RIGHT = re.compile(r"missing right: ([a-z_]+)(.*)")
+_NOT_FOUND = re.compile(r"(.+?)(?: \S+)? not found")
+_TITLES = {403: "Not allowed", 404: "Not found"}
+
+
+@dataclass(frozen=True, slots=True)
+class ErrorWords:
+    """What an error page says: its ``title``, its ``sentence`` and the
+    domain's text as ``detail``, None where the sentence is that text."""
+
+    title: str
+    sentence: str
+    detail: str | None
+
+
+def error_words(status: int, message: str, opening: bool) -> ErrorWords:
+    """An error page's words for ``message`` with ``status``. ``opening``
+    is a request that opens a page, not one that changes something."""
+    title = _TITLES.get(status) or HTTPStatus(status).phrase
+    right = _MISSING_RIGHT.fullmatch(message)
+    if right:
+        what = "open this page" if opening else "do this"
+        needs = right[1].replace("_", " ") + right[2]
+        said = f"You may not {what}. It needs the right to {needs}."
+        return ErrorWords(title, said, message)
+    gone = _NOT_FOUND.fullmatch(message)
+    if status == 404 and gone and gone[1].lower() != "not":
+        said = f"This {gone[1].lower()} does not exist, or no longer."
+        return ErrorWords(title, said, message)
+    if status == 404 and message == HTTPStatus.NOT_FOUND.phrase:
+        return ErrorWords(title, "There is no page at this address.", None)
+    return ErrorWords(title, sentence(message), None)

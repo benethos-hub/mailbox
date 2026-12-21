@@ -263,6 +263,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   recipient in To, Cc or Bcc.", and a field a form refuses is named
   with a reason, "Events: choose at least one", not a validator's
   sentence. The messages of the API are unchanged.
+- `benethos-mailbox-service`: the error pages of the UI speak to the
+  person: "You may not open this page. It needs the right to list
+  users." under "Not allowed", "This user does not exist, or no
+  longer." under "Not found". The domain's text stands small under it.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron
