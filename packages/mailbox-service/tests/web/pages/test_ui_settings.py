@@ -171,7 +171,7 @@ def test_the_groups_are_folded_and_one_opens_by_its_name(
     client, _, _ = _admin(running)
     page = client.get("/ui/settings").text
     assert _open(page) == []
-    assert "7 settings, 0 not at their default." in page
+    assert "7 settings.</span>" in page
     assert _open(client.get("/ui/settings?open=retention").text) == ["retention"]
     assert len(_open(client.get("/ui/settings?open=all").text)) == 9
     assert 'data-open-all><svg class="i"' in page and "#arrows-collapse" in page
@@ -307,6 +307,20 @@ def test_open_all_and_fold_all_stand_in_the_head(
     assert head.index("data-fold-all") < head.index("data-save-count")
     main = page.split("<main", 1)[1]
     assert "data-open-all" not in main
+
+
+def test_one_audit_link_for_the_page_and_a_tag_where_not_default(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, _, _ = _admin(running)
+    page = client.get("/ui/settings").text
+    assert page.count("/ui/audit?activity=system.setting_changed") == 1
+    head = page.split('<div class="right">', 1)[1].split("</header>", 1)[0]
+    assert "Changes in the audit" in head
+    summary = re.search(r'id="group-retention".*?</summary>', page, re.S)
+    assert summary and '<span class="tag">1 not default</span>' in summary[0]
+    untouched = re.search(r'id="group-sign_in".*?</summary>', page, re.S)
+    assert untouched and "not default" not in untouched[0]
 
 
 def test_where_a_value_comes_from_has_one_word(

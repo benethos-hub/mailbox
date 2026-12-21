@@ -237,7 +237,9 @@ not by the way the change goes.
 ### On the page
 
 Each group is a card that folds. Folded it shows its title, its
-description and how many of its settings are not at their default. The
+description, its count, and a tag with how many of its settings are
+not at their default, none while all are. The page has one link to
+the changes in the audit, in its head. The
 page opens with every group folded, `?open=` names one to open, or
 `all`, and after a save the page comes back with the group of the
 settings open when they share one. A field searches the label, the help line, the name, the

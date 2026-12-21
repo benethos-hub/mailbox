@@ -362,6 +362,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the bar of the page Settings filters by
   Group and by not default as well, each a chip. Open all and Fold all
   stand in the head of the page.
+- `benethos-mailbox-service`: the page Settings has one link Changes in
+  the audit in its head in place of one per group. A group tags how many
+  of its settings are not at their default, nothing while all are.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
