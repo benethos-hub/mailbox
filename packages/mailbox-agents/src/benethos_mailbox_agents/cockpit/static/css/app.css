@@ -244,6 +244,8 @@ a:hover { text-decoration: underline; }
 .crumbs .sep { color: var(--text-faint); }
 .crumbs [aria-current] { color: var(--text); }
 .topbar .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+/* A gap in the head of a page: what deletes stands apart from the rest. */
+.topbar .right .head-gap { width: 14px; }
 
 main { padding: var(--pad); display: flex; flex-direction: column; gap: var(--gap); }
 /* A form that holds several cards spaces them as main spaces its own. */

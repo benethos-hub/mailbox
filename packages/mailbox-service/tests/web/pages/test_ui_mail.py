@@ -255,8 +255,8 @@ def test_mail_search_keeps_its_own_entry(ui: TestClient) -> None:
 
 def _neighbours(page: str) -> dict[str, str]:
     """The links Newer and Older of a message's page, by their word."""
-    card = page.split('<section class="card">', 1)[1].split("<dl", 1)[0]
-    found = re.findall(r'<a class="btn small" href="([^"]+)">(Newer|Older)</a>', card)
+    head = page.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
+    found = re.findall(r'<a class="btn small" href="([^"]+)">(Newer|Older)</a>', head)
     return {word: html.unescape(href) for href, word in found}
 
 
@@ -331,3 +331,32 @@ def test_the_two_mail_lists_alone_stack_on_a_phone(
     assert mail.count('<table class="mail-table">') == 1
     assert '<td class="who"' in mail and '<td class="date"' in mail
     assert "mail-table" not in ui.get("/ui/users").text
+
+
+def test_the_head_of_a_message_deletes_apart_and_replies_at_the_right(
+    ui: TestClient, account_id: str
+) -> None:
+    links = _listed(ui, f"/ui/accounts/{account_id}/mail?folder=inbox")
+    page = ui.get(links["m1"]).text
+    head = page.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
+    # The memory account has no trash: Delete for good is the one delete.
+    order = [
+        'aria-label="Delete for good"',
+        'class="head-gap"',
+        ">Newer</a>",
+        ">Older</a>",
+        'aria-label="Reply to all"',
+    ]
+    at = [head.find(mark) for mark in order]
+    assert -1 not in at, (at, head)
+    assert at == sorted(at), at
+    # Reply, the primary, is the last of the head.
+    assert head.rindex('class="btn primary"') > head.rindex('aria-label="Move"')
+    assert "Reply" in head[head.rindex('class="btn primary"') :]
+    # Newer and Older left the card, the id ends the facts with a copy.
+    card = page.split('<section class="card">', 1)[1].split("</section>", 1)[0]
+    assert ">Newer<" not in card and ">Older<" not in card
+    facts = card.split("</dl>", 1)[0]
+    assert facts.rindex("<dt>") == facts.index("<dt>Id</dt>")
+    assert '<code id="message-id">m1</code>' in facts
+    assert 'data-copy="message-id"' in facts

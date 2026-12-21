@@ -301,7 +301,10 @@ reply or forward goes back to the message and its list, with Cancel as
 after Send (2026-12-21). Opened from Mail search, the message keeps the
 search the same way: its breadcrumb reads Mail search and leads back to
 the hits, and Newer and Older walk them across the accounts
-(2026-12-21). Not a
+(2026-12-21). The head of a message starts with the two that delete,
+a gap after them, then Newer and Older, the other actions as icons and
+Reply at the right, so Delete for good is never the neighbour of Reply.
+The id ends the facts, with a button that copies it (2026-12-21). Not a
 three-pane client. It has
 the filter bar and the pager of every other list. The batch bar above the list asks for a folder only
 while "move to" is chosen, and the head of the list ticks every row.

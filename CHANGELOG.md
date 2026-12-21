@@ -460,6 +460,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a message opened from Mail search keeps
   the search. Its breadcrumb leads back to the hits, and Newer and
   Older walk them.
+- `benethos-mailbox-service`: the head of a message starts with Move to
+  the trash and Delete for good, apart from the rest, and holds Newer
+  and Older. Reply stays at the right. The id of the message has a
+  button that copies it.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

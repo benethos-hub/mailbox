@@ -1,17 +1,25 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, breadcrumb, csrf_field, dialog_button, dialog_buttons, folder_options, form_dialog, icon, link_button, pager, sender_check with context %}
+{% from "components/ui.html" import action, breadcrumb, copy_button, csrf_field, dialog_button, dialog_buttons, folder_options, form_dialog, icon, link_button, sender_check with context %}
 {% block title %}{{ message.subject | or_missing }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ message.subject | or_missing }}{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
 {# The header holds what can be done with the message (docs/mailbox-service/UI.md 4.4):
-   Reply with its word, the rest as icons, the way back is the
-   breadcrumb. #}
+   the two that delete first with a gap after them, Newer and Older of
+   the list it was opened from, the rest as icons, Reply with its word
+   at the right. The way back is the breadcrumb. #}
 {% block actions %}
 {% set url = "/ui/accounts/" ~ account.id ~ "/mail/" ~ message.id %}
 {% set compose = "/ui/accounts/" ~ account.id ~ "/compose?" %}
 {# The list the page was opened from goes along with every form. #}
 {% set kept = {"list": listed} if listed else {} %}
 {% set along = [("list", listed)] if listed else [] %}
+{% set gone = dict(kept, back=listing, next=following) if following else dict(kept, back=listing) %}
+{% if can.trash and not in_trash %}{{ action(url ~ "/delete", "Move to the trash", fields=gone, icon="trash", alone=True) }}{% endif %}
+{% if can.purge %}{{ action(url ~ "/delete", "Delete for good", confirm="Delete this message for good? This cannot be undone.", cls="small danger", fields=dict(gone, permanent="1"), icon="x-octagon", alone=True, word=True) }}{% endif %}
+{% if (can.trash and not in_trash) or can.purge %}<span class="head-gap" aria-hidden="true"></span>{% endif %}
+{% set newer, older = neighbours[1], neighbours[0] %}
+{% if newer %}<a class="btn small" href="{{ newer }}">Newer</a>{% endif %}
+{% if older %}<a class="btn small" href="{{ older }}">Older</a>{% endif %}
 {% if can.write %}
 {{ link_button(compose ~ (([('original', message.id), ('action', 'reply_all')] + along) | urlencode), "Reply to all", "reply-all", alone=True) }}
 {{ link_button(compose ~ (([('original', message.id), ('action', 'forward')] + along) | urlencode), "Forward", "forward", alone=True) }}
@@ -24,17 +32,12 @@
 {{ action(url ~ "/flags", "Unstar" if message.starred else "Star", fields=dict(kept, starred="0" if message.starred else "1"), icon="star-fill" if message.starred else "star", alone=True) }}
 {% endif %}
 {% if can.move and tree %}{{ dialog_button("move-message", "Move", "folder-symlink", danger=False) }}{% endif %}
-{% set gone = dict(kept, back=listing, next=following) if following else dict(kept, back=listing) %}
-{% if can.trash and not in_trash %}{{ action(url ~ "/delete", "Move to the trash", fields=gone, icon="trash", alone=True) }}{% endif %}
-{% if can.purge %}{{ action(url ~ "/delete", "Delete for good", confirm="Delete this message for good? This cannot be undone.", cls="small danger", fields=dict(gone, permanent="1"), icon="x-octagon", alone=True, word=True) }}{% endif %}
 {% if can.write %}{{ link_button(compose ~ (([('original', message.id), ('action', 'reply')] + along) | urlencode), "Reply", "reply", cls="primary") }}{% endif %}
 {% endblock %}
 {% block content %}
 {% set url = "/ui/accounts/" ~ account.id ~ "/mail/" ~ message.id %}
 {% set kept = {"list": listed} if listed else {} %}
 <section class="card">
-  {# The messages beside this one in the list it was opened from. #}
-  {{ pager(neighbours, back="Newer", on="Older") }}
   <div class="body">
     <dl class="facts">
       <dt>From</dt><dd>{{ message.sender | address }} {{ sender_check(message.sender_check) }}</dd>
@@ -66,7 +69,7 @@
         {% endif %}
       </dd>
       {% endif %}
-      <dt>Id</dt><dd class="mono">{{ message.id }}</dd>
+      <dt>Id</dt><dd><span class="secret-line"><code id="message-id">{{ message.id }}</code>{{ copy_button("message-id", "Copy the id") }}</span></dd>
     </dl>
   </div>
 </section>
