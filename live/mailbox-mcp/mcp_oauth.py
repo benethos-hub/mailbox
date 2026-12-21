@@ -109,15 +109,13 @@ def start_mcp(port: int, public: str) -> subprocess.Popen[bytes]:
     env = {
         **{k: v for k, v in os.environ.items() if k not in OWN_TOKENS},
         "MAILBOX_SERVICE_URL": SERVICE,
-        "MAILBOX_MCP_CALLERS": "oauth",
         "MAILBOX_MCP_PUBLIC_URL": public,
         "MAILBOX_MCP_AUTHORIZATION_SERVER": PUBLIC,
         "MAILBOX_MCP_RIGHTS_SECONDS": str(RIGHTS_SECONDS),
         "MAILBOX_MCP_ALLOWED_HOSTS": urlsplit(public).hostname or "",
     }
     process = subprocess.Popen(
-        [program("benethos-mailbox-mcp"), "--transport", "streamable-http"]
-        + ["--port", str(port)],
+        [program("benethos-mailbox-mcp"), "oauth", "--port", str(port)],
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

@@ -10,6 +10,7 @@ import sys
 
 from .compose_helpers import (
     CONTAINERS,
+    block,
     internal,
     joined,
     neighbours,
@@ -229,6 +230,14 @@ def test_the_door_routes_the_named_paths_and_no_other() -> None:
     for path in every:
         assert not path.startswith(("/v1", "/admin", "/health", "/metrics")), path
     assert [body.split() for body in bare] == [["respond", "404"]]
+
+
+def test_the_mcp_server_is_the_oauth_program() -> None:
+    """The image's program is named as the command, the old setting of
+    the way is gone."""
+    found = block(_compose(), "mailbox-mcp")
+    assert 'command: ["oauth"]' in found
+    assert "MAILBOX_MCP_CALLERS" not in _compose()
 
 
 def test_the_readme_names_every_container() -> None:

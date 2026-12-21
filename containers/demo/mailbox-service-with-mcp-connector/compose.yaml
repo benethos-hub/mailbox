@@ -232,11 +232,12 @@ services:
     image: ${MAILBOX_DEMO_MCP_IMAGE:?run setup.sh first, it writes .env}
     restart: unless-stopped
     logging: *logging
+    # The oauth program of the image.
+    command: ["oauth"]
     environment:
       MAILBOX_SERVICE_URL: http://mailbox-service:8080
       # Plain http inside the network front.
       MAILBOX_SERVICE_ALLOW_HTTP: "1"
-      MAILBOX_MCP_CALLERS: oauth
       MAILBOX_MCP_PUBLIC_URL: ${MAILBOX_DEMO_PUBLIC_URL:?run setup.sh first, it writes .env}/mcp
       MAILBOX_MCP_AUTHORIZATION_SERVER: ${MAILBOX_DEMO_PUBLIC_URL}
       # The public host, as Caddy passes it on.

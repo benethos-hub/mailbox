@@ -15,7 +15,7 @@ from types import ModuleType
 
 import pytest
 
-from benethos_mailbox_mcp.settings import Settings as McpSettings
+from benethos_mailbox_mcp.programs.oauth import OAuthSettings as McpSettings
 from benethos_mailbox_service.config import Settings as ServiceSettings
 
 from .compose_helpers import (
@@ -154,7 +154,8 @@ def test_hydra_and_its_janitor_read_the_same_lifetimes_by_name() -> None:
 
 def test_the_instance_the_caddyfile_routes_is_the_one_the_service_takes() -> None:
     instance = _environment("mcp-connector")
-    assert instance["MAILBOX_MCP_CALLERS"] == "oauth"
+    assert 'command: ["oauth"]' in _block("mcp-connector")
+    assert "MAILBOX_MCP_CALLERS" not in instance
     assert instance["MAILBOX_MCP_PATH"] == PATH
     assert instance["MAILBOX_MCP_PUBLIC_URL"].endswith(PATH)
     resources = _environment("mailbox-service")["MAILBOX_SERVICE_CONNECT_RESOURCES"]

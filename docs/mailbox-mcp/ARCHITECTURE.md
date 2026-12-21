@@ -17,16 +17,40 @@ packages/mailbox-mcp/
     icon.png            # the server's icon, 64 by 64, made by
                         #   assets/build.py --icon
     cli/                # the command line
-      __init__.py       # main() and the parser: options, MAILBOX_MCP_*,
-                        #   --list-tools, the start over stdio or HTTP,
-                        #   HTTP on an open address only with its guards
+      __init__.py       # main(): the program named first, its settings
+                        #   read, the log, the tokens noted for masking,
+                        #   then the program's start. --list-tools
+                        #   prints the tools and starts nothing
+      options.py        # the programs (PROGRAMS), the token program
+                        #   without a sub-command, and the options of
+                        #   each over its settings
+      others.py         # what stops a program at its start:
+                        #   MAILBOX_MCP_CALLERS, and a setting only
+                        #   another program has
       log.py            # the log in the lines of mailbox-common, the
                         #   libraries held at WARNING
-      start.py          # the service as the settings name it, why a
-                        #   way may not serve as set, the server of
-                        #   each way: the catalogue, the fixed way
-                        #   with the token's rights asked at start, the
-                        #   per-caller ways, the protected resource
+    programs/           # the three programs, a folder each with its
+                        #   settings and its start
+      token/            # the server with its one token
+        settings.py     # TokenSettings: the shared ones, the transport,
+                        #   the catalogue, the two tokens, the files to
+                        #   attach
+        start.py        # serve(): the service as the settings name it,
+                        #   why it may not serve as set, the catalogue or
+                        #   the server with the token's rights asked at
+                        #   start, over stdio or HTTP
+      passthrough/      # each caller with an API token of its own
+        settings.py     # PassthroughSettings: the shared ones, over
+                        #   HTTP alone, rights asked again after a
+                        #   second or more
+        start.py        # serve(): the service asked nothing at start,
+                        #   the door of the callers. with_callers() and
+                        #   served(), which the oauth program shares
+      oauth/            # each caller with the token of a connected app
+        settings.py     # OAuthSettings: those of pass-through, and the
+                        #   public address and the authorization server
+        start.py        # serve(): pass-through's start with a way of
+                        #   its own and the protected resource
     serving/            # a running server
       server.py         # start: what the token may do, asked at the
                         #   service, and the service's version from
@@ -124,13 +148,17 @@ packages/mailbox-mcp/
       client.py         # the client package's MailboxClient, the
                         #   one way to the REST API
       models.py         # the client package's records
-    settings/           # the settings of the server
-      config.py         # Settings (MAILBOX_MCP_* and the service's
-                        #   address and token, catalogue), the optional
-                        #   .env and the folder of the system, from
-                        #   mailbox-common, APP, the program's name,
-                        #   and variable(): a setting's name in the
-                        #   environment
+    settings/           # what the programs share of their settings
+      config.py         # where the settings file is, APP, the program's
+                        #   name, variable(): a setting's name in the
+                        #   environment, load_settings() of a program
+      base.py           # Base: the settings every program shares, the
+                        #   address and port, the log, the rights'
+                        #   interval, the service
+      fields.py         # the kinds of value and their rules: folders
+                        #   to attach from, addresses, a token's file
+      seen.py           # which settings are set at all, by name, for a
+                        #   program to refuse another program's
     errors.py           # ToolError with the kind of its failure, the
                         #   client's errors turned into one for the
                         #   model, why one failed for the log
@@ -147,6 +175,7 @@ each importing only lines below:
 
 ```
  cli
+ programs
  serving
  callers · tools
  rendering · attach

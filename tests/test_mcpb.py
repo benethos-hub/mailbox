@@ -19,6 +19,7 @@ from typing import Any
 
 from benethos_mailbox_client import environment
 from benethos_mailbox_mcp import cli
+from benethos_mailbox_mcp.programs.token import TokenSettings
 from benethos_mailbox_mcp.settings import config as mcp_config
 from benethos_mailbox_mcp.tools import TOOLS
 
@@ -85,7 +86,7 @@ def test_the_files_to_attach_are_optional_and_off_when_left_empty() -> None:
     assert (addresses["required"], addresses["default"]) == (False, "")
     assert folders["multiple"] is True and not addresses.get("multiple")
     assert not folders.get("sensitive") and not addresses.get("sensitive")
-    assert mcp_config.Settings.model_config["env_ignore_empty"] is True
+    assert TokenSettings.model_config["env_ignore_empty"] is True
 
 
 def test_the_folders_reach_the_server_as_arguments() -> None:
@@ -95,7 +96,9 @@ def test_the_folders_reach_the_server_as_arguments() -> None:
     args = _manifest()["server"]["mcp_config"]["args"]
     assert args[-2:] == ["--attach-dir", "${user_config.attach_dirs}"]
     option = next(
-        a for a in cli._build_parser()._actions if "--attach-dir" in a.option_strings
+        a
+        for a in cli.options.parser("token")._actions
+        if "--attach-dir" in a.option_strings
     )
     assert (option.nargs, type(option).__name__) == ("*", "_ExtendAction")
 

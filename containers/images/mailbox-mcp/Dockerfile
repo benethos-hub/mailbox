@@ -39,10 +39,11 @@ COPY --from=build /opt/venv /opt/venv
 
 # Streamable HTTP on every interface inside the container. The compose file
 # publishes the port on the host's loopback address alone. Set
-# MAILBOX_MCP_ALLOWED_HOSTS to the Host values clients use. In the fixed
-# way, the default, also MAILBOX_MCP_BEARER_TOKEN, and MAILBOX_SERVICE_TOKEN,
-# the token of the user the server acts as. With MAILBOX_MCP_CALLERS
-# passthrough or oauth each caller brings its own token, and neither is set.
+# MAILBOX_MCP_ALLOWED_HOSTS to the Host values clients use. The image holds
+# the three programs, named as the command: none or token, the default,
+# with MAILBOX_MCP_BEARER_TOKEN and MAILBOX_SERVICE_TOKEN, the token of the
+# user the server acts as. passthrough or oauth, where each caller brings
+# its own token, and neither is set.
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     MAILBOX_MCP_TRANSPORT=streamable-http \

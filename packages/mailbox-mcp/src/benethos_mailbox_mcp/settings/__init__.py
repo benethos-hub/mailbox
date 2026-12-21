@@ -1,33 +1,48 @@
 """The settings of the MCP server: the names under ``MAILBOX_MCP_``, the
-optional settings file and the folder of the system, and the values
-read from them."""
+optional settings file and the folder of the system, the settings every
+program shares and the kinds of value they hold, and which settings are
+set at all."""
 
 from __future__ import annotations
 
 from . import config
+from .base import Base
 from .config import (
     APP,
     ENV_FILE,
     ENV_FILE_VARIABLE,
-    PER_CALLER,
     LogLevel,
-    Settings,
     Transport,
     load_settings,
     settings_file,
     variable,
 )
+from .fields import (
+    Folders,
+    attach_addresses,
+    folders_of_their_own,
+    public,
+    read_token,
+)
+from .seen import CALLERS, Seen, seen
 
 __all__ = [
     "APP",
+    "Base",
+    "CALLERS",
     "ENV_FILE",
     "ENV_FILE_VARIABLE",
+    "Folders",
     "LogLevel",
-    "PER_CALLER",
-    "Settings",
+    "Seen",
     "Transport",
+    "attach_addresses",
     "config",
+    "folders_of_their_own",
     "load_settings",
+    "public",
+    "read_token",
+    "seen",
     "settings_file",
     "variable",
 ]
