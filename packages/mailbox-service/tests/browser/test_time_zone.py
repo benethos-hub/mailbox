@@ -1,6 +1,6 @@
 """The times of the UI in the zone of the browser, which the page's own
-script names in a cookie, and in the zone a person chooses on the page
-Time zone."""
+script names in a cookie, and in the zone a person chooses on the tab
+Settings of their own page, in a field searched by any part of a name."""
 
 from __future__ import annotations
 
@@ -29,10 +29,15 @@ def test_times_follow_the_browser_and_then_the_choice(
             assert re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d JST", page.content())
 
             page.goto(f"{base}/ui/time-zone")
-            expect(page.locator("#f-zone option").first).to_have_text(
-                "As this browser (Asia/Tokyo)"
+            zone = page.locator("#f-zone")
+            expect(zone).to_have_attribute(
+                "placeholder", "As this browser (Asia/Tokyo)"
             )
-            page.select_option("#f-zone", "America/St_Johns")
+            # The browser offers every name holding what was typed.
+            expect(
+                page.locator('#zone-names option[value="America/St_Johns"]')
+            ).to_have_count(1)
+            zone.fill("America/St_Johns")
             page.click('form[action="/ui/time-zone"] button[type="submit"]')
             expect(
                 page.get_by_text("Times are now in America/St_Johns.")

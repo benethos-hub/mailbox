@@ -432,6 +432,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   one-time password leads. On another user's page the tab shows that
   user's zone to read and its addresses. The account menu marks the
   entry of the page shown.
+- `benethos-mailbox-service`: the time zone is chosen in a field the
+  browser searches by any part of a name, in place of one long list. A
+  name it does not know is refused at the field.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

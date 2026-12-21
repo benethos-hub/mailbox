@@ -56,8 +56,10 @@ for whoever is signed in. It names the version of the service to whoever is sign
 alone. "Send at"
 and "Valid until" are read in that zone, a time it skips at a clock
 change is refused, and a day of a filter starts at midnight in it. The
-choice of the zone offers "As this browser" with the zone the browser named
-first, then every name of the zone data. The choice is the person's
+choice of the zone is a field the browser searches by any part of a
+name, "Berlin" finds Europe/Berlin, from every name of the zone data.
+Empty, it names "As this browser" with the zone the browser named. A
+name the data does not know is refused at the field. The choice is the person's
 own, for no one else, and kept with the user, not in the API.
 
 A button beside the brand **folds the sidebar** to a narrow bar of

@@ -36,7 +36,7 @@ def test_every_user_opens_its_own_page_and_its_settings(services: Services) -> N
     assert '<input type="hidden" name="back" value="settings" />' in text
     # The zone to choose, the addresses to read, the second factor linked.
     assert '<form method="post" action="/ui/time-zone">' in text
-    assert '<select id="f-zone" name="zone">' in text
+    assert '<input id="f-zone" name="zone" list="zone-names"' in text
     assert "Addresses to fetch files from" in text and "data-list-new" not in text
     assert '<a href="/ui/second-factor">Set up a second factor</a>' in text
     # No way to a list it cannot open, and another user stays closed.
@@ -87,7 +87,7 @@ def test_the_password_and_the_zone_return_to_the_tab(services: Services) -> None
     zoned = post(client, "/ui/time-zone", {"zone": "Europe/Berlin"})
     assert str(zoned.url).endswith(tab)
     assert "Times are now in Europe/Berlin." in zoned.text
-    assert "<option selected>Europe/Berlin</option>" in zoned.text
+    assert 'list="zone-names" value="Europe/Berlin"' in zoned.text
     moved = client.get("/ui/time-zone", follow_redirects=False)
     assert moved.headers["location"] == tab
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
+{% from "components/ui.html" import field_error, invalid, action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
 {% from "components/password.html" import own_password with context %}
@@ -259,13 +259,15 @@
   {{ csrf_field() }}
   {% call card("Time zone", meta="The times of these pages are in " ~ time_zone() ~ ". For you alone, on every browser you sign in with.") %}
     <div class="form-grid">
-      <div class="field">
+      {# A field the browser searches by any part of a name, from the list
+         of every zone. Empty means the zone of the browser. #}
+      {% set bad_zone = err if err_field == "zone" else none %}
+      <div class="field{{ ' invalid' if bad_zone }}">
         <label for="f-zone">Show times in</label>
-        <select id="f-zone" name="zone">
-          <option value=""{% if not zone_chosen %} selected{% endif %}>As this browser{% if browser %} ({{ browser }}){% else %} (UTC until it names its zone){% endif %}</option>
-          {% for name in zone_names %}<option{% if name == zone_chosen %} selected{% endif %}>{{ name }}</option>
-          {% endfor %}
-        </select>
+        <input id="f-zone" name="zone" list="zone-names" value="{{ zone_chosen or '' }}" placeholder="As this browser{% if browser %} ({{ browser }}){% else %} (UTC until it names its zone){% endif %}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="h-zone"{{ invalid("zone", bad_zone) }} />
+        <datalist id="zone-names">{% for name in zone_names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+        {{ field_error("zone", bad_zone) }}
+        <span class="hint" id="h-zone">Type a part of its name, such as Berlin, and choose it. Empty: the zone of this browser.</span>
       </div>
     </div>
   {% endcall %}
