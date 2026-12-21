@@ -133,6 +133,11 @@
 {% macro tick_all(batch, name, label="Tick all") %}<input type="checkbox" data-tick-all="{{ name }}" data-batch="{{ batch }}" aria-label="{{ label }}" title="{{ label }}" />{% endmacro %}
 
 {# The hidden field every form that changes something carries. #}
+{# The form's own button, first in the form and not shown, where another
+   submit button comes before the visible one: Enter in a field presses
+   the first, so it means the form's own (docs/mailbox-service/UI.md 8). #}
+{% macro enter_button(label) %}<button class="sr" type="submit" tabindex="-1" aria-hidden="true" data-enter>{{ label }}</button>{% endmacro %}
+
 {% macro csrf_field() %}<input type="hidden" name="csrf_token" value="{{ csrf }}" />{% endmacro %}
 
 {# A form that is only a button, e.g. "Delete", with a question before it.

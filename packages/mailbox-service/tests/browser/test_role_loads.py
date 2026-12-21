@@ -51,3 +51,26 @@ def test_a_role_loads_into_the_form_of_a_new_user_and_of_a_new_role(
             Grant(accounts=[], allow=["drafts"], folders=["inbox"])
         ]
         assert violations(page) == []
+
+
+def test_enter_in_a_field_means_the_form_s_own_button(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(lambda: browser_user(services, service=["admin"]))
+    services.roles.create_role(ADMIN, "tpl", [Grant(accounts=[], allow=["drafts"])])
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/users/new")
+        page.fill("#f-name", "anna")
+        page.press("#f-name", "Enter")
+        expect(page.get_by_text("anna created.")).to_be_visible()
+        expect(page.get_by_text("is loaded")).to_have_count(0)
+        page.fill("#f-name", "Anna B")
+        page.press("#f-name", "Enter")
+        expect(page.get_by_text("Saved.")).to_be_visible()
+        assert services.auth.user_named("Anna B") is not None
+        page.goto(f"{base}/ui/roles/new")
+        page.fill("#f-id", "helper")
+        page.press("#f-id", "Enter")
+        expect(page.get_by_text("Role helper created.")).to_be_visible()
+        assert violations(page) == []
