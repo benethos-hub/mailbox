@@ -28,7 +28,7 @@ from ..filters import Field, filter_bar
 from ..forms import REFUSED, failing
 from ..passkeys import Confirmed, offered
 from ..session import show_once, take_once
-from ..settings_form import Sent, field_states, sent
+from ..settings_form import TICKED, Sent, field_states, sent
 from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
@@ -209,6 +209,7 @@ def _settings_page(
         },
         changes=offered_here,
         fields=typed,
+        ticked=TICKED,
         editing=bool(typed),
         pending=len(marked),
         group_changes=changed_in,

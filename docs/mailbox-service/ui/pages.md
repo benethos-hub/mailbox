@@ -234,6 +234,9 @@ its buttons. An empty client id says what holds then: "the project's
 app" for Microsoft, "none" for Google. Where no account of the kind is
 connected, the dialog of the app says so in a sentence of its own, not
 as "0 connected accounts".
+The kinds of account that can be connected are ticked, not typed: a
+tick for each kind the service knows, and "None ticked: every kind can
+be connected." under them.
 
 A person finds the delete button of a record in the same place on every
 detail page, and never anywhere else. The entries of its lists have

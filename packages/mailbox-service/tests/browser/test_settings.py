@@ -3,8 +3,9 @@ page, a folded group with its count, Open all and Fold all that keep
 what was typed, Save in view at the head and one dialog with the
 password once, a refused value kept, Discard, Reset in the page, the
 question before the page is left, its groups that fold with a turning
-chevron, a search by the keyboard, and a Google client set in its
-dialog, whose step waits while the form holds a change."""
+chevron, a search by the keyboard, the kinds of account ticked, and a
+Google client set in its dialog, whose step waits while the form holds
+a change."""
 
 from __future__ import annotations
 
@@ -106,6 +107,35 @@ def test_a_number_is_compared_as_a_number(
         expect(page.locator("[data-save-count]")).to_have_text("1 change")
         field.fill(" 8 ")
         expect(head).to_be_hidden()
+        assert violations(page) == []
+
+
+def test_the_kinds_of_account_are_ticked_and_saved(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(browser_admin, services)
+    live = services.settings.live
+    live.take_once()
+    live.set("providers", ["jmap"], HOST)
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/settings?open=accounts")
+        setting = page.locator('[data-setting="providers"]')
+        head = page.locator("[data-save-head]")
+        expect(setting.get_by_label("JMAP")).to_be_checked()
+        setting.get_by_label("IMAP").check()
+        expect(page.locator("[data-save-count]")).to_have_text("1 change")
+        setting.get_by_label("IMAP").uncheck()
+        expect(head).to_be_hidden()
+        # Reset ticks the default, which is none.
+        setting.locator("[data-reset]").click()
+        expect(setting.locator("[data-tick]:checked")).to_have_count(0)
+        setting.get_by_label("POP3").check()
+        page.click('button[form="settings-form"]')
+        page.fill("#f-save-settings-password", password)
+        page.locator('dialog#save-settings button[value="save"]').click()
+        expect(page.get_by_text("1 setting changed.")).to_be_visible()
+        assert live.current().providers == ["pop3"]
         assert violations(page) == []
 
 

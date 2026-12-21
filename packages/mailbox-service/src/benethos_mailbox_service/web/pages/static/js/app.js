@@ -222,7 +222,8 @@ if (document.readyState === "loading") {
 // --- the page Settings, saved at once (pages/settings.html) -----------------
 
 // <form data-settings> holds a field per setting ([data-setting]): a tick
-// (data-kind="switch"), a number or a choice ("text") or a list ("list"),
+// (data-kind="switch"), a number or a choice ("text"), a list ("list") or
+// a tick per entry the service knows ("ticks"),
 // with the field as the page made it (data-was) and at its default
 // (data-default). A field that differs is marked (data-changed-mark),
 // each folded group counts its own (data-group-count), and the head shows
@@ -233,9 +234,15 @@ function settingChanged(setting) {
   if (setting.querySelector("[data-reset-tick]")?.checked) return true;
   const was = setting.dataset.was || "";
   if (setting.dataset.kind === "list") return listChanged(setting.querySelector("[data-list]"));
+  if (setting.dataset.kind === "ticks") return ticked(setting) !== JSON.stringify(JSON.parse(was || "[]"));
   const field = setting.querySelector("[data-value]");
   if (setting.dataset.kind === "switch") return field.checked !== (was === "1");
   return !sameValue(field.value, was);
+}
+
+// The entries ticked, in the order of the ticks, as JSON.
+function ticked(setting) {
+  return JSON.stringify([...setting.querySelectorAll("[data-tick]:checked")].map((tick) => tick.value));
 }
 
 // Two texts of a field are the same value: the same text, or the same
@@ -287,6 +294,9 @@ function resetSetting(setting) {
     for (const row of list.querySelectorAll("[data-list-row]")) row.remove();
     for (const entry of JSON.parse(value || "[]")) listRow(list, entry);
     list.querySelector("[data-list-new]").value = "";
+  } else if (setting.dataset.kind === "ticks") {
+    const entries = JSON.parse(value || "[]");
+    for (const tick of setting.querySelectorAll("[data-tick]")) tick.checked = entries.includes(tick.value);
   } else {
     const field = setting.querySelector("[data-value]");
     if (setting.dataset.kind === "switch") field.checked = value === "1";

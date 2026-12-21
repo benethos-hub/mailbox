@@ -383,6 +383,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   buttons. An empty client id reads "the project's app" or "none", and
   a dialog of an app with no account connected says so in a sentence
   of its own.
+- `benethos-mailbox-service`: on the page Settings the kinds of account
+  that can be connected are ticked, a tick for each kind the service
+  knows, in place of a typed list.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

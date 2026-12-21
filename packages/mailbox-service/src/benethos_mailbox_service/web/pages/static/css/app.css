@@ -375,6 +375,8 @@ dl.facts.settings > dt:first-child, dl.facts.settings > dt:first-child + dd { bo
 dl.facts.settings dd .sub + .sub { margin-top: 2px; }
 /* The facts of an app of a provider, one label width in both blocks. */
 dl.facts.app-facts { grid-template-columns: 8em minmax(0, 1fr); }
+/* A tick per kind the service knows, in a row that wraps. */
+.ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
 /* --- tables ---------------------------------------------------------------- */
 
