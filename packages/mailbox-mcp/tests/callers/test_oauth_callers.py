@@ -13,8 +13,8 @@ from benethos_mailbox_client.models import Me, MeConnection
 from benethos_mailbox_mcp import __version__
 from benethos_mailbox_mcp.callers import Callers, TokenRefusedError, Way
 
-from .callers_helpers import ALICE, Service
-from .rights_helpers import ME
+from ..callers_helpers import ALICE, Service
+from ..rights_helpers import ME
 
 PUBLIC = "https://mcp.example.org/mcp"
 APP = "token-of-an-app"  # pragma: allowlist secret

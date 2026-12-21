@@ -9,7 +9,7 @@ import logging
 import anyio
 import pytest
 
-from .rights_helpers import (
+from ..rights_helpers import (
     ME,
     READ,
     Service,

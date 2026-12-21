@@ -19,10 +19,10 @@ from starlette.testclient import TestClient
 from benethos_mailbox_common.values import secret
 from benethos_mailbox_mcp.callers import Callers, Way, protected
 
-from .callers_helpers import SHARE, Service, app_of, connected, listening, names
-from .clocks import Seconds
+from ..callers_helpers import SHARE, Service, app_of, connected, listening, names
+from ..clocks import Seconds
+from ..rights_helpers import LIST_CHANGED, ME, me_with
 from .http_helpers import INITIALIZE, MCP_HEADERS, PING, serving
-from .rights_helpers import LIST_CHANGED, ME, me_with
 
 PUBLIC = "http://127.0.0.1/mcp"
 FIRST = "first-token-of-the-reader"  # pragma: allowlist secret

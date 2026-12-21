@@ -12,7 +12,7 @@ from mcp.server.mcpserver import MCPServer
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_mcp.serving import server
 
-from .rights_helpers import connected
+from ..rights_helpers import connected
 
 # The version ask of the start, which conftest.py replaces for every test.
 ASK_THE_VERSION = server.service_version

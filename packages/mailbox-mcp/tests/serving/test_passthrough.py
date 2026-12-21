@@ -13,7 +13,7 @@ import pytest
 from benethos_mailbox_common.values import secret
 from benethos_mailbox_mcp.errors import AWAY_FOR_A_CALLER
 
-from .callers_helpers import (
+from ..callers_helpers import (
     ALICE,
     BOB,
     FOLDERS,
@@ -24,9 +24,9 @@ from .callers_helpers import (
     listening,
     names,
 )
-from .clocks import Seconds
+from ..clocks import Seconds
+from ..rights_helpers import LIST_CHANGED, ME, me_with
 from .http_helpers import serving
-from .rights_helpers import LIST_CHANGED, ME, me_with
 
 
 @pytest.fixture

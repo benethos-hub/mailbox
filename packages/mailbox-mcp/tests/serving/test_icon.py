@@ -17,9 +17,9 @@ from benethos_mailbox_mcp.callers import Way, protected
 from benethos_mailbox_mcp.serving import catalogue, guards, server
 from benethos_mailbox_mcp.serving import http as http_serving
 
-from .callers_helpers import ALICE, Service, app_of
+from ..callers_helpers import ALICE, Service, app_of
+from ..rights_helpers import EVERY_OPERATION, ME, connected
 from .http_helpers import INITIALIZE, MCP_HEADERS
-from .rights_helpers import EVERY_OPERATION, ME, connected
 
 PREFIX = "data:image/png;base64,"
 TOKEN = "s3cret-token"  # pragma: allowlist secret

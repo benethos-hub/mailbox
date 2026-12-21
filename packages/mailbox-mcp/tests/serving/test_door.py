@@ -19,8 +19,8 @@ from benethos_mailbox_mcp.serving import door as door_serving
 from benethos_mailbox_mcp.serving import guards, server
 from benethos_mailbox_mcp.serving import http as http_serving
 
-from .callers_helpers import ALICE, BOB, Service
-from .clocks import Seconds
+from ..callers_helpers import ALICE, BOB, Service
+from ..clocks import Seconds
 from .http_helpers import INITIALIZE, MCP_HEADERS, PING
 
 # Host and Origin checked by no one, as for a server bound to all addresses.

@@ -8,9 +8,9 @@ from __future__ import annotations
 import anyio
 import httpx
 
-from .callers_helpers import ALICE, BOB, FOLDERS, Service, app_of, connected, names
+from ..callers_helpers import ALICE, BOB, FOLDERS, Service, app_of, connected, names
+from ..rights_helpers import ME
 from .http_helpers import INITIALIZE, MCP_HEADERS, serving
-from .rights_helpers import ME
 
 
 async def knock(url: str, token: str | None) -> int:

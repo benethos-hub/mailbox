@@ -20,8 +20,8 @@ from mcp.client.streamable_http import (
 from benethos_mailbox_mcp.serving import guards
 from benethos_mailbox_mcp.serving import http as http_serving
 
+from ..rights_helpers import ME, READ, Service, following, me_with
 from .http_helpers import serving
-from .rights_helpers import ME, READ, Service, following, me_with
 
 TOKEN = "s3cret-token"  # pragma: allowlist secret
 SHARE = "share_attachment"

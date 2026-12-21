@@ -16,7 +16,7 @@ from mcp.server.subscriptions import ServerEvent, ToolsListChanged
 from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.serving.listeners import Listeners
 
-from .rights_helpers import ME, READ, Service, connected, until
+from ..rights_helpers import ME, READ, Service, connected, until
 
 
 async def test_the_capability_is_announced() -> None:

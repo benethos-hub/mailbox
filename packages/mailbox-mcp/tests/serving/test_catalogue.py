@@ -14,7 +14,7 @@ from benethos_mailbox_mcp import cli
 from benethos_mailbox_mcp.serving import catalogue, server
 from benethos_mailbox_mcp.tools import TOOLS
 
-from .rights_helpers import EVERY_OPERATION
+from ..rights_helpers import EVERY_OPERATION
 
 
 async def test_it_lists_every_tool_as_a_server_with_every_right() -> None:

@@ -16,8 +16,8 @@ from benethos_mailbox_mcp.callers import store as store_module
 from benethos_mailbox_mcp.errors import ApiError, ServiceUnavailableError
 from benethos_mailbox_mcp.serving.instance import Instance
 
-from .callers_helpers import ALICE, BOB, Service
-from .clocks import Seconds
+from ..callers_helpers import ALICE, BOB, Service
+from ..clocks import Seconds
 
 
 def offer(operations: set[str] | None) -> tuple[str, ...]:

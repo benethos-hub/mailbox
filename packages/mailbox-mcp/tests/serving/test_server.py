@@ -33,8 +33,8 @@ from benethos_mailbox_mcp.tools import (
     writing,
 )
 
-from .repository_helpers import ROOT
-from .rights_helpers import EVERY_OPERATION
+from ..repository_helpers import ROOT
+from ..rights_helpers import EVERY_OPERATION
 
 READ = ["get_message", "list_all_messages", "list_folders", "list_messages"]
 ME = {
@@ -300,7 +300,7 @@ HINTS = {
 }
 
 
-README = Path(__file__).resolve().parents[1] / "README.md"
+README = ROOT / "packages" / "mailbox-mcp" / "README.md"
 # The repository's README repeats the table short, for directories that
 # read the tools from it.
 ROOT_README = ROOT / "README.md"

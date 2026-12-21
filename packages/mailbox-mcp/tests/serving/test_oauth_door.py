@@ -26,7 +26,7 @@ from benethos_mailbox_mcp.serving import door as door_serving
 from benethos_mailbox_mcp.serving import guards, server
 from benethos_mailbox_mcp.serving import http as http_serving
 
-from .callers_helpers import ALICE, Service
+from ..callers_helpers import ALICE, Service
 
 PUBLIC = "https://mcp.example.org/mcp"
 PROTECTED = protected.Protected(PUBLIC, "https://auth.example.org")
