@@ -144,6 +144,13 @@ Part of [UI.md](../UI.md): section 7.
   Cancel close it, nothing is sent. Where the action is itself a
   Cancel, such as Cancel send, the way back reads "Keep it". Without
   the dialog the browser asks.
+- **The question before an editor is left**: an editor carries
+  `data-unsaved`, the mail form and the editors of rights of a user
+  and a role, New user and New role among them. With a field that holds
+  other than the page brought, or shown again with what was typed
+  (`data-typed`: refused, or a role loaded), the browser asks before
+  the page is left. The form's own buttons leave without it. The page
+  Settings asks the same way while it counts a change.
 - **Copy**: every secret shown once has a copy button beside it, the
   recovery codes one for all of them. Where the browser offers no
   clipboard, a page not on https or localhost, the button selects the

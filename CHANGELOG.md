@@ -323,6 +323,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: Connect, Verify, Look in the mailbox, Send
   and Sign in show a spinner on the button pressed and lock the form's
   buttons while the server works, so a second click sends nothing.
+- `benethos-mailbox-service`: the mail form and the editors of the
+  rights of a user or a role ask before the page is left with what was
+  typed in them.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

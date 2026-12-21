@@ -396,3 +396,22 @@ def test_sign_in_takes_long_too(app_client: TestClient) -> None:
     page = app_client.get("/ui/login").text
     assert _busy(page, "form", 'action="/ui/login"')
     assert '<script src="/ui/static/js/busy.js" defer></script>' in page
+
+
+def _form_of(page: str, action: str) -> str:
+    found = re.search(rf'<form [^>]*action="{re.escape(action)}"[^>]*>', page)
+    assert found, f"no form to {action}"
+    return found[0]
+
+
+def test_an_editor_says_when_it_holds_what_was_typed(
+    ui: TestClient, account_id: str
+) -> None:
+    """The editors ask before they are left, and know when the page
+    brought what was typed and is not stored (pages.md 4.7)."""
+    fresh = _form_of(ui.get("/ui/users/new").text, "/ui/users")
+    assert " data-unsaved" in fresh and " data-typed" not in fresh
+    refused = post(ui, "/ui/users", {"name": "", "grants": "0"}).text
+    assert " data-typed" in _form_of(refused, "/ui/users")
+    compose = ui.get(f"/ui/accounts/{account_id}/compose").text
+    assert " data-unsaved" in _form_of(compose, f"/ui/accounts/{account_id}/compose")

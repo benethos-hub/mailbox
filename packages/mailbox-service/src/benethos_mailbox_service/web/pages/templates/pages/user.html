@@ -58,7 +58,7 @@
 {% endcall %}
 
 {% if can_update %}
-<form method="post" action="/ui/users/{{ user.id }}">
+<form method="post" action="/ui/users/{{ user.id }}" data-unsaved{% if from_form %} data-typed{% endif %}>
   {{ csrf_field() }}
   {{ enter_button("Save") }}
   {% call card("Change", meta="You can hand out only rights you hold yourself.") %}

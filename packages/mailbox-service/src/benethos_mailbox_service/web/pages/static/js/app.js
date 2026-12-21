@@ -276,18 +276,50 @@ function startSettings() {
   recount();
 }
 
-// The question before the page is left with changes not saved. The
-// form's own Save and Discard are no leaving of that kind.
+// The question before the page is left with changes not saved: on the
+// page Settings, and in an editor, <form data-unsaved>, with something
+// typed, or shown again with what was typed, <form data-typed>. The
+// form's own buttons and Discard are no leaving of that kind.
 let leaving = false;
 
 document.addEventListener("submit", (event) => {
   if (event.defaultPrevented) return;
-  if (event.target.matches?.("form[data-settings], form[data-discard]")) leaving = true;
+  const form = event.target;
+  if (form.matches?.("form[data-settings], form[data-discard], form[data-unsaved]")) {
+    leaving = true;
+  }
 });
 
+window.addEventListener("pageshow", () => {
+  leaving = false;
+});
+
+// Whether a field of ``form`` holds other than the page brought.
+function edited(form) {
+  if (form.hasAttribute("data-typed")) return true;
+  for (const field of form.elements) {
+    if (field.type === "checkbox" || field.type === "radio") {
+      if (field.checked !== field.defaultChecked) return true;
+    } else if (field instanceof HTMLSelectElement) {
+      if ([...field.options].some((option) => option.selected !== option.defaultSelected)) {
+        return true;
+      }
+    } else if (field.type === "file") {
+      if (field.files.length > 0) return true;
+    } else if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+      if (field.type !== "hidden" && field.value !== field.defaultValue) return true;
+    }
+  }
+  return false;
+}
+
 window.addEventListener("beforeunload", (event) => {
-  const form = document.querySelector("form[data-settings]");
-  if (!form || leaving || !(Number(form.dataset.changes) > 0)) return;
+  if (leaving) return;
+  const settings = document.querySelector("form[data-settings]");
+  const changed =
+    (settings !== null && Number(settings.dataset.changes) > 0) ||
+    [...document.querySelectorAll("form[data-unsaved]")].some(edited);
+  if (!changed) return;
   event.preventDefault();
   event.returnValue = "";
 });

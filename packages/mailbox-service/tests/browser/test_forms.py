@@ -1,11 +1,12 @@
 """What the page's script does on the forms: fields that show only for a
-choice, and a form that takes long, which says that it works."""
+choice, a form that takes long, which says that it works, and an
+editor that asks before what was typed in it is left."""
 
 from __future__ import annotations
 
 import re
 
-from playwright.sync_api import Page, Request, Route, expect
+from playwright.sync_api import Dialog, Page, Request, Route, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
@@ -94,4 +95,51 @@ def test_a_form_that_takes_long_locks_and_posts_once(
         page.unroute("**/ui/login")
         button.click()
         page.wait_for_url(f"{base}/ui")
+        assert violations(page) == []
+
+
+def _asked(page: Page) -> list[str]:
+    """The questions of the browser, each answered yes."""
+    asked: list[str] = []
+
+    def answer(dialog: Dialog) -> None:
+        asked.append(dialog.type)
+        dialog.accept()
+
+    page.on("dialog", answer)
+    return asked
+
+
+def test_an_editor_with_something_typed_asks_before_it_is_left(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """New user and the mail form ask before the page is left with what
+    was typed, not when nothing was, nor on their own button (pages.md
+    4.7)."""
+    account = apart(
+        create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
+    )
+    asked = _asked(page)
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/users/new")
+        page.click('a[href="/ui/log"]')
+        page.wait_for_url(f"{base}/ui/log")
+        assert asked == []
+        page.goto(f"{base}/ui/users/new")
+        page.fill("#f-name", "anna")
+        page.click('a[href="/ui/log"]')
+        page.wait_for_url(f"{base}/ui/log")
+        assert asked == ["beforeunload"]
+        # Its own button leaves without a question.
+        page.goto(f"{base}/ui/users/new")
+        page.fill("#f-name", "anna")
+        page.click('form[action="/ui/users"] button.primary[type="submit"]')
+        page.wait_for_load_state()
+        assert asked == ["beforeunload"]
+        page.goto(f"{base}/ui/accounts/{account.id}/compose")
+        page.fill("#f-subject", "Hello")
+        page.click('a[href="/ui/log"]')
+        page.wait_for_url(f"{base}/ui/log")
+        assert asked == ["beforeunload", "beforeunload"]
         assert violations(page) == []

@@ -5,7 +5,7 @@
 {% block heading %}New user{% endblock %}
 {% block subheading %}{{ breadcrumb([("Users", "/ui/users"), ("New user", None)]) }}{% endblock %}
 {% block content %}
-<form method="post" action="/ui/users">
+<form method="post" action="/ui/users" data-unsaved{% if from_form %} data-typed{% endif %}>
   {{ csrf_field() }}
   {{ enter_button("Create") }}
   {% call card("User", meta="A user acts with its roles, service rights and grants. It signs in to the UI with a password, and to the API with a token.") %}
