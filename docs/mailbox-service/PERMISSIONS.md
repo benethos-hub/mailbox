@@ -51,6 +51,8 @@ it, only `identities` of 8.5 is not built.
 | **Grant** | rights on accounts, with constraints: `{accounts, allow, recipients, max_sends_per_day, folders, expires_at}` | part of a user or a role |
 | **Service rights** | rights of the service, bound to no account: `{service: [...]}` | part of a user or a role |
 | **Role** | a named, reusable set of grants and service rights | `/v1/roles`, UI Roles |
+| **Template** | a role with grants that name no account and no right of the service. It gives nothing and nobody holds it: it is loaded | `/v1/roles`, UI Roles |
+| **Load** | the grants of a role copied into a form of rights, each without its accounts and without an end, with the role's service rights. Nothing is stored before the form is saved, and no link to the role stays | the pages of a user, New role (8.7) |
 | **Constraint** | a narrowing of a grant that changes no right: which recipients, how many sends a day, which folders, until when | part of the grant |
 | **Effective rights** | the union of a user's rights and those of its roles | `/v1/me`, the user's page |
 
@@ -115,6 +117,11 @@ token either and names no right.
   rights and those of its roles. A role is a name for grants, nothing more. A right
   unknown to the catalogue, for example one renamed since the grant was
   written, grants nothing and is logged. It never locks anyone out.
+- **A grant without an account gives nothing.** A grant of a user names
+  an account or `*`. One of a role may name none. Where a user holds the
+  role, such a grant adds no right, no sending limit and no folder. A
+  role whose grants all name none and that holds no right of the
+  service is a template (8.7).
 - **Per request**: credential, then user, then the route's right and the
   account from the path against the effective rights. A batch is checked
   per action: `batch_messages` and the right of the single action. A
@@ -170,7 +177,13 @@ from becoming a way up:
   button to change it.
 - **A role is changed only by someone who covers it** and every user
   who holds it, since every holder gains what is added and loses what is
-  taken. A role in use cannot be deleted.
+  taken. A role in use cannot be deleted, and does not become a
+  template: both answer `409` and name its users.
+- **A template is not given.** Creating or changing a user with one
+  answers `409`, through the API, on the pages and in the batch of the
+  list Users. An account removed can still leave a role in use a
+  template. Its users keep it until it is taken away, and the pages
+  show it to them alone.
 - **Nobody locks itself out.** A user cannot delete or disable itself
   and cannot take its own UI sign-in.
 - **The recovery key and the service log are `admin` only**, the key
@@ -360,8 +373,30 @@ offers them as templates, not stored until saved and changed at will:
 | Sender | `send` with `recipients` required and a daily limit, on chosen accounts |
 | Operator | `accounts.manage`, `audit` on every account, `accounts.connect` and `webhooks.manage` in service |
 
-The API gets nothing new: a template is a filled form. **Decided
-2026-10-05:** these four, the second named Agent.
+The four need nothing of the API: each is a filled form of the code.
+**Decided 2026-10-05:** these four, the second named Agent.
+
+**A role loads as well.** New role, New user and the page of a user
+offer every role the caller sees under **Start from a role**. A load
+copies the role's grants into the form as further rows, with their
+single rights, sends per day, folders and recipients, each without its
+accounts and without an end, and ticks the role's service rights. What
+the form held stays. A folder named by its name or id fits the account
+it was named for, so the page asks to check it. A grant that sends and
+came by a load names its recipients before the form is saved. The load
+is a post of the form: it stores nothing and asks no proof, and the
+form's own button goes the way it goes without it. In a user's form a
+loaded grant gets its accounts before Save. In a new role it may stay
+without one, and the role is then a template. The four of the code are
+offered on New role alone.
+
+**Decided 2026-12-21:** a role is loaded into the rights of a user as a
+copy with its accounts left empty, and roles stay as they are. A grant
+of a role may name no account and gives nothing then. A role whose
+grants name none is marked as a template, is no tick among the roles of
+a user, and is held by nobody: a role in use does not become one, and
+one is not given, through the API either. The four templates of the
+code stay as they are.
 
 ### 8.8 `/v1/me` names the sending limits
 
@@ -382,6 +417,8 @@ them before it sends.
 - **Decided 2026-10-05:** four templates, Reader, Agent, Sender and
   Operator (8.7).
 - **Decided 2026-10-05:** grants per user stay beside roles.
+- **Decided 2026-12-21:** roles load into the rights of a user as
+  templates, and nobody holds a template (8.7).
 - **Decided 2026-10-05:** 8.1 to 8.5, 8.7 and 8.8 on one branch, 8.6 on
   a branch of its own.
 - **Decided 2026-10-05:** the audit of 8.6 keeps its records 90 days

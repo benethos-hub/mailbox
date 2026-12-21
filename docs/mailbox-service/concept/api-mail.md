@@ -206,9 +206,9 @@ service directly.
   address. **Decided 2026-10-16:** where the mail server fails, the link
   holds, nothing counts, and the answer is `502 provider_unavailable`,
   so the other service tries again.
-- `share_attachment` is the group `mail.share` of its own, in no role
-  template ([PERMISSIONS.md](../PERMISSIONS.md) 8.7): a grant names it on
-  purpose.
+- `share_attachment` is the group `mail.share` of its own, in none of
+  the four templates of New role ([PERMISSIONS.md](../PERMISSIONS.md) 8.7): a
+  grant names it on purpose.
 - The service logs the path of the route masked.
 
 Two fetches at once have one winner: the link is marked used in the

@@ -73,6 +73,15 @@ def test_a_grant_on_every_account_stays(services: Services) -> None:
     assert _added(services, before) == ["accounts.removed"]
 
 
+def test_a_grant_of_a_role_without_an_account_stays(services: Services) -> None:
+    gone, _ = _two(services)
+    named = Grant(accounts=[gone], allow=["mail.read"])
+    none = Grant(accounts=[], allow=["send"], recipients=["*@example.org"])
+    services.roles.create_role(ADMIN, "mixed", [named, none])
+    _remove(services, gone)
+    assert services.roles.get_role(ADMIN, "mixed").grants == [none]
+
+
 def test_a_role_loses_the_account_as_a_user_does(services: Services) -> None:
     gone, kept = _two(services)
     alone = Grant(accounts=[gone], allow=["mail.read"])

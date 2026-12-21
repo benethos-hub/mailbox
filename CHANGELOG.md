@@ -186,6 +186,27 @@ adheres to [Semantic Versioning](https://semver.org/).
   tried: without an account to try it on, for a new client id or when
   the provider does not answer, it is not. A refresh token the provider
   rotates on the way is kept.
+- `benethos-mailbox-service`: a grant of a role may name no account,
+  through the API and on the pages of a role. Such a grant gives
+  nothing. A grant of a user still names one. A role with grants that
+  name no account and no right of the service is a template. A role in
+  use does not become one: `PUT /v1/roles/{role_id}` answers 409 and
+  names its users. An account removed may still leave such a role.
+  A template is not given: creating or changing a user with one answers
+  409, and the batch of the list Users refuses it. A user who holds one
+  keeps it until it is taken away.
+  The page Roles tags a template, the page of one says what it is, and
+  a grant without an account reads "no account". A template is no tick
+  among the roles of a user and no choice of the filter and the batch
+  of the list Users, unless a user holds it.
+- `benethos-mailbox-service`: Start from a role on the page of a user
+  and on New user loads a role into the form: its grants are added as
+  rows without their accounts and without an end, and its service
+  rights are ticked. What the form held stays, and nothing is stored
+  before Save. A grant that sends and came by a load names its
+  recipients before Save. New role loads a role the same way, beside
+  its four templates: the id of the new role is typed, and a loaded
+  grant may stay without an account there.
 
 ### Changed
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
@@ -255,8 +276,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   most every 30 seconds, no longer on every call.
 - `benethos-mailbox-service`: an account that is removed leaves the
   grants of users and roles and the account lists of webhooks. A grant
-  loses its id, and a grant without an account left is dropped. `*`
-  stays. A webhook without an account left keeps an empty list and
+  loses its id, and a grant left without an account by it is dropped. A
+  grant of a role that named none stays. `*` stays. A webhook without an account left keeps an empty list and
   hears nothing.
 - `benethos-mailbox-service`: `settings set` refuses a secret: it is
   set with `settings app`.

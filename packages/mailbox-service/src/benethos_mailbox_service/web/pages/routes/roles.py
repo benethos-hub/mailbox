@@ -8,7 +8,7 @@ from starlette.datastructures import FormData
 
 from ....data.models import Role
 from ....domain.rights import Access
-from ....domain.users import RoleService
+from ....domain.users import RoleService, is_template
 from ...services import Roles
 from ..deps import Actor, Viewer, account_names, if_allowed
 from ..editor import editor
@@ -28,6 +28,7 @@ async def list_roles(request: Request, caller: Viewer, roles: Roles) -> HTMLResp
         "pages/roles.html",
         page="roles",
         roles=found,
+        templates={role.id for role in found if is_template(role)},
         used=_used_by(caller, roles, found),
         names=account_names(request, caller),
         can_create=caller.allows("create_role"),
@@ -42,18 +43,19 @@ async def new_role(
     the path of a role named "new", whose page the UI then cannot open:
     the API still can."""
     caller.require("create_role")
-    return _new_role_page(request, caller, template=template)
+    return new_role_page(request, caller, template=template)
 
 
-def _new_role_page(
+def new_role_page(
     request: Request,
     caller: Access,
     form: FormData | None = None,
     err: str | None = None,
     template: str = "",
+    msg: str | None = None,
 ) -> HTMLResponse:
     """The editor of a new role: empty, filled from ``template``, or as
-    ``form`` held it."""
+    ``form`` held it. ``msg``: what a load of a role says."""
     if form is not None:
         template = str(form.get("template") or "")
     chosen = ROLE_TEMPLATES.get(template)
@@ -67,6 +69,8 @@ def _new_role_page(
         page="roles",
         status_code=REFUSED if err else 200,
         err=err,
+        msg=msg,
+        loaded=msg is not None,
         typed_id=typed_id,
         templates=ROLE_TEMPLATES.values(),
         chosen=chosen,
@@ -95,7 +99,7 @@ async def create_role(request: Request, caller: Actor, roles: Roles) -> Response
     form = await request.form()
     role_id = text_of(form, "id")
     with failing(
-        "/ui/roles/new", again=lambda err: _new_role_page(request, caller, form, err)
+        "/ui/roles/new", again=lambda err: new_role_page(request, caller, form, err)
     ):
         grants = read_grants(form, zone_of(request))
         chosen = ROLE_TEMPLATES.get(str(form.get("template") or ""))
@@ -132,6 +136,7 @@ def _role_page(
         status_code=REFUSED if err else 200,
         err=err,
         role=found,
+        role_template=is_template(found),
         holders=holders,
         names=account_names(request, caller),
         can_update=caller.allows("replace_role"),

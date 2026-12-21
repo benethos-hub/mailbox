@@ -28,7 +28,14 @@ class Grant(BaseModel):
     ``recipients`` and ``max_sends_per_day`` narrow sending under this grant.
     Rights of the service belong in ``service``, not in a grant."""
 
-    accounts: list[str]
+    accounts: list[str] = Field(
+        description=(
+            "Account ids, or `*` for every account, also later ones. A grant "
+            "of a user names at least one. In a role it may name none: the "
+            "grant gives nothing then, and a role whose grants name none is "
+            "a template, loaded into a user's grants and never given."
+        )
+    )
     allow: list[str]
     recipients: list[Annotated[str, Field(pattern=RECIPIENT_PATTERN)]] | None = Field(
         default=None,
@@ -95,7 +102,9 @@ class User(BaseModel):
 
 
 class Role(BaseModel):
-    """A named, reusable set of grants and service rights."""
+    """A named, reusable set of grants and service rights. A role with
+    grants that name no account and no right of the service is a template:
+    it is loaded into a user's grants, and nobody holds it."""
 
     id: str
     service: list[str] = Field(default_factory=list, description=SERVICE_DESCRIPTION)

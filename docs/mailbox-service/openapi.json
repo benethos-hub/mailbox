@@ -13696,7 +13696,8 @@
               "type": "string"
             },
             "type": "array",
-            "title": "Accounts"
+            "title": "Accounts",
+            "description": "Account ids, or `*` for every account, also later ones. A grant of a user names at least one. In a role it may name none: the grant gives nothing then, and a role whose grants name none is a template, loaded into a user's grants and never given."
           },
           "allow": {
             "items": {
@@ -15369,7 +15370,7 @@
           "id"
         ],
         "title": "Role",
-        "description": "A named, reusable set of grants and service rights."
+        "description": "A named, reusable set of grants and service rights. A role with\ngrants that name no account and no right of the service is a template:\nit is loaded into a user's grants, and nobody holds it."
       },
       "RoleCreate": {
         "properties": {
@@ -16663,7 +16664,8 @@
               "type": "string"
             },
             "type": "array",
-            "title": "Roles"
+            "title": "Roles",
+            "description": "The ids of the roles the user holds. A template, a role whose grants name no account, is not given: 409. One the user holds already stays."
           },
           "service": {
             "items": {
@@ -16810,7 +16812,8 @@
                 "type": "null"
               }
             ],
-            "title": "Roles"
+            "title": "Roles",
+            "description": "The ids of the roles the user holds. A template, a role whose grants name no account, is not given: 409. One the user holds already stays."
           },
           "service": {
             "anyOf": [

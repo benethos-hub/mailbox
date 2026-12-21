@@ -13,10 +13,10 @@ from starlette.datastructures import FormData
 from benethos_mailbox_common.values import text
 
 from ....common.urls import path_and_query
-from ....data.models import ActivityFilter
+from ....data.models import ActivityFilter, Role
 from ....domain.connect import app_hosts
 from ....domain.rights import Access
-from ....domain.users import ConnectionService, UserService
+from ....domain.users import ConnectionService, UserService, is_template
 from ....errors import ConnectError, ForbiddenError
 from ...services import (
     AttachUrls,
@@ -52,15 +52,24 @@ router = APIRouter()
 RECENT = 10
 
 
-def _role_choices(request: Request, caller: Access, held: list[str]) -> list[str]:
-    """The roles a user may be given: every role the caller sees, and those
-    the user holds already, so a save keeps them."""
-    known: set[str] = if_allowed(
-        caller,
-        "list_roles",
-        lambda: {role.id for role in get_roles(request).list_roles(caller)},
-        set(),
+def _role_choices(
+    request: Request, caller: Access, held: list[str], *, anyone: bool = False
+) -> list[str]:
+    """The roles a user may be given: every role the caller sees but a
+    template, and those the user holds already, so a save keeps them.
+    ``anyone``: a template some user holds stays as well, to be taken."""
+    roles = get_roles(request)
+    found: list[Role] = if_allowed(
+        caller, "list_roles", lambda: roles.list_roles(caller), []
     )
+    kept = set(held)
+    if anyone:
+        kept |= {
+            role.id
+            for role in found
+            if is_template(role) and roles.holders_of(caller, role.id)
+        }
+    known = {role.id for role in found if not is_template(role) or role.id in kept}
     return sorted(known | set(held))
 
 
@@ -69,7 +78,7 @@ def _role_choices(request: Request, caller: Access, held: list[str]) -> list[str
 
 @router.get("/users")
 async def list_users(request: Request, caller: Viewer, users: Users) -> HTMLResponse:
-    roles = _role_choices(request, caller, [])
+    roles = _role_choices(request, caller, [], anyone=True)
     bar = filter_bar(
         request,
         (
@@ -129,14 +138,15 @@ async def change_users(
 @router.get("/users/new")
 async def new_user(request: Request, caller: Viewer) -> HTMLResponse:
     caller.require("create_user")
-    return _newuser_page(request, caller)
+    return new_user_page(request, caller)
 
 
-def _newuser_page(
+def new_user_page(
     request: Request,
     caller: Access,
     form: FormData | None = None,
     err: str | None = None,
+    msg: str | None = None,
 ) -> HTMLResponse:
     """The editor of a new user, empty or as ``form`` held it."""
     typed = UserForm.of(form) if form is not None else None
@@ -146,6 +156,7 @@ def _newuser_page(
         page="users",
         status_code=REFUSED if err else 200,
         err=err,
+        msg=msg,
         typed=typed,
         role_choices=_role_choices(request, caller, typed.roles if typed else []),
         can_set_password=caller.allows("set_password"),
@@ -196,7 +207,7 @@ async def create_user(
     typed = UserForm.of(form)
     ui_sign_in = typed.signs_in_to == "ui"
     with failing(
-        "/ui/users/new", again=lambda err: _newuser_page(request, caller, form, err)
+        "/ui/users/new", again=lambda err: new_user_page(request, caller, form, err)
     ):
         user = users.create_user(
             caller,
@@ -232,6 +243,7 @@ async def user_page(
     token_form: FormData | None = None,
     typed_urls: list[str] | None = None,
     err: str | None = None,
+    msg: str | None = None,
 ) -> HTMLResponse:
     """A user's page, at one of its tabs. With ``form`` its editor shows
     what was typed, on Rights, with ``token_form`` the fields of a new
@@ -254,6 +266,7 @@ async def user_page(
         page="users",
         status_code=REFUSED if err else 200,
         err=err,
+        msg=msg,
         typed=typed,
         typed_urls=[url for url in typed_urls if url.strip()]
         if typed_urls is not None

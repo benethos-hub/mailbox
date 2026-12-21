@@ -3,6 +3,21 @@
    Roles: as tags, and as checkboxes to give. #}
 {% from "components/ui.html" import icon, toggle %}
 
+{# The roles a form of rights loads (PERMISSIONS.md 8.7): each a button
+   that posts the form to ``action``, so what was typed stays. ``button``:
+   the word of the form's own button. #}
+{% macro role_loads(loads, action, button="Save") %}
+{% if loads %}
+<div class="field">
+  <span class="label">Start from a role</span>
+  <div class="checks">
+    {% for role in loads %}<button class="small" type="submit" name="load" value="{{ role }}" formaction="{{ action }}" formnovalidate>{{ icon("download") }} {{ role }}</button>{% endfor %}
+  </div>
+  <span class="hint">Adds the role's grants below without their accounts, and ticks its service rights. Nothing is stored before {{ button }}.</span>
+</div>
+{% endif %}
+{% endmacro %}
+
 {% macro grants_of(grants, names) %}{% for grant in grants %}{{ grant_summary(grant, names) }}{% else %}—{% endfor %}{% endmacro %}
 
 {% macro service_of(service) %}{% for right in service %}<span class="tag accent">{{ right }}</span> {% else %}—{% endfor %}{% endmacro %}
@@ -27,7 +42,7 @@
 {% macro grant_summary(grant, names) %}
 <div class="grant">
   <span class="muted">on</span>
-  {% for account in grant.accounts %}<span class="tag">{{ "every account" if account == "*" else names.get(account, account) }}</span> {% endfor %}
+  {% for account in grant.accounts %}<span class="tag">{{ "every account" if account == "*" else names.get(account, account) }}</span> {% else %}<span class="muted">no account</span> {% endfor %}
   <span class="muted">may</span>
   {% for right in grant.allow %}<span class="tag accent">{{ right }}</span> {% endfor %}
   {% if grant.folders is not none %}<span class="muted">in the folders</span> {{ grant.folders | join(", ") }}{% endif %}
@@ -61,7 +76,7 @@
    removed (struck through, a hidden tick box), the plus at the top
    unfolds an empty one. Nothing is stored before the form's Save.
    ``open``: every grant unfolded, e.g. when the form came back refused. #}
-{% macro grant_editor(rows, account_choices, groups, group_ops, open=False) %}
+{% macro grant_editor(rows, account_choices, groups, group_ops, open=False, role=False) %}
 {% set names = dict(account_choices) %}
 {% set existing = rows | length - 1 %}
 <input type="hidden" name="grants" value="{{ rows | length }}" />
@@ -73,7 +88,7 @@
   <div class="row-form{{ ' open' if open or not existing }}" id="grant-new">
     <fieldset class="grant-row">
       <legend>A new grant</legend>
-{{ _grant_fields(row, i, account_choices, groups, group_ops) }}
+{{ _grant_fields(row, i, account_choices, groups, group_ops, role) }}
     </fieldset>
   </div>
   {% else %}
@@ -88,7 +103,7 @@
     <div class="row-form{{ ' open' if open }}" id="grant-{{ i }}">
       <fieldset class="grant-row">
         <legend>Grant {{ loop.index }}</legend>
-{{ _grant_fields(row, i, account_choices, groups, group_ops) }}
+{{ _grant_fields(row, i, account_choices, groups, group_ops, role) }}
       </fieldset>
     </div>
   </div>
@@ -101,6 +116,7 @@
    stored one. #}
 {% macro row_summary(row, names) %}
 <div class="grant">
+  {% if row.loaded %}<span class="tag">from the role {{ row.loaded }}</span>{% endif %}
   <span class="muted">on</span>
   {% for account in row.accounts %}<span class="tag">{{ "every account" if account == "*" else names.get(account, account) }}</span> {% else %}<span class="muted">no account</span>{% endfor %}
   <span class="muted">may</span>
@@ -112,9 +128,11 @@
 </div>
 {% endmacro %}
 
-{% macro _grant_fields(row, i, account_choices, groups, group_ops) %}
+{% macro _grant_fields(row, i, account_choices, groups, group_ops, role=False) %}
+  {% if row.loaded %}<input type="hidden" name="g{{ i }}_loaded" value="{{ row.loaded }}" />{% endif %}
   <div class="field">
     <span class="label">Accounts</span>
+    {% if row.loaded %}<span class="hint">From the role {{ row.loaded }}: choose its accounts{{ ", or none for a template" if role }}. Check its folders too: one named by its name or id fits the account it was named for.</span>{% endif %}
     <div class="checks">
       <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="*"{% if "*" in row.accounts %} checked{% endif %} /> every account, also later ones</label>
       {% for id, email in account_choices %}

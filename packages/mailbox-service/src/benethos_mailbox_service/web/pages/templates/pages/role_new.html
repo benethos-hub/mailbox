@@ -1,10 +1,12 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import breadcrumb, card, csrf_field, icon with context %}
-{% from "components/grants.html" import grant_editor, service_editor %}
+{% from "components/grants.html" import grant_editor, role_loads, service_editor %}
 {% block title %}New role · {{ APP_NAME }}{% endblock %}
 {% block heading %}New role{% endblock %}
 {% block subheading %}{{ breadcrumb([("Roles", "/ui/roles"), ("New role", None)]) }}{% endblock %}
 {% block content %}
+<form method="post" action="/ui/roles">
+  {{ csrf_field() }}
 {% call card("Start from", meta="A template fills the form. Nothing is stored until you create the role, and every field can be changed.") %}
   <ul class="lines">
     {% for t in templates %}
@@ -12,9 +14,8 @@
     {% endfor %}
     {% if chosen %}<li><a href="/ui/roles/new">Empty form</a></li>{% endif %}
   </ul>
+  {{ role_loads(loads, "/ui/roles/new/load", "Create") }}
 {% endcall %}
-<form method="post" action="/ui/roles">
-  {{ csrf_field() }}
   {% if chosen %}<input type="hidden" name="template" value="{{ chosen.id }}" />{% endif %}
   {% call card("Role", meta=("From the template " ~ chosen.title ~ (". Name the recipients before you create it" if chosen.recipients_required else "") ~ ".") if chosen else None) %}
     <div class="form-grid">
@@ -28,8 +29,8 @@
   {% call card("Service rights", meta="You can hand out only rights you hold yourself.") %}
     {{ service_editor(service, service_names, service_ops) }}
   {% endcall %}
-  {% call card("Grants", meta="Rights on accounts.") %}
-    {{ grant_editor(rows, account_choices, groups, group_ops) }}
+  {% call card("Grants", meta="Rights on accounts. In a role a grant may name no account: it gives nothing then.") %}
+    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded, role=True) }}
   {% endcall %}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Create</button>

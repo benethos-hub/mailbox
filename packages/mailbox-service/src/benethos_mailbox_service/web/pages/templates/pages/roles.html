@@ -16,7 +16,7 @@
     <tbody>
       {% for role in roles %}
       <tr>
-        <td class="name"><a href="/ui/roles/{{ role.id | segment }}">{{ role.id }}</a></td>
+        <td class="name"><a href="/ui/roles/{{ role.id | segment }}">{{ role.id }}</a>{% if role.id in templates %} <span class="tag">template</span>{% endif %}</td>
         <td>{{ rights_of(role.service, role.grants, names) }}</td>
         <td class="num">{{ used.get(role.id) | or_missing }}</td>
       </tr>

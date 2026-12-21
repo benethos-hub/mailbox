@@ -5,11 +5,15 @@
 {% block heading %}Role {{ role.id }}{% endblock %}
 {% block subheading %}{{ breadcrumb([("Roles", "/ui/roles"), (role.id, None)]) }}{% endblock %}
 {% block content %}
-{% call facts("Role") %}
+{% set state %}{% if role_template %}<span class="tag">template</span>{% endif %}{% endset %}
+{% call facts("Role", tags=state) %}
   {% call fact("Service rights") %}{{ service_of(role.service) }}{% endcall %}
   {% call fact("Grants") %}{{ grants_of(role.grants, names) }}{% endcall %}
   {% if holders is not none %}
   {% call fact("Users") %}{% for user in holders %}<a class="tag" href="/ui/users/{{ user.id }}">{{ user.name }}</a> {% else %}—{% endfor %}{% endcall %}
+  {% endif %}
+  {% if role_template %}
+  {% call fact("Template") %}Its grants name no account, so it gives nothing and is not given. It is loaded into the rights of a user, under Start from on the user's page, and the accounts are chosen there.{% if holders %} A user who held it before stays with it until it is taken away.{% endif %}{% endcall %}
   {% endif %}
 {% endcall %}
 
@@ -23,6 +27,7 @@
     </details>
     <details class="fold"{% if err %} open{% endif %}>
       <summary>Grants</summary>
+      <p class="muted">In a role a grant may name no account: it gives nothing then.</p>
       {{ grant_editor(rows, account_choices, groups, group_ops, open=err) }}
     </details>
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>

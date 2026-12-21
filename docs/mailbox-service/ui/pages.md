@@ -85,6 +85,7 @@ The click budget, counted from the overview after signing in:
 | Connect an app | 1 | Allow on the consent page the app opened (6.8) |
 | Change an account's password | 3 | Accounts, the account, Save |
 | Create a user with rights | 3 | Users, New user, Create |
+| Give a user the rights of a role as a template | 4 | Users, the user, the role under Start from a role, Save (besides choosing the accounts) |
 | Give a user a token | 4, 5 once it has one | Users, the user, Access, (New token), Create token |
 | Revoke a token | 5 | Users, the user, Access, Revoke, Revoke in the dialog |
 | End a connected app | 5 | Users, the user, Access, End, End in the dialog |

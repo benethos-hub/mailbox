@@ -122,6 +122,24 @@ class UserRules:
             service.extend(role.service)
         return grants, service
 
+    def require_givable(self, held: Iterable[str], roles: Iterable[str]) -> None:
+        """No role of ``roles`` the user did not hold (``held``) is a
+        template: a template is loaded into a user's grants, never given.
+        One held already stays until it is taken away."""
+        before = set(held)
+        for role_id in roles:
+            if role_id in before:
+                continue
+            try:
+                role = self._roles.get(role_id)
+            except NotFoundError:
+                continue
+            if is_template(role):
+                raise ConflictError(
+                    f"role {role_id} is a template: it is loaded into a "
+                    "user's grants, not given"
+                )
+
     def holders(self, role_id: str) -> list[User]:
         """The users that hold a role."""
         return [user for user in self._users.list() if role_id in user.roles]
@@ -172,16 +190,33 @@ def fetch_addresses(values: Iterable[str]) -> list[str]:
     return kept
 
 
-def validate(grants: Iterable[Grant], service: Iterable[str]) -> None:
+def validate(
+    grants: Iterable[Grant], service: Iterable[str], *, role: bool = False
+) -> None:
     """Rights on accounts in grants, rights of the service in ``service``:
-    a name in the wrong place answers 400, it is never moved silently."""
+    a name in the wrong place answers 400, it is never moved silently. A
+    grant of a user names an account or ``*``. One of a ``role`` may name
+    none: it gives nothing then, and the role is loaded as a template
+    (PERMISSIONS.md 2)."""
     permissions.check_service(service)
     for grant in grants:
-        if not grant.accounts:
+        if not grant.accounts and not role:
             raise BadRequestError("a grant needs at least one account or '*'")
         if any(text.has_control(account) for account in grant.accounts):
             raise BadRequestError("an account id holds a control character")
         permissions.check_grant(grant.allow)
+
+
+def is_template(role: Role) -> bool:
+    """Whether ``role`` is a template (PERMISSIONS.md 2): it has a grant,
+    no grant names an account, and it holds no right of the service. A
+    template is loaded into a user's grants, and nobody holds it. A role
+    with no grant is an empty role, not a template."""
+    return (
+        bool(role.grants)
+        and not role.service
+        and not any(grant.accounts for grant in role.grants)
+    )
 
 
 def _administrators(users: Iterable[User], roles: dict[str, Role]) -> list[str]:
