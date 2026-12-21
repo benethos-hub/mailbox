@@ -97,7 +97,9 @@ async def test_a_one_time_password_is_shown_once_and_never_in_a_line(
     assert chosen.password is None and chosen.must_change is True
 
 
-async def test_a_users_own_addresses_are_read_and_never_sent(make_client: Callable) -> None:
+async def test_a_users_own_addresses_are_read_and_never_sent(
+    make_client: Callable,
+) -> None:
     """Empty from a service that sends none, as one before them did. The
     API reads them alone, so neither a new user nor a change sends any."""
     urls = ["https://files.example.org/shared/"]
