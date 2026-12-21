@@ -15,7 +15,8 @@ from mcp.client.streamable_http import create_mcp_http_client, streamable_http_c
 
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_mcp.callers import Protected, Way
-from benethos_mailbox_mcp.serving import server, transport
+from benethos_mailbox_mcp.serving import guards, server
+from benethos_mailbox_mcp.serving import http as http_serving
 
 from .rights_helpers import LIST_CHANGED, ME, me_with
 
@@ -101,11 +102,11 @@ def app_of(
     """The app of a server whose callers bring their own token, in
     pass-through, or in the way oauth with ``way`` and ``protected``."""
     built = server.build_passthrough(service.connect, every, way=way, clock=clock)
-    return transport.http_app(
+    return http_serving.http_app(
         built,
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=None,
         callers=server.callers_of(built),
         protected=protected,

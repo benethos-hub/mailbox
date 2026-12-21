@@ -22,7 +22,9 @@ from pydantic import AnyHttpUrl
 from starlette.testclient import TestClient
 
 from benethos_mailbox_mcp.callers import Callers, Way, protected
-from benethos_mailbox_mcp.serving import server, transport
+from benethos_mailbox_mcp.serving import door as door_serving
+from benethos_mailbox_mcp.serving import guards, server
+from benethos_mailbox_mcp.serving import http as http_serving
 
 from .callers_helpers import ALICE, Service
 
@@ -61,7 +63,7 @@ async def _answer(
         await send({"type": "http.response.start", "status": 200, "headers": []})
         await send({"type": "http.response.body", "body": b"inner"})
 
-    app = transport.caller_door(inner, door, protected, security=security)
+    app = door_serving.caller_door(inner, door, protected, security=security)
     scope = {"type": "http", "headers": headers, "path": path, "method": method}
     await app(scope, receive, send)
     start = next(m for m in sent if m["type"] == "http.response.start")
@@ -151,7 +153,7 @@ async def test_the_document_needs_no_token(oauth_door: Callers, path: str) -> No
 async def test_the_document_is_read_from_any_host(oauth_door: Callers) -> None:
     """Ahead of the check of Host and Origin, which refuses the request
     to the server itself."""
-    checked = transport.transport_security("0.0.0.0", ["mcp.example.org"], [])
+    checked = guards.transport_security("0.0.0.0", ["mcp.example.org"], [])
     other = [(b"host", b"rebound.example"), (b"origin", b"https://rebound.example")]
     path = urlsplit(METADATA).path
     answer = await _answer(oauth_door, other, path=path, method="GET", security=checked)
@@ -213,9 +215,9 @@ def test_serve_http_puts_the_door_in_front_in_the_way_oauth(
     the app it runs refuses a request without a bearer and names where
     to sign in, and serves the document of the protected resource."""
     ran: list[Any] = []
-    monkeypatch.setattr(transport, "run_http", lambda app, **_: ran.append(app))
+    monkeypatch.setattr(http_serving, "run_http", lambda app, **_: ran.append(app))
     built = server.build_passthrough(Service().connect, 60, way=Way(PUBLIC))
-    transport.serve_http(
+    http_serving.serve_http(
         built,
         host="0.0.0.0",
         port=8000,

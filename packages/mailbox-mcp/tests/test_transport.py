@@ -17,8 +17,10 @@ from starlette.testclient import TestClient
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_common.values import sizes
 from benethos_mailbox_mcp import cli
-from benethos_mailbox_mcp.callers import caller as callers
-from benethos_mailbox_mcp.serving import server, transport
+from benethos_mailbox_mcp.callers import store as store_module
+from benethos_mailbox_mcp.callers import way as way_module
+from benethos_mailbox_mcp.serving import catalogue, guards, server
+from benethos_mailbox_mcp.serving import http as http_serving
 from benethos_mailbox_mcp.tools import compose
 
 from .http_helpers import INITIALIZE, MCP_HEADERS
@@ -48,7 +50,7 @@ def call(
     async def receive() -> dict[str, Any]:
         return {"type": "http.request"}
 
-    app = transport.bearer_middleware(inner, TOKEN)
+    app = guards.bearer_middleware(inner, TOKEN)
     asyncio.run(app({"type": scope_type, "headers": headers}, receive, send))
     start = next((m for m in sent if m["type"] == "http.response.start"), None)
     return {
@@ -103,13 +105,13 @@ def test_a_websocket_is_closed_unseen() -> None:
 
 
 def test_a_loopback_bind_admits_loopback_names() -> None:
-    security = transport.transport_security("127.0.0.1", [], [])
+    security = guards.transport_security("127.0.0.1", [], [])
     assert security.enable_dns_rebinding_protection
     assert "localhost:*" in (security.allowed_hosts or [])
 
 
 def test_an_explicit_list_wins() -> None:
-    security = transport.transport_security("0.0.0.0", ["mcp.example.org:443"], [])
+    security = guards.transport_security("0.0.0.0", ["mcp.example.org:443"], [])
     assert security.allowed_hosts == ["mcp.example.org:443"]
     assert security.allowed_origins == [
         "http://mcp.example.org:443",
@@ -118,7 +120,7 @@ def test_an_explicit_list_wins() -> None:
 
 
 def test_origins_alone_admit_their_hosts() -> None:
-    security = transport.transport_security(
+    security = guards.transport_security(
         "0.0.0.0", [], ["https://mcp.example.org", "http://box.local:8000"]
     )
     assert security.allowed_hosts == ["mcp.example.org", "box.local:8000"]
@@ -140,7 +142,7 @@ def test_origins_alone_admit_their_hosts() -> None:
 def test_only_an_http_or_https_origin_names_a_host(
     origin: str, hosts: list[str]
 ) -> None:
-    assert transport.hosts_of([], [origin]) == hosts
+    assert guards.hosts_of([], [origin]) == hosts
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "0.0.0.0"])
@@ -148,7 +150,7 @@ def test_origins_that_name_no_host_are_refused_on_every_bind(
     monkeypatch: pytest.MonkeyPatch, host: str
 ) -> None:
     ran = _serving(monkeypatch)
-    with pytest.raises(transport.UnguardedError, match="set MAILBOX_MCP_ALLOWED_HOSTS"):
+    with pytest.raises(guards.UnguardedError, match="set MAILBOX_MCP_ALLOWED_HOSTS"):
         _serve_open(
             host=host,
             token="bearer",
@@ -159,7 +161,7 @@ def test_origins_that_name_no_host_are_refused_on_every_bind(
 
 
 def test_an_open_bind_without_a_list_checks_nothing() -> None:
-    security = transport.transport_security("0.0.0.0", [], [])
+    security = guards.transport_security("0.0.0.0", [], [])
     assert not security.enable_dns_rebinding_protection
 
 
@@ -171,11 +173,11 @@ def _client() -> MailboxClient:
 
 
 def test_the_app_speaks_mcp_behind_the_guard() -> None:
-    app = transport.http_app(
+    app = http_serving.http_app(
         server.build_server([], _client),
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=TOKEN,
     )
     with TestClient(app, base_url="http://127.0.0.1:8000") as client:
@@ -193,11 +195,11 @@ def test_the_app_speaks_mcp_behind_the_guard() -> None:
 
 
 def test_a_foreign_host_is_refused() -> None:
-    app = transport.http_app(
+    app = http_serving.http_app(
         server.build_server([], _client),
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=None,
     )
     with TestClient(app, base_url="http://evil.example:8000") as client:
@@ -216,11 +218,11 @@ def test_a_foreign_host_is_refused() -> None:
 def test_a_listed_host_ignores_case_and_a_wildcard_port_is_digits(
     allowed: list[str], host: str, status: int
 ) -> None:
-    app = transport.http_app(
+    app = http_serving.http_app(
         server.build_server([], _client),
         path="/mcp",
         host="0.0.0.0",
-        security=transport.transport_security("0.0.0.0", allowed, []),
+        security=guards.transport_security("0.0.0.0", allowed, []),
         token=None,
     )
     with TestClient(app, base_url="http://x") as client:
@@ -255,11 +257,11 @@ def test_over_http_a_call_takes_what_the_description_names() -> None:
     assert found is not None
     assert int(found[1]) * sizes.MIB == DEFAULT_MAX_REQUEST_BODY_SIZE
     about = float(found[2]) * sizes.MIB
-    app = transport.http_app(
+    app = http_serving.http_app(
         server.build_server([], _client),
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=None,
     )
     with TestClient(app, base_url="http://127.0.0.1:8000") as client:
@@ -297,8 +299,8 @@ def started(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
             seen["stdio"] = transport
 
     monkeypatch.setattr(server, "allowed_operations", operations)
-    monkeypatch.setattr(transport, "http_app", http_app)
-    monkeypatch.setattr(transport, "run_http", run_http)
+    monkeypatch.setattr(http_serving, "http_app", http_app)
+    monkeypatch.setattr(http_serving, "run_http", run_http)
     real_build = server.build_server
     monkeypatch.setattr(
         server,
@@ -323,7 +325,7 @@ def started(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 def test_http_from_the_command_line(
     started: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv(transport.ENV_VAR, TOKEN)
+    monkeypatch.setenv(guards.ENV_VAR, TOKEN)
     cli.main(["--transport", "streamable-http", "--port", "9001"])
     assert started["run"] == {"host": "127.0.0.1", "port": 9001, "log_level": "INFO"}
     assert started["app"]["path"] == "/mcp"
@@ -353,7 +355,7 @@ def test_http_without_a_token_warns(
     with caplog.at_level(logging.WARNING):
         cli.main(["--transport", "streamable-http"])
     assert started["app"]["token"] is None
-    assert transport.ENV_VAR in caplog.text
+    assert guards.ENV_VAR in caplog.text
 
 
 def test_stdio_ignores_a_token(
@@ -362,7 +364,7 @@ def test_stdio_ignores_a_token(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     started["want_stdio"] = True
-    monkeypatch.setenv(transport.ENV_VAR, TOKEN)
+    monkeypatch.setenv(guards.ENV_VAR, TOKEN)
     with caplog.at_level(logging.WARNING):
         cli.main([])
     assert started["stdio"] == "stdio"
@@ -408,23 +410,23 @@ def test_uvicorn_brings_no_log_format_of_its_own(
             pass
 
     monkeypatch.setattr(uvicorn, "Server", Server)
-    transport.run_http(lambda *a: None, host="127.0.0.1", port=1, log_level="INFO")  # type: ignore[arg-type]
+    http_serving.run_http(lambda *a: None, host="127.0.0.1", port=1, log_level="INFO")  # type: ignore[arg-type]
     assert made["log_config"] is None
 
 
 def _serving(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """The hosts ``serve_http`` would run on, with nothing started."""
     ran: list[str] = []
-    monkeypatch.setattr(transport, "http_app", lambda *_, **__: object())
+    monkeypatch.setattr(http_serving, "http_app", lambda *_, **__: object())
     monkeypatch.setattr(
-        transport, "run_http", lambda app, *, host, **_: ran.append(host)
+        http_serving, "run_http", lambda app, *, host, **_: ran.append(host)
     )
     return ran
 
 
 def _serve_open(**given: Any) -> None:
-    transport.serve_http(
-        server.build_catalogue(transport="streamable-http"),
+    http_serving.serve_http(
+        catalogue.build_catalogue(transport="streamable-http"),
         host=given.get("host", "0.0.0.0"),
         port=8000,
         path="/mcp",
@@ -445,7 +447,7 @@ def test_an_open_bind_without_its_guard_is_refused(
     """The rule holds for every caller of ``serve_http``, not only for
     the command line (review 2026-11-17, finding 26)."""
     ran = _serving(monkeypatch)
-    with pytest.raises(transport.UnguardedError, match="MAILBOX_MCP_BEARER_TOKEN and"):
+    with pytest.raises(guards.UnguardedError, match="MAILBOX_MCP_BEARER_TOKEN and"):
         _serve_open(**given)
     assert ran == []
 
@@ -455,13 +457,13 @@ def test_the_start_line_of_a_door_names_no_api_token(
 ) -> None:
     """In the way oauth the callers bring the tokens of connected apps."""
     _serving(monkeypatch)
-    way = callers.Way("https://mcp.example.org/mcp")
-    door = callers.Callers(
+    way = way_module.Way("https://mcp.example.org/mcp")
+    door = store_module.Callers(
         lambda token: MailboxClient("", token), lambda _: (), 60, way=way
     )
     with caplog.at_level(logging.INFO):
-        transport.serve_http(
-            server.build_catalogue(transport="streamable-http"),
+        http_serving.serve_http(
+            catalogue.build_catalogue(transport="streamable-http"),
             host="127.0.0.1",
             port=8000,
             path="/mcp",

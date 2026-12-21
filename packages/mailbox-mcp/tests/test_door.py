@@ -13,9 +13,11 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.testclient import TestClient
 
 from benethos_mailbox_mcp.callers import IN_SCOPE, Callers
-from benethos_mailbox_mcp.callers import caller as callers
+from benethos_mailbox_mcp.callers import store as store_module
 from benethos_mailbox_mcp.errors import ConfigurationError
-from benethos_mailbox_mcp.serving import server, transport
+from benethos_mailbox_mcp.serving import door as door_serving
+from benethos_mailbox_mcp.serving import guards, server
+from benethos_mailbox_mcp.serving import http as http_serving
 
 from .callers_helpers import ALICE, BOB, Service
 from .clocks import Seconds
@@ -72,7 +74,7 @@ async def knock(
     if host is not None:
         headers.append((b"host", host))
     if app is None:
-        app = transport.caller_door(inner or Passed(), door, security=security)
+        app = door_serving.caller_door(inner or Passed(), door, security=security)
     await app({"type": scope_type, "headers": headers}, receive, send)
     start = next((m for m in sent if m["type"] == "http.response.start"), None)
     return {
@@ -113,7 +115,7 @@ async def test_a_token_the_service_takes_passes_as_its_caller(
         b"Basic " + ALICE.encode(),
         ALICE.encode(),
         b"Bearer ",
-        b"Bearer " + b"a" * (transport.MOST_TOKEN_BYTES + 1),
+        b"Bearer " + b"a" * (door_serving.MOST_TOKEN_BYTES + 1),
         b"Bearer token\x7fwith-a-control",
         "Bearer token-\u00e4".encode(),
     ],
@@ -131,7 +133,7 @@ async def test_no_usable_token_is_refused_without_asking(
 async def test_the_longest_token_is_still_asked_for(
     door: Callers, fake: Service
 ) -> None:
-    token = "a" * transport.MOST_TOKEN_BYTES
+    token = "a" * door_serving.MOST_TOKEN_BYTES
     assert (await knock(door, bearer(token)))["status"] == 401
     assert fake.asked == {token: 1}
 
@@ -187,7 +189,7 @@ async def test_an_error_of_the_service_is_503_with_a_wait(
 async def test_too_many_asked_at_once_is_503(
     door: Callers, fake: Service, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(callers, "AT_ONCE", 0)
+    monkeypatch.setattr(store_module, "AT_ONCE", 0)
     answer = await knock(door, bearer(ALICE))
     assert answer["status"] == 503
     assert answer["headers"][b"retry-after"] == b"1"
@@ -204,7 +206,7 @@ async def test_a_known_caller_passes_while_strangers_fill_the_door(
     fake.gate = anyio.Event()
     fake.ungated = {ALICE}
     async with anyio.create_task_group() as tasks:
-        for number in range(callers.AT_ONCE):
+        for number in range(store_module.AT_ONCE):
             tasks.start_soon(knock, door, bearer(f"token-{number}"))
         await anyio.wait_all_tasks_blocked()
         assert (await knock(door, bearer("one-stranger-more")))["status"] == 503
@@ -215,7 +217,7 @@ async def test_a_known_caller_passes_while_strangers_fill_the_door(
 async def test_a_host_refused_is_answered_before_its_token_is_asked_for(
     door: Callers, fake: Service
 ) -> None:
-    loopback = transport.transport_security("127.0.0.1", [], [])
+    loopback = guards.transport_security("127.0.0.1", [], [])
     for token in ("token-0", "token-1", "token-2"):
         answer = await knock(
             door, bearer(token), security=loopback, host=b"rebound.example"
@@ -233,7 +235,7 @@ async def test_why_the_service_could_not_be_asked_is_logged_once(
         raise ConfigurationError("refused address")
 
     door = Callers(refusing, offer, 60)
-    app = transport.caller_door(Passed(), door, security=UNCHECKED)
+    app = door_serving.caller_door(Passed(), door, security=UNCHECKED)
     with caplog.at_level(logging.WARNING):
         for token in ("token-0", "token-1"):
             assert (await knock(door, bearer(token), app=app))["status"] == 503
@@ -256,11 +258,11 @@ def test_a_session_belongs_to_the_caller_that_opened_it(fake: Service) -> None:
     """The MCP library ties a session to the user that opened it, and the
     door makes each caller a user of its own."""
     door = Callers(fake.connect, offer, 60)
-    app = transport.http_app(
+    app = http_serving.http_app(
         server.build_server([], lambda: fake.connect(ALICE)),
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=None,
         callers=door,
     )

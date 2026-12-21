@@ -14,7 +14,8 @@ from starlette.testclient import TestClient
 
 from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_mcp.callers import Way, protected
-from benethos_mailbox_mcp.serving import server, transport
+from benethos_mailbox_mcp.serving import catalogue, guards, server
+from benethos_mailbox_mcp.serving import http as http_serving
 
 from .callers_helpers import ALICE, Service, app_of
 from .http_helpers import INITIALIZE, MCP_HEADERS
@@ -64,21 +65,21 @@ CONNECTED = {
 
 
 def _shared_token() -> Any:
-    return transport.http_app(
+    return http_serving.http_app(
         server.build_server(EVERY_OPERATION, _client),
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=TOKEN,
     )
 
 
 def _catalogue() -> Any:
-    return transport.http_app(
-        server.build_catalogue(transport="streamable-http"),
+    return http_serving.http_app(
+        catalogue.build_catalogue(transport="streamable-http"),
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=None,
     )
 
@@ -119,7 +120,7 @@ def test_every_way_names_the_one_icon(app: Any) -> None:
 
 async def test_a_client_reads_the_icon_from_initialize() -> None:
     """Over the SDK's own runner, as stdio has it."""
-    async with connected(server.build_catalogue()) as client:
+    async with connected(catalogue.build_catalogue()) as client:
         info = client.session.server_info
     assert info is not None
     assert info.icons == [server.icon()]
@@ -133,11 +134,11 @@ def _result(text: str) -> dict[str, Any]:
 
 
 def test_the_server_info_over_http_stays_small() -> None:
-    app = transport.http_app(
+    app = http_serving.http_app(
         server.build_server([], _client),
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=TOKEN,
     )
     with TestClient(app, base_url="http://127.0.0.1:8000") as client:

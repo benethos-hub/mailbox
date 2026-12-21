@@ -17,7 +17,8 @@ from mcp.client.streamable_http import (
     streamable_http_client,
 )
 
-from benethos_mailbox_mcp.serving import transport
+from benethos_mailbox_mcp.serving import guards
+from benethos_mailbox_mcp.serving import http as http_serving
 
 from .http_helpers import serving
 from .rights_helpers import ME, READ, Service, following, me_with
@@ -30,11 +31,11 @@ PROTOCOL = "2026-07-28"
 async def test_a_client_of_2026_07_28_lists_calls_and_listens() -> None:
     service = Service(ME)
     service.version = "0.0.0"
-    app = transport.http_app(
+    app = http_serving.http_app(
         following(service, READ),
         path="/mcp",
         host="127.0.0.1",
-        security=transport.transport_security("127.0.0.1", [], []),
+        security=guards.transport_security("127.0.0.1", [], []),
         token=TOKEN,
     )
     with serving(app) as url:

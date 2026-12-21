@@ -18,13 +18,13 @@ import httpx
 import pytest
 
 from benethos_mailbox_mcp import addresses
-from benethos_mailbox_mcp.attach import sources
+from benethos_mailbox_mcp.attach import fetch, refusals, sources
 from benethos_mailbox_mcp.errors import ToolError
 
 NOTHING = "Nothing was saved or sent."
 
 
-async def refused(source: str, left: int = sources.MAX_BYTES) -> str:
+async def refused(source: str, left: int = refusals.MAX_BYTES) -> str:
     """What the model reads when ``source`` is refused."""
     with pytest.raises(ToolError) as caught:
         await sources.read(source, "report.pdf", left)
@@ -434,7 +434,7 @@ async def test_a_host_that_cannot_be_reached(
 async def test_one_fetch_ends_after_its_seconds(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(sources, "FETCH_SECONDS", 0.05)
+    monkeypatch.setattr(fetch, "FETCH_SECONDS", 0.05)
 
     async def slow() -> AsyncIterator[bytes]:
         yield b"x"

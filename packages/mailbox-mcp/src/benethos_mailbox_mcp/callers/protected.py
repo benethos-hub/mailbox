@@ -1,6 +1,6 @@
 """The way oauth: the document of the protected resource (RFC 9728),
 which tells a client where to sign in, and the ``WWW-Authenticate`` of
-a ``401`` that names it. ``transport.caller_door`` serves both."""
+a ``401`` that names it. ``serving.door.caller_door`` serves both."""
 
 from __future__ import annotations
 

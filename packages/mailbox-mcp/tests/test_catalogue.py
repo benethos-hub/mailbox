@@ -11,7 +11,7 @@ import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
 from benethos_mailbox_mcp import cli
-from benethos_mailbox_mcp.serving import server
+from benethos_mailbox_mcp.serving import catalogue, server
 from benethos_mailbox_mcp.tools import TOOLS
 
 from .rights_helpers import EVERY_OPERATION
@@ -20,7 +20,7 @@ from .rights_helpers import EVERY_OPERATION
 async def test_it_lists_every_tool_as_a_server_with_every_right() -> None:
     """The same names, descriptions, schemas and hints as a server whose
     token may do everything."""
-    listed = await server.build_catalogue().list_tools()
+    listed = await catalogue.build_catalogue().list_tools()
     full = await server.build_server(EVERY_OPERATION).list_tools()
     assert {tool.name for tool in listed} == {tool.fn.__name__ for tool in TOOLS}
     assert [tool.model_dump() for tool in listed] == [
@@ -30,15 +30,15 @@ async def test_it_lists_every_tool_as_a_server_with_every_right() -> None:
 
 async def test_a_tool_refuses_its_call_and_reaches_no_service(api: Callable) -> None:
     fake = api([])
-    with pytest.raises(ToolError, match=re.escape(server.CATALOGUE)):
-        await server.build_catalogue().call_tool(
+    with pytest.raises(ToolError, match=re.escape(catalogue.CATALOGUE)):
+        await catalogue.build_catalogue().call_tool(
             "list_folders", {"account_id": "acc_1"}
         )
     assert fake.calls == []
 
 
 async def test_server_status_runs() -> None:
-    result = await server.build_catalogue(transport="stdio").call_tool(
+    result = await catalogue.build_catalogue(transport="stdio").call_tool(
         "server_status", {"details": True}
     )
     text = json.dumps(result, default=str)

@@ -44,13 +44,22 @@ LIBRARY_HOMES = {
     # The REST client, and its records and errors. The server speaks no
     # HTTP to the service itself: httpx fetches a file to attach alone.
     "benethos_mailbox_client": {"service.client", "service.models", "errors"},
-    "httpx": {"attach.sources"},
+    "httpx": {"attach.sources", "attach.fetch"},
     "pypdfium2": {"rendering.pdf"},
-    "starlette": {"serving.transport", "callers.protected"},
-    "uvicorn": {"serving.transport"},
+    "starlette": {
+        "serving.guards",
+        "serving.door",
+        "serving.http",
+        "callers.protected",
+    },
+    "uvicorn": {"serving.http"},
     "mcp": {
         "serving.server",
-        "serving.transport",
+        "serving.catalogue",
+        "serving.guards",
+        "serving.door",
+        "serving.http",
+        "serving.stdio",
         "callers.protected",
         "serving.listeners",
         "errors",

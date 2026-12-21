@@ -8,8 +8,7 @@ asks again every ``MAILBOX_MCP_RIGHTS_SECONDS`` and when a tool is refused
 for want of a right (``instance``), changes the tools offered to match and
 tells its clients (``listeners``), and answers a call of a tool taken away
 with the right it misses.
-A catalogue (``build_catalogue``) asks nothing: it lists every tool and
-runs none but ``server_status``, and ``tools_json`` writes that list.
+A catalogue, of ``catalogue``, asks nothing.
 """
 
 from __future__ import annotations
@@ -17,7 +16,6 @@ from __future__ import annotations
 import base64
 import functools
 import inspect
-import json
 import logging
 import time
 from collections.abc import AsyncIterator, Callable, Collection, Iterable
@@ -38,10 +36,11 @@ from .. import __version__, attach
 from ..callers import IN_SCOPE, Caller, Callers, Way, of, operations_of, serving
 from ..errors import MailboxError, ToolError, for_the_model, reason
 from ..service import Connect, ConnectAs, MailboxClient
-from ..settings import APP, variable
+from ..settings import APP
 from ..tools import TOOLS, Running, Seen, calling, client, reporting, seen_at_start
-from .instance import Instance, Rights, always, changes, chosen, names, warn
+from .instance import Instance, always, chosen, names
 from .listeners import Listeners, Middleware, withdrawn
+from .rights import Rights, changes, warn
 
 # The source the log has always named, from before the folders.
 logger = logging.getLogger("benethos_mailbox_mcp.server")
@@ -98,7 +97,7 @@ def build_server(
                 tasks.cancel_scope.cancel()
                 held.one.client = None
 
-    server = _Offering(
+    server = Offering(
         lambda: held.caller().shown,
         lifespan=lifespan,
         middleware=[
@@ -111,7 +110,7 @@ def build_server(
         ],
         subscriptions=listeners.bus,
     )
-    _serve(server, held)
+    register(server, held)
     return server
 
 
@@ -124,7 +123,7 @@ def build_passthrough(
     clock: Callable[[], float] = time.monotonic,
 ) -> MCPServer:
     """A server whose callers each bring a token of their own, let in by
-    the door, ``transport.caller_door``, with the callers ``callers_of``
+    the door, ``serving.door.caller_door``, with the callers ``callers_of``
     names: an API token, or in the way oauth the
     token a connected app got for this instance, as ``way`` says. Each
     tool calls the service with the token of its caller, made into a
@@ -155,7 +154,7 @@ def build_passthrough(
         finally:
             await store.aclose()
 
-    server = _Offering(
+    server = Offering(
         lambda: held.caller().shown,
         lifespan=lifespan,
         middleware=[
@@ -172,7 +171,7 @@ def build_passthrough(
         subscriptions=listeners.bus,
     )
     server.callers = store
-    _serve(server, held)
+    register(server, held)
     return server
 
 
@@ -224,7 +223,7 @@ def icon() -> Icon:
     )
 
 
-class _Offering(MCPServer):
+class Offering(MCPServer):
     """The MCP library's server under this server's name, version,
     instructions and icon. Every tool is registered once. ``offered``, where given,
     names those the caller of a request is offered, and the list a client
@@ -252,42 +251,11 @@ class _Offering(MCPServer):
         return [tool for tool in listed if tool.name in shown]
 
 
-CATALOGUE = (
-    f"This server only lists its tools ({variable('catalogue')}) and calls "
-    f"none. Start it with {variable('service_token')} and without "
-    f"{variable('catalogue')} to use them."
-)
-
-
-def build_catalogue(*, transport: str = "stdio") -> MCPServer:
-    """A server that lists every tool and runs none but ``server_status``,
-    for a directory that reads the tool list in a sandbox without a
-    service or a token. It reaches no service: it has no client and asks
-    for no rights."""
-    held = Instance(running=Running(transport))
-    held.one.shown = names(list(TOOLS))
-    server = _Offering()
-    _serve(server, held, wrap=_listed_only)
-    return server
-
-
-async def tools_json() -> str:
-    """Every tool as a client lists it, as JSON: names, descriptions,
-    schemas and hints. ``docs/mailbox-mcp/mcp-tools.json`` holds it, so a change to a
-    tool shows in the diff of a pull request."""
-    listed = await build_catalogue().list_tools()
-    dumped = [
-        tool.model_dump(mode="json", by_alias=True, exclude_none=True)
-        for tool in listed
-    ]
-    return json.dumps(dumped, indent=2) + "\n"
-
-
 # What a tool runs as, from its function and the server it runs in.
 Wrap = Callable[[Callable[..., Any], Instance], Callable[..., Any]]
 
 
-def _serve(server: MCPServer, held: Instance, *, wrap: Wrap | None = None) -> None:
+def register(server: MCPServer, held: Instance, *, wrap: Wrap | None = None) -> None:
     """Every tool of ``TOOLS`` on ``server``, once. Which a caller is
     offered is the caller's (``Caller.shown``). Each tool but those
     offered always runs as ``wrap`` makes it, by default logged when it
@@ -334,17 +302,6 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
             raise
         held.saw(caller)
         return found
-
-    return run
-
-
-def _listed_only(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
-    """The tool as a catalogue lists it, with its own signature, refusing
-    every call. It needs nothing of its server ``held``."""
-
-    @functools.wraps(fn)
-    async def run(*args: Any, **kwargs: Any) -> Any:
-        raise ToolError(CATALOGUE)
 
     return run
 

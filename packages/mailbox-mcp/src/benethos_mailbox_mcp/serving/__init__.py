@@ -4,24 +4,18 @@ ways it is served, over stdio or streamable HTTP."""
 
 from __future__ import annotations
 
+from .catalogue import CATALOGUE, build_catalogue, tools_json
+from .guards import UnguardedError, hostless, unguarded
+from .http import serve_http
 from .server import (
-    CATALOGUE,
     Server,
-    build_catalogue,
     build_passthrough,
     build_server,
     callers_of,
     icon,
     start,
-    tools_json,
 )
-from .transport import (
-    UnguardedError,
-    hostless,
-    serve_http,
-    serve_stdio,
-    unguarded,
-)
+from .stdio import serve_stdio
 
 __all__ = [
     "CATALOGUE",

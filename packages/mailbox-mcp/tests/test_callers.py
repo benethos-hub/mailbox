@@ -10,13 +10,9 @@ import anyio
 import pytest
 
 from benethos_mailbox_common.values import secret
-from benethos_mailbox_mcp.callers import (
-    BusyError,
-    Caller,
-    Callers,
-    TokenRefusedError,
-)
-from benethos_mailbox_mcp.callers import caller as callers
+from benethos_mailbox_mcp.callers import BusyError, Caller, Callers, TokenRefusedError
+from benethos_mailbox_mcp.callers import caller as caller_module
+from benethos_mailbox_mcp.callers import store as store_module
 from benethos_mailbox_mcp.errors import ApiError, ServiceUnavailableError
 from benethos_mailbox_mcp.serving.instance import Instance
 
@@ -81,7 +77,7 @@ async def test_a_refused_token_is_answered_without_asking(
     with pytest.raises(TokenRefusedError):
         await store.ask("a-wrong-token")
     assert store.refused("a-wrong-token")
-    clock.now += callers.REFUSED_FOR - 1
+    clock.now += store_module.REFUSED_FOR - 1
     assert store.refused("a-wrong-token")
     clock.now += 1
     assert not store.refused("a-wrong-token")
@@ -209,13 +205,13 @@ async def test_no_more_than_a_few_tokens_are_asked_for_at_once(
             refused.append(token)
 
     async with anyio.create_task_group() as tasks:
-        for number in range(callers.AT_ONCE + 2):
+        for number in range(store_module.AT_ONCE + 2):
             tasks.start_soon(ask, f"token-{number}")
         await anyio.wait_all_tasks_blocked()
         service.gate.set()
     assert len(busy) == 2
-    assert len(service.asked) == callers.AT_ONCE
-    assert len(refused) == callers.AT_ONCE
+    assert len(service.asked) == store_module.AT_ONCE
+    assert len(refused) == store_module.AT_ONCE
 
 
 async def test_a_flood_of_strangers_shuts_no_known_caller_out(
@@ -234,7 +230,7 @@ async def test_a_flood_of_strangers_shuts_no_known_caller_out(
             busy.append(token)
 
     async with anyio.create_task_group() as tasks:
-        for number in range(callers.AT_ONCE):
+        for number in range(store_module.AT_ONCE):
             tasks.start_soon(stranger, f"token-{number}")
         await anyio.wait_all_tasks_blocked()
         with pytest.raises(BusyError):
@@ -247,7 +243,7 @@ async def test_a_flood_of_strangers_shuts_no_known_caller_out(
 async def test_the_bound_forgets_the_idlest_and_closes_its_client(
     service: Service, clock: Seconds, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(callers, "MOST_CALLERS", 2)
+    monkeypatch.setattr(store_module, "MOST_CALLERS", 2)
     store = Callers(service.connect, offer, 60, clock=clock)
     service.answers["token-of-carol"] = service.answers[ALICE]
     await store.ask(ALICE)
@@ -262,7 +258,7 @@ async def test_the_bound_forgets_the_idlest_and_closes_its_client(
 async def test_a_caller_asked_again_is_no_longer_the_idlest(
     service: Service, clock: Seconds, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(callers, "MOST_CALLERS", 2)
+    monkeypatch.setattr(store_module, "MOST_CALLERS", 2)
     store = Callers(service.connect, offer, 60, clock=clock)
     service.answers["token-of-carol"] = service.answers[ALICE]
     await store.ask(ALICE)
@@ -282,7 +278,7 @@ async def test_callers_idle_an_hour_are_forgotten(
         service.answers[f"token-of-{name}"] = service.answers[ALICE]
     for token in (ALICE, BOB, "token-of-carol"):
         await store.ask(token)
-    clock.now += callers.IDLE - 1
+    clock.now += store_module.IDLE - 1
     await store.ask("token-of-dave")
     assert len(store) == 4
     clock.now += 1
@@ -295,11 +291,11 @@ async def test_callers_idle_an_hour_are_forgotten(
 async def test_a_caller_served_now_is_kept_at_the_bound(
     service: Service, clock: Seconds, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(callers, "MOST_CALLERS", 2)
+    monkeypatch.setattr(store_module, "MOST_CALLERS", 2)
     store = Callers(service.connect, offer, 60, clock=clock)
     service.answers["token-of-carol"] = service.answers[ALICE]
     alice = await store.ask(ALICE)
-    with callers.serving(alice):
+    with caller_module.serving(alice):
         await store.ask(BOB)
         await store.ask("token-of-carol")
         assert alice.client is not None
@@ -315,7 +311,7 @@ async def test_a_refusal_found_after_a_missing_right_is_kept_quiet(
     token: the caller is forgotten and the tool's own error stands."""
     bob = await store.ask(BOB)
     del service.answers[BOB]
-    clock.now += callers.SOON
+    clock.now += store_module.SOON
     await store.after(bob, ApiError(403, "forbidden", "no"))
     assert store.refused(BOB)
     assert store.known(BOB) is None
@@ -325,7 +321,7 @@ async def test_a_refusal_found_after_a_missing_right_is_kept_quiet(
 async def test_the_refused_are_bounded(
     store: Callers, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(callers, "MOST_REFUSED", 2)
+    monkeypatch.setattr(store_module, "MOST_REFUSED", 2)
     for token in ("wrong-1", "wrong-2", "wrong-3"):
         with pytest.raises(TokenRefusedError):
             await store.ask(token)
@@ -367,7 +363,7 @@ async def test_a_tool_refused_for_a_missing_right_asks_again(
     missing = ApiError(403, "forbidden", "no share")
     await store.after(caller, missing)
     assert service.asked == {BOB: 1}
-    clock.now += callers.SOON
+    clock.now += store_module.SOON
     service.answers[BOB] = service.answers[ALICE]
     await store.after(caller, missing)
     assert service.asked == {BOB: 2}

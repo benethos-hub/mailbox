@@ -39,35 +39,40 @@ packages/mailbox-mcp/
                         #   way oauth those of connected apps, each
                         #   request served as the caller the door named.
                         #   Server: that library's class.
-                        #   build_catalogue: every tool, none run but
+                        #   icon: icon.png as the server info names it
+      catalogue.py      # build_catalogue: every tool, none run but
                         #   server_status (CATALOGUE).
                         #   tools_json: the tools as a client lists
-                        #   them, docs/mailbox-mcp/mcp-tools.json.
-                        #   icon: icon.png as the server info names it
+                        #   them, docs/mailbox-mcp/mcp-tools.json
       instance.py       # what one server knows while it runs
                         #   (Instance): server_status's view of it,
                         #   where files are attached from, the caller of
-                        #   the request (caller()), and Rights: the
-                        #   token's rights asked again while it runs in
-                        #   the fixed way, the tools offered changed to
-                        #   match
+                        #   the request (caller())
+      rights.py         # Rights: the token's rights asked again while
+                        #   it runs in the fixed way, the tools offered
+                        #   changed to match
       listeners.py      # the clients told that the tool list changed:
                         #   their connections, the announcement, the
                         #   bus of listen streams, and the answer to a
                         #   call of a tool taken away (withdrawn)
-      transport.py      # stdio, and streamable HTTP: bearer guard, or
-                        #   in pass-through and the way oauth the door
-                        #   that lets in each caller by its own token,
-                        #   host check (uvicorn)
+      stdio.py          # the server over stdio
+      http.py           # the server over streamable HTTP (uvicorn),
+                        #   behind the bearer guard or the door
+      guards.py         # the binds and hosts it may serve on, the
+                        #   Host and Origin checks, the bearer guard of
+                        #   the fixed way
+      door.py           # in pass-through and the way oauth the door
+                        #   that lets in each caller by its own token
     callers/            # who a tool runs for
       caller.py         # the caller (Caller): the REST client of its
                         #   token, the tools it is offered, what the
                         #   service said of that token, and the subject
-                        #   a session belongs to. Callers: in
-                        #   pass-through and the way oauth those that
-                        #   bring their own tokens, kept by the token's
-                        #   digest, refused tokens remembered, bounded.
-                        #   Way: which tokens a way lets in
+                        #   a session belongs to
+      store.py          # Callers: in pass-through and the way oauth
+                        #   those that bring their own tokens, kept by
+                        #   the token's digest, refused tokens
+                        #   remembered, bounded
+      way.py            # Way: which tokens a way lets in
       protected.py      # the way oauth: Protected, the 401 that names
                         #   where to sign in, and serve_document, the
                         #   document of the protected resource
@@ -107,11 +112,14 @@ packages/mailbox-mcp/
       images.py         # the size of an image from its header, and
                         #   the longest side handed over
     attach/             # a new file to attach by its source
-      sources.py        # read from the folders of
-                        #   MAILBOX_MCP_ATTACH_DIRS, or fetched below
-                        #   an address of MAILBOX_MCP_ATTACH_URLS
-                        #   (httpx), the size the service takes
-                        #   (MAX_BYTES), each refusal as a ToolError
+      sources.py        # read from the folders or fetched below an
+                        #   address, as the settings allow (Allowed)
+      folders.py        # read from the folders of
+                        #   MAILBOX_MCP_ATTACH_DIRS
+      fetch.py          # fetched below an address of
+                        #   MAILBOX_MCP_ATTACH_URLS (httpx)
+      refusals.py       # each refusal as a ToolError, and the size the
+                        #   service takes (MAX_BYTES)
     service/            # the way to the REST API
       client.py         # the client package's MailboxClient, the
                         #   one way to the REST API
