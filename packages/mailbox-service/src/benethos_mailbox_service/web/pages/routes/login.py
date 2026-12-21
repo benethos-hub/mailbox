@@ -54,10 +54,6 @@ NOTICES = {
     "expired": "The sign-in form expired. Try again.",
     "invalid": "Wrong user name or password.",
     "throttled": "Too many failed attempts. Try again in {minutes} minutes.",
-    "setup": (
-        "No user exists yet. Run `benethos-mailbox-service users create-admin` "
-        "on the host."
-    ),
     "code_expired": "The time for the code ran out. Sign in again.",
     "code_tries": "Too many wrong codes. Sign in again.",
 }
@@ -95,6 +91,8 @@ async def login_page(
         nonce=nonce,
         next=local_path(next, PATH),
         err=NOTICES.get(notice or "", "").format(minutes=max(1, minutes)) or None,
+        # No user yet: the page shows the command to make the first one.
+        setup=notice == "setup",
         msg="Signed out." if notice == NOTICE_SIGNED_OUT else None,
         note="Your session ended. Sign in again." if notice == NOTICE_ENDED else None,
     )

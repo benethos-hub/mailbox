@@ -505,6 +505,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   the next step: Connect an account where no account is there yet, a
   token where the user has none, and the second factor with a link
   while it is off.
+- `benethos-mailbox-service`: the sign-in page and the page of the
+  second factor name a way back in, an administrator's one-time
+  password and the removal of the second factor. The command for the
+  first user stands in a code element with a copy button.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

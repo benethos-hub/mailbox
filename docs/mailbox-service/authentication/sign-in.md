@@ -81,6 +81,14 @@ A user may hold several passkeys, each with a name of its own,
    writes `auth.signed_in`.
 5. Then the forced password change, if one is due.
 
+Each of the two pages names a way back in, in a muted line under its
+form (2026-12-22): without the password an administrator can make a
+one-time password, without any way of the second factor an
+administrator can remove it. Before the first user exists, a try to
+sign in leads back to the sign-in page with the command that makes
+it, `benethos-mailbox-service users create-admin`, in a code element
+with a copy button. Only that page loads the script for the button.
+
 **Decided 2026-10-09:** the code comes before the forced password
 change. Whoever holds a one-time password, the administrator who
 made it among them, cannot change the user's password without the
