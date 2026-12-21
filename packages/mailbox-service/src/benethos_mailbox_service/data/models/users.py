@@ -32,7 +32,8 @@ class Grant(BaseModel):
         description=(
             "Account ids, or `*` for every account, also later ones. A grant "
             "of a user names at least one. In a role it may name none: the "
-            "grant gives nothing then."
+            "grant gives nothing then, and a role whose grants name none is "
+            "a template, loaded into a user's grants and never given."
         )
     )
     allow: list[str]
@@ -101,7 +102,9 @@ class User(BaseModel):
 
 
 class Role(BaseModel):
-    """A named, reusable set of grants and service rights."""
+    """A named, reusable set of grants and service rights. A role with
+    grants that name no account and no right of the service is a template:
+    it is loaded into a user's grants, and nobody holds it."""
 
     id: str
     service: list[str] = Field(default_factory=list, description=SERVICE_DESCRIPTION)

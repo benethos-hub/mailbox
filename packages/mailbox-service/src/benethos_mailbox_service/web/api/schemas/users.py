@@ -148,9 +148,16 @@ class PermissionCatalogue(BaseModel):
     )
 
 
+# The roles a user is given.
+ROLES_DESCRIPTION = (
+    "The ids of the roles the user holds. A template, a role whose grants "
+    "name no account, is not given: 409. One the user holds already stays."
+)
+
+
 class UserCreate(BaseModel):
     name: str
-    roles: list[str] = Field(default_factory=list)
+    roles: list[str] = Field(default_factory=list, description=ROLES_DESCRIPTION)
     service: list[str] = Field(default_factory=list, description=SERVICE_DESCRIPTION)
     grants: list[Grant] = Field(default_factory=list)
     ui_sign_in: bool = Field(
@@ -165,7 +172,7 @@ class UserCreate(BaseModel):
 
 class UserUpdate(BaseModel):
     name: str | None = None
-    roles: list[str] | None = None
+    roles: list[str] | None = Field(default=None, description=ROLES_DESCRIPTION)
     service: list[str] | None = Field(default=None, description=SERVICE_DESCRIPTION)
     grants: list[Grant] | None = None
     disabled: bool | None = Field(

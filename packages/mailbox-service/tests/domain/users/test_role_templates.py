@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant, ProviderType, Role
 from benethos_mailbox_service.domain.rights import Access
-from benethos_mailbox_service.domain.users import is_template
+from benethos_mailbox_service.domain.users import Refused, is_template
 
 from ...conftest import ADMIN, bearer_for, create_account
 
@@ -180,3 +180,49 @@ def test_an_account_removed_may_leave_a_role_in_use_a_template(
     asyncio.run(services.accounts.delete(ADMIN, gone.id))
     assert is_template(services.roles.get_role(ADMIN, "mixed"))
     assert services.users.get_user(ADMIN, anna.id).roles == ["mixed"]
+
+
+# --- a template is not given ------------------------------------------------------
+
+
+def test_a_template_cannot_be_given(client: TestClient, services: Services) -> None:
+    client.post("/v1/roles", json={"id": "tpl", "grants": [NO_ACCOUNT]})
+    made = client.post("/v1/users", json={"name": "anna", "roles": ["tpl"]})
+    assert made.status_code == 409
+    assert "role tpl is a template" in made.json()["error"]["message"]
+    anna = client.post("/v1/users", json={"name": "anna"}).json()
+    given = client.patch(f"/v1/users/{anna['id']}", json={"roles": ["tpl"]})
+    assert given.status_code == 409
+    done = services.users.change_users(ADMIN, [anna["id"]], "give_role", "tpl")
+    assert done.changed == []
+    assert done.refused == [
+        Refused(
+            "anna",
+            "role tpl is a template: it is loaded into a user's grants, not given",
+        )
+    ]
+    assert services.users.get_user(ADMIN, anna["id"]).roles == []
+
+
+def test_a_template_held_already_stays_until_it_is_taken(
+    services: Services,
+) -> None:
+    gone = create_account(services.accounts, ProviderType.MEMORY, "a@example.com")
+    services.roles.create_role(
+        ADMIN,
+        "mixed",
+        [Grant(accounts=[gone.id], allow=["mail.read"]), Grant(**NO_ACCOUNT)],
+    )
+    services.roles.create_role(
+        ADMIN, "readers", [Grant(accounts=["*"], allow=["mail.read"])]
+    )
+    anna = services.users.create_user(ADMIN, "anna", ["mixed"], [])
+    asyncio.run(services.accounts.delete(ADMIN, gone.id))
+    kept = services.users.update_user(
+        ADMIN, anna.id, name="Anna", roles=["mixed", "readers"]
+    )
+    assert kept.roles == ["mixed", "readers"]
+    taken = services.users.change_users(ADMIN, [anna.id], "take_role", "mixed")
+    assert [u.roles for u in taken.changed] == [["readers"]]
+    again = services.users.change_users(ADMIN, [anna.id], "give_role", "mixed")
+    assert again.changed == [] and again.refused

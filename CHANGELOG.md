@@ -192,6 +192,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   name no account and no right of the service is a template. A role in
   use does not become one: `PUT /v1/roles/{role_id}` answers 409 and
   names its users. An account removed may still leave such a role.
+  A template is not given: creating or changing a user with one answers
+  409, and the batch of the list Users refuses it. A user who holds one
+  keeps it until it is taken away.
 
 ### Changed
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all

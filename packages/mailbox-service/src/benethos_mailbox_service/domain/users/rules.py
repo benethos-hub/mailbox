@@ -122,6 +122,24 @@ class UserRules:
             service.extend(role.service)
         return grants, service
 
+    def require_givable(self, held: Iterable[str], roles: Iterable[str]) -> None:
+        """No role of ``roles`` the user did not hold (``held``) is a
+        template: a template is loaded into a user's grants, never given.
+        One held already stays until it is taken away."""
+        before = set(held)
+        for role_id in roles:
+            if role_id in before:
+                continue
+            try:
+                role = self._roles.get(role_id)
+            except NotFoundError:
+                continue
+            if is_template(role):
+                raise ConflictError(
+                    f"role {role_id} is a template: it is loaded into a "
+                    "user's grants, not given"
+                )
+
     def holders(self, role_id: str) -> list[User]:
         """The users that hold a role."""
         return [user for user in self._users.list() if role_id in user.roles]
