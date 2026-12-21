@@ -78,8 +78,44 @@ def in_page_words(message: str) -> str:
 # record not found. Its text stays small under the sentence, so the
 # operation it names can still be read.
 _MISSING_RIGHT = re.compile(r"missing right: ([a-z_]+)(.*)")
-_NOT_FOUND = re.compile(r"(.+?)(?: \S+)? not found")
 _TITLES = {403: "Not allowed", 404: "Not found"}
+_NOT_FOUND = " not found"
+
+# The kinds of record the service names in "<kind> <name> not found"
+# (``errors.missing``), so that a name with a space stays out of the
+# kind. A test holds it to the kinds the code names.
+KINDS = (
+    "account",
+    "activity",
+    "attachment",
+    "connection",
+    "device",
+    "draft",
+    "folder",
+    "key",
+    "message",
+    "outbox job",
+    "passkey",
+    "role",
+    "send",
+    "thread",
+    "token",
+    "user",
+    "webhook",
+)
+_LONGEST_FIRST = sorted(KINDS, key=len, reverse=True)
+
+
+def _kind_gone(message: str) -> str | None:
+    """The kind of record ``message`` says is not found, None for any
+    other text."""
+    if not message.endswith(_NOT_FOUND):
+        return None
+    said = message[: -len(_NOT_FOUND)].lower()
+    for kind in _LONGEST_FIRST:
+        if said == kind or said.startswith(f"{kind} "):
+            return kind
+    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,9 +138,9 @@ def error_words(status: int, message: str, opening: bool) -> ErrorWords:
         needs = right[1].replace("_", " ") + right[2]
         said = f"You may not {what}. It needs the right to {needs}."
         return ErrorWords(title, said, message)
-    gone = _NOT_FOUND.fullmatch(message)
-    if status == 404 and gone and gone[1].lower() != "not":
-        said = f"This {gone[1].lower()} does not exist, or no longer."
+    gone = _kind_gone(message)
+    if status == 404 and gone:
+        said = f"This {gone} does not exist, or no longer."
         return ErrorWords(title, said, message)
     if status == 404 and message == HTTPStatus.NOT_FOUND.phrase:
         return ErrorWords(title, "There is no page at this address.", None)
