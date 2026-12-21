@@ -1,9 +1,9 @@
 """The layout of the MCP package, checked instead of only written down
 (docs/REFACTORING.md 10.2 and 10.3).
 
-Each module imports only the lines below its own. The tools are reached
-through their package's ``__init__.py``, and inside it each kind imports
-only what lies below. Each library has one home.
+Each folder imports only the lines below its own. A folder is reached
+through its ``__init__.py``, and inside it each module imports only what
+lies below. Each library has one home.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from .repository_helpers import ROOT as REPOSITORY
 PACKAGE = "benethos_mailbox_mcp"
 ROOT = Path(__file__).resolve().parents[1] / "src" / PACKAGE
 
-# The modules of the package in lines, the top first.
+# The folders and modules of the package in lines, the top first.
 LINES = (
     {"cli"},
     {"serving"},
@@ -31,40 +31,39 @@ LINES = (
     {"errors"},
     {"addresses"},
 )
-# The same inside tools/.
-TOOL_LINES = (
-    {"accounts"},
-    {"reading", "writing", "drafts", "sending", "status"},
-    {"compose"},
-    {"base"},
-)
-# Where each library may be imported: a module, or a package with all its
+# The same inside each folder, its entry left out.
+FOLDER_LINES = {
+    "cli": ({"start", "log"},),
+    "serving": (
+        {"catalogue", "http", "stdio"},
+        {"server", "door"},
+        {"rights", "guards"},
+        {"instance"},
+        {"listeners"},
+    ),
+    "callers": ({"store"}, {"caller", "way", "protected"}),
+    "tools": (
+        {"accounts"},
+        {"reading", "writing", "drafts", "sending", "status"},
+        {"compose"},
+        {"base"},
+    ),
+    "rendering": ({"mail", "outbox"}, {"answers", "pdf", "images"}),
+    "attach": ({"sources"}, {"fetch", "folders"}, {"refusals"}),
+    "service": ({"client", "models"},),
+    "settings": ({"config"},),
+}
+# Where each library may be imported: a module, or a folder with all its
 # modules.
 LIBRARY_HOMES = {
     # The REST client, and its records and errors. The server speaks no
     # HTTP to the service itself: httpx fetches a file to attach alone.
-    "benethos_mailbox_client": {"service.client", "service.models", "errors"},
-    "httpx": {"attach.sources", "attach.fetch"},
+    "benethos_mailbox_client": {"service", "errors"},
+    "httpx": {"attach"},
     "pypdfium2": {"rendering.pdf"},
-    "starlette": {
-        "serving.guards",
-        "serving.door",
-        "serving.http",
-        "callers.protected",
-    },
+    "starlette": {"serving", "callers.protected"},
     "uvicorn": {"serving.http"},
-    "mcp": {
-        "serving.server",
-        "serving.catalogue",
-        "serving.guards",
-        "serving.door",
-        "serving.http",
-        "serving.stdio",
-        "callers.protected",
-        "serving.listeners",
-        "errors",
-        "tools.base",
-    },
+    "mcp": {"serving", "callers.protected", "errors", "tools.base"},
     # The folders of the operating system and the settings file come from
     # the common package.
     "platformdirs": set(),
@@ -127,11 +126,35 @@ def _line(lines: tuple[set[str], ...], part: str) -> int | None:
     return next((n for n, line in enumerate(lines) if part in line), None)
 
 
+def _offered(folder: str) -> set[str]:
+    """The names a folder's ``__init__.py`` lists in ``__all__``."""
+    tree = ast.parse((ROOT / folder / "__init__.py").read_text(encoding="utf-8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "__all__"
+            for target in node.targets
+        ):
+            return set(ast.literal_eval(node.value))
+    return set()
+
+
+def _home(name: str, homes: set[str]) -> bool:
+    """Whether the module ``name`` is one of ``homes`` or in a folder of
+    them."""
+    return any(name == home or name.startswith(home + ".") for home in homes)
+
+
 def test_every_module_is_in_a_line() -> None:
-    top = {name.split(".")[0] for name, _ in _modules()}
-    inside = {name.split(".")[1] for name, _ in _modules() if name.startswith("tools.")}
+    modules = [name for name, _ in _modules()]
+    top = {name.split(".")[0] for name in modules}
     assert top == set().union(*LINES)
-    assert inside == set().union(*TOOL_LINES)
+    folders = {name.split(".")[0] for name in modules if "." in name}
+    assert folders == set(FOLDER_LINES)
+    for folder, lines in FOLDER_LINES.items():
+        inside = {
+            name.split(".")[1] for name in modules if name.startswith(folder + ".")
+        }
+        assert inside == set().union(*lines), folder
 
 
 def test_a_module_imports_only_lines_below() -> None:
@@ -166,30 +189,35 @@ def test_the_document_draws_the_lines_the_code_keeps() -> None:
     assert drawn == LINES
 
 
-def test_inside_tools_each_kind_imports_only_below() -> None:
+def test_inside_a_folder_each_module_imports_only_below() -> None:
     violations = []
     for name, path in _modules():
-        if not name.startswith("tools."):
+        folder, _, own_name = name.partition(".")
+        if not own_name:
             continue
-        own = _line(TOOL_LINES, name.split(".")[1])
+        own = _line(FOLDER_LINES[folder], own_name.split(".")[0])
         for imported, line in _imports(name, path):
-            if not imported.startswith("tools."):
+            if not imported.startswith(folder + "."):
                 continue
-            other = _line(TOOL_LINES, imported.split(".")[1])
+            other = _line(FOLDER_LINES[folder], imported.split(".")[1])
             if other is not None and own is not None and other <= own:
                 violations.append(f"{name}:{line} imports {imported}")
     assert not violations, "against the lines:\n  " + "\n  ".join(violations)
 
 
-def test_the_tools_are_reached_through_their_package() -> None:
-    violations = [
-        f"{name}:{line} imports {imported}"
-        for name, path in _modules()
-        if not name.startswith("tools")
-        for imported, line in _imports(name, path)
-        if imported.startswith("tools.")
-    ]
-    assert not violations, "a module inside tools/:\n  " + "\n  ".join(violations)
+def test_a_folder_is_reached_through_its_entry() -> None:
+    """A module outside a folder imports what the folder's
+    ``__init__.py`` offers, never a module in it, but for one the entry
+    offers as a namespace in ``__all__`` (ARCHITECTURE 5.3, 5.4)."""
+    violations = []
+    for name, path in _modules():
+        for imported, line in _imports(name, path):
+            folder, _, inner = imported.partition(".")
+            if not inner or folder not in FOLDER_LINES or name.split(".")[0] == folder:
+                continue
+            if inner.split(".")[0] not in _offered(folder):
+                violations.append(f"{name}:{line} imports {imported}")
+    assert not violations, "a module inside a folder:\n  " + "\n  ".join(violations)
 
 
 def test_each_library_has_one_home() -> None:
@@ -200,7 +228,7 @@ def test_each_library_has_one_home() -> None:
                 continue
             library = imported[1:].split(".")[0]
             homes = LIBRARY_HOMES.get(library)
-            if homes is not None and name not in homes:
+            if homes is not None and not _home(name, homes):
                 violations.append(f"{name}:{line} imports {imported[1:]}")
     assert not violations, "library outside its home:\n  " + "\n  ".join(violations)
 

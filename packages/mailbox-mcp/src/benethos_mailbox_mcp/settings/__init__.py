@@ -4,6 +4,7 @@ read from them."""
 
 from __future__ import annotations
 
+from . import config
 from .config import (
     APP,
     ENV_FILE,
@@ -25,6 +26,7 @@ __all__ = [
     "PER_CALLER",
     "Settings",
     "Transport",
+    "config",
     "load_settings",
     "settings_file",
     "variable",

@@ -157,7 +157,9 @@ each importing only lines below:
 ```
 
 `tests/test_architecture.py` of the MCP package keeps the folders in
-these lines, the tools behind their package, and one home per library.
+these lines, the modules of each folder in lines of their own, each
+folder behind its entry, and one home per library, a module or a
+folder.
 The command line imports nothing of `tools`: the tools and what the
 token may do are `serving`'s.
 

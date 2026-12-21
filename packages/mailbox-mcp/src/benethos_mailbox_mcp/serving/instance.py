@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from typing import Protocol
 
 import anyio
 
@@ -20,11 +20,15 @@ from ..callers import Caller, Callers, serving_now
 from ..errors import MailboxError, reason
 from ..tools import TOOLS, Running, Tool, calling, client, saw
 
-if TYPE_CHECKING:
-    from .rights import Rights
-
 # The source the log has always named: the server.
 logger = logging.getLogger("benethos_mailbox_mcp.server")
+
+
+class Follows(Protocol):
+    """What follows the rights of the fixed way's one token, ``Rights``
+    of ``rights``: told of a tool's error."""
+
+    async def after(self, exc: MailboxError) -> None: ...
 
 
 @dataclass(slots=True)
@@ -37,7 +41,7 @@ class Instance:
     running: Running = field(default_factory=Running)
     allowed: attach.Allowed = field(default_factory=attach.Allowed)
     one: Caller = field(default_factory=Caller)
-    rights: Rights | None = None
+    rights: Follows | None = None
     callers: Callers | None = None
     looked_at: float | None = None
 
