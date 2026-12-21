@@ -324,8 +324,8 @@ the settings and not change them sees no field.
 ### 6.6 Writing mail
 
 A message's page offers **Reply**, **Reply to all** and **Forward**,
-each opening Compose with the original named. A forward goes quoted in
-the text or as an attachment. Compose takes the text, an HTML version if
+each opening the form of a new message with the original named. A forward goes quoted in
+the text or as an attachment. The form takes the text, an HTML version if
 wanted, and files. **Send** asks first and sends at once. **Save as
 draft** stores it, and a stored draft opens in the same form to save,
 send or delete. A draft is replaced as a whole and may get a new id from

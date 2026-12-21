@@ -5,7 +5,7 @@
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
 {% block actions %}
 {% if can_outbox %}{{ link_button("/ui/accounts/" ~ account.id ~ "/outbox", "Outbox", "hourglass-split") }}{% endif %}
-{% if can_write %}{{ link_button("/ui/accounts/" ~ account.id ~ "/compose", "Write", "pencil-square", cls="primary") }}{% endif %}
+{% if can_write %}{{ link_button("/ui/accounts/" ~ account.id ~ "/compose", "New message", "pencil-square", cls="primary") }}{% endif %}
 {% endblock %}
 {% block content %}
 <section class="card">

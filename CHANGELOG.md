@@ -267,6 +267,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   person: "You may not open this page. It needs the right to list
   users." under "Not allowed", "This user does not exist, or no
   longer." under "Not found". The domain's text stands small under it.
+- `benethos-mailbox-service`: the UI shows no value of the API as it is
+  stored. The status of an account reads "needs new credentials" in its
+  filter too, a kind of account "IMAP" or "Gmail", a failed send its
+  reason in words, and the list of sends says in the column Sent "at
+  once", "from a draft" or "from the outbox". The filter of Accounts
+  offers only the kinds the installation offers. Writing a mail is
+  **New message** on the button and the page.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

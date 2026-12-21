@@ -17,12 +17,13 @@ from ..navigation import mail_trail, outbox_url
 from ..refusals import in_page_words
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, back, page_links, render
+from ..words import word
 
 router = APIRouter()
 
 STATES: tuple[OutboxState, ...] = get_args(OutboxState)
 # The states as the filter offers them.
-_STATES = tuple((state, state) for state in STATES)
+_STATES = tuple((state, word("outbox_state", state)) for state in STATES)
 
 
 @router.get("/accounts/{account_id}/outbox")

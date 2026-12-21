@@ -36,6 +36,7 @@ from ...domain.rights import connection_of as app_of
 from ...domain.system import Attention
 from ...errors import MailboxServiceError
 from ..services import get_status
+from . import words
 from .navigation import navigation, own_page
 from .sender import sender_tag
 from .session import PATH, SignInRequiredError, found_for, show_once, store_of
@@ -246,6 +247,9 @@ templates.env.globals.update(
     MIN_PASSWORD=MIN_PASSWORD,
     MAX_PASSWORD=MAX_PASSWORD,
     time_zone=time_zone,
+    # The words of the pages for the values of the API.
+    word=words.word,
+    provider_word=words.provider_word,
 )
 
 

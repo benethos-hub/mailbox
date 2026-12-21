@@ -28,7 +28,7 @@
             <td>{% if job.state in ("queued", "copying") %}{{ job.due_at | when }}{% else %}—{% endif %}</td>
             <td>
               {% if job.state == "sent" %}<span class="tag ok">sent</span>
-              {% elif job.state in ("queued", "sending", "copying") %}<span class="tag">{{ job.state }}</span>
+              {% elif job.state in ("queued", "sending", "copying") %}<span class="tag">{{ word("outbox_state", job.state) }}</span>
               {% elif job.state == "cancelled" %}<span class="tag">cancelled</span>
               {% elif job.state == "unknown" %}<span class="tag warn">unknown</span><span class="sub">Whether it went out cannot be told. It is not sent again, and its draft stays: look whether it arrived.</span>
               {% else %}<span class="tag bad">failed</span>{% endif %}

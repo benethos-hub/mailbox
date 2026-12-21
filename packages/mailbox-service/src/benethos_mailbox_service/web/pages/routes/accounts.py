@@ -37,6 +37,7 @@ from ..navigation import outboxes
 from ..refusals import in_page_words
 from ..session import is_reload
 from ..templates import PAGE_SIZE, back, page_links, render, render_part
+from ..words import options, provider_options, word
 
 router = APIRouter()
 
@@ -125,21 +126,15 @@ def _credentials(form: FormData) -> dict[str, SecretStr]:
 async def list_accounts(
     request: Request, caller: Viewer, accounts: Accounts, service: Status
 ) -> HTMLResponse:
+    # A kind the installation does not offer stays a choice once chosen.
+    chosen = [
+        p for p in ProviderType if p.value == request.query_params.get("provider")
+    ]
     bar = filter_bar(
         request,
         (
-            Field(
-                "provider",
-                "Provider",
-                "select",
-                [(p.value, p.value) for p in ProviderType],
-            ),
-            Field(
-                "status",
-                "Status",
-                "select",
-                [(s.value, s.value) for s in AccountStatus],
-            ),
+            Field("provider", "Provider", "select", provider_options(chosen)),
+            Field("status", "Status", "select", options("account_status")),
         ),
         search=Field("address", "Address"),
     )
@@ -394,7 +389,9 @@ async def verify_account(
     with failing(here, "Not reachable: "):
         checked = await accounts.verify(caller, account_id)
     return back(
-        request, here, f"Signed in to the provider. Status: {checked.status.value}."
+        request,
+        here,
+        f"Signed in to the provider. Status: {word('account_status', checked.status)}.",
     )
 
 

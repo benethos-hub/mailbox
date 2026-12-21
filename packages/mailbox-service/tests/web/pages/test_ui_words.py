@@ -1,0 +1,100 @@
+"""The pages show the values of the API in their words (UI 4.7)."""
+
+from __future__ import annotations
+
+import html
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.models import AccountStatus, ProviderType
+from benethos_mailbox_service.web.pages.words import WORDS, provider_word
+
+from ...ui_helpers import csrf_of
+
+pytestmark = pytest.mark.usefixtures("master_key")
+OPTION = re.compile(r'<option value="([^"]+)"[^>]*>([^<]*)</option>')
+
+
+def _options(page: str, name: str) -> dict[str, str]:
+    """The options of the select ``name`` of a page, value to label."""
+    select = re.search(rf'<select[^>]*name="{name}"[^>]*>(.*?)</select>', page, re.S)
+    assert select is not None, name
+    return {v: html.unescape(label).strip() for v, label in OPTION.findall(select[1])}
+
+
+def test_the_status_of_an_account_has_one_word(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    services.repositories.accounts.set_status(account_id, AccountStatus.NEEDS_REAUTH)
+    page = ui.get("/ui/accounts").text
+    assert _options(page, "status")["needs_reauth"] == "needs new credentials"
+    assert '<span class="tag bad">needs new credentials</span>' in page
+    assert ">needs_reauth<" not in page
+
+
+def test_a_kind_of_account_is_named_and_offered_only_where_it_is(
+    ui: TestClient, account_id: str
+) -> None:
+    page = ui.get("/ui/accounts").text
+    offered = _options(page, "provider")
+    assert offered["imap"] == "IMAP" and offered["microsoft"] == "Microsoft"
+    # The kind for tests and trying is no choice the installation offers.
+    assert "memory" not in offered
+    assert "<td>Memory" in page
+    chosen = ui.get("/ui/accounts", params={"provider": "memory"}).text
+    assert _options(chosen, "provider")["memory"] == "Memory"
+    assert "Provider: Memory" in chosen
+
+
+def test_the_states_of_the_outbox_have_their_words(
+    ui: TestClient, account_id: str
+) -> None:
+    page = ui.get(f"/ui/accounts/{account_id}/outbox").text
+    assert _options(page, "state")["copying"] == "copying to Sent"
+
+
+def test_a_send_says_how_and_why_in_words(ui: TestClient, account_id: str) -> None:
+    form = ui.get(f"/ui/accounts/{account_id}/compose").text
+    key = re.search(r'name="idempotency_key" value="([^"]+)"', form)
+    assert key is not None
+    fields = {
+        "csrf_token": csrf_of(form),
+        "idempotency_key": key[1],
+        "to": "bob@example.org",
+        "subject": "Hello",
+        "text": "Hi",
+        "do": "send",
+    }
+    assert "Sent." in ui.post(f"/ui/accounts/{account_id}/compose", data=fields).text
+    page = ui.get("/ui/sends").text
+    assert _options(page, "outcome") == {v: v for v in WORDS["send_outcome"]}
+    assert "<th>Sent</th>" in page and "<th>How</th>" not in page
+    assert "<td>at once</td>" in page
+
+
+def test_the_mail_search_counts_its_accounts(ui: TestClient, account_id: str) -> None:
+    page = ui.get("/ui/mail", params={"account": account_id}).text
+    assert "of 1 account, newest first" in page
+    assert "account(s)" not in page
+
+
+def test_writing_a_mail_has_one_word(ui: TestClient, account_id: str) -> None:
+    for path in ("mail", "drafts"):
+        page = ui.get(f"/ui/accounts/{account_id}/{path}").text
+        assert "New message</a>" in page and ">Write<" not in page
+    assert "<h1>New message</h1>" in ui.get(f"/ui/accounts/{account_id}/compose").text
+
+
+def test_no_option_shows_a_stored_value(ui: TestClient, account_id: str) -> None:
+    words = {v: w for table in WORDS.values() for v, w in table.items()}
+    words |= {p.value: provider_word(p) for p in ProviderType}
+    for path in ("/ui/accounts", "/ui/sends", f"/ui/accounts/{account_id}/outbox"):
+        page = ui.get(path).text
+        for value, label in OPTION.findall(page):
+            label = html.unescape(label).strip()
+            assert "_" not in label, (path, value, label)
+            if value in words:
+                assert label == words[value], (path, value, label)

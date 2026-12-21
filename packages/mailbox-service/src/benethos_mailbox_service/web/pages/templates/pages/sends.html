@@ -15,7 +15,7 @@
           <tr>
             <th>When</th>
             {% if not one_account %}<th>Account</th>{% endif %}
-            <th>Who</th><th>To</th><th>Outcome</th><th>How</th>
+            <th>Who</th><th>To</th><th>Outcome</th><th>Sent</th>
           </tr>
         </thead>
         <tbody>
@@ -39,9 +39,9 @@
               {% elif r.outcome == "cancelled" %}<span class="tag">cancelled</span>
               {% elif r.outcome == "unknown" %}<span class="tag warn">unknown</span>
               {% else %}<span class="tag bad">failed</span>{% endif %}
-              {% if r.error %}<span class="sub">{{ r.error }}</span>{% endif %}
+              {% if r.error %}<span class="sub">{{ word("send_error", r.error) }}</span>{% endif %}
             </td>
-            <td>{{ "draft" if r.operation == "send_draft" else "message" }}{% if r.outbox_job_id %}<span class="sub"><a href="/ui/accounts/{{ r.account_id }}/outbox">outbox</a></span>{% endif %}</td>
+            <td>{% if r.outbox_job_id %}<a href="/ui/accounts/{{ r.account_id }}/outbox">from the outbox</a>{% elif r.operation == "send_draft" %}from a draft{% else %}at once{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>

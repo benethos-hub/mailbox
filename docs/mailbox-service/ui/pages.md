@@ -69,7 +69,7 @@ says where the person is, and the page's **primary action** at the right.
 Detail pages carry a **breadcrumb** in that line: Accounts ›
 name@example.org › Inbox. A person always sees a way back without the
 browser. The pages of one account's mail (its folders, a message, a
-conversation, Compose, Drafts and Outbox) belong to Accounts, which the
+conversation, New message, Drafts and Outbox) belong to Accounts, which the
 sidebar marks there, and their breadcrumb starts with it (2026-12-12).
 Mail search keeps its own entry for the list across every account.
 
@@ -209,18 +209,19 @@ Detail pages: Account, User, Role, Webhook, Message, Conversation.
 ### 4.3 Editor
 
 A page of one form that creates a record needing more than a line:
-Connect an account, New user, New role, New webhook, Compose. It has
+Connect an account, New user, New role, New webhook, New message. It
+has
 **Create** (or
 **Send**) as the primary button and **Cancel** back to the list. A record
 that needs one or two fields (a token, a folder) is created
 from the card it belongs to, not from an editor page. A stored draft
-opens in Compose, its **Delete draft** among the form's buttons.
+opens in New message, its **Delete draft** among the form's buttons.
 
 Where the buttons of a form stand:
 
 - **An editor, or a form of its own page**: the primary first, Cancel
   beside it, under the last card (New user, New role, Password), or at
-  the end of the one card that is the form (Compose, each way of
+  the end of the one card that is the form (New message, each way of
   Connect an account). Connect an account has its Cancel alone at the
   end only while no form with a Connect is open. Where there is no way
   back, as when a password must be changed first, there is no Cancel.
@@ -361,6 +362,15 @@ gone "This user does not exist, or no longer.", an address with no page
 and "Not found". The domain's text stays small under the sentence, so
 the operation it names can still be read.
 
+No value of the API stands in a page as it is stored. Each enum has one
+table of words in `web/pages/words.py`, used by its tags, the options
+of its filter, their chips and the messages: `needs_reauth` reads
+"needs new credentials", `imap` "IMAP", the code of a failed send "a
+recipient not allowed". A filter offers only the kinds of account the
+installation offers, and a kind chosen by its address. A count is
+counted, "1 account", never "account(s)". Writing a mail has one word:
+**New message**, the button and the page.
+
 A success names what was done, with the number and the record: "2
 users disabled.", "3 messages marked read.", "The role readers given to
 1 user.", "Connection to Claude ended.", never "2 done." or "changed".
@@ -398,7 +408,7 @@ The first page after signing in. Its cards, in order:
    rights, they stand once above the table and the column is left out
    (2026-12-12). The warning tag stays with each account it applies to.
 3. **Service**: only for those with `accounts.read`: accounts that need
-   attention (needs_reauth, unreachable, sync failing, a send of the
+   attention (needs new credentials, unreachable, sync failing, a send of the
    last day failed or of unknown outcome), webhooks failing.
    Each line links to the page that fixes it. When all is well, it says
    so in one line. Under it the sync worker: running and its interval,
