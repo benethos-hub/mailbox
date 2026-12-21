@@ -11,12 +11,12 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....domain.system import GROUP_OF, LEVELS, STEPS, TRIED_SAID, Proof, matching
+from ....domain.system import GROUP_OF, LEVELS, STEPS, TRIED_SAID, matching
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import failing
-from ..passkeys import Confirmed, Proven, offered
+from ..passkeys import Confirmed, offered
 from ..session import show_once, take_once
 from ..templates import PAGE_SIZE, back, page_links, render
 
@@ -138,7 +138,7 @@ async def import_settings(
     source from then on."""
     with failing(SETTINGS_PAGE, dialog="import", first=confirmed.first):
         await settings.import_settings(
-            caller, _proof(confirmed), overwrite=bool(overwrite)
+            caller, confirmed.proven(), overwrite=bool(overwrite)
         )
     return back(request, SETTINGS_PAGE, "Taken. They change here now.")
 
@@ -158,7 +158,7 @@ async def set_app(
     one set for the same app. A new one is tried first."""
     with failing(APPS_OPEN, dialog=_app_dialog("app", step), first=confirmed.first):
         changed = await settings.set_app(
-            caller, step, client_id, secret, tenant, _proof(confirmed)
+            caller, step, client_id, secret, tenant, confirmed.proven()
         )
     return back(request, APPS_OPEN, "App changed." + TRIED_SAID[changed.tried])
 
@@ -174,7 +174,7 @@ async def remove_app(
     with failing(
         APPS_OPEN, dialog=_app_dialog("remove-app", step), first=confirmed.first
     ):
-        await settings.remove_app(caller, step, _proof(confirmed))
+        await settings.remove_app(caller, step, confirmed.proven())
     return back(request, APPS_OPEN, "App removed.")
 
 
@@ -189,7 +189,7 @@ async def take_app(
     with failing(
         APPS_OPEN, dialog=_app_dialog("take-app", step), first=confirmed.first
     ):
-        taken = await settings.take_app(caller, step, _proof(confirmed))
+        taken = await settings.take_app(caller, step, confirmed.proven())
     said = "Taken from the settings file."
     if taken.outside:
         said += (
@@ -208,7 +208,7 @@ async def switch_setting(
     on: Annotated[str, Form()] = "",
 ) -> Response:
     with failing(_open(name), dialog=f"switch-{name}", first=confirmed.first):
-        await settings.switch(caller, name, bool(on), _proof(confirmed))
+        await settings.switch(caller, name, bool(on), confirmed.proven())
     return back(request, _open(name), "Setting changed.")
 
 
@@ -222,7 +222,7 @@ async def set_setting(
     number: Annotated[str, Form()] = "",
 ) -> Response:
     with failing(_open(name), dialog=f"set-{name}", first=confirmed.first):
-        await settings.set_number(caller, name, number, _proof(confirmed))
+        await settings.set_number(caller, name, number, confirmed.proven())
     return back(request, _open(name), "Setting changed.")
 
 
@@ -236,7 +236,7 @@ async def choose_setting(
     choice: Annotated[str, Form()] = "",
 ) -> Response:
     with failing(_open(name), dialog=f"choose-{name}", first=confirmed.first):
-        await settings.choose(caller, name, choice, _proof(confirmed))
+        await settings.choose(caller, name, choice, confirmed.proven())
     return back(request, _open(name), "Setting changed.")
 
 
@@ -250,7 +250,7 @@ async def add_entry(
     entry: Annotated[str, Form()] = "",
 ) -> Response:
     with failing(_open(name), dialog=f"add-{name}", first=confirmed.first):
-        await settings.add(caller, name, entry, _proof(confirmed))
+        await settings.add(caller, name, entry, confirmed.proven())
     return back(request, _open(name), "Entry added.")
 
 
@@ -267,7 +267,7 @@ async def remove_entry(
     # The dialog of the entry, by its place in the list.
     dialog = f"remove-{name}-{at}" if at.isdigit() else None
     with failing(_open(name), dialog=dialog, first=confirmed.first):
-        await settings.remove(caller, name, entry, _proof(confirmed))
+        await settings.remove(caller, name, entry, confirmed.proven())
     return back(request, _open(name), "Entry removed.")
 
 
@@ -280,7 +280,7 @@ async def reset_setting(
     settings: SettingsShown,
 ) -> Response:
     with failing(_open(name), dialog=f"reset-{name}", first=confirmed.first):
-        await settings.reset(caller, name, _proof(confirmed))
+        await settings.reset(caller, name, confirmed.proven())
     return back(request, _open(name), "Set back to its default.")
 
 
@@ -293,7 +293,7 @@ async def take_setting(
     settings: SettingsShown,
 ) -> Response:
     with failing(_open(name), dialog=f"take-{name}", first=confirmed.first):
-        await settings.take(caller, name, _proof(confirmed))
+        await settings.take(caller, name, confirmed.proven())
     return back(request, _open(name), "Taken from the settings file.")
 
 
@@ -307,10 +307,6 @@ def _app_dialog(kind: str, step: str) -> str | None:
     """The dialog of an app the page has, None for another: its message
     is shown on the page then."""
     return f"{kind}-{step}" if step in STEPS else None
-
-
-def _proof(confirmed: Proven) -> Proof:
-    return Proof(confirmed.password, confirmed.code, confirmed.proof)
 
 
 @router.get("/recovery-key")

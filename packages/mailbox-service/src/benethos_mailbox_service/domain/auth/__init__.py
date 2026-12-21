@@ -9,7 +9,7 @@ from __future__ import annotations
 from .connections import ConnectionRefusedError, ConnectionTokens
 from .devices import MAX_DEVICE_NAME, MAX_DEVICES, SETUP
 from .factors import CODE_TRIES, PENDING, SecondFactors
-from .passkeys import Answer, Passkeys
+from .passkeys import Answer, Passkeys, Proof
 from .passwords import MAX_LENGTH as MAX_PASSWORD
 from .passwords import MIN_LENGTH as MIN_PASSWORD
 from .passwords import Passwords
@@ -22,6 +22,7 @@ from .totp import Totp
 
 __all__ = [
     "Answer",
+    "Proof",
     "CODE_TRIES",
     "MAX_DEVICE_NAME",
     "MAX_DEVICES",

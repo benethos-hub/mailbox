@@ -33,6 +33,17 @@ class Answer:
     answer: str
 
 
+@dataclass(frozen=True, slots=True)
+class Proof:
+    """The password once more, and a code or the browser's answer to a
+    passkey challenge where the user has a second factor: what confirms a
+    step that changes much (``AuthService.reconfirm``)."""
+
+    password: str = ""
+    code: str = ""
+    answer: Answer | None = None
+
+
 class Passkeys:
     """The passkeys of every user: added, checked, removed."""
 

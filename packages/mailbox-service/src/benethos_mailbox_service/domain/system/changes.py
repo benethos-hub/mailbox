@@ -22,7 +22,7 @@ from ...config import Settings
 from ...data.models import ProviderType
 from ...errors import BadRequestError, ConflictError
 from ..activity import Actor
-from ..auth import Answer, AuthService
+from ..auth import AuthService, Proof
 from ..rights import Access
 from .apps import (
     PROVIDERS,
@@ -56,16 +56,6 @@ def _one_by_one() -> frozenset[str]:
     """The settings changed here one by one: the apps change as a whole,
     in a dialog of their own."""
     return CHANGEABLE - NOT_SHOWN - IN_STEP
-
-
-@dataclass(frozen=True, slots=True)
-class Proof:
-    """The password once more, and a code or the browser's answer to a
-    passkey challenge where the user has a second factor."""
-
-    password: str = ""
-    code: str = ""
-    answer: Answer | None = None
 
 
 @dataclass(frozen=True, slots=True)

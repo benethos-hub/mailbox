@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 from fastapi import Depends, Form, Request
 
 from ...data.secrets import Begun, Party, totp
-from ...domain.auth import Answer
+from ...domain.auth import Answer, Proof
 from ..services import get_auth
 from ..urls import public_base
 from .deps import Actor
@@ -131,6 +131,10 @@ class Proven:
     code: str
     proof: Answer | None
     first: str | None
+
+    def proven(self) -> Proof:
+        """The proof as the domain takes it."""
+        return Proof(self.password, self.code, self.proof)
 
 
 def proven(
