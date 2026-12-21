@@ -125,6 +125,20 @@ def build(model: type[DraftMessage], fields: dict[str, Any]) -> Any:
     return model_of(model, fields, error=ComposeError)
 
 
+# Send with a time in Send at: the time is for Put in outbox.
+LATER_SEND = (
+    "Send sends at once, and the time in Send at is for Put in outbox. "
+    "Choose Put in outbox, or empty Send at to send now."
+)
+
+
+def refuse_a_later_send(form: FormData) -> None:
+    """Send with a time typed in Send at comes back naming Put in outbox,
+    not sent at once: whoever typed a time meant a later send."""
+    if form.get("do") == "send" and text_of(form, "send_at"):
+        raise ComposeError(LATER_SEND, field="send_at")
+
+
 def send_at_of(form: FormData, zone: tzinfo) -> datetime | None:
     """The time asked for in the field ``send_at``, read in the page's
     ``zone``, None when empty: the form names the zone beside the field.

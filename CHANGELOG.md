@@ -484,6 +484,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   Cc and Subject filled from the original, the account it goes out
   from and the original's text in a fold. The question of Send names
   the recipients.
+- `benethos-mailbox-service`: Send with a time in Send at no longer
+  sends at once. The form comes back and names Put in outbox, which
+  takes the time.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

@@ -22,6 +22,7 @@ from ..mailform import (
     queued_text,
     read_fields,
     reference_of,
+    refuse_a_later_send,
     send_at_of,
     sent_text,
     show,
@@ -67,6 +68,7 @@ async def compose_submit(
     form = await request.form()
     account = account_of(request, caller, account_id)
     try:
+        refuse_a_later_send(form)
         fields = {**await read_fields(form), "reference": reference_of(form)}
         if form.get("do") == "queue":
             job = await mailbox.outgoing.queue_message(

@@ -26,6 +26,7 @@ from ..mailform import (
     original_of,
     queued_text,
     read_fields,
+    refuse_a_later_send,
     send_at_of,
     sent_text,
     show,
@@ -116,6 +117,7 @@ async def draft_submit(
             await mailbox.outgoing.delete_draft(caller, account_id, draft_id)
             return back(request, f"/ui/accounts/{account_id}/drafts", "Draft deleted.")
         stored = await mailbox.get_message(caller, account_id, draft_id)
+        refuse_a_later_send(form)
         fields = await read_fields(form)
         if stored.reference is not None:
             fields["reference"] = stored.reference.model_copy(update={"quote": False})
