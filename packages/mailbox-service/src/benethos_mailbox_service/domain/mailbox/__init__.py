@@ -16,10 +16,12 @@ from .links import (
     AttachmentLinks,
     SharedLink,
 )
-from .outgoing import Idempotency, OutboxRunner, SendControl
+from .outgoing import Answer, Idempotency, OutboxRunner, SendControl, answer_of
 from .service import MailboxService
 
 __all__ = [
+    "Answer",
+    "answer_of",
     "LINK_GONE",
     "LINK_SECONDS",
     "SECRET_LENGTH",

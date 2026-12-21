@@ -480,6 +480,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: sent mail and drafts are listed by the
   column To with their first recipients, where every row named the
   account as its sender.
+- `benethos-mailbox-service`: the form of a reply or a forward shows To,
+  Cc and Subject filled from the original, the account it goes out
+  from and the original's text in a fold. The question of Send names
+  the recipients.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
 from ....data.models import DraftMessage, OutgoingMessage
+from ....domain.mailbox import answer_of
 from ....errors import MailboxServiceError
 from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
@@ -15,6 +16,7 @@ from ..mailform import (
     ACTIONS,
     MESSAGE_FIELDS,
     ComposeError,
+    addresses_text,
     answered_url,
     build,
     queued_text,
@@ -43,11 +45,17 @@ async def compose(
     action = request.query_params.get("action", "")
     if wanted and action in ACTIONS:
         original = await mailbox.get_message(caller, account_id, wanted)
+        # The fields as the service fills them, so the form shows who
+        # gets the answer and what it is called.
+        answer = answer_of(original, action, account.email)
         values.update(
             original=wanted,
             action=action,
             forward_as="inline",
             list=request.query_params.get("list", ""),
+            to=addresses_text(answer.to),
+            cc=addresses_text(answer.cc),
+            subject=answer.subject,
         )
     return show(request, caller, account, values, original=original)
 

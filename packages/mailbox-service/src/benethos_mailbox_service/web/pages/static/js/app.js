@@ -12,11 +12,19 @@
 // what happens. data-confirm-label names the button, data-confirm-danger
 // makes it red. The button carries the icon of the one that asked, and
 // where the action is itself a Cancel, the way back reads "Keep it".
+// data-confirm-names="id id" names what those fields hold, e.g. the
+// recipients of a message: "It goes to ann@example.org."
 const asked = new WeakSet();
+
+function named(source) {
+  const ids = (source.dataset.confirmNames || "").split(" ").filter(Boolean);
+  const names = ids.map((id) => document.getElementById(id)?.value.trim()).filter(Boolean);
+  return names.length ? ` It goes to ${names.join(", ")}.` : "";
+}
 
 function ask(source, submitter) {
   const dialog = document.getElementById("confirm");
-  const question = source.dataset.confirm;
+  const question = source.dataset.confirm + named(source);
   if (!(dialog instanceof HTMLDialogElement) || !dialog.showModal) {
     return Promise.resolve(window.confirm(question));
   }

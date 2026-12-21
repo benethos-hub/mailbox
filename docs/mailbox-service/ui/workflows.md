@@ -377,7 +377,11 @@ the settings and not change them sees no field.
 
 A message's page offers **Reply**, **Reply to all** and **Forward**,
 each opening the form of a new message with the original named. A forward goes quoted in
-the text or as an attachment. The form takes the text, an HTML version if
+the text or as an attachment. The form shows who gets the answer and
+what it answers: To, Cc and Subject filled as the service would fill
+them from the original, a line From with the account, and a fold **The
+original** with its text. The question of Send and of Put in outbox
+names the recipients the fields hold (2026-12-21). The form takes the text, an HTML version if
 wanted, and files. **Send** asks first and sends at once. While To,
 Cc and Bcc are empty on a new message it does not ask: the service
 refuses it and marks the field. **Save as

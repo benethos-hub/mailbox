@@ -10,6 +10,7 @@ have gone out, instead of sending twice.
 from __future__ import annotations
 
 import base64
+from collections.abc import Sequence
 from datetime import datetime, tzinfo
 from typing import Any
 
@@ -19,7 +20,7 @@ from pydantic import ValidationError
 from starlette.datastructures import FormData, UploadFile
 
 from benethos_mailbox_common.log import redact
-from benethos_mailbox_common.mail import addresses
+from benethos_mailbox_common.mail import addresses, plaintext
 from benethos_mailbox_common.times import shown, typed
 from benethos_mailbox_common.values import secret
 
@@ -54,7 +55,7 @@ class ComposeError(FormError):
     """What the form holds is not a message yet."""
 
 
-def addresses_text(values: list[Address]) -> str:
+def addresses_text(values: Sequence[Address | Recipient]) -> str:
     """Addresses as the form shows them, a name quoted, so they come
     back as they were."""
     return ", ".join(addresses.readable(a.name, a.email, quoted=True) for a in values)
@@ -202,6 +203,12 @@ def show(
         values=values,
         draft_id=draft_id,
         original=original,
+        # The original's text, in a fold under what it answers.
+        original_text=(
+            plaintext.mail_text(original.text_body, original.html_body)
+            if original is not None
+            else ""
+        ),
         # A reply or forward goes back to its message and the list of it.
         back_to=answered_url(account_id, values),
         # A stored draft: its attachments, and what it answers.
