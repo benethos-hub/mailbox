@@ -58,6 +58,7 @@ async def drafts(
         fields={},
         emails=None,
         open_as="drafts",
+        addressed=True,
         selectable=False,
         can_write=mail_rights(account)["write"],
         can_outbox=mail_rights(account)["outbox"],

@@ -49,6 +49,9 @@ from ..templates import PAGE_SIZE, page_links, render
 
 router = APIRouter()
 
+# The folders listed by their recipients: the sender is the account.
+ADDRESSED = (FolderRole.SENT, FolderRole.DRAFTS)
+
 # Conversations on a page: each is read whole.
 THREAD_PAGE = 20
 
@@ -145,6 +148,7 @@ async def all_mail(request: Request, caller: Viewer, mailbox: Mailbox) -> HTMLRe
         open_as="mail",
         # A message opened from here walks the hits and comes back to them.
         list_query=search_list(request),
+        addressed=role in ADDRESSED,
         selectable=False,
         chosen=chosen,
         role=role.value,
@@ -250,6 +254,7 @@ async def account_mail_page(
         open_as="mail",
         # A message opened from this list reads it again for its neighbours.
         list_query=None if by_threads else folder_list(request, current.id),
+        addressed=current.role in ADDRESSED,
         selectable=not by_threads and (can["change"] or can["trash"] or can["purge"]),
         here=(
             path_and_query(str(request.url))

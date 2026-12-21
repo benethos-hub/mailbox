@@ -8,6 +8,9 @@
 {# ``list_query``, where given: the list a message is opened from, for its
    Newer and Older. #}
 {% set list_query = list_query if list_query is defined else none %}
+{# ``addressed``: the column To with the first recipients in place of
+   From, for sent mail and drafts, whose sender is the account. #}
+{% set addressed = addressed if addressed is defined else false %}
 {% if messages %}
 {# The pager above the rows as well, so a long page needs no scroll to go on. #}
 {{ pager(pages) }}
@@ -17,7 +20,7 @@
       <tr>
         {% if selectable %}<th class="tick">{{ tick_all("batch", "ids", "Tick every message") }}</th>{% endif %}
         {% if emails is not none %}<th>Account</th>{% endif %}
-        <th>From</th><th>Subject</th><th>Date</th>{% if names is not none %}<th>Folder</th>{% endif %}<th></th>
+        <th>{{ "To" if addressed else "From" }}</th><th>Subject</th><th>Date</th>{% if names is not none %}<th>Folder</th>{% endif %}<th></th>
       </tr>
     </thead>
     <tbody>
@@ -25,7 +28,12 @@
       <tr class="{{ 'unread' if m.unread }}">
         {% if selectable %}<td class="tick"><input type="checkbox" name="ids" value="{{ m.id }}" form="batch" aria-label="Select {{ m.subject | or_missing }}" /></td>{% endif %}
         {% if emails is not none %}<td class="muted">{{ emails.get(m.account_id, m.account_id) }}</td>{% endif %}
+        {% if addressed %}
+        {% set others = (m.to | length) - 2 %}
+        <td class="who" title="{{ m.to | addresses }}"><span class="line">{% for to in m.to[:2] %}{{ to | sender_name }}{% if not loop.last %}, {% endif %}{% else %}{{ none | or_missing }}{% endfor %}{% if others > 0 %} and {{ others }} more{% endif %}</span></td>
+        {% else %}
         <td class="who" title="{{ m.sender | address }}"><span class="line">{{ m.sender | sender_name }}</span>{% if m.sender_check.result == "fail" %} {{ sender_check(m.sender_check) }}{% endif %}</td>
+        {% endif %}
         <td class="name">
           <span class="line">{% if m.unread %}<span class="unread-dot" aria-hidden="true"></span><span class="sr">unread: </span>{% endif %}<a href="/ui/accounts/{{ m.account_id }}/{{ open_as }}/{{ m.id }}{% if list_query %}?{{ {"list": list_query} | urlencode }}{% endif %}" title="{{ m.subject | or_missing }}">{{ m.subject | or_missing }}</a></span>
           {% if m.snippet %}<span class="sub line">{{ m.snippet }}</span>{% endif %}

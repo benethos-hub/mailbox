@@ -477,6 +477,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   and Valid until side by side, then each list on a row of its own. A
   list's row, and a date field in Chromium, are as high as a text
   field.
+- `benethos-mailbox-service`: sent mail and drafts are listed by the
+  column To with their first recipients, where every row named the
+  account as its sender.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
