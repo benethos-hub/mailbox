@@ -15,8 +15,8 @@ describes one carries the same mark, which links here.
 An assistant such as Claude or ChatGPT is added by the address of the
 MCP server alone and signs in as a person, through an authorization
 server, Ory Hydra. The person allows the app in the service, and the
-MCP server runs in the way `oauth`. With it come the settings
-`MAILBOX_SERVICE_CONNECT_*`, the way `oauth` of `MAILBOX_MCP_CALLERS`,
+MCP server runs as the program `oauth`. With it come the settings
+`MAILBOX_SERVICE_CONNECT_*`, the program `oauth` of the MCP server,
 the production folder with connected apps and the demo with the
 connector. The card of the settings page that changes these settings
 carries the mark as a tag.

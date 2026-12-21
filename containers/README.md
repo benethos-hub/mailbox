@@ -28,7 +28,7 @@ containers/
     mailbox-service-with-mcp-connector/
                                  #   the same with connected apps: the
                                  #   service on PostgreSQL, Ory Hydra
-                                 #   and the MCP server in the way
+                                 #   and the MCP server's program
                                  #   oauth, in place of mailbox-service/
     mailbox-agents/              #   the agents, one service per agent,
                                  #   a compose project of its own
@@ -47,7 +47,7 @@ containers/
                                  #   remove it
     mailbox-service-with-mcp-connector/
                                  # the service on PostgreSQL with Hydra
-                                 #   and the MCP server in the way
+                                 #   and the MCP server's program
                                  #   oauth, behind one door for a proxy
                                  #   that ends TLS
       README.md                  #   what it needs, how to connect an

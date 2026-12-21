@@ -60,7 +60,7 @@ packages/mailbox-mcp/
                         #   offered, each logged when it fails.
                         #   build_passthrough: the same for callers that
                         #   bring their own tokens, API tokens or in the
-                        #   way oauth those of connected apps, each
+                        #   oauth program those of connected apps, each
                         #   request served as the caller the door named.
                         #   Server: that library's class.
                         #   icon: icon.png as the server info names it
@@ -73,8 +73,8 @@ packages/mailbox-mcp/
                         #   where files are attached from, the caller of
                         #   the request (caller())
       rights.py         # Rights: the token's rights asked again while
-                        #   it runs in the fixed way, the tools offered
-                        #   changed to match
+                        #   it runs in the token program, the tools
+                        #   offered changed to match
       listeners.py      # the clients told that the tool list changed:
                         #   their connections, the announcement, the
                         #   bus of listen streams, and the answer to a
@@ -84,28 +84,28 @@ packages/mailbox-mcp/
                         #   behind the bearer guard or the door
       guards.py         # the binds and hosts it may serve on, the
                         #   Host and Origin checks, the bearer guard of
-                        #   the fixed way
-      door.py           # in pass-through and the way oauth the door
+                        #   the token program
+      door.py           # in passthrough and oauth the door
                         #   that lets in each caller by its own token
     callers/            # who a tool runs for
       caller.py         # the caller (Caller): the REST client of its
                         #   token, the tools it is offered, what the
                         #   service said of that token, and the subject
                         #   a session belongs to
-      store.py          # Callers: in pass-through and the way oauth
+      store.py          # Callers: in passthrough and oauth
                         #   those that bring their own tokens, kept by
                         #   the token's digest, refused tokens
                         #   remembered, bounded
-      way.py            # Way: which tokens a way lets in
-      protected.py      # the way oauth: Protected, the 401 that names
+      way.py            # Way: which tokens a program lets in
+      protected.py      # oauth: Protected, the 401 that names
                         #   where to sign in, and serve_document, the
                         #   document of the protected resource
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
       base.py           # Tool, reads()/changes(), result(): text and
                         #   images, client(): the one the server set
-                        #   around the call, its own in the fixed way,
-                        #   the caller's in the per-caller ways, the
+                        #   around the call, its own in token, the
+                        #   caller's in passthrough and oauth, the
                         #   arguments the kinds share (AccountId,
                         #   MessageId, AttachmentId, DraftId, FolderId,
                         #   Limit, Cursor)

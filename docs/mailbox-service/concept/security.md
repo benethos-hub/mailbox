@@ -21,10 +21,10 @@ Part of the [concept](../CONCEPT.md): sections 7 to 7.4 and 7.6 to 7.8.
 | Secret of a link to an attachment | made by the service, shown once, stored as a digest only | until used or ended |
 | Token of a connected app | issued by the authorization server, never stored by the service: what the server said of it is kept 30 seconds in memory, found by a digest | as the authorization server sets it |
 
-The MCP server stores **none** of these. In the fixed way it holds its own
-REST token, from the MCP client's configuration. In the ways `passthrough`
-and `oauth` it holds the token of each caller in memory while that caller
-is known, and none of its own.
+The MCP server stores **none** of these. Its program `token` holds its own
+REST token, from the MCP client's configuration. Its programs `passthrough`
+and `oauth` hold the token of each caller in memory while that caller
+is known, and none of their own.
 
 ### 7.2 Threat model
 

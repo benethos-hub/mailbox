@@ -78,6 +78,7 @@ What the project is for: [the repository's README](https://github.com/benethos-h
 - [Claude Desktop without the extension](#claude-desktop-without-the-extension)
 - [Claude Code](#claude-code)
 - [Without a client](#without-a-client)
+- [Three programs](#three-programs)
 - [Options](#options)
 - [Over HTTP](#over-http)
 - [Several users on one server](#several-users-on-one-server)
@@ -113,8 +114,8 @@ A few requests it handles today, across every account it was given:
   new, looks at attachments, sorts and files, makes folders, writes
   drafts and sends. Each one is in [Tools](#tools).
 - **The service decides what it may do.** The server acts as one user of
-  the service, with that user's token, or with `MAILBOX_MCP_CALLERS`
-  each client as its own user. It offers only the tools the token
+  the service, with that user's token, or as the program `passthrough`
+  or `oauth` each client as its own user. It offers only the tools the token
   allows. A right granted or taken away in the service shows
   without a restart.
 - **Guard rails for sending.** The rights decide whether it may send on
@@ -131,14 +132,14 @@ A few requests it handles today, across every account it was given:
   mail are left out. Each mail carries the receiving server's check of
   the sender's domain (`sender_check`).
 - **No mail password.** The credentials stay in the service, encrypted.
-  In the fixed way, the default, the server holds one token of the
-  service and nothing else. In the per-caller ways it holds each
-  caller's token in memory and none of its own.
+  The program `token`, the default, holds one token of the service and
+  nothing else. The programs `passthrough` and `oauth` hold each
+  caller's token in memory and none of their own.
 - **Two ways to run.** Over stdio, the MCP client starts it, and it ends
   with the client. Over streamable HTTP, it runs as a server of its own,
   with a check of the host and a bearer token, which a bind beyond this
-  machine requires in the fixed way. In the per-caller ways each
-  caller's own token is the guard.
+  machine requires for the program `token`. For `passthrough` and
+  `oauth` each caller's own token is the guard.
 - **Several ways to install.** As an extension in
   [Claude Desktop](#claude-desktop-extension), with `uvx` from
   [PyPI](#install), as a [container image](#container), or from the
@@ -364,18 +365,34 @@ MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_SERVICE_TOKEN=<token> benethos
 it, with its description, its parameters and its hints, as JSON, and
 exits. It needs no service and no token.
 
+## Three programs
+
+The first argument names the program. Each has its own options and
+settings, and a setting of another program stops the start with its
+name and the program it belongs to.
+
+- **`token`**, the default: the server acts with one API token of its
+  own, over stdio or streamable HTTP. The bare command
+  `benethos-mailbox-mcp` starts it, so everything above runs it.
+- **`passthrough`**: over HTTP each client brings an API token of its
+  own, see [Several users on one server](#several-users-on-one-server).
+- **`oauth`**, experimental: over HTTP each client signs its person in,
+  see [Users who sign in through an app](#users-who-sign-in-through-an-app).
+
+`MAILBOX_MCP_CALLERS`, which chose among these before, is no setting
+any more. Where it is still set, it stops a program it does not name
+and says which to start, and the program it names starts with a
+warning to unset it.
+
 ## Options
+
+Of every program:
 
 | Option | Environment | Default |
 |---|---|---|
 | – | `MAILBOX_SERVICE_URL` | `http://127.0.0.1:8080`, where the service answers |
-| – | `MAILBOX_SERVICE_TOKEN` | none and required, the token of the user it acts as. Not with `passthrough` or `oauth` |
-| – | `MAILBOX_SERVICE_TOKEN_FILE` | none, a file that holds that token, such as a container secret, in place of `MAILBOX_SERVICE_TOKEN` |
-| – | `MAILBOX_MCP_CALLERS` | `fixed`, every client with the tools of `MAILBOX_SERVICE_TOKEN`. `passthrough`: each client over HTTP with an API token of its own, see [Several users on one server](#several-users-on-one-server). `oauth`, experimental: each client signs its person in, see [Users who sign in through an app](#users-who-sign-in-through-an-app) |
-| – | `MAILBOX_MCP_PUBLIC_URL` | none, with `oauth` alone and then required: the address clients reach this server at, with its path, such as `https://mcp.example.org/mcp` |
-| – | `MAILBOX_MCP_AUTHORIZATION_SERVER` | none, with `oauth` alone and then required: the public address of the authorization server, such as `https://auth.example.org` |
 | – | `MAILBOX_SERVICE_ALLOW_HTTP` | off. `1` allows `http` to a host other than this machine |
-| `--transport` | `MAILBOX_MCP_TRANSPORT` | `stdio`, or `streamable-http` |
+| – | `MAILBOX_MCP_TRANSPORT` | `stdio` for `token`, or `streamable-http`. `passthrough` and `oauth` take `streamable-http` alone |
 | `--host` | `MAILBOX_MCP_HOST` | `127.0.0.1` |
 | `--port` | `MAILBOX_MCP_PORT` | `8000` |
 | `--path` | `MAILBOX_MCP_PATH` | `/mcp` |
@@ -383,12 +400,28 @@ exits. It needs no service and no token.
 | `--allowed-origins` | `MAILBOX_MCP_ALLOWED_ORIGINS` | none, comma-separated |
 | `--log-level` | `MAILBOX_MCP_LOG_LEVEL` | `INFO` |
 | – | `MAILBOX_MCP_RIGHTS_SECONDS` | `60`, how often it asks what its token may do. `0` asks only at start. With `passthrough` or `oauth` how long a caller's rights hold, above `0` |
-| – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send. Not with `passthrough` or `oauth` |
+| `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
+
+Of `token` alone:
+
+| Option | Environment | Default |
+|---|---|---|
+| – | `MAILBOX_SERVICE_TOKEN` | none and required, the token of the user it acts as |
+| – | `MAILBOX_SERVICE_TOKEN_FILE` | none, a file that holds that token, such as a container secret, in place of `MAILBOX_SERVICE_TOKEN` |
+| `--transport` | `MAILBOX_MCP_TRANSPORT` | `stdio`, or `streamable-http` |
+| – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send |
 | – | `MAILBOX_MCP_BEARER_TOKEN_FILE` | none, a file that holds that token, in place of `MAILBOX_MCP_BEARER_TOKEN` |
 | – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
 | `--attach-dir` | `MAILBOX_MCP_ATTACH_DIRS` | none, comma-separated folders a file to attach is read from by its path, see below |
 | – | `MAILBOX_MCP_ATTACH_URLS` | none, comma-separated addresses a file to attach is fetched from, see below |
-| `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
+| `--list-tools` | – | prints the tools and exits, see above |
+
+Of `oauth` alone:
+
+| Option | Environment | Default |
+|---|---|---|
+| – | `MAILBOX_MCP_PUBLIC_URL` | none and required: the address clients reach this server at, with its path, such as `https://mcp.example.org/mcp` |
+| – | `MAILBOX_MCP_AUTHORIZATION_SERVER` | none and required: the public address of the authorization server, such as `https://auth.example.org` |
 
 The command line wins over the environment, the environment over a
 settings file. An MCP client usually passes the settings in its own
@@ -508,16 +541,14 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
 
 ## Several users on one server
 
-With `MAILBOX_MCP_CALLERS=passthrough` one server serves several users
-over HTTP. Each client sends an API token of the service as its bearer,
+The program `passthrough` serves several users over HTTP. Each client sends an API token of the service as its bearer,
 made on its user's page of the UI, and the server calls the service
 with that token. So each user is offered the tools their own rights
 allow, and reads only the accounts they may read. The server keeps no
 token of its own:
 
 ```sh
-MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_MCP_CALLERS=passthrough \
-  benethos-mailbox-mcp --transport streamable-http
+MAILBOX_SERVICE_URL=http://127.0.0.1:8080 benethos-mailbox-mcp passthrough
 ```
 
 ```sh
@@ -525,12 +556,14 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   --header "Authorization: Bearer <the user's API token>"
 ```
 
-- **What a start refuses.** Over stdio no client brings a token, so the
-  server does not start. Nor with `MAILBOX_SERVICE_TOKEN`,
-  `MAILBOX_MCP_BEARER_TOKEN` or their files, which would be a token
-  beside those of the clients, with `MAILBOX_MCP_RIGHTS_SECONDS=0`, or
-  with `MAILBOX_MCP_ATTACH_DIRS` or `MAILBOX_MCP_ATTACH_URLS`: a file is
-  attached by its content alone. On a bind such as `0.0.0.0` it needs
+- **What a start refuses.** It serves over streamable HTTP alone, since
+  over stdio no client brings a token, and has no option `--transport`.
+  A setting of `token` stops the start by its name:
+  `MAILBOX_SERVICE_TOKEN`, `MAILBOX_MCP_BEARER_TOKEN` or their files,
+  which would be a token beside those of the clients, and
+  `MAILBOX_MCP_ATTACH_DIRS` or `MAILBOX_MCP_ATTACH_URLS`, since a file
+  is attached by its content alone. So does
+  `MAILBOX_MCP_RIGHTS_SECONDS=0`. On a bind such as `0.0.0.0` it needs
   `--allowed-hosts` or `--allowed-origins`, and no bearer token.
 - **Who gets in.** A request without a token, or with one the service
   refuses, gets `401`, the same answer for both. The server remembers a
@@ -549,8 +582,8 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
 
 > **Experimental:** it may change a lot or go away. [What that means](https://github.com/benethos-hub/mailbox/blob/main/docs/EXPERIMENTAL.md).
 
-With `MAILBOX_MCP_CALLERS=oauth` one server serves several users over
-HTTP, and nobody makes a token by hand. An MCP client that signs in as
+The program `oauth` serves several users over HTTP, and nobody makes a
+token by hand. An MCP client that signs in as
 the authorization part of the MCP specification describes opens the
 browser. The person
 signs in to the service there, with a password and a second factor,
@@ -560,10 +593,10 @@ its token a connection. Each user is offered the tools their own
 rights allow, as with an API token:
 
 ```sh
-MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_MCP_CALLERS=oauth \
+MAILBOX_SERVICE_URL=http://127.0.0.1:8080 \
   MAILBOX_MCP_PUBLIC_URL=https://mcp.example.org/mcp \
   MAILBOX_MCP_AUTHORIZATION_SERVER=https://auth.example.org \
-  benethos-mailbox-mcp --transport streamable-http
+  benethos-mailbox-mcp oauth
 ```
 
 - **What the service needs.** Connected apps set up, with an
@@ -598,8 +631,8 @@ MAILBOX_SERVICE_URL=http://127.0.0.1:8080 MAILBOX_MCP_CALLERS=oauth \
   it. The token an app gets on renewal goes on in the same session.
 - **What a start refuses,** as in
   [Several users on one server](#several-users-on-one-server), and
-  without the two addresses. Files to attach from folders or addresses
-  stay off.
+  and without the two addresses. Files to attach from folders or
+  addresses stay off.
 - **The log** names a caller by its user and its app, never a token.
 
 ## Log and timeouts
@@ -634,6 +667,8 @@ streamable HTTP on port 8000, as an unprivileged user, and the command
 below runs it on a read-only root file system. A client that starts
 the server over stdio needs no image.
 Tags: the version (`0.19.0`), the minor version (`0.19`) and `latest`.
+It runs the program `token`. The program named after the image, as
+the command, runs `passthrough` or `oauth` in its place.
 
 ### With docker run
 
@@ -679,11 +714,11 @@ starts it beside a service built from the repository, with the profile
 
 ## Tools
 
-In the fixed way, the default, the server asks `/v1/me` at start what
+The program `token`, the default, asks `/v1/me` at start what
 its token may do and offers only the tools that fit. Where the service
 does not answer then or refuses the token, the server does not start.
-In the per-caller ways it asks nothing at start and asks for each
-caller at its first request. While it runs it asks again every
+The programs `passthrough` and `oauth` ask nothing at start and ask
+for each caller at its first request. While it runs it asks again every
 `MAILBOX_MCP_RIGHTS_SECONDS`, and when a tool is refused for a
 missing right, and tells its client when the tools change
 (`notifications/tools/list_changed`), so a right granted or taken away
@@ -751,8 +786,8 @@ only the URL across. That service fetches the bytes from the Mailbox
 service directly, with a plain GET and no token of the Mailbox service.
 The link holds once and for as long as the service is set to,
 `MAILBOX_SERVICE_LINK_SECONDS`. Its rights are those of this server's
-token in the fixed way, the default, and of the caller's in the
-per-caller ways: when the link is used, the token or the caller's
+token with the program `token`, the default, and of the caller's with
+`passthrough` and `oauth`: when the link is used, the token or the caller's
 connection must still hold `get_attachment` and `share_attachment` on
 the mail. `mail.share` is in no role template,
 so a grant names it on purpose. Whoever holds the URL gets the file, so

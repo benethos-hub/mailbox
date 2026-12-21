@@ -154,7 +154,7 @@ read-only, with a service and database of its own.
 
 `uv run python live/mailbox-mcp/mcp_passthrough.py`
 
-Checks the MCP server with `MAILBOX_MCP_CALLERS=passthrough`, read-only,
+Checks the MCP server's program `passthrough`, read-only,
 with a service and database of its own. The server keeps no token: the
 check connects with a read user's API token as its bearer, lists the
 tools, calls `list_accounts` and `server_status`, and is refused
@@ -164,11 +164,11 @@ without a token and with one the service does not know.
 
 `uv run python live/mailbox-mcp/mcp_oauth.py`
 
-Checks the MCP server with `MAILBOX_MCP_CALLERS=oauth` against the
+Checks the MCP server's program `oauth` against the
 test authorization server and the test database, with a service of its
 own as `connect.py` starts it, on `127.0.0.1:34480`, in a role made for
-the run and dropped at the end. It starts two MCP servers in the way
-oauth, with public addresses `https` on names under `.example`, and the
+the run and dropped at the end. It starts the program `oauth` twice,
+with public addresses `https` on names under `.example`, and the
 service takes tokens for both. What DNS and a proxy with TLS
 do in production, the way to the servers, is replaced: a request to
 those names goes as plain HTTP to `127.0.0.1` with its Host header, a

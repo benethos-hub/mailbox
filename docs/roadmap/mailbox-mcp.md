@@ -65,6 +65,12 @@ section numbers the items name.
   authorization server of our own (`live/mailbox-mcp/mcp_oauth.py`).
   In operation with the service:
   [CONNECT.md](../mailbox-service/CONNECT.md)
+- **Three programs in one package (8)**, decided 2026-12-21, done:
+  `token`, `passthrough` and `oauth`, named by the first argument, in
+  place of `MAILBOX_MCP_CALLERS`. The bare command stays `token`. Each
+  has its own settings, its own start and its own settings template,
+  and a setting of another program stops the start by its name. The
+  modules sit in folders by subject
 
 Items of the service that reach this server as well, in
 [the service's roadmap](mailbox-service.md): threads, a link to an

@@ -223,19 +223,19 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   service's URL and which tools were registered, how many folders are
   set for files to attach, never which, and the hosts a file to attach
   may be fetched from, and before those a
-  `WARNING` per account that reads mail and sends anywhere. In the
-  fixed way, a `WARNING` over HTTP without a bearer token, which only
+  `WARNING` per account that reads mail and sends anywhere. With the
+  program `token`, a `WARNING` over HTTP without a bearer token, which only
   a loopback address or a catalogue allows, and over stdio where one
   is set and ignored.
-- With `MAILBOX_MCP_CALLERS=passthrough` or `oauth`, each caller brings
-  a token of its own, and the start differs:
+- With the programs `passthrough` and `oauth`, each caller brings a
+  token of its own, and the start differs:
   - `INFO` at start that each caller brings a token of its own, with
-    the transport and the service's URL, and in the way oauth the
+    the transport and the service's URL, and with `oauth` the
     public address and the authorization server. It asks the service
     nothing at start and names no tools. Over HTTP it starts on an
     open address such as `0.0.0.0` with a list of hosts alone, and no
     warning comes.
-  - A line about one caller names its user, and in the way oauth its
+  - A line about one caller names its user, and with `oauth` its
     app, as "for user U" or "for user U through app A", never its
     token or a digest of it.
   - `INFO` for a token refused at the door, with the reason in fixed
@@ -243,7 +243,7 @@ Its own process, its own log on stderr, its own rules, the same spirit:
   - `WARNING` when the service refused a token it knew, which is then
     forgotten, when the service could not be asked, and once when it
     names no connection for an app's token, as a service older than
-    the way oauth needs.
+    `oauth` needs.
 - As a catalogue (`MAILBOX_MCP_CATALOGUE`), one `WARNING` at start that
   it lists every tool and runs none but `server_status`, without a
   service. It stands in place of the warnings per account and of the

@@ -199,12 +199,12 @@ refused for a missing right, at most every 5 seconds, unless the
 setting is 0: then it asks only at start. Each request counts against
 the token like any call. Past the limit
 the model reads "too many requests, try again in N seconds".
-With `MAILBOX_MCP_CALLERS=passthrough` each client brings a token of its
-own, and each token has its own 120 a minute. The server asks
+With the program `passthrough` of the MCP server each client brings a
+token of its own, and each token has its own 120 a minute. The server asks
 `/v1/me` once per token and interval. A wrong token of a client counts
 as a failed sign-in of the MCP server's address, so a lockout of that
 address stops wrong tokens alone, and a valid one passes, as for many
-clients behind one address above. In the way `oauth` each assistant
+clients behind one address above. With the program `oauth` each assistant
 brings the token of its connection, and all of them reach the service
 from the MCP server's address. A token of a connection that is not
 taken answers `401` also while that address is locked out, so an

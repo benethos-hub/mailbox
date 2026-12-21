@@ -326,7 +326,7 @@ included for a grant on every account. `user`, `outcome`, `recipient`
   use**. The user's rights decide what is offered to the model.
 - **Decided 2026-10-16:** while it runs it asks `/v1/me` again every
   `MAILBOX_MCP_RIGHTS_SECONDS`, 60 by default, over stdio and HTTP (with
-  `MAILBOX_MCP_CALLERS=passthrough` per client token, at its first
+  the programs `passthrough` and `oauth` per client token, at its first
   request after that time), and
   at once when a tool is refused with `403 forbidden`, a right missing.
   With `0` it asks only at start. When the tools change it tells its clients with
