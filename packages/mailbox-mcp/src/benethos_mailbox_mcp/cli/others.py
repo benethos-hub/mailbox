@@ -19,27 +19,29 @@ WAYS = {"fixed": "token", "passthrough": "passthrough", "oauth": "oauth"}
 
 def callers_refused(program: str, callers: str | None) -> str | None:
     """Why ``MAILBOX_MCP_CALLERS`` stops ``program``, else None. Where it
-    names the program started, one warning says it is gone, and the start
-    goes on: an installation before the programs stays valid."""
-    if callers is None:
-        return None
+    names the program started, the start goes on, and ``callers_noted``
+    says it is gone: an installation before the programs stays valid."""
+    wanted = WAYS.get(callers or "", program)
     name = variable(CALLERS)
-    wanted = WAYS.get(callers)
-    if wanted == program:
-        logger.warning(
-            "%s is no setting any more: the program is named by its "
-            "sub-command. Unset it.",
-            name,
-        )
-        return None
-    if wanted is None:
+    if callers is not None and callers not in WAYS:
         return (
             f"{name} is no setting any more: name the program as the first "
             f"argument, {APP} token, {APP} passthrough or {APP} oauth"
         )
-    return (
-        f"{name} names the {wanted} program, which this is not: start "
-        f"{APP} {wanted}, and unset {name}"
+    if wanted != program:
+        return (
+            f"{name} names the {wanted} program, which this is not: start "
+            f"{APP} {wanted}, and unset {name}"
+        )
+    return None
+
+
+def callers_noted() -> None:
+    """One warning that ``MAILBOX_MCP_CALLERS``, naming the program
+    started, is no setting any more."""
+    logger.warning(
+        "%s is no setting any more: the program is named by its sub-command. Unset it.",
+        variable(CALLERS),
     )
 
 

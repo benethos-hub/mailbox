@@ -110,7 +110,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   of a connected app). The bare command starts `token` with the same
   options as before. `MAILBOX_MCP_CALLERS` no longer chooses the way:
   start `benethos-mailbox-mcp passthrough` or `benethos-mailbox-mcp
-  oauth` in its place. The two have no option `--transport`, they
+  oauth` in its place. Where it is still set, it stops a program it
+  does not name and says which to start, and the program it names
+  starts with a warning to unset it. The two have no option `--transport`, they
   serve over streamable HTTP, and no `--attach-dir`. The image takes
   the program as its command, `oauth` in the two folders of connected
   apps.

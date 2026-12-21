@@ -145,3 +145,69 @@ def test_a_setting_every_program_has_is_taken_by_each(
         found = _started(monkeypatch, program)
         cli.main([program])
         assert found[0].port == 9001
+
+
+ADDRESSES = {
+    "MAILBOX_MCP_PUBLIC_URL": "https://mcp.example.org/mcp",
+    "MAILBOX_MCP_AUTHORIZATION_SERVER": "https://auth.example.org",
+}
+
+
+@pytest.mark.parametrize("program", ["token", "passthrough", "oauth"])
+@pytest.mark.parametrize(
+    ("callers", "named"),
+    [("fixed", "token"), ("passthrough", "passthrough"), ("oauth", "oauth")],
+)
+def test_the_old_setting_of_the_way_starts_only_the_program_it_names(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    program: str,
+    callers: str,
+    named: str,
+) -> None:
+    """The way it named, as a program: that one starts with a warning,
+    another stops before its settings are read, and says which to
+    start."""
+    monkeypatch.setenv("MAILBOX_MCP_CALLERS", callers)
+    if program == "oauth":
+        for name, value in ADDRESSES.items():
+            monkeypatch.setenv(name, value)
+    found = _started(monkeypatch, program)
+    if named == program:
+        cli.main([program])
+        assert len(found) == 1
+        assert "MAILBOX_MCP_CALLERS is no setting any more" in caplog.text
+        return
+    with pytest.raises(SystemExit) as caught:
+        cli.main([program])
+    said = str(caught.value)
+    assert f"MAILBOX_MCP_CALLERS names the {named} program" in said
+    assert f"start benethos-mailbox-mcp {named}, and unset" in said
+    assert found == []
+
+
+def test_an_old_setting_of_the_way_no_program_has_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """By the name of the setting, never the value."""
+    monkeypatch.setenv("MAILBOX_MCP_CALLERS", "no-such-way")
+    found = _started(monkeypatch, "token")
+    with pytest.raises(SystemExit) as caught:
+        cli.main([])
+    said = str(caught.value)
+    assert "MAILBOX_MCP_CALLERS is no setting any more" in said
+    assert "benethos-mailbox-mcp passthrough" in said
+    assert "no-such-way" not in said
+    assert found == []
+
+
+def test_the_old_setting_of_the_way_comes_before_a_mistake_in_another(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An installation from before the programs learns the program to
+    start first, not a setting the wrong program cannot take."""
+    monkeypatch.setenv("MAILBOX_MCP_CALLERS", "fixed")
+    monkeypatch.setenv("MAILBOX_MCP_TRANSPORT", "stdio")
+    with pytest.raises(SystemExit) as caught:
+        cli.main(["passthrough"])
+    assert "MAILBOX_MCP_CALLERS names the token program" in str(caught.value)

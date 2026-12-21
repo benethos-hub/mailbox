@@ -42,13 +42,11 @@ def _settings(
     return settings
 
 
-def _refused(program: str, found: Path | None) -> str | None:
-    """Why ``program`` may not start with the settings set, else None."""
-    fields = {
+def _fields() -> dict[str, set[str]]:
+    """The settings of each program, by their fields."""
+    return {
         name: set(each.settings.model_fields) for name, each in options.PROGRAMS.items()
     }
-    foreign = set().union(*fields.values()) - fields[program]
-    return others.foreign_refused(program, seen(foreign, found).names, fields)
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -62,11 +60,18 @@ def main(argv: list[str] | None = None) -> None:
         found = settings_file(args.env_file)
     except FileNotFoundError as exc:
         sys.exit(f"{APP}: {exc}")
+    fields = _fields()
+    look = seen(set().union(*fields.values()) - fields[program], found)
+    refused = others.callers_refused(program, look.callers)
+    if refused:
+        sys.exit(f"{APP}: {refused}")
     settings = _settings(parser, program, args, found)
     log.configure_logging(settings.log_level)
     if found is not None:
         logger.info("Settings from %s", found)
-    refused = _refused(program, found)
+    if look.callers is not None:
+        others.callers_noted()
+    refused = others.foreign_refused(program, look.names, fields)
     if refused:
         sys.exit(f"{APP}: {refused}")
     # No line names a token. Noted, a slip still writes ***.
