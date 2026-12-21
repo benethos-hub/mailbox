@@ -148,14 +148,6 @@ class PermissionCatalogue(BaseModel):
     )
 
 
-ATTACH_URLS_DESCRIPTION = (
-    "The user's own addresses the MCP server may fetch a file to attach "
-    "from, beside those of the installation. Each is https, or http for "
-    "127.0.0.1, ::1 and localhost alone, with no user, query or fragment. "
-    "Kept once each, in their order."
-)
-
-
 class UserCreate(BaseModel):
     name: str
     roles: list[str] = Field(default_factory=list)
@@ -168,9 +160,6 @@ class UserCreate(BaseModel):
             "tokens only. A password is then set in the UI or with "
             "`POST /v1/users/{user_id}/password`."
         ),
-    )
-    attach_urls: list[str] = Field(
-        default_factory=list, description=ATTACH_URLS_DESCRIPTION
     )
 
 
@@ -188,9 +177,6 @@ class UserUpdate(BaseModel):
             "Not for the caller itself. Switched off, the user's password is "
             "deleted and its UI sessions end. Its tokens keep working."
         ),
-    )
-    attach_urls: list[str] | None = Field(
-        default=None, description=ATTACH_URLS_DESCRIPTION
     )
 
 

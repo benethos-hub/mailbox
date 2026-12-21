@@ -54,18 +54,19 @@ adheres to [Semantic Versioning](https://semver.org/).
   group `attach.own` in `service`. Its holder keeps a list of their own
   addresses to fetch a file from on the page `/ui/attach-urls`, from the
   account menu, without another user's list and with no route of the
-  API. A change is in the audit of administration as a change of that
-  user, by that user.
+  API. A change asks the password once more, and a code or a passkey
+  with a second factor. It is in the audit of administration as a
+  change of that user, by that user.
 - `benethos-mailbox-service`: a user's own addresses the MCP server may
   fetch a file to attach from, `attach_urls` of a user, beside those of
-  the installation. Set with `POST /v1/users` and `PATCH
-  /v1/users/{user_id}` by whoever may `update_user`, and on the user's
-  page. Each address is held to the rules of the setting `attach_urls`
-  and kept once, in its order. A change is in the audit of
-  administration. Schema 32.
-- `benethos-mailbox-client`: `User.attach_urls`, and `attach_urls` of
-  `create_user` and `update_user`, in both clients. Empty from a service
-  that sends none.
+  the installation. The API answers them with a user and changes them
+  nowhere. Whoever may `update_user` sets them on the user's page, in a
+  form of their own, after their own password once more, and a code or
+  a passkey with a second factor. Each address is held to the rules of
+  the setting `attach_urls` and kept once, in its order. A change is in
+  the audit of administration. Schema 32.
+- `benethos-mailbox-client`: `User.attach_urls`, in both clients, to
+  read. Empty from a service that sends none.
 - `benethos-mailbox-service`: the setting `attach_urls`, the addresses
   the MCP server may fetch a file to attach from, for every caller, in
   the group `delivery`. Empty by default. Each is https, or http for

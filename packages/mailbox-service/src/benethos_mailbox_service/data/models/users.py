@@ -88,7 +88,8 @@ class User(BaseModel):
             "The user's own addresses the MCP server may fetch a file to "
             "attach from, beside those of the installation. Each is https, or "
             "http for 127.0.0.1, ::1 and localhost alone, with no user, query "
-            "or fragment."
+            "or fragment. Read here, changed on the pages of the UI alone, "
+            "with the password once more."
         ),
     )
 

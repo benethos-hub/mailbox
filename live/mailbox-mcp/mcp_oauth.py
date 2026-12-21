@@ -424,8 +424,11 @@ async def check_way(
     await check_ended(run, ONE, renewed, mailbox, kept, link, ports)
 
 
-def _person(env_of: dict[str, str]) -> tuple[SyncMailboxClient, httpx.Client, Any]:
-    """The first user, with an authenticator app, signed in with a code."""
+def _person(
+    env_of: dict[str, str],
+) -> tuple[SyncMailboxClient, httpx.Client, Any, bytes]:
+    """The first user, with an authenticator app, signed in with a code,
+    and the app's secret."""
     made = bootstrap(env_of, SERVICE)
     mailbox = SyncMailboxClient(SERVICE, made.token)
     with httpx.Client(base_url=SERVICE, timeout=60, follow_redirects=True) as setup:
@@ -434,7 +437,7 @@ def _person(env_of: dict[str, str]) -> tuple[SyncMailboxClient, httpx.Client, An
     browser, ok = signed_in_with_code(made.name, made.password, secret, step)
     if not ok:
         sys.exit("mcp_oauth: the person could not sign in with a code")
-    return mailbox, browser, made
+    return mailbox, browser, made, secret
 
 
 def main() -> int:
@@ -455,7 +458,7 @@ def main() -> int:
         servers: list[subprocess.Popen[bytes]] = []
         try:
             env_of = service_settings(folder, on.url, password, [ONE, TWO])
-            mailbox, browser, _ = _person(env_of)
+            mailbox, browser, made, secret = _person(env_of)
             register_all(run, mailbox, env, accounts(env)[:2])
             servers = [
                 start_mcp(port, public)
@@ -463,7 +466,8 @@ def main() -> int:
             ]
             try:
                 with file_server() as files:
-                    allow(mailbox, mailbox.get_me().user_id, files)
+                    me = mailbox.get_me().user_id
+                    allow(browser, me, files, made.password, secret)
                     anyio.run(check_way, run, browser, mailbox, ports, files)
             finally:
                 browser.close()

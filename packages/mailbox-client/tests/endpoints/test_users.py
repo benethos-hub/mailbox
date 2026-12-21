@@ -97,19 +97,15 @@ async def test_a_one_time_password_is_shown_once_and_never_in_a_line(
     assert chosen.password is None and chosen.must_change is True
 
 
-async def test_a_users_own_addresses_are_sent_and_read(make_client: Callable) -> None:
-    """Empty from a service that sends none, as one before them did."""
+async def test_a_users_own_addresses_are_read_and_never_sent(make_client: Callable) -> None:
+    """Empty from a service that sends none, as one before them did. The
+    API reads them alone, so neither a new user nor a change sends any."""
     urls = ["https://files.example.org/shared/"]
     api = FakeApi({**USER, "attach_urls": urls}, status=201)
-    made = await make_client(api).create_user("desktop", attach_urls=urls)
-    assert api.call() == (
-        "POST",
-        "/v1/users",
-        {},
-        {"name": "desktop", "attach_urls": urls},
-    )
+    made = await make_client(api).create_user("desktop")
+    assert api.call() == ("POST", "/v1/users", {}, {"name": "desktop"})
     assert made.attach_urls == tuple(urls)
     changed = FakeApi(USER)
-    found = await make_client(changed).update_user("usr_1", attach_urls=[])
-    assert changed.call() == ("PATCH", "/v1/users/usr_1", {}, {"attach_urls": []})
+    found = await make_client(changed).update_user("usr_1", name="renamed")
+    assert changed.call() == ("PATCH", "/v1/users/usr_1", {}, {"name": "renamed"})
     assert found.attach_urls == ()

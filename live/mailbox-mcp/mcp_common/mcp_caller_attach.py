@@ -1,8 +1,9 @@
 """Files a caller of ``passthrough`` or ``oauth`` attaches by a URL.
 
 A small file server of the check's own on 127.0.0.1 holds one text file
-under two paths. The service names the first as the caller's own
-address, the second lies outside it. A draft of the first test account
+under two paths. An administrator names the first as the caller's own
+address on the user's page of the service, with the password once more,
+the second lies outside it. A draft of the first test account
 takes the file from the first, read back through the REST API and
 deleted. The second is refused before anything is fetched, naming the
 caller's address and who adds one, and so is a path. Nothing is sent,
@@ -10,12 +11,16 @@ and no URL is printed."""
 
 from __future__ import annotations
 
+import sys
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+import httpx
+from common.admin import csrf_of
+from common.connected_service import next_code
 from common.run import Run
 from mcp import ClientSession
 
@@ -72,9 +77,27 @@ def file_server() -> Iterator[Files]:
         server.server_close()
 
 
-def allow(admin: SyncMailboxClient, user_id: str, files: Files) -> None:
-    """The file server's first path as the user's own address."""
-    admin.update_user(user_id, attach_urls=[files.address])
+def allow(
+    browser: httpx.Client,
+    user_id: str,
+    files: Files,
+    password: str,
+    secret: bytes | None = None,
+) -> None:
+    """The file server's first path as the user's own address, set on the
+    user's page by an administrator signed in to ``browser``, as a person
+    does it: with the password once more, and a code where the
+    administrator has a second factor of ``secret``."""
+    form = {"attach_urls": files.address, "password": password}
+    if secret is not None:
+        form["code"] = next_code(secret)
+    page = browser.get(f"/ui/users/{user_id}")
+    answer = browser.post(
+        f"/ui/users/{user_id}/attach-urls",
+        data={"csrf_token": csrf_of(page.text), **form},
+    )
+    if "Addresses saved. 1 kept." not in answer.text:
+        sys.exit("the user's address to fetch a file from was not saved")
 
 
 async def _drafts(session: ClientSession, account_id: str) -> int:
