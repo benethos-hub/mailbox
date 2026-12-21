@@ -464,6 +464,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the trash and Delete for good, apart from the rest, and holds Newer
   and Older. Reply stays at the right. The id of the message has a
   button that copies it.
+- `benethos-mailbox-service`: a folder listed by conversations shows each
+  as a message's row, with its names on one line and the dot for
+  unread. A conversation of one message has no tags.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

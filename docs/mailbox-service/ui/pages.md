@@ -337,7 +337,11 @@ Decided 2026-12-06.
 Where the account keeps threads and the caller may read them, the list
 of a folder switches between its messages and its conversations, each
 conversation where its newest message in the folder is. The
-conversations have no search and no batch. A conversation opens its own
+conversations have no search and no batch. A conversation's row is
+built as a message's: the first three names on one line with every
+address as its title, the dot for unread, the subject and its snippet
+on a line each. The tags "3 messages" and "2 unread" stand from two
+messages on (2026-12-21). A conversation opens its own
 page: its facts, then its messages in every folder, oldest first, each
 with its folder. Below the text of a message a card names the others of
 its conversation and opens the conversation's page.
