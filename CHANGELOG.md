@@ -326,6 +326,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the mail form and the editors of the
   rights of a user or a role ask before the page is left with what was
   typed in them.
+- `benethos-mailbox-service`: every step of the UI that asks the
+  password once more asks it in a dialog, with one sentence for what is
+  asked. The two lists of addresses to fetch files from show in a dialog
+  what Save would add and take out and ask the proof there, once. The
+  dialog of Settings saves with Save.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

@@ -46,10 +46,14 @@
 </fieldset>
 {% endmacro %}
 
-{#- The fields of a form that confirms a step: the name for a password
-    manager, the password once more, and the second step where ``step``.
-    What a ``call`` block holds comes first. #}
+{#- The fields of a form that confirms a step, always in a dialog
+    (docs/mailbox-service/ui/pages.md 4.7): the sentence that says what
+    is asked, the name for a password manager, the password once more,
+    and the second step where ``step``. What a ``call`` block holds
+    comes first. The dialog's own text says what the step does, never
+    the proof again. #}
 {% macro confirm_fields(id, step=True, focus=False) %}
+  <p class="muted">{{ "Your password and a second step confirm it is you." if step else "Your password confirms it is you." }}</p>
   <input type="hidden" name="username" value="{{ me.name }}" autocomplete="username" />
   <div class="form-grid">
     {% if caller is defined %}{{ caller() }}{% endif %}

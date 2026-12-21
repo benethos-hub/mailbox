@@ -64,11 +64,13 @@ def test_the_holder_of_the_right_finds_the_list_in_the_menu(
     page = client.get(PAGE)
     assert page.status_code == 200
     # A field per entry with its Remove, a field for a new one, one Save
-    # with the password, and the list the service holds for the script.
+    # that shows the changes first, and the list the service holds for
+    # the script. The password is asked in the dialog after Save.
     for entry in (SHARED, LOCAL):
         assert _field(entry) in page.text
         assert f'aria-label="Remove {entry}"' in page.text
-    assert "data-list-new" in page.text and 'name="password"' in page.text
+    assert "data-list-new" in page.text and 'name="password"' not in page.text
+    assert 'name="step" value="review"' in page.text
     assert f'data-list-was=\'["{SHARED}", "{LOCAL}"]\'' in page.text
     assert f'action="{PAGE}"' in page.text and "<textarea" not in page.text
 
@@ -160,7 +162,7 @@ def test_with_a_second_factor_the_save_asks_a_code(
     # Adding a device ended the session: sign in with a code.
     try_sign_in(client, name, UI_PASSWORD)
     code_form(client, codes[0])
-    assert 'name="code"' in client.get(PAGE).text
+    assert 'name="code"' in _saved(client, [SHARED], step="review")
     for code in ("", "000000"):
         refused = _saved(client, [SHARED], password=UI_PASSWORD, code=code)
         assert "The code is not right" in refused

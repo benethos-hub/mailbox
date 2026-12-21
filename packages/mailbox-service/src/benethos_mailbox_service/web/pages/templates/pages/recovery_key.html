@@ -12,7 +12,7 @@
   <div class="notice warn">Show it only where nobody looks over your shoulder. The service log and the audit note that it was shown, and to whom.</div>
   <div class="form-actions">{{ dialog_button("show-key", "Show", icon="key", alone=False, danger=False) }}</div>
 {% endcall %}
-{% call form_dialog("show-key", "Show the recovery key?", "Enter your password to show it.") %}
+{% call form_dialog("show-key", "Show the recovery key?", "It stays on this page until you leave it.") %}
   <form method="post" action="/ui/recovery-key">
     {{ csrf_field() }}
     {{ confirm_fields("key", step=needs_code, focus=True) }}

@@ -83,7 +83,7 @@
   <p class="muted">The settings come from the configuration. Take them into the database to change those marked changeable on this page. The configuration is not changed, and the service reads them from the database from then on.</p>
   <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="file-earmark-arrow-down", alone=False, danger=False) }}</div>
 {% endcall %}
-{% call form_dialog("import", "Take the settings into the database?", "Enter your password to take the changeable settings into the database.") %}
+{% call form_dialog("import", "Take the settings into the database?", "This takes the changeable settings into the database.") %}
   <form method="post" action="/ui/settings/import">
     {{ csrf_field() }}
     {% if others %}<div class="notice warn">The database holds other values for {{ others | join(", ") }}. Tick the box to replace them with those of the configuration.</div>
@@ -141,7 +141,7 @@
 {% if editing %}
 {% if review and review.changes %}
 {% set number = review.changes | length %}
-{% call form_dialog("save-settings", "Save " ~ number ~ " change" ~ ("s" if number != 1) ~ "?", ("Enter your password to save them, each as it says." if review.asks else "Each applies as it says.")) %}
+{% call form_dialog("save-settings", "Save " ~ number ~ " change" ~ ("s" if number != 1) ~ "?", "Each applies as it says.") %}
   <div class="form-body">
     <ul class="lines changes">
       {% for change in review.changes %}
@@ -149,7 +149,7 @@
       {% endfor %}
     </ul>
     {% if review.asks %}{{ confirm_fields("save-settings", step=needs_code, focus=True) }}{% endif %}
-    <div class="buttons"><button type="button" data-close>Cancel</button><button class="primary" type="submit" name="step" value="save">{{ icon("check-lg") }} Confirm</button></div>
+    <div class="buttons"><button type="button" data-close>Cancel</button><button class="primary" type="submit" name="step" value="save">{{ icon("check-lg") }} Save</button></div>
   </div>
 {% endcall %}
 {% endif %}
@@ -158,12 +158,12 @@
 
 {% for group in groups %}{% for setting in group.settings %}
 {% set offer = changes.get(setting.name) if setting.changeable else none %}
-{% if offer and offer.take %}{{ confirmed("take-" ~ setting.name, "/ui/settings/" ~ setting.name ~ "/take", "Take from the configuration", ("Enter your password to take the value the configuration names. " if offer.confirm else "Take the value the configuration names? ") ~ after(setting.name), proof=offer.confirm) }}{% endif %}
+{% if offer and offer.take %}{{ confirmed("take-" ~ setting.name, "/ui/settings/" ~ setting.name ~ "/take", "Take from the configuration", "This takes the value the configuration names. " ~ after(setting.name), proof=offer.confirm) }}{% endif %}
 {% endfor %}{% endfor %}
 
 {% for app in apps.values() %}
 {% set id = "app-" ~ app.step %}
-{% call form_dialog(id, "Change the " ~ app_title(app) ~ "?", "Enter its settings and your password. " ~ app_ends(app)) %}
+{% call form_dialog(id, "Change the " ~ app_title(app) ~ "?", "Enter its settings. " ~ app_ends(app)) %}
   <form method="post" action="/ui/settings/app/{{ app.step }}">
     {{ csrf_field() }}
     {% call confirm_fields(id, step=needs_code) %}
@@ -188,7 +188,7 @@
     {{ dialog_buttons("Change", icon="check-lg", danger=False) }}
   </form>
 {% endcall %}
-{% if app.remove %}{{ confirmed("remove-app-" ~ app.step, "/ui/settings/app/" ~ app.step ~ "/remove", "Remove", "Enter your password to remove the " ~ app_title(app) ~ ". " ~ app_removed(app), danger=True) }}{% endif %}
-{% if app.take %}{{ confirmed("take-app-" ~ app.step, "/ui/settings/app/" ~ app.step ~ "/take", "Take", "Enter your password to take the " ~ app_title(app) ~ " the configuration names, its secret sealed into the database. " ~ app_ends(app)) }}{% endif %}
+{% if app.remove %}{{ confirmed("remove-app-" ~ app.step, "/ui/settings/app/" ~ app.step ~ "/remove", "Remove", "This removes the " ~ app_title(app) ~ ". " ~ app_removed(app), danger=True) }}{% endif %}
+{% if app.take %}{{ confirmed("take-app-" ~ app.step, "/ui/settings/app/" ~ app.step ~ "/take", "Take", "This takes the " ~ app_title(app) ~ " the configuration names, its secret sealed into the database. " ~ app_ends(app)) }}{% endif %}
 {% endfor %}
 {% endblock %}

@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
-{% from "components/factor.html" import confirm_fields with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
 {% from "components/grants.html" import grant_editor, grants_of, role_checks, role_loads, role_tags, sending_of, service_editor, service_of %}
@@ -93,9 +92,7 @@
 
 {% call card("Addresses to fetch files from", meta="The MCP server may fetch a file to attach from these for the user, beside those of the installation.") %}
   {% if can_update %}
-  {% call list_editor("urls", "/ui/users/" ~ user.id ~ "/attach-urls", "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.") %}
-    {{ confirm_fields("urls", step=needs_code) }}
-  {% endcall %}
+  {{ list_editor("urls", "/ui/users/" ~ user.id ~ "/attach-urls", "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code) }}
   {% else %}
   <ul class="lines">
     {% for entry in user.attach_urls %}<li><span class="mono">{{ entry }}</span></li>

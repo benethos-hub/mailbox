@@ -29,7 +29,19 @@ from .rules import UserRules, fetch_addresses
 
 
 @dataclass(frozen=True, slots=True)
-class Saved:
+class AddressReview:
+    """What a save of a list would change, before the proof is asked:
+    the list as it would be kept, the addresses it adds and those it
+    takes out. ``changed`` also where only the order differs."""
+
+    urls: list[str]
+    added: list[str]
+    removed: list[str]
+    changed: bool
+
+
+@dataclass(frozen=True, slots=True)
+class SavedAddresses:
     """A list as saved: its addresses, and whether it changed. One the
     user held already asked no proof."""
 
@@ -77,7 +89,21 @@ class AttachUrlService:
         access.require("set_own_attach_urls")
         return self._users.get(access.user_id).attach_urls
 
-    async def set_own(self, access: Access, urls: list[str], proof: Proof) -> Saved:
+    def review_own(self, access: Access, urls: list[str]) -> AddressReview:
+        """What saving ``urls`` as the caller's own list would change. An
+        address that breaks a rule is refused here already."""
+        access.require("set_own_attach_urls")
+        return _review(self._users.get(access.user_id), urls)
+
+    def review_for(
+        self, access: Access, user_id: str, urls: list[str]
+    ) -> AddressReview:
+        """The same for the list of user ``user_id``."""
+        return _review(self._rules.managed(access, "update_user", user_id), urls)
+
+    async def set_own(
+        self, access: Access, urls: list[str], proof: Proof
+    ) -> SavedAddresses:
         """The caller's own list as ``urls``, after the caller's proof.
         Only the caller's own: no other user is reached through it."""
         access.require("set_own_attach_urls")
@@ -85,7 +111,7 @@ class AttachUrlService:
 
     async def set_for(
         self, access: Access, user_id: str, urls: list[str], proof: Proof
-    ) -> Saved:
+    ) -> SavedAddresses:
         """The list of user ``user_id`` as ``urls``, by a caller who may
         update that user, after the caller's own proof."""
         user = self._rules.managed(access, "update_user", user_id)
@@ -93,12 +119,12 @@ class AttachUrlService:
 
     async def _set(
         self, access: Access, user: User, urls: list[str], proof: Proof
-    ) -> Saved:
+    ) -> SavedAddresses:
         # An address that breaks a rule is refused before the proof is
         # asked, so a mistake costs no attempt. An empty field is no entry.
         kept = fetch_addresses(url for url in urls if url.strip())
         if kept == user.attach_urls:
-            return Saved(kept, changed=False)
+            return SavedAddresses(kept, changed=False)
         await self._auth.reconfirm(access, proof.password, proof.code, proof.answer)
         updated = user.model_copy(update={"attach_urls": kept})
         with self._activity.atomic():
@@ -108,4 +134,16 @@ class AttachUrlService:
                     by=Actor.of(access), user=updated, changed=("attach_urls",)
                 )
             )
-        return Saved(kept, changed=True)
+        return SavedAddresses(kept, changed=True)
+
+
+def _review(user: User, urls: list[str]) -> AddressReview:
+    # An empty field is no entry, as for a save.
+    kept = fetch_addresses(url for url in urls if url.strip())
+    held = user.attach_urls
+    return AddressReview(
+        urls=kept,
+        added=[url for url in kept if url not in held],
+        removed=[url for url in held if url not in kept],
+        changed=kept != held,
+    )

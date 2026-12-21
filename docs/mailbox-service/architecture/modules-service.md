@@ -145,6 +145,8 @@ packages/mailbox-service/
                         #   leave, redirect_to)
         grants.py       # the grant editor's rows, read back into grants
         editor.py       # the editor of rights on a user's or a role's page
+        address_lists.py  # the two lists of addresses to fetch files
+                        #   from: Save in two steps, a dialog between
         mailform.py     # the mail form: fields to a message, shown again
         forms.py        # form errors, failing: back with the message,
                         #   model_of and text_of: what a form holds

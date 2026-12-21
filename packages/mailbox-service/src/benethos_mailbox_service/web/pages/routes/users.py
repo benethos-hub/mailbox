@@ -16,10 +16,14 @@ from ....common.urls import path_and_query
 from ....data.models import ActivityFilter, Role
 from ....domain.connect import app_hosts
 from ....domain.rights import Access
-from ....domain.users import ConnectionService, UserService, is_template
+from ....domain.users import (
+    AddressReview,
+    ConnectionService,
+    UserService,
+    is_template,
+)
 from ....errors import ConnectError, ForbiddenError
 from ...services import (
-    AttachUrls,
     Passwords,
     Users,
     get_attach_urls,
@@ -30,6 +34,7 @@ from ...services import (
     get_roles,
     get_tokens,
 )
+from ..address_lists import DIALOG
 from ..deps import Actor, Viewer, account_names, if_allowed
 from ..editor import editor
 from ..effective import view_of
@@ -39,12 +44,11 @@ from ..grants import (
     read_grants,
     read_service,
 )
-from ..passkeys import Confirmed, offered
+from ..passkeys import offered
 from ..session import show_once, take_once
 from ..templates import PAGE_SIZE, back, local_path, page_links, render
 from ..zone import zone_of
 from . import audit as audit_routes
-from .attach_urls import kept_note, typed_entries
 
 router = APIRouter()
 
@@ -252,8 +256,10 @@ async def user_page(
     form: FormData | None = None,
     token_form: FormData | None = None,
     typed_urls: list[str] | None = None,
+    url_review: AddressReview | None = None,
     err: str | None = None,
     msg: str | None = None,
+    first: str | None = None,
 ) -> HTMLResponse:
     """A user's page, at one of its tabs. With ``form`` its editor shows
     what was typed, on Rights, with ``token_form`` the fields of a new
@@ -282,6 +288,9 @@ async def user_page(
         if typed_urls is not None
         else None,
         typed_token=TokenForm.of(token_form) if token_form is not None else None,
+        url_review=url_review,
+        open_dialog=DIALOG if url_review is not None else None,
+        open_first=first,
         user=found,
         effective=view_of(users.rights_of(caller, user_id)),
         tokens=[(token, held.token_state(token)) for token in tokens or []],
@@ -430,33 +439,6 @@ async def update_user(
             ui_sign_in=ui_sign_in,
         )
     return back(request, here, "Saved.")
-
-
-@router.post("/users/{user_id}/attach-urls")
-async def save_attach_urls(
-    request: Request,
-    caller: Actor,
-    user_id: str,
-    confirmed: Confirmed,
-    users: Users,
-    addresses: AttachUrls,
-) -> Response:
-    """The user's list, saved once after the caller's own proof. Apart
-    from the form of name, roles and rights, which asks none."""
-    here = f"/ui/users/{user_id}"
-    entries = await typed_entries(request)
-    # Without the right the post is refused as a page is, not sent back.
-    caller.require("update_user")
-    with failing(
-        here,
-        again=lambda err: user_page(
-            request, caller, user_id, users, typed_urls=entries, err=err
-        ),
-    ):
-        saved = await addresses.set_for(caller, user_id, entries, confirmed.proven())
-    if not saved.changed:
-        return back(request, here, "Nothing changed.")
-    return back(request, here, f"Addresses saved. {kept_note(saved.urls)}")
 
 
 @router.post("/users/{user_id}/delete")
