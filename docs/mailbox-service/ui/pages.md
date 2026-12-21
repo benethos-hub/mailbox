@@ -390,7 +390,9 @@ before the first account, not "All is well", and "none" for a count
 of 0. A secret shown in a card is tagged by what holds for it: "shown
 this once" for a token, a one-time password and a signing secret, "gone
 when you leave this page" for the recovery key, which can be shown
-again with the password.
+again with the password. The page that sends the browser back to an
+app says what was decided: "Connecting" after Allow, "Denied. Nothing
+was shared with the app." after Deny, with **Back to the app**.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

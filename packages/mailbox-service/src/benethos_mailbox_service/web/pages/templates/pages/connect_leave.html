@@ -4,9 +4,11 @@
 <meta http-equiv="refresh" content="0;url={{ target }}" />
 <meta name="referrer" content="no-referrer" />
 {% endblock %}
-{% block title %}Connecting · {{ APP_NAME }}{% endblock %}
-{% block heading %}Connecting{% endblock %}
+{% block title %}{{ "Denied" if denied else "Connecting" }} · {{ APP_NAME }}{% endblock %}
+{% block heading %}{{ "Denied" if denied else "Connecting" }}{% endblock %}
 {% block content %}
-<p>On to the app. One moment…</p>
-<p><a class="btn primary" href="{{ target }}" rel="noreferrer">Continue</a></p>
+{% if denied %}<p>Denied. Nothing was shared with the app. Back to it in a moment…</p>
+<p><a class="btn primary" href="{{ target }}" rel="noreferrer">Back to the app</a></p>
+{% else %}<p>On to the app. One moment…</p>
+<p><a class="btn primary" href="{{ target }}" rel="noreferrer">Continue</a></p>{% endif %}
 {% endblock %}

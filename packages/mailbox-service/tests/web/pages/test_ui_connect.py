@@ -162,6 +162,10 @@ def test_denied_the_app_learns_so(connecting: Connecting) -> None:
     assert target_of(answer.text) == f"{BACK}?error=access_denied"
     assert connecting.server.refused == [NOT_ALLOWED]
     assert connecting.server.accepted == []
+    # The page says what happened, not that it connects.
+    assert "<h2>Denied</h2>" in answer.text
+    assert "Denied. Nothing was shared with the app." in answer.text
+    assert ">Back to the app</a>" in answer.text and "Connecting" not in answer.text
 
 
 def test_a_consent_without_the_forgery_token_is_refused(

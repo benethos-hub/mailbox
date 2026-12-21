@@ -83,7 +83,8 @@ async def decide(request: Request, caller: Actor, connect: Connect) -> HTMLRespo
     form = await request.form()
     challenge = text_of(form, "consent_challenge", strip=False)
     allow = text_of(form, "decision") == "allow"
-    return _answer(request, await connect.decide(caller, challenge, allow))
+    step = await connect.decide(caller, challenge, allow)
+    return _answer(request, step, denied=not allow)
 
 
 def _bounce(request: Request, path: str, **query: str) -> HTMLResponse:
@@ -91,10 +92,18 @@ def _bounce(request: Request, path: str, **query: str) -> HTMLResponse:
     return render(request, "pages/connect_bounce.html", page=PAGE, target=target)
 
 
-def _answer(request: Request, step: Leave | Refused | Missing) -> HTMLResponse:
+def _answer(
+    request: Request, step: Leave | Refused | Missing, denied: bool = False
+) -> HTMLResponse:
+    """The page of a step: on to the app, which says so after a Deny, or
+    why it cannot go on."""
     if isinstance(step, Leave):
         return render(
-            request, "pages/connect_leave.html", page=PAGE, target=step.address
+            request,
+            "pages/connect_leave.html",
+            page=PAGE,
+            target=step.address,
+            denied=denied,
         )
     if isinstance(step, Missing):
         return render(
