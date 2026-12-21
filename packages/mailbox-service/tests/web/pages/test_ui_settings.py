@@ -228,6 +228,36 @@ def test_the_line_under_the_heading_says_what_holds_now(
     assert "marked changeable" not in configuration
 
 
+def _row(page: str, label: str) -> str:
+    """What the page shows for the setting with ``label``."""
+    return page.split(f"<dt>{label}</dt>", 1)[1].split("</dd>", 1)[0]
+
+
+def test_a_setting_s_row_reads_field_tag_help_variable(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services, _ = _admin(running)
+    page = client.get("/ui/settings").text
+    audit = _row(page, "Days an audit record is kept")
+    order = [
+        audit.index('data-setting="audit_days"'),
+        audit.index("from the configuration"),
+        audit.index("It holds for sends and administration."),
+        audit.index("MAILBOX_SERVICE_AUDIT_DAYS"),
+    ]
+    assert order == sorted(order), order
+    assert audit.rstrip().endswith("MAILBOX_SERVICE_AUDIT_DAYS</span>")
+    # Read at the start: the value, its tags, the help, the variable.
+    public = _row(page, "Public address")
+    order = [
+        public.index("read at the start"),
+        public.index("Browsers and apps reach the service there."),
+        public.index("MAILBOX_SERVICE_PUBLIC_URL"),
+    ]
+    assert order == sorted(order), order
+    assert page.count('<dl class="facts settings">') == 9
+
+
 def test_where_a_value_comes_from_has_one_word(
     running: tuple[TestClient, Services],
 ) -> None:

@@ -354,6 +354,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   setting with Save, and a setting tagged read at the start changes in
   the configuration, with a restart. From the configuration: take them
   into the database to change them here.
+- `benethos-mailbox-service`: each setting on the page Settings is a row
+  with a line between two, its label in a column of one width, then the
+  value or its field with its tags, the help and the variable small at
+  the end. The help of every setting is a whole sentence, in the page,
+  in `GET /v1/settings` and in `settings list`.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

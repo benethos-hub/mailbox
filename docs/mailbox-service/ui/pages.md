@@ -214,6 +214,13 @@ while something is changed, and leaving the page asks first. Without
 the script every field is sent as it stands, **Reset to default** is a
 tick, and the dialog stands in the page.
 
+A setting is one row of its group, a line between two. The label
+stands in a column of one width on every card, so the values line up.
+Beside it, in this order: the value or its field with its tags, the
+help as whole sentences, what the configuration names where that
+differs, and the variable of the configuration small at the end. On a
+phone the label stands above its value.
+
 A person finds the delete button of a record in the same place on every
 detail page, and never anywhere else. The entries of its lists have
 their bin on their row.
