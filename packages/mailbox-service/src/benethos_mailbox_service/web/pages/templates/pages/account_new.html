@@ -34,7 +34,7 @@
   {% else %}
   <div class="fold">{{ connection_fields(connection, settings, suffix=suffix) }}</div>
   {% endif %}
-  <div class="form-actions"><button{% if primary %} class="primary"{% endif %} type="submit">{{ icon("check-lg") }} Connect</button></div>
+  <div class="form-actions"><button{% if primary %} class="primary"{% endif %} type="submit">{{ icon("check-lg") }} Connect</button><a class="btn" href="/ui/accounts">Cancel</a></div>
 </form>
 {% endmacro %}
 {# Two ways: in this browser, sent back to this service, or with a code
@@ -170,5 +170,10 @@
 </details>
 {% endif %}
 {% endif %}
+{# Cancel stands beside Connect. Alone at the end only where no form
+   with a Connect is open: before the address is looked up, and where
+   only a sign-in at a provider was found. #}
+{% if not retry and (not discovery or (sign_ins and not usable)) %}
 <div class="form-actions"><a class="btn" href="/ui/accounts">Cancel</a></div>
+{% endif %}
 {% endblock %}

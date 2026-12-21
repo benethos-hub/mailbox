@@ -202,6 +202,17 @@ that needs one or two fields (a token, a folder) is created
 from the card it belongs to, not from an editor page. A stored draft
 opens in Compose, its **Delete draft** among the form's buttons.
 
+Where the buttons of a form stand:
+
+- **An editor, or a form of its own page**: the primary first, Cancel
+  beside it, under the last card (New user, New role, Password), or at
+  the end of the one card that is the form (Compose, each way of
+  Connect an account). Connect an account has its Cancel alone at the
+  end only while no form with a Connect is open. Where there is no way
+  back, as when a password must be changed first, there is no Cancel.
+- **A dialog**: Cancel first, the primary last.
+- **The head of a page**: the primary last.
+
 ### 4.4 Reader
 
 The mail page of an account: folders on the left, the list beside

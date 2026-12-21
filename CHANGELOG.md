@@ -229,6 +229,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   height: the choices and buttons of a batch bar, the buttons of a form
   at a row, the state filter of the outbox with its Show. Cancel on the
   page of the sign-in code is a button.
+- `benethos-mailbox-service`: Cancel stands beside Connect on the page
+  that connects an account, and beside Change password, as under every
+  other form of its own page.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

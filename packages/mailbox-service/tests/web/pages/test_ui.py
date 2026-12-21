@@ -273,6 +273,8 @@ def test_a_password_set_by_someone_else_is_changed_first(
     )
     page = app_client.get("/ui/password").text
     assert "Choose one of your own" in page
+    # No way back while it must be changed, so no Cancel.
+    assert ">Cancel</a>" not in page
     mine = "my own long passphrase"
     changed = post(
         app_client,

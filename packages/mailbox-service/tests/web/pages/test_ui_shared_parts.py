@@ -34,3 +34,8 @@ def test_blue_is_a_right_and_a_fact_has_a_grey_outline(ui: TestClient) -> None:
     )
     assert '<span class="tag accent">send</span>' in role.text
     assert '<span class="tag accent mono">list_folders</span>' in role.text
+
+
+def test_the_primary_comes_first_with_cancel_beside_it(ui: TestClient) -> None:
+    page = ui.get("/ui/password").text
+    assert 'Change password</button><a class="btn" href="/ui">Cancel</a>' in page
