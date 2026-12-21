@@ -473,6 +473,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: in the dialog of a Save on the page
   Settings the colon after a setting's label stands at the label, also
   before the long value of a list.
+- `benethos-mailbox-service`: the limits of a grant show Sends per day
+  and Valid until side by side, then each list on a row of its own. A
+  list's row, and a date field in Chromium, are as high as a text
+  field.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

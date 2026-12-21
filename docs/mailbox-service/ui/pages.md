@@ -206,8 +206,9 @@ script every field is sent as it stands: an emptied field takes its
 entry out, a filled new one adds it (`components/lists.html`).
 
 The list is one framed block, no wider than 640 px: a row per entry
-with thin lines between, its field without a frame until it has the
-focus, its bin at the row's end, and the new entry as the last row,
+with thin lines between, as high as a text field, so an empty list
+stands at the height of the fields beside it (2026-12-21), its field
+without a frame until it has the focus, its bin at the row's end, and the new entry as the last row,
 named by its placeholder, with the plus beside it. The entries stay
 fields. The part takes the kind of its entries: no field corrects or
 capitalises, an address brings the keyboard of an address, and the

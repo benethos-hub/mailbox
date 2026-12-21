@@ -197,6 +197,8 @@
   {% if row.recipients %}{% set _ = limits.append("send only to") %}{% endif %}
   <details class="fold"{% if limits or bad in ("max", "folders", "expires", "recipients") %} open{% endif %}>
   <summary>Limits{% if limits %} · {{ limits | join(", ") }}{% endif %}</summary>
+  {# The two single values side by side, then each list on a row of its
+     own, so a list that grows moves only what stands under it. #}
   <div class="form-grid">
     <div class="field{{ ' invalid' if on.max }}">
       <label for="f-g{{ i }}_max">Sends per day</label>
@@ -204,16 +206,16 @@
       {{ field_error("g" ~ i ~ "_max", on.max) }}
       <span class="hint">From one account, in any 24 hours. Empty: no limit.</span>
     </div>
-    <div class="field{{ ' invalid' if on.folders }}">
-      <span class="label">Only in the folders</span>
-      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), [], "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder.") }}
-      {{ field_error("g" ~ i ~ "_folders", on.folders) }}
-    </div>
     <div class="field{{ ' invalid' if on.expires }}">
       <label for="f-g{{ i }}_expires">Valid until</label>
       <input id="f-g{{ i }}_expires" name="g{{ i }}_expires" type="datetime-local" value="{{ row.expires }}"{{ invalid("g" ~ i ~ "_expires", on.expires) }} />
       {{ field_error("g" ~ i ~ "_expires", on.expires) }}
       <span class="hint">In {{ time_zone() }}. Empty: no end. Expired, the grant grants nothing.</span>
+    </div>
+    <div class="field wide{{ ' invalid' if on.folders }}">
+      <span class="label">Only in the folders</span>
+      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), [], "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder.") }}
+      {{ field_error("g" ~ i ~ "_folders", on.folders) }}
     </div>
     <div class="field wide{{ ' invalid' if on.recipients }}">
       <span class="label">Send only to</span>

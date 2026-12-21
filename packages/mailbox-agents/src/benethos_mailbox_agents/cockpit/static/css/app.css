@@ -502,16 +502,17 @@ ul.lines li:last-child { border-bottom: 0; }
 /* A list edited in the page before one Save (components/lists.html):
  * one framed block, a row per entry with its bin at the end, the new
  * entry as the last row with its plus. A field shows its frame only
- * with the focus. */
+ * with the focus. A row is as high as a field beside the block, so an
+ * empty list stands at the height of a text field. */
 .list-part { max-width: 640px; }
 .list-block { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
 .list-rows { list-style: none; margin: 0; padding: 0; }
 .list-rows li, .list-new {
   display: flex; align-items: center; gap: 8px;
-  padding: 2px 4px 2px 2px; border-bottom: 1px solid var(--border);
+  padding: 0 4px 0 2px; border-bottom: 1px solid var(--border);
 }
 .list-new { border-bottom: 0; }
-input.entry { font-family: var(--mono); flex: 1; min-width: 0; border-color: transparent; background: transparent; }
+input.entry { font-family: var(--mono); flex: 1; min-width: 0; padding-block: 6px; border-color: transparent; background: transparent; }
 input.entry:hover { border-color: var(--border); }
 input.entry:focus { border-color: var(--accent); }
 .list-part > .hint { display: block; margin-top: 6px; font-size: 12px; color: var(--text-faint); }
@@ -632,6 +633,8 @@ input, select, textarea {
   min-width: 0;
 }
 textarea { width: 100%; min-height: 8em; resize: vertical; }
+/* A date and a time as high as a text field: Chromium pads its parts. */
+input::-webkit-datetime-edit, input::-webkit-datetime-edit-fields-wrapper { padding-block: 0; }
 input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;

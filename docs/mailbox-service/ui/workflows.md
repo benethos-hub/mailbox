@@ -187,7 +187,9 @@ plain words beside it, "mail.read read mail, folders, threads and
 attachments". Its operations stay the tooltip. Its limits (sends per day,
 folders, valid until and send only to) stand in the fold **Limits**,
 open when one of them holds a value, also after the form came back
-refused (2026-12-12). The folders and the recipients are lists, as on
+refused (2026-12-12). Sends per day and Valid until stand side by side
+in its first row, then each list on a row of its own, so a list that
+grows moves only what stands under it (2026-12-21). The folders and the recipients are lists, as on
 the page Settings ([pages.md](pages.md) 4.2): a row per entry with its
 bin, the new entry as the last row, Enter adds it. They are saved with
 the form, a refusal marks the field of the new entry.
