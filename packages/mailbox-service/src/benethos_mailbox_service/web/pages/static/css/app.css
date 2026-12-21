@@ -634,8 +634,9 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 .form-grid .wide { grid-column: 1 / -1; }
 /* Fields one under another outside a grid keep the grid's distance. */
 .body > :is(.field, .form-grid) + :is(.field, .form-grid) { margin-top: 12px; }
-.field .field-error { font-size: 13px; color: var(--bad); }
-.field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--bad); }
+/* An error at its field: the text under it, the control framed red. */
+.field-error { display: block; font-size: 13px; color: var(--bad); }
+.invalid :is(input, select, textarea), [aria-invalid="true"] { border-color: var(--bad); }
 .form-actions { display: flex; gap: 8px; align-items: center; margin-top: var(--gap); }
 /* Two fields that share one row of a form's width, such as Cc and Bcc. */
 .form-grid .pair {

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, breadcrumb, card, copy_button, credentials, csrf_field, danger_card, fact, facts, icon, link_button with context %}
+{% from "components/ui.html" import action, breadcrumb, card, copy_button, credentials, csrf_field, danger_card, fact, facts, field_error, icon, invalid, link_button with context %}
 {% from "components/connection.html" import connection_fields %}
 {% block title %}{{ account.email }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ account.email }}{% endblock %}
@@ -43,9 +43,11 @@
       <input id="f-display_name" name="display_name" value="{{ typed.display_name if typed else (account.display_name or '') }}" />
     </div>
     {% if not signs_in_with_oauth %}
-    <div class="field">
+    {% set bad = err if err and err_field == "password" %}
+    <div class="field{{ ' invalid' if bad }}">
       <label for="f-password">New {{ secret_name }}</label>
-      <input id="f-password" name="password" type="password" autocomplete="new-password" />
+      <input id="f-password" name="password" type="password" autocomplete="new-password"{{ invalid("password", bad) }} />
+      {{ field_error("password", bad) }}
       <span class="hint">Empty: unchanged. A new server needs it again.</span>
     </div>
     {% endif %}

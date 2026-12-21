@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import card, csrf_field, dialog_button, dialog_buttons, empty, fact, filter_bar, form_dialog, icon, link_button with context %}
+{% from "components/ui.html" import card, csrf_field, dialog_button, dialog_buttons, empty, fact, field_error, filter_bar, form_dialog, icon, invalid, link_button with context %}
 {% from "components/factor.html" import confirm_fields with context %}
 {% from "components/lists.html" import list_rows with context %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
@@ -46,7 +46,8 @@
 {# The field of a setting changed in the form. #}
 {% macro setting_field(setting, offer, field) %}
 {% set name = setting.name %}
-<div class="setting-field" data-setting="{{ name }}" data-kind="{{ 'switch' if offer.switch else ('list' if offer.listed else 'text') }}" data-was="{{ field.was }}" data-default="{{ field.default }}">
+{% set bad = field.refused | refusal if field.refused else none %}
+<div class="setting-field{{ ' invalid' if bad }}" data-setting="{{ name }}" data-kind="{{ 'switch' if offer.switch else ('list' if offer.listed else 'text') }}" data-was="{{ field.was }}" data-default="{{ field.default }}">
   <input type="hidden" name="held" value="{{ name }}" />
   <input type="hidden" name="was.{{ name }}" value="{{ field.was }}" />
   {% if offer.switch %}
@@ -56,12 +57,12 @@
   {{ list_rows("s-" ~ name, "s." ~ name, field.values, field.was_entries, "Entry of " ~ setting.label, "New entry", kind="url" if name in ("attach_urls", "connect_resources", "connect_redirect_hosts", "discovery_internal_hosts")) }}
   {% if name == "providers" %}<span class="sub">None named: every kind can be connected.</span>{% endif %}
   {% elif offer.choices %}
-  <select name="s.{{ name }}" aria-label="{{ setting.label }}" data-value>{% for choice in offer.choices %}<option value="{{ choice }}"{% if field.values and choice == field.values[0] %} selected{% endif %}>{{ choice }}</option>{% endfor %}</select>
+  <select name="s.{{ name }}" aria-label="{{ setting.label }}" data-value{{ invalid("s-" ~ name, bad) }}>{% for choice in offer.choices %}<option value="{{ choice }}"{% if field.values and choice == field.values[0] %} selected{% endif %}>{{ choice }}</option>{% endfor %}</select>
   {% else %}
-  <input name="s.{{ name }}" value="{{ field.values[0] if field.values else '' }}" inputmode="decimal" aria-label="{{ setting.label }}" data-value />
+  <input name="s.{{ name }}" value="{{ field.values[0] if field.values else '' }}" inputmode="decimal" aria-label="{{ setting.label }}" data-value{{ invalid("s-" ~ name, bad) }} />
   {% endif %}
   <span class="tag warn" data-changed-mark{% if not field.changed %} hidden{% endif %}>changed, not saved</span>
-  {% if field.refused %}<span class="tag bad">refused</span><span class="sub" role="alert">{{ field.refused | refusal }}</span>{% endif %}
+  {{ field_error("s-" ~ name, bad) }}
   {% if offer.reset %}
   <label class="check" data-reset-plain><input type="checkbox" name="reset.{{ name }}" value="1" data-reset-tick{% if field.reset %} checked{% endif %} /> Back to its default</label>
   <button class="small" type="button" data-reset hidden>{{ icon("arrow-clockwise") }} Reset to default</button>

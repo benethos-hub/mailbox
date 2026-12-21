@@ -102,6 +102,9 @@ def test_a_refused_value_stays_and_discard_drops_it(
         page.click('button[form="settings-form"]')
         expect(page.get_by_text("soon is no number")).to_be_visible()
         expect(idle).to_have_value("soon")
+        # The cursor stands in the field refused (UI.md 4.7).
+        expect(idle).to_be_focused()
+        expect(idle).to_have_attribute("aria-invalid", "true")
         expect(page.locator("[data-save-count]")).to_have_text("1 change")
         expect(page.locator("dialog#save-settings")).to_have_count(0)
         page.click("form[data-discard] button")

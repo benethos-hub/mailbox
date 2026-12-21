@@ -13,11 +13,16 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from benethos_mailbox_common.values import secret
 
 from ....domain.auth import SignedIn
-from ....errors import RateLimitedError, SetupRequiredError, UnauthorizedError
+from ....errors import (
+    MailboxServiceError,
+    RateLimitedError,
+    SetupRequiredError,
+    UnauthorizedError,
+)
 from ...services import Passwords, Status, get_auth
 from ...urls import client_address
 from ..deps import Actor, Viewer
-from ..forms import failing
+from ..forms import FormError, failing
 from ..passkeys import answer, answered, challenge, first_way, offered, ways
 from ..session import (
     COOKIE,
@@ -260,6 +265,15 @@ async def logout(request: Request, caller: Actor) -> Response:
 # --- the own password -------------------------------------------------------------
 
 
+def _password_field(exc: MailboxServiceError | FormError) -> str | None:
+    """The field of the Password page a refusal belongs to: the current
+    password, the new one, or none, for a code."""
+    message = exc.message
+    if "current password" in message:
+        return "current_password"
+    return "new_password" if "password" in message else None
+
+
 @router.get("/password")
 async def password_page(
     request: Request, caller: Viewer, passwords: Passwords
@@ -288,9 +302,11 @@ async def change_password(
     passkey: Annotated[str, Form()] = "",
 ) -> Response:
     if new_password != repeat_password:
-        return back(request, PASSWORD_PAGE, error="The two new passwords differ.")
+        differ = "The two new passwords differ."
+        return back(request, PASSWORD_PAGE, error=differ, field="repeat_password")
     proof = answered(request, passkey)
-    with failing(PASSWORD_PAGE, first=first_way(code, passkey)):
+    first = first_way(code, passkey)
+    with failing(PASSWORD_PAGE, first=first, field=_password_field):
         stamp = await passwords.change_password(
             caller, current_password, new_password, code, proof
         )

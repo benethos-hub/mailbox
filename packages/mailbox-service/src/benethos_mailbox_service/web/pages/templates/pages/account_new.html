@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import breadcrumb, csrf_field, icon with context %}
+{% from "components/ui.html" import breadcrumb, csrf_field, field_error, icon, invalid with context %}
 {% from "components/connection.html" import connection_fields %}
 {% block title %}Connect an account · {{ APP_NAME }}{% endblock %}
 {% block heading %}Connect an account{% endblock %}
@@ -21,8 +21,8 @@
     </div>
     <div class="field{{ ' invalid' if error }}">
       <label for="f-password{{ ids }}">{{ password_label or connection.secret }}</label>
-      <input id="f-password{{ ids }}" name="password" type="password" autocomplete="new-password" required{% if error %} autofocus aria-describedby="e-password{{ ids }}"{% endif %} />
-      {% if error %}<span class="field-error" id="e-password{{ ids }}" role="alert">{{ error }}</span>{% endif %}
+      <input id="f-password{{ ids }}" name="password" type="password" autocomplete="new-password" required{{ invalid("password" ~ ids, error) }} />
+      {{ field_error("password" ~ ids, error, alert=True) }}
       {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
     </div>
   </div>

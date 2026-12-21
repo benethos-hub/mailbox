@@ -1,4 +1,4 @@
 {# The message the form before left in the session, shown once. #}
-{% if err and not (open_dialog is defined and open_dialog) %}<div class="notice err" role="alert">{{ err }}</div>{% endif %}
+{% if err and not (open_dialog is defined and open_dialog) %}<div class="notice err" role="alert">{% if err_field is defined and err_field %}{{ err }} The field is marked below.{% else %}{{ err }}{% endif %}</div>{% endif %}
 {% if msg %}<div class="notice ok" role="status">{{ msg }}</div>{% endif %}
 {% if note is defined and note %}<div class="notice" role="status">{{ note }}</div>{% endif %}

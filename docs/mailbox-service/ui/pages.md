@@ -355,6 +355,16 @@ is never shown again. An action without fields, such as a delete, goes
 back to its page with the reason. A page that cannot be shown at all is
 the error page with a way back.
 
+An error that belongs to one field stands at that field, made by one
+part, `invalid` and `field_error` of `components/ui.html`: the field is
+framed red, the reason stands under it, the control carries
+`aria-invalid` and `aria-describedby` and takes the cursor. The notice
+at the top adds "The field is marked below." The form names the field
+through `failing(..., field=)`, a name or a function of the error. The
+Password page marks the current password, the new one or the repeat,
+Connect and an account's page the password a provider refused, the page
+Settings each value it refused.
+
 The error page speaks to the person. A missing right reads "You may not
 open this page. It needs the right to list users.", a record that is
 gone "This user does not exist, or no longer.", an address with no page

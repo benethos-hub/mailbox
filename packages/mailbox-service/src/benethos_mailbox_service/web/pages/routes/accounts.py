@@ -26,13 +26,13 @@ from ....domain.accounts import (
 from ....domain.discovery import connectable, sign_in_possible, sign_ins
 from ....domain.rights import Access
 from ....domain.system import StatusService
-from ....errors import MailboxServiceError
+from ....errors import MailboxServiceError, ProviderAuthError
 from ...errors import status_of
 from ...services import Accounts, Discoverer, Status, get_accounts, get_oauth
 from ...urls import oauth_callback
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
-from ..forms import REFUSED, failing, text_of, whole_number
+from ..forms import REFUSED, FormError, failing, text_of, whole_number
 from ..navigation import outboxes
 from ..refusals import in_page_words
 from ..session import is_reload
@@ -365,11 +365,19 @@ async def update_account(
     rename = None
     if "display_name" in form:
         rename = Rename(AccountForm.of(form).display_name or None)
+    typed_secret = bool(_credentials(form))
+
+    def field(exc: MailboxServiceError | FormError) -> str | None:
+        # The provider refused the secret just typed: its field says so.
+        refused = isinstance(exc, ProviderAuthError) and typed_secret
+        return "password" if refused else None
+
     with failing(
         here,
         again=lambda err: _account_page(
             request, caller, account_id, accounts, status, form, err
         ),
+        field=field,
     ):
         await accounts.update(
             caller,

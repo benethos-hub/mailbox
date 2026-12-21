@@ -310,6 +310,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   its head. Each value is tagged `default`, `from the configuration` or
   `changed here`, and **Take from the settings file** is **Take from
   the configuration**.
+- `benethos-mailbox-service`: an error of the UI that belongs to one
+  field stands at that field, framed red with its reason under it, and
+  the cursor goes there: the passwords of the Password page, the
+  password a provider refused on Connect and on an account's page, and
+  each value the page Settings refused.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron
