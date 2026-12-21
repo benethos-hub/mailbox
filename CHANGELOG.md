@@ -186,6 +186,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   tried: without an account to try it on, for a new client id or when
   the provider does not answer, it is not. A refresh token the provider
   rotates on the way is kept.
+- `benethos-mailbox-service`: a grant of a role may name no account,
+  through the API and on the pages of a role. Such a grant gives
+  nothing. A grant of a user still names one.
 
 ### Changed
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
@@ -255,8 +258,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   most every 30 seconds, no longer on every call.
 - `benethos-mailbox-service`: an account that is removed leaves the
   grants of users and roles and the account lists of webhooks. A grant
-  loses its id, and a grant without an account left is dropped. `*`
-  stays. A webhook without an account left keeps an empty list and
+  loses its id, and a grant left without an account by it is dropped. A
+  grant of a role that named none stays. `*` stays. A webhook without an account left keeps an empty list and
   hears nothing.
 - `benethos-mailbox-service`: `settings set` refuses a secret: it is
   set with `settings app`.

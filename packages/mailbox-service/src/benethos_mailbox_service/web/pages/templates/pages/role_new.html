@@ -28,7 +28,7 @@
   {% call card("Service rights", meta="You can hand out only rights you hold yourself.") %}
     {{ service_editor(service, service_names, service_ops) }}
   {% endcall %}
-  {% call card("Grants", meta="Rights on accounts.") %}
+  {% call card("Grants", meta="Rights on accounts. In a role a grant may name no account: it gives nothing then.") %}
     {{ grant_editor(rows, account_choices, groups, group_ops) }}
   {% endcall %}
   <div class="form-actions">

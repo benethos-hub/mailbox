@@ -109,7 +109,7 @@ class RoleService:
         return self._rules.holders(role_id)
 
     def _save(self, access: Access, role: Role) -> Role:
-        validate(role.grants, role.service)
+        validate(role.grants, role.service, role=True)
         require_covers(access, role.grants, role.service)
         self._roles.save(role)
         return role

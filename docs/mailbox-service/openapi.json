@@ -13696,7 +13696,8 @@
               "type": "string"
             },
             "type": "array",
-            "title": "Accounts"
+            "title": "Accounts",
+            "description": "Account ids, or `*` for every account, also later ones. A grant of a user names at least one. In a role it may name none: the grant gives nothing then."
           },
           "allow": {
             "items": {

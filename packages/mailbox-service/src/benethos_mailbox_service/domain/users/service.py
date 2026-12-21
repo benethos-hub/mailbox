@@ -463,11 +463,15 @@ class UserService:
 
 def _without(grants: list[Grant], account_id: str) -> list[Grant] | None:
     """``grants`` with ``account_id`` taken out and a grant left without
-    an account dropped, or None when no grant names it."""
+    an account by it dropped, or None when no grant names it. A grant of a
+    role that named no account before stays as it is."""
     if not any(account_id in grant.accounts for grant in grants):
         return None
     kept = []
     for grant in grants:
+        if account_id not in grant.accounts:
+            kept.append(grant)
+            continue
         rest = [named for named in grant.accounts if named != account_id]
         if rest:
             kept.append(grant.model_copy(update={"accounts": rest}))

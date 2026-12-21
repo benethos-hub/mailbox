@@ -172,12 +172,17 @@ def fetch_addresses(values: Iterable[str]) -> list[str]:
     return kept
 
 
-def validate(grants: Iterable[Grant], service: Iterable[str]) -> None:
+def validate(
+    grants: Iterable[Grant], service: Iterable[str], *, role: bool = False
+) -> None:
     """Rights on accounts in grants, rights of the service in ``service``:
-    a name in the wrong place answers 400, it is never moved silently."""
+    a name in the wrong place answers 400, it is never moved silently. A
+    grant of a user names an account or ``*``. One of a ``role`` may name
+    none: it gives nothing then, and the role is loaded as a template
+    (PERMISSIONS.md 2)."""
     permissions.check_service(service)
     for grant in grants:
-        if not grant.accounts:
+        if not grant.accounts and not role:
             raise BadRequestError("a grant needs at least one account or '*'")
         if any(text.has_control(account) for account in grant.accounts):
             raise BadRequestError("an account id holds a control character")
