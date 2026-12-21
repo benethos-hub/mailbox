@@ -225,6 +225,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the head of a card that folds, such as a
   group on the page Settings, looks like the head of any card, and on
   a phone its description stands under the title.
+- `benethos-mailbox-service`: controls side by side in the UI have one
+  height: the choices and buttons of a batch bar, the buttons of a form
+  at a row, the state filter of the outbox with its Show. Cancel on the
+  page of the sign-in code is a button.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

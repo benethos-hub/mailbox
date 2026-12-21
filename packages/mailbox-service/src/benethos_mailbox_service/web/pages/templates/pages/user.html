@@ -210,7 +210,7 @@
                 <label for="f-token-days">Days valid</label>
                 <input id="f-token-days" name="days" value="{{ typed_token.days if typed_token else '' }}" inputmode="numeric" placeholder="empty: no expiry" />
               </div>
-              <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Create token</button>{% if tokens %}<button type="button" data-close>Cancel</button>{% endif %}</div>
+              <div class="form-actions"><button class="small primary" type="submit">{{ icon("check-lg") }} Create token</button>{% if tokens %}<button class="small" type="button" data-close>Cancel</button>{% endif %}</div>
             </form>
           {% endcall %}
           {% endif %}

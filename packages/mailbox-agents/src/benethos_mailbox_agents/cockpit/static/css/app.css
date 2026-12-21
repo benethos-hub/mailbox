@@ -543,7 +543,11 @@ button.link {
 button.link:where(:enabled):hover { background: none; text-decoration: underline; }
 button.ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
 button.ghost:where(:enabled):hover { background: var(--surface-2); color: var(--text); }
-button.small, .btn.small { padding: 4px 9px; font-size: 13px; }
+/* The small size, for a button and for a field beside it. */
+button.small, .btn.small, select.small {
+  padding: 4px 9px; font-size: 13px;
+  height: 30px; box-sizing: border-box;
+}
 
 /* A red button that is filled: the one a dialog asks for. */
 button.danger.solid { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
@@ -702,6 +706,10 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 /* The search of a page and its buttons, on one line. */
 .search-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .search-line > .filter-bar { flex: 1; min-width: 240px; }
+/* A bar of fields alone: the fields and Show on one line. */
+.filter-bar .bar-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px var(--gap); }
+.filter-bar .bar-line > .form-grid { display: flex; flex-wrap: wrap; gap: 12px var(--gap); }
+.filter-bar .bar-line > .form-grid .field { min-width: 200px; }
 
 /* A form of the whole page: the count of its changes, Discard and Save
    at the head, a field marked where it differs from what applies. */

@@ -93,7 +93,7 @@
                 <label for="f-rename-{{ device.id }}">Name</label>
                 <input id="f-rename-{{ device.id }}" name="name" value="{{ device.name }}" maxlength="{{ max_name }}" required />
               </div>
-              <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button><button type="button" data-close>Cancel</button></div>
+              <div class="form-actions"><button class="small primary" type="submit">{{ icon("check-lg") }} Save</button><button class="small" type="button" data-close>Cancel</button></div>
             </form>
           {% endcall %}
           {% endfor %}
@@ -129,7 +129,7 @@
                 <label for="f-rename-{{ key.id }}">Name</label>
                 <input id="f-rename-{{ key.id }}" name="name" value="{{ key.name }}" maxlength="{{ max_name }}" required />
               </div>
-              <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button><button type="button" data-close>Cancel</button></div>
+              <div class="form-actions"><button class="small primary" type="submit">{{ icon("check-lg") }} Save</button><button class="small" type="button" data-close>Cancel</button></div>
             </form>
           {% endcall %}
           {% endfor %}

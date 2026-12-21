@@ -7,9 +7,9 @@ from playwright.sync_api import Locator, Page
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.data.models import Grant, ProviderType
 
-from ..conftest import ADMIN, browser_admin, browser_user
+from ..conftest import ADMIN, browser_admin, browser_user, create_account
 from .conftest import apart, served, sign_in
 
 
@@ -64,3 +64,47 @@ def test_the_head_of_a_folding_card_is_a_card_s_head(
         assert meta.evaluate("e => getComputedStyle(e).color") == probe
         # On a phone the description stands on a line of its own.
         assert _top(meta) >= _bottom(head.locator("h2"))
+
+
+def _heights(controls: Locator) -> set[float]:
+    found = set()
+    for i in range(controls.count()):
+        box = controls.nth(i).bounding_box()
+        if box is not None:
+            found.add(round(box["height"], 1))
+    return found
+
+
+def test_controls_side_by_side_are_alike_in_form(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """Height, font size and spacing alike, colour free: the batch bars
+    of users, tokens and messages, and the forms at a row."""
+    name, password = apart(lambda: browser_user(services, service=["admin"]))
+    user = services.auth.user_named(name)
+    assert user is not None
+    for token in ("one", "two"):
+        apart(services.auth.issue_token, user.id, token)
+    account = apart(
+        create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
+    )
+    controls = "select, button:not(.icon-btn), .btn"
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        heights: set[float] = set()
+        page.goto(f"{base}/ui/users")
+        page.select_option("#f-users-action", "disable")
+        heights |= _heights(page.locator(f"#users-batch :is({controls})"))
+        page.goto(f"{base}/ui/users/{user.id}?tab=access")
+        heights |= _heights(page.locator(f"#tokens-batch :is({controls})"))
+        page.get_by_role("button", name="New token").click()
+        heights |= _heights(page.locator(f"#new-token .form-actions :is({controls})"))
+        page.goto(f"{base}/ui/accounts/{account.id}/mail")
+        page.select_option("#f-batch-action", "move")
+        heights |= _heights(page.locator(f"#batch :is({controls})"))
+        assert len(heights) == 1, heights
+        # A bar of fields alone puts Show beside its field.
+        page.goto(f"{base}/ui/accounts/{account.id}/outbox")
+        state = page.locator(".filter-bar select")
+        show = page.locator(".filter-bar").get_by_role("button", name="Show")
+        assert _bottom(show) == _bottom(state)

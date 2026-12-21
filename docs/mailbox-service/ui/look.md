@@ -106,6 +106,13 @@ Part of [UI.md](../UI.md): section 7.
   text, then what stands at the right. A folding card's head, its
   summary, looks the same with its chevron before the title. On a
   phone the description takes a line of its own under the title.
+- **Controls side by side are alike in form**: the same height, font
+  size, inner spacing and radius, on one line. Colour and weight still
+  say what a control does: a delete stays red, the main action stays
+  filled. A batch bar and the form at a row use the small size
+  (`small`, 30 px high), for its selects as well. A bar of fields
+  without a search puts its fields and Show on one line. Cancel is a
+  button everywhere.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the

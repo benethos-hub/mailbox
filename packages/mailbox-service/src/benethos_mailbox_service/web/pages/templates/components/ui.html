@@ -176,8 +176,10 @@
   </details>
   {% endif %}
   {% else %}
-  {{ _filter_fields(bar) }}
-  <div class="toolbar"><button class="primary" type="submit">Show</button></div>
+  <div class="bar-line">
+    {{ _filter_fields(bar) }}
+    <div class="toolbar"><button class="primary" type="submit">Show</button></div>
+  </div>
   {% endif %}
   {% if bar.chips %}
   <div class="chips" aria-label="Active filters">
