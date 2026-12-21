@@ -8,6 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Request
 from fastapi.responses import Response
 from pydantic import ValidationError
+from starlette.datastructures import FormData
 
 from benethos_mailbox_common.values import text
 
@@ -20,6 +21,11 @@ from ..refusals import sentence
 from ..templates import back, local_path
 
 router = APIRouter()
+
+
+def _at(account_id: str, message_id: str, form: FormData) -> str:
+    """The message's page again, with the list it was opened from."""
+    return message_url(account_id, message_id, text_of(form, "list", strip=False))
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +53,7 @@ async def set_flags(
     request: Request, caller: Actor, account_id: str, message_id: str, mailbox: Mailbox
 ) -> Response:
     form = await request.form()
-    here = message_url(account_id, message_id)
+    here = _at(account_id, message_id, form)
     changes = MessageUpdate(
         unread=form["unread"] == "1" if "unread" in form else None,
         starred=form["starred"] == "1" if "starred" in form else None,
@@ -67,7 +73,7 @@ async def keywords(
     """Add a keyword or remove one. The others stay as the message has
     them, those of the mail protocol among them."""
     form = await request.form()
-    here = message_url(account_id, message_id)
+    here = _at(account_id, message_id, form)
     adding = text_of(form, "add")
     removing = text_of(form, "remove", strip=False)
     with failing(here):
@@ -89,7 +95,7 @@ async def move(
     request: Request, caller: Actor, account_id: str, message_id: str, mailbox: Mailbox
 ) -> Response:
     form = await request.form()
-    here = message_url(account_id, message_id)
+    here = _at(account_id, message_id, form)
     folder = text_of(form, "folder", strip=False)
     if not folder:
         return back(request, here, error="Choose a folder.")
@@ -108,7 +114,9 @@ async def delete(
     form = await request.form()
     permanent = form.get("permanent") == "1"
     listing = local_path(text_of(form, "back", strip=False), mail_url(account_id))
-    with failing(message_url(account_id, message_id)):
+    # On to the next message of the list it was opened from, if any.
+    listing = local_path(text_of(form, "next", strip=False), listing)
+    with failing(_at(account_id, message_id, form)):
         await mailbox.delete_message(caller, account_id, message_id, permanent)
     return back(
         request, listing, "Deleted for good." if permanent else "Moved to the trash."

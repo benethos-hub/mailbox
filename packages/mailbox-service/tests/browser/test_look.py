@@ -127,7 +127,7 @@ def test_the_list_part_is_one_framed_block(
     services.repositories.users.save(user.model_copy(update={"attach_urls": [shared]}))
     with served(settings, services) as base:
         sign_in(page, base, name, password)
-        page.goto(f"{base}/ui/attach-urls")
+        page.goto(f"{base}/ui/users/{user.id}?tab=settings")
         block = page.locator(".list-block")
         row = block.locator("[data-list-row]").first
         entry = row.locator("input")

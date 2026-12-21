@@ -1,0 +1,9 @@
+{# The head of the three mail pages, the mail page, Drafts and Outbox:
+   the same buttons in the same size, each but the page itself, and New
+   message as the primary. ``here`` names the page, ``can`` holds the
+   rights of mail_rights. #}
+{% from "components/ui.html" import link_button %}
+{% set base = "/ui/accounts/" ~ account.id %}
+{% if can.outbox and here != "outbox" %}{{ link_button(base ~ "/outbox", "Outbox", "hourglass-split", cls="") }}{% endif %}
+{% if can.drafts and here != "drafts" %}{{ link_button(base ~ "/drafts", "Drafts", "file-earmark-text", cls="") }}{% endif %}
+{% if can.write %}{{ link_button(base ~ "/compose", "New message", "pencil-square", cls="primary") }}{% endif %}

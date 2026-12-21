@@ -428,7 +428,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   UI, also without `users.read`. Its new tab Settings holds the own
   password, the time zone and the own addresses to fetch files from,
   which left the account menu. The pages `/ui/time-zone` and
-  `/ui/attach-urls` lead there, and the page Password stays where a
+  `/ui/attach-urls` are gone, and the page Password stays where a
   one-time password leads. On another user's page the tab shows that
   user's zone to read and its addresses. The account menu marks the
   entry of the page shown.
@@ -443,6 +443,64 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a role's page is headed by the role's
   name, and in the Roles list the count of its users links to those
   users.
+- `benethos-mailbox-service`: an action on a message keeps the list it
+  was opened from, with Newer and Older. Move to the trash and Delete
+  for good go on to the next message of that list, or back to the
+  message's own folder, no longer to the inbox. A reply goes back to
+  the message, with Cancel and after Send.
+- `benethos-mailbox-service`: a setting saved on the page Settings
+  refuses "inf", "nan" and a number too large to hold at its field. It
+  was stored as infinity before, and the dialog of a Save answered an
+  error page for it.
+- `benethos-mailbox-service`: the search in the page Settings finds the
+  rows its search on the server finds. A tag such as "default" no
+  longer keeps every row, and a value in a field is found.
+- `benethos-mailbox-service`: the words beside the right `mail.write`
+  say that it moves mail to the trash as well.
+- `benethos-mailbox-service`: a message opened from Mail search keeps
+  the search. Its breadcrumb leads back to the hits, and Newer and
+  Older walk them.
+- `benethos-mailbox-service`: the head of a message starts with Move to
+  the trash and Delete for good, apart from the rest, and holds Newer
+  and Older. Reply stays at the right. The id of the message has a
+  button that copies it.
+- `benethos-mailbox-service`: a folder listed by conversations shows each
+  as a message's row, with its names on one line and the dot for
+  unread. A conversation of one message has no tags.
+- `benethos-mailbox-service`: Enter in the password of the dialog of a
+  Save on the page Settings saves. It sent the form for its review once
+  more, and the dialog came back with an empty password.
+- `benethos-mailbox-service`: in the dialog of a Save on the page
+  Settings the colon after a setting's label stands at the label, also
+  before the long value of a list.
+- `benethos-mailbox-service`: the limits of a grant show Sends per day
+  and Valid until side by side, then each list on a row of its own. A
+  list's row, and a date field in Chromium, are as high as a text
+  field.
+- `benethos-mailbox-service`: sent mail and drafts are listed by the
+  column To with their first recipients, where every row named the
+  account as its sender.
+- `benethos-mailbox-service`: the form of a reply or a forward shows To,
+  Cc and Subject filled from the original, the account it goes out
+  from and the original's text in a fold. The question of Send names
+  the recipients.
+- `benethos-mailbox-service`: Send with a time in Send at no longer
+  sends at once. The form comes back and names Put in outbox, which
+  takes the time.
+- `benethos-mailbox-service`: a draft in its folder, also in Mail
+  search, opens the mail form, as on the page Drafts.
+- `benethos-mailbox-service`: drafts and the outbox name each other.
+  A draft that waits in the outbox carries a tag with its time and a
+  notice in its form, and the outbox names each send by the subject of
+  its draft, with a link to it.
+- `benethos-mailbox-service`: the mail page, Drafts and Outbox share
+  one head, with New message as the primary on all three, and an empty
+  Drafts says "No drafts." and how a draft comes there.
+- `benethos-mailbox-service`: every control of the normal size, a
+  text, date or choice field, a button and an empty list, stands as
+  high as a text field in every browser, a choice field no longer
+  higher in Safari or lower in Firefox. The choice of a role over the
+  grants is small, as the buttons beside it.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
@@ -527,6 +585,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   attempts had failed as the state held rows. A moved state now counts
   on after its rows, and the update sets a state moved before right
   (schema 11).
+- `benethos-mailbox-service`: the mail form and the form of a draft
+  close a chosen file also when they refuse the form before reading
+  it, such as a send with a time in Send at. Its temporary file stayed
+  open until the request was collected.
 
 ## [0.19.0] - 2026-12-20
 

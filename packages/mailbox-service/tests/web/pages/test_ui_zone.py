@@ -252,10 +252,10 @@ def test_a_filter_day_before_the_calendar_is_refused_on_the_page(
 
 
 def test_the_field_names_the_browser_s_zone_and_searches_every_name(
-    ui: TestClient,
+    ui: TestClient, services: Services
 ) -> None:
     ui.cookies.set(COOKIE, "America/St_Johns", path="/ui")
-    page = ui.get("/ui/time-zone").text
+    page = ui.get(f"/ui/users/{_admin_id(services)}?tab=settings").text
     field = re.search(r'<input id="f-zone" name="zone" list="zone-names"[^>]*>', page)
     assert field is not None
     assert 'value=""' in field.group(0)
@@ -294,10 +294,7 @@ def test_an_unknown_zone_is_refused_on_the_page(
     assert services.repositories.users.zone_of(_admin_id(services)) is None
 
 
-def test_signed_out_the_page_asks_for_the_sign_in(app_client: TestClient) -> None:
-    answer = app_client.get("/ui/time-zone", follow_redirects=False)
-    assert answer.status_code == 303
-    assert answer.headers["location"].startswith("/ui/login")
+def test_signed_out_the_choice_is_refused(app_client: TestClient) -> None:
     refused = app_client.post(
         "/ui/time-zone", data={"zone": "Europe/Berlin"}, follow_redirects=False
     )

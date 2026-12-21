@@ -14,6 +14,8 @@ from fastapi.responses import HTMLResponse, Response
 from starlette.datastructures import FormData
 
 from ....data.models import DraftMessage, Message
+from ....domain.mailbox import MailboxService
+from ....domain.rights import Access
 from ....errors import MailboxServiceError
 from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
@@ -26,6 +28,7 @@ from ..mailform import (
     original_of,
     queued_text,
     read_fields,
+    refuse_a_later_send,
     send_at_of,
     sent_text,
     show,
@@ -35,6 +38,7 @@ from ..navigation import mail_trail, mail_url, outbox_url
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, back, page_links, render
 from ..zone import zone_of
+from .outbox import waiting_sends
 
 router = APIRouter()
 
@@ -58,9 +62,11 @@ async def drafts(
         fields={},
         emails=None,
         open_as="drafts",
+        addressed=True,
+        # A draft that waits in the outbox says so, with its time.
+        queued=waiting_sends(caller, account_id, mailbox),
         selectable=False,
-        can_write=mail_rights(account)["write"],
-        can_outbox=mail_rights(account)["outbox"],
+        can=mail_rights(account),
     )
 
 
@@ -89,6 +95,7 @@ async def draft(
         draft_id=draft_id,
         stored=stored,
         original=await original_of(request, caller, account_id, stored),
+        waiting=waiting_sends(caller, account_id, mailbox).get(draft_id),
     )
 
 
@@ -102,8 +109,20 @@ def _kept(stored: Message, form: FormData) -> list[str]:
 async def draft_submit(
     request: Request, caller: Actor, account_id: str, draft_id: str, mailbox: Mailbox
 ) -> Response:
-    """Save the draft, save and send it, or delete it."""
-    form = await request.form()
+    """Save the draft, save and send it, or delete it. The form is closed
+    when the answer is made, its uploads with it, on every path."""
+    async with request.form() as form:
+        return await _submit(request, caller, account_id, draft_id, mailbox, form)
+
+
+async def _submit(
+    request: Request,
+    caller: Access,
+    account_id: str,
+    draft_id: str,
+    mailbox: MailboxService,
+    form: FormData,
+) -> Response:
     account = account_of(request, caller, account_id)
     doing = str(form.get("do") or "save")
     stored: Message | None = None
@@ -115,6 +134,7 @@ async def draft_submit(
             await mailbox.outgoing.delete_draft(caller, account_id, draft_id)
             return back(request, f"/ui/accounts/{account_id}/drafts", "Draft deleted.")
         stored = await mailbox.get_message(caller, account_id, draft_id)
+        refuse_a_later_send(form)
         fields = await read_fields(form)
         if stored.reference is not None:
             fields["reference"] = stored.reference.model_copy(update={"quote": False})

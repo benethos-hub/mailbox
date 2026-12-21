@@ -31,7 +31,7 @@ from .register import (
     variable,
 )
 from .saving import Change, Review, Typed
-from .search import matching, narrowed
+from .search import group_words, matching, narrowed, setting_words
 from .servicelog import LEVELS, ServiceLog
 from .settings import (
     SettingsView,
@@ -58,6 +58,8 @@ __all__ = [
     "Typed",
     "matching",
     "narrowed",
+    "group_words",
+    "setting_words",
     "Proof",
     "AppChanged",
     "AppOffered",

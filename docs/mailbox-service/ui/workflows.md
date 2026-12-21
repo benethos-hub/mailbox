@@ -187,7 +187,9 @@ plain words beside it, "mail.read read mail, folders, threads and
 attachments". Its operations stay the tooltip. Its limits (sends per day,
 folders, valid until and send only to) stand in the fold **Limits**,
 open when one of them holds a value, also after the form came back
-refused (2026-12-12). The folders and the recipients are lists, as on
+refused (2026-12-12). Sends per day and Valid until stand side by side
+in its first row, then each list on a row of its own, so a list that
+grows moves only what stands under it (2026-12-21). The folders and the recipients are lists, as on
 the page Settings ([pages.md](pages.md) 4.2): a row per entry with its
 bin, the new entry as the last row, Enter adds it. They are saved with
 the form, a refusal marks the field of the new entry.
@@ -375,7 +377,11 @@ the settings and not change them sees no field.
 
 A message's page offers **Reply**, **Reply to all** and **Forward**,
 each opening the form of a new message with the original named. A forward goes quoted in
-the text or as an attachment. The form takes the text, an HTML version if
+the text or as an attachment. The form shows who gets the answer and
+what it answers: To, Cc and Subject filled as the service would fill
+them from the original, a line From with the account, and a fold **The
+original** with its text. The question of Send and of Put in outbox
+names the recipients the fields hold (2026-12-21). The form takes the text, an HTML version if
 wanted, and files. **Send** asks first and sends at once. While To,
 Cc and Bcc are empty on a new message it does not ask: the service
 refuses it and marks the field. **Save as
@@ -392,7 +398,9 @@ files.
 the account's outbox: it is kept as a draft and goes out in the
 background, also while the mail server is away. **Send at** names when,
 in the person's zone (3), at most 30 days ahead. It stands in a fold
-**Send later**, open when it holds a time. Cc and Bcc share one row, and
+**Send later**, open when it holds a time. Send with a time there sends
+nothing and comes back with what was typed and a sentence that names
+Put in outbox, on a new message and on a draft (2026-12-21). Cc and Bcc share one row, and
 one line under the buttons says what each does (2026-12-12). The person lands on **Outbox**, reached
 from the mail page and from Drafts too, and from a count of the
 overview's service card for whoever may open it: each send with its recipients, when it is due, its
@@ -401,6 +409,12 @@ send**, for whoever queued it and whoever manages the account. A send
 whose outcome is unknown says so: it is not sent again, and its draft
 stays for the person to look whether it arrived. Sends lists the
 outcomes of the outbox too, each with a link to it.
+
+Drafts and the outbox name each other (2026-12-22). A draft that waits
+in the outbox carries the tag "in the outbox" with its time, in Drafts
+and in its folder, and its form says so: saved with a change, the send
+is cancelled, since only what was put in the outbox goes out. The
+outbox names each send by the subject of its draft, a link to it.
 
 ### 6.7 Changes, optional
 

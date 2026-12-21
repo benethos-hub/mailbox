@@ -40,7 +40,8 @@ Without the right they are shown to read. Those of the installation
 stand beside them, not changeable. A last line gives the state of the
 second factor and links to its page. The page Password stays where a one-time password leads
 after the sign-in. The addresses `/ui/time-zone` and `/ui/attach-urls`
-lead to the tab. On another user's page the tab shows the zone that
+only take the tab's forms, and a link to either answers as a page that
+does not exist (2026-12-21). On another user's page the tab shows the zone that
 user chose, to read, and the user's addresses, which whoever may update
 the user edits.
 
@@ -205,8 +206,9 @@ script every field is sent as it stands: an emptied field takes its
 entry out, a filled new one adds it (`components/lists.html`).
 
 The list is one framed block, no wider than 640 px: a row per entry
-with thin lines between, its field without a frame until it has the
-focus, its bin at the row's end, and the new entry as the last row,
+with thin lines between, as high as a text field, so an empty list
+stands at the height of the fields beside it (2026-12-21), its field
+without a frame until it has the focus, its bin at the row's end, and the new entry as the last row,
 named by its placeholder, with the plus beside it. The entries stay
 fields. The part takes the kind of its entries: no field corrects or
 capitalises, an address brings the keyboard of an address, and the
@@ -221,7 +223,9 @@ changed field is marked, a folded card counts its own, **Open all** and
 **Fold all** act in the page. The Save asks the service first: a value
 it refuses comes back in its field, marked with its rule, its card
 open, and no dialog. Otherwise the page comes back with what was typed
-and a dialog that lists each change and asks the proof once. A wrong
+and a dialog that lists each change and asks the proof once, each as
+its label, a colon at it and what changes, "Hours a session lives
+without a request: 8 to 81." (2026-12-21). A wrong
 proof comes back with the dialog open. **Reset to default** puts the
 default into the field, and a later change of the field takes it back.
 The steps that stay their own, such as the app of a provider, wait
@@ -242,7 +246,8 @@ typed where "8" stands is no change.
 A number's field says its rule under it, "A whole number, at least
 1.", and **Reset to default** names the default, "Reset to default
 (8)". A number outside its rule comes back refused at its field in
-those words.
+those words, and "inf", "nan" or a number too large to hold as
+"inf is no number." (2026-12-21).
 The group Connecting accounts shows the app of each provider as one
 block, **Microsoft app** and **Google client**, each with its facts and
 its buttons. An empty client id says what holds then: "the project's
@@ -290,7 +295,19 @@ to its folder. Opened from the list of a folder, it links **Newer** and
 page, and at the page's end Older leads to the list's next page. The
 page reads that page of the list once more for it, one call of the
 list, which an IMAP account's pace counts ([LIMITS.md](../LIMITS.md)).
-Opened by its address alone it shows neither (2026-12-12). Not a
+Opened by its address alone it shows neither (2026-12-12). Every form
+of the page carries the list it was opened from, so Mark read, a star,
+a keyword or Move come back to the message with Newer and Older. Move
+to the trash and Delete for good go on to the next message of that
+list, without one back to the list, or to the message's own folder. A
+reply or forward goes back to the message and its list, with Cancel as
+after Send (2026-12-21). Opened from Mail search, the message keeps the
+search the same way: its breadcrumb reads Mail search and leads back to
+the hits, and Newer and Older walk them across the accounts
+(2026-12-21). The head of a message starts with the two that delete,
+a gap after them, then Newer and Older, the other actions as icons and
+Reply at the right, so Delete for good is never the neighbour of Reply.
+The id ends the facts, with a button that copies it (2026-12-21). Not a
 three-pane client. It has
 the filter bar and the pager of every other list. The batch bar above the list asks for a folder only
 while "move to" is chosen, and the head of the list ticks every row.
@@ -301,6 +318,15 @@ A row of a mail list is two lines ([look](look.md)): the sender by its
 name and the subject, the start of the text under the subject. An
 unread mail has a dot before its subject, the word "unread" for a
 screen reader, and its sender in the heavy weight of its subject. A
+folder with the role sent or drafts, and the page Drafts, list by the
+column To in place of From: the first two recipients by their names,
+"and 1 more" for the rest, every address as its title (2026-12-21). A
+row in a folder with the role drafts, also in Mail search of one,
+opens the mail form of the draft, as on the page Drafts (2026-12-21).
+The mail page, Drafts and Outbox share one head: the same buttons in
+the same size, Outbox, Drafts and New message, each but the page
+itself, New message as the primary. An empty Drafts says "No drafts."
+and how a draft comes there (2026-12-22). A
 mail list and the sidebar show no count of unread mail. The folders and
 the breadcrumb of a folder show its count where the provider gives one.
 The date is short: the time
@@ -323,7 +349,11 @@ Decided 2026-12-06.
 Where the account keeps threads and the caller may read them, the list
 of a folder switches between its messages and its conversations, each
 conversation where its newest message in the folder is. The
-conversations have no search and no batch. A conversation opens its own
+conversations have no search and no batch. A conversation's row is
+built as a message's: the first three names on one line with every
+address as its title, the dot for unread, the subject and its snippet
+on a line each. The tags "3 messages" and "2 unread" stand from two
+messages on (2026-12-21). A conversation opens its own
 page: its facts, then its messages in every folder, oldest first, each
 with its folder. Below the text of a message a card names the others of
 its conversation and opens the conversation's page.
@@ -385,8 +415,11 @@ one of its filters, paged with one cursor across the accounts.
 A page that shows all its rows at once searches in the page as well
 (2026-12-21): Settings, Webhooks, and Accounts while its list fits on
 one page. With the script the field narrows the rows as it is typed,
-by the text a row of Settings shows, by the address of an account and
-the URL of a webhook, case ignored. Nothing is loaded and what was
+by the address of an account and the URL of a webhook, case ignored.
+Settings looks in the words its search on the server looks in, so both
+find the same rows: the label, the help, the name, the variable and
+the stored value of a setting, the title and the description of a
+group, never a tag or a mark (2026-12-21). Nothing is loaded and what was
 typed elsewhere stays. A group of Settings without a row left is
 hidden, one with a row left opens, and "No setting holds these words."
 stands where nothing is left. The button **Search** loads only where

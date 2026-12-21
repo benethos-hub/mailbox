@@ -45,7 +45,7 @@ def test_a_folder_listed_by_conversations(
     assert listed.status_code == 200, listed.text
     page = listed.text
     assert 'aria-current="page">Conversations' in page
-    assert '<table class="mail-table">' in page and '<td class="with">' in page
+    assert '<table class="mail-table">' in page and '<td class="who with"' in page
     assert f'/ui/accounts/{jmap_account_id}/threads/T1?folder=inbox"' in page
     assert "2 messages" in page
     # The folders of its messages, by name.
@@ -132,6 +132,44 @@ def test_a_conversation_names_three_and_counts_the_rest(
         current=SimpleNamespace(id="inbox"),
         tag_names={},
     )
-    cell = row.split('<td class="with">', 1)[1].split("</td>", 1)[0]
+    # The line names three, its title every address.
+    cell = row.split('<td class="who with"', 1)[1].split("</td>", 1)[0]
+    cell = cell.split('<span class="line">', 1)[1]
     assert "p2@example.org" in cell and "p3@example.org" not in cell
     assert (more in cell) if more else ("more" not in cell)
+
+
+def _row(thread: ThreadSummary) -> str:
+    return templates.env.get_template("partials/thread_list.html").render(
+        threads=[thread],
+        pages=(None, None),
+        account=SimpleNamespace(id="acc_1"),
+        current=SimpleNamespace(id="inbox"),
+        tag_names={},
+    )
+
+
+@pytest.mark.parametrize(("count", "unread"), [(1, 1), (3, 2)])
+def test_a_conversation_is_a_row_as_a_message(count: int, unread: int) -> None:
+    thread = ThreadSummary(
+        id="T1",
+        account_id="acc_1",
+        subject="Plans",
+        snippet="See you",
+        participants=[Address(name="Ann", email="ann@example.org")],
+        message_count=count,
+        unread_count=unread,
+    )
+    row = _row(thread)
+    # The name on one line with the address as its title, the dot for
+    # unread, the subject and the snippet on a line each.
+    assert '<td class="who with" title="Ann &lt;ann@example.org&gt;">' in row
+    assert '<span class="line">Ann</span>' in row
+    assert '<span class="unread-dot" aria-hidden="true"></span>' in row
+    assert '<span class="sub line">See you</span>' in row
+    # The tags count from two messages on.
+    tags = row.split('<td class="date"', 1)[1]
+    if count == 1:
+        assert "messages</span>" not in tags and "unread</span>" not in tags
+    else:
+        assert "3 messages</span>" in tags and "2 unread</span>" in tags

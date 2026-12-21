@@ -27,7 +27,7 @@ def test_the_own_addresses_change_in_the_page_and_save_once(
     services.repositories.users.save(user.model_copy(update={"attach_urls": [SHARED]}))
     with served(settings, services) as base:
         sign_in(page, base, name, password)
-        page.goto(f"{base}/ui/attach-urls")
+        page.goto(f"{base}/ui/users/{user.id}?tab=settings")
         save = page.locator('button[name="step"][value="review"]')
         # As it was, the list asks nothing.
         expect(save).to_be_hidden()

@@ -10,8 +10,17 @@ from __future__ import annotations
 
 from .idempotency import Idempotency
 from .outbox import RETRY_HOURS
+from .replies import Answer, answer_of
 from .runner import OutboxRunner
 from .sending import SendControl
 from .service import Outgoing
 
-__all__ = ["RETRY_HOURS", "Idempotency", "OutboxRunner", "Outgoing", "SendControl"]
+__all__ = [
+    "RETRY_HOURS",
+    "Answer",
+    "Idempotency",
+    "OutboxRunner",
+    "Outgoing",
+    "SendControl",
+    "answer_of",
+]

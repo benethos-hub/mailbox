@@ -1,14 +1,16 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import breadcrumb, link_button %}
+{% from "components/ui.html" import breadcrumb, empty, pager with context %}
 {% block title %}Drafts · {{ account.email }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}Drafts{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
 {% block actions %}
-{% if can_outbox %}{{ link_button("/ui/accounts/" ~ account.id ~ "/outbox", "Outbox", "hourglass-split") }}{% endif %}
-{% if can_write %}{{ link_button("/ui/accounts/" ~ account.id ~ "/compose", "New message", "pencil-square", cls="primary") }}{% endif %}
+{% with here = "drafts" %}{% include "partials/mail_head.html" %}{% endwith %}
 {% endblock %}
 {% block content %}
 <section class="card">
-  <div class="body tight">{% include "partials/message_list.html" %}</div>
+  <div class="body tight">
+    {% if messages %}{% include "partials/message_list.html" %}
+    {% else %}{% call empty("No drafts.") %}A draft is kept with Save in the mail form, from New message or from a reply.{% endcall %}{{ pager(pages) }}{% endif %}
+  </div>
 </section>
 {% endblock %}

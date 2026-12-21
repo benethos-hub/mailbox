@@ -144,3 +144,23 @@ def test_a_refused_setting_is_marked_at_its_control(ui: TestClient) -> None:
     assert 'class="setting-field invalid"' in refused
     # The other settings stay unmarked.
     assert "aria-invalid" not in _control(refused, "s.log_level")
+
+
+@pytest.mark.parametrize("typed", ["inf", "Infinity", "1e400", "nan"])
+def test_a_number_that_is_not_finite_is_refused_at_its_field(
+    ui: TestClient, services: Services, typed: str
+) -> None:
+    page = ui.get("/ui/settings").text
+    was = re.search(r'name="was\.webhook_timeout" value="([^"]*)"', page)
+    assert was
+    data = {
+        "held": ["webhook_timeout"],
+        "step": "review",
+        "was.webhook_timeout": was[1],
+        "s.webhook_timeout": typed,
+    }
+    refused = post(ui, "/ui/settings", data)
+    assert refused.status_code == 400
+    assert _marked(refused.text) == ["s-webhook_timeout"]
+    assert f"{typed} is no number" in _said_at(refused.text, "s-webhook_timeout")
+    assert services.settings.live.current().webhook_timeout == float(was[1])

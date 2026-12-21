@@ -17,9 +17,11 @@ from benethos_mailbox_service.domain.system import (
     LiveSettings,
     SettingsView,
     ShownSettings,
+    group_words,
     matching,
     narrowed,
     search,
+    setting_words,
 )
 from benethos_mailbox_service.domain.system.search import LONGEST
 
@@ -97,3 +99,19 @@ def test_narrowed_to_one_group_and_to_the_settings_not_at_their_default() -> Non
     assert all(g.settings for g in moved.groups)
     assert narrowed(shown, "", moved=False) == shown
     assert narrowed(shown, "sign_in", moved=True).groups == ()
+
+
+@pytest.mark.parametrize("text", ["audit record", "30", "mcp.example", "keeps its"])
+def test_the_words_of_the_page_find_what_the_search_finds(text: str) -> None:
+    shown = _shown()
+    wanted = text.casefold()
+    by_words = {
+        group.name: [s.name for s in group.settings if wanted in setting_words(s)]
+        if wanted not in group_words(group)
+        else [s.name for s in group.settings]
+        for group in shown.groups
+    }
+    assert {name: hits for name, hits in by_words.items() if hits} == _found(text)
+    assert all(
+        NEVER_SHOWN not in setting_words(s) for g in shown.groups for s in g.settings
+    )

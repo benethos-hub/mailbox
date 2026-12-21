@@ -10,6 +10,7 @@ have gone out, instead of sending twice.
 from __future__ import annotations
 
 import base64
+from collections.abc import Sequence
 from datetime import datetime, tzinfo
 from typing import Any
 
@@ -19,7 +20,7 @@ from pydantic import ValidationError
 from starlette.datastructures import FormData, UploadFile
 
 from benethos_mailbox_common.log import redact
-from benethos_mailbox_common.mail import addresses
+from benethos_mailbox_common.mail import addresses, plaintext
 from benethos_mailbox_common.times import shown, typed
 from benethos_mailbox_common.values import secret
 
@@ -40,7 +41,7 @@ from ...errors import MailboxServiceError
 from ..errors import status_of
 from ..services import get_mailbox
 from .forms import FormError, model_of, text_of
-from .navigation import mail_trail
+from .navigation import mail_trail, message_url
 from .refusals import in_page_words
 from .templates import render
 
@@ -54,7 +55,7 @@ class ComposeError(FormError):
     """What the form holds is not a message yet."""
 
 
-def addresses_text(values: list[Address]) -> str:
+def addresses_text(values: Sequence[Address | Recipient]) -> str:
     """Addresses as the form shows them, a name quoted, so they come
     back as they were."""
     return ", ".join(addresses.readable(a.name, a.email, quoted=True) for a in values)
@@ -124,6 +125,20 @@ def build(model: type[DraftMessage], fields: dict[str, Any]) -> Any:
     return model_of(model, fields, error=ComposeError)
 
 
+# Send with a time in Send at: the time is for Put in outbox.
+LATER_SEND = (
+    "Send sends at once, and the time in Send at is for Put in outbox. "
+    "Choose Put in outbox, or empty Send at to send now."
+)
+
+
+def refuse_a_later_send(form: FormData) -> None:
+    """Send with a time typed in Send at comes back naming Put in outbox,
+    not sent at once: whoever typed a time meant a later send."""
+    if form.get("do") == "send" and text_of(form, "send_at"):
+        raise ComposeError(LATER_SEND, field="send_at")
+
+
 def send_at_of(form: FormData, zone: tzinfo) -> datetime | None:
     """The time asked for in the field ``send_at``, read in the page's
     ``zone``, None when empty: the form names the zone beside the field.
@@ -153,6 +168,15 @@ def sent_text(result: SendResult) -> str:
 ACTION_NAMES = {"reply": "Reply", "reply_all": "Reply to all", "forward": "Forward"}
 
 
+def answered_url(account_id: str, values: dict[str, str]) -> str | None:
+    """The page of the message a new reply or forward answers, with the
+    list it was opened from. None for a new message."""
+    original = values.get("original")
+    if not original or values.get("action") not in ACTIONS:
+        return None
+    return message_url(account_id, original, values.get("list") or None)
+
+
 def show(
     request: Request,
     caller: Access,
@@ -164,8 +188,10 @@ def show(
     stored: Message | None = None,
     error: str = "",
     status_code: int = 200,
+    waiting: OutboxJob | None = None,
 ) -> HTMLResponse:
-    """The form with ``values``, and for a stored draft with its id."""
+    """The form with ``values``, and for a stored draft with its id.
+    ``waiting``: the send of the outbox the draft waits as."""
     account_id = account.id
     # What the draft answers: a stored one says it, a new one's form.
     verb = (
@@ -193,8 +219,17 @@ def show(
         values=values,
         draft_id=draft_id,
         original=original,
+        # The original's text, in a fold under what it answers.
+        original_text=(
+            plaintext.mail_text(original.text_body, original.html_body)
+            if original is not None
+            else ""
+        ),
+        # A reply or forward goes back to its message and the list of it.
+        back_to=answered_url(account_id, values),
         # A stored draft: its attachments, and what it answers.
         stored=stored,
+        waiting=waiting,
         error=error,
         # A new key each time the form is shown: a retry of this form, and
         # only that, is the same send.
@@ -223,7 +258,14 @@ async def show_again(
     must be chosen again: a browser cannot be handed files."""
     values = {
         key: text_of(form, key, strip=False)
-        for key in (*MESSAGE_FIELDS, "original", "action", "forward_as", "send_at")
+        for key in (
+            *MESSAGE_FIELDS,
+            "original",
+            "action",
+            "forward_as",
+            "send_at",
+            "list",
+        )
     }
     original = None
     if values["original"] and values["action"] in ACTIONS:

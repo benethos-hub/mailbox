@@ -19,8 +19,18 @@
       Empty fields are filled in from the original: {% if values.action == "forward" %}the subject.{% else %}recipients and subject.{% endif %}
     </p>
     {% endif %}
+    {% if original_text %}
+    <details class="fold">
+      <summary>The original</summary>
+      <pre class="mail-body">{{ original_text }}</pre>
+    </details>
+    {% endif %}
   </div>
 </section>
+{% endif %}
+
+{% if waiting %}
+<div class="notice">This draft waits in the <a href="/ui/accounts/{{ account.id }}/outbox">outbox</a>, due {{ waiting.due_at | when }}. Saved with a change, its send is cancelled: only what was put in the outbox goes out.</div>
 {% endif %}
 
 {% if not can_send and not can_save %}
@@ -33,10 +43,15 @@
   {% if values.get("original") %}
   <input type="hidden" name="original" value="{{ values.original }}" />
   <input type="hidden" name="action" value="{{ values.action }}" />
+  {% if values.get("list") %}<input type="hidden" name="list" value="{{ values.list }}" />{% endif %}
   {% endif %}
   <section class="card">
     <div class="body">
       <div class="form-grid">
+        <div class="field wide">
+          <span class="label">From</span>
+          <span class="mono" id="f-from">{{ account.email }}</span>
+        </div>
         <div class="field wide">
           <label for="f-to">To</label>
           <input id="f-to" name="to" value="{{ values.get('to', '') }}" placeholder="{{ 'Empty: as the original' if values.get('action') in ('reply', 'reply_all') else 'name@example.org, Name <other@example.org>' }}" />
@@ -103,11 +118,11 @@
       </details>
       {% endif %}
       <div class="form-actions">
-        {% if can_send %}<button class="primary" type="submit" name="do" value="send" data-confirm="Send this message now? It cannot be taken back." data-confirm-label="Send"{% if values.get('action') not in ('reply', 'reply_all') %} data-confirm-when="filled:f-to f-cc f-bcc"{% endif %}>{{ icon("send") }} Send</button>{% endif %}
-        {% if can_queue %}<button type="submit" name="do" value="queue" data-confirm="Put this message into the outbox? It goes out in the background, also when the mail server is away now." data-confirm-label="Put in outbox">{{ icon("hourglass-split") }} Put in outbox</button>{% endif %}
+        {% if can_send %}<button class="primary" type="submit" name="do" value="send" data-confirm="Send this message now? It cannot be taken back." data-confirm-names="f-to f-cc f-bcc" data-confirm-label="Send"{% if values.get('action') not in ('reply', 'reply_all') %} data-confirm-when="filled:f-to f-cc f-bcc"{% endif %}>{{ icon("send") }} Send</button>{% endif %}
+        {% if can_queue %}<button type="submit" name="do" value="queue" data-confirm="Put this message into the outbox? It goes out in the background, also when the mail server is away now." data-confirm-names="f-to f-cc f-bcc" data-confirm-label="Put in outbox">{{ icon("hourglass-split") }} Put in outbox</button>{% endif %}
         {% if can_save %}<button type="submit" name="do" value="save">{{ "Save" if draft_id else "Save as draft" }}</button>{% endif %}
         {% if can_delete %}<button class="danger" type="submit" name="do" value="delete" formnovalidate data-confirm="Delete this draft for good?" data-confirm-label="Delete draft" data-confirm-danger>Delete draft</button>{% endif %}
-        <a class="btn" href="{{ trail[-1][1] }}">Cancel</a>
+        <a class="btn" href="{{ back_to or trail[-1][1] }}">Cancel</a>
       </div>
       {% if can_send or can_queue or can_save %}
       <p class="actions-note">

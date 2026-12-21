@@ -10,13 +10,10 @@ on this origin.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
-from urllib.parse import parse_qsl, urlencode
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
-from pydantic import ValidationError
 
 from benethos_mailbox_common.mail import plaintext
 
@@ -34,18 +31,27 @@ from ....domain.mailbox import MailboxService, find_folder
 from ....domain.rights import Access
 from ....errors import MailboxServiceError
 from ...responses import download
-from ...search import FIELDS, FLAGS, filter_from
 from ...services import Mailbox
 from ..deps import Viewer, account_of, accounts_for, emails_of
 from ..errors import error_page
 from ..filters import Field, FilterBar, Kind, filter_bar
-from ..forms import REFUSED, first_problem
-from ..navigation import mail_trail, mail_url, message_url
-from ..refusals import sentence
+from ..forms import REFUSED
+from ..message_lists import (
+    folder_list,
+    from_search,
+    neighbours,
+    search_in,
+    search_list,
+)
+from ..navigation import list_url, mail_trail, mail_url
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, page_links, render
+from .outbox import waiting_sends
 
 router = APIRouter()
+
+# The folders listed by their recipients: the sender is the account.
+ADDRESSED = (FolderRole.SENT, FolderRole.DRAFTS)
 
 # Conversations on a page: each is read whole.
 THREAD_PAGE = 20
@@ -76,19 +82,7 @@ def mail_bar(
 def _search(request: Request) -> tuple[MessageFilter | None, dict[str, str], str]:
     """The filter the query asks for, the fields to fill the form with again,
     and what was wrong with it."""
-    return _search_in(request.query_params)
-
-
-def _search_in(
-    query: Mapping[str, str],
-) -> tuple[MessageFilter | None, dict[str, str], str]:
-    """``_search`` of a query given as names and values."""
-    fields = {k: query[k].strip() for k in (*FIELDS, *FLAGS) if k in query}
-    fields = {k: v for k, v in fields.items() if v}
-    try:
-        return filter_from(fields), fields, ""
-    except ValidationError as exc:
-        return None, fields, sentence(first_problem(exc))
+    return search_in(request.query_params)
 
 
 def _tree(folders: list[Folder]) -> list[tuple[Folder, int]]:
@@ -152,7 +146,10 @@ async def all_mail(request: Request, caller: Viewer, mailbox: Mailbox) -> HTMLRe
         incomplete=page.incomplete,
         pages=page_links(request, page.next_cursor),
         emails=emails_of(accounts),
-        open_as="mail",
+        open_as="drafts" if role is FolderRole.DRAFTS else "mail",
+        # A message opened from here walks the hits and comes back to them.
+        list_query=None if role is FolderRole.DRAFTS else search_list(request),
+        addressed=role in ADDRESSED,
         selectable=False,
         chosen=chosen,
         role=role.value,
@@ -215,6 +212,7 @@ async def account_mail_page(
         purge=can["purge"] and caller.batches("delete_message_permanent", account_id),
     )
     cursor = request.query_params.get("cursor")
+    drafting = current.role is FolderRole.DRAFTS
     by_threads = can["threads"] and request.query_params.get("view") == "threads"
     messages: list[MessageSummary] = []
     threads: list[ThreadSummary] = []
@@ -255,9 +253,12 @@ async def account_mail_page(
         problem=problem,
         can=can,
         emails=None,
-        open_as="mail",
+        # A draft opens the mail form, from the folder as from Drafts.
+        open_as="drafts" if drafting else "mail",
         # A message opened from this list reads it again for its neighbours.
-        list_query=None if by_threads else _list_of(request, current.id),
+        list_query=None if by_threads or drafting else folder_list(request, current.id),
+        addressed=current.role in ADDRESSED,
+        queued=waiting_sends(caller, account_id, mailbox) if drafting else {},
         selectable=not by_threads and (can["change"] or can["trash"] or can["purge"]),
         here=(
             path_and_query(str(request.url))
@@ -276,21 +277,36 @@ async def message(
     folders = await _folders(caller, account_id, mailbox)
     names = {f.id: f.name for f in folders}
     folder = found.folder_ids[0] if found.folder_ids else None
-    trail = mail_trail(account, (folder, names.get(folder, folder)) if folder else None)
+    # Every form of the page carries the list it was opened from, and the
+    # two that take the message away go on to the next one of it.
+    listed = request.query_params.get("list") or ""
+    searched = from_search(listed)
+    trail = (
+        [("Mail search", list_url(account_id, listed))]
+        if searched
+        else mail_trail(
+            account, (folder, names.get(folder, folder)) if folder else None
+        )
+    )
     can = mail_rights(account)
     thread = (
         await _conversation(caller, account_id, found, mailbox)
         if can["thread"]
         else None
     )
-    newer, older = await _neighbours(
-        request, caller, account_id, mailbox, folders, message_id
+    newer, older = await neighbours(
+        caller, account_id, mailbox, folders, message_id, listed
     )
     return render(
         request,
         "pages/message.html",
         neighbours=(older, newer),
-        page="accounts",
+        listed=listed,
+        listing=list_url(account_id, listed)
+        if listed
+        else mail_url(account_id, folder),
+        following=older or newer,
+        page="mail" if searched else "accounts",
         account=account,
         trail=[*trail, (found.subject or "(no subject)", None)],
         message=found,
@@ -337,66 +353,6 @@ async def thread(
         pages=(None, None),
         fields={},
     )
-
-
-# What of a message list's query its message pages carry: the search and
-# the cursor of its page. The folder goes along by its id.
-_LIST_KEYS = frozenset((*FIELDS, *FLAGS, "cursor"))
-
-
-def _list_of(request: Request, folder_id: str) -> str:
-    """The list a message is opened from, as the value of its ``list``."""
-    query = [(k, v) for k, v in request.query_params.items() if k in _LIST_KEYS]
-    return urlencode([("folder", folder_id), *query])
-
-
-async def _neighbours(
-    request: Request,
-    caller: Access,
-    account_id: str,
-    mailbox: MailboxService,
-    folders: list[Folder],
-    message_id: str,
-) -> tuple[str | None, str | None]:
-    """The newer and the older message of the list the message was opened
-    from, read again with one call of the list. At the end of its page the
-    older is the list's next page. Neither without that list, or when the
-    message is no longer on it."""
-    listed = request.query_params.get("list")
-    if not listed:
-        return None, None
-    query = dict(parse_qsl(listed))
-    current = find_folder(folders, query.get("folder", ""))
-    search, _, problem = _search_in(query)
-    if current is None or problem:
-        return None, None
-    try:
-        page = await mailbox.list_messages(
-            caller,
-            account_id,
-            folder_id=current.id,
-            search=search,
-            limit=PAGE_SIZE,
-            cursor=query.get("cursor"),
-        )
-    except MailboxServiceError:
-        return None, None
-    ids = [m.id for m in page.items]
-    if message_id not in ids:
-        return None, None
-    at = ids.index(message_id)
-
-    def opened(other: str) -> str:
-        return f"{message_url(account_id, other)}?{urlencode({'list': listed})}"
-
-    newer = opened(ids[at - 1]) if at > 0 else None
-    older = opened(ids[at + 1]) if at + 1 < len(ids) else None
-    if older is None and page.next_cursor:
-        rest = [(k, v) for k, v in query.items() if k != "cursor"]
-        older = (
-            f"{mail_url(account_id)}?{urlencode([*rest, ('cursor', page.next_cursor)])}"
-        )
-    return newer, older
 
 
 async def _folders(

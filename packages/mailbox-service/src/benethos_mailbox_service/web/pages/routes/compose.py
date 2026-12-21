@@ -5,8 +5,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
+from starlette.datastructures import FormData
 
 from ....data.models import DraftMessage, OutgoingMessage
+from ....domain.mailbox import MailboxService, answer_of
+from ....domain.rights import Access
 from ....errors import MailboxServiceError
 from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
@@ -15,10 +18,13 @@ from ..mailform import (
     ACTIONS,
     MESSAGE_FIELDS,
     ComposeError,
+    addresses_text,
+    answered_url,
     build,
     queued_text,
     read_fields,
     reference_of,
+    refuse_a_later_send,
     send_at_of,
     sent_text,
     show,
@@ -42,7 +48,18 @@ async def compose(
     action = request.query_params.get("action", "")
     if wanted and action in ACTIONS:
         original = await mailbox.get_message(caller, account_id, wanted)
-        values.update(original=wanted, action=action, forward_as="inline")
+        # The fields as the service fills them, so the form shows who
+        # gets the answer and what it is called.
+        answer = answer_of(original, action, account.email)
+        values.update(
+            original=wanted,
+            action=action,
+            forward_as="inline",
+            list=request.query_params.get("list", ""),
+            to=addresses_text(answer.to),
+            cc=addresses_text(answer.cc),
+            subject=answer.subject,
+        )
     return show(request, caller, account, values, original=original)
 
 
@@ -50,9 +67,22 @@ async def compose(
 async def compose_submit(
     request: Request, caller: Actor, account_id: str, mailbox: Mailbox
 ) -> Response:
-    form = await request.form()
+    # The form is closed when the answer is made, its uploads with it, on
+    # every path: Starlette closes a form only when asked to.
+    async with request.form() as form:
+        return await _compose(request, caller, account_id, mailbox, form)
+
+
+async def _compose(
+    request: Request,
+    caller: Access,
+    account_id: str,
+    mailbox: MailboxService,
+    form: FormData,
+) -> Response:
     account = account_of(request, caller, account_id)
     try:
+        refuse_a_later_send(form)
         fields = {**await read_fields(form), "reference": reference_of(form)}
         if form.get("do") == "queue":
             job = await mailbox.outgoing.queue_message(
@@ -72,7 +102,14 @@ async def compose_submit(
                 build(OutgoingMessage, fields),
                 text_of(form, "idempotency_key", strip=False) or None,
             )
-            return back(request, mail_url(account_id), sent_text(result))
+            answered = answered_url(
+                account_id,
+                {
+                    key: text_of(form, key, strip=False)
+                    for key in ("original", "action", "list")
+                },
+            )
+            return back(request, answered or mail_url(account_id), sent_text(result))
         saved = await mailbox.outgoing.create_draft(
             caller, account_id, build(DraftMessage, fields)
         )

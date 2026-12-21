@@ -113,3 +113,19 @@ def test_a_setting_not_shown_is_not_offered_and_not_changed(
     assert "connect_loopback" not in saving.offered()
     with pytest.raises(BadRequestError, match="no setting changed here"):
         saving.review({"connect_loopback": Typed((), "1", reset=True)})
+
+
+@pytest.mark.parametrize("typed", ["inf", "Infinity", "-inf", "1e400", "nan"])
+def test_a_number_that_is_not_finite_is_refused_at_its_setting(typed: str) -> None:
+    saving = _saving()
+    review = saving.review(
+        {
+            "webhook_timeout": Typed((typed,), "10"),
+            "session_max_hours": Typed((typed,), "12"),
+        }
+    )
+    assert review.refused == {
+        "webhook_timeout": f"{typed} is no number",
+        "session_max_hours": f"{typed} is no number",
+    }
+    assert review.changes == ()

@@ -166,6 +166,8 @@ packages/mailbox-service/
                         #   the browser's cookie, else UTC
         user_settings.py  # the tab Settings of a user's page: the
                         #   own password, zone and addresses
+        message_lists.py  # the list a message was opened from, a
+                        #   folder or Mail search: its Newer and Older
         handlers.py     # what the UI answers to the sign-in required,
                         #   a password to change, a failed form, CSRF
         routes/         # one module per area, docs.py the API

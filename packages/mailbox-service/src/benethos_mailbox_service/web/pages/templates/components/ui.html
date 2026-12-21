@@ -94,7 +94,7 @@
 </section>
 {% endmacro %}
 
-{% macro fact(label, value=None, cls="") %}<dt>{{ label }}</dt><dd{% if cls %} class="{{ cls }}"{% endif %}>{% if caller is defined %}{{ caller() }}{% else %}{{ value | or_missing }}{% endif %}</dd>{% endmacro %}
+{% macro fact(label, value=None, cls="", words=None) %}<dt>{{ label }}</dt><dd{% if cls %} class="{{ cls }}"{% endif %}{% if words is not none %} data-narrow-words="{{ words }}"{% endif %}>{% if caller is defined %}{{ caller() }}{% else %}{{ value | or_missing }}{% endif %}</dd>{% endmacro %}
 
 {# A list that belongs to the record of a detail page, e.g. its tokens
    (docs/mailbox-service/UI.md 4.2). It creates at its head and acts on its rows. ``add``:

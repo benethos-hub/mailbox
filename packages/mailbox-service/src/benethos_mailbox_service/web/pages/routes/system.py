@@ -19,8 +19,10 @@ from ....domain.system import (
     TRIED_SAID,
     Review,
     SettingsView,
+    group_words,
     matching,
     narrowed,
+    setting_words,
 )
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
@@ -206,6 +208,11 @@ def _settings_page(
         },
         searched=bool(text),
         filtered=filtered,
+        # What the search in the browser looks in: the words of ?q=.
+        group_words={g.name: group_words(g) for g in shown.groups},
+        setting_words={
+            s.name: setting_words(s) for g in shown.groups for s in g.settings
+        },
         not_default={
             g.name: sum(1 for s in g.settings if s.origin != "default")
             for g in shown.groups

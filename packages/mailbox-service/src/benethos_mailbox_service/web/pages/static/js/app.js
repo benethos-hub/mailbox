@@ -12,11 +12,19 @@
 // what happens. data-confirm-label names the button, data-confirm-danger
 // makes it red. The button carries the icon of the one that asked, and
 // where the action is itself a Cancel, the way back reads "Keep it".
+// data-confirm-names="id id" names what those fields hold, e.g. the
+// recipients of a message: "It goes to ann@example.org."
 const asked = new WeakSet();
+
+function named(source) {
+  const ids = (source.dataset.confirmNames || "").split(" ").filter(Boolean);
+  const names = ids.map((id) => document.getElementById(id)?.value.trim()).filter(Boolean);
+  return names.length ? ` It goes to ${names.join(", ")}.` : "";
+}
 
 function ask(source, submitter) {
   const dialog = document.getElementById("confirm");
-  const question = source.dataset.confirm;
+  const question = source.dataset.confirm + named(source);
   if (!(dialog instanceof HTMLDialogElement) || !dialog.showModal) {
     return Promise.resolve(window.confirm(question));
   }
@@ -85,6 +93,21 @@ document.addEventListener("submit", (event) => {
     asked.add(form);
     form.requestSubmit(submitter && form.contains(submitter) ? submitter : null);
   });
+});
+
+// Enter in a field of a dialog means the dialog's own submit button. The
+// browser means the first of the form, which is not the dialog's where
+// the form has one earlier in the page, as Save in the head of Settings.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.defaultPrevented || event.isComposing) return;
+  const field = event.target;
+  const dialog = field.closest?.("dialog");
+  if (!(field instanceof HTMLInputElement) || !field.form || !dialog) return;
+  const buttons = [...field.form.elements].filter((one) => one.type === "submit");
+  const own = buttons.filter((one) => dialog.contains(one));
+  if (!own.length || dialog.contains(buttons[0])) return;
+  event.preventDefault();
+  field.form.requestSubmit(own[own.length - 1]);
 });
 
 // --- password fields (docs/mailbox-service/ui/pages.md 4.7) -----------------------
@@ -699,13 +722,17 @@ if (document.documentElement.classList.contains("nav-folded")) fold(true);
 
 // A search field with data-narrow names the rows it narrows. As it is
 // typed, a row stays when its text holds what is typed, case ignored: the
-// parts marked data-narrow-text, or all of it. A <dt> is one row with its
+// parts marked data-narrow-text, or all of it. Where a row, the <dd> of a
+// <dt> or the heading of a card holds data-narrow-words, it looks in
+// those words alone, the words the service searches. A <dt> is one row with its
 // <dd>. A folding card whose heading holds the text keeps every row, a
 // card without a row left is hidden, one with a row left opens. Nothing
 // is loaded, so what was typed elsewhere stays. The search button loads
 // only where the page came with a search or another filter changed: a
 // link, and the page without the script, search as before.
 function narrowText(row) {
+  const words = (row.tagName === "DT" ? row.nextElementSibling : row)?.dataset.narrowWords;
+  if (words !== undefined) return words;
   const parts = row.tagName === "DT" ? [row, row.nextElementSibling] : [row];
   return parts
     .map((part) => {
@@ -722,7 +749,8 @@ function narrow(field) {
   let left = 0;
   for (const row of document.querySelectorAll(field.dataset.narrow)) {
     const card = row.closest("details.card");
-    const heading = card?.querySelector(":scope > summary")?.textContent.toLowerCase() || "";
+    const summary = card?.querySelector(":scope > summary");
+    const heading = summary?.dataset.narrowWords ?? (summary?.textContent.toLowerCase() || "");
     const keep = !wanted || heading.includes(wanted) || narrowText(row).includes(wanted);
     row.hidden = !keep;
     if (row.tagName === "DT" && row.nextElementSibling) row.nextElementSibling.hidden = !keep;

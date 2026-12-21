@@ -1,7 +1,9 @@
 {% from "components/ui.html" import pager %}
 {# A page of the threads of one folder: each row opens its conversation,
    from the folder ``current``, and names the folders of its messages by
-   ``tag_names``. #}
+   ``tag_names``. A row is built as one of the message list: the names
+   on one line, the dot for unread, the subject and its snippet on a line
+   each. The tags count messages and unread ones from two messages on. #}
 {% if threads %}
 {{ pager(pages) }}
 <div class="table-scroll">
@@ -13,16 +15,15 @@
       {% for t in threads %}
       <tr class="{{ 'unread' if t.unread_count }}">
         {% set others = (t.participants | length) - 3 %}
-        <td class="with">{{ t.participants[:3] | addresses }}{% if others > 0 %} and {{ others }} more{% endif %}</td>
+        <td class="who with" title="{{ t.participants | addresses }}"><span class="line">{% for p in t.participants[:3] %}{{ p | sender_name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if others > 0 %} and {{ others }} more{% endif %}</span></td>
         <td class="name">
-          <a href="/ui/accounts/{{ account.id }}/threads/{{ t.id | segment }}?{{ [('folder', current.id)] | urlencode }}">{{ t.subject | or_missing }}</a>
-          {% if t.snippet %}<span class="sub">{{ t.snippet }}</span>{% endif %}
+          <span class="line">{% if t.unread_count %}<span class="unread-dot" aria-hidden="true"></span><span class="sr">unread: </span>{% endif %}<a href="/ui/accounts/{{ account.id }}/threads/{{ t.id | segment }}?{{ [('folder', current.id)] | urlencode }}" title="{{ t.subject | or_missing }}">{{ t.subject | or_missing }}</a></span>
+          {% if t.snippet %}<span class="sub line">{{ t.snippet }}</span>{% endif %}
         </td>
         <td class="date" title="{{ t.date | when }}">{{ t.date | short_date }}</td>
         <td>
-          {% if t.message_count > 1 %}<span class="tag">{{ t.message_count }} messages</span>{% endif %}
+          {% if t.message_count > 1 %}<span class="tag">{{ t.message_count }} messages</span>{% if t.unread_count %} <span class="tag">{{ t.unread_count }} unread</span>{% endif %}{% endif %}
           {% if t.folder_ids | length > 1 %}{% for f in t.folder_ids %}<span class="tag">{{ tag_names.get(f, f) }}</span>{% endfor %}{% endif %}
-          {% if t.unread_count %}<span class="tag">{{ t.unread_count }} unread</span>{% endif %}
         </td>
       </tr>
       {% endfor %}
