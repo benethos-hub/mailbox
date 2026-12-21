@@ -136,7 +136,7 @@
         </tbody>
       </table>
     </div>
-    {% if not passkeys_work %}<div class="notice">Passkeys work at a name over HTTPS, or at localhost. Open this page at the public address of the service to add one.</div>
+    {% if not passkeys_work %}<div class="notice">{{ PASSKEYS_ELSEWHERE }}</div>
     {% elif not keys %}{{ empty("No passkey yet. A laptop or a phone with a PIN or a fingerprint, a security key or a password manager can keep one.") }}{% endif %}
   </div>
 {% endcall %}

@@ -16,6 +16,7 @@ from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ActivityFilter, Grant
 from benethos_mailbox_service.data.secrets import passkeys
+from benethos_mailbox_service.web.pages.templates import PASSKEYS_ELSEWHERE
 
 from ...conftest import ADMIN, UI_PASSWORD, browser_user
 from ...passkey_fake import Authenticator
@@ -269,14 +270,15 @@ def test_without_https_the_page_offers_no_passkey(services: Services) -> None:
     name, password = browser_user(services, READER)
     sign_in(plain, name, password)
     page = plain.get("/ui/second-factor").text
-    assert "Passkeys work at a name over HTTPS" in page
+    # A plain remark, not the green of a success, in the one wording.
+    assert f'<div class="notice">{PASSKEYS_ELSEWHERE}</div>' in page
     assert "add-passkey" not in page
     refused = post(
         plain,
         "/ui/second-factor/passkeys/begin",
         {"name": "Laptop", "password": UI_PASSWORD},
     )
-    assert "Passkeys work at a name over HTTPS, or at localhost" in refused.text
+    assert PASSKEYS_ELSEWHERE in refused.text
 
 
 def test_a_passkey_without_a_kept_challenge_is_a_wrong_try(

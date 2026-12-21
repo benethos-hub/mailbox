@@ -87,6 +87,12 @@ Part of [UI.md](../UI.md): section 7.
 - **A locked control looks locked**: a button the page locks
   (`disabled`, or `aria-disabled="true"` on a link) is faded to half,
   shows no hand and does not change when pointed at.
+- **A remark is neutral, a success green**: a plain notice (`notice`)
+  says how something is, on the colours of the page. Green
+  (`notice ok`) is the message that a form did what it was asked,
+  amber (`notice warn`) and red (`notice err`) what needs a look. A
+  remark that stands at several places is one sentence, kept once in
+  the code, such as where passkeys work.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the

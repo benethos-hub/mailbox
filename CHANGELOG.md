@@ -211,6 +211,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 - `benethos-mailbox-service`: a locked button of the UI looks locked:
   faded, without the hand, and unchanged when pointed at.
+- `benethos-mailbox-service`: a plain remark of the UI, such as the
+  outbox of an account without drafts, is neutral. Green is left for
+  the message that a form was done. Where passkeys work is one sentence
+  at every place that says it.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

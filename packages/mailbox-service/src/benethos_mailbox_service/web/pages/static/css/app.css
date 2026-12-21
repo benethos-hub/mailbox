@@ -439,15 +439,18 @@ tr.unread td.name, tr.unread td.who { font-weight: 650; }
 .ok { color: var(--ok); }
 .bad { color: var(--bad); }
 
+/* A plain remark is neutral. Green is for what was done, amber and red
+ * for what needs a look. */
 .notice {
   padding: 12px 14px;
   border-radius: var(--radius);
-  border: 1px solid transparent;
-  background: var(--ok-soft);
-  color: var(--ok);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 14px;
 }
 
+.notice.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .notice.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
 .notice.err { background: var(--err-soft); border-color: transparent; color: var(--bad); }
 
