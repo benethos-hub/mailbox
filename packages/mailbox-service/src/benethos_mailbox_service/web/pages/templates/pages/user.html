@@ -2,7 +2,7 @@
 {% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
-{% from "components/grants.html" import grant_editor, grants_of, role_checks, role_loads, role_tags, sending_of, service_editor, service_of %}
+{% from "components/grants.html" import grant_editor, grants_of, role_checks, role_tags, sending_of, service_editor, service_of %}
 {% block title %}{{ user.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ user.name }}{% endblock %}
 {% block subheading %}{{ breadcrumb([("Users", "/ui/users"), (user.name, None)]) }}{% endblock %}
@@ -76,14 +76,15 @@
       {% endif %}
     </div>
     {% if role_choices %}{{ role_checks(role_choices, typed.roles if typed else user.roles) }}{% endif %}
-    {{ role_loads(loads, "/ui/users/" ~ user.id ~ "/load") }}
+    {% set held_service = service.groups | length + service.more.split() | length %}
+    {% set held_grants = rows | length - 1 %}
     <details class="fold"{% if typed %} open{% endif %}>
-      <summary>Service rights</summary>
+      <summary>Service rights · {{ held_service }}</summary>
       {{ service_editor(service, service_names, service_ops) }}
     </details>
-    <details class="fold"{% if typed %} open{% endif %}>
-      <summary>Grants</summary>
-      {{ grant_editor(rows, account_choices, groups, group_ops, open=typed, marked=err_field, error=err | default(none)) }}
+    <details class="fold" open>
+      <summary>Grants · {{ held_grants }}</summary>
+      {{ grant_editor(rows, account_choices, groups, group_ops, open=typed, marked=err_field, error=err | default(none), loads=loads, load_action="/ui/users/" ~ user.id ~ "/load") }}
     </details>
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
   {% endcall %}

@@ -377,7 +377,8 @@ The four need nothing of the API: each is a filled form of the code.
 **Decided 2026-10-05:** these four, the second named Agent.
 
 **A role loads as well.** New role, New user and the page of a user
-offer every role the caller sees under **Start from a role**. A load
+offer every role the caller sees under **From a role**, right of **Add
+a grant**, with the button **Import**. A load
 copies the role's grants into the form as further rows, with their
 single rights, sends per day, folders and recipients, each without its
 accounts and without an end, and ticks the role's service rights. What
@@ -388,7 +389,14 @@ is a post of the form: it stores nothing and asks no proof, and the
 form's own button goes the way it goes without it. In a user's form a
 loaded grant gets its accounts before Save. In a new role it may stay
 without one, and the role is then a template. The four of the code are
-offered on New role alone.
+offered on New role alone, in its card **Start from** with **Empty
+form**. A template adds its grants to the form as an import does, with
+their accounts and unmarked, keeps what was typed and gives its name
+only where none was typed. Empty form asks first while something was
+typed. A stored role is imported under Grants, not started from
+there. Each template is one line of text, its name and after the colon
+what it gives, so on a phone it wraps as a sentence and never before
+the colon.
 
 **Decided 2026-12-21:** a role is loaded into the rights of a user as a
 copy with its accounts left empty, and roles stay as they are. A grant

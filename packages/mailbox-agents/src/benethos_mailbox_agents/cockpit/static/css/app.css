@@ -690,6 +690,9 @@ input.code { font-family: var(--mono); letter-spacing: .08em; }
 .check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
 .check input { margin: 0; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+/* Rights: a tick on a line of its own, what it gives beside its name. */
+.checks.rights { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+.right-words { margin-left: 6px; color: var(--text-muted); font-size: 13px; }
 
 /* A grant: one line to read, and one block of the editor. */
 .grant { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -704,7 +707,11 @@ input.code { font-family: var(--mono); letter-spacing: .08em; }
 /* The grants in their editor: a line each, its fields under it. A grant
  * marked for removal is struck through until the form is saved. */
 .grant-lines { display: grid; gap: 8px; margin-top: 8px; }
-.grant-tools { display: flex; }
+.grant-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* A role to import, right of Add a grant: its label, its choice, Import. */
+.role-import { display: inline-flex; align-items: center; gap: 6px; }
+.role-import label { color: var(--text-muted); font-size: 13px; }
+.grant-lines > .hint { display: block; margin: 4px 0 8px; font-size: 12px; color: var(--text-faint); }
 .grant-line { border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .grant-head { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; }
 .grant-head > .grant { flex: 1; min-width: 0; }
@@ -713,6 +720,9 @@ input.code { font-family: var(--mono); letter-spacing: .08em; }
 .grant-line > .row-form .grant-row { margin: 0; border: 0; padding: 0; }
 .grant-line:has(input[name$="_remove"]:checked) .grant { text-decoration: line-through; opacity: .55; }
 .grant-line:has(input[name$="_remove"]:checked) label.icon-btn { background: var(--err-soft); color: var(--bad); }
+/* What the bin did, beside the struck line, by the tick alone. */
+.removed-note { display: none; flex: 0 0 auto; align-self: center; font-size: 12px; color: var(--bad); }
+.grant-line:has(input[name$="_remove"]:checked) .removed-note { display: inline; }
 #grant-new .grant-row { margin: 0; }
 label.icon-btn { display: inline-block; cursor: pointer; padding: 5px 7px; border-radius: var(--radius-sm); border: 1px solid transparent; color: var(--text-muted); }
 label.icon-btn:hover { background: var(--err-soft); color: var(--bad); }

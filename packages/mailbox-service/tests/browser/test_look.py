@@ -34,7 +34,9 @@ def test_cards_in_a_form_and_fields_outside_a_grid_keep_their_distance(
     page: Page, settings: Settings, services: Services
 ) -> None:
     name, password = apart(lambda: browser_user(services, service=["admin"]))
-    services.roles.create_role(ADMIN, "readers", [Grant(accounts=[], allow=["drafts"])])
+    services.roles.create_role(
+        ADMIN, "readers", [Grant(accounts=["*"], allow=["drafts"])]
+    )
     with served(settings, services) as base:
         sign_in(page, base, name, password)
         page.goto(f"{base}/ui/users/new")

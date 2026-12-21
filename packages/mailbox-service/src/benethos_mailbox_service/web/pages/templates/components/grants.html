@@ -2,20 +2,17 @@
    their editor inside a form (see grants.py).
    Roles: as tags, and as checkboxes to give. #}
 {% from "components/ui.html" import field_error, icon, invalid, toggle %}
+{% from "components/lists.html" import list_rows %}
 
-{# The roles a form of rights loads (PERMISSIONS.md 8.7): each a button
-   that posts the form to ``action``, so what was typed stays. ``button``:
-   the word of the form's own button. #}
-{% macro role_loads(loads, action, button="Save") %}
-{% if loads %}
-<div class="field">
-  <span class="label">Start from a role</span>
-  <div class="checks">
-    {% for role in loads %}<button class="small" type="submit" name="load" value="{{ role }}" formaction="{{ action }}" formnovalidate>{{ icon("box-arrow-in-down") }} {{ role }}</button>{% endfor %}
-  </div>
-  <span class="hint">Adds the role's grants below without their accounts, and ticks its service rights. Nothing is stored before {{ button }}.</span>
-</div>
-{% endif %}
+{# The roles a form of rights imports (PERMISSIONS.md 8.7), right of "Add
+   a grant": the role chosen and a button that posts the form to
+   ``action``, so what was typed stays. #}
+{% macro _role_import(loads, action) %}
+<span class="role-import">
+  <label for="f-load">From a role</label>
+  <select id="f-load" name="load">{% for role in loads %}<option value="{{ role }}">{{ role }}</option>{% endfor %}</select>
+  <button class="small" type="submit" formaction="{{ action }}" formnovalidate>{{ icon("box-arrow-in-down") }} Import</button>
+</span>
 {% endmacro %}
 
 {% macro grants_of(grants, names) %}{% for grant in grants %}{{ grant_summary(grant, names) }}{% else %}—{% endfor %}{% endmacro %}
@@ -36,6 +33,7 @@
   <div class="checks">
     {% for role in choices %}<label class="check"><input type="checkbox" name="roles" value="{{ role }}"{% if role in held %} checked{% endif %} /> {{ role }}</label>{% endfor %}
   </div>
+  <span class="hint">A ticked role is held: its rights follow the role when it changes. An import under Grants copies a role's grants into this form once, to be changed here.</span>
 </div>
 {% endmacro %}
 
@@ -55,9 +53,9 @@
 {% macro service_editor(service, service_names, service_ops) %}
 <div class="field">
   <span class="label">Groups</span>
-  <div class="checks">
+  <div class="checks rights">
     {% for name in service_names %}
-    <label class="check" title="{{ service_ops[name] }}"><input type="checkbox" name="service" value="{{ name }}"{% if name in service.groups %} checked{% endif %} /> {{ name }}</label>
+    <label class="check" title="{{ service_ops[name] }}"><input type="checkbox" name="service" value="{{ name }}"{% if name in service.groups %} checked{% endif %} /> {{ name }} <span class="right-words">{{ right_word(name, True) }}</span></label>
     {% endfor %}
   </div>
   <span class="hint">Bound to no account: connecting accounts, users and roles, webhooks, the audit of administration. admin is every right.</span>
@@ -74,11 +72,13 @@
 {# The grants of a user or a role in their editor (docs/mailbox-service/UI.md 6.3): one
    line each as it reads, the pencil unfolds its fields, the bin marks it
    removed (struck through, a hidden tick box), the plus at the top
-   unfolds an empty one. Nothing is stored before the form's Save.
+   unfolds an empty one, and with the script adds a further one from the
+   template at each click, with a bin of its own. Nothing is stored
+   before the form's Save.
    ``open``: every grant unfolded, e.g. when the form came back refused.
    ``marked``: the field a refusal belongs to, ``g<row>_<field>``. Then
    that row alone unfolds, and the field is marked (UI.md 4.7). #}
-{% macro grant_editor(rows, account_choices, groups, group_ops, open=False, role=False, marked=none, error=none) %}
+{% macro grant_editor(rows, account_choices, groups, group_ops, open=False, role=False, marked=none, error=none, loads=(), load_action=none, button="Save") %}
 {% set names = dict(account_choices) %}
 {% set existing = rows | length - 1 %}
 {% set parts = marked[1:].split("_", 1) if marked and marked.startswith("g") else [] %}
@@ -87,7 +87,8 @@
 {% if hit %}{% set open = False %}{% endif %}
 <input type="hidden" name="grants" value="{{ rows | length }}" />
 <div class="grant-lines">
-  <div class="grant-tools">{{ toggle("grant-new", "Add a grant", "plus-lg", alone=False, open=open or not existing or at == existing) }}</div>
+  <div class="grant-tools"><button class="small" type="button" data-grant-add>{{ icon("plus-lg") }} Add a grant</button>{% if loads and load_action %}{{ _role_import(loads, load_action) }}{% endif %}</div>
+  {% if loads and load_action %}<span class="hint">Import adds the role's grants below without their accounts, and ticks its service rights. Nothing is stored before {{ button }}.</span>{% endif %}
   {% for row in rows %}
   {% set i = loop.index0 %}
   {% if loop.last %}
@@ -101,6 +102,7 @@
   <div class="grant-line">
     <div class="grant-head">
       {{ row_summary(row, names) }}
+      <span class="removed-note">removed at Save · click the bin to keep it</span>
       <span class="grant-actions">
         {{ toggle("grant-" ~ i, "Change", "pencil", name="Change grant " ~ loop.index, open=open or at == i) }}
         <label class="small icon-btn danger" title="Remove"><input class="sr" type="checkbox" name="g{{ i }}_remove" value="1" aria-label="Remove grant {{ loop.index }}" />{{ icon("trash") }}</label>
@@ -115,6 +117,20 @@
   </div>
   {% endif %}
   {% endfor %}
+  <template data-grant-template>
+  <div class="grant-line">
+    <div class="grant-head">
+      <div class="grant"><span class="muted">A new grant</span></div>
+      <span class="grant-actions"><button class="small icon-btn danger" type="button" data-grant-drop title="Remove" aria-label="Remove this new grant">{{ icon("trash") }}</button></span>
+    </div>
+    <div class="row-form open">
+      <fieldset class="grant-row">
+        <legend>A new grant</legend>
+{{ _grant_fields(rows | last, "__i__", account_choices, groups, group_ops, role) }}
+      </fieldset>
+    </div>
+  </div>
+  </template>
 </div>
 {% endmacro %}
 
@@ -140,9 +156,9 @@
   {% if row.loaded %}<input type="hidden" name="g{{ i }}_loaded" value="{{ row.loaded }}" />{% endif %}
   <div class="field{{ ' invalid' if on.accounts }}">
     <span class="label">Accounts</span>
-    {% if row.loaded %}<span class="hint">From the role {{ row.loaded }}: choose its accounts{{ ", or none for a template" if role }}. Check its folders too: one named by its name or id fits the account it was named for.</span>{% endif %}
+    {% if row.loaded %}<span class="hint">From the role {{ row.loaded }}: choose its accounts{{ ", or none for a template" if role }}.{% if row.folders %} Check its folders too: one named by its name or id fits the account it was named for.{% endif %}</span>{% endif %}
     <div class="checks">
-      <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="*"{% if "*" in row.accounts %} checked{% endif %}{{ invalid("g" ~ i ~ "_accounts", on.accounts) }} /> every account, also later ones</label>
+      <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="*"{% if "*" in row.accounts %} checked{% endif %}{% if row.fresh %} autofocus{% endif %}{{ invalid("g" ~ i ~ "_accounts", on.accounts) }} /> every account, also later ones</label>
       {% for id, email in account_choices %}
       <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="{{ id }}"{% if id in row.accounts %} checked{% endif %} /> {{ email }}</label>
       {% endfor %}
@@ -154,18 +170,15 @@
     {% for caption, names in groups %}
     {% set first_caption = loop.first %}
     <span class="hint">{{ caption }}</span>
-    <div class="checks">
+    <div class="checks rights">
       {% for group in names %}
-      <label class="check" title="{{ group_ops[group] }}"><input type="checkbox" name="g{{ i }}_allow" value="{{ group }}"{% if group in row.groups %} checked{% endif %}{{ invalid("g" ~ i ~ "_allow", on.allow) if first_caption and loop.first }} /> {{ group }}</label>
+      <label class="check" title="{{ group_ops[group] }}"><input type="checkbox" name="g{{ i }}_allow" value="{{ group }}"{% if group in row.groups %} checked{% endif %}{{ invalid("g" ~ i ~ "_allow", on.allow) if first_caption and loop.first }} /> {{ group }} <span class="right-words">{{ right_word(group) }}</span></label>
       {% endfor %}
     </div>
     {% endfor %}
     {{ field_error("g" ~ i ~ "_allow", on.allow) }}
   </div>
-  {# The limits fold away. A grant that holds one, also one the form
-     came back refused for, shows them open. #}
-  <details class="fold"{% if row.more or row.max_per_day or row.folders or row.expires or row.recipients or bad in ("more", "max", "folders", "expires", "recipients") %} open{% endif %}>
-  <summary>Limits</summary>
+  {# Single rights widen a grant, so they stand under its rights. #}
   <div class="form-grid">
     <div class="field{{ ' invalid' if on.more }}">
       <label for="f-g{{ i }}_more">Single rights</label>
@@ -173,6 +186,18 @@
       {{ field_error("g" ~ i ~ "_more", on.more) }}
       <span class="hint">Operation names, beyond the groups.</span>
     </div>
+  </div>
+  {# The limits fold away, the summary naming those set. A grant that
+     holds one, also one the form came back refused for, shows them
+     open. #}
+  {% set limits = [] %}
+  {% if row.max_per_day %}{% set _ = limits.append("at most " ~ row.max_per_day ~ " a day") %}{% endif %}
+  {% if row.folders %}{% set _ = limits.append("folders") %}{% endif %}
+  {% if row.expires %}{% set _ = limits.append("until " ~ row.expires | replace("T", " ")) %}{% endif %}
+  {% if row.recipients %}{% set _ = limits.append("send only to") %}{% endif %}
+  <details class="fold"{% if limits or bad in ("max", "folders", "expires", "recipients") %} open{% endif %}>
+  <summary>Limits{% if limits %} · {{ limits | join(", ") }}{% endif %}</summary>
+  <div class="form-grid">
     <div class="field{{ ' invalid' if on.max }}">
       <label for="f-g{{ i }}_max">Sends per day</label>
       <input id="f-g{{ i }}_max" name="g{{ i }}_max" inputmode="numeric" value="{{ row.max_per_day }}"{{ invalid("g" ~ i ~ "_max", on.max) }} />
@@ -180,10 +205,9 @@
       <span class="hint">From one account, in any 24 hours. Empty: no limit.</span>
     </div>
     <div class="field{{ ' invalid' if on.folders }}">
-      <label for="f-g{{ i }}_folders">Only in the folders</label>
-      <textarea id="f-g{{ i }}_folders" name="g{{ i }}_folders" rows="2" placeholder="inbox, Invoices"{{ invalid("g" ~ i ~ "_folders", on.folders) }}>{{ row.folders }}</textarea>
+      <span class="label">Only in the folders</span>
+      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), [], "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder.") }}
       {{ field_error("g" ~ i ~ "_folders", on.folders) }}
-      <span class="hint">One per line: a role such as inbox, or a name. Subfolders count. Empty: every folder.</span>
     </div>
     <div class="field{{ ' invalid' if on.expires }}">
       <label for="f-g{{ i }}_expires">Valid until</label>
@@ -192,10 +216,9 @@
       <span class="hint">In {{ time_zone() }}. Empty: no end. Expired, the grant grants nothing.</span>
     </div>
     <div class="field wide{{ ' invalid' if on.recipients }}">
-      <label for="f-g{{ i }}_recipients">Send only to</label>
-      <textarea id="f-g{{ i }}_recipients" name="g{{ i }}_recipients" rows="2" placeholder="name@example.org, *@example.org or *"{{ invalid("g" ~ i ~ "_recipients", on.recipients) }}>{{ row.recipients }}</textarea>
+      <span class="label">Send only to</span>
+      {{ list_rows("g" ~ i ~ "-recipients", "g" ~ i ~ "_recipients", row.recipients.split(), [], "Recipient", "New recipient", error=on.recipients, hint="An address such as name@example.org, a domain such as *@example.org, or * for anyone. None: to anyone.") }}
       {{ field_error("g" ~ i ~ "_recipients", on.recipients) }}
-      <span class="hint">One per line. Empty: to anyone.</span>
     </div>
   </div>
   </details>

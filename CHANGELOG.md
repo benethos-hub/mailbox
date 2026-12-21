@@ -391,6 +391,39 @@ adheres to [Semantic Versioning](https://semver.org/).
   loaded, so changes typed on Settings stay. Accounts does so while its
   list fits on one page. A link with a search still searches on the
   server.
+- `benethos-mailbox-service`: a role is imported into the form of a
+  user or of a new role with a choice "From a role" and a button
+  "Import" right of "Add a grant", in place of a button per role under
+  "Start from a role". The cursor stands in the first imported row, a
+  hint under Roles tells a ticked role from an imported one, and a
+  loaded row asks to check its folders only where it holds folders.
+- `benethos-mailbox-service`: on New role a grant a template filled
+  shows open, and so after a refusal. The card Grants says that a role
+  with no account in any grant is a template nobody holds.
+- `benethos-mailbox-service`: a template of New role adds its grants to
+  the form and keeps what was typed, as an import of a role does, in
+  place of a link that replaced the form. Empty form asks first while
+  something was typed.
+- `benethos-mailbox-service`: "Add a grant" adds a further grant at each
+  click, each with a bin, so several grants are added in one Save. A
+  second click no longer folds the grant being filled.
+- `benethos-mailbox-service`: a fold of the grant editor names what it
+  holds, "Grants · 1" and "Limits · at most 5 a day, folders", and the
+  Grants of a user's page stand open. Single rights stand under the
+  rights of a grant, out of the limits, and New user shows its grants
+  before its service rights.
+- `benethos-mailbox-service`: a grant the bin marks says "removed at
+  Save · click the bin to keep it" beside its struck line.
+- `benethos-mailbox-service`: each right in the editor of rights says
+  in plain words what it gives, beside its tick, on a line of its own.
+  Its operations stay the tooltip.
+- `benethos-mailbox-service`: the folders and the recipients of a grant
+  are lists in the page, a row per entry with its bin, instead of a text
+  field with one entry per line. A form that sends them as lines is
+  still read.
+- `benethos-mailbox-service`: on New role each template of Start from
+  reads as one line, its name directly before the colon, and on a phone
+  it wraps as a sentence.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

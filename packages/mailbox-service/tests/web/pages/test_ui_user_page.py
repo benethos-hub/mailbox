@@ -3,10 +3,18 @@ users list (docs/mailbox-service/UI.md 6.3)."""
 
 from __future__ import annotations
 
+import re
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.web.pages.grants import GROUP_NAMES, SERVICE_NAMES
+from benethos_mailbox_service.web.pages.words import (
+    RIGHTS_OF_THE_SERVICE,
+    RIGHTS_ON_AN_ACCOUNT,
+)
 
 from ...conftest import ADMIN, browser_user
 from ...ui_helpers import post, sign_in
@@ -68,6 +76,8 @@ def test_each_grant_is_a_line_with_its_pencil_and_bin(
     assert "me@example.com" in line and "mail.read" in line and "5" in line
     assert 'aria-label="Change grant 1"' in line
     assert 'name="g0_remove" value="1" aria-label="Remove grant 1"' in line
+    # The line says what its bin does, shown by the tick alone.
+    assert "removed at Save · click the bin to keep it" in line
     # Its fields are folded under it, the new one folded at the top.
     assert '<div class="row-form" id="grant-0">' in page
     assert '<div class="row-form" id="grant-new">' in page
@@ -92,7 +102,26 @@ def test_without_a_grant_the_new_one_is_open(
     bot = services.users.create_user(ADMIN, "bot", [], [])
     page = ui.get(f"/ui/users/{bot.id}").text
     assert '<div class="row-form open" id="grant-new">' in page
-    assert '<div class="grant-line">' not in page
+    assert '<div class="grant-line">' not in page.split("<template", 1)[0]
+
+
+def test_add_a_grant_brings_a_further_one_from_its_template(
+    ui: TestClient, services: Services
+) -> None:
+    """With the script each click adds a grant from the template, its
+    fields numbered on and a bin of its own. Without it the empty grant
+    shows as before."""
+    bot = services.users.create_user(ADMIN, "bot", [], [])
+    page = ui.get(f"/ui/users/{bot.id}").text
+    add = page.split("data-grant-add", 1)[0].rsplit("<button", 1)[1]
+    assert "data-toggle" not in add
+    template = page.split("<template data-grant-template>", 1)[1].split("</template>")[
+        0
+    ]
+    assert 'name="g__i___allow" value="mail.read"' in template
+    assert 'id="f-g__i___max"' in template
+    assert "data-grant-drop" in template
+    assert 'name="grants" value="1"' in page
 
 
 # --- the batch of the users list ------------------------------------------------------
@@ -157,3 +186,73 @@ def test_a_reader_has_no_batch(app_client: TestClient, services: Services) -> No
     sign_in(app_client, *browser_user(services, service=["users.read"]))
     page = app_client.get("/ui/users").text
     assert 'id="users-batch"' not in page and 'form="users-batch"' not in page
+
+
+def test_a_fold_says_what_it_holds(ui: TestClient, services: Services) -> None:
+    """The Grants of a user's page stand open with their count, a fold of
+    limits names those set, and single rights stand under the rights,
+    out of the limits."""
+    until = Grant(
+        accounts=["*"],
+        allow=["mail.read", "get_status"],
+        folders=["inbox"],
+        recipients=["*@example.org"],
+        expires_at=datetime.now(UTC) + timedelta(days=30),
+    )
+    user = services.users.create_user(ADMIN, "anna", [], [until], service=["audit"])
+    page = ui.get(f"/ui/users/{user.id}").text
+    assert '<details class="fold" open>\n      <summary>Grants · 1</summary>' in page
+    assert "<summary>Service rights · 1</summary>" in page
+    summary = re.search(r"<summary>(Limits · [^<]*)</summary>", page)
+    assert summary is not None
+    assert summary.group(1).startswith("Limits · folders, until ")
+    assert summary.group(1).endswith(", send only to")
+    fold = page.split("<summary>Limits", 1)[1].split("</details>", 1)[0]
+    assert 'name="g0_more"' not in fold
+    assert page.index('name="g0_allow"') < page.index('name="g0_more"')
+
+
+def test_what_a_right_gives_stands_beside_its_tick(ui: TestClient) -> None:
+    """Every group of rights has its plain words, on an account and of the
+    service, beside its tick, the operations kept as the tooltip."""
+    assert set(RIGHTS_ON_AN_ACCOUNT) == set(GROUP_NAMES)
+    assert set(RIGHTS_OF_THE_SERVICE) == set(SERVICE_NAMES)
+    page = ui.get("/ui/users/new").text
+    assert (
+        '<input type="checkbox" name="g0_allow" value="mail.read" /> mail.read '
+        '<span class="right-words">read mail, folders, threads and attachments</span>'
+    ) in page
+    assert (
+        '<input type="checkbox" name="service" value="audit" /> audit '
+        '<span class="right-words">read the audit of administration</span>'
+    ) in page
+    assert page.count('<div class="checks rights">') >= 3
+    assert 'title="list_accounts, get_account, get_status' in page
+
+
+def test_folders_and_recipients_of_a_grant_are_lists(
+    ui: TestClient, services: Services
+) -> None:
+    made = post(
+        ui,
+        "/ui/users",
+        {
+            "name": "clerk",
+            "grants": "1",
+            "g0_accounts": "*",
+            "g0_allow": ["mail.read", "send"],
+            "g0_folders": ["inbox", " Invoices 2026 ", ""],
+            "g0_recipients": ["name@example.org", "*@example.org"],
+        },
+    )
+    assert "clerk created" in made.text
+    user = services.auth.user_named("clerk")
+    assert user is not None
+    assert user.grants[0].folders == ["inbox", "Invoices 2026"]
+    assert user.grants[0].recipients == ["name@example.org", "*@example.org"]
+    page = ui.get(f"/ui/users/{user.id}").text
+    assert "<textarea" not in page
+    rows = page.split('name="g0_recipients"')[0].split("data-list-rows")[1:]
+    assert 'name="g0_folders" value="Invoices 2026" aria-label="Folder"' in rows[0]
+    assert 'name="g0_recipients" value="*@example.org"' in page
+    assert 'placeholder="New recipient"' in page

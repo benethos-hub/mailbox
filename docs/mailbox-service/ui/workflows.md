@@ -86,10 +86,14 @@ exist only here (a user, a role, a folder), **Revoke** for a token.
 
 New user: name, where it signs in, roles as tick boxes, grants in the
 grant editor. A template is no tick box, but where the user holds one.
-**Start from a role** loads a role into the form, on New user and on
-the page of a user: its grants are added as rows without their
-accounts, marked with the role, and nothing is stored before the
-form's button ([PERMISSIONS.md](../PERMISSIONS.md) 8.7). **Signs in to** is "the API only" by default, or "the UI
+**From a role** with **Import**, right of **Add a grant**, loads a role
+into the form, on New user, New role and the page of a user: its
+grants are added as rows without their accounts, marked with the role,
+the cursor in the first of them, and nothing is stored before the
+form's button ([PERMISSIONS.md](../PERMISSIONS.md) 8.7). The hint
+under Roles tells the two apart: a ticked role is held and its rights
+follow it, an import copies its grants once. A loaded row asks to
+check its folders only where it holds folders. **Signs in to** is "the API only" by default, or "the UI
 and the API" (CONCEPT 7.5, the UI sign-in switch). With the UI, a
 tick box, set at first, has the service make a one-time password and
 show it once, as a token. The box shows for a caller with
@@ -112,12 +116,17 @@ them, none changes and those are named with the reason. Nobody
 disables itself that way either. New role is an editor page too. It takes the path
 `/ui/roles/new`, so a new role cannot be named `new`. Only one stored
 before that rule can be, and the UI cannot open it. It offers four
-templates that fill the form, Reader, Agent, Sender and Operator
-([PERMISSIONS.md](../PERMISSIONS.md) 8.7), and loads a role as the pages of a
-user do: the id is typed, and a loaded grant may stay without an
+templates, Reader, Agent, Sender and Operator
+([PERMISSIONS.md](../PERMISSIONS.md) 8.7), each a button that adds its
+grants to the form and keeps what was typed, and **Empty form**, which
+asks first while something was typed. It loads a role as the pages of
+a user do: the id is typed, and a loaded grant may stay without an
 account. Nothing is stored until the role is created, and Sender wants
-the recipients named. The page Roles tags a template, and the page of
-one says what it is.
+the recipients named. A grant a template or an import filled shows
+open, and so after a refusal, as on the page of a role. The card
+Grants says before Create that a role with no account in any grant
+is a template nobody holds. The page Roles tags a template, and the
+page of one says what it is.
 
 The user page has three tabs, each an address of its own (`?tab=`),
 drawn by the service: **Rights** with the facts, the effective rights
@@ -151,13 +160,27 @@ created at the head of the Tokens list and shown once.
 
 The grant editor, on a user's and a role's page alike, shows one line
 per grant as it reads. Its pencil unfolds the grant's fields under it,
-its bin marks it removed, struck through, a tick box under the icon.
-The plus at the top unfolds an empty grant. Nothing is stored before
-the one Save of the Change card. Service rights and grants fold alike
-on both pages. In a grant's fields the accounts and the rights stand
-open, its limits (single rights, sends per day, folders, valid until
-and send only to) in a fold **Limits**, open when one of them holds a
-value, also after the form came back refused (2026-12-12).
+its bin marks it removed, struck through, a tick box under the icon,
+and the line then says "removed at Save · click the bin to keep it",
+shown by the tick alone, with no script.
+**Add a grant** at the top unfolds an empty grant, and with the script
+adds a further one at each click, each with a bin that takes it out
+again. Without the script the empty grant shows, one more at each
+Save. Nothing is stored before the one Save of the Change card. A fold
+names what it holds: **Grants · 1** stands open, **Service rights · 2**
+folded, and **Limits · at most 5 a day, folders** names the limits set.
+On New user the grants come before the service rights. In a grant's
+fields the accounts, the rights and under them the single rights stand
+open, as single rights widen a grant. Each right, of a grant and of
+the service, is a tick on a line of its own with what it gives in
+plain words beside it, "mail.read read mail, folders, threads and
+attachments". Its operations stay the tooltip. Its limits (sends per day,
+folders, valid until and send only to) stand in the fold **Limits**,
+open when one of them holds a value, also after the form came back
+refused (2026-12-12). The folders and the recipients are lists, as on
+the page Settings ([pages.md](pages.md) 4.2): a row per entry with its
+bin, the new entry as the last row, Enter adds it. They are saved with
+the form, a refusal marks the field of the new entry.
 
 The second factor ([AUTHENTICATION.md](../AUTHENTICATION.md)) has a page of
 its own, **Second factor**, reached from the foot of the sidebar and the

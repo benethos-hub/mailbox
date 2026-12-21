@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, icon with context %}
-{% from "components/grants.html" import grant_editor, role_loads, service_editor %}
+{% from "components/grants.html" import grant_editor, service_editor %}
 {% block title %}New role · {{ APP_NAME }}{% endblock %}
 {% block heading %}New role{% endblock %}
 {% block subheading %}{{ breadcrumb([("Roles", "/ui/roles"), ("New role", None)]) }}{% endblock %}
@@ -8,21 +8,21 @@
 <form method="post" action="/ui/roles" data-unsaved{% if from_form %} data-typed{% endif %}>
   {{ csrf_field() }}
   {{ enter_button("Create") }}
-{% call card("Start from", meta="A template fills the form. Nothing is stored until you create the role, and every field can be changed.") %}
+{% call card("Start from", meta="A template adds its grants to the form and keeps what was typed. Nothing is stored until you create the role, and every field can be changed.") %}
   <ul class="lines">
     {% for t in templates %}
-    <li><a href="/ui/roles/new?template={{ t.id }}"{% if chosen and chosen.id == t.id %} aria-current="true"{% endif %}><strong>{{ t.title }}</strong></a>: {{ t.summary }}.</li>
+    {# One span, so the line flows as text and never breaks before the colon. #}
+    <li><span><button class="link" type="submit" name="fill" value="{{ t.id }}" formaction="/ui/roles/new/fill" formnovalidate><strong>{{ t.title }}</strong></button>: {{ t.summary }}.</span></li>
     {% endfor %}
-    {% if chosen %}<li><a href="/ui/roles/new">Empty form</a></li>{% endif %}
+    <li><button class="link" type="submit" formaction="/ui/roles/new/empty" formnovalidate data-confirm="Drop what was typed and start with an empty form?" data-confirm-label="Empty form" data-confirm-when="edited" data-confirm-danger>Empty form</button></li>
   </ul>
-  {{ role_loads(loads, "/ui/roles/new/load", "Create") }}
 {% endcall %}
   {% if chosen %}<input type="hidden" name="template" value="{{ chosen.id }}" />{% endif %}
   {% call card("Role", meta=("From the template " ~ chosen.title ~ (". Name the recipients before you create it" if chosen.recipients_required else "") ~ ".") if chosen else None) %}
     <div class="form-grid">
       <div class="field">
         <label for="f-id">Name</label>
-        <input id="f-id" name="id" value="{{ typed_id }}" required autofocus placeholder="e.g. reader" />
+        <input id="f-id" name="id" value="{{ typed_id }}" required{% if not rows | selectattr("fresh") | list %} autofocus{% endif %} placeholder="e.g. reader" />
         <span class="hint">Cannot be changed later.</span>
       </div>
     </div>
@@ -30,8 +30,9 @@
   {% call card("Service rights", meta="You can hand out only rights you hold yourself.") %}
     {{ service_editor(service, service_names, service_ops) }}
   {% endcall %}
-  {% call card("Grants", meta="Rights on accounts. In a role a grant may name no account: it gives nothing then.") %}
-    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded, role=True, marked=err_field, error=err | default(none)) }}
+  {% call card("Grants", meta="Rights on accounts. In a role a grant may name no account: it gives nothing then. A role with no account in any grant is a template: nobody holds it, and it is imported into other forms.") %}
+    {# Open after a template, an import and a refusal alike. #}
+    {{ grant_editor(rows, account_choices, groups, group_ops, open=loaded or chosen is not none or err | default(none) is not none, role=True, marked=err_field, error=err | default(none), loads=loads, load_action="/ui/roles/new/load", button="Create") }}
   {% endcall %}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Create</button>

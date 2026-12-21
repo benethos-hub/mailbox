@@ -128,6 +128,8 @@ class GrantRow:
     folders: str = ""
     # The role a load brought it from, empty for none.
     loaded: str = ""
+    # The first row of the import just made: it takes the cursor.
+    fresh: bool = False
 
 
 EMPTY_ROW = GrantRow([], [], "", "", "")
@@ -272,13 +274,23 @@ def _typed(form: FormData) -> Iterator[tuple[int, GrantRow]]:
                 accounts=accounts,
                 groups=groups,
                 more=more,
-                recipients=text_of(form, prefix + "recipients"),
+                recipients=_entries(form, prefix + "recipients"),
                 max_per_day=text_of(form, prefix + "max"),
                 expires=text_of(form, prefix + "expires"),
-                folders=text_of(form, prefix + "folders"),
+                folders=_entries(form, prefix + "folders"),
                 loaded=text_of(form, prefix + "loaded"),
+                fresh=bool(form.get(prefix + "fresh")),
             ),
         )
+
+
+def _entries(form: FormData, key: str) -> str:
+    """The entries of a list of a row, one per line: a field each, or the
+    lines of one field."""
+    lines = (
+        line.strip() for value in texts_of(form, key) for line in value.splitlines()
+    )
+    return "\n".join(line for line in lines if line)
 
 
 def _count(form: FormData) -> int:
@@ -354,13 +366,19 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
     return grants
 
 
-def with_role(form: FormData, role: Role) -> FormData:
+def with_role(form: FormData, role: Role, template: bool = False) -> FormData:
     """``form`` with the grants of ``role`` added as further rows, each
     marked with the role, without its accounts and without an end, and
-    the role's service rights ticked (PERMISSIONS.md 8.7). What the form
-    held stays. Nothing is stored."""
-    pairs = [(k, v) for k, v in form.multi_items() if k not in _LOAD_FIELDS]
+    the role's service rights ticked (PERMISSIONS.md 8.7). A ``template``
+    of the code keeps its accounts and marks no row. What the form held
+    stays. Nothing is stored."""
+    pairs = [
+        (k, v)
+        for k, v in form.multi_items()
+        if k not in _LOAD_FIELDS and not k.endswith("_fresh")
+    ]
     index = min(_count(form), MAX_ROWS)
+    first = index
     for grant in role.grants:
         if not grant.allow:
             continue
@@ -373,8 +391,13 @@ def with_role(form: FormData, role: Role) -> FormData:
             (prefix + "recipients", "\n".join(grant.recipients or [])),
             (prefix + "max", _number(grant.max_sends_per_day)),
             (prefix + "folders", "\n".join(grant.folders or [])),
-            (prefix + "loaded", role.id),
         ]
+        if template:
+            pairs += [(prefix + "accounts", account) for account in grant.accounts]
+        else:
+            pairs.append((prefix + "loaded", role.id))
+        if index == first:
+            pairs.append((prefix + "fresh", "1"))
         index += 1
     ticked = texts_of(form, "service")
     more = [v for v in _SPLIT.split(text_of(form, "service_more")) if v]
@@ -389,7 +412,24 @@ def with_role(form: FormData, role: Role) -> FormData:
 
 # What a load sets anew: the rows the form has, the further service
 # rights, and the role it was asked for.
-_LOAD_FIELDS = frozenset({"grants", "service_more", "load"})
+_LOAD_FIELDS = frozenset({"grants", "service_more", "load", "fill"})
+
+
+def with_template(form: FormData, template: RoleTemplate) -> FormData:
+    """``form`` with a template of the code added as an import adds a
+    role: its grants as further rows with their accounts, its service
+    rights ticked, what was typed kept, an empty name taken from it. The
+    form then names the template, but keeps one that wants its
+    recipients named."""
+    role = Role(
+        id=template.id, service=list(template.service), grants=list(template.grants)
+    )
+    held = ROLE_TEMPLATES.get(str(form.get("template") or ""))
+    keep = held if held is not None and held.recipients_required else template
+    added = with_role(form, role, template=True).multi_items()
+    named = text_of(form, "id") or template.id
+    pairs = [(k, v) for k, v in added if k not in ("template", "id")]
+    return FormData([*pairs, ("id", named), ("template", keep.id)])
 
 
 def _number(value: int | None) -> str:

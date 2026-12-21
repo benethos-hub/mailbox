@@ -119,7 +119,7 @@ def test_a_new_role_has_its_editor(
 def test_the_new_role_page_offers_four_templates(ui: TestClient) -> None:
     page = ui.get("/ui/roles/new").text
     for template in ("reader", "agent", "sender", "operator"):
-        assert f'href="/ui/roles/new?template={template}"' in page
+        assert f'name="fill" value="{template}" formaction="/ui/roles/new/fill"' in page
     assert [t.title for t in ROLE_TEMPLATES.values()] == [
         "Reader",
         "Agent",
@@ -177,3 +177,26 @@ def test_no_role_yet_sits_in_the_card(ui: TestClient) -> None:
     """docs/mailbox-service/UI.md 8: the empty state inside its card, as on Accounts."""
     page = ui.get("/ui/roles").text
     assert "No role yet." in page.split('<section class="card', 1)[1]
+
+
+def test_a_grant_of_new_role_is_open_after_a_template_and_a_refusal(
+    ui: TestClient, account_id: str
+) -> None:
+    """A template fills a grant that shows open, and a refusal of another
+    field shows it open again, as on a role's page."""
+    filled = ui.get("/ui/roles/new?template=reader").text
+    assert '<div class="row-form open" id="grant-0">' in filled
+    assert "is a template: nobody holds it" in filled
+    refused = post(
+        ui,
+        "/ui/roles",
+        {
+            "template": "reader",
+            "id": "",
+            "grants": "2",
+            "g0_accounts": account_id,
+            "g0_allow": "mail.read",
+        },
+    )
+    assert refused.status_code == 400
+    assert '<div class="row-form open" id="grant-0">' in refused.text

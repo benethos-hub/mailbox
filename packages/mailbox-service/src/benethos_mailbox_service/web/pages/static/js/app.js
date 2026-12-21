@@ -49,9 +49,12 @@ function ask(source, submitter) {
 // of that id holds the value, e.g. delete for good among the actions.
 // A form or button with data-confirm-when="filled:id id" asks only while
 // one of those fields holds something: Send without a recipient goes to
-// the service unasked, which names the field to fill.
+// the service unasked, which names the field to fill. A button with
+// data-confirm-when="edited" asks only while its form holds what was
+// typed or came back typed.
 function unchanged(source) {
   const when = source.dataset.confirmWhen || "";
+  if (when === "edited") return !edited(source.form);
   if (when.startsWith("chosen:")) {
     const [, id, value] = when.split(":");
     return document.getElementById(id)?.value !== value;
@@ -129,6 +132,39 @@ document.addEventListener("click", (event) => {
     other.setAttribute("aria-expanded", String(open));
   }
   if (open) target.querySelector("input:not([type=hidden]), select")?.focus();
+});
+
+// --- the grants in their editor (components/grants.html) -------------------
+
+// Add a grant (data-grant-add) opens the empty grant under it, and once
+// that is open adds a further one at each click from <template
+// data-grant-template>, its fields numbered on from the form's count of
+// grants, with a bin (data-grant-drop) that takes it out again. Without
+// the script the empty grant shows, one more grant at each Save.
+document.addEventListener("click", (event) => {
+  const add = event.target.closest?.("[data-grant-add]");
+  const drop = event.target.closest?.("[data-grant-drop]");
+  if (drop) {
+    drop.closest(".grant-line")?.remove();
+    return;
+  }
+  if (!add) return;
+  const lines = add.closest(".grant-lines");
+  const first = lines?.querySelector("#grant-new");
+  if (first && !first.classList.contains("open")) {
+    first.classList.add("open");
+    first.querySelector("input:not([type=hidden]), select")?.focus();
+    return;
+  }
+  const count = add.form?.querySelector('input[name="grants"]');
+  const template = lines?.querySelector("template[data-grant-template]");
+  if (!count || !template) return;
+  const index = Number(count.value);
+  lines.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__i__", String(index)));
+  count.value = String(index + 1);
+  const added = lines.lastElementChild;
+  for (const list of added.querySelectorAll("[data-list]")) startList(list);
+  added.querySelector("input:not([type=hidden])")?.focus();
 });
 
 // --- a list edited in the page, saved once (components/lists.html) ----------

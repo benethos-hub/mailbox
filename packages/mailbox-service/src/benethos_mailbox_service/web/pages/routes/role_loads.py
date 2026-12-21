@@ -7,14 +7,14 @@ own button does both. The id of a new role is typed, not taken over."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from ....data.models import Role
 from ....domain.rights import Access
 from ...services import Users, get_roles
 from ..deps import Actor
 from ..forms import failing, text_of
-from ..grants import with_role
+from ..grants import ROLE_TEMPLATES, with_role, with_template
 from .roles import new_role_page
 from .users import new_user_page, user_page
 
@@ -50,6 +50,34 @@ async def load_into_new_role(request: Request, caller: Actor) -> HTMLResponse:
     return new_role_page(
         request, caller, with_role(form, role), msg=loaded(role, "Create", True)
     )
+
+
+@router.post("/roles/new/fill")
+async def fill_new_role(request: Request, caller: Actor) -> HTMLResponse:
+    """A template of the code added to the form of a new role, as an
+    import adds a role: what was typed stays."""
+    caller.require("create_role")
+    form = await request.form()
+    template = ROLE_TEMPLATES.get(text_of(form, "fill"))
+    if template is None:
+        return new_role_page(request, caller, form)
+    return new_role_page(
+        request,
+        caller,
+        with_template(form, template),
+        msg=(
+            f"The template {template.title} is added: its grants below, its "
+            "service rights ticked. Choose the accounts of each grant, or none "
+            "for a template. Nothing is stored before Create."
+        ),
+    )
+
+
+@router.post("/roles/new/empty")
+async def empty_new_role(caller: Actor) -> RedirectResponse:
+    """The form of a new role emptied: what was typed is dropped."""
+    caller.require("create_role")
+    return RedirectResponse("/ui/roles/new", status_code=303)
 
 
 def _role(request: Request, caller: Access, role_id: str, back: str) -> Role:

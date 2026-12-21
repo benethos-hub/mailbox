@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, icon with context %}
-{% from "components/grants.html" import grant_editor, role_checks, role_loads, service_editor %}
+{% from "components/grants.html" import grant_editor, role_checks, service_editor %}
 {% block title %}New user · {{ APP_NAME }}{% endblock %}
 {% block heading %}New user{% endblock %}
 {% block subheading %}{{ breadcrumb([("Users", "/ui/users"), ("New user", None)]) }}{% endblock %}
@@ -12,7 +12,7 @@
     <div class="form-grid">
       <div class="field">
         <label for="f-name">Name</label>
-        <input id="f-name" name="name" value="{{ typed.name if typed else '' }}" required autofocus placeholder="e.g. claude-desktop" />
+        <input id="f-name" name="name" value="{{ typed.name if typed else '' }}" required{% if not rows | selectattr("fresh") | list %} autofocus{% endif %} placeholder="e.g. claude-desktop" />
       </div>
       <div class="field">
         {% set to_ui = typed and typed.signs_in_to == "ui" %}
@@ -23,13 +23,12 @@
       </div>
     </div>
     {% if role_choices %}{{ role_checks(role_choices, typed.roles if typed else []) }}{% endif %}
-    {{ role_loads(loads, "/ui/users/new/load", "Create") }}
+  {% endcall %}
+  {% call card("Grants", meta="Rights on accounts.") %}
+    {{ grant_editor(rows, account_choices, groups, group_ops, open=typed is not none, marked=err_field, error=err | default(none), loads=loads, load_action="/ui/users/new/load", button="Create") }}
   {% endcall %}
   {% call card("Service rights", meta="You can hand out only rights you hold yourself.") %}
     {{ service_editor(service, service_names, service_ops) }}
-  {% endcall %}
-  {% call card("Grants", meta="Rights on accounts.") %}
-    {{ grant_editor(rows, account_choices, groups, group_ops, open=typed is not none, marked=err_field, error=err | default(none)) }}
   {% endcall %}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Create</button>
