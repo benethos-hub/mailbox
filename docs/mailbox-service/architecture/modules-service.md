@@ -164,6 +164,8 @@ packages/mailbox-service/
                         #   /ui, the content security policy
         zone.py         # the time zone of a request: the user's,
                         #   the browser's cookie, else UTC
+        user_settings.py  # the tab Settings of a user's page: the
+                        #   own password, zone and addresses
         handlers.py     # what the UI answers to the sign-in required,
                         #   a password to change, a failed form, CSRF
         routes/         # one module per area, docs.py the API

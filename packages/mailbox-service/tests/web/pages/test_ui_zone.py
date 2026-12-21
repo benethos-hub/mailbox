@@ -265,10 +265,10 @@ def test_the_page_offers_the_browser_s_zone_first_then_every_name(
     )
 
 
-def test_the_menu_and_the_foot_lead_to_it(ui: TestClient) -> None:
+def test_the_foot_leads_to_the_tab_settings(ui: TestClient, services: Services) -> None:
     page = ui.get("/ui").text
-    assert 'href="/ui/time-zone"' in page
-    assert 'Times in <a href="/ui/time-zone">UTC</a>' in page
+    tab = f"/ui/users/{_admin_id(services)}?tab=settings"
+    assert f'Times in <a href="{tab}">UTC</a>' in page
 
 
 def test_a_choice_is_saved_and_named(ui: TestClient, services: Services) -> None:

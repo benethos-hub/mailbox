@@ -95,7 +95,8 @@ unless `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` is off. The consent asks
 for no password again: it is a form of the UI with the session's
 forgery check.
 
-**Changing the own password** on the page Password asks for the
+**Changing the own password** on the tab Settings of the own page,
+or on the page Password a one-time password leads to, asks for the
 current password and, for a user with a second factor, the second
 factor as well, as adding a device does: whoever holds an open session
 and the password alone cannot lock the person out. The forced change

@@ -195,7 +195,7 @@ def test_the_page_says_whether_a_user_can_sign_in(
     mine = ui.get(f"/ui/users/{own.id}?tab=access").text
     # Its own password is changed on its own page, never set for it.
     assert "Set password" not in mine and "Make a one-time password" not in mine
-    assert '<a href="/ui/password">Change your password</a>' in mine
+    assert f'<a href="/ui/users/{own.id}?tab=settings">Change your password</a>' in mine
     mine = ui.get(f"/ui/users/{own.id}").text
     # Nobody disables itself or takes its own sign-in: no tick boxes there.
     assert 'name="disabled"' not in mine and 'name="ui_sign_in"' not in mine

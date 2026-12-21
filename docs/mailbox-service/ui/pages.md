@@ -18,33 +18,45 @@ search field. The mail of one account is on the account's page.
 
 The foot of the sidebar is the **account menu**: one button with the
 initial in a circle, the name and the roles. It opens a menu upwards:
-"Signed in as" the name, then Your page (with `users.read`), Password,
-Time zone with the zone that holds, Addresses to fetch files from
-(with `set_own_attach_urls`, the page `/ui/attach-urls`: the person's
-own addresses the MCP server may fetch a file to attach from, shown as
-a list edited in the page and saved once (4.2) after the password once
-more in its dialog, and a code or a passkey with a second factor, and those of the
-installation shown beside them, not changeable), Second factor with its state (on or
-off), API documentation (the page `/ui/docs`, Swagger UI over the
-OpenAPI document, which needs a sign-in like every page of the UI,
-and where `/docs` leads), and Sign out in red, still a form that posts. A click elsewhere or Escape closes it. It is the one
-place for what is the person's own: the overview does not repeat its
-links, and the own page's Access tab links them beside the facts they
-belong to.
+"Signed in as" the name, then Your page, Second factor with its state
+(on or off), API documentation (the page `/ui/docs`, Swagger UI over
+the OpenAPI document, which needs a sign-in like every page of the UI,
+and where `/docs` leads), and Sign out in red, still a form that posts.
+The entry of the page shown is marked, as the sidebar's entries are. A
+click elsewhere or Escape closes it. It is the one place for what is
+the person's own: the overview does not repeat its links.
+
+**Your page** is the person's own user page, which every user opens,
+also without `users.read`: it shows the user and its rights, and no
+other user (2026-12-21). Its tab **Settings** holds what the person
+sets for themself. **Change your password** asks the current password
+and the new one twice, and with a second factor that factor too. The
+**Time zone** shows the zone that holds. The **Addresses to fetch
+files from** are the person's own addresses the MCP server may fetch a
+file to attach from. Whoever holds `set_own_attach_urls` edits them as
+a list in the page and saves it once (4.2), after the password once
+more in its dialog, and a code or a passkey with a second factor.
+Without the right they are shown to read. Those of the installation
+stand beside them, not changeable. A last line gives the state of the
+second factor and links to its page. The page Password stays where a one-time password leads
+after the sign-in. The addresses `/ui/time-zone` and `/ui/attach-urls`
+lead to the tab. On another user's page the tab shows the zone that
+user chose, to read, and the user's addresses, which whoever may update
+the user edits.
 
 **Times** are shown and read in one zone per person: the one the
-person chose on the page Time zone, else the one the browser names in
+person chose on the tab Settings of their page, else the one the browser names in
 the cookie `mailbox_ui_zone`, which the page's own script writes, else
 UTC. Without the script and without a chosen zone the times are in
 UTC. The server alone formats and reads a time. A time to the minute
 carries the zone's short name, the short date of a list carries it in
 its title, and the log writes the offset. The foot of every page in the
-layout names the zone, and links to the page Time zone for whoever is
-signed in. It names the version of the service to whoever is signed in
+layout names the zone, and links to the tab Settings of the own page
+for whoever is signed in. It names the version of the service to whoever is signed in
 alone. "Send at"
 and "Valid until" are read in that zone, a time it skips at a clock
 change is refused, and a day of a filter starts at midnight in it. The
-page Time zone offers "As this browser" with the zone the browser named
+choice of the zone offers "As this browser" with the zone the browser named
 first, then every name of the zone data. The choice is the person's
 own, for no one else, and kept with the user, not in the API.
 
@@ -100,9 +112,10 @@ The click budget, counted from the overview after signing in:
 | Change settings | 4 | Settings, the group, Save, Confirm in the dialog (every change of the page at once, besides the typing) |
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
 | Change the app of Microsoft or the client of Google | 4 | Settings, Connecting accounts, Change the Microsoft app or Change the Google client, Change in the dialog |
-| Show the times in another zone | 3 | the account menu, Time zone, Save |
-| Change one's own addresses to fetch files from | 4 | the account menu, Addresses to fetch files from, Add or Remove beside each, Save |
-| Change a user's addresses to fetch files from | 4 | Users, the user, Add or Remove beside each, Save |
+| Show the times in another zone | 4 | the account menu, Your page, Settings, Save |
+| Change one's own password | 4 | the account menu, Your page, Settings, Change password |
+| Change one's own addresses to fetch files from | 5 | the account menu, Your page, Settings, Add or Remove beside each, Save |
+| Change a user's addresses to fetch files from | 4 | Users, the user, Settings, Add or Remove beside each, Save |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |
 
 A task that needs more than five clicks is a bug of the navigation, not

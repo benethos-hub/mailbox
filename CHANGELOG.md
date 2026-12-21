@@ -424,6 +424,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on New role each template of Start from
   reads as one line, its name directly before the colon, and on a phone
   it wraps as a sentence.
+- `benethos-mailbox-service`: every user opens their own page in the
+  UI, also without `users.read`. Its new tab Settings holds the own
+  password, the time zone and the own addresses to fetch files from,
+  which left the account menu. The pages `/ui/time-zone` and
+  `/ui/attach-urls` lead there, and the page Password stays where a
+  one-time password leads. On another user's page the tab shows that
+  user's zone to read and its addresses. The account menu marks the
+  entry of the page shown.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

@@ -136,8 +136,8 @@ Password and Second factor). In the effective rights, accounts with the
 same rights and the same sending share a row that names them, "every
 account" when all accounts share it and it holds just what the grants
 on every account give, as an account added later would get
-(2026-12-12). Below the Change card, a card of its own shows the
-user's **Addresses to fetch files from**, which the MCP server may
+(2026-12-12). The tab **Settings** shows the user's **Addresses to
+fetch files from**, which the MCP server may
 fetch a file to attach from for that user beside those of the
 installation (the setting `attach_urls`). Whoever may update the user
 edits the list in the card and saves it once ([pages.md](pages.md)
@@ -145,8 +145,9 @@ edits the list in the card and saves it once ([pages.md](pages.md)
 password once more, and a code or a passkey with a second factor
 (2026-12-21). The Change card asks no password
 and leaves the list as it is. A person with `set_own_attach_urls`
-keeps their own on a page of the account menu instead, with the same
-proof ([pages.md](pages.md) 3). The API reads a list and changes none. The page Password asks for the current
+keeps their own on the same tab of their own page, with the same
+proof, and the tab holds their password and time zone as well
+([pages.md](pages.md) 3). The API reads a list and changes none. The page Password asks for the current
 password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its

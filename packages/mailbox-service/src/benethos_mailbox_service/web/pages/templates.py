@@ -287,8 +287,6 @@ def render(
         own_page=own_page(access) if access is not None else None,
         # For the account menu: whether a code follows the password.
         factor_on=session is not None and session.factor is not None,
-        # For the account menu: whether the caller keeps addresses of its own.
-        own_urls=access is not None and access.allows("set_own_attach_urls"),
         zone=zone_of(request),
     )
     context.setdefault("err_field", getattr(request.state, "err_field", None))
