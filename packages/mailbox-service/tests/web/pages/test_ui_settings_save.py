@@ -216,7 +216,7 @@ def test_the_log_level_is_chosen_from_its_values(
     assert '<select name="s.log_level"' in page
     assert '<option value="info" selected>info</option>' in page
     refused = _send(client, {"log_level": ["loud"]}, password)
-    assert "one of critical, error, warning, info, debug, trace" in refused.text
+    assert "One of critical, error, warning, info, debug, trace." in refused.text
     _send(client, {"log_level": ["debug"]}, password)
     assert services.settings.live.current().log_level == "debug"
 
@@ -230,7 +230,7 @@ def test_an_mcp_server_added_and_the_one_of_the_file_kept(
     # The entry of the settings file shows without a field of its own.
     assert f'value="{MCP}"' not in page and MCP in page
     twice = _send(client, {"connect_resources": [MCP]}, password)
-    assert f"the settings file names {MCP} already" in twice.text
+    assert f"The configuration names {MCP} already." in twice.text
     _send(client, {"connect_resources": [ADDED]}, password)
     assert live.current().connect_resources == [MCP, ADDED]
     review = _send(client, {"connect_resources": []})
@@ -252,7 +252,7 @@ def test_reset_to_default_and_take_from_the_settings_file(
     assert live.current().connect_loopback is False
     assert _changed(services) == ["connect_loopback"]
     page = client.get("/ui/settings").text
-    assert "The settings file names yes." in page
+    assert "The configuration names yes." in page
     assert 'data-dialog="take-connect_loopback" data-own-step' in page
     take = "/ui/settings/connect_loopback/take"
     post(client, take, {})

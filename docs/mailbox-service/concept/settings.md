@@ -274,10 +274,11 @@ shorter session time ends older sessions at their next request. A
 second factor switched on refuses the users without one with their
 connected apps from the next request. A removed MCP server has its
 tokens refused from the next request. Each value carries a tag: the
-default, from the settings file, or changed here.
+default, from the configuration (the settings file and the
+environment), or changed here.
 
 Two steps stay steps of their own, each in a dialog with its proof:
-**Take from the settings file** for one setting, and the app of each
+**Take from the configuration** for one setting, and the app of each
 provider of the card **Connecting accounts**: the client id, the secret
 in a field that is never filled, empty to keep the one of the same
 client id, and for Microsoft who may sign in. The dialog says how many

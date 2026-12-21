@@ -34,6 +34,10 @@ _IN_PAGE_WORDS = (
         re.compile(r"the webhook url must be http or https, with a host"),
         "The URL starts with https:// or http:// and names a host.",
     ),
+    (
+        re.compile(r"the settings file names (.+) already"),
+        r"The configuration names \1 already.",
+    ),
 )
 
 # The first words a refusal of the domain starts with. Only these take a
@@ -64,8 +68,9 @@ def sentence(text: str) -> str:
 def in_page_words(message: str) -> str:
     """A refusal of the domain as a page says it."""
     for pattern, words in _IN_PAGE_WORDS:
-        if pattern.fullmatch(message.strip()):
-            return words
+        found = pattern.fullmatch(message.strip())
+        if found:
+            return found.expand(words)
     return sentence(message)
 
 

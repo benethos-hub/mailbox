@@ -36,7 +36,7 @@ from ...domain.rights import connection_of as app_of
 from ...domain.system import Attention
 from ...errors import MailboxServiceError
 from ..services import get_status
-from . import words
+from . import refusals, words
 from .navigation import navigation, own_page
 from .sender import sender_tag
 from .session import PATH, SignInRequiredError, found_for, show_once, store_of
@@ -231,6 +231,8 @@ templates.env.filters.update(
     sender_tag=sender_tag,
     # The app's id of a connection's credential, None for any other.
     app_of=app_of,
+    # A refusal of the domain in the pages' words (UI 4.7).
+    refusal=refusals.in_page_words,
 )
 # Where passkeys work, one sentence for every place that says so.
 PASSKEYS_ELSEWHERE = (

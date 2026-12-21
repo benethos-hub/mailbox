@@ -395,7 +395,11 @@ app says what was decided: "Connecting" after Allow, "Denied. Nothing
 was shared with the app." after Deny, with **Back to the app**. Where
 an app cannot connect yet, the page speaks to the person: "You have no
 second factor yet." with the way to set one up, and any other reason
-as a sentence of its own, without that advice.
+as a sentence of its own, without that advice. Where a value comes
+from has one word: the **configuration** is the settings file and the
+environment together. The page Settings explains it once in its head
+and tags each value `default`, `from the configuration` or `changed
+here`.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

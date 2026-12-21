@@ -184,5 +184,5 @@ These rules bind every page.
 - 2026-12-21: the page Settings is one form saved at once: a field per
   setting, one Save with one proof for every change, the values typed
   kept and marked after a refusal. The app of a provider and taking a
-  value from the settings file stay steps of their own. A folding card
+  value from the configuration stay steps of their own. A folding card
   shows a chevron (4.2, 6.5).
