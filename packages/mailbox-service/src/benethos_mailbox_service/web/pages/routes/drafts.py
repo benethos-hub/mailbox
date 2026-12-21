@@ -14,6 +14,8 @@ from fastapi.responses import HTMLResponse, Response
 from starlette.datastructures import FormData
 
 from ....data.models import DraftMessage, Message
+from ....domain.mailbox import MailboxService
+from ....domain.rights import Access
 from ....errors import MailboxServiceError
 from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
@@ -107,8 +109,20 @@ def _kept(stored: Message, form: FormData) -> list[str]:
 async def draft_submit(
     request: Request, caller: Actor, account_id: str, draft_id: str, mailbox: Mailbox
 ) -> Response:
-    """Save the draft, save and send it, or delete it."""
-    form = await request.form()
+    """Save the draft, save and send it, or delete it. The form is closed
+    when the answer is made, its uploads with it, on every path."""
+    async with request.form() as form:
+        return await _submit(request, caller, account_id, draft_id, mailbox, form)
+
+
+async def _submit(
+    request: Request,
+    caller: Access,
+    account_id: str,
+    draft_id: str,
+    mailbox: MailboxService,
+    form: FormData,
+) -> Response:
     account = account_of(request, caller, account_id)
     doing = str(form.get("do") or "save")
     stored: Message | None = None

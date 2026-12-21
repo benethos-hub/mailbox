@@ -580,6 +580,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   attempts had failed as the state held rows. A moved state now counts
   on after its rows, and the update sets a state moved before right
   (schema 11).
+- `benethos-mailbox-service`: the mail form and the form of a draft
+  close a chosen file also when they refuse the form before reading
+  it, such as a send with a time in Send at. Its temporary file stayed
+  open until the request was collected.
 
 ## [0.19.0] - 2026-12-20
 

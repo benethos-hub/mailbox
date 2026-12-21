@@ -5,9 +5,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
+from starlette.datastructures import FormData
 
 from ....data.models import DraftMessage, OutgoingMessage
-from ....domain.mailbox import answer_of
+from ....domain.mailbox import MailboxService, answer_of
+from ....domain.rights import Access
 from ....errors import MailboxServiceError
 from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
@@ -65,7 +67,19 @@ async def compose(
 async def compose_submit(
     request: Request, caller: Actor, account_id: str, mailbox: Mailbox
 ) -> Response:
-    form = await request.form()
+    # The form is closed when the answer is made, its uploads with it, on
+    # every path: Starlette closes a form only when asked to.
+    async with request.form() as form:
+        return await _compose(request, caller, account_id, mailbox, form)
+
+
+async def _compose(
+    request: Request,
+    caller: Access,
+    account_id: str,
+    mailbox: MailboxService,
+    form: FormData,
+) -> Response:
     account = account_of(request, caller, account_id)
     try:
         refuse_a_later_send(form)
