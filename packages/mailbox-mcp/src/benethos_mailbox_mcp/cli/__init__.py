@@ -81,7 +81,7 @@ def _settings(
     argparse refuses an option, with the setting's name. A token's value
     is never shown."""
     try:
-        return config.load_settings(
+        settings = config.load_settings(
             found,
             transport=args.transport,
             host=args.host,
@@ -97,6 +97,7 @@ def _settings(
     except ValidationError as exc:
         # Each setting and its rule, never what was given.
         parser.error("; ".join(files.problems(config.Settings, exc)))
+    return settings
 
 
 def main(argv: list[str] | None = None) -> None:
