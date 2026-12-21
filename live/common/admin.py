@@ -3,7 +3,6 @@ with narrower rights for a check."""
 
 from __future__ import annotations
 
-import re
 import secrets
 import subprocess
 import sys
@@ -15,6 +14,7 @@ from benethos_mailbox_client import Grant, SyncMailboxClient
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.domain.rights import ADMIN_SERVICE, Access, permissions
 
+from .page import field, shown_once, user_link
 from .processes import program, run_dir
 
 
@@ -37,20 +37,19 @@ class Made:
 
 
 def csrf_of(html: str) -> str:
-    found = re.search(r'name="csrf_token" value="([^"]+)"', html)
-    return found.group(1) if found else ""
+    """The token against forgery of a page's form, empty without one."""
+    return field(html, "csrf_token") or ""
 
 
 def ui_sign_in(browser: httpx.Client, name: str, password: str) -> httpx.Response:
     """The sign-in form, sent with the nonce of its page."""
     page = browser.get("/ui/login")
-    nonce = re.search(r'name="nonce" value="([^"]+)"', page.text)
     return browser.post(
         "/ui/login",
         data={
             "name": name,
             "password": password,
-            "nonce": nonce.group(1) if nonce else "",
+            "nonce": field(page.text, "nonce") or "",
         },
     )
 
@@ -93,17 +92,17 @@ def ui_token(browser: httpx.Client, name: str, *, days: int | None = None) -> st
     page, which stands before the list of users, made on that page as an
     operator would. ``days`` limits how long it lasts."""
     users = browser.get("/ui/users").text
-    user_id = re.search(r'href="/ui/users/(usr_[0-9a-f]+)"', users)
-    if user_id is None:
+    user = user_link(users)
+    if user is None:
         sys.exit("ui token: the UI lists no user")
     form = {"csrf_token": csrf_of(users), "name": name}
     if days is not None:
         form["days"] = str(days)
-    made = browser.post(f"/ui/users/{user_id.group(1)}/tokens", data=form)
-    token = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', made.text)
+    made = browser.post(f"{user['path']}/tokens", data=form)
+    token = shown_once(made.text)
     if token is None:
         sys.exit("ui token: no token on the user page")
-    return token.group(1)
+    return token
 
 
 def user_token(

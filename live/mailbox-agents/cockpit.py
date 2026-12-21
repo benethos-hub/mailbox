@@ -24,7 +24,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import html
-import re
 import subprocess
 import sys
 import tempfile
@@ -45,6 +44,7 @@ from agents_common import (  # beside this script
     live_settings,
     run_checks,
 )
+from common.page import field
 
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.settings import Settings
@@ -89,10 +89,10 @@ def _cockpit(live: Live, **values: str) -> AbstractContextManager[str]:
 
 def _signed_in(client: httpx.Client, secret: str = SECRET) -> httpx.Response:
     page = client.get("/login")
-    nonce = re.search(r'name="nonce" value="([^"]+)"', page.text)
+    nonce = field(page.text, "nonce")
     if nonce is None:
         raise AssertionError("the sign-in page holds no nonce")
-    return client.post("/login", data={"secret": secret, "nonce": nonce[1]})
+    return client.post("/login", data={"secret": secret, "nonce": nonce})
 
 
 async def profile(live: Live) -> str:

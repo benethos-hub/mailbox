@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 
 import httpx
 from common.admin import Admin, csrf_of, ui_sign_in
+from common.page import field, shown_once
 from common.processes import program, run_dir
 from common.run import Run
 
@@ -120,14 +121,14 @@ def _add(
             "code": code,
         },
     )
-    key = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', scan.text)
+    key = shown_once(scan.text)
     if not run.check(
         f"adding {name} shows a QR code and the key",
         'src="data:image/svg+xml' in scan.text and key is not None,
     ):
         return None, []
     assert key is not None
-    app = App(totp.from_base32(key.group(1).replace(" ", "")))
+    app = App(totp.from_base32(key.replace(" ", "")))
     if first:
         wrong = own.post(
             "/ui/second-factor/totp/confirm",
@@ -163,10 +164,9 @@ def _add(
 
 def _code_page(browser: httpx.Client, code: str) -> httpx.Response:
     page = browser.get("/ui/login/code")
-    nonce = re.search(r'name="nonce" value="([^"]+)"', page.text)
     return browser.post(
         "/ui/login/code",
-        data={"code": code, "nonce": nonce.group(1) if nonce else ""},
+        data={"code": code, "nonce": field(page.text, "nonce") or ""},
     )
 
 

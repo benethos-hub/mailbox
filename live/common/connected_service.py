@@ -8,7 +8,6 @@ test authorization server sends browsers. No code or key is printed."""
 
 from __future__ import annotations
 
-import re
 import subprocess
 import sys
 import time
@@ -21,6 +20,7 @@ from benethos_mailbox_service.data.secrets import totp
 
 from .admin import csrf_of, ui_sign_in
 from .authorization_server import ADMIN, PORT, SERVICE
+from .page import field, shown_once
 from .processes import program, run_dir, service_env, started
 
 
@@ -84,10 +84,10 @@ def add_authenticator(browser: httpx.Client, password: str) -> tuple[bytes, int]
         data={"csrf_token": csrf_of(page.text), "name": "Phone", "password": password},
     )
     shown = browser.get("/ui/second-factor").text
-    key = re.search(r'<code class="secret" id="totp-key">([^<]+)</code>', shown)
+    key = shown_once(shown)
     if key is None:
         sys.exit("connect: no key of an authenticator app on the page")
-    secret = totp.from_base32(key.group(1).replace(" ", ""))
+    secret = totp.from_base32(key.replace(" ", ""))
     code, step = now_code(secret)
     browser.post(
         "/ui/second-factor/totp/confirm",
@@ -103,10 +103,9 @@ def signed_in_with_code(
     after ``after``, since a code counts once."""
     browser = httpx.Client(base_url=SERVICE, timeout=60, follow_redirects=True)
     asked = ui_sign_in(browser, name, password)
-    nonce = re.search(r'name="nonce" value="([^"]+)"', asked.text)
     code, _ = now_code(secret, after)
     done = browser.post(
         "/ui/login/code",
-        data={"code": code, "nonce": nonce.group(1) if nonce else ""},
+        data={"code": code, "nonce": field(asked.text, "nonce") or ""},
     )
     return browser, done.url.path == "/ui"

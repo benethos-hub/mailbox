@@ -8,7 +8,11 @@ import secrets
 
 import httpx
 from common.admin import csrf_of, ui_sign_in
+from common.page import shown_once
 from common.run import Run
+
+# A token's id in the link that revokes it, on the access tab of a user.
+TOKEN_ID = r"/tokens/(tok_[0-9a-f]+)/revoke"
 
 
 def check_users(run: Run, browser: httpx.Client, url: str, account_id: str) -> None:
@@ -75,25 +79,22 @@ def check_users(run: Run, browser: httpx.Client, url: str, account_id: str) -> N
     page = browser.post(
         f"{user_path}/tokens", data={"csrf_token": csrf, "name": "live", "days": "1"}
     ).text
-    shown = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', page)
+    shown = shown_once(page)
     run.check("the new token is shown once", shown is not None)
     run.check(
         "and never again",
-        shown is not None and shown.group(1) not in browser.get(user_path).text,
+        shown is not None and shown not in browser.get(user_path).text,
     )
     if shown is None:
         return
-    token = {"Authorization": f"Bearer {shown.group(1)}"}
+    token = {"Authorization": f"Bearer {shown}"}
     with httpx.Client(base_url=url, timeout=60, follow_redirects=True) as other:
         me = other.get("/v1/me", headers=token)
         run.check(
             "the token works on the API, with the user's rights",
             me.status_code == 200 and me.json()["name"] == "ui-live-reader",
         )
-        token_id = re.search(
-            r"/tokens/(tok_[0-9a-f]+)/revoke",
-            browser.get(f"{user_path}?tab=access").text,
-        )
+        token_id = re.search(TOKEN_ID, browser.get(f"{user_path}?tab=access").text)
         if token_id is not None:
             browser.post(
                 f"{user_path}/tokens/{token_id.group(1)}/revoke",
@@ -106,7 +107,7 @@ def check_users(run: Run, browser: httpx.Client, url: str, account_id: str) -> N
         run.check(
             "the token does not sign in to the UI",
             "Wrong user name or password"
-            in ui_sign_in(other, "ui-live-reader", shown.group(1)).text,
+            in ui_sign_in(other, "ui-live-reader", shown).text,
         )
         set_to = secrets.token_urlsafe(18)
         was_set = browser.post(

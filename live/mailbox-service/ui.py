@@ -33,6 +33,7 @@ import sys
 import httpx
 from common.accounts import accounts, imap_settings, read_env, register
 from common.admin import Admin, csrf_of, ui_sign_in
+from common.page import field, kinds, shown_once, user_link
 from common.run import Run
 from common.service import throwaway_service
 from service_common.ui_factor import check_second_factor
@@ -139,11 +140,11 @@ def check_service(
     shown = browser.post(
         "/ui/recovery-key", data={"csrf_token": csrf, "password": admin.password}
     )
-    key = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', shown.text)
+    key = shown_once(shown.text)
     run.check("the recovery key is shown after it", key is not None)
     run.check(
         "and only once",
-        key is not None and key.group(1) not in browser.get("/ui/recovery-key").text,
+        key is not None and key not in browser.get("/ui/recovery-key").text,
     )
     # Searched: the access lines of every page came since.
     signed = browser.get("/ui/log", params={"text": "signed in to the UI"}).text
@@ -152,7 +153,7 @@ def check_service(
         "the log names the sign-in and to whom the key was shown, not the key",
         f"{admin.name} (usr_" in signed
         and f"{admin.name} (usr_" in told
-        and (key is None or key.group(1) not in signed + told),
+        and (key is None or key not in signed + told),
     )
     applying = browser.get("/ui/settings").text
     run.check(
@@ -173,12 +174,12 @@ def check_service(
             "one_time": "1",
         },
     )
-    password = re.search(r'<code class="secret"[^>]*>([^<]+)</code>', once.text)
+    password = shown_once(once.text)
     if not run.check("a new user gets a one-time password", password is not None):
         return
     assert password is not None
     with httpx.Client(base_url=url, timeout=60, follow_redirects=True) as other:
-        landed = ui_sign_in(other, "ui-live-once", password.group(1))
+        landed = ui_sign_in(other, "ui-live-once", password)
         run.check(
             "it signs in and must choose its own",
             landed.url.path == "/ui/password",
@@ -253,12 +254,10 @@ def check_accounts(
         "discovery answers on the page",
         found.status_code == 200 and "What the sources answered" in found.text,
     )
-    host = re.search(r'name="host" value="([^"]*)"', found.text)
+    host = field(found.text, "host") or ""
     fields = {
         key: str(value)
-        for key, value in imap_settings(
-            env, account, {"host": host.group(1) if host else ""}
-        ).items()
+        for key, value in imap_settings(env, account, {"host": host}).items()
     }
     created = browser.post(
         "/ui/accounts",
@@ -292,10 +291,9 @@ def check_accounts(
     )
     run.check("rename", "Saved." in renamed.text and "UI live check" in renamed.text)
     detail = browser.get(f"/ui/accounts/{account_id}").text
-    host_shown = re.search(r'name="host" value="([^"]+)"', detail)
     run.check(
         "the form shows the servers, never the password",
-        host_shown is not None and account["password"] not in detail,
+        bool(field(detail, "host")) and account["password"] not in detail,
     )
     api = browser.get(
         f"/v1/accounts/{account_id}",
@@ -326,7 +324,7 @@ def check_audit(run: Run, browser: httpx.Client, url: str, admin: Admin) -> None
     """The audit of administration names what this run did, never a
     secret. Read-only."""
     page = browser.get("/ui/audit").text
-    kinds = set(re.findall(r'<span class="mono">(\w+\.\w+)</span>', page))
+    listed = set(kinds(page))
     wanted = {
         "auth.signed_in",
         "users.created",
@@ -341,14 +339,14 @@ def check_audit(run: Run, browser: httpx.Client, url: str, admin: Admin) -> None
     }
     run.check(
         "the Audit page names what this run did",
-        wanted <= kinds,
-        ", ".join(sorted(wanted - kinds)),
+        wanted <= listed,
+        ", ".join(sorted(wanted - listed)),
     )
     run.check("and no token", "mbx_" not in page)
     hooks = browser.get("/ui/audit", params={"activity": "webhooks"}).text
     run.check(
         "its filter keeps an area",
-        set(re.findall(r'<span class="mono">(\w+\.\w+)</span>', hooks))
+        set(kinds(hooks))
         == {
             "webhooks.created",
             "webhooks.changed",
@@ -356,13 +354,12 @@ def check_audit(run: Run, browser: httpx.Client, url: str, admin: Admin) -> None
             "webhooks.removed",
         },
     )
-    own = re.search(r'href="(/ui/users/usr_\w+)"', browser.get("/ui").text)
-    card = browser.get(f"{own.group(1)}?tab=activity").text if own else ""
+    own = user_link(browser.get("/ui").text)
+    card = browser.get(f"{own['path']}?tab=activity").text if own else ""
     # The newest ten: this run did more since its sign-in.
     run.check(
         "the own page shows its recent activity",
-        "Recent activity" in card
-        and len(re.findall(r'<span class="mono">\w+\.\w+</span>', card)) == 10,
+        "Recent activity" in card and len(kinds(card)) == 10,
     )
     with httpx.Client(
         base_url=url, headers={"Authorization": f"Bearer {admin.token}"}, timeout=30

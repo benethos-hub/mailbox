@@ -11,10 +11,13 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 from common.admin import csrf_of
+from common.page import field
 from common.run import Run, polled
 
 # The form of a message id the service gives an account of the test accounts.
 MESSAGE_ID = r"msg_[0-9a-f]+"
+# The form of a conversation's id.
+THREAD_ID = r"thr_[0-9a-f]+"
 
 
 def message_link(page: str, base: str, ids: str = MESSAGE_ID) -> re.Match[str] | None:
@@ -23,6 +26,14 @@ def message_link(page: str, base: str, ids: str = MESSAGE_ID) -> re.Match[str] |
     message's page, group ``id`` its id. A list hands itself on to the
     page in ``?list=``, which neither group holds."""
     return re.search(rf'href="(?P<path>{re.escape(base)}/mail/(?P<id>{ids}))["?]', page)
+
+
+def thread_link(page: str, base: str, ids: str = THREAD_ID) -> re.Match[str] | None:
+    """The first link of a list by conversations to a conversation of the
+    account at ``base``. Groups as :func:`message_link`."""
+    return re.search(
+        rf'href="(?P<path>{re.escape(base)}/threads/(?P<id>{ids}))["?]', page
+    )
 
 
 def check_mail(run: Run, browser: httpx.Client, account_id: str) -> None:
@@ -66,15 +77,13 @@ def check_conversations(run: Run, browser: httpx.Client, account_id: str) -> Non
         f"/ui/accounts/{account_id}/mail",
         params={"folder": "inbox", "view": "threads"},
     )
-    found = re.search(
-        rf'href="(/ui/accounts/{account_id}/threads/thr_[0-9a-f]+)\?', listed.text
-    )
+    found = thread_link(listed.text, f"/ui/accounts/{account_id}")
     if not run.check(
         "the inbox by conversations", listed.status_code == 200 and found is not None
     ):
         return
     assert found is not None
-    opened = browser.get(found.group(1))
+    opened = browser.get(found["path"])
     run.check(
         "a conversation opens with its messages and their folders",
         opened.status_code == 200 and "<th>Folder</th>" in opened.text,
@@ -196,20 +205,14 @@ def check_reply_draft(run: Run, browser: httpx.Client, csrf: str, base: str) -> 
             },
         )
         run.check("save a reply draft", "stays linked" in reply.text)
-        to = re.search(r'name="to" value="([^"]*)"', reply.text)
-        text = re.search(r'name="text" rows="14">([^<]*)</textarea>', reply.text)
-        subject = re.search(r'name="subject" value="([^"]*)"', reply.text)
+        text = field(reply.text, "text") or ""
         changed = browser.post(
             str(reply.url.path),
             data={
                 "csrf_token": csrf,
-                "to": html.unescape(to.group(1)) if to else "",
-                "subject": html.unescape(subject.group(1)) if subject else "",
-                "text": html.unescape(text.group(1)).replace(
-                    "A reply", "Changed: a reply", 1
-                )
-                if text
-                else "",
+                "to": field(reply.text, "to") or "",
+                "subject": field(reply.text, "subject") or "",
+                "text": text.replace("A reply", "Changed: a reply", 1),
                 "do": "save",
             },
         )
@@ -239,12 +242,12 @@ def check_sent_mail(
     sender_id, receiver_id = ids
     base = f"/ui/accounts/{sender_id}"
     form = browser.get(f"{base}/compose").text
-    key = re.search(r'name="idempotency_key" value="([^"]+)"', form)
+    key = field(form, "idempotency_key")
     sent = browser.post(
         f"{base}/compose",
         data={
             "csrf_token": csrf,
-            "idempotency_key": key.group(1) if key else "",
+            "idempotency_key": key or "",
             "to": receiver_email,
             "subject": token,
             "text": "Sent by the UI live check; deleted again at once.",
