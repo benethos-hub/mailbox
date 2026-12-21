@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-common`: `values.urls`, an address a file may be
+  fetched from taken apart (`FetchAddress`, `fetch_address`,
+  `LOOPBACK`), from the MCP server, where it was a module of its own.
+  The service checks an allowed address by the same rules.
 - `down.sh` in the three test folders of `containers/`, the test mail
   server, the test database and the test authorization server: it
   removes the containers, the volumes and the network, `secrets/`

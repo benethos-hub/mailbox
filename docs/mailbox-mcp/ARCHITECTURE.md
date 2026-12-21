@@ -164,9 +164,6 @@ packages/mailbox-mcp/
                         #   model, why one failed for the log
                         #   (reason), what one tells of the token's
                         #   rights
-    addresses.py        # an address taken apart (Address): those of
-                        #   MAILBOX_MCP_ATTACH_URLS and a URL a tool is
-                        #   given, compared part by part, LOOPBACK
 ```
 
 Each folder is a package entered through its `__init__.py`, which
@@ -182,7 +179,6 @@ each importing only lines below:
  service
  settings
  errors
- addresses
 ```
 
 `tests/test_architecture.py` of the MCP package keeps the folders in

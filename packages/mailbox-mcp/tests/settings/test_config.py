@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 
 from benethos_mailbox_common.settings import files
-from benethos_mailbox_mcp import addresses, cli
+from benethos_mailbox_common.values import urls as addresses
+from benethos_mailbox_mcp import cli
 from benethos_mailbox_mcp.programs.oauth import OAuthSettings
 from benethos_mailbox_mcp.programs.passthrough import PassthroughSettings
 from benethos_mailbox_mcp.programs.token import TokenSettings
@@ -375,8 +376,8 @@ def test_the_addresses_are_taken_apart() -> None:
         attach_urls="https://Files.example.org/shared/, http://127.0.0.1:8080/v1/links",
     )
     assert found.attach_addresses == (
-        addresses.Address("https", "files.example.org", 443, ("shared",)),
-        addresses.Address("http", "127.0.0.1", 8080, ("v1", "links")),
+        addresses.FetchAddress("https", "files.example.org", 443, ("shared",)),
+        addresses.FetchAddress("http", "127.0.0.1", 8080, ("v1", "links")),
     )
 
 

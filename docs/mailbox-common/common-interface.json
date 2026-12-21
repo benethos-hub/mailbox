@@ -1622,7 +1622,8 @@
       "pauses",
       "secret",
       "sizes",
-      "text"
+      "text",
+      "urls"
     ]
   },
   "benethos_mailbox_common.values.canonical": {
@@ -1687,6 +1688,39 @@
     },
     "plural": {
       "signature": "(count: 'int', word: 'str') -> 'str'"
+    }
+  },
+  "benethos_mailbox_common.values.urls": {
+    "FetchAddress": {
+      "bases": [
+        "builtins.object"
+      ],
+      "frozen": true,
+      "fields": {
+        "scheme": {
+          "type": "str"
+        },
+        "host": {
+          "type": "str"
+        },
+        "port": {
+          "type": "int"
+        },
+        "path": {
+          "type": "tuple[str, ...]"
+        }
+      },
+      "methods": {
+        "covers": {
+          "signature": "(self, other: 'FetchAddress') -> 'bool'"
+        }
+      }
+    },
+    "LOOPBACK": {
+      "source": "frozenset({\"127.0.0.1\", \"::1\", \"localhost\"})"
+    },
+    "fetch_address": {
+      "signature": "(value: 'str', *, query: 'bool' = False) -> 'FetchAddress'"
     }
   }
 }

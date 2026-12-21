@@ -15,8 +15,8 @@ from pydantic import (
 )
 
 from benethos_mailbox_common.settings import files
+from benethos_mailbox_common.values import urls
 
-from ...addresses import Address, address
 from ...settings import (
     Base,
     Folders,
@@ -88,9 +88,9 @@ class TokenSettings(Base):
         return attach_addresses(value)
 
     @property
-    def attach_addresses(self) -> tuple[Address, ...]:
+    def attach_addresses(self) -> tuple[urls.FetchAddress, ...]:
         """The addresses of ``attach_urls``, taken apart."""
-        return tuple(address(each) for each in self.attach_urls)
+        return tuple(urls.fetch_address(each) for each in self.attach_urls)
 
     @model_validator(mode="after")
     def _from_files(self) -> Self:

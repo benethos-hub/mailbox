@@ -30,7 +30,6 @@ LINES = (
     {"service"},
     {"settings"},
     {"errors"},
-    {"addresses"},
 )
 # The same inside each folder, its entry left out.
 FOLDER_LINES = {

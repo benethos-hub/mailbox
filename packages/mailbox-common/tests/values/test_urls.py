@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import pytest
 
-from benethos_mailbox_mcp import addresses
+from benethos_mailbox_common.values import urls as addresses
 
 
 def test_an_address_covers_its_paths_segment_by_segment() -> None:
-    prefix = addresses.address("https://files.example.org/shared/")
-    assert prefix.covers(addresses.address("https://files.example.org/shared/a.pdf"))
-    assert prefix.covers(addresses.address("https://FILES.example.org:443/shared/x"))
+    prefix = addresses.fetch_address("https://files.example.org/shared/")
+    assert prefix.covers(
+        addresses.fetch_address("https://files.example.org/shared/a.pdf")
+    )
+    assert prefix.covers(
+        addresses.fetch_address("https://FILES.example.org:443/shared/x")
+    )
     for other in (
         "https://files.example.org/shared-not/a.pdf",
         "https://files.example.org.elsewhere.example/shared/a.pdf",
@@ -18,7 +22,7 @@ def test_an_address_covers_its_paths_segment_by_segment() -> None:
         "http://files.example.org/shared/a.pdf",
         "https://files.example.org/",
     ):
-        assert not prefix.covers(addresses.address(other)), other
+        assert not prefix.covers(addresses.fetch_address(other)), other
 
 
 def test_a_slash_written_encoded_is_no_separator() -> None:
@@ -29,4 +33,4 @@ def test_a_slash_written_encoded_is_no_separator() -> None:
         "https://files.example.org/shared/a%2fb.pdf",
     ):
         with pytest.raises(ValueError, match="written encoded"):
-            addresses.address(url)
+            addresses.fetch_address(url)

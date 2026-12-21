@@ -129,6 +129,11 @@ packages/mailbox-common/
       text.py           # text on one line: escaped for the log, joined
                         #   for a header, has_break and ends_line for
                         #   the wire, has_control for a name, plural
+      urls.py           # an address to fetch from taken apart
+                        #   (FetchAddress, fetch_address), compared
+                        #   part by part, LOOPBACK: the rules the
+                        #   service checks an allowed address by and
+                        #   the MCP server compares a URL by
 ```
 
 - **The rules of `times`.** Every time has a zone, one without is
