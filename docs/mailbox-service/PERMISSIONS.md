@@ -389,7 +389,9 @@ is a post of the form: it stores nothing and asks no proof, and the
 form's own button goes the way it goes without it. In a user's form a
 loaded grant gets its accounts before Save. In a new role it may stay
 without one, and the role is then a template. The four of the code are
-offered on New role alone.
+offered on New role alone, in its card **Start from** with **Empty
+form**. A stored role is imported under Grants, not started from
+there.
 
 **Decided 2026-12-21:** a role is loaded into the rights of a user as a
 copy with its accounts left empty, and roles stay as they are. A grant

@@ -3,6 +3,7 @@ rows added without accounts, what was typed kept, nothing stored."""
 
 from __future__ import annotations
 
+import re
 from datetime import timedelta
 
 from fastapi.testclient import TestClient
@@ -200,6 +201,26 @@ def test_new_role_offers_the_roles_beside_its_four_templates(
     # import sends what was typed.
     assert page.index('action="/ui/roles"') < page.index('class="role-import"')
     assert page.index("Add a grant") < page.index('class="role-import"')
+
+
+def test_start_from_on_new_role_holds_the_four_alone(
+    ui: TestClient, services: Services
+) -> None:
+    services.roles.create_role(
+        ADMIN, "readers", [Grant(accounts=["*"], allow=["mail.read"])]
+    )
+    page = ui.get("/ui/roles/new?template=reader").text
+    card = page.split("<h2>Start from</h2>", 1)[1].split("</section>", 1)[0]
+    links = re.findall(r'<li><a href="([^"]+)"', card)
+    assert links == [
+        *(
+            f"/ui/roles/new?template={t}"
+            for t in ("reader", "agent", "sender", "operator")
+        ),
+        "/ui/roles/new",
+    ]
+    # A stored role is imported under Grants, not started from here.
+    assert "readers" not in card and 'name="load"' not in card
 
 
 def test_a_load_on_new_role_keeps_the_typed_id_and_creates_a_template(
