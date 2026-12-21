@@ -76,12 +76,14 @@
       {% endif %}
     </div>
     {% if role_choices %}{{ role_checks(role_choices, typed.roles if typed else user.roles) }}{% endif %}
+    {% set held_service = service.groups | length + service.more.split() | length %}
+    {% set held_grants = rows | length - 1 %}
     <details class="fold"{% if typed %} open{% endif %}>
-      <summary>Service rights</summary>
+      <summary>Service rights · {{ held_service }}</summary>
       {{ service_editor(service, service_names, service_ops) }}
     </details>
-    <details class="fold"{% if typed %} open{% endif %}>
-      <summary>Grants</summary>
+    <details class="fold" open>
+      <summary>Grants · {{ held_grants }}</summary>
       {{ grant_editor(rows, account_choices, groups, group_ops, open=typed, marked=err_field, error=err | default(none), loads=loads, load_action="/ui/users/" ~ user.id ~ "/load") }}
     </details>
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>

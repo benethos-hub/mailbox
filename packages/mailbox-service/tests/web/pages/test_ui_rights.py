@@ -120,10 +120,13 @@ def test_the_editor_sorts_every_group_into_one_row() -> None:
 def test_the_editor_shows_what_the_mcp_server_uses(ui: TestClient) -> None:
     form = ui.get("/ui/users/new").text
     used, rest = form.split("Not used by the MCP server", 1)
+    rest = rest.split("Single rights", 1)[0]
     assert "Used by the MCP server" in used
     assert 'value="send"' in used.split("Used by the MCP server", 1)[1]
     assert 'value="mail.delete"' in rest and 'value="admin"' not in rest
-    service = used.split("Used by the MCP server", 1)[0]
+    # On New user the grants come first, the service rights after them.
+    service = form.split("<h2>Service rights</h2>", 1)[1]
+    assert form.index("<h2>Grants</h2>") < form.index("<h2>Service rights</h2>")
     assert 'name="service" value="admin"' in service
     assert 'name="service" value="accounts.connect"' in service
 
@@ -379,7 +382,9 @@ def test_the_editor_narrows_a_grant_to_folders(
     assert ">inbox\nInvoices 2026</textarea>" in page
 
 
-LIMITS = re.compile(r'<details class="fold"( open)?>\s*<summary>Limits</summary>')
+LIMITS = re.compile(
+    r'<details class="fold"( open)?>\s*<summary>Limits(?: · [^<]*)?</summary>'
+)
 
 
 def test_the_limits_of_a_grant_fold_away_unless_one_is_set(
@@ -390,6 +395,7 @@ def test_the_limits_of_a_grant_fold_away_unless_one_is_set(
     user = services.users.create_user(ADMIN, "two grants", [], [plain, limited])
     page = ui.get(f"/ui/users/{user.id}").text
     assert [m.group(1) for m in LIMITS.finditer(page)][:2] == [None, " open"]
+    assert "<summary>Limits · at most 5 a day</summary>" in page
     assert 'name="g1_max" inputmode="numeric" value="5"' in page
     fresh = ui.get("/ui/users/new").text
     assert {m.group(1) for m in LIMITS.finditer(fresh)} == {None}

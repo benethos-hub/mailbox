@@ -164,11 +164,15 @@ its bin marks it removed, struck through, a tick box under the icon.
 **Add a grant** at the top unfolds an empty grant, and with the script
 adds a further one at each click, each with a bin that takes it out
 again. Without the script the empty grant shows, one more at each
-Save. Nothing is stored before the one Save of the Change card. Service rights and grants fold alike
-on both pages. In a grant's fields the accounts and the rights stand
-open, its limits (single rights, sends per day, folders, valid until
-and send only to) in a fold **Limits**, open when one of them holds a
-value, also after the form came back refused (2026-12-12).
+Save. Nothing is stored before the one Save of the Change card. A fold
+names what it holds: **Grants · 1** stands open, **Service rights · 2**
+folded, and **Limits · at most 5 a day, folders** names the limits set.
+On New user the grants come before the service rights. In a grant's
+fields the accounts, the rights and under them the single rights stand
+open, as single rights widen a grant. Its limits (sends per day,
+folders, valid until and send only to) stand in the fold **Limits**,
+open when one of them holds a value, also after the form came back
+refused (2026-12-12).
 
 The second factor ([AUTHENTICATION.md](../AUTHENTICATION.md)) has a page of
 its own, **Second factor**, reached from the foot of the sidebar and the

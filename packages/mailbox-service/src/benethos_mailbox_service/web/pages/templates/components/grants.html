@@ -176,10 +176,7 @@
     {% endfor %}
     {{ field_error("g" ~ i ~ "_allow", on.allow) }}
   </div>
-  {# The limits fold away. A grant that holds one, also one the form
-     came back refused for, shows them open. #}
-  <details class="fold"{% if row.more or row.max_per_day or row.folders or row.expires or row.recipients or bad in ("more", "max", "folders", "expires", "recipients") %} open{% endif %}>
-  <summary>Limits</summary>
+  {# Single rights widen a grant, so they stand under its rights. #}
   <div class="form-grid">
     <div class="field{{ ' invalid' if on.more }}">
       <label for="f-g{{ i }}_more">Single rights</label>
@@ -187,6 +184,18 @@
       {{ field_error("g" ~ i ~ "_more", on.more) }}
       <span class="hint">Operation names, beyond the groups.</span>
     </div>
+  </div>
+  {# The limits fold away, the summary naming those set. A grant that
+     holds one, also one the form came back refused for, shows them
+     open. #}
+  {% set limits = [] %}
+  {% if row.max_per_day %}{% set _ = limits.append("at most " ~ row.max_per_day ~ " a day") %}{% endif %}
+  {% if row.folders %}{% set _ = limits.append("folders") %}{% endif %}
+  {% if row.expires %}{% set _ = limits.append("until " ~ row.expires | replace("T", " ")) %}{% endif %}
+  {% if row.recipients %}{% set _ = limits.append("send only to") %}{% endif %}
+  <details class="fold"{% if limits or bad in ("max", "folders", "expires", "recipients") %} open{% endif %}>
+  <summary>Limits{% if limits %} · {{ limits | join(", ") }}{% endif %}</summary>
+  <div class="form-grid">
     <div class="field{{ ' invalid' if on.max }}">
       <label for="f-g{{ i }}_max">Sends per day</label>
       <input id="f-g{{ i }}_max" name="g{{ i }}_max" inputmode="numeric" value="{{ row.max_per_day }}"{{ invalid("g" ~ i ~ "_max", on.max) }} />

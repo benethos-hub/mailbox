@@ -24,11 +24,11 @@
     </div>
     {% if role_choices %}{{ role_checks(role_choices, typed.roles if typed else []) }}{% endif %}
   {% endcall %}
-  {% call card("Service rights", meta="You can hand out only rights you hold yourself.") %}
-    {{ service_editor(service, service_names, service_ops) }}
-  {% endcall %}
   {% call card("Grants", meta="Rights on accounts.") %}
     {{ grant_editor(rows, account_choices, groups, group_ops, open=typed is not none, marked=err_field, error=err | default(none), loads=loads, load_action="/ui/users/new/load", button="Create") }}
+  {% endcall %}
+  {% call card("Service rights", meta="You can hand out only rights you hold yourself.") %}
+    {{ service_editor(service, service_names, service_ops) }}
   {% endcall %}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Create</button>

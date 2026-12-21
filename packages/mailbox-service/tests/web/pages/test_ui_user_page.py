@@ -3,6 +3,9 @@ users list (docs/mailbox-service/UI.md 6.3)."""
 
 from __future__ import annotations
 
+import re
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
@@ -176,3 +179,27 @@ def test_a_reader_has_no_batch(app_client: TestClient, services: Services) -> No
     sign_in(app_client, *browser_user(services, service=["users.read"]))
     page = app_client.get("/ui/users").text
     assert 'id="users-batch"' not in page and 'form="users-batch"' not in page
+
+
+def test_a_fold_says_what_it_holds(ui: TestClient, services: Services) -> None:
+    """The Grants of a user's page stand open with their count, a fold of
+    limits names those set, and single rights stand under the rights,
+    out of the limits."""
+    until = Grant(
+        accounts=["*"],
+        allow=["mail.read", "get_status"],
+        folders=["inbox"],
+        recipients=["*@example.org"],
+        expires_at=datetime.now(UTC) + timedelta(days=30),
+    )
+    user = services.users.create_user(ADMIN, "anna", [], [until], service=["audit"])
+    page = ui.get(f"/ui/users/{user.id}").text
+    assert '<details class="fold" open>\n      <summary>Grants · 1</summary>' in page
+    assert "<summary>Service rights · 1</summary>" in page
+    summary = re.search(r"<summary>(Limits · [^<]*)</summary>", page)
+    assert summary is not None
+    assert summary.group(1).startswith("Limits · folders, until ")
+    assert summary.group(1).endswith(", send only to")
+    fold = page.split("<summary>Limits", 1)[1].split("</details>", 1)[0]
+    assert 'name="g0_more"' not in fold
+    assert page.index('name="g0_allow"') < page.index('name="g0_more"')

@@ -407,6 +407,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: "Add a grant" adds a further grant at each
   click, each with a bin, so several grants are added in one Save. A
   second click no longer folds the grant being filled.
+- `benethos-mailbox-service`: a fold of the grant editor names what it
+  holds, "Grants · 1" and "Limits · at most 5 a day, folders", and the
+  Grants of a user's page stand open. Single rights stand under the
+  rights of a grant, out of the limits, and New user shows its grants
+  before its service rights.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

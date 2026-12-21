@@ -52,7 +52,6 @@ def test_add_a_grant_opens_the_folded_one_first(
     with served(settings, services) as base:
         sign_in(page, base, name, password)
         page.goto(f"{base}/ui/users/{bot.id}")
-        page.locator("summary", has_text="Grants").click()
         new = page.locator("#grant-new")
         expect(new).to_be_hidden()
         page.get_by_role("button", name="Add a grant").click()
