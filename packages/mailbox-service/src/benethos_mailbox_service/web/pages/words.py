@@ -88,3 +88,36 @@ def provider_options(present: Iterable[ProviderType]) -> list[tuple[str, str]]:
     accounts ``present``, each with its name, for a filter."""
     offered = {c.kind for c in connections()} | {p.value for p in present}
     return [(p.value, provider_word(p)) for p in ProviderType if p.value in offered]
+
+
+# What a group of rights gives, in plain words, beside its tick. Its
+# operations stay its tooltip. ``audit`` means one thing on an account
+# and another for the service.
+RIGHTS_ON_AN_ACCOUNT = {
+    "accounts.read": "see the account and how it syncs",
+    "mail.read": "read mail, folders, threads and attachments",
+    "mail.write": "mark, flag and move mail, make and rename folders",
+    "mail.delete": "delete mail for good and remove folders",
+    "drafts": "write, change and delete drafts",
+    "send": "send mail and see its outbox",
+    "mail.share": "share an attachment by a link",
+    "audit": "see what was sent",
+    "accounts.manage": "change, check and remove the account",
+}
+RIGHTS_OF_THE_SERVICE = {
+    "admin": "every right",
+    "accounts.connect": "connect new accounts",
+    "users.read": "see users, roles and tokens",
+    "users.manage": "change users, roles, tokens and passwords",
+    "webhooks.manage": "set up and change webhooks",
+    "audit": "read the audit of administration",
+    "metrics": "read the figures for a monitor",
+    "settings.manage": "read and change the settings",
+    "attach.own": "keep one's own addresses to fetch files from",
+}
+
+
+def right_word(name: str, service: bool = False) -> str:
+    """What the group of rights ``name`` gives, in plain words."""
+    table = RIGHTS_OF_THE_SERVICE if service else RIGHTS_ON_AN_ACCOUNT
+    return table.get(name, "")

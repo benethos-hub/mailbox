@@ -52,9 +52,9 @@
 {% macro service_editor(service, service_names, service_ops) %}
 <div class="field">
   <span class="label">Groups</span>
-  <div class="checks">
+  <div class="checks rights">
     {% for name in service_names %}
-    <label class="check" title="{{ service_ops[name] }}"><input type="checkbox" name="service" value="{{ name }}"{% if name in service.groups %} checked{% endif %} /> {{ name }}</label>
+    <label class="check" title="{{ service_ops[name] }}"><input type="checkbox" name="service" value="{{ name }}"{% if name in service.groups %} checked{% endif %} /> {{ name }} <span class="right-words">{{ right_word(name, True) }}</span></label>
     {% endfor %}
   </div>
   <span class="hint">Bound to no account: connecting accounts, users and roles, webhooks, the audit of administration. admin is every right.</span>
@@ -169,9 +169,9 @@
     {% for caption, names in groups %}
     {% set first_caption = loop.first %}
     <span class="hint">{{ caption }}</span>
-    <div class="checks">
+    <div class="checks rights">
       {% for group in names %}
-      <label class="check" title="{{ group_ops[group] }}"><input type="checkbox" name="g{{ i }}_allow" value="{{ group }}"{% if group in row.groups %} checked{% endif %}{{ invalid("g" ~ i ~ "_allow", on.allow) if first_caption and loop.first }} /> {{ group }}</label>
+      <label class="check" title="{{ group_ops[group] }}"><input type="checkbox" name="g{{ i }}_allow" value="{{ group }}"{% if group in row.groups %} checked{% endif %}{{ invalid("g" ~ i ~ "_allow", on.allow) if first_caption and loop.first }} /> {{ group }} <span class="right-words">{{ right_word(group) }}</span></label>
       {% endfor %}
     </div>
     {% endfor %}

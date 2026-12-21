@@ -252,6 +252,7 @@ templates.env.globals.update(
     # The words of the pages for the values of the API.
     word=words.word,
     provider_word=words.provider_word,
+    right_word=words.right_word,
 )
 
 

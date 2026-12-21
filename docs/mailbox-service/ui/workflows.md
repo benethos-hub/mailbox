@@ -171,7 +171,10 @@ names what it holds: **Grants · 1** stands open, **Service rights · 2**
 folded, and **Limits · at most 5 a day, folders** names the limits set.
 On New user the grants come before the service rights. In a grant's
 fields the accounts, the rights and under them the single rights stand
-open, as single rights widen a grant. Its limits (sends per day,
+open, as single rights widen a grant. Each right, of a grant and of
+the service, is a tick on a line of its own with what it gives in
+plain words beside it, "mail.read read mail, folders, threads and
+attachments". Its operations stay the tooltip. Its limits (sends per day,
 folders, valid until and send only to) stand in the fold **Limits**,
 open when one of them holds a value, also after the form came back
 refused (2026-12-12).

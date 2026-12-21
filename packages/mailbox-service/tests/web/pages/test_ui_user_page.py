@@ -10,6 +10,11 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.web.pages.grants import GROUP_NAMES, SERVICE_NAMES
+from benethos_mailbox_service.web.pages.words import (
+    RIGHTS_OF_THE_SERVICE,
+    RIGHTS_ON_AN_ACCOUNT,
+)
 
 from ...conftest import ADMIN, browser_user
 from ...ui_helpers import post, sign_in
@@ -205,3 +210,21 @@ def test_a_fold_says_what_it_holds(ui: TestClient, services: Services) -> None:
     fold = page.split("<summary>Limits", 1)[1].split("</details>", 1)[0]
     assert 'name="g0_more"' not in fold
     assert page.index('name="g0_allow"') < page.index('name="g0_more"')
+
+
+def test_what_a_right_gives_stands_beside_its_tick(ui: TestClient) -> None:
+    """Every group of rights has its plain words, on an account and of the
+    service, beside its tick, the operations kept as the tooltip."""
+    assert set(RIGHTS_ON_AN_ACCOUNT) == set(GROUP_NAMES)
+    assert set(RIGHTS_OF_THE_SERVICE) == set(SERVICE_NAMES)
+    page = ui.get("/ui/users/new").text
+    assert (
+        '<input type="checkbox" name="g0_allow" value="mail.read" /> mail.read '
+        '<span class="right-words">read mail, folders, threads and attachments</span>'
+    ) in page
+    assert (
+        '<input type="checkbox" name="service" value="audit" /> audit '
+        '<span class="right-words">read the audit of administration</span>'
+    ) in page
+    assert page.count('<div class="checks rights">') >= 3
+    assert 'title="list_accounts, get_account, get_status' in page

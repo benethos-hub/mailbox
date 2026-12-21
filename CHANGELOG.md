@@ -414,6 +414,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   before its service rights.
 - `benethos-mailbox-service`: a grant the bin marks says "removed at
   Save · click the bin to keep it" beside its struck line.
+- `benethos-mailbox-service`: each right in the editor of rights says
+  in plain words what it gives, beside its tick, on a line of its own.
+  Its operations stay the tooltip.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
