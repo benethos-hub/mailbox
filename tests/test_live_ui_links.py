@@ -35,6 +35,9 @@ from benethos_mailbox_service.domain.rights.access import Access
 
 from .repository_helpers import ROOT
 
+# The service's own access, to make the records a test starts from.
+ADMIN_ACCESS = Access("usr_guard", "guard", [], service=ADMIN_SERVICE)
+
 LIVE = ROOT / "live"
 UI_MAIL = LIVE / "mailbox-service" / "service_common" / "ui_mail.py"
 # Cheap password hashes for the tests.
@@ -350,6 +353,29 @@ def test_the_live_check_saves_a_host_through_the_form_of_the_page(
     ui.check_settings_change(run, browser, Admin("admin", password, ""), csrf)
     assert run.failures == 0, capsys.readouterr().out
     assert services.settings.live.current().connect_redirect_hosts == before
+
+
+def test_the_live_check_loads_a_template_into_a_user(
+    admin: tuple[TestClient, str, Services],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A template made, loaded into a user's form and deleted as the live
+    check does it, every check passed, nothing left behind."""
+    from common.admin import csrf_of
+    from common.run import Run
+
+    monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
+    from service_common import ui_users
+
+    browser, _, services = admin
+    anna = services.users.create_user(ADMIN_ACCESS, "anna", [], [])
+    run = Run()
+    csrf = csrf_of(browser.get("/ui/users").text)
+    ui_users.check_template(run, browser, csrf, f"/ui/users/{anna.id}")
+    assert run.failures == 0, capsys.readouterr().out
+    assert services.roles.list_roles(ADMIN_ACCESS) == []
+    assert services.users.get_user(ADMIN_ACCESS, anna.id).grants == []
 
 
 def test_the_live_check_reads_new_recovery_codes(

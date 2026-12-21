@@ -79,7 +79,11 @@ exist only here (a user, a role, a folder), **Revoke** for a token.
 ### 6.3 Users, roles, tokens
 
 New user: name, where it signs in, roles as tick boxes, grants in the
-grant editor. **Signs in to** is "the API only" by default, or "the UI
+grant editor. A template is no tick box, but where the user holds one.
+**Start from a role** loads a role into the form, on New user and on
+the page of a user: its grants are added as rows without their
+accounts, marked with the role, and nothing is stored before the
+form's button ([PERMISSIONS.md](../PERMISSIONS.md) 8.7). **Signs in to** is "the API only" by default, or "the UI
 and the API" (CONCEPT 7.5, the UI sign-in switch). With the UI, a
 tick box, set at first, has the service make a one-time password and
 show it once, as a token. The box shows for a caller with
@@ -101,8 +105,11 @@ disables itself that way either. New role is an editor page too. It takes the pa
 `/ui/roles/new`, so a new role cannot be named `new`. Only one stored
 before that rule can be, and the UI cannot open it. It offers four
 templates that fill the form, Reader, Agent, Sender and Operator
-([PERMISSIONS.md](../PERMISSIONS.md) 8.7). Nothing is stored until the role
-is created, and Sender wants the recipients named.
+([PERMISSIONS.md](../PERMISSIONS.md) 8.7), and loads a role as the pages of a
+user do: the id is typed, and a loaded grant may stay without an
+account. Nothing is stored until the role is created, and Sender wants
+the recipients named. The page Roles tags a template, and the page of
+one says what it is.
 
 The user page has three tabs, each an address of its own (`?tab=`),
 drawn by the service: **Rights** with the facts, the effective rights

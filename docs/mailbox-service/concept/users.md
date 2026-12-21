@@ -101,7 +101,7 @@ with the role
   | `mail.delete` | `delete_message_permanent` (`delete_message` with `permanent=true`), `delete_folder` |
   | `drafts` | `list_drafts`, `create_draft`, `update_draft`, `delete_draft` |
   | `send` | `send_message`, `send_draft`, `list_outbox`, `get_outbox_job`, `cancel_send` |
-  | `mail.share` | `share_attachment`: a link to an attachment for another service (6.3), in no role template |
+  | `mail.share` | `share_attachment`: a link to an attachment for another service (6.3), in none of the four templates of New role |
   | `audit` | `list_sends`, `list_all_sends` on accounts, `list_activity` in `service` |
   | `accounts.manage` | `update_account`, `delete_account`, `verify_account`, `list_server_names`, credentials of mail accounts |
   | `accounts.connect` | `discover_account`, `start_device_oauth`, `poll_device_oauth`, `create_account`. Of the service |

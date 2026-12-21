@@ -230,6 +230,13 @@ the items name.
   a page of the UI ([PERMISSIONS.md](../mailbox-service/PERMISSIONS.md)),
   `GET /v1/me` answering both together (schema 32). The MCP server does
   not read them yet
+- **Roles as templates for the rights of a user
+  ([PERMISSIONS.md](../mailbox-service/PERMISSIONS.md) 8.7)**, decided
+  2026-12-21, done: a grant of a role may name no account and gives
+  nothing then. A role whose grants name none is a template, marked on
+  the pages, given to nobody, and loaded into the form of a user or of
+  a new role as a copy with its accounts left empty. The four templates
+  of New role stay. Stored roles to start from are set aside for now
 
 ## Open
 

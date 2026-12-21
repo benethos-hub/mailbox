@@ -1,5 +1,6 @@
-"""The users of ``live/mailbox-service/ui.py``: a role, a user and its token
-made through the pages, the user's own password, and all of it removed again."""
+"""The users of ``live/mailbox-service/ui.py``: a role, a template, a user
+and its token made through the pages, the template loaded into the user's
+form, the user's own password, and all of it removed again."""
 
 from __future__ import annotations
 
@@ -62,6 +63,7 @@ def check_users(run: Run, browser: httpx.Client, url: str, account_id: str) -> N
         "its page ticks the service right users.read",
         'name="service" value="users.read" checked' in created.text,
     )
+    check_template(run, browser, csrf, user_path)
     refused = browser.post(
         "/ui/users",
         data={
@@ -161,3 +163,45 @@ def check_users(run: Run, browser: httpx.Client, url: str, account_id: str) -> N
     run.check("delete the user", "User deleted" in deleted.text)
     gone = browser.post("/ui/roles/ui-live-reader/delete", data={"csrf_token": csrf})
     run.check("delete the role", "Role ui-live-reader deleted." in gone.text)
+
+
+def check_template(run: Run, browser: httpx.Client, csrf: str, user_path: str) -> None:
+    """A role whose grant names no account, marked as a template, loaded
+    into the form of the user at ``user_path`` and offered there as no
+    tick, nothing stored, and deleted again."""
+    made = browser.post(
+        "/ui/roles",
+        data={
+            "csrf_token": csrf,
+            "id": "ui-live-template",
+            "grants": "1",
+            "g0_allow": "drafts",
+        },
+    )
+    run.check(
+        "a role whose grant names no account is a template",
+        "Role ui-live-template created." in made.text
+        and '<span class="tag">template</span>' in made.text,
+    )
+    loaded = browser.post(
+        f"{user_path}/load",
+        data={
+            "csrf_token": csrf,
+            "name": "ui-live-reader",
+            "grants": "0",
+            "load": "ui-live-template",
+        },
+    )
+    run.check(
+        "it loads into the user's form as a row without accounts",
+        "The role ui-live-template is loaded" in loaded.text
+        and 'name="g0_loaded" value="ui-live-template"' in loaded.text,
+    )
+    page = browser.get(user_path).text
+    run.check(
+        "nothing is stored, and it is no tick among the roles",
+        "from the role ui-live-template" not in page
+        and 'name="roles" value="ui-live-template"' not in page,
+    )
+    gone = browser.post("/ui/roles/ui-live-template/delete", data={"csrf_token": csrf})
+    run.check("delete the template", "Role ui-live-template deleted." in gone.text)
