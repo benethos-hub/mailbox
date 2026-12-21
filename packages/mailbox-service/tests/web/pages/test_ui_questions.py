@@ -33,5 +33,5 @@ def test_a_one_time_password_asks_while_the_user_has_a_password(
         )
     )
     again = _form_to(ui.get(f"/ui/users/{user.id}?tab=access").text, action)
-    assert 'data-confirm="Replace this user\'s password?' in again
+    assert "data-confirm=\"Replace this user's password?" in again
     assert 'data-confirm-label="Make a one-time password"' in again
