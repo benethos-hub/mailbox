@@ -185,9 +185,13 @@ program's catalogue over HTTP where one is set, origins that name no
 host are still refused, and a setting of another program still stops
 the start.
 
-`benethos-mailbox-mcp --list-tools` prints the tools as a client lists
-them, as JSON, without starting a server. `docs/mailbox-mcp/mcp-tools.json` holds
-that list, and a test compares it with the code.
+`benethos-mailbox-mcp <program> --list-tools` prints the tools as a
+client of that program lists them, as JSON, without starting a server.
+A record per program holds that list, `docs/mailbox-mcp/mcp-tools-token.json`,
+`mcp-tools-passthrough.json` and `mcp-tools-oauth.json`, and a test holds
+each to its program (decided 2026-12-21). `passthrough` and `oauth` list
+the same tools today, a file to attach taken by its content or a URL
+alone. Where they part one day, the diff of the two records shows it.
 
 Principles:
 

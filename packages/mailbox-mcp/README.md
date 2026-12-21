@@ -457,10 +457,12 @@ the service cannot be reached.
 starts the server in a sandbox and reads its tool list, without a
 service or a token. The server then lists every tool, asks the service
 nothing and refuses every call but `server_status`, naming the setting.
-Each program lists its own tools: `token` those of
-`docs/mailbox-mcp/mcp-tools.json`, `passthrough` and `oauth` those of
-`docs/mailbox-mcp/mcp-tools-per-caller.json`, which attach a file by
-its content or a URL alone. A catalogue heeds no other setting but
+Each program lists its own tools, those of its record
+`docs/mailbox-mcp/mcp-tools-<program>.json`: `token` those of
+`mcp-tools-token.json`, `passthrough` those of
+`mcp-tools-passthrough.json` and `oauth` those of
+`mcp-tools-oauth.json`. The last two attach a file by its content or a
+URL alone. A catalogue heeds no other setting but
 those of serving, such as the transport, the address and the hosts,
 and stops for none of them: a service token beside it is sent nowhere,
 and `oauth` starts without its two addresses. A setting of another
@@ -768,10 +770,15 @@ beside `server_status`, and it lists no account. The tools:
 | `cancel_send` | `send` | cancels a send of the outbox that still waits. Its draft stays |
 | `server_status` | – | what runs: the name and version of this server, the transport, Python, the MCP library and the uptime. With `details` the service as this server last saw it: whether it answered and how long ago, its version and whether it matches, whether it took the token, unknown where the service answered before it looked at it (a limit on the address, no user yet, or its database away for now), and every tool offered, `server_status` among them. Offered always, also when the service refuses the token, and asks the service nothing |
 
-Every client loads these definitions in every session.
-The 20 tool definitions come to 50,142 characters, about 12,536 tokens
-by an estimate, the characters divided by four. Their sizes one by one
-stand in
+Every client loads these definitions in every session. Each program
+lists its own, here with the tokens
+by an estimate, the characters divided by four:
+
+- `token`: 20 tool definitions, 50,142 characters, about 12,536 tokens
+- `passthrough`: 20 tool definitions, 49,815 characters, about 12,454 tokens
+- `oauth`: 20 tool definitions, 49,815 characters, about 12,454 tokens
+
+Their sizes one by one stand in
 [TOOL-SIZES.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-mcp/TOOL-SIZES.md).
 
 Each tool has a title for display and the standard MCP hints. Clients

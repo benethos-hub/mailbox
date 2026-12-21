@@ -1,0 +1,36 @@
+# Tool sizes of `token`
+
+The program `token` acts with one API token of its own. It takes a
+file to attach by its content, a path in a folder it allows or a URL
+below an address it allows. What each size counts, and the estimate of the tokens, stands
+in the overview, [TOOL-SIZES.md](../TOOL-SIZES.md). Every definition
+in full: [mcp-tools-token.json](../mcp-tools-token.json),
+the list `benethos-mailbox-mcp token --list-tools` prints.
+
+<!-- tool-sizes: written by scripts/mailbox-mcp/sync_tool_sizes.py -->
+
+| Tool | Description | Definition | Tokens, estimated |
+|------|------------:|-----------:|------------------:|
+| `list_accounts` | 636 | 2,076 | 519 |
+| `list_folders` | 329 | 1,469 | 367 |
+| `search_messages` | 509 | 5,459 | 1,365 |
+| `get_message` | 528 | 1,219 | 305 |
+| `get_thread` | 543 | 1,432 | 358 |
+| `whats_new` | 463 | 2,198 | 550 |
+| `get_attachment` | 518 | 1,514 | 378 |
+| `share_attachment` | 567 | 1,500 | 375 |
+| `update_messages` | 657 | 3,153 | 788 |
+| `create_folder` | 353 | 1,195 | 299 |
+| `update_folder` | 430 | 1,489 | 372 |
+| `list_drafts` | 247 | 1,516 | 379 |
+| `create_draft` | 548 | 5,207 | 1,302 |
+| `update_draft` | 632 | 5,643 | 1,411 |
+| `delete_draft` | 271 | 854 | 214 |
+| `send_message` | 686 | 6,641 | 1,660 |
+| `send_draft` | 620 | 2,770 | 692 |
+| `list_outbox` | 312 | 2,283 | 571 |
+| `cancel_send` | 361 | 1,733 | 433 |
+| `server_status` | 486 | 791 | 198 |
+| **20 tools** | 9,696 | **50,142** | **12,536** |
+
+<!-- /tool-sizes -->

@@ -46,10 +46,9 @@ def build_catalogue(*, transport: str = "stdio", per_caller: bool = False) -> MC
 
 async def tools_json(per_caller: bool = False) -> str:
     """Every tool as a client lists it, as JSON: names, descriptions,
-    schemas and hints. ``docs/mailbox-mcp/mcp-tools.json`` holds it as
-    the token program lists them, ``mcp-tools-per-caller.json`` beside it
-    as the programs per caller do, so a change to a tool shows in the diff
-    of a pull request."""
+    schemas and hints. ``docs/mailbox-mcp/mcp-tools-<program>.json``
+    holds it as each program lists them, so a change to a tool shows in
+    the diff of a pull request."""
     listed = await build_catalogue(per_caller=per_caller).list_tools()
     dumped = [
         tool.model_dump(mode="json", by_alias=True, exclude_none=True)

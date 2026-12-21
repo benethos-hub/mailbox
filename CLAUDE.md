@@ -231,9 +231,10 @@ live/                     # manual checks against the test accounts, a
                           #   into the development environment
 scripts/                  # what writes a record of the repository, a
                           #   folder per package. mailbox-mcp/:
-                          #   sync_tool_sizes.py, the table of
-                          #   docs/mailbox-mcp/TOOL-SIZES.md and the total
-                          #   in the MCP server's README
+                          #   sync_tool_sizes.py, the table of each
+                          #   program in docs/mailbox-mcp/tool-sizes/,
+                          #   the totals of docs/mailbox-mcp/TOOL-SIZES.md
+                          #   and of the MCP server's README
 containers/               # images/ (one folder per image), and one folder
                           #   per place they run, with a folder per
                           #   package under it, or per setup of several
@@ -386,9 +387,10 @@ tests/                    # what the repository holds, across the five
                           #   API scan
   test_mcp_registry.py    # the MCP Registry entry held to the package
   test_mcpb.py            # the Claude Desktop bundle held to the package
-  test_tool_sizes.py      # the table of docs/mailbox-mcp/TOOL-SIZES.md and
-                          #   the total in the MCP server's README held
-                          #   to the tools the server lists
+  test_tool_sizes.py      # the tables of docs/mailbox-mcp/tool-sizes/,
+                          #   the totals of TOOL-SIZES.md and of the MCP
+                          #   server's README held to the tools each
+                          #   program lists
   test_freshness.py       # the call of freshness.yml
   test_vendored.py        # the lockfile of assets/mailbox-service/vendor held to the
                           #   JavaScript the service ships
@@ -453,10 +455,16 @@ docs/
   mailbox-mcp/
     CONCEPT.md            # the MCP server, CONCEPT 8 and 8.1
     ARCHITECTURE.md       # its modules, ARCHITECTURE 3.3
-    mcp-tools.json        # the MCP server's tools as a client lists them,
-                          #   generated, checked in, guarded by a test
+    mcp-tools-token.json  # the MCP server's tools as a client of the
+                          #   program token lists them, generated,
+                          #   checked in, held to it by a test
+    mcp-tools-passthrough.json
+                          # the same for passthrough
+    mcp-tools-oauth.json  # the same for oauth
     TOOL-SIZES.md         # what each tool's definition costs a client,
-                          #   its table written by a script of scripts/
+                          #   the totals of the programs
+    tool-sizes/           #   a table per program, written by a script
+                          #   of scripts/
   mailbox-client/
     CONCEPT.md            # the Python client, CONCEPT 8.2
     ARCHITECTURE.md       # its modules, ARCHITECTURE 3.2

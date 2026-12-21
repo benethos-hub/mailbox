@@ -13,20 +13,24 @@ that the API lacks is added to the API first.
 
 ## Its tools
 
-`docs/mailbox-mcp/mcp-tools.json` holds the MCP server's tools as a
-client of the token program lists them (golden rule 4), and
-`docs/mailbox-mcp/mcp-tools-per-caller.json` as a client of
-`passthrough` and `oauth` lists them, which take a file to attach by a
-URL alone. After any change to a tool, regenerate both with
-`uv run benethos-mailbox-mcp --list-tools > docs/mailbox-mcp/mcp-tools.json`
-and
-`uv run benethos-mailbox-mcp passthrough --list-tools > docs/mailbox-mcp/mcp-tools-per-caller.json`
-and review the diff of their descriptions like code. The words of the
-programs per caller stand in `BY_URL` of `tools/compose.py`. Then write the sizes
-of the definitions anew with
-`uv run python scripts/mailbox-mcp/sync_tool_sizes.py`, the table of
-`docs/mailbox-mcp/TOOL-SIZES.md` and the total in the README, which
-`tests/test_tool_sizes.py` holds.
+Each program has a record of its tools as a client of it lists them
+(golden rule 4): `docs/mailbox-mcp/mcp-tools-token.json`,
+`docs/mailbox-mcp/mcp-tools-passthrough.json` and
+`docs/mailbox-mcp/mcp-tools-oauth.json`. `passthrough` and `oauth` take
+a file to attach by a URL alone, and their words for it stand in
+`BY_URL` of `tools/compose.py`. After any change to a tool, regenerate
+each record with its program:
+
+    uv run benethos-mailbox-mcp token --list-tools > docs/mailbox-mcp/mcp-tools-token.json
+    uv run benethos-mailbox-mcp passthrough --list-tools > docs/mailbox-mcp/mcp-tools-passthrough.json
+    uv run benethos-mailbox-mcp oauth --list-tools > docs/mailbox-mcp/mcp-tools-oauth.json
+
+and review the diff of their descriptions like code. Then write the
+sizes of the definitions anew with
+`uv run python scripts/mailbox-mcp/sync_tool_sizes.py`: the table of
+each program in `docs/mailbox-mcp/tool-sizes/`, the three totals in
+`docs/mailbox-mcp/TOOL-SIZES.md` and each program's total in the
+README, which `tests/test_tool_sizes.py` holds.
 
 ## Writing a tool description
 

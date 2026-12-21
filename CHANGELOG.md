@@ -8,17 +8,22 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `benethos-mailbox-mcp`: `MAILBOX_MCP_CATALOGUE` for `passthrough` and
-  `oauth` as well. Each program lists its own tools, `passthrough` and
-  `oauth` those of `mcp-tools-per-caller.json`, and runs none but
+  `oauth` as well. Each program lists its own tools, those of its
+  record `mcp-tools-<program>.json`, and runs none but
   `server_status`. A catalogue asks the service nothing and serves over
   HTTP without a token. `oauth` starts as a catalogue without
   `MAILBOX_MCP_PUBLIC_URL` and `MAILBOX_MCP_AUTHORIZATION_SERVER`.
 - `benethos-mailbox-mcp`: `--list-tools` for each program. `passthrough`
   and `oauth` list the tools that attach a file by its content or a URL,
   never a path, in `create_draft`, `update_draft` and `send_message` and
-  in `source` of their attachments.
-  `docs/mailbox-mcp/mcp-tools-per-caller.json` records that list beside
-  the token program's `mcp-tools.json`, which stays as it was.
+  in `source` of their attachments. Each program has a record of its
+  list, `docs/mailbox-mcp/mcp-tools-<program>.json`:
+  `mcp-tools-token.json`, `mcp-tools-passthrough.json` and
+  `mcp-tools-oauth.json`. `mcp-tools-token.json` is the former
+  `mcp-tools.json` under a new name, its content unchanged.
+- The sizes of the tool definitions per program: a table each in
+  `docs/mailbox-mcp/tool-sizes/`, the totals of the three in
+  `docs/mailbox-mcp/TOOL-SIZES.md` and in the MCP server's README.
 - `benethos-mailbox-mcp`: `passthrough` and `oauth` say at their start
   that a file to attach is fetched below the addresses the service
   allows each caller, with the two caps, and name no address.

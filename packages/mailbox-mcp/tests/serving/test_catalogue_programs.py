@@ -25,9 +25,8 @@ from .http_helpers import serving
 
 DOCS = ROOT / "docs" / "mailbox-mcp"
 RECORDS = {
-    "token": DOCS / "mcp-tools.json",
-    "passthrough": DOCS / "mcp-tools-per-caller.json",
-    "oauth": DOCS / "mcp-tools-per-caller.json",
+    program: DOCS / f"mcp-tools-{program}.json"
+    for program in ("token", "passthrough", "oauth")
 }
 SAID = {
     "token": CATALOGUE,
