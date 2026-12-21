@@ -75,15 +75,18 @@ def with_callers(
         anyio.run(check, environment)
     except MailboxError as exc:
         sys.exit(f"{APP}: {exc}")
-    return serving.build_passthrough(
+    fetches = attach.Fetches(
+        settings.attach_fetches_at_once, settings.attach_fetches_per_caller
+    )
+    built = serving.build_passthrough(
         connector_as(environment),
         settings.rights_seconds,
         transport=settings.transport,
         way=way,
-        fetches=attach.Fetches(
-            settings.attach_fetches_at_once, settings.attach_fetches_per_caller
-        ),
+        fetches=fetches,
     )
+    attach.started_per_caller(fetches)
+    return built
 
 
 def served(

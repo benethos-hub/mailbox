@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-mcp`: `passthrough` and `oauth` say at their start
+  that a file to attach is fetched below the addresses the service
+  allows each caller, with the two caps, and name no address.
 - `benethos-mailbox-mcp`: in `passthrough` and `oauth` a refused file
   to attach names no setting of the MCP server. A URL outside names the
   addresses allowed for the caller and says that an administrator of the

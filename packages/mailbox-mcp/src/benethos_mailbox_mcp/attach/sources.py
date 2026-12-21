@@ -105,6 +105,17 @@ def started(allowed: Allowed) -> None:
         logger.info("files to attach: no URL is fetched")
 
 
+def started_per_caller(fetches: Fetches) -> None:
+    """At the start of a program per caller: where a file to attach comes
+    from, naming no address, and how many are fetched at once."""
+    logger.info(
+        "files to attach: fetched below the addresses the service allows "
+        "each caller, at most %d at once, %d for one caller. No path is read",
+        fetches.at_once,
+        fetches.per_caller or fetches.at_once,
+    )
+
+
 async def read(source: str, filename: str, left: int) -> bytes:
     """The content of the file ``source`` names, at most ``left`` bytes,
     for the attachment ``filename``."""

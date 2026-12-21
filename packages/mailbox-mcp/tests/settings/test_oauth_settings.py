@@ -192,6 +192,7 @@ def test_oauth_starts_on_loopback_without_asking_the_service(
         "in the way oauth, as https://mcp.example.org/mcp, each caller with "
         "the token of a connected app from https://auth.example.org"
     ) in caplog.text
+    assert "fetched below the addresses the service allows each caller" in (caplog.text)
     [call] = served
     assert call["token"] is None
     found = call["callers"]
