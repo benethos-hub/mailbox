@@ -243,7 +243,8 @@ typed where "8" stands is no change.
 A number's field says its rule under it, "A whole number, at least
 1.", and **Reset to default** names the default, "Reset to default
 (8)". A number outside its rule comes back refused at its field in
-those words.
+those words, and "inf", "nan" or a number too large to hold as
+"inf is no number." (2026-12-21).
 The group Connecting accounts shows the app of each provider as one
 block, **Microsoft app** and **Google client**, each with its facts and
 its buttons. An empty client id says what holds then: "the project's

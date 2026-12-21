@@ -13,6 +13,7 @@ and writes nothing. A refused value or a wrong proof writes nothing.
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -163,12 +164,7 @@ def _value(name: str, offer: Offered, each: Typed, fixed: tuple[str, ...]) -> An
             raise BadRequestError(f"one of {', '.join(offer.choices)}")
         return text
     if offer.number:
-        if not text:
-            raise BadRequestError("a number is not empty")
-        try:
-            number = float(text)
-        except ValueError:
-            raise BadRequestError(f"{text} is no number") from None
+        number = _typed_number(text)
         # 8 and 8.0 are one number: the same as the page showed it.
         if number == _number(each.was):
             return _SAME
@@ -191,6 +187,17 @@ def _listed(name: str, each: Typed, fixed: tuple[str, ...]) -> Any:
     if named:
         raise BadRequestError(f"the settings file names {named[0]} already")
     return entries
+
+
+def _typed_number(text: str) -> float:
+    """``text`` as the number of a setting. Refused where it is empty or
+    no number, and where it is inf, nan or past the float's range."""
+    if not text:
+        raise BadRequestError("a number is not empty")
+    number = _number(text)
+    if number is None or not math.isfinite(number):
+        raise BadRequestError(f"{text} is no number")
+    return number
 
 
 def _number(text: str) -> float | None:

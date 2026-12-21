@@ -448,6 +448,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   for good go on to the next message of that list, or back to the
   message's own folder, no longer to the inbox. A reply goes back to
   the message, with Cancel and after Send.
+- `benethos-mailbox-service`: a setting saved on the page Settings
+  refuses "inf", "nan" and a number too large to hold at its field. It
+  was stored as infinity before, and the dialog of a Save answered an
+  error page for it.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
