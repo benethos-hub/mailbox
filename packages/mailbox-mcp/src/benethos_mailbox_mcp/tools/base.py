@@ -14,7 +14,7 @@ from typing import Annotated, Any
 from mcp.types import CallToolResult, ImageContent, TextContent
 from pydantic import Field
 
-from ..client import MailboxClient
+from ..service import MailboxClient
 
 # What a tool answers when it hands over more than text.
 ToolResult = CallToolResult

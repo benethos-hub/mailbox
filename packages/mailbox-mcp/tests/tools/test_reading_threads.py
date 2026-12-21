@@ -9,8 +9,8 @@ from typing import Any, get_type_hints
 
 import pytest
 
-from benethos_mailbox_mcp import render
 from benethos_mailbox_mcp.errors import ToolError
+from benethos_mailbox_mcp.rendering import mail as render
 from benethos_mailbox_mcp.tools import reading
 
 BASE = "/v1/accounts/acc_1"

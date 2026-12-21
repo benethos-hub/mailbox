@@ -11,7 +11,10 @@ from pathlib import Path
 from typing import Any, get_args
 
 from benethos_mailbox_common.values import sizes
-from benethos_mailbox_mcp import answers, callers, instance, sources
+from benethos_mailbox_mcp.attach import refusals
+from benethos_mailbox_mcp.callers import store as store_module
+from benethos_mailbox_mcp.rendering import answers
+from benethos_mailbox_mcp.serving import rights
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.domain.auth import tokens
 from benethos_mailbox_service.domain.mailbox import links
@@ -19,7 +22,7 @@ from benethos_mailbox_service.domain.mailbox.outgoing import checks, idempotency
 
 from .repository_helpers import ROOT
 
-RENDER = ROOT / "packages/mailbox-mcp/src/benethos_mailbox_mcp/render.py"
+RENDER = ROOT / "packages/mailbox-mcp/src/benethos_mailbox_mcp/rendering/mail.py"
 
 
 def _keys_of(path: Path, name: str) -> set[str]:
@@ -79,7 +82,7 @@ def _parameter(tool: str, name: str) -> str:
 def test_the_attachments_name_the_size_the_service_takes() -> None:
     """The parameter names it, and a file read by its source is held
     to it before the service is asked."""
-    assert sources.MAX_BYTES == checks.MAX_ATTACHMENT_BYTES
+    assert refusals.MAX_BYTES == checks.MAX_ATTACHMENT_BYTES
     mib = checks.MAX_ATTACHMENT_BYTES // sizes.MIB
     for tool in ("send_message", "create_draft", "update_draft"):
         assert f"{mib} MiB together at most" in _parameter(tool, "attachments"), tool
@@ -114,11 +117,11 @@ def test_the_door_holds_the_services_token_shape_and_lockout() -> None:
     """The MCP server tells an API token by its prefix, answers a refused
     one for the service's lockout window, and says how many failures
     lock an address out."""
-    assert callers.API_TOKEN_PREFIX == tokens.TOKEN_PREFIX
+    assert store_module.API_TOKEN_PREFIX == tokens.TOKEN_PREFIX
     fields = Settings.model_fields
-    assert callers.REFUSED_FOR == fields["sign_in_lockout_minutes"].default * 60
+    assert store_module.REFUSED_FOR == fields["sign_in_lockout_minutes"].default * 60
     words = {10: "ten"}
     failures = fields["sign_in_failures"].default
     assert f"and {words[failures]} lock it" in " ".join(
-        (instance.Rights.__doc__ or "").split()
+        (rights.Rights.__doc__ or "").split()
     )

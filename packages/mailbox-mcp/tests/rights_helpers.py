@@ -16,7 +16,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.shared.memory import create_client_server_memory_streams
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import server
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import TOOLS
 
 LIST_CHANGED = "notifications/tools/list_changed"

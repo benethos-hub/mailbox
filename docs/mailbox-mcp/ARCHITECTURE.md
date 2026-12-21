@@ -13,13 +13,22 @@ cannot import the service, and `tests/test_boundary.py` checks that.
 ```
 packages/mailbox-mcp/
   src/benethos_mailbox_mcp/
-    __main__.py         # python -m, calls cli.py
-    cli.py              # the command line: options, MAILBOX_MCP_*, the
-                        #   log in the lines of mailbox-common, its
-                        #   tokens noted for masking, --list-tools, the
-                        #   catalogue or the start over stdio or HTTP,
+    __main__.py         # python -m, calls cli/
+    icon.png            # the server's icon, 64 by 64, made by
+                        #   assets/build.py --icon
+    cli/                # the command line
+      __init__.py       # main() and the parser: options, MAILBOX_MCP_*,
+                        #   --list-tools, the start over stdio or HTTP,
                         #   HTTP on an open address only with its guards
-    server.py           # start: what the token may do, asked at the
+      log.py            # the log in the lines of mailbox-common, the
+                        #   libraries held at WARNING
+      start.py          # the service as the settings name it, why a
+                        #   way may not serve as set, the server of
+                        #   each way: the catalogue, the fixed way
+                        #   with the token's rights asked at start, the
+                        #   per-caller ways, the protected resource
+    serving/            # a running server
+      server.py         # start: what the token may do, asked at the
                         #   service, and the service's version from
                         #   /v1/health, for server_status, then build_server: the MCP
                         #   library's server with every tool registered
@@ -30,39 +39,43 @@ packages/mailbox-mcp/
                         #   way oauth those of connected apps, each
                         #   request served as the caller the door named.
                         #   Server: that library's class.
-                        #   build_catalogue: every tool, none run but
+                        #   icon: icon.png as the server info names it
+      catalogue.py      # build_catalogue: every tool, none run but
                         #   server_status (CATALOGUE).
                         #   tools_json: the tools as a client lists
-                        #   them, docs/mailbox-mcp/mcp-tools.json.
-                        #   icon: icon.png as the server info names it
-    icon.png            # the server's icon, 64 by 64, made by
-                        #   assets/build.py --icon
-    instance.py         # what one server knows while it runs
+                        #   them, docs/mailbox-mcp/mcp-tools.json
+      instance.py       # what one server knows while it runs
                         #   (Instance): server_status's view of it,
                         #   where files are attached from, the caller of
-                        #   the request (caller()), and Rights: the
-                        #   token's rights asked again while it runs in
-                        #   the fixed way, the tools offered changed to
-                        #   match
-    callers.py          # who a tool runs for (Caller): the REST client
-                        #   of its token, the tools it is offered, what
-                        #   the service said of that token, and the
-                        #   subject a session belongs to. Callers: in
-                        #   pass-through and the way oauth those that
-                        #   bring their own tokens, kept by the token's
-                        #   digest, refused tokens remembered, bounded.
-                        #   Way: which tokens a way lets in
-    listeners.py        # the clients told that the tool list changed:
+                        #   the request (caller())
+      rights.py         # Rights: the token's rights asked again while
+                        #   it runs in the fixed way, the tools offered
+                        #   changed to match
+      listeners.py      # the clients told that the tool list changed:
                         #   their connections, the announcement, the
                         #   bus of listen streams, and the answer to a
                         #   call of a tool taken away (withdrawn)
-    protected.py        # the way oauth: Protected, the 401 that names
+      stdio.py          # the server over stdio
+      http.py           # the server over streamable HTTP (uvicorn),
+                        #   behind the bearer guard or the door
+      guards.py         # the binds and hosts it may serve on, the
+                        #   Host and Origin checks, the bearer guard of
+                        #   the fixed way
+      door.py           # in pass-through and the way oauth the door
+                        #   that lets in each caller by its own token
+    callers/            # who a tool runs for
+      caller.py         # the caller (Caller): the REST client of its
+                        #   token, the tools it is offered, what the
+                        #   service said of that token, and the subject
+                        #   a session belongs to
+      store.py          # Callers: in pass-through and the way oauth
+                        #   those that bring their own tokens, kept by
+                        #   the token's digest, refused tokens
+                        #   remembered, bounded
+      way.py            # Way: which tokens a way lets in
+      protected.py      # the way oauth: Protected, the 401 that names
                         #   where to sign in, and serve_document, the
                         #   document of the protected resource
-    transport.py        # stdio, and streamable HTTP: bearer guard, or
-                        #   in pass-through and the way oauth the door
-                        #   that lets in each caller by its own token,
-                        #   host check (uvicorn)
     tools/              # one module per kind with its part of TOOLS,
                         #   and what the kinds share
       base.py           # Tool, reads()/changes(), result(): text and
@@ -89,55 +102,66 @@ packages/mailbox-mcp/
                         #   the service as the server last saw it
                         #   (Running, Seen), which saw and
                         #   seen_at_start keep
-    render.py           # what the model sees of mail, marked as foreign
-    render_outbox.py    # what the model sees of the outbox: a send put
+    rendering/          # what the model sees, each module a namespace
+      mail.py           # what the model sees of mail, marked as foreign
+      outbox.py         # what the model sees of the outbox: a send put
                         #   into it, its jobs and what their states mean
-    answers.py          # what a tool answers as JSON, by name: one
+      answers.py        # what a tool answers as JSON, by name: one
                         #   TypedDict per answer, the output schema
-    pdf.py              # PDF pages as PNG (pypdfium2)
-    images.py           # the size of an image from its header, and
+      pdf.py            # PDF pages as PNG (pypdfium2)
+      images.py         # the size of an image from its header, and
                         #   the longest side handed over
-    sources.py          # a new file to attach by its source: read
-                        #   from the folders of
-                        #   MAILBOX_MCP_ATTACH_DIRS, or fetched below
-                        #   an address of MAILBOX_MCP_ATTACH_URLS
-                        #   (httpx), the size the service takes
-                        #   (MAX_BYTES), each refusal as a ToolError
-    client.py           # the client package's MailboxClient, the
+    attach/             # a new file to attach by its source
+      sources.py        # read from the folders or fetched below an
+                        #   address, as the settings allow (Allowed)
+      folders.py        # read from the folders of
+                        #   MAILBOX_MCP_ATTACH_DIRS
+      fetch.py          # fetched below an address of
+                        #   MAILBOX_MCP_ATTACH_URLS (httpx)
+      refusals.py       # each refusal as a ToolError, and the size the
+                        #   service takes (MAX_BYTES)
+    service/            # the way to the REST API
+      client.py         # the client package's MailboxClient, the
                         #   one way to the REST API
-    models.py           # the client package's records
-    errors.py           # ToolError with the kind of its failure, the
-                        #   client's errors turned into one for the
-                        #   model, why one failed for the log
-                        #   (reason), what one tells of the token's
-                        #   rights
-    config.py           # Settings (MAILBOX_MCP_* and the service's
+      models.py         # the client package's records
+    settings/           # the settings of the server
+      config.py         # Settings (MAILBOX_MCP_* and the service's
                         #   address and token, catalogue), the optional
                         #   .env and the folder of the system, from
                         #   mailbox-common, APP, the program's name,
                         #   and variable(): a setting's name in the
                         #   environment
+    errors.py           # ToolError with the kind of its failure, the
+                        #   client's errors turned into one for the
+                        #   model, why one failed for the log
+                        #   (reason), what one tells of the token's
+                        #   rights
     addresses.py        # an address taken apart (Address): those of
                         #   MAILBOX_MCP_ATTACH_URLS and a URL a tool is
                         #   given, compared part by part, LOOPBACK
 ```
 
-The modules stand in lines, each importing only lines below:
+Each folder is a package entered through its `__init__.py`, which
+names what others may use. The folders stand in lines,
+each importing only lines below:
 
 ```
  cli
- server · transport
- instance
- tools · listeners · callers · protected
- client · render · render_outbox · pdf · images · sources
- models · errors · config · answers
+ serving
+ callers · tools
+ rendering · attach
+ service
+ settings
+ errors
  addresses
 ```
 
-`tests/test_architecture.py` of the MCP package keeps the modules in
-these lines, the tools behind their package, and one home per library.
+`tests/test_architecture.py` of the MCP package keeps the folders in
+these lines, the modules of each folder in lines of their own, each
+folder behind its entry, and one home per library, a module or a
+folder.
 The command line imports nothing of `tools`: the tools and what the
-token may do are `server`'s.
+token may do are `serving`'s.
 
 **A tool of the MCP server** is a function in `tools/<kind>.py` with
 its line in that module's `TOOLS`: its title, the rights it needs, and
@@ -145,10 +169,10 @@ whether it is read-only, destructive or idempotent. The server
 registers every tool and offers one only to a caller whose token holds
 one of those rights. The catalogue offers every tool. The
 function is thin: it names what it wants in its own terms, the client
-package makes the request, and `render.py` shapes what the model sees, with
+package makes the request, and `rendering/mail.py` shapes what the model sees, with
 mail content inside the foreign-content marker. An answer in JSON is a
-`TypedDict` of `answers.py`, filled by `render.py`, and for the outbox by
-`render_outbox.py`. A tool never spells
+`TypedDict` of `rendering/answers.py`, filled by `rendering/mail.py`, and
+for the outbox by `rendering/outbox.py`. A tool never spells
 out a path, a query name or a field of the API, and never speaks HTTP
 itself. Its docstring is the description the model reads. An argument
 may carry a description of its own and its bounds, in `Annotated` with

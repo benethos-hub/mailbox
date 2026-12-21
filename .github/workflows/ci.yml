@@ -100,7 +100,7 @@ jobs:
           /tmp/fresh/bin/benethos-mailbox-service --version
           /tmp/fresh/bin/benethos-mailbox-mcp --version
           /tmp/fresh/bin/benethos-mailbox-mcp --help > /dev/null
-          /tmp/fresh/bin/python -c "from benethos_mailbox_mcp.server import icon; print(icon().sizes)"
+          /tmp/fresh/bin/python -c "from benethos_mailbox_mcp.serving import icon; print(icon().sizes)"
           /tmp/fresh/bin/benethos-mailbox-agents --version
           /tmp/fresh/bin/python -c "import benethos_mailbox_client as c; print(c.__version__)"
           echo "--- the service describes the checked-in API ---"

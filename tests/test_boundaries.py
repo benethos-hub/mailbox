@@ -132,6 +132,9 @@ ALLOWED = {
     # What libpq is told of TLS, the keywords it takes, handed to it as
     # they are.
     "common storage/server_engine.py tls_arguments": "the arguments of libpq",
+    # The state of one token while the MCP server runs, changed as its
+    # rights are asked again and as its requests come and go.
+    "mcp callers/caller.py Caller": "a caller's state while it runs",
     # A sequence of the old steps still due, as a list is.
     "service data/storage/sqlite/migrations/registry.py MigrationRegistry.pending": (
         "a sequence"

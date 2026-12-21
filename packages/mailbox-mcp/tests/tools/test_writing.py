@@ -9,8 +9,8 @@ from typing import Any
 import httpx
 import pytest
 
-from benethos_mailbox_mcp import server
 from benethos_mailbox_mcp.errors import ApiError, ToolError
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import writing
 
 BATCH = "/v1/accounts/acc_1/messages/batch"

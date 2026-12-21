@@ -6,7 +6,8 @@ from typing import Annotated
 
 from pydantic import Field
 
-from .. import answers, render
+from ..rendering import answers
+from ..rendering import mail as render
 from .base import AccountId, Cursor, DraftId, Limit, changes, client, reads
 from .compose import (
     Action,

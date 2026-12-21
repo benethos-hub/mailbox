@@ -12,7 +12,10 @@ import httpx
 import pytest
 
 from benethos_mailbox_client import MailboxClient
-from benethos_mailbox_mcp import config, server, sources, tools
+from benethos_mailbox_mcp import tools
+from benethos_mailbox_mcp.attach import sources
+from benethos_mailbox_mcp.serving import server
+from benethos_mailbox_mcp.settings import config
 
 Handler = Callable[[httpx.Request], httpx.Response]
 

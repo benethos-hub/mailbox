@@ -13,10 +13,16 @@ from pydantic import BaseModel, Field
 
 from benethos_mailbox_common.mail import addresses as typed_addresses
 
-from .. import sources
-from ..client import message_body
+from .. import attach
 from ..errors import ToolError
-from ..models import Address, AttachmentSource, OutgoingFile, Recipient, Reference
+from ..service import (
+    Address,
+    AttachmentSource,
+    OutgoingFile,
+    Recipient,
+    Reference,
+    message_body,
+)
 
 Addresses = Annotated[
     list[str] | None,
@@ -183,7 +189,7 @@ async def files(attachments: list[NewFile] | None) -> list[OutgoingFile]:
     found = []
     used = 0
     for attachment in attachments or []:
-        data = await _content(attachment, sources.MAX_BYTES - used)
+        data = await _content(attachment, attach.MAX_BYTES - used)
         used += len(data)
         kind = attachment.content_type or content_type(attachment.filename)
         found.append(OutgoingFile(attachment.filename, data, kind))
@@ -200,13 +206,13 @@ async def _content(attachment: NewFile, left: int) -> bytes:
     """The bytes of one file, by its data or its source, never both."""
     name = attachment.filename
     if (attachment.data is None) == (attachment.source is None):
-        raise sources.refused(
+        raise attach.refused(
             name,
             "give its data or its source, exactly one of them.",
             "the arguments were refused",
         )
     if attachment.source is not None:
-        return await sources.read(attachment.source, name, left)
+        return await attach.read(attachment.source, name, left)
     try:
         return base64.b64decode(attachment.data or "", validate=True)
     except binascii.Error:

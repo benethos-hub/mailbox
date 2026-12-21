@@ -19,7 +19,7 @@ from typing import Any
 
 from benethos_mailbox_client import environment
 from benethos_mailbox_mcp import cli
-from benethos_mailbox_mcp import config as mcp_config
+from benethos_mailbox_mcp.settings import config as mcp_config
 from benethos_mailbox_mcp.tools import TOOLS
 
 from .publish_helpers import MCP, ROOT, project_of, workflow_job

@@ -10,7 +10,9 @@ from pydantic import Field
 
 from benethos_mailbox_common.values import canonical, secret
 
-from .. import answers, render, render_outbox
+from ..rendering import answers
+from ..rendering import mail as render
+from ..rendering import outbox as render_outbox
 from .base import AccountId, Cursor, DraftId, Limit, changes, client, reads
 from .compose import (
     Action,

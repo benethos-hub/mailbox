@@ -501,7 +501,8 @@ packages/
   mailbox-mcp/            # the MCP server, on top of mailbox-client
     CLAUDE.md             # the MCP server's own rules
     src/benethos_mailbox_mcp/       # modules: docs/mailbox-mcp/ARCHITECTURE.md
-    tests/                # REST mocked with httpx.MockTransport
+    tests/                # in folders like the source, REST mocked
+                          #   with httpx.MockTransport
   mailbox-common/         # what the service, the MCP server and the
                           #   agents share, no image
     CLAUDE.md             # the common package's own rules

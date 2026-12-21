@@ -16,9 +16,10 @@ import pytest
 from mcp.types import ContentBlock, ImageContent, TextContent
 
 from benethos_mailbox_common.values import sizes
-from benethos_mailbox_mcp import pdf, server
 from benethos_mailbox_mcp.errors import ToolError
-from benethos_mailbox_mcp.images import MAX_IMAGE_SIDE
+from benethos_mailbox_mcp.rendering import pdf
+from benethos_mailbox_mcp.rendering.images import MAX_IMAGE_SIDE
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import reading
 
 URL = "/v1/accounts/acc_1/messages/msg_1/attachments/att_0"

@@ -10,8 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from benethos_mailbox_mcp import server, sources
+from benethos_mailbox_mcp.attach import sources
 from benethos_mailbox_mcp.errors import ToolError
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import sending
 from benethos_mailbox_mcp.tools.compose import FromMessage, NewFile
 

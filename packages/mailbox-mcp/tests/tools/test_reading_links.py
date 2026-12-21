@@ -9,7 +9,7 @@ from collections.abc import Callable
 import httpx
 from mcp.types import TextContent
 
-from benethos_mailbox_mcp import server
+from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import reading
 
 URL = "/v1/accounts/acc_1/messages/msg_1/attachments/att_0/links"
