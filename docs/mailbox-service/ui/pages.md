@@ -298,7 +298,10 @@ a keyword or Move come back to the message with Newer and Older. Move
 to the trash and Delete for good go on to the next message of that
 list, without one back to the list, or to the message's own folder. A
 reply or forward goes back to the message and its list, with Cancel as
-after Send (2026-12-21). Not a
+after Send (2026-12-21). Opened from Mail search, the message keeps the
+search the same way: its breadcrumb reads Mail search and leads back to
+the hits, and Newer and Older walk them across the accounts
+(2026-12-21). Not a
 three-pane client. It has
 the filter bar and the pager of every other list. The batch bar above the list asks for a folder only
 while "move to" is chosen, and the head of the list ticks every row.

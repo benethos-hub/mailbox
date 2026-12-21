@@ -107,8 +107,16 @@ def message_url(account_id: str, message_id: str, listed: str | None = None) -> 
     return f"{here}?{urlencode({'list': listed})}" if listed else here
 
 
+# The first pair of the ``list`` of a message opened from Mail search.
+SEARCHED = "in=search"
+
+
 def list_url(account_id: str, listed: str) -> str:
-    """The list a message was opened from, by the value of its ``list``."""
+    """The list a message was opened from, by the value of its ``list``:
+    Mail search, or a folder of the account."""
+    if listed.startswith(SEARCHED):
+        rest = listed[len(SEARCHED) :].lstrip("&")
+        return f"/ui/mail?{rest}" if rest else "/ui/mail"
     return f"{mail_url(account_id)}?{listed}"
 
 

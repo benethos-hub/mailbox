@@ -18,7 +18,7 @@ from ...ui_helpers import sign_in
 def test_every_inbox_together(ui: TestClient, account_id: str) -> None:
     page = ui.get("/ui/mail").text
     assert "Invoice 1" in page and "Hello 4" in page
-    assert f'href="/ui/accounts/{account_id}/mail/m1"' in page
+    assert f'href="/ui/accounts/{account_id}/mail/m1?list=in%3Dsearch' in page
     assert "me@example.com" in page  # the account column
     assert 'class="unread"' in page
 
@@ -287,9 +287,11 @@ def test_a_message_opened_from_its_list_links_its_neighbours(
 def test_older_at_the_end_of_a_page_is_the_lists_next_page(
     ui: TestClient, account_id: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from benethos_mailbox_service.web.pages import message_lists
     from benethos_mailbox_service.web.pages.routes import mail
 
     monkeypatch.setattr(mail, "PAGE_SIZE", 2)
+    monkeypatch.setattr(message_lists, "PAGE_SIZE", 2)
     # The search goes along: only the two unread, on one page.
     unread = list(_listed(ui, f"/ui/accounts/{account_id}/mail?unread=1").items())
     assert len(unread) == 2

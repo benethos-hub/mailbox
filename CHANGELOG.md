@@ -457,6 +457,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   longer keeps every row, and a value in a field is found.
 - `benethos-mailbox-service`: the words beside the right `mail.write`
   say that it moves mail to the trash as well.
+- `benethos-mailbox-service`: a message opened from Mail search keeps
+  the search. Its breadcrumb leads back to the hits, and Newer and
+  Older walk them.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

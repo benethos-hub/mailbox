@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html
 import re
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,6 +33,25 @@ def _links(ui: TestClient, list_url: str) -> list[str]:
     return [html.unescape(link) for link in found]
 
 
+def _hello_in_pages_of_two(
+    services: Services, account_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Every message a hello, the lists in pages of two."""
+    from benethos_mailbox_service.web.pages import message_lists
+    from benethos_mailbox_service.web.pages.routes import mail
+
+    for at, message in enumerate(memory_of(services, account_id).messages):
+        message.subject = f"Hello {at}"
+    monkeypatch.setattr(mail, "PAGE_SIZE", 2)
+    monkeypatch.setattr(message_lists, "PAGE_SIZE", 2)
+
+
+def _walk(page: str) -> dict[str, str]:
+    """The links Newer and Older of a message's page, by their word."""
+    found = re.findall(r'<a class="btn small" href="([^"]+)">(Newer|Older)</a>', page)
+    return {word: html.unescape(href) for href, word in found}
+
+
 @pytest.fixture
 def second_page(
     ui: TestClient,
@@ -40,11 +60,7 @@ def second_page(
     monkeypatch: pytest.MonkeyPatch,
 ) -> list[str]:
     """The messages of the second page of a search, opened from it."""
-    from benethos_mailbox_service.web.pages.routes import mail
-
-    for at, message in enumerate(memory_of(services, account_id).messages):
-        message.subject = f"Hello {at}"
-    monkeypatch.setattr(mail, "PAGE_SIZE", 2)
+    _hello_in_pages_of_two(services, account_id, monkeypatch)
     first = ui.get(f"/ui/accounts/{account_id}/mail?folder=inbox&q=hello").text
     cursor = re.search(r'href="[^"]*cursor=([^"&]+)', first)
     assert cursor is not None
@@ -126,3 +142,37 @@ def test_a_reply_goes_back_to_the_message_and_its_list(
     )
     assert "sent" in sent.text.lower()
     assert str(sent.url).endswith(opened.split("/ui", 1)[1])
+
+
+# --- Mail search ----------------------------------------------------------------------
+
+
+def test_a_message_from_mail_search_walks_its_hits_and_leads_back(
+    ui: TestClient,
+    services: Services,
+    account_id: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _hello_in_pages_of_two(services, account_id, monkeypatch)
+    links = _links(ui, "/ui/mail?q=hello")
+    assert len(links) == 2 and "list=in%3Dsearch" in links[0]
+    first = ui.get(links[0]).text
+    # The breadcrumb reads Mail search and leads to the search.
+    assert '<a href="/ui/mail?q=hello">Mail search</a>' in first
+    assert '<a href="/ui/accounts">Accounts</a>' not in first
+    assert _walk(first) == {"Older": links[1]}
+    # At the end of the page Older is the search's next page.
+    older = _walk(ui.get(links[1]).text)["Older"]
+    assert older.startswith("/ui/mail?q=hello&cursor=")
+    assert len(_links(ui, older)) == 2
+    # An action keeps the search, and Delete for good goes to the next hit.
+    message = links[0].split("?", 1)[0]
+    starred = post(ui, f"{message}/flags", {"starred": "1", "list": _list_of(links[0])})
+    assert str(starred.url).endswith(links[0].split("/ui", 1)[1])
+    gone = _hidden(first, f"{message}/delete", "next")
+    assert gone == links[1]
+
+
+def _list_of(link: str) -> str:
+    """The value of ``list`` of a message's link."""
+    return parse_qs(urlsplit(link).query)["list"][0]
