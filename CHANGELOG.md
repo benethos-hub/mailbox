@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-mcp`: the programs `passthrough` and `oauth` attach
+  a file by `source` from a URL below the addresses the service names
+  for each caller in `GET /v1/me`, the installation's and the user's
+  own. Each caller its own list, asked again with its rights. They read
+  no file from a folder. An address this server does not take is left
+  out and counted in the log, never named.
 - `benethos-mailbox-service`: `GET /v1/me` answers `attach_urls`, the
   addresses the MCP server may fetch a file to attach from for the
   caller: the setting's first, then the user's own, each once. For every

@@ -45,6 +45,17 @@ class Instance:
     callers: Callers | None = None
     looked_at: float | None = None
 
+    def allowed_for(self, caller: Caller) -> attach.Allowed:
+        """Where a tool may attach a file from for ``caller``: what the
+        instance allows in the fixed way, in pass-through and the way oauth
+        the caller's addresses alone and no folder, fetched through the
+        instance's transport."""
+        if self.callers is None:
+            return self.allowed
+        return attach.Allowed(
+            addresses=caller.addresses, transport=self.allowed.transport
+        )
+
     def caller(self) -> Caller:
         """The caller of the request served now: the one the door named
         in pass-through, else the instance's one."""

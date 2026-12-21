@@ -25,7 +25,7 @@ from benethos_mailbox_common.values import secret
 from .. import __version__
 from ..errors import MailboxError, forbidden, missing_right, reason, refused_token
 from ..service import ConnectAs, MailboxClient, Me
-from .caller import Caller, of, operations_of
+from .caller import Caller, Named, addresses_of, of, operations_of
 from .way import Way
 
 # The source the log has always named, from before the folders.
@@ -267,10 +267,28 @@ class Callers:
             caller.user_id = me.user_id
             if me.connection is not None:
                 caller.app_id = me.connection.app_id
+        self._addresses(caller, me)
         before = caller.shown
         caller.shown = self._offer(operations)
         if known and caller.shown != before and self._changed is not None:
             await self._changed(caller, before)
+
+    @staticmethod
+    def _addresses(caller: Caller, me: Me | None) -> None:
+        """Where a tool may fetch a file to attach from for ``caller``, as
+        ``me`` names it, none where the service said nothing. An address
+        this server does not take is left out and counted, once while the
+        count stays, and never named."""
+        named = addresses_of(me) if me is not None else Named()
+        if named.left_out and named.left_out != caller.left_out:
+            logger.warning(
+                "left out %d of the addresses to fetch a file from%s: they "
+                "break a rule this server compares a URL by",
+                named.left_out,
+                of(caller),
+            )
+        caller.addresses = named.addresses
+        caller.left_out = named.left_out
 
     async def _add(self, key: str, made: MailboxClient) -> Caller:
         """A new caller of ``key``. Those idle ``IDLE`` seconds are

@@ -39,6 +39,10 @@ logger = logging.getLogger("benethos_mailbox_mcp.sources")
 _SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9+.-]+://")
 
 
+# How a URL is fetched: over the network, or a test's mock.
+Fetching = httpx.AsyncBaseTransport
+
+
 @dataclass(frozen=True, slots=True)
 class Allowed:
     """Where a tool may take a file from: the folders, in the order a
@@ -48,7 +52,7 @@ class Allowed:
     folders: tuple[Path, ...] = ()
     addresses: tuple[urls.FetchAddress, ...] = ()
     # How a URL is fetched. None: over the network, a test's mock else.
-    transport: httpx.AsyncBaseTransport | None = None
+    transport: Fetching | None = None
 
 
 # What the server whose tool runs now allows. Set around each call, as

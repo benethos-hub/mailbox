@@ -4,7 +4,15 @@ resource of the way oauth."""
 
 from __future__ import annotations
 
-from .caller import IN_SCOPE, Caller, of, operations_of, serving, serving_now
+from .caller import (
+    IN_SCOPE,
+    Caller,
+    addresses_of,
+    of,
+    operations_of,
+    serving,
+    serving_now,
+)
 from .protected import Protected, serve_document
 from .store import SOON, BusyError, Callers, TokenRefusedError
 from .way import Way
@@ -18,6 +26,7 @@ __all__ = [
     "SOON",
     "TokenRefusedError",
     "Way",
+    "addresses_of",
     "of",
     "operations_of",
     "serve_document",

@@ -121,6 +121,7 @@ def build_passthrough(
     transport: str = "streamable-http",
     way: Way | None = None,
     clock: Callable[[], float] = time.monotonic,
+    fetching: attach.Fetching | None = None,
 ) -> MCPServer:
     """A server whose callers each bring a token of their own, let in by
     the door, ``serving.door.caller_door``, with the callers ``callers_of``
@@ -129,9 +130,13 @@ def build_passthrough(
     tool calls the service with the token of its caller, made into a
     client by ``connect_as``, and each caller is offered the tools its
     rights allow, asked again after ``every`` seconds of ``clock``. It
-    keeps no token of its own and attaches no file from a folder or an
-    address."""
-    held = Instance(running=Running(transport, seen=Seen(token_set=True)))
+    keeps no token of its own. Its tools attach a file from no folder, and
+    fetch one only below the addresses the service names for the caller,
+    through ``fetching``, else over the network."""
+    held = Instance(
+        running=Running(transport, seen=Seen(token_set=True)),
+        allowed=attach.Allowed(transport=fetching),
+    )
     listeners = Listeners(lambda: held.caller().subject)
 
     async def changed(caller: Caller, before: tuple[str, ...]) -> None:
@@ -290,7 +295,7 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
     async def run(*args: Any, **kwargs: Any) -> Any:
         caller = held.caller()
         try:
-            with calling(caller.client), attach.allowing(held.allowed):
+            with calling(caller.client), attach.allowing(held.allowed_for(caller)):
                 found = await fn(*args, **kwargs)
         except MailboxError as exc:
             held.saw(caller, exc)
