@@ -148,6 +148,8 @@ packages/mailbox-service/
         mailform.py     # the mail form: fields to a message, shown again
         forms.py        # form errors, failing: back with the message,
                         #   model_of and text_of: what a form holds
+        settings_form.py  # the form of the page Settings: what it
+                        #   sends, what each field shows
         rights.py       # what the mail pages offer, by the rights on an account
         sender.py       # the tag of a message's sender check, in words
         effective.py    # a user's effective rights, grouped for reading

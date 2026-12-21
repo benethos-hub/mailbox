@@ -51,4 +51,11 @@ def test_the_own_addresses_change_in_the_page_and_save_once(
         page.fill("#f-urls-new", LOCAL)
         page.get_by_role("button", name="Add").click()
         expect(asked).to_be_hidden()
+        # A list of two as the page shows it asks nothing either.
+        page.fill("#f-urls-new", SHARED)
+        page.press("#f-urls-new", "Enter")
+        page.fill("#f-urls-password", password)
+        page.get_by_role("button", name="Save").click()
+        expect(page.get_by_text("Saved. 2 kept.")).to_be_visible()
+        expect(asked).to_be_hidden()
         assert violations(page) == []

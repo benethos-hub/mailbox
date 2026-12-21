@@ -136,34 +136,6 @@ class SettingsView:
         _allowed(access, "change_settings")
         return await self._saving.save(access, typed, proof)
 
-    async def switch(self, access: Access, name: str, on: bool, proof: Proof) -> None:
-        _allowed(access, "change_settings")
-        await self._changes.switch(access, name, on, proof)
-
-    async def set_number(
-        self, access: Access, name: str, number: str, proof: Proof
-    ) -> None:
-        _allowed(access, "change_settings")
-        await self._changes.set_number(access, name, number, proof)
-
-    async def choose(
-        self, access: Access, name: str, choice: str, proof: Proof
-    ) -> None:
-        _allowed(access, "change_settings")
-        await self._changes.choose(access, name, choice, proof)
-
-    async def add(self, access: Access, name: str, entry: str, proof: Proof) -> None:
-        _allowed(access, "change_settings")
-        await self._changes.add(access, name, entry, proof)
-
-    async def remove(self, access: Access, name: str, entry: str, proof: Proof) -> None:
-        _allowed(access, "change_settings")
-        await self._changes.remove(access, name, entry, proof)
-
-    async def reset(self, access: Access, name: str, proof: Proof) -> None:
-        _allowed(access, "change_settings")
-        await self._changes.reset(access, name, proof)
-
     async def take(self, access: Access, name: str, proof: Proof) -> None:
         _allowed(access, "change_settings")
         await self._changes.take(access, name, proof)

@@ -326,11 +326,30 @@ def test_the_live_check_reads_the_hosts_of_connected_apps_on_the_settings_page(
     monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
     ui = _script(LIVE / "mailbox-service" / "ui.py", "live_ui")
     browser, _, services = admin
-    assert _listed(ui._hosts(browser)).count("guard.example.org") == 0
+    assert "guard.example.org" not in ui._hosts(browser)
     services.settings.live.set("connect_redirect_hosts", ["guard.example.org"], HOST)
-    hosts = ui._hosts(browser)
-    assert hosts.startswith("Hosts a sign-in may go back to")
-    assert _listed(hosts).count("guard.example.org") == 1
+    assert ui._hosts(browser) == ["guard.example.org"]
+
+
+def test_the_live_check_saves_a_host_through_the_form_of_the_page(
+    admin: tuple[TestClient, str, Services],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The change of the settings as the live check makes it: refused
+    without the password, added and removed with it, every check passed."""
+    from common.admin import Admin, csrf_of
+    from common.run import Run
+
+    monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
+    ui = _script(LIVE / "mailbox-service" / "ui.py", "live_ui")
+    browser, password, services = admin
+    before = list(services.settings.live.current().connect_redirect_hosts)
+    run = Run()
+    csrf = csrf_of(browser.get("/ui/settings").text)
+    ui.check_settings_change(run, browser, Admin("admin", password, ""), csrf)
+    assert run.failures == 0, capsys.readouterr().out
+    assert services.settings.live.current().connect_redirect_hosts == before
 
 
 def test_the_live_check_reads_new_recovery_codes(

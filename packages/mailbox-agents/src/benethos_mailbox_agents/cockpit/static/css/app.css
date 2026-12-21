@@ -687,6 +687,17 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 /* The search of a page and its buttons, on one line. */
 .search-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .search-line > .filter-bar { flex: 1; min-width: 240px; }
+
+/* A form of the whole page: the count of its changes, Discard and Save
+   at the head, a field marked where it differs from what applies. */
+.save-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.save-head form { margin: 0; }
+.setting-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.setting-field > [data-list], .setting-field > ul, .setting-field > .sub { flex-basis: 100%; }
+.setting-field > input:not([type]) { width: 12em; }
+dialog.form-dialog .form-body { padding: 0 var(--pad); }
+dialog.form-dialog .form-body .buttons { padding-inline: 0; }
+dialog.form-dialog ul.changes { margin: 0 0 12px; }
 .filter-bar .fold .field { margin-top: 12px; }
 .filter-bar .fold > .checks { margin-top: 12px; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
