@@ -257,7 +257,9 @@ packages/mailbox-service/
                         #   search of the page (search.py), their
                         #   register in nine groups and those read at the
                         #   start, each entry shown, changeable and
-                        #   confirmed or not (register.py). LiveSettings
+                        #   confirmed or not (register.py), what a
+                        #   field holds, read from its type (kinds.py).
+                        #   LiveSettings
                         #   (live.py): the changeable ones from the
                         #   database once it is their source, and their
                         #   changes. Their values as rows hold them, a

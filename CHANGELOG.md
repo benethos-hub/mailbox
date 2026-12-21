@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-service`: the setting `attach_urls`, the addresses
+  the MCP server may fetch a file to attach from, for every caller, in
+  the group `delivery`. Empty by default. Each is https, or http for
+  this computer alone, with no user, query or fragment, held to the
+  rules the MCP server compares a URL by. A refused entry names the
+  rule, never the value. It changes while the service runs, on the page
+  Settings and with `settings set`.
 - `benethos-mailbox-common`: `values.urls`, an address a file may be
   fetched from taken apart (`FetchAddress`, `fetch_address`,
   `LOOPBACK`), from the MCP server, where it was a module of its own.

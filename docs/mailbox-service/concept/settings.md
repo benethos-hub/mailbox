@@ -34,7 +34,7 @@ description of a sentence, which the answer and the page show.
 | `requests` | Request limits | the requests a minute with and without a credential, autodiscovery a minute |
 | `mail` | Reading and sharing mail | links to attachments, the size of a thread |
 | `retention` | Retention | how long changes and audit records are kept |
-| `delivery` | Sending and webhooks | how long the outbox tries, the retries and the timeout of webhooks |
+| `delivery` | Sending and webhooks | how long the outbox tries, the retries and the timeout of webhooks, the addresses a file to attach may be fetched from |
 | `sync` | Sync with the mail servers | the sync worker, the pace towards an IMAP server |
 | `accounts` | Connecting accounts | the kinds of account, the ISPDB, the client ids, the secrets and the tenant of Microsoft and Google |
 | `connect` | Connected apps | the hosts a sign-in may go back to, the loopback, the second factor, the MCP servers whose tokens are taken |

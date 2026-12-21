@@ -11,11 +11,7 @@ written again here. A test holds every field of ``Settings`` to one place.
 
 from __future__ import annotations
 
-import types
 from dataclasses import dataclass
-from typing import Any, Literal, Union, get_args, get_origin
-
-from pydantic import SecretStr
 
 from ...config import Settings
 
@@ -196,7 +192,7 @@ GROUPS: tuple[Group, ...] = (
         "Sending and webhooks",
         (
             "How long and how often the service tries to send a mail or to "
-            "post to a webhook."
+            "post to a webhook, and where a file to attach may come from."
         ),
         (
             Entry(
@@ -227,6 +223,15 @@ GROUPS: tuple[Group, ...] = (
                 "webhook_timeout",
                 "Seconds a receiver may take",
                 "For one post.",
+                changeable=True,
+            ),
+            Entry(
+                "attach_urls",
+                "Addresses a file to attach may be fetched from",
+                (
+                    "By the MCP server, for every caller, beside a user's own. "
+                    "https, http only for this computer."
+                ),
                 changeable=True,
             ),
         ),
@@ -461,37 +466,3 @@ ENTRIES: dict[str, Entry] = {
 def variable(name: str) -> str:
     """The variable of the environment that names setting ``name``."""
     return f"{Settings.model_config.get('env_prefix', '')}{name.upper()}"
-
-
-# What a field holds, as an answer names it.
-Kind = Literal["integer", "number", "boolean", "text", "list", "secret"]
-
-
-def setting_kind(annotation: Any) -> Kind:
-    """What a field holds, as an answer names it."""
-    found = [arg for arg in _parts(annotation) if arg is not type(None)]
-    if any(arg is SecretStr for arg in found):
-        return "secret"
-    if any(get_origin(arg) is list for arg in found):
-        return "list"
-    if bool in found:
-        return "boolean"
-    if int in found:
-        return "integer"
-    if float in found:
-        return "number"
-    return "text"
-
-
-def _parts(annotation: Any) -> tuple[Any, ...]:
-    if get_origin(annotation) in (Union, types.UnionType):
-        return get_args(annotation)
-    return (annotation,)
-
-
-def choices_of(annotation: Any) -> tuple[str, ...] | None:
-    """The values a field may take, where its type names them."""
-    for arg in _parts(annotation):
-        if get_origin(arg) is Literal:
-            return tuple(str(choice) for choice in get_args(arg))
-    return None

@@ -308,6 +308,7 @@ names the settings file it read and the database at start.
 | `MAILBOX_SERVICE_THREAD_REFERENCES` | `20` | IMAP accounts, which the service threads itself: how many of the last `References` of a message count |
 | `MAILBOX_SERVICE_CHANGES_DAYS` | `7` | days the change feed keeps a change |
 | `MAILBOX_SERVICE_LINK_SECONDS` | `120` | seconds a link to an attachment holds at most, any value from 1 on. 60 to 300 is the range to keep to: whoever holds the URL fetches the file, and the URL stands in access logs, such as a reverse proxy's |
+| `MAILBOX_SERVICE_ATTACH_URLS` | `[]` | the addresses the MCP server may fetch a file to attach from, for every caller, a JSON list. Each is https, or http for 127.0.0.1, ::1 and localhost alone, with no user, query or fragment. A user may have addresses of their own beside these |
 | `MAILBOX_SERVICE_AUDIT_DAYS` | `90` | days the audits of sends and of administration, and the ended sends of the outbox, keep a record. `0` keeps every record. |
 | `MAILBOX_SERVICE_OUTBOX_RETRY_HOURS` | `48` | hours the attempts of a send in the outbox go on after it is due. Then it fails, and its draft stays |
 | `MAILBOX_SERVICE_WEBHOOK_ATTEMPTS` | `8` | tries of a webhook post before its events are dropped |

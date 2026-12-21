@@ -22,9 +22,10 @@ from ...errors import ForbiddenError
 from ..auth import AuthService
 from ..rights import Access
 from .changes import AppChanged, AppTaken, Changes, Changing, Proof
+from .kinds import Kind, choices_of, setting_kind
 from .live import Applied, Imported, LiveSettings
 from .probe import SecretProbe, Tried
-from .register import GROUPS, Entry, Kind, choices_of, setting_kind, variable
+from .register import GROUPS, Entry, variable
 from .values import taken
 
 # What a value is, as an answer names it.
