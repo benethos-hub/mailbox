@@ -162,7 +162,10 @@ server, the connected apps (6.8). The third tab is **Activity**. The Danger card
 the tabs, the same on each. A form that comes back refused shows its
 tab. Activity is the user's newest ten activities of the audit, for
 `audit` in `service`, with links to all of them and to what was done to
-the user. A role's page has no tabs: facts, Change, Danger. A token is
+the user. A role's page has no tabs: facts, Change, Danger. Its
+heading is the role's name, as a user's is the user's (UI.md 8). In
+the Roles list the count of a role's users links to the Users list
+filtered by that role. A token is
 created at the head of the Tokens list and shown once.
 
 The grant editor, on a user's and a role's page alike, shows one line

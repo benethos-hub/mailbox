@@ -440,6 +440,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   links to it with Change.
 - `benethos-mailbox-service`: a new user of the API only lands on its
   tab Access, which says it has no token yet and where one is made.
+- `benethos-mailbox-service`: a role's page is headed by the role's
+  name, and in the Roles list the count of its users links to those
+  users.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
