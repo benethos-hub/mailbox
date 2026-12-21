@@ -38,6 +38,9 @@
   --sidebar: 224px;
 
   --shadow: 0 1px 2px rgba(20, 33, 61, .05), 0 1px 3px rgba(20, 33, 61, .04);
+  /* A menu that lies over the page, and a dialog. */
+  --shadow-lifted: 0 6px 18px rgba(20, 33, 61, .14);
+  --shadow-dialog: 0 6px 24px rgba(20, 33, 61, .18);
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 }
 
@@ -64,7 +67,15 @@
     --warn-soft: #33291a;
 
     --shadow: none;
+    --shadow-lifted: 0 6px 18px rgba(0, 0, 0, .5);
+    --shadow-dialog: 0 6px 24px rgba(0, 0, 0, .6);
   }
+}
+/* The veil behind a dialog. Set on ::backdrop itself, since an engine
+ * may not hand it the properties of the page. */
+::backdrop { --veil: rgba(15, 20, 32, .45); }
+@media (prefers-color-scheme: dark) {
+  ::backdrop { --veil: rgba(0, 0, 0, .65); }
 }
 
 * { box-sizing: border-box; }
@@ -183,7 +194,7 @@ a:hover { text-decoration: underline; }
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: var(--radius);
-  box-shadow: 0 6px 18px rgba(20, 33, 61, .14);
+  box-shadow: var(--shadow-lifted);
 }
 .account-menu .head {
   padding: 6px 10px 8px; margin-bottom: 4px;
@@ -776,9 +787,9 @@ dialog.ask {
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 6px 24px rgba(20, 33, 61, .18);
+  box-shadow: var(--shadow-dialog);
 }
-dialog.ask::backdrop { background: rgba(15, 20, 32, .45); }
+dialog.ask::backdrop { background: var(--veil); }
 dialog.ask .body { padding: var(--pad) var(--pad) 8px; }
 dialog.ask h2 { margin: 0 0 8px; font-size: 16px; font-weight: 620; }
 dialog.ask p { margin: 0; color: var(--text-muted); font-size: 14px; }
@@ -815,7 +826,7 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
     padding: 6px;
     background: var(--surface);
     border: 1px solid var(--border-strong); border-radius: var(--radius);
-    box-shadow: 0 6px 18px rgba(20, 33, 61, .14);
+    box-shadow: var(--shadow-lifted);
   }
   /* The account menu sits at the end of the bar, as its avatar alone. */
   .account-menu { padding-top: 0; border-top: 0; flex: 0 0 auto; }

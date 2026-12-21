@@ -136,3 +136,20 @@ def test_the_list_part_is_one_framed_block(
         assert bin_box is not None
         assert edge["x"] + edge["width"] - (bin_box["x"] + bin_box["width"]) < 8
         assert _bottom(block) - _bottom(new) < 8
+
+
+def test_a_dialog_in_dark_mode_takes_the_dark_veil_and_shadow(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    other = services.users.create_user(ADMIN, "anna", [], [])
+    page.emulate_media(color_scheme="dark")
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/users/{other.id}")
+        page.get_by_role("button", name="Delete user").click()
+        dialog = page.locator("dialog#confirm")
+        dialog.wait_for(state="visible")
+        veil = dialog.evaluate("e => getComputedStyle(e, '::backdrop').backgroundColor")
+        shadow = dialog.evaluate("e => getComputedStyle(e).boxShadow")
+        assert veil == "rgba(0, 0, 0, 0.65)", veil
+        assert "rgba(0, 0, 0, 0.6)" in shadow, shadow
