@@ -299,3 +299,38 @@ def test_a_passkey_without_a_kept_challenge_is_a_wrong_try(
     )
     assert code_page(browser, page, passkey=answer) == "/ui/login/code?wrong=1"
     assert checked == []
+
+
+def _dialog(page: str, dialog: str) -> str:
+    found = re.search(rf'<dialog[^>]*id="{dialog}".*?</dialog>', page, re.S)
+    assert found, f"no dialog {dialog}"
+    return found[0]
+
+
+@pytest.mark.parametrize(
+    ("path", "dialog", "password_id"),
+    [
+        ("/ui/second-factor/totp/begin", "add-device", "f-add-password"),
+        ("/ui/second-factor/passkeys/begin", "add-passkey", "f-passkey-password"),
+    ],
+)
+def test_a_refused_dialog_keeps_the_name_and_never_the_password(
+    at_https: TestClient,
+    services: Services,
+    path: str,
+    dialog: str,
+    password_id: str,
+) -> None:
+    """The dialog opens again with the name typed and the cursor in the
+    password, which is never shown again (UI 4.7)."""
+    name, password = browser_user(services, READER)
+    sign_in(at_https, name, password)
+    wrong = "not-the-one-typed"
+    refused = post(at_https, path, {"name": "Tablet", "password": wrong})
+    shown = _dialog(refused.text, dialog)
+    assert "data-open" in shown
+    assert 'value="Tablet"' in shown
+    assert re.search(rf'id="{password_id}"[^>]*autofocus', shown)
+    assert wrong not in refused.text
+    # Only the next page shows it.
+    assert 'value="Tablet"' not in at_https.get("/ui/second-factor").text

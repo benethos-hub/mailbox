@@ -70,6 +70,7 @@ async def form_failed(request: Request, exc: FormFailedError) -> Response:
         dialog=exc.dialog,
         first=exc.first,
         field=exc.field,
+        name=exc.name,
     )
 
 

@@ -124,8 +124,9 @@ class FormFailedError(Exception):
     ``path`` with ``error``, and with ``dialog`` that page opens the
     dialog of this id again, the error in it. ``first``: the method of
     the second factor that page shows first. ``field``: the name of the
-    field the error belongs to, which that page marks. The pages' error
-    handler does either."""
+    field the error belongs to, which that page marks. ``name``: the name
+    typed in the dialog, which it shows again, never a secret. The pages'
+    error handler does either."""
 
     def __init__(
         self,
@@ -135,6 +136,7 @@ class FormFailedError(Exception):
         dialog: str | None = None,
         first: str | None = None,
         field: str | None = None,
+        name: str | None = None,
     ) -> None:
         super().__init__(error)
         self.path = path
@@ -143,6 +145,7 @@ class FormFailedError(Exception):
         self.dialog = dialog
         self.first = first
         self.field = field
+        self.name = name
 
 
 # The field an error belongs to: a name, or a function of the error.
@@ -157,6 +160,7 @@ def failing(
     dialog: str | None = None,
     first: str | None = None,
     field: FieldOf = None,
+    name: str | None = None,
 ) -> Iterator[None]:
     """A domain error or a form error inside sends the browser back to
     ``path`` with the message, ``prefix`` in front of it, or shows the
@@ -166,7 +170,8 @@ def failing(
     method it came by as ``first`` (``first_way``): the page shows it
     first again. ``field`` names the field the error belongs to, or
     finds it from the error, else a form error names its own: the page
-    marks it (UI.md 4.7)."""
+    marks it (UI.md 4.7). ``name``: what was typed in the dialog's field
+    Name, shown in it again. A secret is never passed here."""
     try:
         yield
     except (MailboxServiceError, FormError) as exc:
@@ -175,5 +180,11 @@ def failing(
         if where is None and isinstance(exc, FormError):
             where = exc.field
         raise FormFailedError(
-            path, redact.redact(f"{prefix}{said}"), again, dialog, first, where
+            path,
+            redact.redact(f"{prefix}{said}"),
+            again,
+            dialog,
+            first,
+            where,
+            name,
         ) from None

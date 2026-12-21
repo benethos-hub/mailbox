@@ -10,7 +10,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 
 from ....common.clock import utc_now
-from ....domain.auth import SETUP
+from ....domain.auth import MAX_DEVICE_NAME, SETUP
 from ...services import TotpDevices
 from ..deps import Actor
 from ..forms import failing
@@ -31,7 +31,12 @@ async def begin(
     totp: TotpDevices,
     name: Annotated[str, Form()] = "",
 ) -> Response:
-    with failing(FACTOR_PAGE, dialog="add-device", first=confirmed.first):
+    with failing(
+        FACTOR_PAGE,
+        dialog="add-device",
+        first=confirmed.first,
+        name=name[:MAX_DEVICE_NAME],
+    ):
         begun = await totp.begin(
             caller, name, confirmed.password, confirmed.code, confirmed.proof
         )

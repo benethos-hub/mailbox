@@ -366,7 +366,10 @@ Connect and an account's page the password a provider refused, the page
 Settings each value it refused. An editor of rights names a refused
 grant by the number it shows, removed rows not counted, unfolds that
 row alone with its limits and marks the field there. A form error
-names its own field, `FormError(message, field)`.
+names its own field, `FormError(message, field)`. A dialog that is
+refused opens again with what was typed in its field Name, through
+`failing(..., name=)`, and the cursor in the password. A password, a
+code or another secret is never kept.
 
 The error page speaks to the person. A missing right reads "You may not
 open this page. It needs the right to list users.", a record that is
