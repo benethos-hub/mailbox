@@ -8,7 +8,9 @@ from typing import get_args
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from ....data.models import Capability, OutboxState
+from ....data.models import Capability, OutboxJob, OutboxState
+from ....domain.mailbox import MailboxService
+from ....domain.rights import Access
 from ....errors import MailboxServiceError
 from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
@@ -24,6 +26,40 @@ router = APIRouter()
 STATES: tuple[OutboxState, ...] = get_args(OutboxState)
 # The states as the filter offers them.
 _STATES = tuple((state, word("outbox_state", state)) for state in STATES)
+
+# The sends a page of drafts names: those that wait for their time.
+_WAITING = 100
+
+
+def waiting_sends(
+    caller: Access, account_id: str, mailbox: MailboxService
+) -> dict[str, OutboxJob]:
+    """The sends of the account that wait in the outbox, by their draft,
+    for Drafts to name. None where the caller may not see the outbox."""
+    try:
+        page = mailbox.outgoing.jobs.list_outbox(
+            caller, account_id, limit=_WAITING, cursor=None, state="queued"
+        )
+    except MailboxServiceError:
+        return {}
+    return {job.draft_id: job for job in page.items}
+
+
+async def _subjects(
+    caller: Access, account_id: str, mailbox: MailboxService, can_drafts: bool
+) -> dict[str, str]:
+    """The subjects of the account's drafts, by id, read with one call of
+    the list, for the outbox to name each send by its draft. None where
+    the drafts cannot be read now."""
+    if not can_drafts:
+        return {}
+    try:
+        page = await mailbox.outgoing.list_drafts(
+            caller, account_id, limit=PAGE_SIZE, cursor=None
+        )
+    except MailboxServiceError:
+        return {}
+    return {m.id: m.subject or "(no subject)" for m in page.items}
 
 
 @router.get("/accounts/{account_id}/outbox")
@@ -44,6 +80,8 @@ async def outbox(
         cursor=request.query_params.get("cursor"),
         state=state,
     )
+    keeps_drafts = Capability.DRAFTS in account.capabilities
+    can_drafts = mail_rights(account)["drafts"]
     return render(
         request,
         "pages/outbox.html",
@@ -59,8 +97,12 @@ async def outbox(
         can_cancel_own=caller.allows("cancel_send", account_id),
         me_id=caller.user_id,
         # The outbox keeps each send as a draft: none without drafts.
-        keeps_drafts=Capability.DRAFTS in account.capabilities,
-        can_drafts=mail_rights(account)["drafts"],
+        keeps_drafts=keeps_drafts,
+        can_drafts=can_drafts,
+        # Each send named by the subject of its draft, which it links.
+        subjects=await _subjects(
+            caller, account_id, mailbox, can_drafts and keeps_drafts
+        ),
     )
 
 

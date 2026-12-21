@@ -36,6 +36,7 @@ from ..navigation import mail_trail, mail_url, outbox_url
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, back, page_links, render
 from ..zone import zone_of
+from .outbox import waiting_sends
 
 router = APIRouter()
 
@@ -60,6 +61,8 @@ async def drafts(
         emails=None,
         open_as="drafts",
         addressed=True,
+        # A draft that waits in the outbox says so, with its time.
+        queued=waiting_sends(caller, account_id, mailbox),
         selectable=False,
         can_write=mail_rights(account)["write"],
         can_outbox=mail_rights(account)["outbox"],
@@ -91,6 +94,7 @@ async def draft(
         draft_id=draft_id,
         stored=stored,
         original=await original_of(request, caller, account_id, stored),
+        waiting=waiting_sends(caller, account_id, mailbox).get(draft_id),
     )
 
 

@@ -410,6 +410,12 @@ whose outcome is unknown says so: it is not sent again, and its draft
 stays for the person to look whether it arrived. Sends lists the
 outcomes of the outbox too, each with a link to it.
 
+Drafts and the outbox name each other (2026-12-22). A draft that waits
+in the outbox carries the tag "in the outbox" with its time, in Drafts
+and in its folder, and its form says so: saved with a change, the send
+is cancelled, since only what was put in the outbox goes out. The
+outbox names each send by the subject of its draft, a link to it.
+
 ### 6.7 Changes, optional
 
 A list of the change feed per account, newest first: event, message,

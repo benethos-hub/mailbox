@@ -29,6 +29,10 @@
 </section>
 {% endif %}
 
+{% if waiting %}
+<div class="notice">This draft waits in the <a href="/ui/accounts/{{ account.id }}/outbox">outbox</a>, due {{ waiting.due_at | when }}. Saved with a change, its send is cancelled: only what was put in the outbox goes out.</div>
+{% endif %}
+
 {% if not can_send and not can_save %}
 <div class="notice warn">You may neither send nor save drafts from this account.</div>
 {% endif %}

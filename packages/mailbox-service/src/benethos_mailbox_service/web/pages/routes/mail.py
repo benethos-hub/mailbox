@@ -46,6 +46,7 @@ from ..message_lists import (
 from ..navigation import list_url, mail_trail, mail_url
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, page_links, render
+from .outbox import waiting_sends
 
 router = APIRouter()
 
@@ -257,6 +258,7 @@ async def account_mail_page(
         # A message opened from this list reads it again for its neighbours.
         list_query=None if by_threads or drafting else folder_list(request, current.id),
         addressed=current.role in ADDRESSED,
+        queued=waiting_sends(caller, account_id, mailbox) if drafting else {},
         selectable=not by_threads and (can["change"] or can["trash"] or can["purge"]),
         here=(
             path_and_query(str(request.url))

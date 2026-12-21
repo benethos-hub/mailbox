@@ -489,6 +489,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   takes the time.
 - `benethos-mailbox-service`: a draft in its folder, also in Mail
   search, opens the mail form, as on the page Drafts.
+- `benethos-mailbox-service`: drafts and the outbox name each other.
+  A draft that waits in the outbox carries a tag with its time and a
+  notice in its form, and the outbox names each send by the subject of
+  its draft, with a link to it.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

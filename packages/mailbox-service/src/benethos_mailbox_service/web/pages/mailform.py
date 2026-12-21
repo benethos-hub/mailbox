@@ -188,8 +188,10 @@ def show(
     stored: Message | None = None,
     error: str = "",
     status_code: int = 200,
+    waiting: OutboxJob | None = None,
 ) -> HTMLResponse:
-    """The form with ``values``, and for a stored draft with its id."""
+    """The form with ``values``, and for a stored draft with its id.
+    ``waiting``: the send of the outbox the draft waits as."""
     account_id = account.id
     # What the draft answers: a stored one says it, a new one's form.
     verb = (
@@ -227,6 +229,7 @@ def show(
         back_to=answered_url(account_id, values),
         # A stored draft: its attachments, and what it answers.
         stored=stored,
+        waiting=waiting,
         error=error,
         # A new key each time the form is shown: a retry of this form, and
         # only that, is the same send.

@@ -11,6 +11,8 @@
 {# ``addressed``: the column To with the first recipients in place of
    From, for sent mail and drafts, whose sender is the account. #}
 {% set addressed = addressed if addressed is defined else false %}
+{# ``queued``, where given: the sends waiting in the outbox, by draft. #}
+{% set queued = queued if queued is defined else {} %}
 {% if messages %}
 {# The pager above the rows as well, so a long page needs no scroll to go on. #}
 {{ pager(pages) }}
@@ -41,6 +43,7 @@
         {% set at = m.date or m.received %}<td class="date" title="{{ at | when }}">{{ at | short_date }}</td>
         {% if names is not none %}<td class="muted">{% for f in m.folder_ids %}{{ names.get(f, f) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>{% endif %}
         <td>
+          {% if m.id in queued %}<span class="tag">in the outbox, due {{ queued[m.id].due_at | when }}</span>{% endif %}
           {% if m.starred %}<span class="tag warn">{{ icon("star-fill", "starred") }}</span>{% endif %}
           {% if m.has_attachments %}<span class="tag">{{ icon("paperclip", "has attachments") }}</span>{% endif %}
           {% for mark in m.keywords | replied %}<span class="tag">{{ icon(mark | mark_icon, mark.word) }}</span>{% endfor %}

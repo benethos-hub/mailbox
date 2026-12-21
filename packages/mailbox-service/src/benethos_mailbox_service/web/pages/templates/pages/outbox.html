@@ -18,11 +18,12 @@
     <div class="table-scroll">
       <table>
         <thead>
-          <tr><th>Queued</th><th>To</th><th>Due</th><th>State</th><th>Tries</th><th></th></tr>
+          <tr><th>Draft</th><th>Queued</th><th>To</th><th>Due</th><th>State</th><th>Tries</th><th></th></tr>
         </thead>
         <tbody>
           {% for job in jobs %}
           <tr>
+            <td class="name">{% if job.draft_id in subjects %}<a href="/ui/accounts/{{ account.id }}/drafts/{{ job.draft_id }}">{{ subjects[job.draft_id] }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
             <td>{{ ago(job.created_at) }}</td>
             <td>{{ job.recipients | join(", ") }}</td>
             <td>{% if job.state in ("queued", "copying") %}{{ job.due_at | when }}{% else %}—{% endif %}</td>
