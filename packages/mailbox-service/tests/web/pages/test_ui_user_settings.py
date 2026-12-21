@@ -101,3 +101,25 @@ def test_on_anothers_page_the_zone_is_read_only(
     assert "<dt>Shows times in</dt><dd>Asia/Tokyo</dd>" in page
     assert 'name="zone"' not in page and 'action="/ui/password"' not in page
     assert f'action="/ui/users/{anna.id}/attach-urls"' in page
+
+
+def test_the_sign_in_is_changed_as_it_is_chosen_on_new_user(
+    ui: TestClient, services: Services
+) -> None:
+    bot = services.users.create_user(ADMIN, "bot", [], [])
+    access = ui.get(f"/ui/users/{bot.id}?tab=access").text
+    assert (
+        f'off: an API user, tokens only · <a href="/ui/users/{bot.id}'
+        '?tab=rights#sign-in">Change</a>'
+    ) in access
+    rights = ui.get(f"/ui/users/{bot.id}").text
+    field = rights.split('<div class="field" id="sign-in">')[1].split("</div>")[0]
+    assert '<span class="label">Sign-in</span>' in field
+    assert 'name="signs_in_to" value="api" checked />' in field
+    assert 'name="signs_in_to" value="ui" />' in field
+    assert 'name="disabled" value="1"' in field
+    post(ui, f"/ui/users/{bot.id}", {"name": "bot", "signs_in_to": "ui"})
+    assert services.users.get_user(ADMIN, bot.id).ui_sign_in
+    # Without the choice in the form the sign-in stays as it is.
+    post(ui, f"/ui/users/{bot.id}", {"name": "bot"})
+    assert services.users.get_user(ADMIN, bot.id).ui_sign_in

@@ -174,7 +174,7 @@ def test_a_refused_change_keeps_what_was_typed(
         f"/ui/users/{user.id}",
         {
             "name": "Renamed",
-            "ui_sign_in_shown": "1",
+            "signs_in_to": "api",
             "disabled": "1",
             "grants": "1",
             "g0_accounts": "*",

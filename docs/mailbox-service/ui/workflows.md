@@ -104,8 +104,11 @@ names its count once, in the head of its card.
 
 A user that signs in to the API only has the tag **API only** in the
 list and on its page, and the list filters by it. Its page has no
-Password card. The Change card switches the UI sign-in on and off, but
-not for the signed-in user itself. Switched on, the Password card
+Password card. The Change card switches the UI sign-in in its field
+**Sign-in** with the same two choices as New user, "the API only" or
+"the UI and the API", beside the tick for disabled, but not for the
+signed-in user itself. On the tab Access a link **Change** beside the
+fact "To the UI" leads to that field. Switched on, the Password card
 offers a one-time password. While the user has a password, it asks
 first, as Set password beside it does: "Replace this user's password?
 The old one stops working at once." The Users list ticks users and disables,

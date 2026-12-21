@@ -176,7 +176,7 @@ def test_the_page_says_whether_a_user_can_sign_in(
     post(
         ui,
         f"/ui/users/{bot.id}",
-        {"name": "bot", "ui_sign_in_shown": "1", "ui_sign_in": "1"},
+        {"name": "bot", "signs_in_to": "ui"},
     )
     saved = ui.get(access).text
     assert "not possible: no password yet" in saved
@@ -198,7 +198,7 @@ def test_the_page_says_whether_a_user_can_sign_in(
     assert f'<a href="/ui/users/{own.id}?tab=settings">Change your password</a>' in mine
     mine = ui.get(f"/ui/users/{own.id}").text
     # Nobody disables itself or takes its own sign-in: no tick boxes there.
-    assert 'name="disabled"' not in mine and 'name="ui_sign_in"' not in mine
+    assert 'name="disabled"' not in mine and 'name="signs_in_to"' not in mine
 
 
 def test_change_disable_and_delete_a_user(ui: TestClient, services: Services) -> None:

@@ -195,7 +195,7 @@ class UserForm:
             roles=[str(role) for role in form.getlist("roles")],
             signs_in_to=str(form.get("signs_in_to") or "api"),
             one_time="one_time" in form,
-            ui_sign_in="ui_sign_in" in form,
+            ui_sign_in=form.get("signs_in_to") == "ui",
             disabled="disabled" in form,
         )
 
@@ -417,9 +417,9 @@ async def update_user(
     form = await request.form()
     here = f"/ui/users/{user_id}"
     typed = UserForm.of(form)
-    # The tick box of the UI sign-in changes something only where the page
+    # The choice of the sign-in changes something only where the page
     # showed it: not on the own page, since nobody takes its own sign-in.
-    ui_sign_in = typed.ui_sign_in if "ui_sign_in_shown" in form else None
+    ui_sign_in = typed.ui_sign_in if "signs_in_to" in form else None
     with failing(
         here,
         again=lambda err: user_page(

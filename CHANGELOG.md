@@ -435,6 +435,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the time zone is chosen in a field the
   browser searches by any part of a name, in place of one long list. A
   name it does not know is refused at the field.
+- `benethos-mailbox-service`: a user's sign-in is changed in a field
+  Sign-in with the same two choices as on New user, and the tab Access
+  links to it with Change.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

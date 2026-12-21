@@ -68,11 +68,14 @@
         <input id="f-name" name="name" value="{{ typed.name if typed else user.name }}" required />
       </div>
       {% if not is_me %}
-      <div class="field">
-        <span class="label">Access</span>
-        <input type="hidden" name="ui_sign_in_shown" value="1" />
-        <label class="check"><input type="checkbox" name="ui_sign_in" value="1"{% if (typed.ui_sign_in if typed else user.ui_sign_in) %} checked{% endif %} /> may sign in to the UI. Off: its password is deleted, its tokens keep working</label>
+      {# The same choice as on New user, so it reads alike in both. #}
+      <div class="field" id="sign-in">
+        {% set to_ui = typed.ui_sign_in if typed else user.ui_sign_in %}
+        <span class="label">Sign-in</span>
+        <label class="check"><input type="radio" name="signs_in_to" value="api"{% if not to_ui %} checked{% endif %} /> the API only, with tokens</label>
+        <label class="check"><input type="radio" name="signs_in_to" value="ui"{% if to_ui %} checked{% endif %} /> the UI and the API</label>
         <label class="check"><input type="checkbox" name="disabled" value="1"{% if (typed.disabled if typed else user.disabled) %} checked{% endif %} /> disabled: it cannot sign in, its tokens are refused</label>
+        <span class="hint">The API only deletes its password. Its tokens keep working.</span>
       </div>
       {% endif %}
     </div>
@@ -94,7 +97,7 @@
 
 {% elif tab == "access" %}
 {% call facts("Sign-in", tags=state) %}
-  {% call fact("To the UI") %}{% if not user.ui_sign_in %}off: an API user, tokens only{% elif sign_in.must_change %}with a password set for it, to change at the next sign-in{% elif sign_in.has_password %}with a password{% else %}not possible: no password yet{% endif %}{% if is_me and user.ui_sign_in %} · <a href="/ui/users/{{ user.id }}?tab=settings">Change your password</a>{% endif %}{% endcall %}
+  {% call fact("To the UI") %}{% if not user.ui_sign_in %}off: an API user, tokens only{% elif sign_in.must_change %}with a password set for it, to change at the next sign-in{% elif sign_in.has_password %}with a password{% else %}not possible: no password yet{% endif %}{% if can_update and not is_me %} · <a href="/ui/users/{{ user.id }}?tab=rights#sign-in">Change</a>{% endif %}{% if is_me and user.ui_sign_in %} · <a href="/ui/users/{{ user.id }}?tab=settings">Change your password</a>{% endif %}{% endcall %}
   {% if user.ui_sign_in %}{% call fact("Second factor") %}{% if sign_in.second_factor %}<span class="tag ok">on</span> a code or a passkey after the password{% else %}off{% endif %}{% if is_me %} · <a href="/ui/second-factor">{% if sign_in.second_factor %}Your devices{% else %}Set up a second factor{% endif %}</a>{% endif %}{% endcall %}{% endif %}
   {{ fact("Last sign-in", sign_in.last_sign_in_at | when) }}
 {% endcall %}
