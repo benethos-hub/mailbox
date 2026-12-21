@@ -64,8 +64,7 @@ async def drafts(
         # A draft that waits in the outbox says so, with its time.
         queued=waiting_sends(caller, account_id, mailbox),
         selectable=False,
-        can_write=mail_rights(account)["write"],
-        can_outbox=mail_rights(account)["outbox"],
+        can=mail_rights(account),
     )
 
 

@@ -1,12 +1,10 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, breadcrumb, csrf_field, filter_bar, folder_options, icon, link_button, tabs, toggle with context %}
+{% from "components/ui.html" import action, breadcrumb, csrf_field, filter_bar, folder_options, icon, tabs, toggle with context %}
 {% block title %}{{ current.name }} · {{ account.email }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ current.name }}{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
 {% block actions %}
-{% if can.outbox %}{{ link_button("/ui/accounts/" ~ account.id ~ "/outbox", "Outbox", "hourglass-split", cls="") }}{% endif %}
-{% if can.drafts %}{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "file-earmark-text", cls="") }}{% endif %}
-{% if can.write %}{{ link_button("/ui/accounts/" ~ account.id ~ "/compose", "New message", "pencil-square", cls="primary") }}{% endif %}
+{% with here = "mail" %}{% include "partials/mail_head.html" %}{% endwith %}
 {% endblock %}
 {% block content %}
 <div class="mail-layout">

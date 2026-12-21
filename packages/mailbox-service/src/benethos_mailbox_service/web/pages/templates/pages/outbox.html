@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, ago, breadcrumb, empty, filter_bar, link_button, pager with context %}
+{% from "components/ui.html" import action, ago, breadcrumb, empty, filter_bar, pager with context %}
 {% block title %}Outbox · {{ account.email }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}Outbox{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
 {% block actions %}
-{% if can_drafts %}{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "file-earmark-text") }}{% endif %}
+{% with here = "outbox" %}{% include "partials/mail_head.html" %}{% endwith %}
 {% endblock %}
 {% block content %}
 {% if not keeps_drafts %}<div class="notice">This account keeps no drafts, so it has no outbox: each send goes out at once.</div>{% endif %}

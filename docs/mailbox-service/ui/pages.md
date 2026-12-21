@@ -322,7 +322,11 @@ folder with the role sent or drafts, and the page Drafts, list by the
 column To in place of From: the first two recipients by their names,
 "and 1 more" for the rest, every address as its title (2026-12-21). A
 row in a folder with the role drafts, also in Mail search of one,
-opens the mail form of the draft, as on the page Drafts (2026-12-21). A
+opens the mail form of the draft, as on the page Drafts (2026-12-21).
+The mail page, Drafts and Outbox share one head: the same buttons in
+the same size, Outbox, Drafts and New message, each but the page
+itself, New message as the primary. An empty Drafts says "No drafts."
+and how a draft comes there (2026-12-22). A
 mail list and the sidebar show no count of unread mail. The folders and
 the breadcrumb of a folder show its count where the provider gives one.
 The date is short: the time

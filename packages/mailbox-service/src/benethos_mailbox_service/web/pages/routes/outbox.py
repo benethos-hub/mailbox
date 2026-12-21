@@ -98,7 +98,7 @@ async def outbox(
         me_id=caller.user_id,
         # The outbox keeps each send as a draft: none without drafts.
         keeps_drafts=keeps_drafts,
-        can_drafts=can_drafts,
+        can=mail_rights(account),
         # Each send named by the subject of its draft, which it links.
         subjects=await _subjects(
             caller, account_id, mailbox, can_drafts and keeps_drafts
