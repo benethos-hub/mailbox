@@ -414,6 +414,7 @@ def test_the_groups_are_folded_and_one_opens_by_its_name(
     assert "7 settings, 0 not at their default." in page
     assert _open(client.get("/ui/settings?open=retention").text) == ["retention"]
     assert len(_open(client.get("/ui/settings?open=all").text)) == 9
+    assert 'data-open-all><svg class="i"' in page and "#arrows-collapse" in page
     assert _open(client.get("/ui/settings?open=nothing").text) == []
 
 

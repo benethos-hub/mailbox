@@ -162,6 +162,17 @@ if (document.readyState === "loading") {
   startLists();
 }
 
+// --- the groups of the page Settings ---------------------------------------
+
+// Open all and Fold all act in the page, so what was typed stays.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.("[data-open-all], [data-fold-all]");
+  if (!link) return;
+  event.preventDefault();
+  const open = link.hasAttribute("data-open-all");
+  for (const group of document.querySelectorAll("main details.card")) group.open = open;
+});
+
 // A dialog whose form came back refused opens again, the cursor in its
 // first field.
 function reopen() {

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, card, csrf_field, dialog_button, dialog_buttons, empty, fact, filter_bar, form_dialog, link_button with context %}
+{% from "components/ui.html" import action, card, csrf_field, dialog_button, dialog_buttons, empty, fact, filter_bar, form_dialog, icon, link_button with context %}
 {% from "components/factor.html" import confirm_fields with context %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
 {% block heading %}Settings{% endblock %}
@@ -60,9 +60,9 @@
 {% endif %}
 
 <section class="card">
-  <div class="body">
+  <div class="body search-line">
     {{ filter_bar(bar) }}
-    {% if not searched %}<div class="toolbar"><a class="btn small" href="/ui/settings?open=all">Open all</a><a class="btn small" href="/ui/settings">Fold all</a></div>{% endif %}
+    {% if not searched %}<div class="toolbar"><a class="btn small" href="/ui/settings?open=all" data-open-all>{{ icon("arrows-expand") }} Open all</a><a class="btn small" href="/ui/settings" data-fold-all>{{ icon("arrows-collapse") }} Fold all</a></div>{% endif %}
   </div>
 </section>
 {% if searched and not groups %}{% call card() %}{{ empty("No setting holds these words.") }}{% endcall %}{% endif %}

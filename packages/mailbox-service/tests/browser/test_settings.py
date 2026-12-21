@@ -1,4 +1,5 @@
-"""The settings page in a browser: its groups fold, a search by the
+"""The settings page in a browser: its groups fold with a turning
+chevron and open and fold all in the page, a search by the
 keyboard, a host of connected apps added and removed, a number set and
 the level of the log chosen through the dialogs that ask for the
 password once more, and a Google client set in its dialog."""
@@ -58,6 +59,25 @@ def test_a_host_added_and_removed_with_the_password(
         assert violations(page) == []
 
 
+# How the chevron of a group is turned.
+_TURN = (
+    "id => getComputedStyle(document.querySelector(`#${id} > summary`),"
+    " '::before').transform"
+)
+
+
+def _turn(page: Page, group: str) -> str:
+    turned: str = page.evaluate(_TURN, f"group-{group}")
+    return turned
+
+
+def _turned(page: Page, group: str, away_from: str) -> None:
+    """Waits until the chevron of ``group`` is turned from ``away_from``."""
+    page.wait_for_function(
+        f"([id, was]) => ({_TURN})(id) !== was", arg=[f"group-{group}", away_from]
+    )
+
+
 def test_the_groups_fold_and_a_search_by_the_keyboard(
     page: Page, settings: Settings, services: Services
 ) -> None:
@@ -67,10 +87,21 @@ def test_the_groups_fold_and_a_search_by_the_keyboard(
         retention = page.locator("details#group-retention")
         summary = page.locator("details#group-retention > summary")
         summary.focus()
+        folded = _turn(page, "retention")
         page.keyboard.press("Enter")
         expect(retention).to_have_attribute("open", "")
+        # The chevron turns from right to down, and back.
+        _turned(page, "retention", folded)
+        opened = _turn(page, "retention")
         page.keyboard.press("Enter")
         expect(retention).not_to_have_attribute("open", "")
+        _turned(page, "retention", opened)
+        # Open all and Fold all act in the page.
+        page.click("[data-open-all]")
+        expect(page.locator("details.card[open]")).to_have_count(9)
+        assert page.url == f"{base}/ui/settings"
+        page.click("[data-fold-all]")
+        expect(page.locator("details.card[open]")).to_have_count(0)
         page.fill('input[name="q"]', "audit record")
         page.keyboard.press("Enter")
         page.wait_for_url("**/ui/settings?q=audit+record")

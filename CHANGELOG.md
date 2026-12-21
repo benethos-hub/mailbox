@@ -176,6 +176,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   rotates on the way is kept.
 
 ### Changed
+- `benethos-mailbox-service`: on the page Settings Open all and Fold all
+  open and fold the groups in the page, with an icon each, beside the
+  search on one line. Every card of the UI that folds shows a chevron
+  that turns when it opens.
 - `benethos-mailbox-mcp`: each line of the log names its module as its
   source, as the service's lines do. The lines themselves are the same.
   A filter on the old sources takes the new ones:
