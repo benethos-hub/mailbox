@@ -730,6 +730,7 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 .folders .folder-actions { display: flex; flex: 0 0 auto; }
 .folders .row-form { margin: 4px 0 6px; border-radius: var(--radius-sm); }
 .folders .count { font-size: 12px; color: var(--text-muted); }
+.folders .folder-note { margin: 2px 10px 6px; font-size: 12px; color: var(--text-faint); }
 .folders .depth-1 a { padding-left: 20px; }
 .folders .depth-2 a { padding-left: 32px; }
 .folders .depth-3 a { padding-left: 44px; }

@@ -35,7 +35,16 @@
 </form>
 {% endif %}
 
-{% if can_delete %}
+{% if can_delete and holders %}
+{# A role some user holds is refused: say who holds it and where it is taken. #}
+<section class="card danger-zone">
+  <header><h2>Delete</h2></header>
+  <div class="body toolbar">
+    <span class="muted grow">Held by {{ holders | map(attribute="name") | join(", ") }}. Take the role from them first.</span>
+    <a class="btn" href="/ui/users?role={{ role.id | urlencode }}">{{ icon("people") }} Show them in Users</a>
+  </div>
+</section>
+{% elif can_delete %}
 {{ danger_card("Delete", "Only a role no user holds can be deleted.", "/ui/roles/" ~ (role.id | segment) ~ "/delete", "Delete role", "Delete the role " ~ role.id ~ "?") }}
 {% endif %}
 {% endblock %}

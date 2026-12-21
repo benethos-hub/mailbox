@@ -71,7 +71,13 @@ change in the Change card or with the pencil on the entry's row, remove
 in the Danger card or with the bin on the entry's row. A folder's
 pencil sits at the folder shown: a new name saves at once, another
 place inside asks first. Folders with a role (inbox, sent, ...) have
-neither. The same words everywhere:
+neither, and one line under the folders says where a folder is
+changed. What the page knows will be refused is not offered: a role
+some user holds names them in its Danger card, "Held by guest. Take
+the role from them first.", with a link to Users filtered by the role,
+and a folder that holds messages or folders says so in place of its
+bin, "Holds 12 messages. Only an empty folder can be deleted." The
+same words everywhere:
 **New**, **Create**, **Save**, **Cancel**, **Remove** for things that
 exist elsewhere (an account, a webhook), **Delete** for things that
 exist only here (a user, a role, a folder), **Revoke** for a token.
@@ -331,7 +337,9 @@ the settings and not change them sees no field.
 A message's page offers **Reply**, **Reply to all** and **Forward**,
 each opening the form of a new message with the original named. A forward goes quoted in
 the text or as an attachment. The form takes the text, an HTML version if
-wanted, and files. **Send** asks first and sends at once. **Save as
+wanted, and files. **Send** asks first and sends at once. While To,
+Cc and Bcc are empty on a new message it does not ask: the service
+refuses it and marks the field. **Save as
 draft** stores it, and a stored draft opens in the same form to save,
 send or delete. A draft is replaced as a whole and may get a new id from
 the provider: the form goes on with the id the answer brings (U4). Each

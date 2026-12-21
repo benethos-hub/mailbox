@@ -339,6 +339,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   action at an empty "Choose …". The box in the head shows some rows
   ticked as mixed. The question names the action and the count, such as
   "Disable 2 users?", red for what removes.
+- `benethos-mailbox-service`: the UI no longer offers what it knows will
+  be refused. A role some user holds names them in place of Delete,
+  with a link to Users filtered by the role. A folder that holds
+  messages or folders says so in place of its bin. Send on a new
+  message asks nothing while To, Cc and Bcc are empty. One line under
+  the folders says where a folder is renamed, moved or deleted.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

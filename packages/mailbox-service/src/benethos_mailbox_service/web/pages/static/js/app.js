@@ -47,14 +47,22 @@ function ask(source, submitter) {
 // data-was holds another value than it had: a new name alone saves. One
 // with data-confirm-when="chosen:id:value" asks only while the select
 // of that id holds the value, e.g. delete for good among the actions.
-function unchanged(form) {
-  const when = form.dataset.confirmWhen || "";
+// A form or button with data-confirm-when="filled:id id" asks only while
+// one of those fields holds something: Send without a recipient goes to
+// the service unasked, which names the field to fill.
+function unchanged(source) {
+  const when = source.dataset.confirmWhen || "";
   if (when.startsWith("chosen:")) {
     const [, id, value] = when.split(":");
     return document.getElementById(id)?.value !== value;
   }
+  if (when.startsWith("filled:")) {
+    const ids = when.slice("filled:".length).split(" ");
+    return ids.every((id) => !document.getElementById(id)?.value.trim());
+  }
   if (when !== "moved") return false;
-  const select = form.querySelector("[data-was]");
+  const form = source instanceof HTMLFormElement ? source : source.form;
+  const select = form?.querySelector("[data-was]");
   return !select || select.value === select.dataset.was;
 }
 
@@ -63,7 +71,7 @@ document.addEventListener("submit", (event) => {
   if (!(form instanceof HTMLFormElement) || form.method === "dialog") return;
   const submitter = event.submitter;
   const source = submitter?.dataset.confirm ? submitter : form;
-  if (!source.dataset.confirm || (source === form && unchanged(form))) return;
+  if (!source.dataset.confirm || unchanged(source)) return;
   if (asked.has(form)) {
     asked.delete(form);
     return;
