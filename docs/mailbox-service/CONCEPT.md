@@ -82,7 +82,7 @@ and the open questions.
   folders, broken charsets, IDN, SMTPUTF8) get fixtures of their own.
 - Contract tests: committed OpenAPI document, unique `operationId`s, bearer
   and error responses on every protected route. The tools of the MCP
-  server are committed as well, in `docs/mailbox-mcp/mcp-tools.json`.
+  server are committed as well, in `docs/mailbox-mcp/mcp-tools-token.json`.
 - The configuration UI runs in Chrome, Firefox and WebKit through
   Playwright, a suite of its own in
   `packages/mailbox-service/tests/browser`. The default run leaves it

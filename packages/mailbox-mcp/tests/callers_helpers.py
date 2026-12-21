@@ -98,10 +98,14 @@ def app_of(
     clock: Callable[[], float] = time.monotonic,
     way: Way | None = None,
     protected: Protected | None = None,
+    fetching: httpx.AsyncBaseTransport | None = None,
 ) -> Any:
     """The app of a server whose callers bring their own token, in
-    pass-through, or in the way oauth with ``way`` and ``protected``."""
-    built = server.build_passthrough(service.connect, every, way=way, clock=clock)
+    pass-through, or in the way oauth with ``way`` and ``protected``. A
+    file to attach is fetched through ``fetching``."""
+    built = server.build_passthrough(
+        service.connect, every, way=way, clock=clock, fetching=fetching
+    )
     return http_serving.http_app(
         built,
         path="/mcp",

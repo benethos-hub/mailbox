@@ -41,6 +41,7 @@ from ..tools import TOOLS, Running, Seen, calling, client, reporting, seen_at_st
 from .instance import Instance, always, chosen, names
 from .listeners import Listeners, Middleware, withdrawn
 from .rights import Rights, changes, warn
+from .wording import by_url
 
 # The source the log has always named, from before the folders.
 logger = logging.getLogger("benethos_mailbox_mcp.server")
@@ -121,6 +122,8 @@ def build_passthrough(
     transport: str = "streamable-http",
     way: Way | None = None,
     clock: Callable[[], float] = time.monotonic,
+    fetching: attach.Fetching | None = None,
+    fetches: attach.Fetches | None = None,
 ) -> MCPServer:
     """A server whose callers each bring a token of their own, let in by
     the door, ``serving.door.caller_door``, with the callers ``callers_of``
@@ -129,9 +132,14 @@ def build_passthrough(
     tool calls the service with the token of its caller, made into a
     client by ``connect_as``, and each caller is offered the tools its
     rights allow, asked again after ``every`` seconds of ``clock``. It
-    keeps no token of its own and attaches no file from a folder or an
-    address."""
-    held = Instance(running=Running(transport, seen=Seen(token_set=True)))
+    keeps no token of its own. Its tools attach a file from no folder, and
+    fetch one only below the addresses the service names for the caller,
+    through ``fetching``, else over the network, as many at once as
+    ``fetches`` allows."""
+    held = Instance(
+        running=Running(transport, seen=Seen(token_set=True)),
+        allowed=attach.Allowed(transport=fetching, fetches=fetches),
+    )
     listeners = Listeners(lambda: held.caller().subject)
 
     async def changed(caller: Caller, before: tuple[str, ...]) -> None:
@@ -156,6 +164,7 @@ def build_passthrough(
 
     server = Offering(
         lambda: held.caller().shown,
+        worded=by_url,
         lifespan=lifespan,
         middleware=[
             _as_caller(held, every),
@@ -227,10 +236,14 @@ class Offering(MCPServer):
     """The MCP library's server under this server's name, version,
     instructions and icon. Every tool is registered once. ``offered``, where given,
     names those the caller of a request is offered, and the list a client
-    reads holds those alone. A call of another is ``withdrawn``'s."""
+    reads holds those alone. A call of another is ``withdrawn``'s.
+    ``worded``, where given, says each tool as the program lists it."""
 
     def __init__(
-        self, offered: Callable[[], Collection[str]] | None = None, **extra: Any
+        self,
+        offered: Callable[[], Collection[str]] | None = None,
+        worded: Callable[[Listed], Listed] | None = None,
+        **extra: Any,
     ) -> None:
         super().__init__(
             name=APP,
@@ -241,14 +254,17 @@ class Offering(MCPServer):
             **extra,
         )
         self._offered = offered
+        self._worded = worded
         self.callers: Callers | None = None
 
     async def list_tools(self) -> list[Listed]:
         listed = await super().list_tools()
-        if self._offered is None:
-            return listed
-        shown = self._offered()
-        return [tool for tool in listed if tool.name in shown]
+        if self._offered is not None:
+            shown = self._offered()
+            listed = [tool for tool in listed if tool.name in shown]
+        if self._worded is not None:
+            listed = [self._worded(tool) for tool in listed]
+        return listed
 
 
 # What a tool runs as, from its function and the server it runs in.
@@ -290,7 +306,7 @@ def _logged(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
     async def run(*args: Any, **kwargs: Any) -> Any:
         caller = held.caller()
         try:
-            with calling(caller.client), attach.allowing(held.allowed):
+            with calling(caller.client), attach.allowing(held.allowed_for(caller)):
                 found = await fn(*args, **kwargs)
         except MailboxError as exc:
             held.saw(caller, exc)

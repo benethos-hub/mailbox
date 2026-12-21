@@ -87,7 +87,7 @@ def test_each_program_starts_with_its_own_settings(
     assert type(settings) is kind
 
 
-@pytest.mark.parametrize("option", ["--transport", "--attach-dir", "--list-tools"])
+@pytest.mark.parametrize("option", ["--transport", "--attach-dir"])
 @pytest.mark.parametrize("program", ["passthrough", "oauth"])
 def test_an_option_of_the_token_program_alone_is_refused(
     capsys: pytest.CaptureFixture[str], program: str, option: str

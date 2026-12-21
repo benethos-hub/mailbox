@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 
-from benethos_mailbox_common.values import secret
+from benethos_mailbox_common.values import secret, urls
 
 from ..service import MailboxClient, Me
 
@@ -33,7 +33,10 @@ class Caller:
     ``token_valid`` reads yes, no or unknown, as ``server_status`` tells
     it. ``user_id`` and ``operations`` are what ``/v1/me`` answered in
     pass-through and the way oauth, ``app_id`` the connected app it named
-    in the way oauth. ``asked_at`` is when it was last asked what the
+    in the way oauth. ``addresses`` are where a tool may fetch a file to
+    attach from for it, as ``/v1/me`` named them in pass-through and the
+    way oauth, taken apart, and ``left_out`` how many of those named this
+    server does not take. ``asked_at`` is when it was last asked what the
     token may do, and ``busy`` the requests it is served now."""
 
     id: str = field(default_factory=lambda: secrets.token_hex(8))
@@ -43,6 +46,8 @@ class Caller:
     user_id: str | None = None
     app_id: str | None = None
     operations: frozenset[str] = frozenset()
+    addresses: tuple[urls.FetchAddress, ...] = ()
+    left_out: int = 0
     asked_at: float | None = None
     busy: int = 0
 
@@ -63,6 +68,27 @@ def operations_of(me: Me) -> set[str]:
     for account in me.accounts:
         found.update(account.operations)
     return found
+
+
+@dataclass(frozen=True, slots=True)
+class Named:
+    """The addresses ``/v1/me`` named to fetch a file from, taken apart,
+    and how many it named that break a rule this server compares by."""
+
+    addresses: tuple[urls.FetchAddress, ...] = ()
+    left_out: int = 0
+
+
+def addresses_of(me: Me) -> Named:
+    """The addresses ``me`` names to fetch a file from."""
+    found: list[urls.FetchAddress] = []
+    left_out = 0
+    for value in me.attach_urls:
+        try:
+            found.append(urls.fetch_address(value))
+        except ValueError:
+            left_out += 1
+    return Named(tuple(found), left_out)
 
 
 def of(caller: Caller | None) -> str:

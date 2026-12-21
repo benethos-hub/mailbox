@@ -1,6 +1,6 @@
-"""The settings every program of the MCP server shares: where it serves
-over HTTP, its log, how often it asks what a token may do, and the
-service it reaches."""
+"""The settings every program of the MCP server shares: whether it is a
+catalogue, where it serves over HTTP, its log, how often it asks what a
+token may do, and the service it reaches."""
 
 from __future__ import annotations
 
@@ -22,6 +22,11 @@ class Base(files.FileSettings):
         "populate_by_name": True,
     }
 
+    # Lists every tool as the program lists them and runs none but
+    # server_status: for a directory that reads the tool list in a sandbox.
+    # It asks no service, and the program's other settings are not heeded
+    # but those of serving. First, so a check of another may read it.
+    catalogue: bool = False
     host: str = "127.0.0.1"
     port: int = Field(default=8000, ge=1, le=65535)
     path: str = "/mcp"
@@ -31,6 +36,9 @@ class Base(files.FileSettings):
     log_level: LogLevel = "INFO"
     # How often the server asks what a token may do. 0: only at start.
     rights_seconds: int = Field(default=60, ge=0)
+    # How many files it fetches to attach at once, for every caller
+    # together. One more is refused at once.
+    attach_fetches_at_once: int = Field(default=8, ge=1)
     # None: the client's default address.
     service_url: str | None = Field(default=None, alias=SERVICE["service_url"])
     service_allow_http: bool = Field(default=False, alias=SERVICE["service_allow_http"])

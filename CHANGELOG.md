@@ -7,6 +7,43 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-mcp`: `MAILBOX_MCP_CATALOGUE` for `passthrough` and
+  `oauth` as well. Each program lists its own tools, those of its
+  record `mcp-tools-<program>.json`, and runs none but
+  `server_status`. A catalogue asks the service nothing and serves over
+  HTTP without a token. `oauth` starts as a catalogue without
+  `MAILBOX_MCP_PUBLIC_URL` and `MAILBOX_MCP_AUTHORIZATION_SERVER`.
+- `benethos-mailbox-mcp`: `--list-tools` for each program. `passthrough`
+  and `oauth` list the tools that attach a file by its content or a URL,
+  never a path, in `create_draft`, `update_draft` and `send_message` and
+  in `source` of their attachments. Each program has a record of its
+  list, `docs/mailbox-mcp/mcp-tools-<program>.json`:
+  `mcp-tools-token.json`, `mcp-tools-passthrough.json` and
+  `mcp-tools-oauth.json`. `mcp-tools-token.json` is the former
+  `mcp-tools.json` under a new name, its content unchanged.
+- The sizes of the tool definitions per program: a table each in
+  `docs/mailbox-mcp/tool-sizes/`, the totals of the three in
+  `docs/mailbox-mcp/TOOL-SIZES.md` and in the MCP server's README.
+- `benethos-mailbox-mcp`: `passthrough` and `oauth` say at their start
+  that a file to attach is fetched below the addresses the service
+  allows each caller, with the two caps, and name no address.
+- `benethos-mailbox-mcp`: in `passthrough` and `oauth` a refused file
+  to attach names no setting of the MCP server. A URL outside names the
+  addresses allowed for the caller and says that an administrator of the
+  mail service adds one, a path says that the server reads no file from
+  its disk.
+- `benethos-mailbox-mcp`: a cap on the files fetched to attach at once,
+  `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` (8) for every program and every
+  caller together, and `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` (2) for
+  one caller of `passthrough` and `oauth`. A fetch beyond either is
+  refused at once, to be tried again shortly, with nothing saved or
+  sent.
+- `benethos-mailbox-mcp`: the programs `passthrough` and `oauth` attach
+  a file by `source` from a URL below the addresses the service names
+  for each caller in `GET /v1/me`, the installation's and the user's
+  own. Each caller its own list, asked again with its rights. They read
+  no file from a folder. An address this server does not take is left
+  out and counted in the log, never named.
 - `benethos-mailbox-service`: `GET /v1/me` answers `attach_urls`, the
   addresses the MCP server may fetch a file to attach from for the
   caller: the setting's first, then the user's own, each once. For every
@@ -136,6 +173,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   rotates on the way is kept.
 
 ### Changed
+- `benethos-mailbox-mcp`: as a catalogue every program leaves its other
+  settings unheeded but those of serving and refuses none of them for
+  standing beside it. The token program starts as a catalogue beside
+  `MAILBOX_SERVICE_TOKEN` and sends that token nowhere. A setting of
+  another program still stops the start.
+- `benethos-mailbox-mcp`: `oauth` without `MAILBOX_MCP_PUBLIC_URL` or
+  `MAILBOX_MCP_AUTHORIZATION_SERVER` says that it needs them outside a
+  catalogue.
 - **Breaking:** `benethos-mailbox-mcp`: the MCP server is three
   programs, named by the first argument: `token` (one API token of
   its own, stdio or streamable HTTP), `passthrough` (each caller

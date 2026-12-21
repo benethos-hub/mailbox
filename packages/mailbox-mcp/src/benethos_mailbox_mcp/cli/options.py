@@ -68,13 +68,12 @@ def parser(program: str) -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     found.add_argument("--version", action="version", version=__version__)
-    if not named:
-        found.add_argument(
-            "--list-tools",
-            action="store_true",
-            help="print every tool as a client lists it, as JSON, and exit. "
-            "Needs no service and no token.",
-        )
+    found.add_argument(
+        "--list-tools",
+        action="store_true",
+        help="print every tool as a client of this program lists it, as JSON, "
+        "and exit. Needs no service and no token.",
+    )
     found.add_argument(
         "--env-file",
         type=Path,

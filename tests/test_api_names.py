@@ -72,7 +72,9 @@ def test_each_status_of_an_account_has_its_attention() -> None:
 
 def _parameter(tool: str, name: str) -> str:
     """The description of a parameter of a tool, its white space made one."""
-    record = json.loads((ROOT / "docs/mailbox-mcp/mcp-tools.json").read_text("utf-8"))
+    record = json.loads(
+        (ROOT / "docs/mailbox-mcp/mcp-tools-token.json").read_text("utf-8")
+    )
     tools = record["tools"] if isinstance(record, dict) else record
     [found] = [t for t in tools if t["name"] == tool]
     schema = found["inputSchema"]["properties"][name]
@@ -97,7 +99,9 @@ def test_a_send_at_names_how_far_ahead_the_service_takes_it() -> None:
 def test_the_sending_tools_name_the_window_of_a_repeated_send() -> None:
     """``send_message`` and ``send_draft`` say how long the same call
     sends nothing, the time the service keeps an idempotency key."""
-    record = json.loads((ROOT / "docs/mailbox-mcp/mcp-tools.json").read_text("utf-8"))
+    record = json.loads(
+        (ROOT / "docs/mailbox-mcp/mcp-tools-token.json").read_text("utf-8")
+    )
     tools = record["tools"] if isinstance(record, dict) else record
     described = {t["name"]: " ".join(t["description"].split()) for t in tools}
     hours = int(idempotency.KEEP.total_seconds() // 3600)

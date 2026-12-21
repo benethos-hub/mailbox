@@ -8,8 +8,11 @@ read them. Then it starts ``benethos-mailbox-mcp passthrough``, the
 pass-through program, on a free port, without a token of its own. It
 connects with the user's API token as the bearer, lists the tools, calls
 ``list_accounts`` and ``server_status``, and checks that a token the
-service does not know is refused. Nothing in the mailboxes is written.
-Credentials and mail content are never printed.
+service does not know is refused. A second user, who may write drafts
+in the first account, is allowed an address of a file server of the
+check's own: a file from it lands in a draft, which is deleted, and a
+URL outside it and a path are refused. Nothing is sent. Credentials,
+URLs and mail content are never printed.
 """
 
 from __future__ import annotations
@@ -22,14 +25,17 @@ import sys
 import anyio
 import httpx
 from common.accounts import accounts, read_env, register_all
-from common.admin import user_token
+from common.admin import made_user, user_token
 from common.processes import free_port, program, started, stop
 from common.run import Run
 from common.service import throwaway_service
 from mcp import ClientSession
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
+from mcp_common.mcp_caller_attach import Files, allow, check_caller_attach, file_server
 from mcp_common.mcp_session import READ_TOOLS
 from mcp_common.mcp_status import check_status
+
+from benethos_mailbox_client import SyncMailboxClient
 
 # Settings that would give the server a token of its own: unset, or it
 # refuses to start.
@@ -106,6 +112,24 @@ async def check_passthrough(
         )
 
 
+async def check_files(
+    run: Run,
+    url: str,
+    token: str,
+    admin: SyncMailboxClient,
+    account_id: str,
+    files: Files,
+) -> None:
+    client = create_mcp_http_client(headers={"Authorization": f"Bearer {token}"})
+    async with (
+        client,
+        streamable_http_client(url, http_client=client) as streams,
+        ClientSession(streams[0], streams[1]) as session,
+    ):
+        await session.initialize()
+        await check_caller_attach(run, session, admin, account_id, files)
+
+
 def main() -> int:
     env = read_env()
     test_accounts = accounts(env)[:2]
@@ -117,6 +141,7 @@ def main() -> int:
             if len(ids) != len(test_accounts):
                 return 1
             token = user_token(client, ids, ["mail.read"])
+            writer = made_user(client, ids[:1], ["mail.read", "drafts"])
         mcp = start_mcp(service.url, mcp_port)
         try:
             print("\n== the MCP server, each caller with its own token")
@@ -127,6 +152,18 @@ def main() -> int:
                 token,
                 {a["email"].lower() for a in test_accounts},
             )
+            print("\n== a file from the caller's own address")
+            with service.mailbox() as client, file_server() as files:
+                allow(client, writer.user_id, files)
+                anyio.run(
+                    check_files,
+                    run,
+                    f"http://127.0.0.1:{mcp_port}/mcp",
+                    writer.token,
+                    client,
+                    ids[0],
+                    files,
+                )
         finally:
             stop(mcp)
     return run.finish()

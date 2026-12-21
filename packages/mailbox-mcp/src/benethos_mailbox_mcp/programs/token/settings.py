@@ -35,9 +35,6 @@ class TokenSettings(Base):
     may attach."""
 
     transport: Transport = "stdio"
-    # Lists every tool and runs none, without a service or a token: for a
-    # directory that reads the tool list in a sandbox. Never with a token.
-    catalogue: bool = False
     # The one token callers over HTTP bring. None: no guard. Or from a
     # file, a container secret, never both.
     bearer_token: SecretStr | None = None

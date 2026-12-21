@@ -39,7 +39,7 @@ FOLDER_LINES = {
     "serving": (
         {"catalogue", "http", "stdio"},
         {"server", "door"},
-        {"rights", "guards"},
+        {"rights", "guards", "wording"},
         {"instance"},
         {"listeners"},
     ),

@@ -66,8 +66,12 @@ packages/mailbox-mcp/
                         #   icon: icon.png as the server info names it
       catalogue.py      # build_catalogue: every tool, none run but
                         #   server_status (CATALOGUE).
-                        #   tools_json: the tools as a client lists
-                        #   them, docs/mailbox-mcp/mcp-tools.json
+                        #   tools_json: the tools as a client of a
+                        #   program lists them, its record
+                        #   docs/mailbox-mcp/mcp-tools-<program>.json
+      wording.py        # by_url: a tool as passthrough and oauth list
+                        #   it, a file to attach by its content or a
+                        #   URL, never a path (BY_URL of tools/compose)
       instance.py       # what one server knows while it runs
                         #   (Instance): server_status's view of it,
                         #   where files are attached from, the caller of
@@ -204,7 +208,8 @@ may carry a description of its own and its bounds, in `Annotated` with
 `Field`. The server checks the bounds before the tool runs. Its test is
 in `tests/tools/`, against `httpx.MockTransport`. The tables of the
 package's README and of the root README name it, and
-`docs/mailbox-mcp/mcp-tools.json` holds it as a client lists it
+`docs/mailbox-mcp/mcp-tools-<program>.json` holds it as a client of
+each program lists it
 (`test_tools_snapshot.py`). The manifest of the Claude Desktop bundle,
 `.github/publish/mcpb/manifest.json`, lists it with the first sentence
 of its description (`test_mcpb.py`).

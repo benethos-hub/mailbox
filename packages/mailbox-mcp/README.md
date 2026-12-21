@@ -401,6 +401,14 @@ Of every program:
 | `--log-level` | `MAILBOX_MCP_LOG_LEVEL` | `INFO` |
 | – | `MAILBOX_MCP_RIGHTS_SECONDS` | `60`, how often it asks what its token may do. `0` asks only at start. With `passthrough` or `oauth` how long a caller's rights hold, above `0` |
 | `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
+| – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
+| – | `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` | `8`, how many files to attach this server fetches at once, for every caller together, see below |
+
+Of `passthrough` and `oauth`:
+
+| Option | Environment | Default |
+|---|---|---|
+| – | `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` | `2`, how many files to attach it fetches at once for one caller, see below |
 
 Of `token` alone:
 
@@ -411,7 +419,6 @@ Of `token` alone:
 | `--transport` | `MAILBOX_MCP_TRANSPORT` | `stdio`, or `streamable-http` |
 | – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send |
 | – | `MAILBOX_MCP_BEARER_TOKEN_FILE` | none, a file that holds that token, in place of `MAILBOX_MCP_BEARER_TOKEN` |
-| – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
 | `--attach-dir` | `MAILBOX_MCP_ATTACH_DIRS` | none, comma-separated folders a file to attach is read from by its path, see below |
 | – | `MAILBOX_MCP_ATTACH_URLS` | none, comma-separated addresses a file to attach is fetched from, see below |
 | `--list-tools` | – | prints the tools and exits, see above |
@@ -420,8 +427,8 @@ Of `oauth` alone:
 
 | Option | Environment | Default |
 |---|---|---|
-| – | `MAILBOX_MCP_PUBLIC_URL` | none and required: the address clients reach this server at, with its path, such as `https://mcp.example.org/mcp` |
-| – | `MAILBOX_MCP_AUTHORIZATION_SERVER` | none and required: the public address of the authorization server, such as `https://auth.example.org` |
+| – | `MAILBOX_MCP_PUBLIC_URL` | none and required outside a catalogue: the address clients reach this server at, with its path, such as `https://mcp.example.org/mcp` |
+| – | `MAILBOX_MCP_AUTHORIZATION_SERVER` | none and required outside a catalogue: the public address of the authorization server, such as `https://auth.example.org` |
 
 The command line wins over the environment, the environment over a
 settings file. An MCP client usually passes the settings in its own
@@ -457,10 +464,20 @@ the service cannot be reached.
 starts the server in a sandbox and reads its tool list, without a
 service or a token. The server then lists every tool, asks the service
 nothing and refuses every call but `server_status`, naming the setting.
-With `MAILBOX_SERVICE_TOKEN` set beside it, it does not start. Over
-HTTP a catalogue needs neither the bearer token nor a list of hosts,
-on any address, since it runs no tool but `server_status`. In use,
-leave it off: a server with a token offers the tools its token allows.
+Each program lists its own tools, those of its record
+`docs/mailbox-mcp/mcp-tools-<program>.json`: `token` those of
+`mcp-tools-token.json`, `passthrough` those of
+`mcp-tools-passthrough.json` and `oauth` those of
+`mcp-tools-oauth.json`. The last two attach a file by its content or a
+URL alone. A catalogue heeds no other setting but
+those of serving, such as the transport, the address and the hosts,
+and stops for none of them: a service token beside it is sent nowhere,
+and `oauth` starts without its two addresses. A setting of another
+program still stops the start. Over HTTP a catalogue needs neither the
+bearer token nor a list of hosts, on any address, since it runs no tool
+but `server_status`. `passthrough` and `oauth` serve it over HTTP
+alone, and take no token of a caller. In use, leave it off: a server
+with a token offers the tools its token allows.
 
 `MAILBOX_MCP_ATTACH_DIRS` and `MAILBOX_MCP_ATTACH_URLS` let
 `create_draft`, `update_draft` and `send_message` attach a new file by
@@ -501,6 +518,26 @@ which one is missing. The files of one mail stay at 25 MiB together.
 Over HTTP a call takes 4 MiB, the limit of the MCP library, so about
 2.9 MiB of files by their content, since Base64 makes them a third
 larger. Over stdio there is no such limit.
+
+`MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` caps the files fetched at once, 8
+by default. A file beyond it is refused at once, to be tried again
+shortly, and nothing is saved or sent.
+
+In `passthrough` and `oauth` a file to attach comes by its content or
+by a URL, never by a path, since the server reads no file from its
+disk. The addresses a URL must lie under come from the service, for
+each caller its own: the service's `MAILBOX_SERVICE_ATTACH_URLS` for
+every caller, and the caller's user's own addresses beside them, which
+an administrator sets on the user's page, or the user on a page of
+their own with the right `attach.own`. The server reads them from
+`GET /v1/me` with the caller's rights, and asks again when it asks for
+those. Nothing is fetched for a caller without an address. A refusal
+names the addresses allowed for that caller and says that an
+administrator of the mail service adds one, never a setting of this
+server. `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` caps the files fetched
+at once for one caller, 2 by default, beside the cap for all. The
+descriptions of the three tools that attach say so, and the records
+`mcp-tools-passthrough.json` and `mcp-tools-oauth.json` hold them.
 
 ## Over HTTP
 
@@ -561,8 +598,9 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   A setting of `token` stops the start by its name:
   `MAILBOX_SERVICE_TOKEN`, `MAILBOX_MCP_BEARER_TOKEN` or their files,
   which would be a token beside those of the clients, and
-  `MAILBOX_MCP_ATTACH_DIRS` or `MAILBOX_MCP_ATTACH_URLS`, since a file
-  is attached by its content alone. So does
+  `MAILBOX_MCP_ATTACH_DIRS` or `MAILBOX_MCP_ATTACH_URLS`, since the
+  addresses a file is fetched from come from the service for each
+  caller, see [the options](#options). So does
   `MAILBOX_MCP_RIGHTS_SECONDS=0`. On a bind such as `0.0.0.0` it needs
   `--allowed-hosts` or `--allowed-origins`, and no bearer token.
 - **Who gets in.** A request without a token, or with one the service
@@ -631,8 +669,9 @@ MAILBOX_SERVICE_URL=http://127.0.0.1:8080 \
   it. The token an app gets on renewal goes on in the same session.
 - **What a start refuses,** as in
   [Several users on one server](#several-users-on-one-server), and
-  and without the two addresses. Files to attach from folders or
-  addresses stay off.
+  without the two addresses outside a catalogue. A file to attach
+  comes by its content or by a URL below the addresses the service
+  allows the caller, as in `passthrough`.
 - **The log** names a caller by its user and its app, never a token.
 
 ## Log and timeouts
@@ -760,10 +799,15 @@ beside `server_status`, and it lists no account. The tools:
 | `cancel_send` | `send` | cancels a send of the outbox that still waits. Its draft stays |
 | `server_status` | – | what runs: the name and version of this server, the transport, Python, the MCP library and the uptime. With `details` the service as this server last saw it: whether it answered and how long ago, its version and whether it matches, whether it took the token, unknown where the service answered before it looked at it (a limit on the address, no user yet, or its database away for now), and every tool offered, `server_status` among them. Offered always, also when the service refuses the token, and asks the service nothing |
 
-Every client loads these definitions in every session.
-The 20 tool definitions come to 50,142 characters, about 12,536 tokens
-by an estimate, the characters divided by four. Their sizes one by one
-stand in
+Every client loads these definitions in every session. Each program
+lists its own, here with the tokens
+by an estimate, the characters divided by four:
+
+- `token`: 20 tool definitions, 50,142 characters, about 12,536 tokens
+- `passthrough`: 20 tool definitions, 49,815 characters, about 12,454 tokens
+- `oauth`: 20 tool definitions, 49,815 characters, about 12,454 tokens
+
+Their sizes one by one stand in
 [TOOL-SIZES.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-mcp/TOOL-SIZES.md).
 
 Each tool has a title for display and the standard MCP hints. Clients
