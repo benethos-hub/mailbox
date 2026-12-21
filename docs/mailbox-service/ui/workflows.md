@@ -98,14 +98,20 @@ and the API" (CONCEPT 7.5, the UI sign-in switch). With the UI, a
 tick box, set at first, has the service make a one-time password and
 show it once, as a token. The box shows for a caller with
 `set_password`, and only while "the UI and the API" is chosen: hidden,
-it is not sent (2026-12-12). The Users list names a user by its name
+it is not sent (2026-12-12). A new user of the API only lands on its
+tab Access with "x created. It has no token yet: make one below.",
+where the first token is made, for a caller who may make one. The
+Users list names a user by its name
 and roles, without its id. A list of accounts, users, roles or webhooks
 names its count once, in the head of its card.
 
 A user that signs in to the API only has the tag **API only** in the
 list and on its page, and the list filters by it. Its page has no
-Password card. The Change card switches the UI sign-in on and off, but
-not for the signed-in user itself. Switched on, the Password card
+Password card. The Change card switches the UI sign-in in its field
+**Sign-in** with the same two choices as New user, "the API only" or
+"the UI and the API", beside the tick for disabled, but not for the
+signed-in user itself. On the tab Access a link **Change** beside the
+fact "To the UI" leads to that field. Switched on, the Password card
 offers a one-time password. While the user has a password, it asks
 first, as Set password beside it does: "Replace this user's password?
 The old one stops working at once." The Users list ticks users and disables,
@@ -136,8 +142,8 @@ Password and Second factor). In the effective rights, accounts with the
 same rights and the same sending share a row that names them, "every
 account" when all accounts share it and it holds just what the grants
 on every account give, as an account added later would get
-(2026-12-12). Below the Change card, a card of its own shows the
-user's **Addresses to fetch files from**, which the MCP server may
+(2026-12-12). The tab **Settings** shows the user's **Addresses to
+fetch files from**, which the MCP server may
 fetch a file to attach from for that user beside those of the
 installation (the setting `attach_urls`). Whoever may update the user
 edits the list in the card and saves it once ([pages.md](pages.md)
@@ -145,8 +151,9 @@ edits the list in the card and saves it once ([pages.md](pages.md)
 password once more, and a code or a passkey with a second factor
 (2026-12-21). The Change card asks no password
 and leaves the list as it is. A person with `set_own_attach_urls`
-keeps their own on a page of the account menu instead, with the same
-proof ([pages.md](pages.md) 3). The API reads a list and changes none. The page Password asks for the current
+keeps their own on the same tab of their own page, with the same
+proof, and the tab holds their password and time zone as well
+([pages.md](pages.md) 3). The API reads a list and changes none. The page Password asks for the current
 password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its
@@ -155,7 +162,10 @@ server, the connected apps (6.8). The third tab is **Activity**. The Danger card
 the tabs, the same on each. A form that comes back refused shows its
 tab. Activity is the user's newest ten activities of the audit, for
 `audit` in `service`, with links to all of them and to what was done to
-the user. A role's page has no tabs: facts, Change, Danger. A token is
+the user. A role's page has no tabs: facts, Change, Danger. Its
+heading is the role's name, as a user's is the user's (UI.md 8). In
+the Roles list the count of a role's users links to the Users list
+filtered by that role. A token is
 created at the head of the Tokens list and shown once.
 
 The grant editor, on a user's and a role's page alike, shows one line

@@ -23,6 +23,7 @@ from ...services import Passwords, Status, get_auth
 from ...urls import client_address
 from ..deps import Actor, Viewer
 from ..forms import FormError, failing
+from ..navigation import settings_tab
 from ..passkeys import answer, answered, challenge, first_way, offered, ways
 from ..session import (
     COOKIE,
@@ -300,13 +301,16 @@ async def change_password(
     repeat_password: Annotated[str, Form()] = "",
     code: Annotated[str, Form()] = "",
     passkey: Annotated[str, Form()] = "",
+    back_to: Annotated[str, Form(alias="back")] = "",
 ) -> Response:
+    # From the tab Settings of the own page the post returns there.
+    here = settings_tab(caller.user_id) if back_to == "settings" else PASSWORD_PAGE
     if new_password != repeat_password:
         differ = "The two new passwords differ."
-        return back(request, PASSWORD_PAGE, error=differ, field="repeat_password")
+        return back(request, here, error=differ, field="repeat_password")
     proof = answered(request, passkey)
     first = first_way(code, passkey)
-    with failing(PASSWORD_PAGE, first=first, field=_password_field):
+    with failing(here, first=first, field=_password_field):
         stamp = await passwords.change_password(
             caller, current_password, new_password, code, proof
         )
@@ -316,4 +320,5 @@ async def change_password(
     session = session_of(request)
     session.stamp = stamp
     session.must_change = False
-    return back(request, PATH, f"Password changed. {SIGNED_OUT}")
+    done = here if back_to == "settings" else PATH
+    return back(request, done, f"Password changed. {SIGNED_OUT}")

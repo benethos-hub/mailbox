@@ -85,7 +85,7 @@ def test_a_role_name_is_quoted_in_links(ui: TestClient, services: Services) -> N
     services.roles.create_role(ADMIN, "team a&b", [])
     listed = ui.get("/ui/roles").text
     assert 'href="/ui/roles/team%20a%26b"' in listed
-    assert "Role team a&amp;b" in ui.get("/ui/roles/team%20a%26b").text
+    assert "<h1>team a&amp;b</h1>" in ui.get("/ui/roles/team%20a%26b").text
 
 
 def test_the_sidebar_links_the_access_pages(ui: TestClient) -> None:
@@ -200,3 +200,21 @@ def test_a_grant_of_new_role_is_open_after_a_template_and_a_refusal(
     )
     assert refused.status_code == 400
     assert '<div class="row-form open" id="grant-0">' in refused.text
+
+
+def test_a_role_s_page_is_headed_by_its_name_and_its_count_links_its_users(
+    ui: TestClient, services: Services
+) -> None:
+    services.roles.create_role(
+        ADMIN, "mail team", [Grant(accounts=["*"], allow=["mail.read"])]
+    )
+    services.users.create_user(ADMIN, "anna", ["mail team"], [])
+    page = ui.get("/ui/roles/mail%20team").text
+    assert "<h1>mail team</h1>" in page
+    listed = ui.get("/ui/roles").text
+    link = (
+        '<a href="/ui/users?role=mail+team" title="The users who hold mail team">1</a>'
+    )
+    assert link in listed
+    users = ui.get("/ui/users?role=mail+team").text
+    assert ">anna</a>" in users

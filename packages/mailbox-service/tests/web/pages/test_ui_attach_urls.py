@@ -1,7 +1,8 @@
-"""The page of a user's own addresses to fetch a file from: for the
-holder of set_own_attach_urls alone, only the caller's own list, edited
-in the page and saved once after the password once more, and a code
-with a second factor. A list as it was asks nothing."""
+"""A user's own addresses to fetch a file from, on the tab Settings of
+the own page: for the holder of set_own_attach_urls alone, only the
+caller's own list, edited in the page and saved once after the password
+once more, and a code with a second factor. A list as it was asks
+nothing. The page of its own the list had leads to the tab."""
 
 from __future__ import annotations
 
@@ -55,12 +56,14 @@ def _field(entry: str) -> str:
     return f'name="attach_urls" value="{entry}"'
 
 
-def test_the_holder_of_the_right_finds_the_list_in_the_menu(
+def test_the_holder_of_the_right_finds_the_list_on_its_own_page(
     services: Services,
 ) -> None:
     client, user_id, _ = _browser(services, "attach.own")
-    assert f'href="{PAGE}"' in client.get("/ui").text
+    assert f'href="{PAGE}"' not in client.get("/ui").text
     _kept(services, user_id, [SHARED, LOCAL])
+    moved = client.get(PAGE, follow_redirects=False)
+    assert moved.headers["location"] == f"/ui/users/{user_id}?tab=settings"
     page = client.get(PAGE)
     assert page.status_code == 200
     # A field per entry with its Remove, a field for a new one, one Save
@@ -75,12 +78,14 @@ def test_the_holder_of_the_right_finds_the_list_in_the_menu(
     assert f'action="{PAGE}"' in page.text and "<textarea" not in page.text
 
 
-def test_without_the_right_no_entry_and_the_page_refuses(services: Services) -> None:
+def test_without_the_right_the_list_is_read_and_the_save_refused(
+    services: Services,
+) -> None:
     client, user_id, _ = _browser(services, "metrics")
-    assert f'href="{PAGE}"' not in client.get("/ui").text
     opened = client.get(PAGE)
-    assert opened.status_code == 403
-    assert "set_own_attach_urls" in opened.text
+    assert opened.status_code == 200
+    assert "Addresses to fetch files from" in opened.text
+    assert "data-list-new" not in opened.text
     token = csrf_of(client.get("/ui").text)
     sent = client.post(
         PAGE,
@@ -176,7 +181,7 @@ def test_the_page_shows_the_installations_addresses_unchangeable(
     services: Services,
 ) -> None:
     client, user_id, _ = _browser(services, "attach.own")
-    assert "Of the installation" in client.get(PAGE).text
+    assert "Addresses of the installation" in client.get(PAGE).text
     installation = "https://shared.example.org/files/"
     live = services.settings.live
     live.take_once()

@@ -1,5 +1,6 @@
 """The time zone a user chose for the UI: each sets their own, a name
-the zone data does not know is refused, an empty one clears it."""
+the zone data does not know is refused, an empty one clears it, and
+whoever may read a user reads its zone."""
 
 from __future__ import annotations
 
@@ -8,7 +9,9 @@ import pytest
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import User
 from benethos_mailbox_service.domain.rights import Access
-from benethos_mailbox_service.errors import BadRequestError
+from benethos_mailbox_service.errors import BadRequestError, ForbiddenError
+
+from ...conftest import ADMIN
 
 
 @pytest.fixture
@@ -39,3 +42,12 @@ def test_an_unknown_zone_is_refused(
     with pytest.raises(BadRequestError):
         services.zones.set_zone(anna, name)
     assert services.zones.zone_of(anna) == "Asia/Tokyo"
+
+
+def test_whoever_may_read_a_user_reads_its_zone(
+    services: Services, anna: Access
+) -> None:
+    services.zones.set_zone(anna, "Asia/Tokyo")
+    assert services.zones.zone_of_user(ADMIN, "usr_anna") == "Asia/Tokyo"
+    with pytest.raises(ForbiddenError):
+        services.zones.zone_of_user(Access("usr_ben", "Ben", []), "usr_anna")

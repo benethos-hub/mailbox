@@ -295,7 +295,10 @@ A user and a role have two lists.
 Reading who exists and giving someone a token are far apart. A support
 person, a dashboard or an audit script should see users, roles and
 tokens without being able to create any. The tokens of a user it sees
-only where it covers that user (section 5).
+only where it covers that user (section 5). Every user reads itself
+without it: what it may do through `/v1/me`, and in the UI its own
+page, with its password, time zone and addresses on the tab Settings
+(2026-12-21).
 
 | Group | Rights |
 |---|---|

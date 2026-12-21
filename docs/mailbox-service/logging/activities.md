@@ -75,7 +75,7 @@ the sign-in throttle are in 5.9 with the other limits.
 | WARNING | the grants and roles of Y name rights that do not exist, which give nothing: names | user, names | once per user and names, when its access is built |
 | INFO | the host made a one-time password for Y | user | the line of a set password above, from `users create-admin` and `users set-password` |
 
-A user's own time zone for the UI, set on the page Time zone, is not logged.
+A user's own time zone for the UI, set on the tab Settings of the own page, is not logged.
 
 ### 5.4 Accounts and OAuth
 

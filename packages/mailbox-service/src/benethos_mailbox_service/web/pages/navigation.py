@@ -83,9 +83,15 @@ def navigation(caller: Access, attention: Attention | None = None) -> list[Group
     return [group for group in groups if group.entries]
 
 
-def own_page(caller: Access) -> str | None:
-    """The signed-in user's page, where the caller may open it."""
-    return f"/ui/users/{caller.user_id}" if caller.allows("get_user") else None
+def own_page(caller: Access) -> str:
+    """The signed-in user's page, which every user may open."""
+    return f"/ui/users/{caller.user_id}"
+
+
+def settings_tab(user_id: str) -> str:
+    """The tab Settings of a user's page: on the user's own, its
+    password, time zone and addresses (docs/mailbox-service/ui/pages.md 3)."""
+    return f"/ui/users/{user_id}?tab=settings"
 
 
 def mail_url(account_id: str, folder_id: str | None = None) -> str:

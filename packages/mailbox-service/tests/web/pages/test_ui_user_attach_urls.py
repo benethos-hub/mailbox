@@ -51,7 +51,7 @@ def test_the_form_of_name_and_rights_no_longer_holds_the_list(
     browser = signed_in(services)
     user = services.users.create_user(ADMIN, "files", [], [])
     _kept(services, user.id, [SHARED])
-    page = browser.get(f"/ui/users/{user.id}").text
+    page = browser.get(f"/ui/users/{user.id}?tab=settings").text
     # The list in a form of its own, a field per entry with its Remove.
     assert f'action="{_url(user.id)}"' in page
     assert _field(SHARED) in page and f'aria-label="Remove {SHARED}"' in page
@@ -76,7 +76,7 @@ def test_an_administrator_saves_several_changes_at_once_with_its_own_password(
     saved = _saved(browser, user.id, ["", LOCAL, OTHER], password=UI_PASSWORD)
     assert "Addresses saved. 2 kept." in saved
     assert services.users.get_user(ADMIN, user.id).attach_urls == [LOCAL, OTHER]
-    assert _field(OTHER) in browser.get(f"/ui/users/{user.id}").text
+    assert _field(OTHER) in browser.get(f"/ui/users/{user.id}?tab=settings").text
     newest = services.audit.list_activity(ADMIN, limit=1).items[0]
     assert "attach_urls" in newest.model_dump_json()
     assert newest.user_id != user.id
@@ -127,7 +127,7 @@ def test_a_reader_of_users_sees_the_list_and_cannot_change_it(
     sign_in(client, *browser_user(services, service=["users.read"]))
     user = services.users.create_user(ADMIN, "files", [], [])
     _kept(services, user.id, [SHARED])
-    page = client.get(f"/ui/users/{user.id}").text
+    page = client.get(f"/ui/users/{user.id}?tab=settings").text
     assert "Addresses to fetch files from" in page
     assert f'<span class="mono">{SHARED}</span>' in page
     assert 'name="attach_urls"' not in page

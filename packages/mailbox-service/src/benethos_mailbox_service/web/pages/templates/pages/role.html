@@ -2,7 +2,7 @@
 {% from "components/ui.html" import breadcrumb, card, csrf_field, danger_card, fact, facts, icon with context %}
 {% from "components/grants.html" import grant_editor, grants_of, service_editor, service_of %}
 {% block title %}{{ role.id }} · {{ APP_NAME }}{% endblock %}
-{% block heading %}Role {{ role.id }}{% endblock %}
+{% block heading %}{{ role.id }}{% endblock %}
 {% block subheading %}{{ breadcrumb([("Roles", "/ui/roles"), (role.id, None)]) }}{% endblock %}
 {% block content %}
 {% set state %}{% if role_template %}<span class="tag">template</span>{% endif %}{% endset %}

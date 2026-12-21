@@ -116,6 +116,13 @@ class UserService:
         """What a user may do, its direct grants and those of its roles
         together. Only accounts the caller can see are listed."""
         access.require("get_user")
+        return self._rights_of(access, user_id)
+
+    def own_rights(self, access: Access) -> EffectiveRights:
+        """What the caller may do, as ``rights_of`` tells it of a user."""
+        return self._rights_of(access, access.user_id)
+
+    def _rights_of(self, access: Access, user_id: str) -> EffectiveRights:
         user = self._users.get(user_id)
         roles = {role.id: role for role in self._roles.list()}
         return self._effective.rights(
@@ -186,6 +193,11 @@ class UserService:
     def get_user(self, access: Access, user_id: str) -> User:
         access.require("get_user")
         return self._users.get(user_id)
+
+    def own_user(self, access: Access) -> User:
+        """The caller itself, which every signed-in user may read, as
+        ``me`` tells it what it may do."""
+        return self._users.get(access.user_id)
 
     def create_user(
         self,

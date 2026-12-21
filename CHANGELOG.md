@@ -424,6 +424,25 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on New role each template of Start from
   reads as one line, its name directly before the colon, and on a phone
   it wraps as a sentence.
+- `benethos-mailbox-service`: every user opens their own page in the
+  UI, also without `users.read`. Its new tab Settings holds the own
+  password, the time zone and the own addresses to fetch files from,
+  which left the account menu. The pages `/ui/time-zone` and
+  `/ui/attach-urls` lead there, and the page Password stays where a
+  one-time password leads. On another user's page the tab shows that
+  user's zone to read and its addresses. The account menu marks the
+  entry of the page shown.
+- `benethos-mailbox-service`: the time zone is chosen in a field the
+  browser searches by any part of a name, in place of one long list. A
+  name it does not know is refused at the field.
+- `benethos-mailbox-service`: a user's sign-in is changed in a field
+  Sign-in with the same two choices as on New user, and the tab Access
+  links to it with Change.
+- `benethos-mailbox-service`: a new user of the API only lands on its
+  tab Access, which says it has no token yet and where one is made.
+- `benethos-mailbox-service`: a role's page is headed by the role's
+  name, and in the Roles list the count of its users links to those
+  users.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

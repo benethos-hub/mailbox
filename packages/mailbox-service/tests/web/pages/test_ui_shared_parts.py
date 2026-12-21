@@ -79,7 +79,7 @@ def test_a_list_of_addresses_takes_the_keyboard_of_an_address(
     rule = "Each is https, or http for this computer alone"
     own = ui.get("/ui/attach-urls").text
     user = services.users.create_user(ADMIN, "anna", [], [])
-    others = ui.get(f"/ui/users/{user.id}").text
+    others = ui.get(f"/ui/users/{user.id}?tab=settings").text
     for page in (own, others):
         block = page[page.index('placeholder="New address"') :].split("</form>")[0]
         assert (

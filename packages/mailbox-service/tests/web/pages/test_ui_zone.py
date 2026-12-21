@@ -251,24 +251,25 @@ def test_a_filter_day_before_the_calendar_is_refused_on_the_page(
 # --- the page where it is set ---------------------------------------------------------
 
 
-def test_the_page_offers_the_browser_s_zone_first_then_every_name(
+def test_the_field_names_the_browser_s_zone_and_searches_every_name(
     ui: TestClient,
 ) -> None:
     ui.cookies.set(COOKIE, "America/St_Johns", path="/ui")
     page = ui.get("/ui/time-zone").text
-    assert (
-        '<option value="" selected>As this browser (America/St_Johns)</option>' in page
-    )
-    assert "<option>Europe/Berlin</option>" in page
-    assert page.index("<option>Africa/Abidjan</option>") < page.index(
-        "<option>Europe/Berlin</option>"
+    field = re.search(r'<input id="f-zone" name="zone" list="zone-names"[^>]*>', page)
+    assert field is not None
+    assert 'value=""' in field.group(0)
+    assert 'placeholder="As this browser (America/St_Johns)"' in field.group(0)
+    assert '<datalist id="zone-names">' in page and "<select" not in page
+    assert page.index('<option value="Africa/Abidjan">') < page.index(
+        '<option value="Europe/Berlin">'
     )
 
 
-def test_the_menu_and_the_foot_lead_to_it(ui: TestClient) -> None:
+def test_the_foot_leads_to_the_tab_settings(ui: TestClient, services: Services) -> None:
     page = ui.get("/ui").text
-    assert 'href="/ui/time-zone"' in page
-    assert 'Times in <a href="/ui/time-zone">UTC</a>' in page
+    tab = f"/ui/users/{_admin_id(services)}?tab=settings"
+    assert f'Times in <a href="{tab}">UTC</a>' in page
 
 
 def test_a_choice_is_saved_and_named(ui: TestClient, services: Services) -> None:
@@ -276,7 +277,7 @@ def test_a_choice_is_saved_and_named(ui: TestClient, services: Services) -> None
     page = post(ui, "/ui/time-zone", {"zone": "Asia/Kathmandu"}).text
     assert "Times are now in Asia/Kathmandu." in page
     assert services.repositories.users.zone_of(_admin_id(services)) == "Asia/Kathmandu"
-    assert "<option selected>Asia/Kathmandu</option>" in page
+    assert 'list="zone-names" value="Asia/Kathmandu"' in page
     assert "Times in <a" in page and ">Asia/Kathmandu</a>" in page
 
     page = post(ui, "/ui/time-zone", {"zone": ""}).text
@@ -289,6 +290,7 @@ def test_an_unknown_zone_is_refused_on_the_page(
 ) -> None:
     page = post(ui, "/ui/time-zone", {"zone": "Mars/Olympus"}).text
     assert "A time zone is a name of the IANA database" in page
+    assert 'aria-invalid="true" aria-describedby="e-zone"' in page
     assert services.repositories.users.zone_of(_admin_id(services)) is None
 
 

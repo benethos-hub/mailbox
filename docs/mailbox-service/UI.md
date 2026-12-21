@@ -189,3 +189,7 @@ These rules bind every page.
 - 2026-12-21: devices and passkeys of the second factor alike, each
   removed at its row with the same dialog, no batch for devices
   (4.2, 6.3).
+- 2026-12-21: the password, the time zone and the own addresses on a
+  tab Settings of the own page, which every user opens. The account
+  menu keeps Your page, Second factor and API documentation, the entry
+  shown marked (3).

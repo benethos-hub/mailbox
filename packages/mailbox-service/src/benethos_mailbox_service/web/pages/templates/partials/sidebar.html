@@ -1,4 +1,5 @@
 {% from "components/ui.html" import csrf_field, icon with context %}
+{% macro _item(href, name, label, hint=none, here=False) %}<a class="item{{ ' active' if here }}" href="{{ href }}"{% if here %} aria-current="page"{% endif %}>{{ icon(name) }} {{ label }}{% if hint %} <span class="hint">{{ hint }}</span>{% endif %}</a>{% endmacro %}
 {# ``nav``: the groups and entries the caller may open (navigation.py),
    each with a dot when something there waits for a person. #}
 <aside class="sidebar" id="sidebar">
@@ -33,12 +34,12 @@
     </summary>
     <div class="menu">
       <div class="head">Signed in as <strong>{{ me.name }}</strong></div>
-      {% if own_page %}<a class="item" href="{{ own_page }}">{{ icon("person-circle") }} Your page</a>{% endif %}
-      <a class="item" href="/ui/password">{{ icon("key") }} Password</a>
-      <a class="item" href="/ui/time-zone">{{ icon("globe") }} Time zone <span class="hint">{{ time_zone() }}</span></a>
-      {% if own_urls %}<a class="item" href="/ui/attach-urls">{{ icon("paperclip") }} Addresses to fetch files from</a>{% endif %}
-      <a class="item" href="/ui/second-factor">{{ icon("shield-lock") }} Second factor <span class="hint">{{ "on" if factor_on else "off" }}</span></a>
-      <a class="item" href="/ui/docs">{{ icon("book") }} API documentation</a>
+      {# The password, the time zone and the addresses are on the tab
+         Settings of the own page. The entry of the page shown is marked. #}
+      {% set here = request.url.path %}
+      {{ _item(own_page, "person-circle", "Your page", here=here == own_page) }}
+      {{ _item("/ui/second-factor", "shield-lock", "Second factor", "on" if factor_on else "off", here=here.startswith("/ui/second-factor")) }}
+      {{ _item("/ui/docs", "book", "API documentation", here=here == "/ui/docs") }}
       <div class="sep"></div>
       <form method="post" action="/ui/logout">
         {{ csrf_field() }}

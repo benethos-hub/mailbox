@@ -30,8 +30,8 @@ def test_the_sidebar_shows_what_the_user_may_open(
     for hidden in ("/ui/accounts", "/ui/sends", "/ui/users", "/ui/roles"):
         assert f'href="{hidden}"' not in page, hidden
     assert ">Service<" not in page
-    # Without users.read the menu has no link to a page it cannot open.
-    assert "Signed in as <strong>browser-" in page and "Your page" not in page
+    # Without users.read the own page is there all the same.
+    assert "Signed in as <strong>browser-" in page and "Your page</a>" in page
 
 
 def test_the_entries_open_from_a_button_without_a_script(ui: TestClient) -> None:
@@ -337,8 +337,11 @@ def test_the_account_menu_holds_what_is_personal(ui: TestClient) -> None:
     menu = page[page.index('<details class="account-menu">') :]
     menu = menu[: menu.index("</details>")]
     assert '<span class="avatar" aria-hidden="true">A</span>' in menu
-    for link in ('href="/ui/password"', 'href="/ui/second-factor"'):
+    for link in ('href="/ui/users/usr_', 'href="/ui/second-factor"', 'href="/ui/docs"'):
         assert link in menu, link
+    # The password, the time zone and the addresses are on the own page.
+    for gone in ("/ui/password", "/ui/time-zone", "/ui/attach-urls"):
+        assert f'href="{gone}"' not in menu, gone
     # Signing out stays a form that posts, with the CSRF token.
     assert '<form method="post" action="/ui/logout">' in menu
     assert 'name="csrf_token"' in menu

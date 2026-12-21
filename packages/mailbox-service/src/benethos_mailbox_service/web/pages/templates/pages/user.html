@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
+{% from "components/ui.html" import field_error, invalid, action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
+{% from "components/password.html" import own_password with context %}
 {% from "components/grants.html" import grant_editor, grants_of, role_checks, role_tags, sending_of, service_editor, service_of %}
 {% block title %}{{ user.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ user.name }}{% endblock %}
-{% block subheading %}{{ breadcrumb([("Users", "/ui/users"), (user.name, None)]) }}{% endblock %}
+{% block subheading %}{% if can_list_users %}{{ breadcrumb([("Users", "/ui/users"), (user.name, None)]) }}{% endif %}{% endblock %}
 {% block content %}
 {% if new_token %}
 {% call secret_card("New token", new_token) %}Copy it now. A program sends it to the API as a Bearer token, and the MCP server takes it as <code>MAILBOX_SERVICE_TOKEN</code>. Only its hash is kept. It cannot be shown again.{% endcall %}
@@ -67,11 +68,14 @@
         <input id="f-name" name="name" value="{{ typed.name if typed else user.name }}" required />
       </div>
       {% if not is_me %}
-      <div class="field">
-        <span class="label">Access</span>
-        <input type="hidden" name="ui_sign_in_shown" value="1" />
-        <label class="check"><input type="checkbox" name="ui_sign_in" value="1"{% if (typed.ui_sign_in if typed else user.ui_sign_in) %} checked{% endif %} /> may sign in to the UI. Off: its password is deleted, its tokens keep working</label>
+      {# The same choice as on New user, so it reads alike in both. #}
+      <div class="field" id="sign-in">
+        {% set to_ui = typed.ui_sign_in if typed else user.ui_sign_in %}
+        <span class="label">Sign-in</span>
+        <label class="check"><input type="radio" name="signs_in_to" value="api"{% if not to_ui %} checked{% endif %} /> the API only, with tokens</label>
+        <label class="check"><input type="radio" name="signs_in_to" value="ui"{% if to_ui %} checked{% endif %} /> the UI and the API</label>
         <label class="check"><input type="checkbox" name="disabled" value="1"{% if (typed.disabled if typed else user.disabled) %} checked{% endif %} /> disabled: it cannot sign in, its tokens are refused</label>
+        <span class="hint">The API only deletes its password. Its tokens keep working.</span>
       </div>
       {% endif %}
     </div>
@@ -91,20 +95,9 @@
 </form>
 {% endif %}
 
-{% call card("Addresses to fetch files from", meta="The MCP server may fetch a file to attach from these for the user, beside those of the installation.") %}
-  {% if can_update %}
-  {{ list_editor("urls", "/ui/users/" ~ user.id ~ "/attach-urls", "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code) }}
-  {% else %}
-  <ul class="lines">
-    {% for entry in user.attach_urls %}<li><span class="mono">{{ entry }}</span></li>
-    {% else %}<li class="muted">none</li>{% endfor %}
-  </ul>
-  {% endif %}
-{% endcall %}
-
 {% elif tab == "access" %}
 {% call facts("Sign-in", tags=state) %}
-  {% call fact("To the UI") %}{% if not user.ui_sign_in %}off: an API user, tokens only{% elif sign_in.must_change %}with a password set for it, to change at the next sign-in{% elif sign_in.has_password %}with a password{% else %}not possible: no password yet{% endif %}{% if is_me and user.ui_sign_in %} · <a href="/ui/password">Change your password</a>{% endif %}{% endcall %}
+  {% call fact("To the UI") %}{% if not user.ui_sign_in %}off: an API user, tokens only{% elif sign_in.must_change %}with a password set for it, to change at the next sign-in{% elif sign_in.has_password %}with a password{% else %}not possible: no password yet{% endif %}{% if can_update and not is_me %} · <a href="/ui/users/{{ user.id }}?tab=rights#sign-in">Change</a>{% endif %}{% if is_me and user.ui_sign_in %} · <a href="/ui/users/{{ user.id }}?tab=settings">Change your password</a>{% endif %}{% endcall %}
   {% if user.ui_sign_in %}{% call fact("Second factor") %}{% if sign_in.second_factor %}<span class="tag ok">on</span> a code or a passkey after the password{% else %}off{% endif %}{% if is_me %} · <a href="/ui/second-factor">{% if sign_in.second_factor %}Your devices{% else %}Set up a second factor{% endif %}</a>{% endif %}{% endcall %}{% endif %}
   {{ fact("Last sign-in", sign_in.last_sign_in_at | when) }}
 {% endcall %}
@@ -257,6 +250,58 @@
     </div>
     {% else %}{{ empty("No app connected. An app connects from its own side: it sends " ~ user.name ~ " here to sign in and allow it.") }}{% endif %}
   </div>
+{% endcall %}
+{% endif %}
+
+{% elif tab == "settings" %}
+{% if is_me and user.ui_sign_in %}
+{{ own_password(False, pw_needs_code, pw_ways, back="settings", meta="A few words in a row make a good one. Changing it signs out your other sessions.") }}
+{% endif %}
+{% if is_me %}
+<form method="post" action="/ui/time-zone">
+  {{ csrf_field() }}
+  {% call card("Time zone", meta="The times of these pages are in " ~ time_zone() ~ ". For you alone, on every browser you sign in with.") %}
+    <div class="form-grid">
+      {# A field the browser searches by any part of a name, from the list
+         of every zone. Empty means the zone of the browser. #}
+      {% set bad_zone = err if err_field == "zone" else none %}
+      <div class="field{{ ' invalid' if bad_zone }}">
+        <label for="f-zone">Show times in</label>
+        <input id="f-zone" name="zone" list="zone-names" value="{{ zone_chosen or '' }}" placeholder="As this browser{% if browser %} ({{ browser }}){% else %} (UTC until it names its zone){% endif %}" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="h-zone"{{ invalid("zone", bad_zone) }} />
+        <datalist id="zone-names">{% for name in zone_names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+        {{ field_error("zone", bad_zone) }}
+        <span class="hint" id="h-zone">Type a part of its name, such as Berlin, and choose it. Empty: the zone of this browser.</span>
+      </div>
+    </div>
+  {% endcall %}
+  <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
+</form>
+{% else %}
+{% call facts("Time zone") %}
+  {{ fact("Shows times in", zone_chosen or "the zone of the browser it signs in with") }}
+{% endcall %}
+{% endif %}
+{% call card("Addresses to fetch files from", meta=("The MCP server may fetch a file to attach for you from these, beside those of the installation. Whatever lies below one of them can be attached to a mail you send." if is_me else "The MCP server may fetch a file to attach from these for the user, beside those of the installation.")) %}
+  {% if urls_editable %}
+  {{ list_editor("urls", url_action, "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code) }}
+  {% else %}
+  <ul class="lines">
+    {% for entry in user.attach_urls %}<li><span class="mono">{{ entry }}</span></li>
+    {% else %}<li class="muted">none</li>{% endfor %}
+  </ul>
+  {% endif %}
+{% endcall %}
+{% if is_me %}
+{% call card("Addresses of the installation", meta="For every user. An administrator keeps them on the page Settings.") %}
+  <ul class="lines">
+    {% for entry in shared_urls %}<li><span class="mono">{{ entry }}</span></li>
+    {% else %}<li class="muted">none</li>{% endfor %}
+  </ul>
+{% endcall %}
+{% endif %}
+{% if is_me and user.ui_sign_in %}
+{% call facts("Second factor") %}
+  {% call fact("After the password") %}{% if sign_in.second_factor %}<span class="tag ok">on</span> a code or a passkey{% else %}off{% endif %} · <a href="/ui/second-factor">{% if sign_in.second_factor %}Your devices{% else %}Set up a second factor{% endif %}</a>{% endcall %}
 {% endcall %}
 {% endif %}
 

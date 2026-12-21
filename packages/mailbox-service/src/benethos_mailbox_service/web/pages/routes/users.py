@@ -26,7 +26,6 @@ from ....errors import ConnectError, ForbiddenError
 from ...services import (
     Passwords,
     Users,
-    get_attach_urls,
     get_audit,
     get_connections,
     get_factors,
@@ -44,9 +43,9 @@ from ..grants import (
     read_grants,
     read_service,
 )
-from ..passkeys import offered
 from ..session import show_once, take_once
 from ..templates import PAGE_SIZE, back, local_path, page_links, render
+from ..user_settings import settings_of
 from ..zone import zone_of
 from . import audit as audit_routes
 
@@ -196,7 +195,7 @@ class UserForm:
             roles=[str(role) for role in form.getlist("roles")],
             signs_in_to=str(form.get("signs_in_to") or "api"),
             one_time="one_time" in form,
-            ui_sign_in="ui_sign_in" in form,
+            ui_sign_in=form.get("signs_in_to") == "ui",
             disabled="disabled" in form,
         )
 
@@ -237,6 +236,10 @@ async def create_user(
             password = await passwords.one_time_password(caller, user.id)
         # Shown on the next page, once, and never in the URL.
         show_once(request, f"password:{user.id}", password)
+    if not ui_sign_in and caller.allows("create_token"):
+        # An API user signs in with a token alone: it lands where one is made.
+        made = f"{user.name} created. It has no token yet: make one below."
+        return back(request, access_tab(user.id), made)
     return back(request, here, f"{user.name} created.")
 
 
@@ -263,12 +266,15 @@ async def user_page(
 ) -> HTMLResponse:
     """A user's page, at one of its tabs. With ``form`` its editor shows
     what was typed, on Rights, with ``token_form`` the fields of a new
-    token do, on Access."""
-    found = users.get_user(caller, user_id)
+    token do, on Access, with ``typed_urls`` the addresses do, on
+    Settings. Every user opens their own."""
+    own = user_id == caller.user_id
+    found = users.own_user(caller) if own else users.get_user(caller, user_id)
     typed = UserForm.of(form) if form is not None else None
     held = get_tokens(request)
     # Managing a user, its tokens too, asks for holding all its rights.
     covers = users.covers(caller, found)
+    can_update = covers and caller.allows("update_user")
     tokens = (
         if_allowed(
             caller, "list_tokens", lambda: held.list_tokens(caller, user_id), None
@@ -284,15 +290,13 @@ async def user_page(
         err=err,
         msg=msg,
         typed=typed,
-        typed_urls=[url for url in typed_urls if url.strip()]
-        if typed_urls is not None
-        else None,
         typed_token=TokenForm.of(token_form) if token_form is not None else None,
-        url_review=url_review,
         open_dialog=DIALOG if url_review is not None else None,
         open_first=first,
         user=found,
-        effective=view_of(users.rights_of(caller, user_id)),
+        effective=view_of(
+            users.own_rights(caller) if own else users.rights_of(caller, user_id)
+        ),
         tokens=[(token, held.token_state(token)) for token in tokens or []],
         can_list_tokens=tokens is not None,
         **await _connections(get_connections(request), caller, user_id, covers),
@@ -303,9 +307,10 @@ async def user_page(
             request, caller, [*found.roles, *(typed.roles if typed else [])]
         ),
         names=account_names(request, caller),
-        is_me=found.id == caller.user_id,
-        can_update=covers and caller.allows("update_user"),
-        **_proof_of(request, caller, covers and caller.allows("update_user")),
+        is_me=own,
+        can_list_users=caller.allows("list_users"),
+        can_update=can_update,
+        **settings_of(request, caller, user_id, can_update, typed_urls, url_review),
         can_delete=covers
         and caller.allows("delete_user")
         and found.id != caller.user_id,
@@ -335,19 +340,8 @@ async def user_page(
         ),
         outcomes=audit_routes.OUTCOMES,
         **editor(request, caller, found.service, found.grants, form),
-        **_tabs(request, caller, user_id, form, token_form),
+        **_tabs(request, caller, user_id, form, token_form, typed_urls is not None),
     )
-
-
-def _proof_of(request: Request, caller: Access, asked: bool) -> dict[str, Any]:
-    """What the save of the user's addresses asks of the caller, where it
-    is shown: a code or a passkey as well with a second factor."""
-    if not asked:
-        return {"needs_code": False, "ways": None}
-    return {
-        "needs_code": get_attach_urls(request).needs_code(caller),
-        "ways": offered(request, caller.user_id),
-    }
 
 
 async def _connections(
@@ -379,7 +373,12 @@ async def _connections(
 
 
 # The tabs of a user's page (docs/mailbox-service/UI.md 6.3).
-TABS = (("rights", "Rights"), ("access", "Access"), ("activity", "Activity"))
+TABS = (
+    ("rights", "Rights"),
+    ("access", "Access"),
+    ("settings", "Settings"),
+    ("activity", "Activity"),
+)
 
 
 def _tabs(
@@ -388,6 +387,7 @@ def _tabs(
     user_id: str,
     form: FormData | None,
     token_form: FormData | None,
+    urls_typed: bool = False,
 ) -> dict[str, Any]:
     """The tabs the caller sees, each with its address, and the one shown:
     the one of a refused form, else the one the address names, else
@@ -404,6 +404,8 @@ def _tabs(
         tab = "rights"
     elif token_form is not None:
         tab = "access"
+    elif urls_typed:
+        tab = "settings"
     return {"tabs_shown": shown, "tab": tab}
 
 
@@ -419,9 +421,9 @@ async def update_user(
     form = await request.form()
     here = f"/ui/users/{user_id}"
     typed = UserForm.of(form)
-    # The tick box of the UI sign-in changes something only where the page
+    # The choice of the sign-in changes something only where the page
     # showed it: not on the own page, since nobody takes its own sign-in.
-    ui_sign_in = typed.ui_sign_in if "ui_sign_in_shown" in form else None
+    ui_sign_in = typed.ui_sign_in if "signs_in_to" in form else None
     with failing(
         here,
         again=lambda err: user_page(
