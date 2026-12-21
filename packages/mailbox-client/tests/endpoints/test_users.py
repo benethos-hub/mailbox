@@ -95,3 +95,21 @@ async def test_a_one_time_password_is_shown_once_and_never_in_a_line(
     chosen = await make_client(given).set_password("usr_1", "chosen by the caller")
     assert given.call()[3] == {"password": "chosen by the caller"}
     assert chosen.password is None and chosen.must_change is True
+
+
+async def test_a_users_own_addresses_are_sent_and_read(make_client: Callable) -> None:
+    """Empty from a service that sends none, as one before them did."""
+    urls = ["https://files.example.org/shared/"]
+    api = FakeApi({**USER, "attach_urls": urls}, status=201)
+    made = await make_client(api).create_user("desktop", attach_urls=urls)
+    assert api.call() == (
+        "POST",
+        "/v1/users",
+        {},
+        {"name": "desktop", "attach_urls": urls},
+    )
+    assert made.attach_urls == tuple(urls)
+    changed = FakeApi(USER)
+    found = await make_client(changed).update_user("usr_1", attach_urls=[])
+    assert changed.call() == ("PATCH", "/v1/users/usr_1", {}, {"attach_urls": []})
+    assert found.attach_urls == ()

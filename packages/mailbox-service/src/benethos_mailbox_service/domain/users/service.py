@@ -24,7 +24,7 @@ from ..rights import ADMIN_SERVICE, Access, permissions
 from .connections import ConnectionService
 from .effective import CallerConnection, Effective, EffectiveRights
 from .passwords import OneTimePassword, PasswordService
-from .rules import UserRules, named
+from .rules import UserRules, fetch_addresses, named
 
 BY_NAME = paging.Order[User]("u_", lambda u: (u.name.casefold(), u.id))
 
@@ -191,6 +191,7 @@ class UserService:
         *,
         service: list[str] | None = None,
         ui_sign_in: bool = False,
+        attach_urls: list[str] | None = None,
     ) -> User:
         """A new user. Without ``ui_sign_in`` an API user: tokens only."""
         access.require("create_user")
@@ -203,6 +204,7 @@ class UserService:
             service=service or [],
             grants=grants,
             ui_sign_in=ui_sign_in,
+            attach_urls=fetch_addresses(attach_urls or []),
         )
         self._rules.check_grantable(access, user)
         with self._activity.atomic():
@@ -221,6 +223,7 @@ class UserService:
         grants: list[Grant] | None = None,
         disabled: bool | None = None,
         ui_sign_in: bool | None = None,
+        attach_urls: list[str] | None = None,
     ) -> User:
         """Switching ``ui_sign_in`` off deletes the password and the second
         factor, which ends the user's UI sessions. Nobody disables itself
@@ -234,6 +237,7 @@ class UserService:
             grants=grants,
             disabled=disabled,
             ui_sign_in=ui_sign_in,
+            attach_urls=attach_urls,
         )
         self._rules.require_an_administrator(replaced=[planned.after])
         with self._activity.atomic():
@@ -251,6 +255,7 @@ class UserService:
         grants: list[Grant] | None = None,
         disabled: bool | None = None,
         ui_sign_in: bool | None = None,
+        attach_urls: list[str] | None = None,
     ) -> _Planned:
         """The change ``update_user`` makes, checked within the caller's
         rights, but for the administrator left: that one counts every user
@@ -273,6 +278,9 @@ class UserService:
                 "grants": grants,
                 "disabled": disabled,
                 "ui_sign_in": ui_sign_in,
+                "attach_urls": (
+                    None if attach_urls is None else fetch_addresses(attach_urls)
+                ),
             }.items()
             if value is not None
         }

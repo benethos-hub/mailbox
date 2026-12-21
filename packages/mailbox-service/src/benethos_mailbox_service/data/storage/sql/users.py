@@ -40,6 +40,7 @@ class SqlUserRepository(table_rows.SqlRows[User]):
                         "grants",
                         "disabled",
                         "ui_sign_in",
+                        "attach_urls",
                     ],
                     conn.dialect,
                 ).values(
@@ -51,6 +52,7 @@ class SqlUserRepository(table_rows.SqlRows[User]):
                     grants=_grants_json(user.grants),
                     disabled=int(user.disabled),
                     ui_sign_in=int(user.ui_sign_in),
+                    attach_urls=json.dumps(user.attach_urls),
                     position=table_rows.next_position(users),
                 )
             )
@@ -97,6 +99,7 @@ def _user(row: sa.RowMapping) -> User:
         grants=_grants(row["grants"]),
         disabled=bool(row["disabled"]),
         ui_sign_in=bool(row["ui_sign_in"]),
+        attach_urls=json.loads(row["attach_urls"]),
     )
 
 

@@ -82,6 +82,15 @@ class User(BaseModel):
             "password. Without it, the user works with tokens only."
         ),
     )
+    attach_urls: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The user's own addresses the MCP server may fetch a file to "
+            "attach from, beside those of the installation. Each is https, or "
+            "http for 127.0.0.1, ::1 and localhost alone, with no user, query "
+            "or fragment."
+        ),
+    )
 
 
 class Role(BaseModel):

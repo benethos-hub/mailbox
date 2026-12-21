@@ -13,6 +13,7 @@ from collections.abc import Iterable, Sequence
 
 from benethos_mailbox_common.values import text
 
+from ...common.urls import allowed_fetch_address
 from ...data.models import Grant, Role, User
 from ...data.storage import RoleRepository, UserRepository
 from ...errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
@@ -153,6 +154,22 @@ def named(what: str, name: str) -> str:
             f"the name of {what} must not hold a line break or a control character"
         )
     return name
+
+
+def fetch_addresses(values: Iterable[str]) -> list[str]:
+    """``values`` as a user's own addresses a file may be fetched from:
+    each without the spaces around it, held to the rules the MCP server
+    compares a URL by, kept once in its order. A refusal names the rule,
+    never the value."""
+    kept: list[str] = []
+    for value in values:
+        try:
+            each = allowed_fetch_address(value.strip())
+        except ValueError as exc:
+            raise BadRequestError(f"attach_urls: {exc}") from None
+        if each not in kept:
+            kept.append(each)
+    return kept
 
 
 def validate(grants: Iterable[Grant], service: Iterable[str]) -> None:

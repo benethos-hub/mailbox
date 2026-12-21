@@ -101,6 +101,7 @@ async def create_user(
         data.grants,
         service=data.service,
         ui_sign_in=data.ui_sign_in,
+        attach_urls=data.attach_urls,
     )
     return _user(passwords, made)
 
@@ -129,6 +130,7 @@ async def update_user(
         grants=data.grants,
         disabled=data.disabled,
         ui_sign_in=data.ui_sign_in,
+        attach_urls=data.attach_urls,
     )
     return _user(passwords, changed)
 

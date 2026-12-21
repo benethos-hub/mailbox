@@ -147,6 +147,21 @@ def test_schema_31_adds_the_sealed_settings_and_keeps_the_settings(
     assert [tuple(row) for row in kept] == [("connect_loopback", "true")]
 
 
+def test_schema_32_gives_every_user_an_empty_list_of_addresses(
+    conn: sa.Connection,
+) -> None:
+    revisions.REVISIONS.upgrade(conn, 31)
+    with conn.begin():
+        conn.exec_driver_sql(
+            "INSERT INTO users (id, name, roles, service, grants, disabled,"
+            " ui_sign_in) VALUES ('usr', 'u', '[]', '[]', '[]', 0, 1)"
+        )
+    revisions.REVISIONS.upgrade(conn, 32)
+    with conn.begin():
+        kept = conn.exec_driver_sql("SELECT id, name, attach_urls FROM users").all()
+    assert [tuple(row) for row in kept] == [("usr", "u", "[]")]
+
+
 def test_a_new_database_is_made_by_the_revisions(tmp_path: Path) -> None:
     db = Database(tmp_path / "new.db")
     assert db.migrated is not None

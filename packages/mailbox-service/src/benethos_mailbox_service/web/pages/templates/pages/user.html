@@ -82,6 +82,14 @@
       <summary>Grants</summary>
       {{ grant_editor(rows, account_choices, groups, group_ops, open=typed) }}
     </details>
+    <details class="fold"{% if typed %} open{% endif %}>
+      <summary>Addresses to fetch files from</summary>
+      <input type="hidden" name="attach_urls_shown" value="1" />
+      <div class="field">
+        <label for="f-attach-urls">The MCP server may fetch a file to attach from these for the user, beside those of the installation. One a line: https, http only for this computer.</label>
+        <textarea id="f-attach-urls" name="attach_urls" rows="4">{{ typed.attach_urls if typed else user.attach_urls | join("\n") }}</textarea>
+      </div>
+    </details>
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
   {% endcall %}
 </form>
