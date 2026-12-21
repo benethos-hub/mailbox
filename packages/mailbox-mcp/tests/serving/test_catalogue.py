@@ -62,12 +62,3 @@ def test_main_serves_the_catalogue_without_a_token(
     )
     cli.main([])
     assert len(served) == 1
-
-
-def test_main_refuses_the_catalogue_beside_a_token(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("MAILBOX_MCP_CATALOGUE", "true")
-    monkeypatch.setenv("MAILBOX_SERVICE_TOKEN", "tok")
-    with pytest.raises(SystemExit, match="Unset MAILBOX_SERVICE_TOKEN"):
-        cli.main([])

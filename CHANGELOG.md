@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-mcp`: `MAILBOX_MCP_CATALOGUE` for `passthrough` and
+  `oauth` as well. Each program lists its own tools, `passthrough` and
+  `oauth` those of `mcp-tools-per-caller.json`, and runs none but
+  `server_status`. A catalogue asks the service nothing and serves over
+  HTTP without a token. `oauth` starts as a catalogue without
+  `MAILBOX_MCP_PUBLIC_URL` and `MAILBOX_MCP_AUTHORIZATION_SERVER`.
 - `benethos-mailbox-mcp`: `--list-tools` for each program. `passthrough`
   and `oauth` list the tools that attach a file by its content or a URL,
   never a path, in `create_draft`, `update_draft` and `send_message` and
@@ -162,6 +168,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   rotates on the way is kept.
 
 ### Changed
+- `benethos-mailbox-mcp`: as a catalogue every program leaves its other
+  settings unheeded but those of serving and refuses none of them for
+  standing beside it. The token program starts as a catalogue beside
+  `MAILBOX_SERVICE_TOKEN` and sends that token nowhere. A setting of
+  another program still stops the start.
+- `benethos-mailbox-mcp`: `oauth` without `MAILBOX_MCP_PUBLIC_URL` or
+  `MAILBOX_MCP_AUTHORIZATION_SERVER` says that it needs them outside a
+  catalogue.
 - **Breaking:** `benethos-mailbox-mcp`: the MCP server is three
   programs, named by the first argument: `token` (one API token of
   its own, stdio or streamable HTTP), `passthrough` (each caller

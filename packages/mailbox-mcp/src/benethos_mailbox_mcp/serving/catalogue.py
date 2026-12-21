@@ -22,6 +22,12 @@ CATALOGUE = (
     f"none. Start it with {variable('service_token')} and without "
     f"{variable('catalogue')} to use them."
 )
+# The same for the programs per caller, which keep no token of their own.
+CATALOGUE_PER_CALLER = (
+    f"This server only lists its tools ({variable('catalogue')}) and calls "
+    f"none. Start it without {variable('catalogue')} to use them, each "
+    "caller with a token of its own."
+)
 
 
 def build_catalogue(*, transport: str = "stdio", per_caller: bool = False) -> MCPServer:
@@ -33,7 +39,8 @@ def build_catalogue(*, transport: str = "stdio", per_caller: bool = False) -> MC
     held = Instance(running=Running(transport))
     held.one.shown = names(list(TOOLS))
     server = Offering(worded=by_url if per_caller else None)
-    register(server, held, wrap=_listed_only)
+    said = CATALOGUE_PER_CALLER if per_caller else CATALOGUE
+    register(server, held, wrap=functools.partial(_listed_only, said=said))
     return server
 
 
@@ -51,12 +58,14 @@ async def tools_json(per_caller: bool = False) -> str:
     return json.dumps(dumped, indent=2) + "\n"
 
 
-def _listed_only(fn: Callable[..., Any], held: Instance) -> Callable[..., Any]:
+def _listed_only(
+    fn: Callable[..., Any], held: Instance, *, said: str
+) -> Callable[..., Any]:
     """The tool as a catalogue lists it, with its own signature, refusing
-    every call. It needs nothing of its server ``held``."""
+    every call with ``said``. It needs nothing of its server ``held``."""
 
     @functools.wraps(fn)
     async def run(*args: Any, **kwargs: Any) -> Any:
-        raise ToolError(CATALOGUE)
+        raise ToolError(said)
 
     return run

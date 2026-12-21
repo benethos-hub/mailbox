@@ -10,7 +10,7 @@ import sys
 from ... import attach, serving
 from ...errors import MailboxError, ToolError
 from ...service import Environment, connector, from_environment
-from ...settings import APP, variable
+from ...settings import APP
 from .settings import TokenSettings
 
 # The source the log has always named, from before the programs.
@@ -22,14 +22,13 @@ def serve(settings: TokenSettings) -> None:
     it may not serve as set."""
     bearer = settings.bearer_token
     token = bearer.get_secret_value() if bearer else None
-    environment = service(settings)
     refused = unguarded(settings, token)
     if refused:
         sys.exit(f"{APP}: {refused}")
     if settings.catalogue:
-        built = catalogue(settings, environment)
+        built = catalogue(settings)
     else:
-        built = with_tools(settings, environment)
+        built = with_tools(settings, service(settings))
     if settings.transport == "stdio":
         serving.serve_stdio(built, token)
         return
@@ -74,16 +73,9 @@ def unguarded(settings: TokenSettings, bearer: str | None) -> str | None:
     )
 
 
-def catalogue(settings: TokenSettings, environment: Environment) -> serving.Server:
-    """The server that only lists its tools. A token beside it is refused:
-    a server meant to act would serve no working tool."""
-    if environment.token:
-        catalogue = variable("catalogue")
-        sys.exit(
-            f"{APP}: {catalogue} lists the tools without a service. "
-            f"Unset {variable('service_token')}, or unset {catalogue} "
-            "to use the tools."
-        )
+def catalogue(settings: TokenSettings) -> serving.Server:
+    """The server that only lists its tools. It asks no service and never
+    sends a service token, which may stand beside it."""
     built = serving.build_catalogue(transport=settings.transport)
     logger.warning(
         "catalogue: listing every tool over %s and running none but "

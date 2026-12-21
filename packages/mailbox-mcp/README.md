@@ -401,6 +401,7 @@ Of every program:
 | `--log-level` | `MAILBOX_MCP_LOG_LEVEL` | `INFO` |
 | – | `MAILBOX_MCP_RIGHTS_SECONDS` | `60`, how often it asks what its token may do. `0` asks only at start. With `passthrough` or `oauth` how long a caller's rights hold, above `0` |
 | `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
+| – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
 
 Of `token` alone:
 
@@ -411,7 +412,6 @@ Of `token` alone:
 | `--transport` | `MAILBOX_MCP_TRANSPORT` | `stdio`, or `streamable-http` |
 | – | `MAILBOX_MCP_BEARER_TOKEN` | none, what HTTP clients must send |
 | – | `MAILBOX_MCP_BEARER_TOKEN_FILE` | none, a file that holds that token, in place of `MAILBOX_MCP_BEARER_TOKEN` |
-| – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
 | `--attach-dir` | `MAILBOX_MCP_ATTACH_DIRS` | none, comma-separated folders a file to attach is read from by its path, see below |
 | – | `MAILBOX_MCP_ATTACH_URLS` | none, comma-separated addresses a file to attach is fetched from, see below |
 | `--list-tools` | – | prints the tools and exits, see above |
@@ -420,8 +420,8 @@ Of `oauth` alone:
 
 | Option | Environment | Default |
 |---|---|---|
-| – | `MAILBOX_MCP_PUBLIC_URL` | none and required: the address clients reach this server at, with its path, such as `https://mcp.example.org/mcp` |
-| – | `MAILBOX_MCP_AUTHORIZATION_SERVER` | none and required: the public address of the authorization server, such as `https://auth.example.org` |
+| – | `MAILBOX_MCP_PUBLIC_URL` | none and required outside a catalogue: the address clients reach this server at, with its path, such as `https://mcp.example.org/mcp` |
+| – | `MAILBOX_MCP_AUTHORIZATION_SERVER` | none and required outside a catalogue: the public address of the authorization server, such as `https://auth.example.org` |
 
 The command line wins over the environment, the environment over a
 settings file. An MCP client usually passes the settings in its own
@@ -457,10 +457,18 @@ the service cannot be reached.
 starts the server in a sandbox and reads its tool list, without a
 service or a token. The server then lists every tool, asks the service
 nothing and refuses every call but `server_status`, naming the setting.
-With `MAILBOX_SERVICE_TOKEN` set beside it, it does not start. Over
-HTTP a catalogue needs neither the bearer token nor a list of hosts,
-on any address, since it runs no tool but `server_status`. In use,
-leave it off: a server with a token offers the tools its token allows.
+Each program lists its own tools: `token` those of
+`docs/mailbox-mcp/mcp-tools.json`, `passthrough` and `oauth` those of
+`docs/mailbox-mcp/mcp-tools-per-caller.json`, which attach a file by
+its content or a URL alone. A catalogue heeds no other setting but
+those of serving, such as the transport, the address and the hosts,
+and stops for none of them: a service token beside it is sent nowhere,
+and `oauth` starts without its two addresses. A setting of another
+program still stops the start. Over HTTP a catalogue needs neither the
+bearer token nor a list of hosts, on any address, since it runs no tool
+but `server_status`. `passthrough` and `oauth` serve it over HTTP
+alone, and take no token of a caller. In use, leave it off: a server
+with a token offers the tools its token allows.
 
 `MAILBOX_MCP_ATTACH_DIRS` and `MAILBOX_MCP_ATTACH_URLS` let
 `create_draft`, `update_draft` and `send_message` attach a new file by

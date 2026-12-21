@@ -169,8 +169,21 @@ the server in a sandbox without a service or a token and reads its tool
 list there. For that, `MAILBOX_MCP_CATALOGUE=true` lists every tool and
 runs none but `server_status`, which answers as usual. It is set only
 where a directory builds the server, never by default: a server with a
-token keeps to the token's rights unchanged, and a token beside the
-catalogue stops the start.
+token keeps to the token's rights unchanged.
+
+**Decided 2026-12-21, the catalogue in every program:**
+`MAILBOX_MCP_CATALOGUE` belongs to all three programs, and each lists
+its own tools, `token` its record and `passthrough` and `oauth` the
+record per caller. A catalogue runs `server_status` alone, builds no
+client of the service, opens no door and serves no sign-in document,
+and takes no token. `passthrough` and `oauth` serve it over HTTP alone.
+Its other settings, but those of serving, are not heeded, and none of
+them stops the start for standing beside it: `oauth` starts without
+its two addresses, and a service token beside the token program's
+catalogue no longer stops it. A bearer token still guards the token
+program's catalogue over HTTP where one is set, origins that name no
+host are still refused, and a setting of another program still stops
+the start.
 
 `benethos-mailbox-mcp --list-tools` prints the tools as a client lists
 them, as JSON, without starting a server. `docs/mailbox-mcp/mcp-tools.json` holds

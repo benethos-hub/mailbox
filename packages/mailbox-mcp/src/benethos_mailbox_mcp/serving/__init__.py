@@ -4,7 +4,7 @@ ways it is served, over stdio or streamable HTTP."""
 
 from __future__ import annotations
 
-from .catalogue import CATALOGUE, build_catalogue, tools_json
+from .catalogue import CATALOGUE, CATALOGUE_PER_CALLER, build_catalogue, tools_json
 from .guards import UnguardedError, hostless, unguarded
 from .http import serve_http
 from .server import (
@@ -19,6 +19,7 @@ from .stdio import serve_stdio
 
 __all__ = [
     "CATALOGUE",
+    "CATALOGUE_PER_CALLER",
     "Server",
     "UnguardedError",
     "build_catalogue",

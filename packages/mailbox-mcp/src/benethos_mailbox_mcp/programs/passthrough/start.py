@@ -22,8 +22,11 @@ logger = logging.getLogger("benethos_mailbox_mcp.cli")
 
 
 def serve(settings: PassthroughSettings) -> None:
-    """Starts the server whose callers each bring an API token, or stops
-    with the reason it may not serve as set."""
+    """Starts the server whose callers each bring an API token, or a
+    catalogue, or stops with the reason it may not serve as set."""
+    if settings.catalogue:
+        served(settings, catalogue(settings))
+        return
     environment = service(settings)
     built = with_callers(settings, environment, Way())
     logger.info(
@@ -43,6 +46,23 @@ def service(settings: PassthroughSettings) -> Environment:
         token="",
         allow_http=settings.service_allow_http,
     )
+
+
+def catalogue(settings: PassthroughSettings) -> serving.Server:
+    """The server that lists the tools as the programs per caller list
+    them and runs none but server_status, over HTTP alone. It asks no
+    service and lets in no caller by a token. Of its settings it heeds
+    those of serving alone: origins that name no host are still refused."""
+    no_host = serving.hostless(settings.allowed_hosts, settings.allowed_origins)
+    if no_host:
+        sys.exit(f"{APP}: {no_host}")
+    built = serving.build_catalogue(transport=settings.transport, per_caller=True)
+    logger.warning(
+        "catalogue: listing every tool over %s and running none but "
+        "server_status, without a service",
+        settings.transport,
+    )
+    return built
 
 
 def unguarded(settings: PassthroughSettings) -> str | None:
@@ -94,7 +114,8 @@ def served(
     built: serving.Server,
     protected: Protected | None = None,
 ) -> None:
-    """``built`` over streamable HTTP, behind the door of its callers."""
+    """``built`` over streamable HTTP, behind the door of its callers,
+    or as a catalogue without one."""
     serving.serve_http(
         built,
         host=settings.host,
@@ -106,4 +127,5 @@ def served(
         token=None,
         callers=serving.callers_of(built),
         protected=protected,
+        catalogue=settings.catalogue,
     )

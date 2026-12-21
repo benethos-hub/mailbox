@@ -17,7 +17,13 @@ logger = logging.getLogger("benethos_mailbox_mcp.cli")
 
 def serve(settings: OAuthSettings) -> None:
     """Starts the server whose callers each come with the token of a
-    connected app, or stops with the reason it may not serve as set."""
+    connected app, or a catalogue, which heeds neither of its two
+    addresses, or stops with the reason it may not serve as set."""
+    if settings.catalogue:
+        passthrough.served(settings, passthrough.catalogue(settings))
+        return
+    if settings.public_url is None or settings.authorization_server is None:
+        raise RuntimeError("both addresses are needed outside a catalogue")
     environment = passthrough.service(settings)
     way = Way(settings.public_url)
     built = passthrough.with_callers(settings, environment, way)

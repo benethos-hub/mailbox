@@ -146,13 +146,3 @@ def test_passthrough_on_an_open_address_needs_the_hosts_alone(
     )
     cli.main(["passthrough"])
     assert [call["host"] for call in served] == ["0.0.0.0"]
-
-
-def test_a_catalogue_is_the_token_programs(monkeypatch: pytest.MonkeyPatch) -> None:
-    served = _passing_through(monkeypatch, MAILBOX_MCP_CATALOGUE="true")
-    with pytest.raises(SystemExit) as caught:
-        cli.main(["passthrough"])
-    assert "MAILBOX_MCP_CATALOGUE is a setting of the token program" in str(
-        caught.value
-    )
-    assert served == []

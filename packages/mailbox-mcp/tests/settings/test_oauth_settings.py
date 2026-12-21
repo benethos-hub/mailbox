@@ -129,11 +129,11 @@ def test_http_is_taken_for_this_machine(monkeypatch: pytest.MonkeyPatch) -> None
         ),
         (
             {"MAILBOX_MCP_PUBLIC_URL": ""},
-            "MAILBOX_MCP_PUBLIC_URL: Field required",
+            "MAILBOX_MCP_PUBLIC_URL: Value error, needed outside a catalogue",
         ),
         (
             {"MAILBOX_MCP_AUTHORIZATION_SERVER": ""},
-            "MAILBOX_MCP_AUTHORIZATION_SERVER: Field required",
+            "MAILBOX_MCP_AUTHORIZATION_SERVER: Value error, needed outside a catalogue",
         ),
         (
             {"MAILBOX_MCP_HOST": "0.0.0.0"},
