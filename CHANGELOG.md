@@ -209,6 +209,51 @@ adheres to [Semantic Versioning](https://semver.org/).
   grant may stay without an account there.
 
 ### Changed
+- `benethos-mailbox-service`: a locked button of the UI looks locked:
+  faded, without the hand, and unchanged when pointed at.
+- `benethos-mailbox-service`: a plain remark of the UI, such as the
+  outbox of an account without drafts, is neutral. Green is left for
+  the message that a form was done. Where passkeys work is one sentence
+  at every place that says it.
+- `benethos-mailbox-service`: blue tags in the UI are rights alone.
+  "you", "changed here", "from the settings file" and "recommended"
+  have a grey outline, "changed, not saved" is amber, and a single
+  right is as large as a group beside it.
+- `benethos-mailbox-service`: the cards of a form such as New user
+  stand apart as on every other page, and a field under the grid of a
+  card, such as the roles, keeps its distance.
+- `benethos-mailbox-service`: the head of a card that folds, such as a
+  group on the page Settings, looks like the head of any card, and on
+  a phone its description stands under the title.
+- `benethos-mailbox-service`: controls side by side in the UI have one
+  height: the choices and buttons of a batch bar, the buttons of a form
+  at a row, the state filter of the outbox with its Show. Cancel on the
+  page of the sign-in code is a button.
+- `benethos-mailbox-service`: Cancel stands beside Connect on the page
+  that connects an account, and beside Change password, as under every
+  other form of its own page.
+- `benethos-mailbox-service`: an empty list in the UI offers its first
+  step, such as New webhook, under the line that says it is empty. It
+  shows no filter bar while nothing is filtered, and the tokens,
+  devices and passkeys show no column heads over nothing. The filter
+  of failing webhooks reads "Failing".
+- `benethos-mailbox-service`: a list edited in the page, such as the
+  addresses to fetch files from, is one framed block with a row per
+  entry, its bin at the row's end and the new entry as its last row.
+  Its fields neither correct nor capitalise, an address brings the
+  keyboard of an address, and the rule an address meets stands under
+  the list.
+- `benethos-mailbox-service`: an icon of the UI has one meaning. Sends,
+  the outbox, the drafts and Write, a file to save, a value taken from
+  the settings file, a role loaded and the end of a connection each
+  have an icon of their own, so two buttons side by side never share
+  one.
+- `benethos-mailbox-service`: in dark mode the menus and dialogs of the
+  UI cast a dark shadow, and the veil behind a dialog is dark.
+- `benethos-mailbox-service`: the question before a form in the UI
+  shows the icon of the button that asked, a screen reader hears its
+  sentence as well, and where the action is a Cancel, such as Cancel
+  send, the way back reads "Keep it".
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

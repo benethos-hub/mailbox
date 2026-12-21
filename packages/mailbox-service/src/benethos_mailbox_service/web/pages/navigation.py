@@ -49,7 +49,7 @@ def navigation(caller: Access, attention: Attention | None = None) -> list[Group
             Entry("accounts", "Accounts", "at", "/ui/accounts", attention.accounts)
         )
     if caller.anywhere("list_sends"):
-        mailboxes.append(Entry("sends", "Sends", "send", "/ui/sends"))
+        mailboxes.append(Entry("sends", "Sends", "send-check", "/ui/sends"))
     if caller.allows("list_webhooks"):
         mailboxes.append(
             Entry(

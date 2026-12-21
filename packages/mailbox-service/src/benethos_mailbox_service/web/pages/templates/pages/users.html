@@ -9,14 +9,14 @@
 {% endblock %}
 {% block content %}
 {% call card(none if pages[0] or pages[1] else users | length | plural("user"), tight=True) %}
-<div class="body list-bar">{{ filter_bar(bar) }}</div>
+{% if users or bar.chips or pages[0] %}<div class="body list-bar">{{ filter_bar(bar) }}</div>{% endif %}
 {% if users %}
 {% if can_batch %}
 <form class="batch-bar" id="users-batch" method="post" action="/ui/users/batch" data-confirm="Apply to the ticked users?" data-confirm-label="Apply">
   {{ csrf_field() }}
   <input type="hidden" name="back" value="{{ here }}" />
   <label class="label" for="f-users-action">Ticked users</label>
-  <select id="f-users-action" name="action" required>
+  <select class="small" id="f-users-action" name="action" required>
     <option value="disable">disable</option>
     <option value="enable">enable</option>
     {% if role_choices %}
@@ -25,7 +25,7 @@
     {% endif %}
   </select>
   {% if role_choices %}
-  <select name="role" aria-label="Role" data-show-for="f-users-action:give_role take_role">
+  <select class="small" name="role" aria-label="Role" data-show-for="f-users-action:give_role take_role">
     {% for role in role_choices %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
   </select>
   {% endif %}
@@ -41,7 +41,7 @@
         {% if can_batch %}<td class="tick">{{ tick("users-batch", "user", user.id, "Tick " ~ user.name) }}</td>{% endif %}
         <td class="name">
           <a href="/ui/users/{{ user.id }}">{{ user.name }}</a>
-          {% if user.id == me.user_id %}<span class="tag accent">you</span>{% endif %}
+          {% if user.id == me.user_id %}<span class="tag">you</span>{% endif %}
           {% if not user.ui_sign_in %}<span class="tag">API only</span>{% endif %}
           {% if user.disabled %}<span class="tag bad">disabled</span>{% endif %}
         </td>
@@ -53,7 +53,7 @@
   </table>
 </div>
 {% else %}
-{{ empty("No user matches." if bar.chips else "No user yet.") }}
+{% if bar.chips %}{{ empty("No user matches.") }}{% else %}{% call empty("No user yet.") %}{% if can_create %}{{ link_button("/ui/users/new", "New user", "plus-lg", cls="primary") }}{% endif %}{% endcall %}{% endif %}
 {% endif %}
 {{ pager(pages, back="First", on="Next") }}
 {% endcall %}

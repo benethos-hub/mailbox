@@ -16,16 +16,13 @@ from ..deps import Actor
 from ..forms import failing
 from ..passkeys import Confirmed, passkey_party, passkeys_work
 from ..session import PendingPasskey, pending_passkey, session_of
-from ..templates import back
+from ..templates import PASSKEYS_ELSEWHERE, back
 from .factor import FACTOR_PAGE, SETUP_RAN_OUT, device_added, devices_removed
 from .users import access_tab
 
 router = APIRouter()
 
-ELSEWHERE = (
-    "Passkeys work at a name over HTTPS, or at localhost. Open the UI at its "
-    "public address."
-)
+ELSEWHERE = PASSKEYS_ELSEWHERE
 
 
 @router.post("/second-factor/passkeys/begin")

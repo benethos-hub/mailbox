@@ -4,7 +4,7 @@
 {% block heading %}Outbox{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
 {% block actions %}
-{% if can_drafts %}{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "pencil") }}{% endif %}
+{% if can_drafts %}{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "file-earmark-text") }}{% endif %}
 {% endblock %}
 {% block content %}
 {% if not keeps_drafts %}<div class="notice">This account keeps no drafts, so it has no outbox: each send goes out at once.</div>{% endif %}

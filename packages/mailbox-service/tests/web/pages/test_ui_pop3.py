@@ -66,7 +66,10 @@ def test_no_outbox_without_drafts(
     mail = pop3_browser.get(f"/ui/accounts/{pop3_account_id}/mail").text
     assert f'href="/ui/accounts/{pop3_account_id}/outbox"' not in mail
     outbox = pop3_browser.get(f"/ui/accounts/{pop3_account_id}/outbox").text
-    assert "This account keeps no drafts, so it has no outbox" in outbox
+    assert (
+        '<div class="notice">This account keeps no drafts, so it has no outbox'
+        in outbox
+    )
 
 
 class OnlyPop3:

@@ -4,9 +4,9 @@
 {% block heading %}{{ current.name }}{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
 {% block actions %}
-{% if can.outbox %}{{ link_button("/ui/accounts/" ~ account.id ~ "/outbox", "Outbox", "send", cls="") }}{% endif %}
-{% if can.drafts %}{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "pencil", cls="") }}{% endif %}
-{% if can.write %}{{ link_button("/ui/accounts/" ~ account.id ~ "/compose", "Write", "pencil", cls="primary") }}{% endif %}
+{% if can.outbox %}{{ link_button("/ui/accounts/" ~ account.id ~ "/outbox", "Outbox", "hourglass-split", cls="") }}{% endif %}
+{% if can.drafts %}{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "file-earmark-text", cls="") }}{% endif %}
+{% if can.write %}{{ link_button("/ui/accounts/" ~ account.id ~ "/compose", "Write", "pencil-square", cls="primary") }}{% endif %}
 {% endblock %}
 {% block content %}
 <div class="mail-layout">
@@ -88,7 +88,7 @@
       {{ csrf_field() }}
       <input type="hidden" name="back" value="{{ here }}" />
       <label class="label" for="f-batch-action">Ticked messages</label>
-      <select id="f-batch-action" name="action">
+      <select class="small" id="f-batch-action" name="action">
         {% if can.read_state %}
         <option value="read">mark read</option>
         <option value="unread">mark unread</option>
@@ -102,12 +102,12 @@
         {% if can.purge %}<option value="delete">delete for good</option>{% endif %}
       </select>
       {% if can.move %}
-      <select name="folder" aria-label="Folder to move to" data-show-for="f-batch-action:move">
+      <select class="small" name="folder" aria-label="Folder to move to" data-show-for="f-batch-action:move">
         <option value="">choose a folder</option>
         {{ folder_options(tree, [current.id], moves=True) }}
       </select>
       {% endif %}
-      <button type="submit">{{ icon("check-lg") }} Apply</button>
+      <button class="small" type="submit">{{ icon("check-lg") }} Apply</button>
     </form>
     {% endif %}
     {% if view == "threads" %}

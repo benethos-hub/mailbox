@@ -8,7 +8,7 @@
 {% endblock %}
 {% block content %}
 {% call card(none if pages[0] or pages[1] else accounts | length | plural("account"), tight=True) %}
-<div class="body list-bar">{{ filter_bar(bar, problem) }}</div>
+{% if accounts or bar.chips or problem or pages[0] %}<div class="body list-bar">{{ filter_bar(bar, problem) }}</div>{% endif %}
 {% include "partials/accounts_table.html" %}
 {% endcall %}
 {% endblock %}

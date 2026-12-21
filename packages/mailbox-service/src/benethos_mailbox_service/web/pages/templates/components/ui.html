@@ -2,7 +2,9 @@
    no markup of its own for a button, a tag, a field, a card header, a
    pager or a filter bar. #}
 
-{% macro empty(text) %}<div class="empty">{{ text }}</div>{% endmacro %}
+{# Called with a block: the first step, for whoever may take it, repeated
+   from the head of the page. #}
+{% macro empty(text) %}{% set step = caller() if caller is defined else "" %}<div class="empty">{{ text }}{% if step | trim %}<div class="empty-action">{{ step }}</div>{% endif %}</div>{% endmacro %}
 
 {# An icon of the sprite, static/img/icons.svg (docs/mailbox-service/UI.md 7), by its
    name in Bootstrap Icons. Without ``label`` a word or the control
@@ -57,7 +59,7 @@
 {% macro webhook_state(error, detail=True) %}{% if error %}<span class="tag bad">failing</span>{% if detail %}<span class="sub">{{ error }}</span>{% endif %}{% else %}<span class="tag ok">ok</span>{% endif %}{% endmacro %}
 
 {# Rights as tags: groups first, then single operations. #}
-{% macro rights_tags(groups, operations) %}{% for group in groups %}<span class="tag accent">{{ group }}</span> {% endfor %}{% for operation in operations %}<span class="tag mono">{{ operation }}</span> {% endfor %}{% endmacro %}
+{% macro rights_tags(groups, operations) %}{% for group in groups %}<span class="tag accent">{{ group }}</span> {% endfor %}{% for operation in operations %}<span class="tag accent mono">{{ operation }}</span> {% endfor %}{% endmacro %}
 
 {# A secret the service shows once, e.g. a new token: ``title``, the
    value in one selectable piece, and the caller says what to do with it. #}
@@ -176,8 +178,10 @@
   </details>
   {% endif %}
   {% else %}
-  {{ _filter_fields(bar) }}
-  <div class="toolbar"><button class="primary" type="submit">Show</button></div>
+  <div class="bar-line">
+    {{ _filter_fields(bar) }}
+    <div class="toolbar"><button class="primary" type="submit">Show</button></div>
+  </div>
   {% endif %}
   {% if bar.chips %}
   <div class="chips" aria-label="Active filters">

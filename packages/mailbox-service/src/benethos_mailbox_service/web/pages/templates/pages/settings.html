@@ -19,7 +19,7 @@
 
 {% macro words(value) %}{% if value is none %}—{% elif value is sameas true %}yes{% elif value is sameas false %}no{% elif value is string or value is number %}{{ value }}{% else %}{{ value | join(", ") or "none" }}{% endif %}{% endmacro %}
 
-{% macro origin_tag(setting) %}{% if setting.origin == "changed" %}<span class="tag accent">changed here</span>{% elif setting.origin == "outside" %}<span class="tag accent">{{ "from the settings file" if setting.changeable else "set outside" }}</span>{% else %}<span class="tag">default</span>{% endif %}{% endmacro %}
+{% macro origin_tag(setting) %}{% if setting.origin == "changed" %}<span class="tag">changed here</span>{% elif setting.origin == "outside" %}<span class="tag">{{ "from the settings file" if setting.changeable else "set outside" }}</span>{% else %}<span class="tag">default</span>{% endif %}{% endmacro %}
 
 {% macro help_line(setting) %}<span class="sub"><span class="mono">{{ setting.variable }}</span> · {{ setting.help }}</span>{% endmacro %}
 
@@ -52,15 +52,15 @@
   {% if offer.switch %}
   <label class="check"><input type="checkbox" name="s.{{ name }}" value="1" data-value{% if field.values %} checked{% endif %} /> On</label>
   {% elif offer.listed %}
-  {% if setting.fixed %}<ul class="lines">{% for entry in setting.fixed %}<li><span class="mono">{{ entry }}</span> <span class="tag accent">from the settings file</span></li>{% endfor %}</ul>{% endif %}
-  {{ list_rows("s-" ~ name, "s." ~ name, field.values, field.was_entries, "Entry of " ~ setting.label, "New entry") }}
+  {% if setting.fixed %}<ul class="lines">{% for entry in setting.fixed %}<li><span class="mono">{{ entry }}</span> <span class="tag">from the settings file</span></li>{% endfor %}</ul>{% endif %}
+  {{ list_rows("s-" ~ name, "s." ~ name, field.values, field.was_entries, "Entry of " ~ setting.label, "New entry", kind="url" if name in ("attach_urls", "connect_resources", "connect_redirect_hosts", "discovery_internal_hosts")) }}
   {% if name == "providers" %}<span class="sub">None named: every kind can be connected.</span>{% endif %}
   {% elif offer.choices %}
   <select name="s.{{ name }}" aria-label="{{ setting.label }}" data-value>{% for choice in offer.choices %}<option value="{{ choice }}"{% if field.values and choice == field.values[0] %} selected{% endif %}>{{ choice }}</option>{% endfor %}</select>
   {% else %}
   <input name="s.{{ name }}" value="{{ field.values[0] if field.values else '' }}" inputmode="decimal" aria-label="{{ setting.label }}" data-value />
   {% endif %}
-  <span class="tag accent" data-changed-mark{% if not field.changed %} hidden{% endif %}>changed, not saved</span>
+  <span class="tag warn" data-changed-mark{% if not field.changed %} hidden{% endif %}>changed, not saved</span>
   {% if field.refused %}<span class="tag bad">refused</span><span class="sub" role="alert">{{ field.refused }}</span>{% endif %}
   {% if offer.reset %}
   <label class="check" data-reset-plain><input type="checkbox" name="reset.{{ name }}" value="1" data-reset-tick{% if field.reset %} checked{% endif %} /> Back to its default</label>
@@ -80,7 +80,7 @@
 {% if changes and source == "configuration" %}
 {% call card("Change the settings here") %}
   <p class="muted">The settings come from the settings file and the environment. Take them into the database to change those marked changeable on this page. The settings file is not changed, and the service reads them from the database from then on.</p>
-  <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="download", alone=False, danger=False) }}</div>
+  <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="file-earmark-arrow-down", alone=False, danger=False) }}</div>
 {% endcall %}
 {% call form_dialog("import", "Take the settings into the database?", "Enter your password to take the changeable settings into the database.") %}
   <form method="post" action="/ui/settings/import">
@@ -110,7 +110,7 @@
 {% set count = group.settings | length %}
 {% set marked = group_changes.get(group.name, 0) %}
 <details class="card" id="group-{{ group.name }}"{% if group.name in opened %} open{% endif %}>
-  <summary class="card-summary"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}, {{ not_default[group.name] }} not at their default.</span>{% if editing %} <span class="tag accent" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
+  <summary class="card-summary"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}, {{ not_default[group.name] }} not at their default.</span>{% if editing %} <span class="tag warn" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
   <div class="body"><dl class="facts">
   {% for setting in group.settings %}
   {% set offer = changes.get(setting.name) if setting.changeable else none %}
@@ -121,7 +121,7 @@
     {{ help_line(setting) }}
     {% if setting.configured is not none %}<span class="sub">The settings file names {{ words(setting.configured) }}.</span>{% endif %}
     {% if offer and field %}{{ setting_field(setting, offer, field) }}
-    {% if offer.take %}<div class="form-actions">{{ own_step("take-" ~ setting.name, "Take from the settings file", "download") }}</div>{% endif %}
+    {% if offer.take %}<div class="form-actions">{{ own_step("take-" ~ setting.name, "Take from the settings file", "file-earmark-arrow-down") }}</div>{% endif %}
     {% endif %}
   {% endcall %}
   {% endfor %}
@@ -129,7 +129,7 @@
     {% for app in apps.values() %}
     {{ own_step("app-" ~ app.step, "Change the " ~ app_title(app), "pencil") }}
     {% if app.remove %}{{ own_step("remove-app-" ~ app.step, "Remove the " ~ app_title(app), "trash", danger=True) }}{% endif %}
-    {% if app.take %}{{ own_step("take-app-" ~ app.step, "Take the " ~ app_title(app) ~ " from the settings file", "download") }}{% endif %}
+    {% if app.take %}{{ own_step("take-app-" ~ app.step, "Take the " ~ app_title(app) ~ " from the settings file", "file-earmark-arrow-down") }}{% endif %}
     {% endfor %}
   </div></dd>{% endif %}
   {% if ruled and audit %}<dt></dt><dd>{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text") }}</dd>

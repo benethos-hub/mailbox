@@ -231,8 +231,15 @@ templates.env.filters.update(
     # The app's id of a connection's credential, None for any other.
     app_of=app_of,
 )
+# Where passkeys work, one sentence for every place that says so.
+PASSKEYS_ELSEWHERE = (
+    "Passkeys work where the UI is opened at a name over HTTPS, or at "
+    "localhost. Open it at the public address of the service to use them."
+)
+
 templates.env.globals.update(
     APP_NAME="Mailbox",
+    PASSKEYS_ELSEWHERE=PASSKEYS_ELSEWHERE,
     VERSION=__version__,
     # The limits the domain checks, for the fields of the forms.
     MAX_CODE=MAX_CODE,

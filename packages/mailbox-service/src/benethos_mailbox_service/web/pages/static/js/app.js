@@ -10,10 +10,11 @@
 // is sent; so does a <button data-confirm="..."> for the submit it makes.
 // The text up to the first question mark is the heading, the rest says
 // what happens. data-confirm-label names the button, data-confirm-danger
-// makes it red.
+// makes it red. The button carries the icon of the one that asked, and
+// where the action is itself a Cancel, the way back reads "Keep it".
 const asked = new WeakSet();
 
-function ask(source) {
+function ask(source, submitter) {
   const dialog = document.getElementById("confirm");
   const question = source.dataset.confirm;
   if (!(dialog instanceof HTMLDialogElement) || !dialog.showModal) {
@@ -25,7 +26,13 @@ function ask(source) {
   document.getElementById("confirm-text").textContent =
     end < 0 ? "" : question.slice(end + 1).trim();
   const ok = document.getElementById("confirm-ok");
-  ok.textContent = source.dataset.confirmLabel || "OK";
+  const label = source.dataset.confirmLabel || "OK";
+  const button = submitter || source.querySelector('[type="submit"]');
+  const icon = button?.querySelector("svg.i");
+  ok.replaceChildren(...(icon ? [icon.cloneNode(true), " "] : []), label);
+  document.getElementById("confirm-cancel").textContent = /^Cancel\b/.test(label)
+    ? "Keep it"
+    : "Cancel";
   ok.className = source.hasAttribute("data-confirm-danger") ? "danger solid" : "primary";
   dialog.returnValue = "";
   dialog.showModal();
@@ -62,7 +69,7 @@ document.addEventListener("submit", (event) => {
     return;
   }
   event.preventDefault();
-  ask(source).then((yes) => {
+  ask(source, submitter).then((yes) => {
     if (!yes) return;
     asked.add(form);
     form.requestSubmit(submitter && form.contains(submitter) ? submitter : null);

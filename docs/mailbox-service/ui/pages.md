@@ -131,6 +131,12 @@ refused, nothing changes, and the message names each refused entry
 with the reason. A batch of messages acts on the mail server, which
 cannot take back a part: it names the messages it could not change.
 
+An empty list says so in one line, and for whoever may create it repeats
+the primary action under that line (**No webhook yet.** with **New
+webhook**). While it is empty without a filter it shows no filter bar,
+and a table shows no column heads over nothing. With a filter the bar
+stays, so the filter can be taken back.
+
 Lists: Accounts, Users, Roles, Sends, Webhooks, Mail, Drafts, Outbox,
 Audit, Log, and Changes if it is built (6.7).
 
@@ -169,6 +175,14 @@ refused Save shows the list as typed with the reason. Without the
 script every field is sent as it stands: an emptied field takes its
 entry out, a filled new one adds it (`components/lists.html`).
 
+The list is one framed block, no wider than 640 px: a row per entry
+with thin lines between, its field without a frame until it has the
+focus, its bin at the row's end, and the new entry as the last row,
+named by its placeholder, with the plus beside it. The entries stay
+fields. The part takes the kind of its entries: no field corrects or
+capitalises, an address brings the keyboard of an address, and the
+rule an entry meets stands as the hint under the block.
+
 The page Settings is one form of that kind for the whole page
 (2026-12-21): a field for each setting changed there, the rows of a
 list among them, and one **Save** with one proof for every change. The
@@ -201,6 +215,17 @@ Connect an account, New user, New role, New webhook, Compose. It has
 that needs one or two fields (a token, a folder) is created
 from the card it belongs to, not from an editor page. A stored draft
 opens in Compose, its **Delete draft** among the form's buttons.
+
+Where the buttons of a form stand:
+
+- **An editor, or a form of its own page**: the primary first, Cancel
+  beside it, under the last card (New user, New role, Password), or at
+  the end of the one card that is the form (Compose, each way of
+  Connect an account). Connect an account has its Cancel alone at the
+  end only while no form with a Connect is open. Where there is no way
+  back, as when a password must be changed first, there is no Cancel.
+- **A dialog**: Cancel first, the primary last.
+- **The head of a page**: the primary last.
 
 ### 4.4 Reader
 

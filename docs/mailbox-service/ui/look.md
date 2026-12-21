@@ -9,7 +9,10 @@ Part of [UI.md](../UI.md): section 7.
   clear blue used for links, the primary button and the active
   navigation entry. State colours stay: green ok, amber warn, red bad,
   each with a soft background for tags and notices. Dark mode keeps the
-  same tokens with dark values, chosen by the system.
+  same tokens with dark values, chosen by the system. No colour of the
+  stylesheet stands outside the tokens: the shadows of a menu and a
+  dialog (`--shadow-lifted`, `--shadow-dialog`) and the veil behind a
+  dialog (`--veil`, set on `::backdrop` itself) have dark values too.
 
   The tokens of `app.css`. Every text colour keeps 4.5:1 (WCAG AA for
   small text) against every background it is used on, in both modes.
@@ -84,12 +87,63 @@ Part of [UI.md](../UI.md): section 7.
   Download original, Mark read, Delete for good) gets its word back
   there and in a narrow window. Pencil, bin, plus and envelope stand
   alone.
+- **One icon, one meaning**: an icon says one thing on every page, and
+  two controls side by side never share one. A new meaning takes an
+  icon of its own.
+
+  | Icon | Means |
+  |---|---|
+  | `pencil` | change this row or this part |
+  | `pencil-square` | write a new mail |
+  | `file-earmark-text` | the drafts |
+  | `send` | send now |
+  | `hourglass-split` | the outbox, and putting a mail into it |
+  | `send-check` | the sends, what went out |
+  | `download` | save a file to this computer |
+  | `file-earmark-arrow-down` | take from the settings file into the database |
+  | `box-arrow-in-down` | load a role into a form |
+  | `slash-circle` | revoke a token |
+  | `x-circle` | end the connection of an app |
+  | `trash` | remove |
+  | `plus-lg` | add or create |
+- **A locked control looks locked**: a button the page locks
+  (`disabled`, or `aria-disabled="true"` on a link) is faded to half,
+  shows no hand and does not change when pointed at.
+- **A remark is neutral, a success green**: a plain notice (`notice`)
+  says how something is, on the colours of the page. Green
+  (`notice ok`) is the message that a form did what it was asked,
+  amber (`notice warn`) and red (`notice err`) what needs a look. A
+  remark that stands at several places is one sentence, kept once in
+  the code, such as where passkeys work.
+- **A tag's colour has one meaning**: blue (`tag accent`) is a right
+  and nothing else, a group in the text's font and a single right in
+  the font of a name, both of one size. A grey outline (`tag`) is a
+  fact, such as "you", "default", "changed here" or "recommended".
+  Green, amber and red are a state. What waits for the person, such
+  as "changed, not saved", is amber.
+- **Distances**: cards stand 16 px apart (`--gap`), also inside a form
+  that holds several of them. Fields stand 12 px apart, in a grid and
+  one under another outside it.
+- **A card's head**: the title, then its description in small muted
+  text, then what stands at the right. A folding card's head, its
+  summary, looks the same with its chevron before the title. On a
+  phone the description takes a line of its own under the title.
+- **Controls side by side are alike in form**: the same height, font
+  size, inner spacing and radius, on one line. Colour and weight still
+  say what a control does: a delete stays red, the main action stays
+  filled. A batch bar and the form at a row use the small size
+  (`small`, 30 px high), for its selects as well. A bar of fields
+  without a search puts its fields and Show on one line. Cancel is a
+  button everywhere.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the
-  form's button word (`data-confirm-label`) and red where it cannot be
-  undone (`data-confirm-danger`). Escape and Cancel close it, nothing
-  is sent. Without the dialog the browser asks.
+  form's button word (`data-confirm-label`) and its icon, and red
+  where it cannot be undone (`data-confirm-danger`). A screen reader
+  hears the question and the sentence (`aria-describedby`). Escape and
+  Cancel close it, nothing is sent. Where the action is itself a
+  Cancel, such as Cancel send, the way back reads "Keep it". Without
+  the dialog the browser asks.
 - **Copy**: every secret shown once has a copy button beside it, the
   recovery codes one for all of them. Where the browser offers no
   clipboard, a page not on https or localhost, the button selects the

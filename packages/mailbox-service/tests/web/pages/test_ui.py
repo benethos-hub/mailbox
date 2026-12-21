@@ -159,7 +159,7 @@ def test_the_start_page_shows_whole_groups_and_single_operations(
     )
     page = app_client.get("/ui").text
     assert '<span class="tag accent">mail.read</span>' in page
-    assert '<span class="tag mono">send_draft</span>' in page
+    assert '<span class="tag accent mono">send_draft</span>' in page
     # A single operation does not show as its whole group.
     assert '<span class="tag accent">send</span>' not in page
 
@@ -273,6 +273,8 @@ def test_a_password_set_by_someone_else_is_changed_first(
     )
     page = app_client.get("/ui/password").text
     assert "Choose one of your own" in page
+    # No way back while it must be changed, so no Cancel.
+    assert ">Cancel</a>" not in page
     mine = "my own long passphrase"
     changed = post(
         app_client,

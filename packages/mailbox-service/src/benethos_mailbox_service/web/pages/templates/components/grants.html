@@ -11,7 +11,7 @@
 <div class="field">
   <span class="label">Start from a role</span>
   <div class="checks">
-    {% for role in loads %}<button class="small" type="submit" name="load" value="{{ role }}" formaction="{{ action }}" formnovalidate>{{ icon("download") }} {{ role }}</button>{% endfor %}
+    {% for role in loads %}<button class="small" type="submit" name="load" value="{{ role }}" formaction="{{ action }}" formnovalidate>{{ icon("box-arrow-in-down") }} {{ role }}</button>{% endfor %}
   </div>
   <span class="hint">Adds the role's grants below without their accounts, and ticks its service rights. Nothing is stored before {{ button }}.</span>
 </div>
@@ -120,7 +120,7 @@
   <span class="muted">on</span>
   {% for account in row.accounts %}<span class="tag">{{ "every account" if account == "*" else names.get(account, account) }}</span> {% else %}<span class="muted">no account</span>{% endfor %}
   <span class="muted">may</span>
-  {% for right in row.groups %}<span class="tag accent">{{ right }}</span> {% endfor %}{% for right in row.more.split() %}<span class="tag mono">{{ right }}</span> {% endfor %}
+  {% for right in row.groups %}<span class="tag accent">{{ right }}</span> {% endfor %}{% for right in row.more.split() %}<span class="tag accent mono">{{ right }}</span> {% endfor %}
   {% if row.folders %}<span class="muted">in the folders</span> {{ row.folders.splitlines() | join(", ") }}{% endif %}
   {% if row.recipients %}<span class="muted">sending to</span> {{ row.recipients.split() | join(", ") }}{% endif %}
   {% if row.max_per_day %}<span class="muted">at most</span> {{ row.max_per_day }} <span class="muted">mails a day</span>{% endif %}

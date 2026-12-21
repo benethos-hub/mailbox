@@ -38,6 +38,9 @@
   --sidebar: 224px;
 
   --shadow: 0 1px 2px rgba(20, 33, 61, .05), 0 1px 3px rgba(20, 33, 61, .04);
+  /* A menu that lies over the page, and a dialog. */
+  --shadow-lifted: 0 6px 18px rgba(20, 33, 61, .14);
+  --shadow-dialog: 0 6px 24px rgba(20, 33, 61, .18);
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
 }
 
@@ -64,7 +67,15 @@
     --warn-soft: #33291a;
 
     --shadow: none;
+    --shadow-lifted: 0 6px 18px rgba(0, 0, 0, .5);
+    --shadow-dialog: 0 6px 24px rgba(0, 0, 0, .6);
   }
+}
+/* The veil behind a dialog. Set on ::backdrop itself, since an engine
+ * may not hand it the properties of the page. */
+::backdrop { --veil: rgba(15, 20, 32, .45); }
+@media (prefers-color-scheme: dark) {
+  ::backdrop { --veil: rgba(0, 0, 0, .65); }
 }
 
 * { box-sizing: border-box; }
@@ -183,7 +194,7 @@ a:hover { text-decoration: underline; }
   padding: 6px;
   background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: var(--radius);
-  box-shadow: 0 6px 18px rgba(20, 33, 61, .14);
+  box-shadow: var(--shadow-lifted);
 }
 .account-menu .head {
   padding: 6px 10px 8px; margin-bottom: 4px;
@@ -233,6 +244,9 @@ a:hover { text-decoration: underline; }
 .topbar .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 
 main { padding: var(--pad); display: flex; flex-direction: column; gap: var(--gap); }
+/* A form that holds several cards spaces them as main spaces its own. */
+main > form:not([class]) { display: flex; flex-direction: column; gap: var(--gap); }
+main > form:not([class]) > .form-actions { margin-top: 0; }
 
 footer {
   margin-top: auto;
@@ -258,13 +272,15 @@ footer {
 }
 .card > header:last-child { border-bottom: 0; }
 .card > header h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.card > header .meta { color: var(--text-muted); font-size: 13px; }
-.card > header .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+/* The head of a folding card, its summary, is a card's head as well. */
+:is(.card > header, details.card > summary.card-summary) .meta { color: var(--text-muted); font-size: 13px; }
+:is(.card > header, details.card > summary.card-summary) .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .card .body { padding: var(--pad); }
 .card .body.tight { padding: 0; }
 .card .body + .body { border-top: 1px solid var(--border); }
 .danger-zone > header h2 { color: var(--bad); }
 .card .body.list-bar { border-bottom: 1px solid var(--border); }
+.empty-action { margin-top: 12px; }
 
 /* The form at a row of a list, or at its head (docs/mailbox-service/UI.md 4.2): folded
  * until its button opens it, shown at once where the script does not run. */
@@ -431,6 +447,8 @@ tr.unread td.name, tr.unread td.who { font-weight: 650; }
 .tag.warn { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
 .tag.accent { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
 .tag .i { width: 11px; height: 11px; vertical-align: -1px; }
+/* A single right is no larger than a group beside it. */
+.tag.mono { font-size: 11px; }
 .chip .i { width: 11px; height: 11px; }
 
 .muted { color: var(--text-muted); }
@@ -439,15 +457,18 @@ tr.unread td.name, tr.unread td.who { font-weight: 650; }
 .ok { color: var(--ok); }
 .bad { color: var(--bad); }
 
+/* A plain remark is neutral. Green is for what was done, amber and red
+ * for what needs a look. */
 .notice {
   padding: 12px 14px;
   border-radius: var(--radius);
-  border: 1px solid transparent;
-  background: var(--ok-soft);
-  color: var(--ok);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
   font-size: 14px;
 }
 
+.notice.ok { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
 .notice.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
 .notice.err { background: var(--err-soft); border-color: transparent; color: var(--bad); }
 
@@ -463,9 +484,22 @@ ul.lines li {
   padding: 8px 0; border-bottom: 1px solid var(--border);
 }
 ul.lines li:last-child { border-bottom: 0; }
-/* A list edited in the page before one Save (components/lists.html). */
-input.entry { font-family: var(--mono); flex: 1; min-width: 0; }
-.list-new { display: flex; gap: 8px; align-items: center; }
+/* A list edited in the page before one Save (components/lists.html):
+ * one framed block, a row per entry with its bin at the end, the new
+ * entry as the last row with its plus. A field shows its frame only
+ * with the focus. */
+.list-part { max-width: 640px; }
+.list-block { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
+.list-rows { list-style: none; margin: 0; padding: 0; }
+.list-rows li, .list-new {
+  display: flex; align-items: center; gap: 8px;
+  padding: 2px 4px 2px 2px; border-bottom: 1px solid var(--border);
+}
+.list-new { border-bottom: 0; }
+input.entry { font-family: var(--mono); flex: 1; min-width: 0; border-color: transparent; background: transparent; }
+input.entry:hover { border-color: var(--border); }
+input.entry:focus { border-color: var(--accent); }
+.list-part > .hint { display: block; margin-top: 6px; font-size: 12px; color: var(--text-faint); }
 
 /* A secret shown once, e.g. a new token: selectable in one piece. */
 .secret {
@@ -520,25 +554,29 @@ button, .btn {
   white-space: nowrap;
   display: inline-block;
 }
-button:hover, .btn:hover { background: var(--surface-2); text-decoration: none; }
+button:where(:enabled):hover, .btn:where(:not([aria-disabled="true"])):hover { background: var(--surface-2); text-decoration: none; }
 button.primary, .btn.primary {
   background: var(--accent); border-color: var(--accent); color: var(--on-accent);
 }
-button.primary:hover, .btn.primary:hover { filter: brightness(1.08); background: var(--accent); }
+button.primary:where(:enabled):hover, .btn.primary:where(:not([aria-disabled="true"])):hover { filter: brightness(1.08); background: var(--accent); }
 button.danger { color: var(--bad); border-color: var(--bad); }
-button.danger:hover { background: var(--err-soft); }
+button.danger:where(:enabled):hover { background: var(--err-soft); }
 button.link {
   padding: 0; border: 0; background: none;
   color: var(--accent); font-size: inherit;
 }
-button.link:hover { background: none; text-decoration: underline; }
+button.link:where(:enabled):hover { background: none; text-decoration: underline; }
 button.ghost { border-color: transparent; background: transparent; color: var(--text-muted); }
-button.ghost:hover { background: var(--surface-2); color: var(--text); }
-button.small, .btn.small { padding: 4px 9px; font-size: 13px; }
+button.ghost:where(:enabled):hover { background: var(--surface-2); color: var(--text); }
+/* The small size, for a button and for a field beside it. */
+button.small, .btn.small, select.small {
+  padding: 4px 9px; font-size: 13px;
+  height: 30px; box-sizing: border-box;
+}
 
 /* A red button that is filled: the one a dialog asks for. */
 button.danger.solid { background: var(--bad); border-color: var(--bad); color: var(--on-accent); }
-button.danger.solid:hover { filter: brightness(1.08); background: var(--bad); }
+button.danger.solid:where(:enabled):hover { filter: brightness(1.08); background: var(--bad); }
 
 /* An icon of the sprite (docs/mailbox-service/UI.md 7), in the colour of the text around it. */
 .i {
@@ -557,9 +595,13 @@ button.icon-btn, .btn.icon-btn {
   color: var(--text-muted);
 }
 button.icon-btn .i, .btn.icon-btn .i { margin-right: 0; }
-button.icon-btn:hover, .btn.icon-btn:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
-button.icon-btn.danger:hover { background: var(--err-soft); color: var(--bad); }
+button.icon-btn:where(:enabled):hover, .btn.icon-btn:where(:not([aria-disabled="true"])):hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+button.icon-btn.danger:where(:enabled):hover { background: var(--err-soft); color: var(--bad); }
 .icon-btn .word { display: none; }
+
+/* A locked control looks locked: faded, without the hand, and pointing
+ * at it changes nothing (the hover rules above leave it out). */
+button:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
 form.inline { display: inline; }
 
 input, select, textarea {
@@ -590,6 +632,8 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 .form-grid .wide { grid-column: 1 / -1; }
+/* Fields one under another outside a grid keep the grid's distance. */
+.body > :is(.field, .form-grid) + :is(.field, .form-grid) { margin-top: 12px; }
 .field .field-error { font-size: 13px; color: var(--bad); }
 .field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--bad); }
 .form-actions { display: flex; gap: 8px; align-items: center; margin-top: var(--gap); }
@@ -687,6 +731,10 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 /* The search of a page and its buttons, on one line. */
 .search-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .search-line > .filter-bar { flex: 1; min-width: 240px; }
+/* A bar of fields alone: the fields and Show on one line. */
+.filter-bar .bar-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px var(--gap); }
+.filter-bar .bar-line > .form-grid { display: flex; flex-wrap: wrap; gap: 12px var(--gap); }
+.filter-bar .bar-line > .form-grid .field { min-width: 200px; }
 
 /* A form of the whole page: the count of its changes, Discard and Save
    at the head, a field marked where it differs from what applies. */
@@ -739,9 +787,9 @@ dialog.ask {
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 6px 24px rgba(20, 33, 61, .18);
+  box-shadow: var(--shadow-dialog);
 }
-dialog.ask::backdrop { background: rgba(15, 20, 32, .45); }
+dialog.ask::backdrop { background: var(--veil); }
 dialog.ask .body { padding: var(--pad) var(--pad) 8px; }
 dialog.ask h2 { margin: 0 0 8px; font-size: 16px; font-weight: 620; }
 dialog.ask p { margin: 0; color: var(--text-muted); font-size: 14px; }
@@ -778,7 +826,7 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
     padding: 6px;
     background: var(--surface);
     border: 1px solid var(--border-strong); border-radius: var(--radius);
-    box-shadow: 0 6px 18px rgba(20, 33, 61, .14);
+    box-shadow: var(--shadow-lifted);
   }
   /* The account menu sits at the end of the bar, as its avatar alone. */
   .account-menu { padding-top: 0; border-top: 0; flex: 0 0 auto; }
@@ -794,9 +842,9 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
 /* On a phone the description of a card stands in a line of its own
  * under the title, its count and its action. */
 @media (max-width: 560px) {
-  .card > header { flex-wrap: wrap; }
-  .card > header .right { order: 1; }
-  .card > header .meta:not(.count) { order: 2; flex-basis: 100%; }
+  :is(.card > header, details.card > summary.card-summary) { flex-wrap: wrap; }
+  :is(.card > header, details.card > summary.card-summary) .right { order: 1; }
+  :is(.card > header, details.card > summary.card-summary) .meta:not(.count) { order: 2; flex-basis: 100%; }
   /* The head of a page: the heading, the trail and the actions each on
      a line of their own, the trail cut at its end. */
   .topbar { flex-wrap: wrap; }

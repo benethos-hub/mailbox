@@ -89,6 +89,17 @@ def test_discovery_offers_what_can_be_connected(ui: TestClient) -> None:
     assert 'action="/ui/oauth/microsoft/device"' in ways
 
 
+def test_cancel_stands_beside_connect(ui: TestClient) -> None:
+    cancel = '<a class="btn" href="/ui/accounts">Cancel</a>'
+    # Before the lookup there is no Connect: Cancel ends the page.
+    first = ui.get("/ui/accounts/new").text
+    assert f'<div class="form-actions">{cancel}</div>' in first
+    ui.app.state.services = replace(ui.app.state.services, discovery=FoundBy())  # type: ignore[attr-defined]
+    page = post(ui, "/ui/accounts/discover", {"email": "new@example.org"}).text
+    assert f"Connect</button>{cancel}</div>" in page
+    assert f'<div class="form-actions">{cancel}</div>' not in page
+
+
 def test_a_found_way_puts_the_other_ways_behind_one_line(ui: TestClient) -> None:
     ui.app.state.services = replace(ui.app.state.services, discovery=FoundBy())  # type: ignore[attr-defined]
     page = post(ui, "/ui/accounts/discover", {"email": "new@example.org"}).text

@@ -107,7 +107,10 @@ def test_a_secret_shown_once_has_a_copy_button(ui: TestClient) -> None:
 
 def test_every_page_has_the_dialog_that_asks(ui: TestClient) -> None:
     page = ui.get("/ui").text
-    assert '<dialog class="ask" id="confirm" aria-labelledby="confirm-title">' in page
+    assert (
+        '<dialog class="ask" id="confirm" aria-labelledby="confirm-title"'
+        ' aria-describedby="confirm-text">' in page
+    )
     assert '<form method="dialog">' in page
     assert '<div class="toast" id="toast" role="status" hidden></div>' in page
 

@@ -71,7 +71,7 @@
   <div class="body tight">
     <div class="table-scroll">
       <table>
-        <thead><tr>{% if devices | length > 1 %}<th class="tick">{{ tick_all("devices-batch", "device") }}</th>{% endif %}<th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>
+        {% if devices %}<thead><tr>{% if devices | length > 1 %}<th class="tick">{{ tick_all("devices-batch", "device") }}</th>{% endif %}<th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>{% endif %}
         <tbody>
           {% set columns = 5 if devices | length > 1 else 4 %}
           {% for device in devices %}
@@ -93,7 +93,7 @@
                 <label for="f-rename-{{ device.id }}">Name</label>
                 <input id="f-rename-{{ device.id }}" name="name" value="{{ device.name }}" maxlength="{{ max_name }}" required />
               </div>
-              <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button><button type="button" data-close>Cancel</button></div>
+              <div class="form-actions"><button class="small primary" type="submit">{{ icon("check-lg") }} Save</button><button class="small" type="button" data-close>Cancel</button></div>
             </form>
           {% endcall %}
           {% endfor %}
@@ -109,7 +109,7 @@
   <div class="body tight">
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>
+        {% if keys %}<thead><tr><th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>{% endif %}
         <tbody>
           {% for key in keys %}
           <tr>
@@ -129,14 +129,14 @@
                 <label for="f-rename-{{ key.id }}">Name</label>
                 <input id="f-rename-{{ key.id }}" name="name" value="{{ key.name }}" maxlength="{{ max_name }}" required />
               </div>
-              <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button><button type="button" data-close>Cancel</button></div>
+              <div class="form-actions"><button class="small primary" type="submit">{{ icon("check-lg") }} Save</button><button class="small" type="button" data-close>Cancel</button></div>
             </form>
           {% endcall %}
           {% endfor %}
         </tbody>
       </table>
     </div>
-    {% if not passkeys_work %}<div class="notice">Passkeys work at a name over HTTPS, or at localhost. Open this page at the public address of the service to add one.</div>
+    {% if not passkeys_work %}<div class="notice">{{ PASSKEYS_ELSEWHERE }}</div>
     {% elif not keys %}{{ empty("No passkey yet. A laptop or a phone with a PIN or a fingerprint, a security key or a password manager can keep one.") }}{% endif %}
   </div>
 {% endcall %}

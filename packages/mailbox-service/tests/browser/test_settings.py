@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from playwright.sync_api import Dialog, Page, expect
+from playwright.sync_api import Dialog, Locator, Page, expect
 
 from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.config import Settings
@@ -242,5 +242,20 @@ def test_a_google_client_set_in_its_dialog_and_its_secret_never_shown(
         expect(steps).to_be_enabled()
         page.locator('input[name="s.discovery_ispdb"]').click()
         expect(steps).to_be_disabled()
+        # A locked button looks locked, and pointing at it changes nothing.
+        locked = steps.first
+        assert _look(locked)[:2] == ("0.5", "not-allowed")
+        before = _look(locked)
+        locked.hover(force=True)
+        assert _look(locked) == before
         assert NEVER_SHOWN not in page.content()
         assert violations(page) == []
+
+
+def _look(button: Locator) -> tuple[str, str, str]:
+    """The opacity, the cursor and the background a button shows."""
+    found: list[str] = button.evaluate(
+        "b => { const s = getComputedStyle(b);"
+        " return [s.opacity, s.cursor, s.backgroundColor]; }"
+    )
+    return found[0], found[1], found[2]
