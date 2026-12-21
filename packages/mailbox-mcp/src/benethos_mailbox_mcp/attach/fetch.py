@@ -90,8 +90,14 @@ async def fetched(
     if not addresses:
         raise refused(
             filename,
-            f"this server fetches no URL ({variable('attach_urls')} is not set)."
-            " Give its content as data instead.",
+            (
+                "no address to fetch a file from is allowed for you. An"
+                " administrator of the mail service adds one."
+                if caller is not None
+                else f"this server fetches no URL ({variable('attach_urls')}"
+                " is not set)."
+            )
+            + " Give its content as data instead.",
             "a URL was given, no address is set",
         )
     try:
@@ -102,9 +108,16 @@ async def fetched(
         logger.info("a file to attach was not fetched: not under an allowed address")
         raise refused(
             filename,
-            "the URL lies under none of the addresses this server fetches from:"
-            f" {listed(addresses)}. Another one goes into"
-            f" {variable('attach_urls')}. Nothing was requested.",
+            (
+                "the URL lies under none of the addresses allowed for you:"
+                f" {listed(addresses)}. An administrator of the mail service"
+                " adds another one."
+                if caller is not None
+                else "the URL lies under none of the addresses this server"
+                f" fetches from: {listed(addresses)}. Another one goes into"
+                f" {variable('attach_urls')}."
+            )
+            + " Nothing was requested.",
             "a URL outside the addresses",
         )
     began = time.monotonic()

@@ -1,7 +1,10 @@
 """The files a tool attaches by ``source`` instead of their content. A
 path is read from the folders ``MAILBOX_MCP_ATTACH_DIRS`` names, and
 nothing else on the disk. A URL is fetched only below an address of
-``MAILBOX_MCP_ATTACH_URLS``. Neither is allowed unless set. No log line
+``MAILBOX_MCP_ATTACH_URLS``. Neither is allowed unless set. For a
+caller of the programs per caller no path is read, and a URL is fetched
+below the addresses the service names for that caller, with refusals
+that name no setting of this server. No log line
 names a folder, a path, a URL or a file's name. A refusal names the
 folders or the addresses that are allowed, never the path or the URL
 given, which may carry a secret.
@@ -58,6 +61,12 @@ class Allowed:
     fetches: Fetches | None = None
     caller: str | None = None
 
+    @property
+    def for_a_caller(self) -> bool:
+        """Whether it holds for one caller of a program per caller, whose
+        refusals name no setting of this server."""
+        return self.caller is not None
+
 
 # What the server whose tool runs now allows. Set around each call, as
 # the REST client is (``tools.calling``).
@@ -111,6 +120,13 @@ async def read(source: str, filename: str, left: int) -> bytes:
             left,
             fetches=allowed.fetches,
             caller=allowed.caller,
+        )
+    if allowed.for_a_caller:
+        raise refused(
+            filename,
+            "this server reads no file from its disk. Give a URL or its content"
+            " as data instead.",
+            "a path was given",
         )
     folders = allowed.folders
     data = await anyio.to_thread.run_sync(on_disk, source, filename, folders, left)

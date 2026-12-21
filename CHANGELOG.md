@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-mcp`: in `passthrough` and `oauth` a refused file
+  to attach names no setting of the MCP server. A URL outside names the
+  addresses allowed for the caller and says that an administrator of the
+  mail service adds one, a path says that the server reads no file from
+  its disk.
 - `benethos-mailbox-mcp`: a cap on the files fetched to attach at once,
   `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` (8) for every program and every
   caller together, and `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` (2) for

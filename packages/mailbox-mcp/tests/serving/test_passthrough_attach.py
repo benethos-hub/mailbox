@@ -89,6 +89,12 @@ async def test_two_callers_do_not_share_their_addresses(service: Service) -> Non
             assert not (await alice.call_tool("create_draft", _draft(FILE))).is_error
     assert files.asked == [FILE]
     assert (BOB, DRAFTS) not in service.calls
+    assert _said(refused) == (
+        "Error executing tool create_draft: "
+        "report.pdf: no address to fetch a file from is allowed for you. An "
+        "administrator of the mail service adds one. Give its content as data "
+        "instead. Nothing was saved or sent."
+    )
 
 
 async def test_no_path_is_read_for_a_caller(service: Service, tmp_path: Any) -> None:
