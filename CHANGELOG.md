@@ -530,6 +530,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   accepts the token and Verify where it could not be reached. Verify
   has a tooltip, and its refusal no longer starts with "Not
   reachable:", which a refused password got too.
+- `benethos-mailbox-service`: the consent of a connected app offers a
+  way to be someone else, Sign out, to start connecting in the app
+  again.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

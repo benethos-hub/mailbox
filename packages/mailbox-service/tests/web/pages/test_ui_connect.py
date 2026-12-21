@@ -326,3 +326,15 @@ def test_each_outcome_is_logged_and_audited_without_a_challenge(
         "connect.made",
         "connect.denied",
     }
+
+
+def test_the_consent_offers_a_way_to_be_someone_else(
+    connecting: Connecting,
+) -> None:
+    challenge = connecting.server.start_consent("app-1", connecting.user_id, (MCP,))
+    page = connecting.client.get(
+        "/ui/connect/allow", params={"consent_challenge": challenge}
+    ).text
+    other = page.split('action="/ui/logout"', 1)[1].split("</form>", 1)[0]
+    assert "Not you?" in other and ">Sign out</button>" in other
+    assert "start connecting in the app again" in other

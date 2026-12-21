@@ -23,4 +23,9 @@
     <button type="submit" name="decision" value="deny">Deny</button>
   </div>
 </form>
+{# Someone else signed in on this browser: out, and the app starts anew. #}
+<form method="post" action="/ui/logout">
+  {{ csrf_field() }}
+  <p class="hint">Not you? <button class="link" type="submit">Sign out</button> and start connecting in the app again.</p>
+</form>
 {% endblock %}

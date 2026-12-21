@@ -468,6 +468,8 @@ does:
    signed in. What the app will be able to do: every account the person
    may use with its rights, and the service rights. **Allow** and
    **Deny**. An app the person allowed before is not asked again.
+   Under them a line for someone else signed in on this browser: "Not
+   you? Sign out and start connecting in the app again." (2026-12-22)
 4. **The way on.** Either answer goes on to the server through a page
    of its own, so no form leaves the UI: the content security policy
    lets a form go to this site alone. The app learns there whether it
