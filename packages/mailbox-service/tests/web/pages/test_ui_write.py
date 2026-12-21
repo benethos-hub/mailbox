@@ -129,7 +129,10 @@ def test_the_batch_menu(ui: TestClient, services: Services, account_id: str) -> 
             "</form>", listing.index('id="batch"')
         )
     ]
-    assert '<option value="delete">delete for good</option>\n      </select>' in bar
+    assert (
+        'value="delete" data-ask="Delete {n} for good? This cannot be undone." '
+        "data-danger>delete for good</option>\n      </select>"
+    ) in bar
     assert 'data-confirm-when="chosen:f-batch-action:delete"' in bar
     assert 'class="danger"' not in bar and 'name="purge"' not in bar
     here = f"/ui/accounts/{account_id}/mail?folder=inbox"

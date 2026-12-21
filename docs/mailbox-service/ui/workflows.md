@@ -71,7 +71,13 @@ change in the Change card or with the pencil on the entry's row, remove
 in the Danger card or with the bin on the entry's row. A folder's
 pencil sits at the folder shown: a new name saves at once, another
 place inside asks first. Folders with a role (inbox, sent, ...) have
-neither. The same words everywhere:
+neither, and one line under the folders says where a folder is
+changed. What the page knows will be refused is not offered: a role
+some user holds names them in its Danger card, "Held by guest. Take
+the role from them first.", with a link to Users filtered by the role,
+and a folder that holds messages or folders says so in place of its
+bin, "Holds 12 messages. Only an empty folder can be deleted." The
+same words everywhere:
 **New**, **Create**, **Save**, **Cancel**, **Remove** for things that
 exist elsewhere (an account, a webhook), **Delete** for things that
 exist only here (a user, a role, a folder), **Revoke** for a token.
@@ -96,7 +102,9 @@ A user that signs in to the API only has the tag **API only** in the
 list and on its page, and the list filters by it. Its page has no
 Password card. The Change card switches the UI sign-in on and off, but
 not for the signed-in user itself. Switched on, the Password card
-offers a one-time password. The Users list ticks users and disables,
+offers a one-time password. While the user has a password, it asks
+first, as Set password beside it does: "Replace this user's password?
+The old one stops working at once." The Users list ticks users and disables,
 enables, gives or takes a role of all of them at once: each change goes
 through the domain as one change of that user would, recorded per
 user. All or nothing (4.1): where the caller may not change one of
@@ -165,8 +173,9 @@ numbered steps, Cancel beside the button. The first
 device brings the ten recovery codes, shown once, with a button that
 copies them all and offered as a text file to download. The pencil on
 a device's row takes the new name, its bin the password and a code in
-the dialog. With two devices or more they can be ticked and removed
-together after one password and one code. The
+the dialog. A passkey's row works the same way: devices and passkeys
+are each removed at their row, with the same dialog, and neither list
+has a batch. The
 Recovery codes card says how many are left, and **Make new codes** in
 its head makes new ones after the password and the second factor in a
 dialog. New ones show once in a card of their own, **Your new recovery
@@ -329,7 +338,9 @@ the settings and not change them sees no field.
 A message's page offers **Reply**, **Reply to all** and **Forward**,
 each opening the form of a new message with the original named. A forward goes quoted in
 the text or as an attachment. The form takes the text, an HTML version if
-wanted, and files. **Send** asks first and sends at once. **Save as
+wanted, and files. **Send** asks first and sends at once. While To,
+Cc and Bcc are empty on a new message it does not ask: the service
+refuses it and marks the field. **Save as
 draft** stores it, and a stored draft opens in the same form to save,
 send or delete. A draft is replaced as a whole and may get a new id from
 the provider: the form goes on with the id the answer brings (U4). Each

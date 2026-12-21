@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
-{% from "components/factor.html" import confirm_fields with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
 {% from "components/grants.html" import grant_editor, grants_of, role_checks, role_loads, role_tags, sending_of, service_editor, service_of %}
@@ -93,9 +92,7 @@
 
 {% call card("Addresses to fetch files from", meta="The MCP server may fetch a file to attach from these for the user, beside those of the installation.") %}
   {% if can_update %}
-  {% call list_editor("urls", "/ui/users/" ~ user.id ~ "/attach-urls", "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.") %}
-    {{ confirm_fields("urls", step=needs_code) }}
-  {% endcall %}
+  {{ list_editor("urls", "/ui/users/" ~ user.id ~ "/attach-urls", "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code) }}
   {% else %}
   <ul class="lines">
     {% for entry in user.attach_urls %}<li><span class="mono">{{ entry }}</span></li>
@@ -113,7 +110,7 @@
 
 {% if not is_me and can_set_password and user.ui_sign_in %}
 {% call card("Password", meta="Whoever sets a password can sign in as that user.") %}
-  <form class="toolbar" method="post" action="/ui/users/{{ user.id }}/one-time">
+  <form class="toolbar" method="post" action="/ui/users/{{ user.id }}/one-time"{% if sign_in.has_password %} data-confirm="Replace this user's password? The old one stops working at once." data-confirm-label="Make a one-time password"{% endif %}>
     {{ csrf_field() }}
     <button type="submit">Make a one-time password</button>
     <span class="muted">The service makes one and shows it once.</span>
@@ -186,9 +183,9 @@
 {% set batch = can_revoke and active | length > 1 %}
 {% call related("Tokens", count=tokens | length, meta="for the API and the MCP server", add=("New token" if can_create_token else None), add_form="new-token", add_open=not tokens or typed_token) %}
   {% if batch %}
-  <form class="batch-bar" id="tokens-batch" method="post" action="/ui/users/{{ user.id }}/tokens/revoke" data-confirm="Revoke the ticked tokens? Whoever uses them is locked out at once." data-confirm-label="Revoke" data-confirm-danger>
+  <form class="batch-bar" id="tokens-batch" method="post" action="/ui/users/{{ user.id }}/tokens/revoke" data-confirm="Revoke the ticked tokens? Whoever uses them is locked out at once." data-confirm-label="Revoke" data-confirm-danger data-batch-one="token" data-batch-many="tokens" data-ask="Revoke {n}? Whoever uses them is locked out at once." data-danger>
     {{ csrf_field() }}
-    <span class="label">Ticked tokens</span>
+    <span class="label" data-batch-count>Ticked tokens</span>
     <button class="small danger" type="submit">{{ icon("slash-circle") }} Revoke</button>
   </form>
   {% endif %}

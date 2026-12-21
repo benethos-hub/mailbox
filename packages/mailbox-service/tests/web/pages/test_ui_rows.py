@@ -76,36 +76,10 @@ def test_each_device_has_its_pencil_and_bin_and_a_dialog(
     assert f'<tr class="row-form" id="rename-{phone}">' in page
     assert f'data-dialog="remove-{phone}"' in page
     assert f'<dialog class="ask form-dialog" id="remove-{phone}"' in page
-    # Two devices: a tick box each and the bar above them.
-    assert page.count('form="devices-batch"') == 2
-    assert 'data-dialog="remove-ticked"' in page
-
-
-@pytest.mark.usefixtures("master_key")
-def test_ticked_devices_go_after_one_password_and_one_code(
-    app_client: TestClient, services: Services
-) -> None:
-    services.vault.initialize()
-    name, password = browser_user(services, READER)
-    codes = _two_devices(services, name)
-    _sign_in_with_code(app_client, name, password, codes[1])
-    user = services.auth.user_named(name)
-    assert user is not None
-    ticked = list(_devices(services, user).values())
-    refused = post(
-        app_client,
-        "/ui/second-factor/totp/remove-ticked",
-        {"device": ticked, "password": password, "code": "000000"},
-    )
-    assert "The code is not right" in refused.text
-    assert len(_devices(services, user)) == 2
-    removed = post(
-        app_client,
-        "/ui/second-factor/totp/remove-ticked",
-        {"device": ticked, "password": password, "code": codes[2]},
-    )
-    assert "Devices removed. The second factor is off." in removed.text
-    assert not services.auth.has_second_factor(user.id)
+    # Two devices are removed each at its row, as passkeys are: no batch.
+    assert 'form="devices-batch"' not in page
+    assert 'data-dialog="remove-ticked"' not in page
+    assert page.count('<dialog class="ask form-dialog" id="remove-') == 2
 
 
 @pytest.mark.usefixtures("master_key")

@@ -208,3 +208,30 @@ def test_a_change_shows_at_the_next_call(
     assert _me(client, made["id"]) == [SHARED, LOCAL]
     live.set("attach_urls", [], HOST)
     assert _me(client, made["id"]) == [LOCAL]
+
+
+def test_a_review_names_what_a_save_would_change_and_saves_nothing(
+    services: Services,
+) -> None:
+    name, _ = browser_user(services, service=["attach.own"])
+    access = _access(services, name)
+    _kept(services, access.user_id, [SHARED, LOCAL])
+    review = services.attach_urls.review_own(access, [LOCAL, OTHER, " "])
+    assert (review.added, review.removed, review.changed) == ([OTHER], [SHARED], True)
+    assert review.urls == [LOCAL, OTHER]
+    turned = services.attach_urls.review_own(access, [LOCAL, SHARED])
+    assert (turned.added, turned.removed, turned.changed) == ([], [], True)
+    same = services.attach_urls.review_own(access, [SHARED, LOCAL])
+    assert not same.changed
+    with pytest.raises(BadRequestError):
+        services.attach_urls.review_own(access, ["http://files.example.org/"])
+    assert services.repositories.users.get(access.user_id).attach_urls == [
+        SHARED,
+        LOCAL,
+    ]
+    # Another's list only for whoever may update that user.
+    admin = _admin(services)
+    with pytest.raises(ForbiddenError):
+        services.attach_urls.review_for(access, admin.user_id, [OTHER])
+    other = services.attach_urls.review_for(admin, access.user_id, [])
+    assert other.removed == [SHARED, LOCAL]

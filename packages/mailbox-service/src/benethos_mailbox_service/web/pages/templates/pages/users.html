@@ -12,16 +12,16 @@
 {% if users or bar.chips or pages[0] %}<div class="body list-bar">{{ filter_bar(bar) }}</div>{% endif %}
 {% if users %}
 {% if can_batch %}
-<form class="batch-bar" id="users-batch" method="post" action="/ui/users/batch" data-confirm="Apply to the ticked users?" data-confirm-label="Apply">
+<form class="batch-bar" id="users-batch" method="post" action="/ui/users/batch" data-confirm="Apply to the ticked users?" data-confirm-label="Apply" data-batch-one="user" data-batch-many="users">
   {{ csrf_field() }}
   <input type="hidden" name="back" value="{{ here }}" />
-  <label class="label" for="f-users-action">Ticked users</label>
-  <select class="small" id="f-users-action" name="action" required>
-    <option value="disable">disable</option>
-    <option value="enable">enable</option>
+  <label class="label" for="f-users-action" data-batch-count>Ticked users</label>
+  <select class="small" id="f-users-action" name="action" required aria-label="What to do with the ticked users" data-batch-choice>
+    <option value="disable" data-ask="Disable {n}? They can no longer sign in or use a token.">disable</option>
+    <option value="enable" data-ask="Enable {n}?">enable</option>
     {% if role_choices %}
-    <option value="give_role">give the role …</option>
-    <option value="take_role">take the role …</option>
+    <option value="give_role" data-ask="Give the role {role} to {n}?">give the role …</option>
+    <option value="take_role" data-ask="Take the role {role} from {n}?" data-danger>take the role …</option>
     {% endif %}
   </select>
   {% if role_choices %}

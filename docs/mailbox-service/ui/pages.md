@@ -23,7 +23,7 @@ Time zone with the zone that holds, Addresses to fetch files from
 (with `set_own_attach_urls`, the page `/ui/attach-urls`: the person's
 own addresses the MCP server may fetch a file to attach from, shown as
 a list edited in the page and saved once (4.2) after the password once
-more, and a code or a passkey with a second factor, and those of the
+more in its dialog, and a code or a passkey with a second factor, and those of the
 installation shown beside them, not changeable), Second factor with its state (on or
 off), API documentation (the page `/ui/docs`, Swagger UI over the
 OpenAPI document, which needs a sign-in like every page of the UI,
@@ -125,7 +125,16 @@ tick box of a batch whose actions sit in one bar above the table:
 mail lists have one, and Users (disable, enable, give a role, take a
 role, the role chosen in the bar).
 
-A batch of what the service keeps, users, tokens and devices, is all or
+With the script the bar counts the ticked rows in its label ("2
+ticked", "None ticked"), keeps Apply locked until a row is ticked and
+its action and every field the action shows are chosen, and starts the
+action at an empty "Choose …". The box in the head is ticked when every
+row is, empty when none is and mixed between. The question before
+Apply names the action and the count from the action's own sentence
+("Disable 2 users?", "Take the role readers from 2 users?"), red for
+what removes. Without the script the bar works as a plain form.
+
+A batch of what the service keeps, users and tokens, is all or
 nothing: it changes every ticked entry or none. Where one entry is
 refused, nothing changes, and the message names each refused entry
 with the reason. A batch of messages acts on the mail server, which
@@ -156,7 +165,8 @@ One record. Cards from top to bottom, always in this order:
    fields a removal needs (a device: the password and a code). Entries
    with no detail page of their own are removed only there. Lists with
    a batch have a tick box per row, one in the head for all, and a bar
-   above the table: devices and tokens remove or revoke the ticked ones.
+   above the table: tokens revoke the ticked ones. Devices and passkeys
+   have none, each is removed at its row.
    Without the script every form shows at once.
 3. **Change**: the form that edits the record, saved with one **Save**
    button. Fields the caller may not change are not shown.
@@ -167,11 +177,15 @@ One record. Cards from top to bottom, always in this order:
 A list of values the record keeps, such as a user's addresses to fetch
 files from, is edited in its card and saved once (2026-12-21): a field
 per entry with its bin, a field for a new entry with **Add**, and one
-**Save** for the whole list, with the proof it asks. Nothing reaches the
-service before the Save, and leaving the page drops what was typed.
-What the Save asks shows only once the list differs from the one the
-service holds, and a list as it was saves nothing and asks nothing. A
-refused Save shows the list as typed with the reason. Without the
+**Save** for the whole list. Save opens a dialog that names each
+address it adds and takes out and asks the proof once, as the dialog
+of Settings names its changes, and the dialog's **Save** saves. An
+address that breaks a rule is refused before the dialog, so a mistake
+costs no attempt. Nothing reaches the service before that Save, and
+leaving the page drops what was typed. Save shows only once the list
+differs from the one the service holds, and a list as it was saves
+nothing and asks nothing. A refused Save shows the list as typed with
+the reason, and a wrong proof opens the dialog again. Without the
 script every field is sent as it stands: an emptied field takes its
 entry out, a filled new one adds it (`components/lists.html`).
 
@@ -370,6 +384,15 @@ names its own field, `FormError(message, field)`. A dialog that is
 refused opens again with what was typed in its field Name, through
 `failing(..., name=)`, and the cursor in the password. A password, a
 code or another secret is never kept.
+
+Every step that asks the proof, the password once more and a second
+step with a second factor, asks it in the page's dialog, opened by the
+step's button: Second factor, Recovery key, Settings and the two lists
+of addresses. `confirm_fields` writes the one sentence that says what
+is asked, "Your password confirms it is you." or "Your password and a
+second step confirm it is you.", and the dialog's text says what the
+step does, never the proof again. The dialog's button repeats the word
+of the button that opened it: Settings saves with **Save**.
 
 A form that may take long says that it works: Connect, Verify, Look in
 the mailbox, Send and Sign in carry `data-busy`, a parameter `busy` of

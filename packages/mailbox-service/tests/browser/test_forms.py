@@ -60,6 +60,39 @@ def test_delete_for_good_among_the_actions_asks_first(
         assert violations(page) == []
 
 
+def test_send_without_a_recipient_goes_unasked_and_asks_once_one_is_typed(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    account = apart(
+        create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
+    )
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/accounts/{account.id}/compose")
+        # No content keeps the page: the service's refusal is not this test's.
+        page.route(
+            "**/compose",
+            lambda route, request: (
+                route.fulfill(status=204)
+                if request.method == "POST"
+                else route.continue_()
+            ),
+        )
+        page.fill("#f-subject", "Hello")
+        send = page.get_by_role("button", name="Send", exact=True)
+        # No question: the form goes to the service, which names the field.
+        with page.expect_request(lambda r: r.method == "POST"):
+            send.click()
+        expect(page.locator("dialog#confirm")).to_be_hidden()
+        # The form stays busy with its post: a fresh one, a recipient typed.
+        page.goto(f"{base}/ui/accounts/{account.id}/compose")
+        page.fill("#f-cc", "someone@example.org")
+        send.click()
+        expect(page.locator("dialog#confirm")).to_be_visible()
+        page.click("dialog#confirm button[value=cancel]")
+        assert violations(page) == []
+
+
 def test_a_form_that_takes_long_locks_and_posts_once(
     page: Page, settings: Settings, services: Services
 ) -> None:

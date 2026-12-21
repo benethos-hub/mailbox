@@ -97,7 +97,7 @@ def test_a_save_lists_its_changes_and_asks_the_password_once(
     assert review.status_code == 200
     assert DIALOG in review.text
     assert "Save 3 changes?" in review.text
-    assert "Enter your password to save them" in review.text
+    assert "Your password confirms it is you." in review.text
     assert "A shorter time ends older sessions at their next request." in review.text
     # What was typed stays in the fields, marked, and nothing is saved yet.
     assert 'name="s.session_idle_hours" value="0.5"' in review.text

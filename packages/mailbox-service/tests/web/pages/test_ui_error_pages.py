@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import html
 import re
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+import benethos_mailbox_service
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant
-from benethos_mailbox_service.web.pages.refusals import error_words
+from benethos_mailbox_service.web.pages.refusals import KINDS, error_words
 
 from ...conftest import ADMIN, browser_user
 from ...ui_helpers import sign_in
@@ -58,6 +60,43 @@ def test_a_record_that_is_gone_is_a_sentence(ui: TestClient) -> None:
         "This user does not exist, or no longer.",
         ["user usr_0000 not found"],
     )
+
+
+def test_a_name_with_a_space_stays_out_of_the_kind(
+    ui: TestClient, services: Services
+) -> None:
+    page = ui.get("/ui/roles/mail readers")
+    assert page.status_code == 404
+    assert _said(page.text) == (
+        "Not found",
+        "This role does not exist, or no longer.",
+        ["role mail readers not found"],
+    )
+    words = error_words(404, "outbox job job_1 not found", True)
+    assert words.sentence == "This outbox job does not exist, or no longer."
+    # A kind the service never names is the text itself, as a sentence.
+    other = error_words(404, "connected app not found", True)
+    assert (other.sentence, other.detail) == ("connected app not found.", None)
+
+
+# Where the code names the kind of a record that is not found.
+_NAMED = (
+    re.compile(r'\bmissing\(\s*"([a-z ]+)"'),
+    re.compile(r'\bTable\("([a-z ]+)"\)'),
+    re.compile(r'\bset_error\(\w+, "([a-z ]+)"\)'),
+    re.compile(r'(?:SqlRows|__init__)\(\s*(?:db, \w+, )?"([a-z ]+)"'),
+)
+
+
+def test_the_kinds_are_those_the_code_names() -> None:
+    source = Path(benethos_mailbox_service.__file__).parent
+    named: set[str] = {"message"}  # errors.missing_message
+    for path in source.rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        for pattern in _NAMED:
+            named |= set(pattern.findall(text))
+    named.discard("authorization pending")  # an OAuth answer, no record
+    assert named == set(KINDS)
 
 
 def test_an_unknown_address_is_a_sentence(ui: TestClient) -> None:

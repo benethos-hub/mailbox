@@ -8,7 +8,7 @@ from in ``attach_urls``.
 
 from __future__ import annotations
 
-from .attach_urls import AttachUrlService
+from .attach_urls import AddressReview, AttachUrlService, SavedAddresses
 from .connections import ConnectionService
 from .effective import (
     AccountRights,
@@ -30,6 +30,7 @@ from .zones import ZoneService
 __all__ = [
     "BATCH_ACTIONS",
     "AccountRights",
+    "AddressReview",
     "AttachUrlService",
     "BatchOutcome",
     "ConnectionService",
@@ -43,6 +44,7 @@ __all__ = [
     "PasswordService",
     "Refused",
     "RoleService",
+    "SavedAddresses",
     "SecondFactorService",
     "Sending",
     "TokenService",

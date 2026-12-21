@@ -326,6 +326,29 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the mail form and the editors of the
   rights of a user or a role ask before the page is left with what was
   typed in them.
+- `benethos-mailbox-service`: every step of the UI that asks the
+  password once more asks it in a dialog, with one sentence for what is
+  asked. The two lists of addresses to fetch files from show in a dialog
+  what Save would add and take out and ask the proof there, once. The
+  dialog of Settings saves with Save.
+- `benethos-mailbox-service`: Make a one-time password on a user's page
+  asks first while the user has a password, as Set password does.
+- `benethos-mailbox-service`: the bar for ticked rows of Users, of a
+  mail list and of the tokens counts the ticks ("2 ticked"), keeps Apply
+  locked until a row is ticked and an action chosen, and starts its
+  action at an empty "Choose …". The box in the head shows some rows
+  ticked as mixed. The question names the action and the count, such as
+  "Disable 2 users?", red for what removes.
+- `benethos-mailbox-service`: the UI no longer offers what it knows will
+  be refused. A role some user holds names them in place of Delete,
+  with a link to Users filtered by the role. A folder that holds
+  messages or folders says so in place of its bin. Send on a new
+  message asks nothing while To, Cc and Bcc are empty. One line under
+  the folders says where a folder is renamed, moved or deleted.
+- `benethos-mailbox-service`: the devices of the second factor are
+  removed each at its row, as passkeys are, with the same dialog. The
+  bar for ticked devices and `POST /ui/second-factor/totp/remove-ticked`
+  are gone.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

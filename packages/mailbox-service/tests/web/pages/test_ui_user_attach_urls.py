@@ -146,7 +146,7 @@ def test_an_administrator_with_a_second_factor_gives_a_code(
     try_sign_in(browser, name, password)
     code_form(browser, codes[0])
     user = services.users.create_user(ADMIN, "files", [], [])
-    assert 'name="code"' in browser.get(f"/ui/users/{user.id}").text
+    assert 'name="code"' in _saved(browser, user.id, [SHARED], step="review")
     refused = _saved(browser, user.id, [SHARED], password=password)
     assert "The code is not right" in refused
     assert services.users.get_user(ADMIN, user.id).attach_urls == []

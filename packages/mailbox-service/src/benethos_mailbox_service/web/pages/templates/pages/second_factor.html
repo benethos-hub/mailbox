@@ -62,21 +62,13 @@
 
 {% set can_add = not qr and devices | length < max_devices %}
 {% call related("Authenticator app (TOTP)", count=devices | length, meta=("A code from any of them works." if devices else "Any authenticator app works."), add=("Add a device" if can_add else None), add_dialog="add-device") %}
-  {% if devices | length > 1 %}
-  <div class="batch-bar">
-    <span class="label">Ticked devices</span>
-    {{ dialog_button("remove-ticked", "Remove", alone=False) }}
-  </div>
-  {% endif %}
   <div class="body tight">
     <div class="table-scroll">
       <table>
-        {% if devices %}<thead><tr>{% if devices | length > 1 %}<th class="tick">{{ tick_all("devices-batch", "device") }}</th>{% endif %}<th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>{% endif %}
+        {% if devices %}<thead><tr><th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>{% endif %}
         <tbody>
-          {% set columns = 5 if devices | length > 1 else 4 %}
           {% for device in devices %}
           <tr>
-            {% if devices | length > 1 %}<td class="tick">{{ tick("devices-batch", "device", device.id, "Tick " ~ device.name) }}</td>{% endif %}
             <td class="name">{{ device.name }}</td>
             <td>{{ ago(device.created_at) }}</td>
             <td>{{ ago(device.last_used_at) }}</td>
@@ -85,7 +77,7 @@
               {{ dialog_button("remove-" ~ device.id, "Remove", name="Remove " ~ device.name) }}
             </td>
           </tr>
-          {% call row_form("rename-" ~ device.id, columns) %}
+          {% call row_form("rename-" ~ device.id, 4) %}
             <form class="toolbar" method="post" action="/ui/second-factor/totp/rename">
               {{ csrf_field() }}
               <input type="hidden" name="device" value="{{ device.id }}" />
@@ -182,15 +174,6 @@
   </form>
 {% endcall %}
 {% endfor %}
-{% if devices | length > 1 %}
-{% call form_dialog("remove-ticked", "Remove the ticked devices?", "Their codes stop working. With every device ticked and no passkey, the second factor is off, and the recovery codes go with it.") %}
-  <form method="post" action="/ui/second-factor/totp/remove-ticked" id="devices-batch">
-    {{ csrf_field() }}
-    {{ confirm_fields("remove-ticked") }}
-    {{ dialog_buttons("Remove devices") }}
-  </form>
-{% endcall %}
-{% endif %}
 {% for key in keys %}
 {% call form_dialog("remove-" ~ key.id, "Remove " ~ key.name ~ "?", "It no longer signs you in. Remove it from the device or the password manager as well." ~ (" It is the last one: the second factor is off then, and the recovery codes go with it." if last else "")) %}
   <form method="post" action="/ui/second-factor/passkeys/remove">

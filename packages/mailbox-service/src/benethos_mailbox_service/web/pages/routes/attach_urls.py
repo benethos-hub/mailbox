@@ -1,8 +1,9 @@
-"""A user's own addresses the MCP server may fetch a file to attach from,
-on a page of their own for the holder of ``set_own_attach_urls``
-(docs/mailbox-service/ui/pages.md 3). Only the caller's own list: the
-page names no user. The list is edited in the page and saved once, after
-the password once more, and a code or a passkey with a second factor.
+"""Addresses the MCP server may fetch a file to attach from: a user's
+own, on a page of their own for the holder of ``set_own_attach_urls``,
+and a user's, on that user's page for whoever may update the user
+(docs/mailbox-service/ui/pages.md 3). The list is edited in the page.
+Save shows in a dialog what would change and asks the password once
+more, and a code or a passkey with a second factor, then saves it once.
 A list as it was asks nothing."""
 
 from __future__ import annotations
@@ -11,29 +12,18 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
 from ....domain.rights import Access
-from ....domain.users import AttachUrlService
-from ...services import AttachUrls
+from ....domain.users import AddressReview, AttachUrlService
+from ...services import AttachUrls, Users
+from ..address_lists import DIALOG, save_list
 from ..deps import Actor, Viewer
-from ..forms import REFUSED, failing
+from ..forms import REFUSED
 from ..passkeys import Confirmed, offered
-from ..templates import back, render
+from ..templates import render
+from .users import user_page
 
 router = APIRouter()
 
 ATTACH_URLS_PAGE = "/ui/attach-urls"
-
-# The field every entry of the list is sent as.
-FIELD = "attach_urls"
-
-
-async def typed_entries(request: Request) -> list[str]:
-    """Each entry of the list as sent, the field of a new one among them."""
-    return [str(value) for value in (await request.form()).getlist(FIELD)]
-
-
-def kept_note(urls: list[str]) -> str:
-    """The words after a list is saved."""
-    return f"{len(urls)} kept." if urls else "None kept."
 
 
 @router.get("/attach-urls")
@@ -48,9 +38,12 @@ def _page(
     caller: Access,
     attach_urls: AttachUrlService,
     typed: list[str] | None = None,
+    review: AddressReview | None = None,
     err: str | None = None,
+    first: str | None = None,
 ) -> HTMLResponse:
-    """The page, with what was typed where a save was refused."""
+    """The page, with what was typed where a save was refused or waits
+    in its dialog."""
     held = attach_urls.own(caller)
     return render(
         request,
@@ -60,6 +53,9 @@ def _page(
         err=err,
         urls=[url for url in typed if url.strip()] if typed is not None else held,
         was=held,
+        review=review,
+        open_dialog=DIALOG if review is not None else None,
+        open_first=first,
         shared=attach_urls.installation(),
         needs_code=attach_urls.needs_code(caller),
         ways=offered(request, caller.user_id),
@@ -73,14 +69,49 @@ async def save_attach_urls(
     confirmed: Confirmed,
     attach_urls: AttachUrls,
 ) -> Response:
-    entries = await typed_entries(request)
     # Without the right the post is refused as the page is, not sent back.
     caller.require("set_own_attach_urls")
-    with failing(
+    return await save_list(
+        request,
+        confirmed,
         ATTACH_URLS_PAGE,
-        again=lambda err: _page(request, caller, attach_urls, entries, err),
-    ):
-        saved = await attach_urls.set_own(caller, entries, confirmed.proven())
-    if not saved.changed:
-        return back(request, ATTACH_URLS_PAGE, "Nothing changed.")
-    return back(request, ATTACH_URLS_PAGE, f"Saved. {kept_note(saved.urls)}")
+        review=lambda entries: attach_urls.review_own(caller, entries),
+        save=lambda entries, proof: attach_urls.set_own(caller, entries, proof),
+        page=lambda entries, review, err: _page(
+            request, caller, attach_urls, entries, review, err, confirmed.first
+        ),
+        done="Saved.",
+    )
+
+
+@router.post("/users/{user_id}/attach-urls")
+async def save_user_attach_urls(
+    request: Request,
+    caller: Actor,
+    user_id: str,
+    confirmed: Confirmed,
+    users: Users,
+    addresses: AttachUrls,
+) -> Response:
+    """The user's list, saved once after the caller's own proof. Apart
+    from the form of name, roles and rights, which asks none."""
+    # Without the right the post is refused as a page is, not sent back.
+    caller.require("update_user")
+    return await save_list(
+        request,
+        confirmed,
+        f"/ui/users/{user_id}",
+        review=lambda entries: addresses.review_for(caller, user_id, entries),
+        save=lambda entries, proof: addresses.set_for(caller, user_id, entries, proof),
+        page=lambda entries, review, err: user_page(
+            request,
+            caller,
+            user_id,
+            users,
+            typed_urls=entries,
+            url_review=review,
+            err=err,
+            first=confirmed.first,
+        ),
+        done="Addresses saved.",
+    )
