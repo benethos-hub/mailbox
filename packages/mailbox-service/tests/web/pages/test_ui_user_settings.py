@@ -123,3 +123,17 @@ def test_the_sign_in_is_changed_as_it_is_chosen_on_new_user(
     # Without the choice in the form the sign-in stays as it is.
     post(ui, f"/ui/users/{bot.id}", {"name": "bot"})
     assert services.users.get_user(ADMIN, bot.id).ui_sign_in
+
+
+def test_a_new_api_user_lands_where_its_token_is_made(
+    ui: TestClient, services: Services
+) -> None:
+    made = post(ui, "/ui/users", {"name": "desktop", "signs_in_to": "api"})
+    user = services.auth.user_named("desktop")
+    assert user is not None
+    assert str(made.url).endswith(f"/ui/users/{user.id}?tab=access")
+    assert "desktop created. It has no token yet: make one below." in made.text
+    assert 'id="f-token-name"' in made.text
+    # A user of the UI gets its one-time password on Rights, as before.
+    person = post(ui, "/ui/users", {"name": "person", "signs_in_to": "ui"})
+    assert "person created." in person.text and "no token yet" not in person.text

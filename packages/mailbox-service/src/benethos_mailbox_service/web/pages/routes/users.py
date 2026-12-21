@@ -236,6 +236,10 @@ async def create_user(
             password = await passwords.one_time_password(caller, user.id)
         # Shown on the next page, once, and never in the URL.
         show_once(request, f"password:{user.id}", password)
+    if not ui_sign_in and caller.allows("create_token"):
+        # An API user signs in with a token alone: it lands where one is made.
+        made = f"{user.name} created. It has no token yet: make one below."
+        return back(request, access_tab(user.id), made)
     return back(request, here, f"{user.name} created.")
 
 

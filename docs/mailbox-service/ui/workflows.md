@@ -98,7 +98,10 @@ and the API" (CONCEPT 7.5, the UI sign-in switch). With the UI, a
 tick box, set at first, has the service make a one-time password and
 show it once, as a token. The box shows for a caller with
 `set_password`, and only while "the UI and the API" is chosen: hidden,
-it is not sent (2026-12-12). The Users list names a user by its name
+it is not sent (2026-12-12). A new user of the API only lands on its
+tab Access with "x created. It has no token yet: make one below.",
+where the first token is made, for a caller who may make one. The
+Users list names a user by its name
 and roles, without its id. A list of accounts, users, roles or webhooks
 names its count once, in the head of its card.
 

@@ -438,6 +438,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a user's sign-in is changed in a field
   Sign-in with the same two choices as on New user, and the tab Access
   links to it with Change.
+- `benethos-mailbox-service`: a new user of the API only lands on its
+  tab Access, which says it has no token yet and where one is made.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
