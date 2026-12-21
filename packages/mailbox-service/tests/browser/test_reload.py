@@ -4,7 +4,7 @@ hidden."""
 
 from __future__ import annotations
 
-from playwright.sync_api import Browser, Page, Request
+from playwright.sync_api import Browser, Page, Request, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
@@ -48,7 +48,9 @@ def test_the_accounts_table_shows_a_new_account_after_the_interval(
             sign_in(page, base, *apart(browser_admin, services))
             page.clock.install()
             page.goto(f"{base}/ui/accounts?provider=memory")
-            page.fill('input[name="address"]', "typed")
+            # Typed into the search, it narrows the table, and again once
+            # the table reloaded.
+            page.fill('input[name="address"]', "ben")
             asked = _reloads(page)
             apart(
                 create_account,
@@ -60,7 +62,8 @@ def test_the_accounts_table_shows_a_new_account_after_the_interval(
             page.clock.run_for(INTERVAL)
             page.wait_for_selector("#accounts-table >> text=ben@example.com")
             assert asked == [f"{base}/ui/accounts?provider=memory"]
-            assert page.input_value('input[name="address"]') == "typed"
+            assert page.input_value('input[name="address"]') == "ben"
+            expect(page.locator("#accounts-table tr", has_text="anna@")).to_be_hidden()
             assert violations(page) == []
     finally:
         context.close()

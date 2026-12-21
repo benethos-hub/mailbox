@@ -255,12 +255,13 @@ def test_the_groups_fold_and_a_search_by_the_keyboard(
         assert page.url == f"{base}/ui/settings"
         page.click("[data-fold-all]")
         expect(page.locator("details.card[open]")).to_have_count(0)
+        # The search narrows in the page, Enter loads nothing.
         page.fill('input[name="q"]', "audit record")
         page.keyboard.press("Enter")
-        page.wait_for_url("**/ui/settings?q=audit+record*")
         expect(retention).to_have_attribute("open", "")
         expect(retention.get_by_text("Days an audit record is kept")).to_be_visible()
-        expect(page.locator("details.card")).to_have_count(1)
+        expect(page.locator("details.card").filter(visible=True)).to_have_count(1)
+        assert page.url == f"{base}/ui/settings"
         assert violations(page) == []
 
 
