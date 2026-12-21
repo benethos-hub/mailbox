@@ -47,9 +47,11 @@ def create_user(
     service: list[str] | None = None,
     grants: Sequence[Grant] | None = None,
     ui_sign_in: bool | None = None,
+    attach_urls: list[str] | None = None,
 ) -> Call[User]:
     """A new user with rights the caller holds itself. Without
-    ``ui_sign_in`` it works with tokens only."""
+    ``ui_sign_in`` it works with tokens only. ``attach_urls``: its own
+    addresses the MCP server may fetch a file to attach from."""
     return Call(
         "POST",
         path("users"),
@@ -61,6 +63,7 @@ def create_user(
                 "service": service,
                 "grants": grants_body(grants),
                 "ui_sign_in": ui_sign_in,
+                "attach_urls": attach_urls,
             }
         ),
     )
@@ -79,6 +82,7 @@ def update_user(
     grants: Sequence[Grant] | None = None,
     disabled: bool | None = None,
     ui_sign_in: bool | None = None,
+    attach_urls: list[str] | None = None,
 ) -> Call[User]:
     """Change a user. What is left out stays, a list given replaces the
     one before."""
@@ -94,6 +98,7 @@ def update_user(
                 "grants": grants_body(grants),
                 "disabled": disabled,
                 "ui_sign_in": ui_sign_in,
+                "attach_urls": attach_urls,
             }
         ),
     )
@@ -132,4 +137,5 @@ def user(item: dict[str, Any]) -> User:
         must_change=bool(item["must_change"]),
         last_sign_in_at=maybe_time(item.get("last_sign_in_at")),
         second_factor=bool(item["second_factor"]),
+        attach_urls=tuple(item.get("attach_urls", [])),
     )

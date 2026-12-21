@@ -21,6 +21,7 @@ from ..domain.mailbox import AttachmentLinks, MailboxService, OutboxRunner
 from ..domain.sync import SyncService, SyncWorker
 from ..domain.system import RecoveryKey, ServiceLog, SettingsView, StatusService
 from ..domain.users import (
+    AttachUrlService,
     ConnectionService,
     PasskeyService,
     PasswordService,
@@ -42,6 +43,7 @@ class Services:
     users: UserService
     roles: RoleService
     zones: ZoneService
+    attach_urls: AttachUrlService
     tokens: TokenService
     # The apps users connected, listed and ended. Without an
     # authorization server it knows none.

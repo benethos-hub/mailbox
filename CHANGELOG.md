@@ -7,6 +7,39 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-service`: `GET /v1/me` answers `attach_urls`, the
+  addresses the MCP server may fetch a file to attach from for the
+  caller: the setting's first, then the user's own, each once. For every
+  caller, and a change shows at the next call.
+- `benethos-mailbox-client`: `Me.attach_urls`, in both clients. Empty
+  from a service that sends none.
+- `benethos-mailbox-service`: the right `set_own_attach_urls`, the
+  group `attach.own` in `service`. Its holder keeps a list of their own
+  addresses to fetch a file from on the page `/ui/attach-urls`, from the
+  account menu, without another user's list and with no route of the
+  API. A change is in the audit of administration as a change of that
+  user, by that user.
+- `benethos-mailbox-service`: a user's own addresses the MCP server may
+  fetch a file to attach from, `attach_urls` of a user, beside those of
+  the installation. Set with `POST /v1/users` and `PATCH
+  /v1/users/{user_id}` by whoever may `update_user`, and on the user's
+  page. Each address is held to the rules of the setting `attach_urls`
+  and kept once, in its order. A change is in the audit of
+  administration. Schema 32.
+- `benethos-mailbox-client`: `User.attach_urls`, and `attach_urls` of
+  `create_user` and `update_user`, in both clients. Empty from a service
+  that sends none.
+- `benethos-mailbox-service`: the setting `attach_urls`, the addresses
+  the MCP server may fetch a file to attach from, for every caller, in
+  the group `delivery`. Empty by default. Each is https, or http for
+  this computer alone, with no user, query or fragment, held to the
+  rules the MCP server compares a URL by. A refused entry names the
+  rule, never the value. It changes while the service runs, on the page
+  Settings and with `settings set`.
+- `benethos-mailbox-common`: `values.urls`, an address a file may be
+  fetched from taken apart (`FetchAddress`, `fetch_address`,
+  `LOOPBACK`), from the MCP server, where it was a module of its own.
+  The service checks an allowed address by the same rules.
 - `down.sh` in the three test folders of `containers/`, the test mail
   server, the test database and the test authorization server: it
   removes the containers, the volumes and the network, `secrets/`

@@ -17,7 +17,7 @@ import anyio
 import httpx
 import pytest
 
-from benethos_mailbox_mcp import addresses
+from benethos_mailbox_common.values import urls as addresses
 from benethos_mailbox_mcp.attach import fetch, refusals, sources
 from benethos_mailbox_mcp.errors import ToolError
 
@@ -248,9 +248,9 @@ def test_the_start_names_whether_a_folder_is_set_and_the_hosts(
             sources.Allowed(
                 folders=(tmp_path,),
                 addresses=(
-                    addresses.address("https://files.example.org/shared/"),
-                    addresses.address("https://files.example.org/other/"),
-                    addresses.address("http://127.0.0.1:8080/v1/links/"),
+                    addresses.fetch_address("https://files.example.org/shared/"),
+                    addresses.fetch_address("https://files.example.org/other/"),
+                    addresses.fetch_address("http://127.0.0.1:8080/v1/links/"),
                 ),
             )
         )
@@ -290,7 +290,8 @@ def remote(answer: httpx.Response | Exception) -> tuple[Remote, sources.Allowed]
     """The other server, and the addresses that allow it."""
     found = Remote(answer)
     allowed = sources.Allowed(
-        addresses=(addresses.address(PREFIX),), transport=httpx.MockTransport(found)
+        addresses=(addresses.fetch_address(PREFIX),),
+        transport=httpx.MockTransport(found),
     )
     return found, allowed
 
@@ -460,7 +461,7 @@ async def test_this_machine_is_asked_without_the_proxy_of_the_environment(
     transport = httpx.MockTransport(lambda _: httpx.Response(200, content=b"x"))
     for prefix in ("http://127.0.0.1:8080/v1/links/", PREFIX):
         allowed = sources.Allowed(
-            addresses=(addresses.address(prefix),), transport=transport
+            addresses=(addresses.fetch_address(prefix),), transport=transport
         )
         await fetched(allowed, prefix + "abc")
     assert made == [False, True]
@@ -468,7 +469,8 @@ async def test_this_machine_is_asked_without_the_proxy_of_the_environment(
 
 async def test_the_refusal_names_five_addresses_and_counts_the_rest() -> None:
     prefixes = tuple(
-        addresses.address(f"https://files{n}.example.org/shared/") for n in range(6)
+        addresses.fetch_address(f"https://files{n}.example.org/shared/")
+        for n in range(6)
     )
     said = await refused_url(sources.Allowed(addresses=prefixes))
     shown = ", ".join(f"https://files{n}.example.org:443/shared/" for n in range(5))
@@ -488,4 +490,4 @@ async def test_the_refusal_names_five_addresses_and_counts_the_rest() -> None:
 def test_an_address_is_shown_with_its_port(written: str, shown: str) -> None:
     """As it is compared: the port written out, the host in small
     letters, a comma in the path as %2C."""
-    assert str(addresses.address(written)) == shown
+    assert str(addresses.fetch_address(written)) == shown

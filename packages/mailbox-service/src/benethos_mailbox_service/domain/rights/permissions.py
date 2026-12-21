@@ -145,6 +145,10 @@ GROUPS: dict[str, tuple[str, ...]] = {
     # a secret's value or the path of its file. ``change_settings`` has no
     # route of the API: the page Settings changes them.
     "settings.manage": ("get_settings", "change_settings"),
+    # A user's own addresses the MCP server may fetch a file to attach
+    # from, changed on a page of the UI alone, no route of the API. Its
+    # holder decides where the machine that fetches reaches.
+    "attach.own": ("set_own_attach_urls",),
 }
 
 # The groups of the service: named in ``service``. Never in a grant,
@@ -157,6 +161,7 @@ SERVICE_GROUPS: tuple[str, ...] = (
     "audit",
     "metrics",
     "settings.manage",
+    "attach.own",
 )
 # The groups in both lists: in a grant they give their operations on
 # accounts, in ``service`` those of the service.

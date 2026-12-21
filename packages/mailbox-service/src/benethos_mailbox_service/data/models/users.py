@@ -17,9 +17,9 @@ RECIPIENT_PATTERN = rf"^(\*|\*@{_PART}|{_PART}@{_PART})$"
 SERVICE_DESCRIPTION = (
     "Rights of the service, bound to no account: `accounts.connect`, "
     "`users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, "
-    "`settings.manage`, `admin`, or single operations of them. `audit` "
-    "here reads the audit of administration, in a grant the sends of "
-    "accounts. `admin` is every right."
+    "`settings.manage`, `attach.own`, `admin`, or single operations of "
+    "them. `audit` here reads the audit of administration, in a grant "
+    "the sends of accounts. `admin` is every right."
 )
 
 
@@ -80,6 +80,15 @@ class User(BaseModel):
         description=(
             "Whether the user may sign in to the configuration UI with a "
             "password. Without it, the user works with tokens only."
+        ),
+    )
+    attach_urls: list[str] = Field(
+        default_factory=list,
+        description=(
+            "The user's own addresses the MCP server may fetch a file to "
+            "attach from, beside those of the installation. Each is https, or "
+            "http for 127.0.0.1, ::1 and localhost alone, with no user, query "
+            "or fragment."
         ),
     )
 

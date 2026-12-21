@@ -108,6 +108,7 @@ with the role
   | `webhooks.manage` | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `renew_webhook_secret`, `delete_webhook`. Of the service |
   | `metrics` | `get_metrics`, the figures of the service for a monitor (6.1), of every account. Of the service |
   | `settings.manage` | `get_settings`, the settings the service runs with and where each comes from (7.10), never a secret. `change_settings`, a setting of connected apps changed on the page, with no route of the API. Of the service |
+  | `attach.own` | `set_own_attach_urls`, the caller's own addresses the MCP server may fetch a file to attach from, changed on a page of the UI, with no route of the API. Of the service |
   | `users.read` | `list_users`, `get_user`, `list_tokens`, `get_second_factor`, `list_roles`, `get_role`. Of the service |
   | `users.manage` | those of `users.read`, and `create_user`, `update_user`, `delete_user`, `create_token`, `revoke_token`, `set_password`, `remove_second_factor`, `remove_totp_device`, `remove_passkey`, `create_role`, `replace_role`, `delete_role`. Of the service |
   | `admin` | everything, and `show_recovery_key` (the recovery key in the UI) and `read_service_log` (the log page), [UI.md](../UI.md) 6.5, which nothing else gives. Of the service |
@@ -297,7 +298,7 @@ included for a grant on every account. `user`, `outcome`, `recipient`
 
 | Method | Path | Right |
 |---|---|---|
-| GET | `/v1/me` | any authenticated user. Who am I, and my effective rights resolved to operations per account, with how each account fares: `status`, `attention`, `last_sync_at`. `connection`: the connected app the caller came through, null for an API token |
+| GET | `/v1/me` | any authenticated user. Who am I, and my effective rights resolved to operations per account, with how each account fares: `status`, `attention`, `last_sync_at`. `connection`: the connected app the caller came through, null for an API token. `attach_urls`: the addresses the MCP server may fetch a file to attach from for the caller, those of the setting first, then the user's own (7.10) |
 | GET | `/v1/permissions` | any authenticated user. The catalogue of operations and groups |
 | GET / POST | `/v1/users` | GET `users.read`, POST `users.manage` |
 | GET / PATCH / DELETE | `/v1/users/{user_id}` | GET `users.read`, the others `users.manage`. Name, roles, service, grants, disabled, `ui_sign_in`. Each answer also says how the user signs in to the UI: `has_password`, `must_change`, `last_sign_in_at`, `second_factor` |

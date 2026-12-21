@@ -11,8 +11,7 @@ from typing import Annotated
 from pydantic import BeforeValidator
 
 from benethos_mailbox_common.settings import files
-
-from ..addresses import LOOPBACK, address
+from benethos_mailbox_common.values import urls
 
 
 def attach_folders(value: str) -> list[str]:
@@ -80,8 +79,8 @@ def attach_addresses(value: list[str]) -> list[str]:
     """Each address as ``address`` takes it apart, no query, and http
     only for this machine."""
     for each in value:
-        found = address(each)
-        if found.scheme == "http" and found.host not in LOOPBACK:
+        found = urls.fetch_address(each)
+        if found.scheme == "http" and found.host not in urls.LOOPBACK:
             raise ValueError("http only for 127.0.0.1, ::1 or localhost")
     return value
 
@@ -92,8 +91,8 @@ def public(value: str | None) -> str | None:
     address."""
     if value is None:
         return None
-    found = address(value)
-    if found.scheme == "http" and found.host not in LOOPBACK:
+    found = urls.fetch_address(value)
+    if found.scheme == "http" and found.host not in urls.LOOPBACK:
         raise ValueError("https, http only for 127.0.0.1, ::1 or localhost")
     return value
 

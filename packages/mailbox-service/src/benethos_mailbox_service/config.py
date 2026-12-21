@@ -15,7 +15,7 @@ from benethos_mailbox_common.settings import files
 from benethos_mailbox_common.storage import server_url
 
 from .common.hosts import ascii_host, is_host_name
-from .common.urls import host_of, plain_http_refused
+from .common.urls import allowed_fetch_address, host_of, plain_http_refused
 
 APP = "benethos-mailbox-service"
 # The layout of the repository, relative to the working directory. The
@@ -147,6 +147,9 @@ class Settings(files.FileSettings):
     # Seconds a link to an attachment holds, at most: share_attachment may
     # ask for fewer.
     link_seconds: int = Field(default=120, ge=1)
+    # The addresses the MCP server may fetch a file to attach from, for
+    # every caller, a JSON list. Empty: none, until an address is named.
+    attach_urls: list[str] = Field(default_factory=list)
     # Requests a minute per API token or UI session, and per client address
     # for requests without a credential. A burst of half as many passes at
     # once. 0 switches the limit off.
@@ -233,6 +236,16 @@ class Settings(files.FileSettings):
         if None in written:
             raise ValueError("connect_redirect_hosts holds a value that is no host")
         return [host for host in written if host]
+
+    @field_validator("attach_urls")
+    @classmethod
+    def _fetch_addresses(cls, value: list[str]) -> list[str]:
+        try:
+            return [allowed_fetch_address(each) for each in value]
+        except ValueError as exc:
+            raise ValueError(
+                f"attach_urls holds a value that breaks a rule: {exc}"
+            ) from None
 
     @field_validator("log_level", "log_format", mode="before")
     @classmethod

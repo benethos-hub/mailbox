@@ -13988,6 +13988,14 @@
               }
             ],
             "description": "The connected app the caller came through, null for an API token or a session of the UI"
+          },
+          "attach_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attach Urls",
+            "description": "The addresses the MCP server may fetch a file to attach from for the caller: those of the installation first, then the user's own, each once. A URL is allowed with the scheme, host and port of one and a path beneath its own, segment by segment."
           }
         },
         "type": "object",
@@ -15346,7 +15354,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `attach.own`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -15376,7 +15384,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `attach.own`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -15400,7 +15408,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `attach.own`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -16663,7 +16671,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `attach.own`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -16677,6 +16685,14 @@
             "title": "Ui Sign In",
             "description": "May sign in to the configuration UI. Without: an API user, tokens only. A password is then set in the UI or with `POST /v1/users/{user_id}/password`.",
             "default": false
+          },
+          "attach_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attach Urls",
+            "description": "The user's own addresses the MCP server may fetch a file to attach from, beside those of the installation. Each is https, or http for 127.0.0.1, ::1 and localhost alone, with no user, query or fragment. Kept once each, in their order."
           }
         },
         "type": "object",
@@ -16708,7 +16724,7 @@
             },
             "type": "array",
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `attach.own`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "items": {
@@ -16727,6 +16743,14 @@
             "title": "Ui Sign In",
             "description": "Whether the user may sign in to the configuration UI with a password. Without it, the user works with tokens only.",
             "default": false
+          },
+          "attach_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attach Urls",
+            "description": "The user's own addresses the MCP server may fetch a file to attach from, beside those of the installation. Each is https, or http for 127.0.0.1, ::1 and localhost alone, with no user, query or fragment."
           },
           "has_password": {
             "type": "boolean",
@@ -16809,7 +16833,7 @@
               }
             ],
             "title": "Service",
-            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
+            "description": "Rights of the service, bound to no account: `accounts.connect`, `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, `settings.manage`, `attach.own`, `admin`, or single operations of them. `audit` here reads the audit of administration, in a grant the sends of accounts. `admin` is every right."
           },
           "grants": {
             "anyOf": [
@@ -16848,6 +16872,21 @@
             ],
             "title": "Ui Sign In",
             "description": "Not for the caller itself. Switched off, the user's password is deleted and its UI sessions end. Its tokens keep working."
+          },
+          "attach_urls": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attach Urls",
+            "description": "The user's own addresses the MCP server may fetch a file to attach from, beside those of the installation. Each is https, or http for 127.0.0.1, ::1 and localhost alone, with no user, query or fragment. Kept once each, in their order."
           }
         },
         "type": "object",

@@ -1,5 +1,7 @@
-"""Addresses taken apart: those of ``MAILBOX_MCP_ATTACH_URLS``, and a
-URL a tool is given, held to them part by part."""
+"""Addresses a file may be fetched from, taken apart: those an MCP
+server or the service allows, and a URL given to fetch, held to them
+part by part. The service checks an address by the rules the MCP
+server compares by."""
 
 from __future__ import annotations
 
@@ -12,9 +14,9 @@ _PORTS = {"http": 80, "https": 443}
 
 
 @dataclass(frozen=True, slots=True)
-class Address:
-    """A URL taken apart: an address of ``MAILBOX_MCP_ATTACH_URLS``, or a
-    URL a tool is given, held to those. The host in small letters, the
+class FetchAddress:
+    """A URL taken apart: an allowed address, or a URL given to fetch,
+    held to those. The host in small letters, the
     port also where the URL leaves it out, the path decoded once and cut
     into its segments."""
 
@@ -23,7 +25,7 @@ class Address:
     port: int
     path: tuple[str, ...]
 
-    def covers(self, other: Address) -> bool:
+    def covers(self, other: FetchAddress) -> bool:
         """Whether ``other`` lies under this address, compared part by
         part and the path segment by segment, never as text."""
         return (self.scheme, self.host, self.port) == (
@@ -40,7 +42,7 @@ class Address:
         return f"{self.scheme}://{host}:{self.port}{path}/"
 
 
-def address(value: str, *, query: bool = False) -> Address:
+def fetch_address(value: str, *, query: bool = False) -> FetchAddress:
     """``value`` taken apart, else ValueError with the rule it breaks, never
     the value. http or https, a host, no user name and no fragment, a query
     only where ``query`` allows it. The path holds no backslash, no ``.``
@@ -62,7 +64,7 @@ def address(value: str, *, query: bool = False) -> Address:
         raise ValueError("an address has no fragment")
     if "?" in value and not query:
         raise ValueError("an address has no query")
-    return Address(
+    return FetchAddress(
         scheme, found.hostname, port or _PORTS[scheme], _segments(found.path)
     )
 

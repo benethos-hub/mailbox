@@ -74,6 +74,7 @@ The groups as `domain/rights/permissions.py` holds them:
 | `webhooks.manage` | `list_webhooks`, `get_webhook`, `create_webhook`, `update_webhook`, `renew_webhook_secret`, `delete_webhook` | the service |
 | `metrics` | `get_metrics`: the figures of the service for a monitor ([CONCEPT 6.1](concept/api-mail.md#61-accounts)) | the service |
 | `settings.manage` | `get_settings`: the settings the service runs with and where each comes from, never a secret. `change_settings`: a setting of connected apps changed on the page Settings, with no route of the API ([CONCEPT 7.10](concept/settings.md#710-the-settings-that-apply)) | the service |
+| `attach.own` | `set_own_attach_urls`: the caller's own addresses the MCP server may fetch a file to attach from, read and changed on its page of the UI alone, with no route of the API. Its holder decides where the machine that fetches reaches | the service |
 | `users.read` | `list_users`, `get_user`, `list_tokens`, `list_connections`, `get_second_factor`, `list_roles`, `get_role` | the service |
 | `users.manage` | `users.read` and changes to users, tokens, connected apps, passwords, second factors and roles: twenty rights | the service |
 | `admin` | everything, and `show_recovery_key` and `read_service_log`, which nothing else gives | the service |
@@ -85,8 +86,8 @@ Two kinds of right, kept in two lists of a user or a role (8.1):
   added later.
 - **Rights of the service** act on no account: `accounts.connect`,
   `users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`,
-  `settings.manage` and `admin`, or single operations of them. They are
-  named in `service`. A name in the wrong list answers `400`.
+  `settings.manage`, `attach.own` and `admin`, or single operations of
+  them. They are named in `service`. A name in the wrong list answers `400`.
 - `audit` is in both lists. In a grant it reads the sends of the
   accounts, in `service` the audit of administration (8.6).
 - Whoever connects an account gets `accounts.manage` on it, unless it
@@ -252,7 +253,7 @@ A user and a role have two lists.
 
 - `service` names service rights: `users.read` and `users.manage` (8.2),
   `webhooks.manage`, `accounts.connect`, `audit` (8.6), `metrics`,
-  `settings.manage` and `admin`. No
+  `settings.manage`, `attach.own` and `admin`. No
   accounts, no constraints.
 - `grants` names account-bound rights. `accounts.manage` holds
   `update_account`, `delete_account`, `verify_account`,

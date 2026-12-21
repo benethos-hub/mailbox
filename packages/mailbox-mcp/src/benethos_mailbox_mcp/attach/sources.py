@@ -24,7 +24,8 @@ from pathlib import Path
 import anyio
 import httpx
 
-from ..addresses import Address
+from benethos_mailbox_common.values import urls
+
 from ..settings import variable
 from .fetch import fetched
 from .folders import on_disk
@@ -45,7 +46,7 @@ class Allowed:
     default."""
 
     folders: tuple[Path, ...] = ()
-    addresses: tuple[Address, ...] = ()
+    addresses: tuple[urls.FetchAddress, ...] = ()
     # How a URL is fetched. None: over the network, a test's mock else.
     transport: httpx.AsyncBaseTransport | None = None
 

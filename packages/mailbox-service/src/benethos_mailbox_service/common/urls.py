@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
+from benethos_mailbox_common.values import urls
+
 from .hosts import is_loopback_host
 
 
@@ -35,6 +37,19 @@ def plain_http_refused(url: str, allow_http: bool) -> bool:
     if scheme == "https":
         return False
     return scheme != "http" or not (allow_http or is_loopback(url))
+
+
+def allowed_fetch_address(value: str) -> str:
+    """``value`` as an address a file may be fetched from, by the rules
+    the MCP server compares a URL by: https, http for 127.0.0.1, ::1 and
+    localhost alone, a host, no user, query or fragment. Else ValueError
+    with the rule it breaks, never the value."""
+    found = urls.fetch_address(value)
+    if found.scheme == "http" and found.host not in urls.LOOPBACK:
+        raise ValueError(
+            "an address is https, http only for 127.0.0.1, ::1 or localhost"
+        )
+    return value
 
 
 def path_and_query(url: str) -> str:

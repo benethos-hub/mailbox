@@ -61,3 +61,6 @@ class Me:
     # The connected app the caller came through. None for an API token,
     # and from a service that does not say.
     connection: MeConnection | None = None
+    # The addresses the MCP server may fetch a file to attach from for the
+    # caller, the installation's first. Empty from a service that sends none.
+    attach_urls: tuple[str, ...] = ()

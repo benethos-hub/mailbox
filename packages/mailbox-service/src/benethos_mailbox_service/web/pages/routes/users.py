@@ -159,6 +159,8 @@ class UserForm:
     one_time: bool
     ui_sign_in: bool
     disabled: bool
+    # The user's own addresses to fetch from, as typed: one a line.
+    attach_urls: str
 
     @classmethod
     def of(cls, form: FormData) -> UserForm:
@@ -169,7 +171,12 @@ class UserForm:
             one_time="one_time" in form,
             ui_sign_in="ui_sign_in" in form,
             disabled="disabled" in form,
+            attach_urls=str(form.get("attach_urls") or ""),
         )
+
+    def addresses(self) -> list[str]:
+        """The addresses typed, one a line, the empty lines left out."""
+        return [line.strip() for line in self.attach_urls.splitlines() if line.strip()]
 
 
 @dataclass(frozen=True, slots=True)
@@ -370,6 +377,7 @@ async def update_user(
     # The tick box of the UI sign-in changes something only where the page
     # showed it: not on the own page, since nobody takes its own sign-in.
     ui_sign_in = typed.ui_sign_in if "ui_sign_in_shown" in form else None
+    attach_urls = typed.addresses() if "attach_urls_shown" in form else None
     with failing(
         here,
         again=lambda err: user_page(
@@ -385,6 +393,7 @@ async def update_user(
             grants=read_grants(form, zone_of(request)),
             disabled=typed.disabled,
             ui_sign_in=ui_sign_in,
+            attach_urls=attach_urls,
         )
     return back(request, here, "Saved.")
 

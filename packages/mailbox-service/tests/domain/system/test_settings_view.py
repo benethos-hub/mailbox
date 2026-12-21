@@ -55,7 +55,7 @@ def test_the_nine_groups_with_their_settings() -> None:
         "connect",
         "installation",
     ]
-    assert sum(len(group.settings) for group in groups) == 41
+    assert sum(len(group.settings) for group in groups) == 42
     assert all(group.description for group in groups)
 
 

@@ -233,3 +233,26 @@ def test_a_secret_the_provider_refuses_is_not_written_on_the_host(
     assert main(["settings", "list", "--env-file", named]) == 0
     google = _line(capsys.readouterr().out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
     assert " c-1 " in google
+
+
+def test_the_addresses_to_fetch_from_change_on_the_host(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Empty by default, set as a JSON list, a refused entry named by the
+    rule it breaks and never by its value."""
+    named = _stored(tmp_path, monkeypatch)
+    capsys.readouterr()
+    assert main(["settings", "list", "--env-file", named]) == 0
+    line = _line(capsys.readouterr().out, "MAILBOX_SERVICE_ATTACH_URLS")
+    assert line.split()[1:] == ["[]", "(default)", "changeable"]
+    urls = ["settings", "set", "attach_urls"]
+    allowed = '["https://files.example.org/shared/","http://127.0.0.1:8080/v1/links/"]'
+    assert main([*urls, allowed, "--env-file", named]) == 0
+    assert main(["settings", "list", "--env-file", named]) == 0
+    line = _line(capsys.readouterr().out, "MAILBOX_SERVICE_ATTACH_URLS")
+    assert "files.example.org/shared/" in line and "(changed)" in line
+    refused = '["http://files.example.org/private-name/"]'
+    assert main([*urls, refused, "--env-file", named]) != 0
+    said = capsys.readouterr().err
+    assert "http only for 127.0.0.1, ::1 or localhost" in said
+    assert "private-name" not in said

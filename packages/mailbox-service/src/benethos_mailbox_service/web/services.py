@@ -19,6 +19,7 @@ from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import AttachmentLinks, MailboxService
 from ..domain.system import RecoveryKey, ServiceLog, SettingsView, StatusService
 from ..domain.users import (
+    AttachUrlService,
     ConnectionService,
     PasskeyService,
     PasswordService,
@@ -42,6 +43,7 @@ class Services(Protocol):
     users: UserService
     roles: RoleService
     zones: ZoneService
+    attach_urls: AttachUrlService
     tokens: TokenService
     connections: ConnectionService
     passwords: PasswordService
@@ -92,6 +94,10 @@ def get_roles(request: Request) -> RoleService:
 
 def get_zones(request: Request) -> ZoneService:
     return services_of(request).zones
+
+
+def get_attach_urls(request: Request) -> AttachUrlService:
+    return services_of(request).attach_urls
 
 
 def get_tokens(request: Request) -> TokenService:
@@ -167,6 +173,7 @@ Links = Annotated[AttachmentLinks, Depends(get_links)]
 Users = Annotated[UserService, Depends(get_users)]
 Roles = Annotated[RoleService, Depends(get_roles)]
 Zones = Annotated[ZoneService, Depends(get_zones)]
+AttachUrls = Annotated[AttachUrlService, Depends(get_attach_urls)]
 Tokens = Annotated[TokenService, Depends(get_tokens)]
 Connections = Annotated[ConnectionService, Depends(get_connections)]
 Passwords = Annotated[PasswordService, Depends(get_passwords)]

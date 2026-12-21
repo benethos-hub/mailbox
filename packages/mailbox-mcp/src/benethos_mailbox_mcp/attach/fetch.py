@@ -9,7 +9,8 @@ import time
 import anyio
 import httpx
 
-from ..addresses import LOOPBACK, Address, address
+from benethos_mailbox_common.values import urls
+
 from ..errors import ToolError
 from ..settings import variable
 from .refusals import listed, refused, too_large, within
@@ -26,7 +27,7 @@ _SERVER_ERRORS = range(500, 600)
 async def fetched(
     source: str,
     filename: str,
-    addresses: tuple[Address, ...],
+    addresses: tuple[urls.FetchAddress, ...],
     transport: httpx.AsyncBaseTransport | None,
     left: int,
 ) -> bytes:
@@ -40,7 +41,7 @@ async def fetched(
             "a URL was given, no address is set",
         )
     try:
-        wanted = address(source, query=True)
+        wanted = urls.fetch_address(source, query=True)
     except ValueError:
         wanted = None
     if wanted is None or not any(a.covers(wanted) for a in addresses):
@@ -76,7 +77,7 @@ async def fetched(
 async def _download(
     source: str,
     filename: str,
-    wanted: Address,
+    wanted: urls.FetchAddress,
     transport: httpx.AsyncBaseTransport | None,
     left: int,
 ) -> bytes:
@@ -90,7 +91,7 @@ async def _download(
                     transport=transport,
                     follow_redirects=False,
                     timeout=FETCH_SECONDS,
-                    trust_env=wanted.host not in LOOPBACK,
+                    trust_env=wanted.host not in urls.LOOPBACK,
                     headers={"Accept-Encoding": "identity"},
                 ) as http,
                 http.stream("GET", source) as response,

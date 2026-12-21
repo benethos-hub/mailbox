@@ -15,7 +15,8 @@ class User:
     """Someone or something that calls the service. ``service`` are its
     rights bound to no account, ``ui_sign_in`` whether it may sign in to
     the UI, ``second_factor`` whether the second factor follows its
-    password."""
+    password. ``attach_urls`` are its own addresses the MCP server may
+    fetch a file to attach from, empty from a service that sends none."""
 
     id: str
     name: str
@@ -28,6 +29,7 @@ class User:
     must_change: bool
     last_sign_in_at: datetime | None
     second_factor: bool
+    attach_urls: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

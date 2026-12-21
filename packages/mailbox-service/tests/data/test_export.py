@@ -100,7 +100,9 @@ def test_an_export_of_the_version_before_is_read_back(tmp_path: Path) -> None:
         now, *kept = again[table]
         assert [[row[now.index(c)] for c in columns] for row in kept] == rows, table
         added = [now.index(c) for c in now if c not in columns]
-        assert all(row[i] is None for row in kept for i in added), table
+        # A column added since is empty, a list of a user's an empty list.
+        empty = {"attach_urls": "[]"}
+        assert all(row[i] == empty.get(now[i]) for row in kept for i in added), table
     target.close()
 
 

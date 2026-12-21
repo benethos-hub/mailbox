@@ -45,7 +45,7 @@ def test_the_nine_groups_in_their_order() -> None:
         "installation",
     ]
     shown = len(Settings.model_fields) - len(AT_START)
-    assert shown == 43
+    assert shown == 44
 
 
 def test_the_settings_that_change_while_the_service_runs() -> None:
@@ -80,6 +80,7 @@ def test_the_settings_that_change_while_the_service_runs() -> None:
         "webhook_first_retry",
         "webhook_longest_retry",
         "webhook_timeout",
+        "attach_urls",
         "providers",
         "discovery_ispdb",
         "log_level",
