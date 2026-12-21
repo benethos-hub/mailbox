@@ -173,6 +173,26 @@ def test_a_number_shows_as_typed_and_compares_as_a_number(
     assert _changed(services) == []
 
 
+def test_a_field_says_its_rule_and_its_default(
+    page_admin: tuple[TestClient, Services, str],
+) -> None:
+    client, _, _ = page_admin
+    page = client.get("/ui/settings").text
+    assert '<span class="sub" id="r-sessions_per_user">A whole number, at least 1.' in (
+        page
+    )
+    assert 'id="r-session_idle_hours">A number above 0.' in page
+    assert 'aria-describedby="r-sessions_per_user"' in page
+    assert "Reset to default (8)</button>" not in page  # 8 applies: no reset
+    assert "Reset to default (off)</button>" in page  # connect_loopback is on
+    refused = _send(client, {"sessions_per_user": ["0"]})
+    assert refused.status_code == 400
+    assert "Nothing saved: 1 value is refused, marked below." in refused.text
+    assert "A whole number, at least 1.</" in refused.text
+    assert "greater than or equal" not in refused.text
+    assert 'id="e-s-sessions_per_user"' in refused.text
+
+
 def test_each_change_says_when_it_applies(
     page_admin: tuple[TestClient, Services, str],
 ) -> None:

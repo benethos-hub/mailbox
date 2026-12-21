@@ -223,6 +223,10 @@ phone the label stands above its value.
 A number shows as a person types it, "8" and not "8.0", in its field
 and in the dialog, and a field compares numbers as numbers: "8.0"
 typed where "8" stands is no change.
+A number's field says its rule under it, "A whole number, at least
+1.", and **Reset to default** names the default, "Reset to default
+(8)". A number outside its rule comes back refused at its field in
+those words.
 
 A person finds the delete button of a record in the same place on every
 detail page, and never anywhere else. The entries of its lists have

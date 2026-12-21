@@ -369,6 +369,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   person types it, "8" and not "8.0", in its field and in the dialog of
   a save. "8.0" typed where "8" stands is no change, in the page and in
   the save.
+- `benethos-mailbox-service`: a number's field on the page Settings says
+  its rule, such as "A whole number, at least 1.", and Reset to default
+  names the default, "Reset to default (8)". A number outside its rule
+  is refused at its field in those words, not in a line about the whole
+  save.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

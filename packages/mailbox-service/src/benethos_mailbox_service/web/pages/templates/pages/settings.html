@@ -66,14 +66,18 @@
   <select name="s.{{ name }}" aria-label="{{ setting.label }}" data-value{{ invalid("s-" ~ name, bad) }}>{% for choice in offer.choices %}<option value="{{ choice }}"{% if field.values and choice == field.values[0] %} selected{% endif %}>{{ choice }}</option>{% endfor %}</select>
   {{ value_tags(setting) }}
   {% else %}
-  <input name="s.{{ name }}" value="{{ field.values[0] if field.values else '' }}" inputmode="decimal" aria-label="{{ setting.label }}" data-value{{ invalid("s-" ~ name, bad) }} />
+  <input name="s.{{ name }}" value="{{ field.values[0] if field.values else '' }}" inputmode="decimal" aria-label="{{ setting.label }}"{% if setting.rule and not bad %} aria-describedby="r-{{ name }}"{% endif %} data-value{{ invalid("s-" ~ name, bad) }} />
   {{ value_tags(setting) }}
+  {% if setting.rule %}<span class="sub" id="r-{{ name }}">{{ setting.rule | capitalize }}.</span>{% endif %}
   {% endif %}
   <span class="tag warn" data-changed-mark{% if not field.changed %} hidden{% endif %}>changed, not saved</span>
   {{ field_error("s-" ~ name, bad) }}
   {% if offer.reset %}
-  <label class="check" data-reset-plain><input type="checkbox" name="reset.{{ name }}" value="1" data-reset-tick{% if field.reset %} checked{% endif %} /> Back to its default</label>
-  <button class="small" type="button" data-reset hidden>{{ icon("arrow-clockwise") }} Reset to default</button>
+  {# The default in the words of the field: on or off, a value, none for a list. #}
+  {% set default = ("on" if field.default else "off") if offer.switch else (none if offer.listed else field.default) %}
+  {% set with_default = " (" ~ default ~ ")" if default else "" %}
+  <label class="check" data-reset-plain><input type="checkbox" name="reset.{{ name }}" value="1" data-reset-tick{% if field.reset %} checked{% endif %} /> Back to its default{{ with_default }}</label>
+  <button class="small" type="button" data-reset hidden>{{ icon("arrow-clockwise") }} Reset to default{{ with_default }}</button>
   {% endif %}
 </div>
 {% endmacro %}

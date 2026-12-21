@@ -17,11 +17,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from ...config import Settings
 from ...errors import BadRequestError
 from ..activity import Actor
 from ..auth import AuthService, Proof
 from ..rights import Access
 from .changes import ADDS, Offered, asks_proof
+from .kinds import bounds_of, rule_words, setting_kind, within
 from .live import LiveSettings
 
 
@@ -168,7 +170,9 @@ def _value(name: str, offer: Offered, each: Typed, fixed: tuple[str, ...]) -> An
         except ValueError:
             raise BadRequestError(f"{text} is no number") from None
         # 8 and 8.0 are one number: the same as the page showed it.
-        return _SAME if number == _number(each.was) else text
+        if number == _number(each.was):
+            return _SAME
+        return _held_to_bounds(name, number, text)
     raise BadRequestError(f"{name} is not changed by a value")
 
 
@@ -195,3 +199,15 @@ def _number(text: str) -> float | None:
         return float(text.strip())
     except ValueError:
         return None
+
+
+def _held_to_bounds(name: str, number: float, text: str) -> str:
+    """``text`` where ``number`` keeps to the kind and the bounds of
+    ``name``, a whole number without its ".0". Refused with the rule in
+    words otherwise."""
+    field = Settings.model_fields[name]
+    kind = setting_kind(field.annotation)
+    bounds = bounds_of(field.metadata)
+    if not within(number, kind, bounds):
+        raise BadRequestError(rule_words(kind, bounds) or f"{text} is refused")
+    return str(int(number)) if kind == "integer" else text
