@@ -71,7 +71,8 @@ def test_a_user_sees_and_ends_its_own_connected_apps(apps: Apps) -> None:
     assert answer.status_code == 200
     assert "Connection to Claude &lt;b&gt; ended." in answer.text
     assert asyncio.run(apps.server.connections(apps.user_id)) == []
-    assert "No app connected." in apps.page(client)
+    empty = apps.page(client)
+    assert "No app connected. An app connects from its own side: it sends" in empty
 
 
 def test_an_administrator_ends_another_users_app(apps: Apps) -> None:

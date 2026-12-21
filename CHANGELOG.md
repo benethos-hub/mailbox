@@ -284,6 +284,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the list Users names its column Own
   rights, and says "by its roles" for a user whose rights come from its
   roles alone.
+- `benethos-mailbox-service`: a token in the UI reads "never" where it
+  does not expire and "not yet" where it was not used, its field is
+  Name, and the card of a new token says it goes to the API as a Bearer
+  token and to the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list
+  of connected apps says that an app connects from its own side.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

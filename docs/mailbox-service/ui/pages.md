@@ -376,7 +376,11 @@ app, a **passkey** is a passkey, and the **second factor** is both
 together: "It is the last one", the column "Name", the button "Remove
 the second factor". The list Users names its column **Own rights**, and
 a user whose rights all come from its roles reads "by its roles" there,
-never a dash.
+never a dash. A date that has none says why: a token that never expires
+reads "never", one not used "not yet". A token is named by its
+**Name**, and its card says where it goes: the API as a Bearer token,
+the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list of connected
+apps says that an app connects from its own side.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

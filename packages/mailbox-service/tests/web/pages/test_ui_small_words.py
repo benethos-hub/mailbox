@@ -14,7 +14,7 @@ from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.data.secrets import totp
 
 from ...conftest import ADMIN, UI_PASSWORD, browser_admin, browser_user
-from ...ui_helpers import sign_in, try_sign_in
+from ...ui_helpers import post, sign_in, try_sign_in
 
 pytestmark = pytest.mark.usefixtures("master_key")
 READER = Grant(accounts=["*"], allow=["mail.read"])
@@ -75,3 +75,15 @@ def test_the_users_list_names_own_rights_and_rights_by_roles(
     row = re.search(r'href="/ui/users/usr_[^"]+">guest</a>.*?</tr>', page, re.S)
     assert row is not None
     assert '<span class="muted">by its roles</span>' in row[0]
+
+
+def test_a_token_says_never_not_yet_and_where_it_goes(
+    admin: TestClient, services: Services
+) -> None:
+    user = services.users.create_user(ADMIN, "bot", [], [READER])
+    page = post(admin, f"/ui/users/{user.id}/tokens", {"name": "laptop"}).text
+    assert "as a Bearer token" in page and "<code>MAILBOX_SERVICE_TOKEN</code>" in page
+    row = re.search(r'<td class="name">laptop<.*?</tr>', page, re.S)
+    assert row is not None
+    assert "<td>never</td>" in row[0] and "<td>not yet</td>" in row[0]
+    assert '<label for="f-token-name">Name</label>' in page
