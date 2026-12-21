@@ -211,7 +211,8 @@ def test_a_user_without_a_second_factor_is_told_what_is_missing() -> None:
     challenge = connecting.server.start_sign_in("app-1", (MCP,))
     answer = connecting.login(challenge)
     assert answer.status_code == 403
-    assert "the user has no second factor" in answer.text
+    assert "You have no second factor yet." in answer.text
+    assert "the user" not in answer.text
     assert 'href="/ui/second-factor"' in answer.text
     assert connecting.server.refused == []
 

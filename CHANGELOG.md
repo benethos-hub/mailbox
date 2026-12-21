@@ -302,6 +302,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: after Deny for a connected app the page
   says "Denied. Nothing was shared with the app." in place of
   "Connecting".
+- `benethos-mailbox-service`: the page where an app cannot connect yet
+  says "You have no second factor yet." to the person, and names any
+  other reason without the advice to set one up.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

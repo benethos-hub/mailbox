@@ -392,7 +392,10 @@ this once" for a token, a one-time password and a signing secret, "gone
 when you leave this page" for the recovery key, which can be shown
 again with the password. The page that sends the browser back to an
 app says what was decided: "Connecting" after Allow, "Denied. Nothing
-was shared with the app." after Deny, with **Back to the app**.
+was shared with the app." after Deny, with **Back to the app**. Where
+an app cannot connect yet, the page speaks to the person: "You have no
+second factor yet." with the way to set one up, and any other reason
+as a sentence of its own, without that advice.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

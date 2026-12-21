@@ -19,11 +19,13 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from ....domain.auth import NO_FACTOR
 from ....domain.connect import Ask, Leave, Missing, Refused
 from ...services import Connect, Users
 from ..deps import Actor, Viewer
 from ..effective import view_of
 from ..forms import text_of
+from ..refusals import sentence
 from ..session import PATH
 from ..templates import render
 
@@ -111,7 +113,8 @@ def _answer(
             "pages/connect_missing.html",
             page=PAGE,
             status_code=403,
-            what=step.what,
+            what=sentence(step.what),
+            no_factor=step.what == NO_FACTOR,
         )
     return render(
         request,

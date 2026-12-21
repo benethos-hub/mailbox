@@ -6,7 +6,7 @@ credentials (CONCEPT 7.5).
 
 from __future__ import annotations
 
-from .connections import ConnectionRefusedError, ConnectionTokens
+from .connections import NO_FACTOR, ConnectionRefusedError, ConnectionTokens
 from .devices import MAX_DEVICE_NAME, MAX_DEVICES, SETUP
 from .factors import CODE_TRIES, PENDING, SecondFactors
 from .passkeys import Answer, Passkeys, Proof
@@ -21,6 +21,7 @@ from .tokens import IssuedToken, TokenState, is_api_token
 from .totp import Totp
 
 __all__ = [
+    "NO_FACTOR",
     "Answer",
     "Proof",
     "CODE_TRIES",
