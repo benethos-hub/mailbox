@@ -154,6 +154,10 @@ packages/mailbox-service/
         sender.py       # the tag of a message's sender check, in words
         effective.py    # a user's effective rights, grouped for reading
         errors.py       # errors as a page
+        refusals.py     # a refusal of the domain in the pages' words:
+                        #   a sentence, the words of an error page
+        words.py        # the pages' word for each value of the API,
+                        #   one table per enum
         security.py     # the security headers of every answer under
                         #   /ui, the content security policy
         zone.py         # the time zone of a request: the user's,
