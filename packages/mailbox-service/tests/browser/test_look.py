@@ -108,3 +108,31 @@ def test_controls_side_by_side_are_alike_in_form(
         state = page.locator(".filter-bar select")
         show = page.locator(".filter-bar").get_by_role("button", name="Show")
         assert _bottom(show) == _bottom(state)
+
+
+def test_the_list_part_is_one_framed_block(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(lambda: browser_user(services, service=["attach.own"]))
+    user = services.auth.user_named(name)
+    assert user is not None
+    shared = "https://files.example.org/shared/"
+    services.repositories.users.save(user.model_copy(update={"attach_urls": [shared]}))
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/attach-urls")
+        block = page.locator(".list-block")
+        row = block.locator("[data-list-row]").first
+        entry = row.locator("input")
+        new = page.locator("#f-urls-new")
+        frame = "e => getComputedStyle(e).borderTopColor"
+        assert entry.evaluate(frame) == "rgba(0, 0, 0, 0)"
+        new.focus()
+        assert new.evaluate(frame) != "rgba(0, 0, 0, 0)"
+        # The bin at the row's end, the new entry the block's last row.
+        edge = block.bounding_box()
+        assert edge is not None
+        bin_box = row.get_by_role("button", name=f"Remove {shared}").bounding_box()
+        assert bin_box is not None
+        assert edge["x"] + edge["width"] - (bin_box["x"] + bin_box["width"]) < 8
+        assert _bottom(block) - _bottom(new) < 8

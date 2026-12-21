@@ -6,8 +6,8 @@
 {% block heading %}Addresses to fetch files from{% endblock %}
 {% block subheading %}<div class="sub">The MCP server may fetch a file to attach for you from these, beside those of the installation.</div>{% endblock %}
 {% block content %}
-{% call card("Your addresses", meta="Whatever lies below one of them can be attached to a mail you send. Each is https, or http for this computer alone, with no user, query or fragment.") %}
-  {% call list_editor("urls", "/ui/attach-urls", "attach_urls", urls, was, "Address", "New address") %}
+{% call card("Your addresses", meta="Whatever lies below one of them can be attached to a mail you send.") %}
+  {% call list_editor("urls", "/ui/attach-urls", "attach_urls", urls, was, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.") %}
     {{ confirm_fields("urls", step=needs_code) }}
   {% endcall %}
 {% endcall %}

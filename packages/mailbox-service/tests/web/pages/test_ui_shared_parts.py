@@ -64,3 +64,29 @@ def test_an_empty_token_list_has_no_column_heads(
     tokens = page.split("<h2>Tokens</h2>")[1].split("</section>")[0]
     assert "No token yet." in tokens
     assert "<thead>" not in tokens
+
+
+URL_FIELD = (
+    'autocapitalize="none" spellcheck="false" autocomplete="off" inputmode="url"'
+)
+
+
+def test_a_list_of_addresses_takes_the_keyboard_of_an_address(
+    ui: TestClient, services: Services
+) -> None:
+    rule = "Each is https, or http for this computer alone"
+    own = ui.get("/ui/attach-urls").text
+    user = services.users.create_user(ADMIN, "anna", [], [])
+    others = ui.get(f"/ui/users/{user.id}").text
+    for page in (own, others):
+        block = page.split('<div class="list-part"')[1].split("</form>")[0]
+        assert (
+            f'placeholder="New address" aria-label="New address" {URL_FIELD}' in block
+        )
+        assert f'<span class="hint">{rule}' in block
+    settings = ui.get("/ui/settings").text
+    hosts = settings.split('data-setting="connect_redirect_hosts"')[1]
+    assert URL_FIELD in hosts.split('data-setting="')[0]
+    providers = settings.split('data-setting="providers"')[1].split('data-setting="')[0]
+    assert 'autocapitalize="none"' in providers
+    assert 'inputmode="url"' not in providers

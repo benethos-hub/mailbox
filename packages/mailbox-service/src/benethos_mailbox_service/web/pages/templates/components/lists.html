@@ -11,29 +11,35 @@
    it, Remove and Add act in the page, and what the Save asks shows only
    once the list differs from ``was``. #}
 {% from "components/ui.html" import csrf_field, icon with context %}
-{% macro _row(name, entry, label) %}<li data-list-row><input class="entry" name="{{ name }}" value="{{ entry }}" aria-label="{{ label }}" data-list-entry /> <button class="small icon-btn danger" type="button" title="Remove" aria-label="Remove {{ entry }}" data-list-remove hidden>{{ icon("trash") }}</button></li>{% endmacro %}
+{# What a field of an entry takes: machine values, never corrected or
+   capitalised, and for ``kind`` "url" the keyboard of an address. #}
+{% macro _kind(kind) %}autocapitalize="none" spellcheck="false" autocomplete="off"{% if kind == "url" %} inputmode="url"{% endif %}{% endmacro %}
+{% macro _row(name, entry, label, kind) %}<li data-list-row><input class="entry" name="{{ name }}" value="{{ entry }}" aria-label="{{ label }}" {{ _kind(kind) }} data-list-entry /><button class="small icon-btn danger" type="button" title="Remove" aria-label="Remove {{ entry }}" data-list-remove hidden>{{ icon("trash") }}</button></li>{% endmacro %}
 {# The rows of a list and the field of a new entry, without a form of
    their own, so a larger form holds them as well. ``id`` names the
-   field of a new entry, ``was`` the entries as the page showed them. #}
-{% macro list_rows(id, name, entries, was, label, new_label) %}
-<div data-list data-list-was='{{ was | tojson }}'>
-  <ul class="lines" data-list-rows>
-    {% for entry in entries %}{{ _row(name, entry, label) }}
-    {% endfor %}
-  </ul>
-  <template data-list-template>{{ _row(name, "", label) }}</template>
-  <div class="field">
-    <label for="f-{{ id }}-new">{{ new_label }}</label>
-    <div class="list-new"><input id="f-{{ id }}-new" class="entry" name="{{ name }}" data-list-entry data-list-new /> <button class="small" type="button" data-list-add hidden>{{ icon("plus-lg") }} Add</button></div>
-    <span class="hint" data-list-plain>Empty a field to take its entry out.</span>
+   field of a new entry, ``was`` the entries as the page showed them,
+   ``kind`` what an entry is, ``hint`` the rule an entry meets. One
+   framed block: a row per entry with its bin at the end, the new entry
+   as the last row with its plus. #}
+{% macro list_rows(id, name, entries, was, label, new_label, kind=None, hint=None) %}
+<div class="list-part" data-list data-list-was='{{ was | tojson }}'>
+  <div class="list-block">
+    <ul class="list-rows" data-list-rows>
+      {% for entry in entries %}{{ _row(name, entry, label, kind) }}
+      {% endfor %}
+    </ul>
+    <template data-list-template>{{ _row(name, "", label, kind) }}</template>
+    <div class="list-new"><input id="f-{{ id }}-new" class="entry" name="{{ name }}" placeholder="{{ new_label }}" aria-label="{{ new_label }}" {{ _kind(kind) }} data-list-entry data-list-new /><button class="small icon-btn" type="button" title="Add" aria-label="Add" data-list-add hidden>{{ icon("plus-lg") }}</button></div>
   </div>
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+  <span class="hint" data-list-plain>Empty a field to take its entry out.</span>
 </div>
 {% endmacro %}
-{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}) %}
+{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}, kind=None, hint=None) %}
 <form method="post" action="{{ url }}" id="{{ id }}" data-list-form>
   {{ csrf_field() }}
   {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
-  {{ list_rows(id, name, entries, was, label, new_label) }}
+  {{ list_rows(id, name, entries, was, label, new_label, kind=kind, hint=hint) }}
   <div data-list-save>
     {{ caller() }}
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>

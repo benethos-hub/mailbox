@@ -237,6 +237,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   shows no filter bar while nothing is filtered, and the tokens,
   devices and passkeys show no column heads over nothing. The filter
   of failing webhooks reads "Failing".
+- `benethos-mailbox-service`: a list edited in the page, such as the
+  addresses to fetch files from, is one framed block with a row per
+  entry, its bin at the row's end and the new entry as its last row.
+  Its fields neither correct nor capitalise, an address brings the
+  keyboard of an address, and the rule an address meets stands under
+  the list.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

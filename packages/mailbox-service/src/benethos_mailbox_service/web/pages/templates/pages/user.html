@@ -93,7 +93,7 @@
 
 {% call card("Addresses to fetch files from", meta="The MCP server may fetch a file to attach from these for the user, beside those of the installation.") %}
   {% if can_update %}
-  {% call list_editor("urls", "/ui/users/" ~ user.id ~ "/attach-urls", "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address") %}
+  {% call list_editor("urls", "/ui/users/" ~ user.id ~ "/attach-urls", "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.") %}
     {{ confirm_fields("urls", step=needs_code) }}
   {% endcall %}
   {% else %}

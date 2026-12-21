@@ -53,7 +53,7 @@
   <label class="check"><input type="checkbox" name="s.{{ name }}" value="1" data-value{% if field.values %} checked{% endif %} /> On</label>
   {% elif offer.listed %}
   {% if setting.fixed %}<ul class="lines">{% for entry in setting.fixed %}<li><span class="mono">{{ entry }}</span> <span class="tag">from the settings file</span></li>{% endfor %}</ul>{% endif %}
-  {{ list_rows("s-" ~ name, "s." ~ name, field.values, field.was_entries, "Entry of " ~ setting.label, "New entry") }}
+  {{ list_rows("s-" ~ name, "s." ~ name, field.values, field.was_entries, "Entry of " ~ setting.label, "New entry", kind="url" if name in ("attach_urls", "connect_resources", "connect_redirect_hosts", "discovery_internal_hosts")) }}
   {% if name == "providers" %}<span class="sub">None named: every kind can be connected.</span>{% endif %}
   {% elif offer.choices %}
   <select name="s.{{ name }}" aria-label="{{ setting.label }}" data-value>{% for choice in offer.choices %}<option value="{{ choice }}"{% if field.values and choice == field.values[0] %} selected{% endif %}>{{ choice }}</option>{% endfor %}</select>
