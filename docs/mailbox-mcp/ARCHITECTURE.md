@@ -192,6 +192,13 @@ folder.
 The command line imports nothing of `tools`: the tools and what the
 token may do are `serving`'s.
 
+**The source of a line of the log is its module**, as in the service
+([LOGGING.md](../mailbox-service/LOGGING.md) 3 and 6): one logger per
+module, `logging.getLogger(__name__)`, such as
+`benethos_mailbox_mcp.serving.rights`. Only `cli/log.py` names other
+loggers, those of the libraries it holds at WARNING.
+`tests/test_logging.py` keeps it.
+
 **A tool of the MCP server** is a function in `tools/<kind>.py` with
 its line in that module's `TOOLS`: its title, the rights it needs, and
 whether it is read-only, destructive or idempotent. The server
