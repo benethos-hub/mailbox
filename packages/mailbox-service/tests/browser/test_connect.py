@@ -126,7 +126,7 @@ def test_a_connected_app_is_ended_on_the_users_page(
         dialog = page.locator("dialog#confirm")
         expect(dialog).to_be_visible()
         page.click("#confirm-ok")
-        expect(page.get_by_text("Connection ended.")).to_be_visible()
+        expect(page.get_by_text("Connection to Claude ended.")).to_be_visible()
         expect(page.get_by_text("No app connected.")).to_be_visible()
         assert violations(page) == []
     assert apart(asyncio.run, server.connections(user.id)) == []

@@ -53,5 +53,5 @@ def test_delete_for_good_among_the_actions_asks_first(
         expect(dialog).to_be_hidden()
         page.select_option("#f-batch-action", "read")
         page.click('#batch button[type="submit"]')
-        expect(page.get_by_text("1 done.")).to_be_visible()
+        expect(page.get_by_text("1 message marked read.")).to_be_visible()
         assert violations(page) == []
