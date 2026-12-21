@@ -275,6 +275,9 @@ async def create_account(
             "settings": settings,
             "display_name": display_name,
             "error": redact.redact(in_page_words(exc.message)),
+            # Refused at the provider, the servers were right: their fold
+            # stays closed. Not reached, or refused here, they are opened.
+            "servers_open": not isinstance(exc, ProviderAuthError),
         }
         return _connect_page(request, email, status_of(exc), retry=retry)
     return back(request, f"/ui/accounts/{account.id}", f"{account.email} connected.")

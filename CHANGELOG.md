@@ -512,6 +512,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a password set by someone else, changed
   at the first sign-in, leads on to the page asked for, such as the
   consent of a connected app, and no longer to the overview.
+- `benethos-mailbox-service`: a refused Connect comes back as "2. Try
+  again", the servers folded where the provider refused the sign-in and
+  open where they could not be reached, with Other ways to connect
+  under the card.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

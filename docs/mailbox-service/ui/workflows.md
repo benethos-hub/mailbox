@@ -44,7 +44,11 @@ next step appears under the last one:
 3. **Connect.** The domain tries the servers before storing anything.
    Success lands on the account page with **connected**. A refusal comes
    back to this page with the fields kept and the reason under the
-   password.
+   password, in the card **2. Try again** (2026-12-22). Its fold
+   **Servers** stays closed where the provider refused the sign-in, the
+   servers were right, and opens where they could not be reached or
+   were refused here. Under the card **Other ways to connect** looks
+   the address up again.
 
 After connecting, the account page's **Change** card edits the servers,
 the display name, the password and the name of the receiving server,
