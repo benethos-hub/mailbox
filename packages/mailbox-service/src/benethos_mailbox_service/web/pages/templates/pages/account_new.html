@@ -8,22 +8,23 @@
 {# Connect with a password: ``connection`` describes the kind of
    account, ``settings`` fill its fields, ``suffix`` keeps ids apart,
    ``error`` shows under the password why the last try was refused. #}
-{% macro connect_form(email, settings, connection, suffix="", password_label=None, hint=None, folded=True, primary=True, display_name="", error=None, open=False) %}
+{% macro connect_form(email, settings, connection, suffix="", password_label=None, hint=None, folded=True, primary=True, display_name="", error=None, open=False, focus=False) %}
 {% set ids = "-" ~ suffix if suffix else "" %}
 <form method="post" action="/ui/accounts" data-busy>
   {{ csrf_field() }}
   <input type="hidden" name="email" value="{{ email }}" />
   <input type="hidden" name="provider" value="{{ connection.kind }}" />
   <div class="form-grid">
-    <div class="field">
-      <label for="f-display_name{{ ids }}">Display name</label>
-      <input id="f-display_name{{ ids }}" name="display_name" value="{{ display_name }}" placeholder="optional" />
-    </div>
     <div class="field{{ ' invalid' if error }}">
       <label for="f-password{{ ids }}">{{ password_label or connection.secret }}</label>
-      <input id="f-password{{ ids }}" name="password" type="password" autocomplete="new-password" required{{ invalid("password" ~ ids, error) }} />
+      <input id="f-password{{ ids }}" name="password" type="password" autocomplete="new-password" required{{ invalid("password" ~ ids, error) }}{% if focus %} autofocus{% endif %} />
       {{ field_error("password" ~ ids, error, alert=True) }}
       {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+    </div>
+    <div class="field">
+      <label for="f-display_name{{ ids }}">Display name</label>
+      <input id="f-display_name{{ ids }}" name="display_name" value="{{ display_name }}" aria-describedby="h-display_name{{ ids }}" />
+      <span class="hint" id="h-display_name{{ ids }}">Optional. A name for this account in the lists here.</span>
     </div>
   </div>
   {% if folded %}
@@ -74,7 +75,7 @@
 <section class="card">
   <header><h2>2. Try again</h2><span class="meta">Nothing was stored. Why it failed stands under the {{ "API token" if retry.settings.get("auth") == "token" else "password" }}.</span></header>
   <div class="body">
-    {{ connect_form(email, retry.settings, connections[retry.provider], password_label="API token" if retry.settings.get("auth") == "token" else "Password", open=retry.servers_open, display_name=retry.display_name, error=retry.error, hint="Tried against the provider first, then stored encrypted. Never shown again.") }}
+    {{ connect_form(email, retry.settings, connections[retry.provider], password_label="API token" if retry.settings.get("auth") == "token" else "Password", open=retry.servers_open, focus=True, display_name=retry.display_name, error=retry.error, hint="Tried against the provider first, then stored encrypted. Never shown again.") }}
   </div>
 </section>
 {# The other ways come from a new lookup of the address. #}
@@ -97,7 +98,6 @@
 <section class="card way">
   <header>
     <h2>{{ candidate.name or discovery.domain }}</h2>
-    <span class="meta">found by {{ candidate.source.value }}</span>
     {% if loop.first %}<span class="right"><span class="tag">recommended</span></span>{% endif %}
   </header>
   <div class="body toolbar">
@@ -111,7 +111,6 @@
 <section class="card way">
   <header>
     <h2>{{ candidate.name or discovery.domain }}</h2>
-    <span class="meta">found by {{ candidate.source.value }}</span>
     <span class="right">
       {% if loop.first and not sign_ins %}<span class="tag">recommended</span>{% endif %}
       {% if candidate.confirmed %}<span class="tag ok">trusted source</span>{% else %}<span class="tag warn">check these servers</span>{% endif %}
@@ -124,7 +123,7 @@
     {% for hint in candidate.hints %}
     <p class="muted">{{ hint.text }}{% if hint.url %} <a href="{{ hint.url }}" rel="noreferrer">More</a>{% endif %}</p>
     {% endfor %}
-    {{ connect_form(discovery.email, candidate.settings, connections[candidate.provider.value], suffix=loop.index, password_label={"app_password": "App password", "api_token": "API token"}.get(candidate.credential.value, "Password"), hint="Tried against the provider first, then stored encrypted. Never shown again.") }}
+    {{ connect_form(discovery.email, candidate.settings, connections[candidate.provider.value], suffix=loop.index, focus=loop.first and not sign_ins, password_label={"app_password": "App password", "api_token": "API token"}.get(candidate.credential.value, "Password"), hint="Tried against the provider first, then stored encrypted. Never shown again.") }}
   </div>
 </section>
 {% endfor %}
@@ -148,7 +147,7 @@
   <summary class="card-summary"><h2>Set up {{ connection.name }} by hand</h2>{% if connection.about %}<span class="meta">{{ connection.about }}</span>{% endif %}</summary>
   <div class="body">
     {% if nothing_found and loop.first %}<p class="muted">No way to connect {{ discovery.email }} was found. Enter your provider's servers.</p>{% endif %}
-    {{ connect_form(discovery.email, {}, connection, suffix="hand-" ~ connection.kind, folded=False, primary=nothing_found and loop.first, hint="Tried against the server first, then stored encrypted. Never shown again.") }}
+    {{ connect_form(discovery.email, {}, connection, suffix="hand-" ~ connection.kind, folded=False, primary=nothing_found and loop.first, focus=nothing_found and loop.first, hint="Tried against the server first, then stored encrypted. Never shown again.") }}
   </div>
 </details>
 {% endfor %}
@@ -159,7 +158,8 @@
     <table>
       <tbody>
         {% for report in discovery.sources %}
-        <tr><td>{{ report.source.value }}</td><td>{{ report.outcome.value }}</td><td class="muted">{{ report.message | or_missing }}</td></tr>
+        {% set gave = (sign_ins + usable) | selectattr("source", "equalto", report.source) | list %}
+        <tr><td>{{ report.source.value }}</td><td>{{ report.outcome.value }}</td><td class="muted">{{ report.message | or_missing }}</td><td>{% for candidate in gave %}{{ "found " if loop.first }}{{ candidate.name or discovery.domain }}{{ ", " if not loop.last }}{% endfor %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

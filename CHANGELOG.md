@@ -516,6 +516,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   again", the servers folded where the provider refused the sign-in and
   open where they could not be reached, with Other ways to connect
   under the card.
+- `benethos-mailbox-service`: in step 2 of Connect the cursor stands in
+  the password of the first card, the password comes before the
+  display name, which says what it is for, and the source of a way
+  stands under What the sources answered.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

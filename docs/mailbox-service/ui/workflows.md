@@ -23,8 +23,13 @@ next step appears under the last one:
      provider cannot send the browser back, as with the project's app
      away from localhost, only the code is offered. Google offers no
      code for Gmail: **Sign in with Google** stands alone
-   - a provider found with servers: the password field, the servers
-     folded under **Servers**, with the source and whether it is trusted
+   - a provider found with servers: the password field, then
+     **Display name**, optional, a name for the account in the lists
+     here, the servers folded under **Servers**, and whether the source
+     is trusted. The cursor stands in the password of the first such
+     card (2026-12-22), and in that of the first card set up by hand
+     where nothing was found. Which source found a way stands under
+     **What the sources answered**, not in the head of its card
    - nothing found: the first card to set up by hand open at once, with
      the server fields
    One card per kind set up by hand is always there: **Set up IMAP by
