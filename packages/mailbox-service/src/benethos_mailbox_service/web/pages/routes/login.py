@@ -21,6 +21,7 @@ from ..forms import failing
 from ..passkeys import answer, answered, challenge, first_way, offered, ways
 from ..session import (
     COOKIE,
+    NOTICE_ENDED,
     PASSWORD_PAGE,
     PATH,
     SessionStore,
@@ -89,6 +90,7 @@ async def login_page(
         next=local_path(next, PATH),
         err=NOTICES.get(notice or "", "").format(minutes=max(1, minutes)) or None,
         msg="Signed out." if notice == NOTICE_SIGNED_OUT else None,
+        note="Your session ended. Sign in again." if notice == NOTICE_ENDED else None,
     )
     _set(response, request, LOGIN_COOKIE, nonce)
     response.delete_cookie(PENDING_COOKIE, path=PATH)

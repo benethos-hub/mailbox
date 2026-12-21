@@ -15,6 +15,8 @@ from .deps import CsrfRefusedError
 from .errors import error_page
 from .forms import FormFailedError
 from .session import (
+    COOKIE,
+    NOTICE_ENDED,
     PASSWORD_PAGE,
     PATH,
     PasswordChangeRequiredError,
@@ -26,14 +28,23 @@ from .templates import back, redirect_to
 async def sign_in_required(request: Request, _: SignInRequiredError) -> Response:
     """To the sign-in page, and after it back to the page asked for, with
     its query. A form that was posted cannot be repeated by a redirect,
-    so after a POST the sign-in lands on the start page."""
-    target = f"{PATH}/login"
+    so after a POST the sign-in lands on the start page. A session the
+    browser still names but the service no longer knows has ended: the
+    sign-in page says so, once, and the browser forgets it."""
+    query = []
     if request.method == "GET":
         page = request.url.path
         if request.url.query:
             page += f"?{request.url.query}"
-        target += f"?next={quote(page, safe='/')}"
-    return redirect_to(request, target)
+        query.append(f"next={quote(page, safe='/')}")
+    ended = bool(request.cookies.get(COOKIE))
+    if ended:
+        query.append(f"notice={NOTICE_ENDED}")
+    target = f"{PATH}/login" + (f"?{'&'.join(query)}" if query else "")
+    response = redirect_to(request, target)
+    if ended:
+        response.delete_cookie(COOKIE, path=PATH)
+    return response
 
 
 async def password_change_required(

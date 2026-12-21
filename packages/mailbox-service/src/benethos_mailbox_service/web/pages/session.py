@@ -39,6 +39,8 @@ from ..state import app_sessions
 from ..urls import client_address
 
 COOKIE = "mailbox_ui_session"
+# The sign-in page's notice for a session the browser named, but ended.
+NOTICE_ENDED = "ended"
 PATH = "/ui"
 CSRF_FIELD = "csrf_token"
 CSRF_HEADER = "X-CSRF-Token"

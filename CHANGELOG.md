@@ -274,6 +274,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   once", "from a draft" or "from the outbox". The filter of Accounts
   offers only the kinds the installation offers. Writing a mail is
   **New message** on the button and the page.
+- `benethos-mailbox-service`: the sign-in page of the UI says "Your
+  session ended. Sign in again." when the browser brought a session
+  that ended, after the idle time, a restart or a password changed
+  elsewhere.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

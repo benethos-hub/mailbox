@@ -371,6 +371,13 @@ installation offers, and a kind chosen by its address. A count is
 counted, "1 account", never "account(s)". Writing a mail has one word:
 **New message**, the button and the page.
 
+The sign-in page says why it shows. A request that brings a session the
+service no longer knows, after the idle time, a restart or a password
+changed elsewhere, lands there with "Your session ended. Sign in
+again." in a neutral notice, and the browser forgets the session, so it
+is said once. A browser that brought none sees the form alone, a sign
+out says "Signed out.".
+
 A success names what was done, with the number and the record: "2
 users disabled.", "3 messages marked read.", "The role readers given to
 1 user.", "Connection to Claude ended.", never "2 done." or "changed".
