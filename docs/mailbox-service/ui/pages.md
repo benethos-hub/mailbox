@@ -125,6 +125,15 @@ tick box of a batch whose actions sit in one bar above the table:
 mail lists have one, and Users (disable, enable, give a role, take a
 role, the role chosen in the bar).
 
+With the script the bar counts the ticked rows in its label ("2
+ticked", "None ticked"), keeps Apply locked until a row is ticked and
+its action and every field the action shows are chosen, and starts the
+action at an empty "Choose …". The box in the head is ticked when every
+row is, empty when none is and mixed between. The question before
+Apply names the action and the count from the action's own sentence
+("Disable 2 users?", "Take the role readers from 2 users?"), red for
+what removes. Without the script the bar works as a plain form.
+
 A batch of what the service keeps, users, tokens and devices, is all or
 nothing: it changes every ticked entry or none. Where one entry is
 refused, nothing changes, and the message names each refused entry

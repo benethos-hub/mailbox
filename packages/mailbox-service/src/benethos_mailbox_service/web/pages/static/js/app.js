@@ -426,6 +426,71 @@ document.addEventListener("change", (event) => {
   for (const box of boxes) box.checked = all.checked;
 });
 
+// --- the bar for ticked rows (docs/mailbox-service/ui/look.md) -------------------------
+
+// <form class="batch-bar" data-batch-one="user" data-batch-many="users">:
+// its [data-batch-count] counts the ticks, the box in the head shows all,
+// none or some ticked, Apply waits for a tick and a choice, and the
+// question is the chosen option's data-ask, or the bar's, with {n} the
+// ticked rows and {role} the role chosen, red with data-danger. The
+// choice, [data-batch-choice], starts at an empty "Choose …".
+function batchBoxes(bar) {
+  return [...document.querySelectorAll(`input[type=checkbox][form="${bar.id}"]`)];
+}
+
+function updateBatch(bar) {
+  const boxes = batchBoxes(bar);
+  const ticked = boxes.filter((box) => box.checked).length;
+  const count = bar.querySelector("[data-batch-count]");
+  if (count) count.textContent = ticked ? `${ticked} ticked` : "None ticked";
+  for (const all of document.querySelectorAll(`[data-tick-all][data-batch="${bar.id}"]`)) {
+    all.checked = ticked > 0 && ticked === boxes.length;
+    all.indeterminate = ticked > 0 && ticked < boxes.length;
+  }
+  const chosen = [...bar.querySelectorAll("select")].every(
+    (select) => select.disabled || select.value !== "",
+  );
+  for (const button of bar.querySelectorAll('button[type="submit"]')) {
+    button.disabled = ticked === 0 || !chosen;
+  }
+  const choice = bar.querySelector("[data-batch-choice]");
+  const option = choice?.selectedOptions[0];
+  const source = option?.dataset.ask ? option : bar.dataset.ask ? bar : null;
+  if (!source) return;
+  const noun = ticked === 1 ? bar.dataset.batchOne : bar.dataset.batchMany;
+  const role = bar.querySelector('select[name="role"]')?.value || "";
+  bar.dataset.confirm = source.dataset.ask
+    .replace("{n}", `${ticked} ${noun}`)
+    .replace("{role}", role);
+  bar.toggleAttribute("data-confirm-danger", source.hasAttribute("data-danger"));
+}
+
+function startBatches() {
+  for (const bar of document.querySelectorAll("form.batch-bar[data-batch-one]")) {
+    const choice = bar.querySelector("[data-batch-choice]");
+    if (choice && !choice.querySelector('option[value=""]')) {
+      const none = new Option("Choose …", "");
+      choice.prepend(none);
+      choice.value = "";
+    }
+    updateBatch(bar);
+  }
+}
+
+document.addEventListener("change", (event) => {
+  const field = event.target;
+  const id = field.dataset?.batch || field.getAttribute?.("form") || field.form?.id;
+  const bar = id ? document.getElementById(id) : null;
+  // After the other answers to the change, such as a field it shows.
+  if (bar?.matches("form.batch-bar[data-batch-one]")) queueMicrotask(() => updateBatch(bar));
+});
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", startBatches);
+} else {
+  startBatches();
+}
+
 // <select data-show-for="key:value other"> shows only while the chooser
 // holds one of the values, e.g. the role of a batch that gives one. The
 // key names a select by its id, or a pair of radio buttons by their

@@ -183,9 +183,9 @@
 {% set batch = can_revoke and active | length > 1 %}
 {% call related("Tokens", count=tokens | length, meta="for the API and the MCP server", add=("New token" if can_create_token else None), add_form="new-token", add_open=not tokens or typed_token) %}
   {% if batch %}
-  <form class="batch-bar" id="tokens-batch" method="post" action="/ui/users/{{ user.id }}/tokens/revoke" data-confirm="Revoke the ticked tokens? Whoever uses them is locked out at once." data-confirm-label="Revoke" data-confirm-danger>
+  <form class="batch-bar" id="tokens-batch" method="post" action="/ui/users/{{ user.id }}/tokens/revoke" data-confirm="Revoke the ticked tokens? Whoever uses them is locked out at once." data-confirm-label="Revoke" data-confirm-danger data-batch-one="token" data-batch-many="tokens" data-ask="Revoke {n}? Whoever uses them is locked out at once." data-danger>
     {{ csrf_field() }}
-    <span class="label">Ticked tokens</span>
+    <span class="label" data-batch-count>Ticked tokens</span>
     <button class="small danger" type="submit">{{ icon("slash-circle") }} Revoke</button>
   </form>
   {% endif %}

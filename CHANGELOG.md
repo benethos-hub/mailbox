@@ -333,6 +333,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   dialog of Settings saves with Save.
 - `benethos-mailbox-service`: Make a one-time password on a user's page
   asks first while the user has a password, as Set password does.
+- `benethos-mailbox-service`: the bar for ticked rows of Users, of a
+  mail list and of the tokens counts the ticks ("2 ticked"), keeps Apply
+  locked until a row is ticked and an action chosen, and starts its
+  action at an empty "Choose …". The box in the head shows some rows
+  ticked as mixed. The question names the action and the count, such as
+  "Disable 2 users?", red for what removes.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
