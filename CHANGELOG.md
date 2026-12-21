@@ -232,6 +232,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: Cancel stands beside Connect on the page
   that connects an account, and beside Change password, as under every
   other form of its own page.
+- `benethos-mailbox-service`: an empty list in the UI offers its first
+  step, such as New webhook, under the line that says it is empty. It
+  shows no filter bar while nothing is filtered, and the tokens,
+  devices and passkeys show no column heads over nothing. The filter
+  of failing webhooks reads "Failing".
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

@@ -29,7 +29,7 @@
   </table>
 </div>
 {% else %}
-{{ empty("No account matches." if bar.chips else "No account yet, or none you may see.") }}
+{% if bar.chips %}{{ empty("No account matches.") }}{% else %}{% call empty("No account yet, or none you may see.") %}{% if can_create %}{{ link_button("/ui/accounts/new", "Connect an account", "plus-lg", cls="primary") }}{% endif %}{% endcall %}{% endif %}
 {% endif %}
 {{ pager(pages, back="First", on="Next") }}
 {% endcall %}

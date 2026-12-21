@@ -71,7 +71,7 @@
   <div class="body tight">
     <div class="table-scroll">
       <table>
-        <thead><tr>{% if devices | length > 1 %}<th class="tick">{{ tick_all("devices-batch", "device") }}</th>{% endif %}<th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>
+        {% if devices %}<thead><tr>{% if devices | length > 1 %}<th class="tick">{{ tick_all("devices-batch", "device") }}</th>{% endif %}<th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>{% endif %}
         <tbody>
           {% set columns = 5 if devices | length > 1 else 4 %}
           {% for device in devices %}
@@ -109,7 +109,7 @@
   <div class="body tight">
     <div class="table-scroll">
       <table>
-        <thead><tr><th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>
+        {% if keys %}<thead><tr><th>Name</th><th>Added</th><th>Last used</th><th class="actions"><span class="sr">Actions</span></th></tr></thead>{% endif %}
         <tbody>
           {% for key in keys %}
           <tr>

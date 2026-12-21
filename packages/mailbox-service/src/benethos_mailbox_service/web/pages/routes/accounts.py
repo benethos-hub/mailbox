@@ -167,6 +167,7 @@ async def list_accounts(
         "auditable": {a.id for a in found.items if caller.allows("list_sends", a.id)},
         "outboxes": outboxes(caller, (a.id for a in found.items)),
         "pages": page_links(request, found.next_cursor),
+        "can_create": caller.allows("create_account"),
     }
     if is_reload(request):
         # The table reloads itself, with the same filter and page.
@@ -176,7 +177,6 @@ async def list_accounts(
         "pages/accounts.html",
         page="accounts",
         problem=problem,
-        can_create=caller.allows("create_account"),
         **table,
     )
 

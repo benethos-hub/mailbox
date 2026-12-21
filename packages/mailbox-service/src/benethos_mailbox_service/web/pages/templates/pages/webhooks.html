@@ -8,7 +8,7 @@
 {% endblock %}
 {% block content %}
 {% call card(webhooks | length | plural("webhook"), tight=True) %}
-<div class="body list-bar">{{ filter_bar(bar) }}</div>
+{% if webhooks or bar.chips %}<div class="body list-bar">{{ filter_bar(bar) }}</div>{% endif %}
 {% if webhooks %}
 <div class="table-scroll">
   <table>
@@ -27,7 +27,7 @@
   </table>
 </div>
 {% else %}
-{{ empty("No webhook matches." if bar.chips else "No webhook yet.") }}
+{% if bar.chips %}{{ empty("No webhook matches.") }}{% else %}{% call empty("No webhook yet.") %}{% if can_create %}{{ link_button("/ui/webhooks/new", "New webhook", "plus-lg", cls="primary") }}{% endif %}{% endcall %}{% endif %}
 {% endif %}
 {% endcall %}
 {% endblock %}

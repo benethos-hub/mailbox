@@ -5,6 +5,9 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from benethos_mailbox_service.assembly import Services
+
+from ...conftest import ADMIN
 from ...ui_helpers import post
 
 
@@ -39,3 +42,25 @@ def test_blue_is_a_right_and_a_fact_has_a_grey_outline(ui: TestClient) -> None:
 def test_the_primary_comes_first_with_cancel_beside_it(ui: TestClient) -> None:
     page = ui.get("/ui/password").text
     assert 'Change password</button><a class="btn" href="/ui">Cancel</a>' in page
+
+
+def test_an_empty_list_offers_its_first_step_and_no_bar(ui: TestClient) -> None:
+    page = ui.get("/ui/webhooks").text
+    assert '<div class="empty">No webhook yet.<div class="empty-action">' in page
+    assert page.count('href="/ui/webhooks/new"') == 2
+    assert 'role="search"' not in page
+    # With a filter the bar stays, so the filter can be taken back.
+    filtered = ui.get("/ui/webhooks?failing=1").text
+    assert 'role="search"' in filtered
+    assert "No webhook matches." in filtered
+    assert "> Failing</label>" in filtered
+
+
+def test_an_empty_token_list_has_no_column_heads(
+    ui: TestClient, services: Services
+) -> None:
+    user = services.users.create_user(ADMIN, "anna", [], [])
+    page = ui.get(f"/ui/users/{user.id}?tab=access").text
+    tokens = page.split("<h2>Tokens</h2>")[1].split("</section>")[0]
+    assert "No token yet." in tokens
+    assert "<thead>" not in tokens

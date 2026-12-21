@@ -25,7 +25,7 @@
   </table>
 </div>
 {% else %}
-{{ empty("No role yet.") }}
+{% call empty("No role yet.") %}{% if can_create %}{{ link_button("/ui/roles/new", "New role", "plus-lg", cls="primary") }}{% endif %}{% endcall %}
 {% endif %}
 {% endcall %}
 {% endblock %}

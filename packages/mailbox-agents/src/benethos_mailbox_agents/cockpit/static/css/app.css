@@ -269,6 +269,7 @@ footer {
 .card .body + .body { border-top: 1px solid var(--border); }
 .danger-zone > header h2 { color: var(--bad); }
 .card .body.list-bar { border-bottom: 1px solid var(--border); }
+.empty-action { margin-top: 12px; }
 
 /* The form at a row of a list, or at its head (docs/mailbox-service/UI.md 4.2): folded
  * until its button opens it, shown at once where the script does not run. */

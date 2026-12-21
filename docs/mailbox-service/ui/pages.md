@@ -131,6 +131,12 @@ refused, nothing changes, and the message names each refused entry
 with the reason. A batch of messages acts on the mail server, which
 cannot take back a part: it names the messages it could not change.
 
+An empty list says so in one line, and for whoever may create it repeats
+the primary action under that line (**No webhook yet.** with **New
+webhook**). While it is empty without a filter it shows no filter bar,
+and a table shows no column heads over nothing. With a filter the bar
+stays, so the filter can be taken back.
+
 Lists: Accounts, Users, Roles, Sends, Webhooks, Mail, Drafts, Outbox,
 Audit, Log, and Changes if it is built (6.7).
 

@@ -9,7 +9,7 @@
 {% endblock %}
 {% block content %}
 {% call card(none if pages[0] or pages[1] else users | length | plural("user"), tight=True) %}
-<div class="body list-bar">{{ filter_bar(bar) }}</div>
+{% if users or bar.chips or pages[0] %}<div class="body list-bar">{{ filter_bar(bar) }}</div>{% endif %}
 {% if users %}
 {% if can_batch %}
 <form class="batch-bar" id="users-batch" method="post" action="/ui/users/batch" data-confirm="Apply to the ticked users?" data-confirm-label="Apply">
@@ -53,7 +53,7 @@
   </table>
 </div>
 {% else %}
-{{ empty("No user matches." if bar.chips else "No user yet.") }}
+{% if bar.chips %}{{ empty("No user matches.") }}{% else %}{% call empty("No user yet.") %}{% if can_create %}{{ link_button("/ui/users/new", "New user", "plus-lg", cls="primary") }}{% endif %}{% endcall %}{% endif %}
 {% endif %}
 {{ pager(pages, back="First", on="Next") }}
 {% endcall %}

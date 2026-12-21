@@ -2,7 +2,9 @@
    no markup of its own for a button, a tag, a field, a card header, a
    pager or a filter bar. #}
 
-{% macro empty(text) %}<div class="empty">{{ text }}</div>{% endmacro %}
+{# Called with a block: the first step, for whoever may take it, repeated
+   from the head of the page. #}
+{% macro empty(text) %}{% set step = caller() if caller is defined else "" %}<div class="empty">{{ text }}{% if step | trim %}<div class="empty-action">{{ step }}</div>{% endif %}</div>{% endmacro %}
 
 {# An icon of the sprite, static/img/icons.svg (docs/mailbox-service/UI.md 7), by its
    name in Bootstrap Icons. Without ``label`` a word or the control

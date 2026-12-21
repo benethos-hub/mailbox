@@ -32,7 +32,7 @@ async def list_webhooks(
         request,
         (
             Field("account", "Account", "select", list(names.items())),
-            Field("failing", "failing", "flag"),
+            Field("failing", "Failing", "flag"),
         ),
         search=Field("url", "URL"),
     )
