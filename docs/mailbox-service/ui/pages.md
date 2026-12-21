@@ -134,7 +134,7 @@ Apply names the action and the count from the action's own sentence
 ("Disable 2 users?", "Take the role readers from 2 users?"), red for
 what removes. Without the script the bar works as a plain form.
 
-A batch of what the service keeps, users, tokens and devices, is all or
+A batch of what the service keeps, users and tokens, is all or
 nothing: it changes every ticked entry or none. Where one entry is
 refused, nothing changes, and the message names each refused entry
 with the reason. A batch of messages acts on the mail server, which
@@ -165,7 +165,8 @@ One record. Cards from top to bottom, always in this order:
    fields a removal needs (a device: the password and a code). Entries
    with no detail page of their own are removed only there. Lists with
    a batch have a tick box per row, one in the head for all, and a bar
-   above the table: devices and tokens remove or revoke the ticked ones.
+   above the table: tokens revoke the ticked ones. Devices and passkeys
+   have none, each is removed at its row.
    Without the script every form shows at once.
 3. **Change**: the form that edits the record, saved with one **Save**
    button. Fields the caller may not change are not shown.

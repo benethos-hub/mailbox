@@ -345,6 +345,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   messages or folders says so in place of its bin. Send on a new
   message asks nothing while To, Cc and Bcc are empty. One line under
   the folders says where a folder is renamed, moved or deleted.
+- `benethos-mailbox-service`: the devices of the second factor are
+  removed each at its row, as passkeys are, with the same dialog. The
+  bar for ticked devices and `POST /ui/second-factor/totp/remove-ticked`
+  are gone.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

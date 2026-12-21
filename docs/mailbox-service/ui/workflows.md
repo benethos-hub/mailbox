@@ -173,8 +173,9 @@ numbered steps, Cancel beside the button. The first
 device brings the ten recovery codes, shown once, with a button that
 copies them all and offered as a text file to download. The pencil on
 a device's row takes the new name, its bin the password and a code in
-the dialog. With two devices or more they can be ticked and removed
-together after one password and one code. The
+the dialog. A passkey's row works the same way: devices and passkeys
+are each removed at their row, with the same dialog, and neither list
+has a batch. The
 Recovery codes card says how many are left, and **Make new codes** in
 its head makes new ones after the password and the second factor in a
 dialog. New ones show once in a card of their own, **Your new recovery

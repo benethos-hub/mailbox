@@ -103,20 +103,3 @@ async def remove_device(
     with failing(page):
         totp.remove_device(caller, user_id, device_id)
     return back(request, page, "Device removed. The user's sessions end.")
-
-
-@router.post("/second-factor/totp/remove-ticked")
-async def remove_ticked(
-    request: Request,
-    caller: Actor,
-    confirmed: Confirmed,
-    totp: TotpDevices,
-    device: Annotated[list[str] | None, Form()] = None,
-) -> Response:
-    """The devices ticked in the list, after one password and one code or
-    passkey."""
-    with failing(FACTOR_PAGE, dialog="remove-ticked", first=confirmed.first):
-        stamp = await totp.remove_own_devices(
-            caller, device or [], confirmed.password, confirmed.code, confirmed.proof
-        )
-    return devices_removed(request, stamp, "Devices removed.")

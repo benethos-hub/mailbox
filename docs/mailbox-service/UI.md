@@ -186,3 +186,6 @@ These rules bind every page.
   kept and marked after a refusal. The app of a provider and taking a
   value from the configuration stay steps of their own. A folding card
   shows a chevron (4.2, 6.5).
+- 2026-12-21: devices and passkeys of the second factor alike, each
+  removed at its row with the same dialog, no batch for devices
+  (4.2, 6.3).
