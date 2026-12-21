@@ -222,6 +222,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the cards of a form such as New user
   stand apart as on every other page, and a field under the grid of a
   card, such as the roles, keeps its distance.
+- `benethos-mailbox-service`: the head of a card that folds, such as a
+  group on the page Settings, looks like the head of any card, and on
+  a phone its description stands under the title.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

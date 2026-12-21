@@ -102,6 +102,10 @@ Part of [UI.md](../UI.md): section 7.
 - **Distances**: cards stand 16 px apart (`--gap`), also inside a form
   that holds several of them. Fields stand 12 px apart, in a grid and
   one under another outside it.
+- **A card's head**: the title, then its description in small muted
+  text, then what stands at the right. A folding card's head, its
+  summary, looks the same with its chevron before the title. On a
+  phone the description takes a line of its own under the title.
 - **The question before a form**: a form that changes much carries
   `data-confirm`, the question and in a sentence after it what happens
   and what stays. `app.js` asks it in the page's own dialog, with the

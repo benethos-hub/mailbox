@@ -9,7 +9,7 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import Grant
 
-from ..conftest import ADMIN, browser_user
+from ..conftest import ADMIN, browser_admin, browser_user
 from .conftest import apart, served, sign_in
 
 
@@ -40,3 +40,27 @@ def test_cards_in_a_form_and_fields_outside_a_grid_keep_their_distance(
         grid = card.locator(".form-grid")
         roles = card.locator(".body > .field").first
         assert _top(roles) - _bottom(grid) == 12
+
+
+def test_the_head_of_a_folding_card_is_a_card_s_head(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    page.set_viewport_size({"width": 390, "height": 844})
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/settings")
+        head = page.locator("summary.card-summary").first
+        meta = head.locator(".meta")
+        assert meta.evaluate("e => getComputedStyle(e).fontSize") == "13px"
+        muted = page.evaluate(
+            "getComputedStyle(document.body).getPropertyValue('--text-muted')"
+        )
+        probe = page.evaluate(
+            """c => { const e = document.createElement('span');
+            e.style.color = c; document.body.append(e);
+            const v = getComputedStyle(e).color; e.remove(); return v }""",
+            muted.strip(),
+        )
+        assert meta.evaluate("e => getComputedStyle(e).color") == probe
+        # On a phone the description stands on a line of its own.
+        assert _top(meta) >= _bottom(head.locator("h2"))
