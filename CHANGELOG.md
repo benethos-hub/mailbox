@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-service`: the right `set_own_attach_urls`, the
+  group `attach.own` in `service`. Its holder keeps a list of their own
+  addresses to fetch a file from on the page `/ui/attach-urls`, from the
+  account menu, without another user's list and with no route of the
+  API. A change is in the audit of administration as a change of that
+  user, by that user.
 - `benethos-mailbox-service`: a user's own addresses the MCP server may
   fetch a file to attach from, `attach_urls` of a user, beside those of
   the installation. Set with `POST /v1/users` and `PATCH

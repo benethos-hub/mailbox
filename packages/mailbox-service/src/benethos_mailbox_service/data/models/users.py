@@ -17,9 +17,9 @@ RECIPIENT_PATTERN = rf"^(\*|\*@{_PART}|{_PART}@{_PART})$"
 SERVICE_DESCRIPTION = (
     "Rights of the service, bound to no account: `accounts.connect`, "
     "`users.read`, `users.manage`, `webhooks.manage`, `audit`, `metrics`, "
-    "`settings.manage`, `admin`, or single operations of them. `audit` "
-    "here reads the audit of administration, in a grant the sends of "
-    "accounts. `admin` is every right."
+    "`settings.manage`, `attach.own`, `admin`, or single operations of "
+    "them. `audit` here reads the audit of administration, in a grant "
+    "the sends of accounts. `admin` is every right."
 )
 
 

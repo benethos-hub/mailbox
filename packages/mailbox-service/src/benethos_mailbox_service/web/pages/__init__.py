@@ -26,6 +26,7 @@ from .deps import CsrfRefusedError
 from .forms import FormFailedError
 from .routes import (
     accounts,
+    attach_urls,
     audit,
     compose,
     connect,
@@ -78,6 +79,7 @@ AREAS = (
     totp,
     passkeys,
     time_zone,
+    attach_urls,
     roles,
     webhooks,
     docs,

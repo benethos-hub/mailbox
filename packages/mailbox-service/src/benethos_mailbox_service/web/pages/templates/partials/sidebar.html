@@ -36,6 +36,7 @@
       {% if own_page %}<a class="item" href="{{ own_page }}">{{ icon("person-circle") }} Your page</a>{% endif %}
       <a class="item" href="/ui/password">{{ icon("key") }} Password</a>
       <a class="item" href="/ui/time-zone">{{ icon("globe") }} Time zone <span class="hint">{{ time_zone() }}</span></a>
+      {% if own_urls %}<a class="item" href="/ui/attach-urls">{{ icon("paperclip") }} Addresses to fetch files from</a>{% endif %}
       <a class="item" href="/ui/second-factor">{{ icon("shield-lock") }} Second factor <span class="hint">{{ "on" if factor_on else "off" }}</span></a>
       <a class="item" href="/ui/docs">{{ icon("book") }} API documentation</a>
       <div class="sep"></div>

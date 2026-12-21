@@ -42,6 +42,9 @@ packages/mailbox-service/
       providers.py      # the guard of every connection, the adapters'
                         #   factory, OAuth apps, kinds offered, discovery
       domain.py         # build_services: the domain services wired
+      auth.py           # the auth service, its throttles and the
+                        #   tokens of connected apps
+      base.py           # Base, what every domain service is built on
       services.py       # Services, as web/ and cli/ reach them
       lifecycle.py      # opened() for a command, serving() for the app
       web.py            # create_app, openapi_json
@@ -192,9 +195,11 @@ packages/mailbox-service/
                         #   TotpService, PasskeyService,
                         #   ZoneService (the zone a user chose for
                         #   the UI), ConnectionService (the apps a
-                        #   user connected), one module each, the
-                        #   rules they share in rules.py, effective
-                        #   rights in effective.py
+                        #   user connected), AttachUrlService (a
+                        #   user's own addresses to fetch a file
+                        #   from), one module each, the rules they
+                        #   share in rules.py, effective rights in
+                        #   effective.py
       accounts/         # AccountService, Adapters (the live adapter per
                         #   account), OAuthService, abilities: what each
                         #   operation needs of an account, 501 for a lack or

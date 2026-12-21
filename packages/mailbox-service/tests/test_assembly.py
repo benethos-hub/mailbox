@@ -16,8 +16,8 @@ PART_LINES = {
         {"web"},
         {"lifecycle"},
         {"domain"},
-        {"storage", "secrets", "providers"},
-        {"services"},
+        {"auth", "storage", "secrets", "providers"},
+        {"base", "services"},
     ),
     "cli": (
         {

@@ -2,11 +2,13 @@
 the caller's rights (docs/mailbox-service/PERMISSIONS.md). One service each, the rules
 they share in ``rules``, what a user may do in effect in ``effective``,
 the time zone a user chose for the UI in ``zones``, the apps a user
-connected in ``connections``.
+connected in ``connections``, a user's own addresses to fetch a file
+from in ``attach_urls``.
 """
 
 from __future__ import annotations
 
+from .attach_urls import AttachUrlService
 from .connections import ConnectionService
 from .effective import (
     AccountRights,
@@ -28,6 +30,7 @@ from .zones import ZoneService
 __all__ = [
     "BATCH_ACTIONS",
     "AccountRights",
+    "AttachUrlService",
     "BatchOutcome",
     "ConnectionService",
     "DeviceAdded",

@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from functools import partial
 
 from ..common.clock import utc_now
@@ -16,18 +15,13 @@ from ..data.models import OutboxJob, ProviderType
 from ..data.protocols import Lookup, OAuthClient, Resolve, SafeFetcher
 from ..data.providers import ProviderFactory
 from ..data.secrets import CredentialVault, KeyProvider, PasswordHasher
-from ..data.storage import Repositories, open_repositories
+from ..data.storage import open_repositories
 from ..domain.accounts import AccountHooks, AccountService, Adapters, OAuthService
-from ..domain.activity import ActivityLog
 from ..domain.auth import (
     HASH_LABEL,
-    AuthService,
-    ConnectionTokens,
     Passkeys,
-    Passwords,
     RecoveryCodes,
     SecondFactors,
-    SignInThrottle,
     Totp,
 )
 from ..domain.changes import ChangeFeed
@@ -51,6 +45,7 @@ from ..domain.system import (
     StatusService,
 )
 from ..domain.users import (
+    AttachUrlService,
     ConnectionService,
     Effective,
     PasskeyService,
@@ -65,6 +60,8 @@ from ..domain.users import (
 )
 from ..domain.webhooks import WebhookDispatcher, WebhookService
 from . import providers, secrets
+from .auth import auth_service
+from .base import Base
 from .services import Services
 from .storage import server_of, storage
 
@@ -110,7 +107,7 @@ def build_services(
         if take:
             live.take_once()
         records.audit.keep_for(lambda: live.current().audit_days)
-        base = _Base(settings, repositories, records.activity, clock, live)
+        base = Base(settings, repositories, records.activity, clock, live)
         fetcher = providers.guard(settings, resolve, lookup)
         clients = (
             oauth_clients
@@ -156,6 +153,7 @@ def build_services(
             users=services.users,
             roles=services.roles,
             zones=services.zones,
+            attach_urls=services.attach_urls,
             tokens=services.tokens,
             connections=services.connections,
             passwords=services.passwords,
@@ -236,24 +234,13 @@ def build_services(
         raise
 
 
-@dataclass(frozen=True)
-class _Base:
-    """What every service is built on."""
-
-    settings: Settings
-    repositories: Repositories
-    activity: ActivityLog
-    clock: Callable[[], datetime]
-    live: LiveSettings
-
-
 class _Domain:
     """The services of the domain on ``base``, built in the order in which
     they need each other."""
 
     def __init__(
         self,
-        base: _Base,
+        base: Base,
         vault: CredentialVault,
         changes: ChangeFeed,
         adapters: Adapters,
@@ -287,7 +274,7 @@ class _Domain:
                 clock=clock,
             ),
         )
-        self.auth = _auth(base, password_hasher, factors, server)
+        self.auth = auth_service(base, password_hasher, factors, server)
         self.sends = SendControl(
             repositories.sends,
             clock=clock,
@@ -311,6 +298,11 @@ class _Domain:
         self.tokens = TokenService(repositories.tokens, self.auth, rules, activity)
         self.roles = RoleService(repositories.roles, rules, activity)
         self.zones = ZoneService(repositories.users)
+        self.attach_urls = AttachUrlService(
+            repositories.users,
+            activity,
+            lambda: list(base.live.current().attach_urls),
+        )
         self.connections = ConnectionService(
             server if isinstance(server, KeepsConnections) else None,
             self.auth.connections,
@@ -436,54 +428,7 @@ class _Domain:
         )
 
 
-def _auth(
-    base: _Base,
-    password_hasher: PasswordHasher | None,
-    factors: SecondFactors,
-    server: AuthorizationServer | None = None,
-) -> AuthService:
-    """The auth service. With ``server`` it takes the tokens of connected
-    apps for the resources of the settings."""
-    settings, repositories, clock = base.settings, base.repositories, base.clock
-    live = base.live
-
-    def failures() -> int:
-        return live.current().sign_in_failures
-
-    def lockout() -> timedelta:
-        return timedelta(minutes=live.current().sign_in_lockout_minutes)
-
-    def name_wait() -> timedelta:
-        return timedelta(seconds=live.current().sign_in_name_wait)
-
-    return AuthService(
-        repositories.users,
-        repositories.roles,
-        repositories.tokens,
-        Passwords(
-            repositories.passwords,
-            password_hasher,
-            clock=clock,
-            at_once=settings.password_hashes_at_once,
-        ),
-        clock=clock,
-        throttle=SignInThrottle(failures, window=lockout, lockout=lockout, clock=clock),
-        names=SignInThrottle(failures, window=lockout, lockout=name_wait, clock=clock),
-        activity=base.activity,
-        factors=factors,
-        callers=repositories.callers,
-        connections=(
-            ConnectionTokens(
-                server, lambda: base.live.current().connect_resources, clock=clock
-            )
-            if server is not None
-            else None
-        ),
-        connect_second_factor=lambda: base.live.current().connect_second_factor,
-    )
-
-
-def _worker(base: _Base, adapters: Adapters, sync: SyncService) -> SyncWorker:
+def _worker(base: Base, adapters: Adapters, sync: SyncService) -> SyncWorker:
     """The background sync, always built: an interval of 0 in the settings
     switches it off while it runs, and a number on again."""
     live = base.live
