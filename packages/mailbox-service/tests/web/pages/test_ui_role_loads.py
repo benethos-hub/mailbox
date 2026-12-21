@@ -1,0 +1,165 @@
+"""A role loaded into the rights of a user's form (PERMISSIONS.md 8.7):
+rows added without accounts, what was typed kept, nothing stored."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+
+from fastapi.testclient import TestClient
+
+from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.common.clock import utc_now
+from benethos_mailbox_service.data.models import Grant
+
+from ...conftest import ADMIN, bearer_for, browser_user
+from ...ui_helpers import post, sign_in
+
+LOADED = "The role {} is loaded: its grants are added below"
+
+
+def _sender(services: Services) -> None:
+    """A role that reads in a folder and sends a few a day to anyone, with
+    an end, and a right of the service."""
+    services.roles.create_role(
+        ADMIN,
+        "sender",
+        [
+            Grant(
+                accounts=["*"],
+                allow=["mail.read", "send", "get_status"],
+                max_sends_per_day=5,
+                folders=["inbox"],
+                expires_at=utc_now() + timedelta(days=30),
+            )
+        ],
+        ["webhooks.manage", "list_users"],
+    )
+
+
+def test_both_pages_of_a_user_offer_every_role_to_load(
+    ui: TestClient, services: Services
+) -> None:
+    services.roles.create_role(ADMIN, "tpl", [Grant(accounts=[], allow=["drafts"])])
+    services.roles.create_role(
+        ADMIN, "readers", [Grant(accounts=["*"], allow=["mail.read"])]
+    )
+    anna = services.users.create_user(ADMIN, "anna", [], [])
+    for url, action in (
+        ("/ui/users/new", "/ui/users/new/load"),
+        (f"/ui/users/{anna.id}", f"/ui/users/{anna.id}/load"),
+    ):
+        page = ui.get(url).text
+        for role in ("readers", "tpl"):
+            assert (
+                f'name="load" value="{role}" formaction="{action}" formnovalidate>'
+                in page
+            )
+
+
+def test_a_load_on_a_new_user_adds_rows_and_keeps_what_was_typed(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    _sender(services)
+    page = post(
+        ui,
+        "/ui/users/new/load",
+        {
+            "name": "anna",
+            "signs_in_to": "ui",
+            "grants": "2",
+            "g0_accounts": account_id,
+            "g0_allow": "drafts",
+            "service": "audit",
+            "load": "sender",
+        },
+    )
+    assert page.status_code == 200
+    assert LOADED.format("sender") in page.text
+    assert 'value="anna"' in page.text
+    assert 'name="signs_in_to" value="ui" checked' in page.text
+    # The row typed first, the loaded one second, then the empty one.
+    assert 'name="grants" value="3"' in page.text
+    assert 'name="g0_accounts" value="' + account_id + '" checked' in page.text
+    assert 'name="g1_loaded" value="sender"' in page.text
+    assert 'name="g1_allow" value="send" checked' in page.text
+    assert 'name="g1_accounts" value="*" />' in page.text
+    assert 'id="f-g1_max" name="g1_max" inputmode="numeric" value="5"' in page.text
+    assert ">inbox</textarea>" in page.text
+    assert 'name="g1_expires" type="datetime-local" value=""' in page.text
+    assert 'name="g1_more" value="get_status"' in page.text
+    for right in ("audit", "webhooks.manage"):
+        assert f'name="service" value="{right}" checked' in page.text
+    assert 'name="service_more" value="list_users"' in page.text
+    assert all(u.name != "anna" for u in services.users.list_users(ADMIN))
+
+
+def test_a_load_on_a_user_page_keeps_its_rows_and_stores_nothing(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    services.roles.create_role(ADMIN, "tpl", [Grant(accounts=[], allow=["drafts"])])
+    own = Grant(accounts=[account_id], allow=["mail.read"])
+    anna = services.users.create_user(ADMIN, "anna", [], [own])
+    page = post(
+        ui,
+        f"/ui/users/{anna.id}/load",
+        {
+            "name": "Anna B",
+            "grants": "2",
+            "g0_accounts": account_id,
+            "g0_allow": "mail.read",
+            "load": "tpl",
+        },
+    )
+    assert LOADED.format("tpl") in page.text
+    assert 'value="Anna B"' in page.text
+    assert '<span class="tag">from the role tpl</span>' in page.text
+    assert "From the role tpl: choose its accounts." in page.text
+    stored = services.users.get_user(ADMIN, anna.id)
+    assert stored.name == "anna" and stored.grants == [own]
+
+
+def test_a_loaded_grant_is_saved_once_its_accounts_are_chosen(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    services.roles.create_role(ADMIN, "tpl", [Grant(accounts=[], allow=["drafts"])])
+    anna = services.users.create_user(ADMIN, "anna", [], [])
+    row = {"name": "anna", "grants": "1", "g0_allow": "drafts", "g0_loaded": "tpl"}
+    refused = post(ui, f"/ui/users/{anna.id}", row)
+    assert "a grant needs at least one account" in refused.text
+    assert 'name="g0_loaded" value="tpl"' in refused.text
+    saved = post(ui, f"/ui/users/{anna.id}", {**row, "g0_accounts": account_id})
+    assert "Saved." in saved.text
+    assert services.users.get_user(ADMIN, anna.id).grants == [
+        Grant(accounts=[account_id], allow=["drafts"])
+    ]
+
+
+def test_a_loaded_grant_that_sends_names_its_recipients(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    row = {
+        "name": "anna",
+        "grants": "1",
+        "g0_accounts": account_id,
+        "g0_allow": "send",
+        "g0_loaded": "sender",
+    }
+    refused = post(ui, "/ui/users", row)
+    assert "grant 1: name the recipients it may send to" in refused.text
+    made = post(ui, "/ui/users", {**row, "g0_recipients": "*@example.org"})
+    assert "anna created." in made.text
+    # Typed by hand, a grant that sends to anyone is the caller's choice.
+    by_hand = {k: v for k, v in row.items() if k != "g0_loaded"}
+    assert "bob created." in post(ui, "/ui/users", {**by_hand, "name": "bob"}).text
+
+
+def test_a_load_asks_to_read_the_role(
+    app_client: TestClient, services: Services
+) -> None:
+    services.roles.create_role(ADMIN, "tpl", [Grant(accounts=[], allow=["drafts"])])
+    sign_in(app_client, *browser_user(services, service=["create_user", "list_users"]))
+    page = post(app_client, "/ui/users/new/load", {"name": "x", "load": "tpl"})
+    assert "missing right: get_role" in page.text
+    assert LOADED.format("tpl") not in page.text
+    headers = bearer_for(services, service=["admin"])
+    assert app_client.post("/ui/users/new/load", headers=headers).status_code != 200

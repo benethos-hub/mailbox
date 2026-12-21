@@ -3,7 +3,7 @@
 {% from "components/factor.html" import confirm_fields with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
-{% from "components/grants.html" import grant_editor, grants_of, role_checks, role_tags, sending_of, service_editor, service_of %}
+{% from "components/grants.html" import grant_editor, grants_of, role_checks, role_loads, role_tags, sending_of, service_editor, service_of %}
 {% block title %}{{ user.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ user.name }}{% endblock %}
 {% block subheading %}{{ breadcrumb([("Users", "/ui/users"), (user.name, None)]) }}{% endblock %}
@@ -76,6 +76,7 @@
       {% endif %}
     </div>
     {% if role_choices %}{{ role_checks(role_choices, typed.roles if typed else user.roles) }}{% endif %}
+    {{ role_loads(loads, "/ui/users/" ~ user.id ~ "/load") }}
     <details class="fold"{% if typed %} open{% endif %}>
       <summary>Service rights</summary>
       {{ service_editor(service, service_names, service_ops) }}

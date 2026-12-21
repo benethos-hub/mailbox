@@ -199,6 +199,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   a grant without an account reads "no account". A template is no tick
   among the roles of a user and no choice of the filter and the batch
   of the list Users, unless a user holds it.
+- `benethos-mailbox-service`: Start from a role on the page of a user
+  and on New user loads a role into the form: its grants are added as
+  rows without their accounts and without an end, and its service
+  rights are ticked. What the form held stays, and nothing is stored
+  before Save. A grant that sends and came by a load names its
+  recipients before Save.
 
 ### Changed
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all

@@ -138,14 +138,15 @@ async def change_users(
 @router.get("/users/new")
 async def new_user(request: Request, caller: Viewer) -> HTMLResponse:
     caller.require("create_user")
-    return _newuser_page(request, caller)
+    return new_user_page(request, caller)
 
 
-def _newuser_page(
+def new_user_page(
     request: Request,
     caller: Access,
     form: FormData | None = None,
     err: str | None = None,
+    msg: str | None = None,
 ) -> HTMLResponse:
     """The editor of a new user, empty or as ``form`` held it."""
     typed = UserForm.of(form) if form is not None else None
@@ -155,6 +156,7 @@ def _newuser_page(
         page="users",
         status_code=REFUSED if err else 200,
         err=err,
+        msg=msg,
         typed=typed,
         role_choices=_role_choices(request, caller, typed.roles if typed else []),
         can_set_password=caller.allows("set_password"),
@@ -205,7 +207,7 @@ async def create_user(
     typed = UserForm.of(form)
     ui_sign_in = typed.signs_in_to == "ui"
     with failing(
-        "/ui/users/new", again=lambda err: _newuser_page(request, caller, form, err)
+        "/ui/users/new", again=lambda err: new_user_page(request, caller, form, err)
     ):
         user = users.create_user(
             caller,
@@ -241,6 +243,7 @@ async def user_page(
     token_form: FormData | None = None,
     typed_urls: list[str] | None = None,
     err: str | None = None,
+    msg: str | None = None,
 ) -> HTMLResponse:
     """A user's page, at one of its tabs. With ``form`` its editor shows
     what was typed, on Rights, with ``token_form`` the fields of a new
@@ -263,6 +266,7 @@ async def user_page(
         page="users",
         status_code=REFUSED if err else 200,
         err=err,
+        msg=msg,
         typed=typed,
         typed_urls=[url for url in typed_urls if url.strip()]
         if typed_urls is not None

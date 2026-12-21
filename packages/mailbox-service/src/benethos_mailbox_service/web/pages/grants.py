@@ -7,9 +7,9 @@ The service rights are ``service`` (groups or ``admin``) and
 ``g<i>_more`` (further operation names), ``g<i>_recipients`` (one pattern
 per line), ``g<i>_max`` (sends per day), ``g<i>_folders`` (one folder per
 line, empty for every folder), ``g<i>_expires`` (a local date and time,
-empty for never) and ``g<i>_remove``. ``grants``
-says how many rows the form has. A row with neither accounts nor rights
-is the empty one for adding and is left out.
+empty for never), ``g<i>_loaded`` (the role a load brought it from) and
+``g<i>_remove``. ``grants`` says how many rows the form has. A row with
+neither accounts nor rights is the empty one for adding and is left out.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from starlette.datastructures import FormData
 
 from benethos_mailbox_common.times import typed
 
-from ...data.models import Account, Grant
+from ...data.models import Account, Grant, Role
 from ...domain.rights import permissions
 from .forms import FormError, first_problem, text_of, texts_of, whole_number
 
@@ -108,6 +108,8 @@ class GrantRow:
     expires: str = ""
     # One folder per line, empty for every folder.
     folders: str = ""
+    # The role a load brought it from, empty for none.
+    loaded: str = ""
 
 
 EMPTY_ROW = GrantRow([], [], "", "", "")
@@ -258,6 +260,7 @@ def _typed(form: FormData) -> Iterator[tuple[int, GrantRow]]:
                 max_per_day=text_of(form, prefix + "max"),
                 expires=text_of(form, prefix + "expires"),
                 folders=text_of(form, prefix + "folders"),
+                loaded=text_of(form, prefix + "loaded"),
             ),
         )
 
@@ -293,6 +296,11 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
         if not accounts and not allow:
             continue
         recipients = [v for v in _SPLIT.split(row.recipients) if v]
+        # A grant a load brought names whom it sends to (PERMISSIONS.md 8.7).
+        if row.loaded and "send" in allow and not recipients:
+            raise GrantFormError(
+                f"grant {index + 1}: name the recipients it may send to"
+            )
         limit = row.max_per_day
         per_day = whole_number(limit) if limit else None
         if limit and per_day is None:
@@ -326,3 +334,45 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
                 reason = first_problem(exc)
             raise GrantFormError(f"grant {index + 1}: {reason}") from None
     return grants
+
+
+def with_role(form: FormData, role: Role) -> FormData:
+    """``form`` with the grants of ``role`` added as further rows, each
+    marked with the role, without its accounts and without an end, and
+    the role's service rights ticked (PERMISSIONS.md 8.7). What the form
+    held stays. Nothing is stored."""
+    pairs = [(k, v) for k, v in form.multi_items() if k not in _LOAD_FIELDS]
+    index = min(_count(form), MAX_ROWS)
+    for grant in role.grants:
+        if not grant.allow:
+            continue
+        prefix = f"g{index}_"
+        pairs += [
+            (prefix + "allow", name) for name in grant.allow if name in GROUP_NAMES
+        ]
+        pairs += [
+            (prefix + "more", " ".join(n for n in grant.allow if n not in GROUP_NAMES)),
+            (prefix + "recipients", "\n".join(grant.recipients or [])),
+            (prefix + "max", _number(grant.max_sends_per_day)),
+            (prefix + "folders", "\n".join(grant.folders or [])),
+            (prefix + "loaded", role.id),
+        ]
+        index += 1
+    ticked = texts_of(form, "service")
+    more = [v for v in _SPLIT.split(text_of(form, "service_more")) if v]
+    for name in role.service:
+        if name in SERVICE_NAMES and name not in ticked:
+            pairs.append(("service", name))
+        elif name not in SERVICE_NAMES and name not in more:
+            more.append(name)
+    pairs += [("service_more", " ".join(more)), ("grants", str(index))]
+    return FormData(pairs)
+
+
+# What a load sets anew: the rows the form has, the further service
+# rights, and the role it was asked for.
+_LOAD_FIELDS = frozenset({"grants", "service_more", "load"})
+
+
+def _number(value: int | None) -> str:
+    return str(value) if value is not None else ""

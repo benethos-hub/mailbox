@@ -9,7 +9,8 @@ from starlette.datastructures import FormData
 
 from ...data.models import Grant
 from ...domain.rights import Access
-from ..services import get_accounts
+from ..services import get_accounts, get_roles
+from .deps import if_allowed
 from .grants import (
     GROUP_NAMES,
     GROUP_SECTIONS,
@@ -35,12 +36,19 @@ def editor(
     form: FormData | None = None,
 ) -> dict[str, Any]:
     """What the editor of rights needs: the service rights and the grant
-    rows, as ``form`` held them, else those of ``service`` and ``grants``."""
+    rows, as ``form`` held them, else those of ``service`` and ``grants``,
+    and ``loads``, the roles the caller sees, each to load into the form."""
     accounts = get_accounts(request)
     rows: list[GrantRow] = (
         typed_rows(form) if form is not None else rows_of(grants, zone_of(request))
     )
     held: ServiceRow = typed_service(form) if form is not None else service_of(service)
+    loads: list[str] = if_allowed(
+        caller,
+        "list_roles",
+        lambda: sorted(role.id for role in get_roles(request).list_roles(caller)),
+        [],
+    )
     return {
         "service": held,
         "service_names": SERVICE_NAMES,
@@ -49,4 +57,5 @@ def editor(
         "groups": GROUP_SECTIONS,
         "group_ops": {name: group_hint(name) for name in GROUP_NAMES},
         "service_ops": {name: service_hint(name) for name in SERVICE_NAMES},
+        "loads": loads,
     }

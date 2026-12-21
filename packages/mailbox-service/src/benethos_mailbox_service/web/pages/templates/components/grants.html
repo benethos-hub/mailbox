@@ -3,6 +3,20 @@
    Roles: as tags, and as checkboxes to give. #}
 {% from "components/ui.html" import icon, toggle %}
 
+{# The roles a form of rights loads (PERMISSIONS.md 8.7): each a button
+   that posts the form to ``action``, so what was typed stays. #}
+{% macro role_loads(loads, action) %}
+{% if loads %}
+<div class="field">
+  <span class="label">Start from a role</span>
+  <div class="checks">
+    {% for role in loads %}<button class="small" type="submit" name="load" value="{{ role }}" formaction="{{ action }}" formnovalidate>{{ icon("download") }} {{ role }}</button>{% endfor %}
+  </div>
+  <span class="hint">Adds the role's grants below without their accounts, and ticks its service rights. Nothing is stored before you save.</span>
+</div>
+{% endif %}
+{% endmacro %}
+
 {% macro grants_of(grants, names) %}{% for grant in grants %}{{ grant_summary(grant, names) }}{% else %}—{% endfor %}{% endmacro %}
 
 {% macro service_of(service) %}{% for right in service %}<span class="tag accent">{{ right }}</span> {% else %}—{% endfor %}{% endmacro %}
@@ -101,6 +115,7 @@
    stored one. #}
 {% macro row_summary(row, names) %}
 <div class="grant">
+  {% if row.loaded %}<span class="tag">from the role {{ row.loaded }}</span>{% endif %}
   <span class="muted">on</span>
   {% for account in row.accounts %}<span class="tag">{{ "every account" if account == "*" else names.get(account, account) }}</span> {% else %}<span class="muted">no account</span>{% endfor %}
   <span class="muted">may</span>
@@ -113,8 +128,10 @@
 {% endmacro %}
 
 {% macro _grant_fields(row, i, account_choices, groups, group_ops) %}
+  {% if row.loaded %}<input type="hidden" name="g{{ i }}_loaded" value="{{ row.loaded }}" />{% endif %}
   <div class="field">
     <span class="label">Accounts</span>
+    {% if row.loaded %}<span class="hint">From the role {{ row.loaded }}: choose its accounts. Check its folders too: one named by its name or id fits the account it was named for.</span>{% endif %}
     <div class="checks">
       <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="*"{% if "*" in row.accounts %} checked{% endif %} /> every account, also later ones</label>
       {% for id, email in account_choices %}
