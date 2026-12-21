@@ -378,6 +378,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   such as Take from the configuration, says beside itself what it waits
   for while the form holds changes: "Waits for your 2 changes: save or
   discard them first."
+- `benethos-mailbox-service`: the page Settings shows the Microsoft app
+  and the Google client as a block each, with its facts and its
+  buttons. An empty client id reads "the project's app" or "none", and
+  a dialog of an app with no account connected says so in a sentence
+  of its own.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

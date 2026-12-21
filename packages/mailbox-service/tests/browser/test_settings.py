@@ -25,6 +25,14 @@ HOSTS = "connect_redirect_hosts"
 NEVER_SHOWN = "never-shown-on-the-page"
 
 
+def _steps_wait(page: Page) -> None:
+    """Beside each locked step of its own, what it waits for."""
+    take = page.locator("[data-own-step]").first
+    expect(take).to_be_disabled()
+    wait = take.locator("xpath=following-sibling::*[@data-own-wait]").first
+    expect(wait).to_have_text("Waits for your 2 changes: save or discard them first.")
+
+
 def test_changes_are_counted_in_the_page_and_saved_once(
     page: Page, settings: Settings, services: Services
 ) -> None:
@@ -48,13 +56,7 @@ def test_changes_are_counted_in_the_page_and_saved_once(
         page.fill(f"#f-s-{HOSTS}-new", "app.example.org")
         page.keyboard.press("Enter")
         expect(count).to_have_text("2 changes")
-        # Beside each locked step of its own, what it waits for.
-        take = page.locator("[data-own-step]").first
-        expect(take).to_be_disabled()
-        wait = take.locator("xpath=following-sibling::*[@data-own-wait]").first
-        expect(wait).to_have_text(
-            "Waits for your 2 changes: save or discard them first."
-        )
+        _steps_wait(page)
         # Folded, the group counts its changes.
         page.locator("details#group-connect > summary").click()
         expect(connect).not_to_have_attribute("open", "")
@@ -255,8 +257,8 @@ def test_a_google_client_set_in_its_dialog_and_its_secret_never_shown(
         expect(group).to_have_attribute("open", "")
         expect(group).to_contain_text("client.example.org")
         secret = group.locator(
-            "xpath=.//dt[normalize-space()='Google: client secret']"
-            "/following-sibling::dd[1]"
+            "xpath=.//dt[normalize-space()='Google client']/following-sibling::dd[1]"
+            "//dt[normalize-space()='Client secret']/following-sibling::dd[1]"
         )
         expect(secret).to_have_text(re.compile(r"^\s*set\b"))
         # Opened again, the secret's field is empty.

@@ -217,6 +217,8 @@ def _settings_page(
         others=changing.others if changing else (),
         apps=changing.apps if changing else {},
         app_words=APP_WORDS,
+        steps=STEPS,
+        app_settings={name for names in STEPS.values() for name in names},
         needs_code=changing.needs_code if changing else False,
         ways=offered(request, caller.user_id) if changing else None,
         audit=caller.allows("list_activity"),

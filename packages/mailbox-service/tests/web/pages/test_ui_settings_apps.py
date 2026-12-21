@@ -59,7 +59,8 @@ def test_each_app_has_a_dialog_that_never_shows_a_secret(
     page = client.get("/ui/settings").text
     assert 'id="app-google"' in page and 'id="app-microsoft"' in page
     assert "1 connected Gmail account, of every user," in page
-    assert "0 connected Microsoft accounts, of every user," in page
+    assert "0 connected Microsoft accounts" not in page
+    assert "No Microsoft account is connected now" in page
     secret = page.split('id="f-app-google-secret"', 1)[1].split(">", 1)[0]
     assert "value=" not in secret and 'type="password"' in secret
     assert "Empty keeps the secret set now" in page
@@ -140,3 +141,41 @@ def test_an_app_not_changed_here_is_refused(
     client, _, password = google_set
     answer = post(client, "/ui/settings/app/yahoo", {"password": password})
     assert "The app yahoo is not changed here." in answer.text
+
+
+def _block(page: str, title: str) -> str:
+    """The block of the app ``title``: its facts and its steps."""
+    return page.split(f"<dt>{title}</dt>", 1)[1].split("</div>\n  </dd>", 1)[0]
+
+
+def test_each_app_is_a_block_with_its_facts_and_its_steps(
+    google_set: tuple[TestClient, Services, str],
+) -> None:
+    client, _, _ = google_set
+    page = client.get("/ui/settings").text
+    assert "<dt>Apps</dt>" not in page and "Microsoft: client id" not in page
+    microsoft = _block(page, "Microsoft app")
+    google = _block(page, "Google client")
+    assert "<dt>Who may sign in</dt>" in microsoft
+    assert 'data-dialog="app-microsoft"' in microsoft
+    assert 'data-dialog="app-google"' not in microsoft
+    assert 'data-dialog="app-google"' in google
+    assert 'data-dialog="remove-app-google"' in google
+    # An empty client id says what signs in instead of a dash.
+    client_id = microsoft.split("<dt>Client id</dt>", 1)[1].split("</dd>", 1)[0]
+    assert client_id.split("<dd>", 1)[1].split()[:3] == ["the", "project&#39;s", "app"]
+    assert google.split("<dt>Client id</dt><dd>", 1)[1].startswith("client.example.org")
+
+
+def test_an_empty_google_client_reads_none() -> None:
+    settings = Settings(storage="memory")
+    services = build_services(settings, password_hasher=CHEAP)
+    services.vault.initialize()
+    services.settings.live.take_once()
+    with TestClient(create_app(settings, services)) as client:
+        sign_in(client, *browser_admin(services))
+        page = client.get("/ui/settings").text
+    google = _block(page, "Google client")
+    client_id = google.split("<dt>Client id</dt>", 1)[1].split("</dd>", 1)[0]
+    assert client_id.split("<dd>", 1)[1].split()[0] == "none"
+    assert "No Gmail account is connected now" in page

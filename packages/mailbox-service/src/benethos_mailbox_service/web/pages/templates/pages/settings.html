@@ -89,8 +89,12 @@
    change of it ends. #}
 {% macro app_title(app) %}{{ app_words[app.step].title }}{% endmacro %}
 {% macro app_accounts(app) %}{{ app.accounts }} connected {{ app_words[app.step].kind }} account{{ "s" if app.accounts != 1 }}, of every user,{% endmacro %}
-{% macro app_ends(app) %}A new secret for the same {{ app_words[app.step].same }} ends nothing. {{ app_words[app.step].asks }} {{ app_accounts(app) }} to be connected again. An open sign-in ends and starts again.{% endmacro %}
-{% macro app_removed(app) %}{{ app_accounts(app) | trim(",") }} have to be connected again. {{ app_words[app.step].removed }}{% endmacro %}
+{% macro app_none(app) %}No {{ app_words[app.step].kind }} account is connected now, so none has to be connected again.{% endmacro %}
+{% macro app_ends(app) %}A new secret for the same {{ app_words[app.step].same }} ends nothing. {% if app.accounts %}{{ app_words[app.step].asks }} {{ app_accounts(app) }} to be connected again.{% else %}{{ app_none(app) }}{% endif %} An open sign-in ends and starts again.{% endmacro %}
+{% macro app_removed(app) %}{% if app.accounts %}{{ app_accounts(app) | trim(",") }} have to be connected again.{% else %}{{ app_none(app) }}{% endif %} {{ app_words[app.step].removed }}{% endmacro %}
+
+{# The value of a setting of an app: what an empty client id means. #}
+{% macro app_value(step, setting) %}{% if setting.name.endswith("_client_id") and setting.value is none %}{{ "the project's app" if step == "microsoft" else "none" }}{% else %}{{ shown_value(setting) }}{% endif %}{% endmacro %}
 
 {% block content %}
 {% if changes and source == "configuration" %}
@@ -124,7 +128,7 @@
 <details class="card" id="group-{{ group.name }}"{% if group.name in opened %} open{% endif %}>
   <summary class="card-summary"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}.</span>{% if not_default[group.name] %} <span class="tag">{{ not_default[group.name] }} not default</span>{% endif %}{% if editing %} <span class="tag warn" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
   <div class="body"><dl class="facts settings">
-  {% for setting in group.settings %}
+  {% for setting in group.settings if setting.name not in app_settings %}
   {% set offer = changes.get(setting.name) if setting.changeable else none %}
   {% set field = fields.get(setting.name) %}
   {% call fact(setting.label) %}
@@ -136,14 +140,26 @@
     <span class="sub mono">{{ setting.variable }}</span>
   {% endcall %}
   {% endfor %}
-  {% if group.name == "accounts" and apps %}<dt>Apps</dt><dd><div class="form-actions">
-    {% for app in apps.values() %}
-    {{ own_step("app-" ~ app.step, "Change the " ~ app_title(app), "pencil") }}
-    {% if app.remove %}{{ own_step("remove-app-" ~ app.step, "Remove the " ~ app_title(app), "trash", danger=True) }}{% endif %}
-    {% if app.take %}{{ own_step("take-app-" ~ app.step, "Take the " ~ app_title(app) ~ " from the configuration", "file-earmark-arrow-down") }}{% endif %}
+  {# The app of a provider: one block with its settings and its steps. #}
+  {% for step, names in steps.items() %}
+  {% set own = group.settings | selectattr("name", "in", names) | list %}
+  {% if own %}
+  <dt>{{ app_words[step].title }}</dt><dd>
+    <dl class="facts app-facts">
+    {% for setting in own %}
+    {% call fact(setting.label.split(": ", 1)[-1] | capitalize) %}{{ app_value(step, setting) }} {{ value_tags(setting) }}<span class="sub">{{ setting.help }}</span><span class="sub mono">{{ setting.variable }}</span>{% endcall %}
     {% endfor %}
-    {{ own_wait() }}
-  </div></dd>{% endif %}
+    </dl>
+    {% set app = apps.get(step) %}
+    {% if app %}<div class="form-actions">
+      {{ own_step("app-" ~ step, "Change the " ~ app_title(app), "pencil") }}
+      {% if app.remove %}{{ own_step("remove-app-" ~ step, "Remove the " ~ app_title(app), "trash", danger=True) }}{% endif %}
+      {% if app.take %}{{ own_step("take-app-" ~ step, "Take the " ~ app_title(app) ~ " from the configuration", "file-earmark-arrow-down") }}{% endif %}
+      {{ own_wait() }}
+    </div>{% endif %}
+  </dd>
+  {% endif %}
+  {% endfor %}
   {% if not ruled %}<dt></dt><dd class="muted">Read from the configuration for now.</dd>{% endif %}
   </dl></div>
 </details>

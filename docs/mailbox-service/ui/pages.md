@@ -212,9 +212,8 @@ default into the field, and a later change of the field takes it back.
 The steps that stay their own, such as the app of a provider, wait
 while something is changed, and each says so beside itself: "Waits for
 your 2 changes: save or discard them first." Leaving the page asks
-first. Without
-the script every field is sent as it stands, **Reset to default** is a
-tick, and the dialog stands in the page.
+first. Without the script every field is sent as it stands, **Reset to
+default** is a tick, and the dialog stands in the page.
 
 A setting is one row of its group, a line between two. The label
 stands in a column of one width on every card, so the values line up.
@@ -229,6 +228,12 @@ A number's field says its rule under it, "A whole number, at least
 1.", and **Reset to default** names the default, "Reset to default
 (8)". A number outside its rule comes back refused at its field in
 those words.
+The group Connecting accounts shows the app of each provider as one
+block, **Microsoft app** and **Google client**, each with its facts and
+its buttons. An empty client id says what holds then: "the project's
+app" for Microsoft, "none" for Google. Where no account of the kind is
+connected, the dialog of the app says so in a sentence of its own, not
+as "0 connected accounts".
 
 A person finds the delete button of a record in the same place on every
 detail page, and never anywhere else. The entries of its lists have

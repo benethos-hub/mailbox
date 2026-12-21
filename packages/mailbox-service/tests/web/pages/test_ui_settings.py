@@ -100,7 +100,7 @@ def test_each_value_says_where_it_comes_from(
     audit = page.split("Days an audit record is kept", 1)[1].split("</dd>", 1)[0]
     assert "30" in audit and "from the configuration" in audit
     assert "MAILBOX_SERVICE_AUDIT_DAYS" in audit
-    client_id = page.split("Google: client id", 1)[1].split("</dd>", 1)[0]
+    client_id = _app_row(page, "Google client", "Client id")
     assert client_id.split("<dd>", 1)[1].split()[0] == "client.example.org"
     assert "from the configuration" in client_id
     changes = page.split("Days a change is kept", 1)[1].split("</dd>", 1)[0]
@@ -113,9 +113,9 @@ def test_a_secret_shows_only_whether_it_is_set(
     client, services = running
     sign_in(client, *browser_admin(services))
     page = client.get("/ui/settings").text
-    google = page.split("Google: client secret", 1)[1].split("</dd>", 1)[0]
+    google = _app_row(page, "Google client", "Client secret")
     assert "set" in google and "not set" not in google
-    microsoft = page.split("Microsoft: client secret", 1)[1].split("</dd>", 1)[0]
+    microsoft = _app_row(page, "Microsoft app", "Client secret")
     assert "not set" in microsoft
     assert NEVER_SHOWN not in page
 
@@ -228,6 +228,11 @@ def test_the_line_under_the_heading_says_what_holds_now(
     assert "Take them into the database to change them here." in configuration
     assert "A field changes its setting with Save." not in configuration
     assert "marked changeable" not in configuration
+
+
+def _app_row(page: str, title: str, label: str) -> str:
+    """What the block of the app ``title`` shows for its ``label``."""
+    return _row(page.split(f"<dt>{title}</dt>", 1)[1], label)
 
 
 def _row(page: str, label: str) -> str:
