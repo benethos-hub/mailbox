@@ -386,6 +386,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on the page Settings the kinds of account
   that can be connected are ticked, a tick for each kind the service
   knows, in place of a typed list.
+- `benethos-mailbox-service`: the search of the pages Settings, Webhooks
+  and Accounts narrows the rows in the page as it is typed, with nothing
+  loaded, so changes typed on Settings stay. Accounts does so while its
+  list fits on one page. A link with a search still searches on the
+  server.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

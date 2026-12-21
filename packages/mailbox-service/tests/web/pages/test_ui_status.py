@@ -58,7 +58,7 @@ def test_the_accounts_list_says_when_each_synced(
 
 def _outbox_cell(page: str, account_id: str) -> str:
     """The Outbox cell of the account's row in the accounts list."""
-    row = page[page.index(f'<a href="/ui/accounts/{account_id}">') :]
+    row = page[page.index(f'href="/ui/accounts/{account_id}" data-narrow-text') :]
     cells = re.findall(r"<td[^>]*>(.*?)</td>", row[: row.index("</tr>")], re.S)
     return cells[3]
 

@@ -359,19 +359,23 @@ window.addEventListener("pageshow", () => {
 
 // Whether a field of ``form`` holds other than the page brought.
 function edited(form) {
-  if (form.hasAttribute("data-typed")) return true;
-  for (const field of form.elements) {
-    if (field.type === "checkbox" || field.type === "radio") {
-      if (field.checked !== field.defaultChecked) return true;
-    } else if (field instanceof HTMLSelectElement) {
-      if ([...field.options].some((option) => option.selected !== option.defaultSelected)) {
-        return true;
-      }
-    } else if (field.type === "file") {
-      if (field.files.length > 0) return true;
-    } else if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
-      if (field.type !== "hidden" && field.value !== field.defaultValue) return true;
-    }
+  return form.hasAttribute("data-typed") || [...form.elements].some(fieldEdited);
+}
+
+function fieldEdited(field) {
+  if (field.type === "checkbox" || field.type === "radio") {
+    return field.checked !== field.defaultChecked;
+  }
+  if (field instanceof HTMLSelectElement) {
+    const options = [...field.options];
+    if (field.multiple) return options.some((option) => option.selected !== option.defaultSelected);
+    // A single choice the page marked none of brings its first option.
+    const brought = options.filter((option) => option.defaultSelected).pop() || options[0];
+    return (field.selectedOptions[0] || null) !== (brought || null);
+  }
+  if (field.type === "file") return field.files.length > 0;
+  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+    return field.type !== "hidden" && field.value !== field.defaultValue;
   }
   return false;
 }
@@ -654,6 +658,74 @@ document.addEventListener("click", (event) => {
 });
 
 if (document.documentElement.classList.contains("nav-folded")) fold(true);
+
+// --- a search in the page (docs/mailbox-service/ui/pages.md 4.5) ------------------
+
+// A search field with data-narrow names the rows it narrows. As it is
+// typed, a row stays when its text holds what is typed, case ignored: the
+// parts marked data-narrow-text, or all of it. A <dt> is one row with its
+// <dd>. A folding card whose heading holds the text keeps every row, a
+// card without a row left is hidden, one with a row left opens. Nothing
+// is loaded, so what was typed elsewhere stays. The search button loads
+// only where the page came with a search or another filter changed: a
+// link, and the page without the script, search as before.
+function narrowText(row) {
+  const parts = row.tagName === "DT" ? [row, row.nextElementSibling] : [row];
+  return parts
+    .map((part) => {
+      const marked = [...(part?.querySelectorAll("[data-narrow-text]") || [])];
+      return (marked.length ? marked : [part]).map((one) => one?.textContent || "").join(" ");
+    })
+    .join(" ")
+    .toLowerCase();
+}
+
+function narrow(field) {
+  const wanted = field.value.trim().toLowerCase();
+  const cards = new Map();
+  let left = 0;
+  for (const row of document.querySelectorAll(field.dataset.narrow)) {
+    const card = row.closest("details.card");
+    const heading = card?.querySelector(":scope > summary")?.textContent.toLowerCase() || "";
+    const keep = !wanted || heading.includes(wanted) || narrowText(row).includes(wanted);
+    row.hidden = !keep;
+    if (row.tagName === "DT" && row.nextElementSibling) row.nextElementSibling.hidden = !keep;
+    if (keep) left += 1;
+    if (card) cards.set(card, cards.get(card) || keep);
+  }
+  for (const [card, kept] of cards) {
+    card.hidden = !kept;
+    if (wanted && kept) card.open = true;
+  }
+  for (const none of document.querySelectorAll("[data-narrow-none]")) none.hidden = left > 0;
+}
+
+function narrowAll() {
+  for (const field of document.querySelectorAll("[data-narrow]")) {
+    if (field.value.trim()) narrow(field);
+  }
+}
+
+document.addEventListener("input", (event) => {
+  if (event.target.matches?.("[data-narrow]")) narrow(event.target);
+});
+
+document.addEventListener("submit", (event) => {
+  const field = event.target.querySelector?.("[data-narrow]");
+  if (!field || field.defaultValue.trim()) return;
+  if ([...event.target.elements].some((other) => other !== field && fieldEdited(other))) return;
+  event.preventDefault();
+  narrow(field);
+});
+
+// A table that reloaded itself is narrowed again.
+document.addEventListener("htmx:after:settle", narrowAll);
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", narrowAll);
+} else {
+  narrowAll();
+}
 
 // --- parts that reload themselves (docs/mailbox-service/ui/pages.md 5) -----------------
 

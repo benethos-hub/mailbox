@@ -117,8 +117,9 @@
 {% endif %}
 
 <section class="card">
-  <div class="body list-bar">{{ filter_bar(bar) }}</div>
+  <div class="body list-bar">{{ filter_bar(bar, narrow="dl.facts.settings > dt") }}</div>
 </section>
+<section class="card" data-narrow-none hidden><div class="body">{{ empty("No setting holds these words.") }}</div></section>
 {% if filtered and not groups %}{% call card() %}{{ empty("No setting holds these words." if searched else "No setting matches the filters.") }}{% endcall %}{% endif %}
 
 {% if editing %}<form method="post" action="/ui/settings" id="settings-form" data-settings>

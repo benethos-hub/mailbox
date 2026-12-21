@@ -367,6 +367,18 @@ provider searches its drafts. The drafts folder in Mail can be searched.
 Sends are one list for every account the caller may audit, the account
 one of its filters, paged with one cursor across the accounts.
 
+A page that shows all its rows at once searches in the page as well
+(2026-12-21): Settings, Webhooks, and Accounts while its list fits on
+one page. With the script the field narrows the rows as it is typed,
+by the text a row of Settings shows, by the address of an account and
+the URL of a webhook, case ignored. Nothing is loaded and what was
+typed elsewhere stays. A group of Settings without a row left is
+hidden, one with a row left opens, and "No setting holds these words."
+stands where nothing is left. The button **Search** loads only where
+the page came with a search or another filter changed, so a link with
+a search, and the page without the script, search on the server as
+before.
+
 ### 4.6 Paging
 
 Every list that can grow beyond one page pages with the cursor of the
