@@ -371,6 +371,16 @@ refused opens again with what was typed in its field Name, through
 `failing(..., name=)`, and the cursor in the password. A password, a
 code or another secret is never kept.
 
+A form that may take long says that it works: Connect, Verify, Look in
+the mailbox, Send and Sign in carry `data-busy`, a parameter `busy` of
+`action` and `link_button`. On a submit that goes on to the server
+`static/js/busy.js`, loaded on every page, marks the form `aria-busy`,
+locks its buttons a tick later, once the browser took the button
+pressed into what it sends, and puts a spinner on that one. A second
+submit sends nothing. When the browser shows the page again from its
+history, all of it is undone. Without the script the form posts as
+always.
+
 The error page speaks to the person. A missing right reads "You may not
 open this page. It needs the right to list users.", a record that is
 gone "This user does not exist, or no longer.", an address with no page

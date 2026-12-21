@@ -637,6 +637,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible
 /* An error at its field: the text under it, the control framed red. */
 .field-error { display: block; font-size: 13px; color: var(--bad); }
 .invalid :is(input, select, textarea), [aria-invalid="true"] { border-color: var(--bad); }
+/* A form at work: a spinner on the button pressed (pages.md 4.7). */
+.busy::after { content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-left: 6px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .busy::after { animation: none; border-right-color: currentColor; opacity: 0.5; } }
 .form-actions { display: flex; gap: 8px; align-items: center; margin-top: var(--gap); }
 /* Two fields that share one row of a form's width, such as Cc and Bcc. */
 .form-grid .pair {

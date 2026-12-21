@@ -1,9 +1,11 @@
 """What the page's script does on the forms: fields that show only for a
-choice."""
+choice, and a form that takes long, which says that it works."""
 
 from __future__ import annotations
 
-from playwright.sync_api import Page, expect
+import re
+
+from playwright.sync_api import Page, Request, Route, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
@@ -54,4 +56,42 @@ def test_delete_for_good_among_the_actions_asks_first(
         page.select_option("#f-batch-action", "read")
         page.click('#batch button[type="submit"]')
         expect(page.get_by_text("1 message marked read.")).to_be_visible()
+        assert violations(page) == []
+
+
+def test_a_form_that_takes_long_locks_and_posts_once(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """Sign in, its answer held back: the form is busy, its button locked
+    with a spinner, and a second submit posts nothing (pages.md 4.7)."""
+    name, password = apart(browser_admin, services)
+    posts: list[Request] = []
+
+    def no_answer(route: Route) -> None:
+        # 204: the browser stays on the page, as while the server works.
+        posts.append(route.request)
+        route.fulfill(status=204)
+
+    with served(settings, services) as base:
+        page.goto(f"{base}/ui/login")
+        page.route("**/ui/login", no_answer)
+        page.fill("#f-name", name)
+        page.fill("#f-password", password)
+        form = page.locator('form[action="/ui/login"]')
+        button = form.locator('button[type="submit"]')
+        button.click()
+        expect(form).to_have_attribute("aria-busy", "true")
+        expect(button).to_be_disabled()
+        expect(button).to_have_class(re.compile(r"\bbusy\b"))
+        page.evaluate("document.querySelector('form[data-busy]').requestSubmit()")
+        page.wait_for_timeout(300)
+        assert len(posts) == 1
+        # Shown again from the history, the form is as it was.
+        page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow'))")
+        expect(button).to_be_enabled()
+        expect(form).not_to_have_attribute("aria-busy", "true")
+        expect(button).not_to_have_class(re.compile(r"\bbusy\b"))
+        page.unroute("**/ui/login")
+        button.click()
+        page.wait_for_url(f"{base}/ui")
         assert violations(page) == []

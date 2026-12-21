@@ -26,7 +26,7 @@
 
 {# A link that looks like a button, with an icon. ``alone``: the icon
    only, ``label`` its tooltip and ``name`` what a screen reader hears. #}
-{% macro link_button(url, label, icon, alone=False, word=False, cls="small", name=None) %}<a class="btn {{ cls }}{{ ' icon-btn' if alone }}" href="{{ url }}"{% if alone %} title="{{ label }}" aria-label="{{ name or label }}"{% endif %}>{{ _face(icon, label, alone, word) }}</a>{% endmacro %}
+{% macro link_button(url, label, icon, alone=False, word=False, cls="small", name=None, busy=False) %}<a class="btn {{ cls }}{{ ' icon-btn' if alone }}" href="{{ url }}"{% if busy %} data-busy{% endif %}{% if alone %} title="{{ label }}" aria-label="{{ name or label }}"{% endif %}>{{ _face(icon, label, alone, word) }}</a>{% endmacro %}
 
 {# A button that copies the text of the element ``target`` (an id),
    e.g. a secret shown once. Needs app.js: without it, the text is
@@ -154,8 +154,8 @@
    ``icon``: an icon beside the word, or with ``alone`` in its place, the
    word then the tooltip and ``name`` what a screen reader hears, e.g.
    "Revoke the token laptop". A ``danger`` button asks with a red one. #}
-{% macro action(url, label, confirm=None, cls="small", fields={}, icon=None, alone=False, word=False, name=None) %}
-<form class="inline" method="post" action="{{ url }}"{{ _asks(confirm, label, "danger" in cls) }}>
+{% macro action(url, label, confirm=None, cls="small", fields={}, icon=None, alone=False, word=False, name=None, busy=False) %}
+<form class="inline" method="post" action="{{ url }}"{{ _asks(confirm, label, "danger" in cls) }}{% if busy %} data-busy{% endif %}>
   {{ csrf_field() }}
   {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
   {% if icon and alone %}<button class="{{ cls }} icon-btn" type="submit" title="{{ label }}" aria-label="{{ name or label }}">{{ _face(icon, label, True, word) }}</button>

@@ -320,6 +320,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   the grants as the page shows them.
 - `benethos-mailbox-service`: Add a device and Add a passkey keep the
   name typed when they are refused, and put the cursor in the password.
+- `benethos-mailbox-service`: Connect, Verify, Look in the mailbox, Send
+  and Sign in show a spinner on the button pressed and lock the form's
+  buttons while the server works, so a second click sends nothing.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

@@ -172,7 +172,8 @@ packages/mailbox-service/
                         #   swagger-ui-dist with its licence
         templates/      # base and bare, partials, components (macros), pages
         static/         # app.css, app.js, early.js (read before the page
-                        #   is drawn), passkey.js (asks the browser for
+                        #   is drawn), busy.js (a form at work),
+                        #   passkey.js (asks the browser for
                         #   a passkey), vendored htmx, img/ (the icon
                         #   and the logo, made by assets/build.py, the
                         #   sprite of Bootstrap Icons with its licence,

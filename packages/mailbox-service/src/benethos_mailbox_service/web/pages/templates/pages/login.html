@@ -4,7 +4,7 @@
 {% block heading %}Sign in{% endblock %}
 {% block content %}
 {% include "partials/flash.html" %}
-<form method="post" action="/ui/login">
+<form method="post" action="/ui/login" data-busy>
   <input type="hidden" name="nonce" value="{{ nonce }}" />
   <input type="hidden" name="next" value="{{ next }}" />
   <div class="field">

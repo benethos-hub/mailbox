@@ -10,7 +10,7 @@
    ``error`` shows under the password why the last try was refused. #}
 {% macro connect_form(email, settings, connection, suffix="", password_label=None, hint=None, folded=True, primary=True, display_name="", error=None) %}
 {% set ids = "-" ~ suffix if suffix else "" %}
-<form method="post" action="/ui/accounts">
+<form method="post" action="/ui/accounts" data-busy>
   {{ csrf_field() }}
   <input type="hidden" name="email" value="{{ email }}" />
   <input type="hidden" name="provider" value="{{ connection.kind }}" />
