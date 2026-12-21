@@ -1,0 +1,90 @@
+"""The words the pages show for the values of the API (UI 4.7).
+
+The API keeps its values as they are stored, such as ``needs_reauth``.
+A page shows each through one table here, in its tags, the options of
+its filters, their chips and its messages, never the stored value.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+
+from ...data.models import ProviderType
+from ...domain.accounts import connection_of, connections
+
+ACCOUNT_STATUS = {
+    "connected": "connected",
+    "needs_reauth": "needs new credentials",
+    "unreachable": "unreachable",
+}
+OUTBOX_STATE = {
+    "queued": "queued",
+    "sending": "sending",
+    "copying": "copying to Sent",
+    "sent": "sent",
+    "failed": "failed",
+    "unknown": "unknown",
+    "cancelled": "cancelled",
+}
+SEND_OUTCOME = {
+    "sending": "sending",
+    "sent": "sent",
+    "denied": "denied",
+    "failed": "failed",
+    "queued": "queued",
+    "cancelled": "cancelled",
+    "unknown": "unknown",
+}
+# Why a send failed or was denied, by the code it kept.
+SEND_ERROR = {
+    "bad_request": "not a valid message",
+    "conflict": "in conflict with another change",
+    "connect_error": "the server could not be reached",
+    "credential_missing": "no credentials",
+    "credential_unreadable": "the credentials cannot be read",
+    "forbidden": "no right to send",
+    "idempotency_conflict": "the same key with other content",
+    "internal_error": "a failure in the service",
+    "not_found": "the account or draft is gone",
+    "not_supported": "the account cannot send",
+    "provider_auth_failed": "the provider refused the sign-in",
+    "provider_error": "the provider refused it",
+    "provider_unavailable": "the provider could not be reached",
+    "rate_limited": "too many requests",
+    "recipient_not_allowed": "a recipient not allowed",
+    "send_limit_reached": "the send limit was reached",
+    "service_unavailable": "the service was not ready",
+    "setup_required": "the service is not set up",
+    "storage_error": "the storage failed",
+    "unauthorized": "not signed in",
+}
+WORDS: dict[str, Mapping[str, str]] = {
+    "account_status": ACCOUNT_STATUS,
+    "outbox_state": OUTBOX_STATE,
+    "send_outcome": SEND_OUTCOME,
+    "send_error": SEND_ERROR,
+}
+
+
+def word(kind: str, value: object) -> str:
+    """The page's word for ``value`` of the table ``kind``. A value the
+    table lacks reads with spaces for its underscores."""
+    stored = str(getattr(value, "value", value))
+    return WORDS[kind].get(stored) or stored.replace("_", " ")
+
+
+def options(kind: str) -> list[tuple[str, str]]:
+    """Every value of the table ``kind`` with its word, for a filter."""
+    return list(WORDS[kind].items())
+
+
+def provider_word(kind: ProviderType | str) -> str:
+    """The name of a kind of account, such as IMAP or Gmail."""
+    return connection_of(kind).name
+
+
+def provider_options(present: Iterable[ProviderType]) -> list[tuple[str, str]]:
+    """The kinds of account the installation offers, and any kind of the
+    accounts ``present``, each with its name, for a filter."""
+    offered = {c.kind for c in connections()} | {p.value for p in present}
+    return [(p.value, provider_word(p)) for p in ProviderType if p.value in offered]

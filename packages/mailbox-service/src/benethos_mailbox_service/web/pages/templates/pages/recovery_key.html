@@ -6,10 +6,10 @@
 {% block subheading %}<div class="sub">The master key written out: it opens every stored secret</div>{% endblock %}
 {% block content %}
 {% if key %}
-{% call secret_card("Recovery key", key) %}Keep it apart from any backup: without it, a backup cannot be restored on another machine. Whoever holds it can read every stored password and token.{% endcall %}
+{% call secret_card("Recovery key", key, tag="gone when you leave this page") %}Keep it apart from any backup: without it, a backup cannot be restored on another machine. Whoever holds it can read every stored password and token. You can show it again here, with your password.{% endcall %}
 {% else %}
 {% call card("Show the recovery key") %}
-  <div class="notice warn">Show it only where nobody looks over your shoulder. The service log notes that it was shown, and to whom.</div>
+  <div class="notice warn">Show it only where nobody looks over your shoulder. The service log and the audit note that it was shown, and to whom.</div>
   <div class="form-actions">{{ dialog_button("show-key", "Show", icon="key", alone=False, danger=False) }}</div>
 {% endcall %}
 {% call form_dialog("show-key", "Show the recovery key?", "Enter your password to show it.") %}

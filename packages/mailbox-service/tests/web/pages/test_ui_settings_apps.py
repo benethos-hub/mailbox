@@ -139,4 +139,4 @@ def test_an_app_not_changed_here_is_refused(
 ) -> None:
     client, _, password = google_set
     answer = post(client, "/ui/settings/app/yahoo", {"password": password})
-    assert "the app yahoo is not changed here" in answer.text
+    assert "The app yahoo is not changed here." in answer.text

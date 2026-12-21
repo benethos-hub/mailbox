@@ -100,7 +100,7 @@ Part of [UI.md](../UI.md): section 7.
   | `hourglass-split` | the outbox, and putting a mail into it |
   | `send-check` | the sends, what went out |
   | `download` | save a file to this computer |
-  | `file-earmark-arrow-down` | take from the settings file into the database |
+  | `file-earmark-arrow-down` | take from the configuration into the database |
   | `box-arrow-in-down` | load a role into a form |
   | `slash-circle` | revoke a token |
   | `x-circle` | end the connection of an app |

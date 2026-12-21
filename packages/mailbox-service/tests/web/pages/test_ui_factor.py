@@ -168,7 +168,7 @@ def test_the_first_device_shows_a_qr_code_then_the_recovery_codes_once(
         "/ui/second-factor/totp/begin",
         {"name": "Phone", "password": "not it at all"},
     )
-    assert "the password is not right" in wrong.text
+    assert "Your password is not right." in wrong.text
 
     scan = post(
         app_client,
@@ -180,7 +180,7 @@ def test_the_first_device_shows_a_qr_code_then_the_recovery_codes_once(
     secret = scanned(scan)
 
     refused = post(app_client, "/ui/second-factor/totp/confirm", {"code": "000000"})
-    assert "the code is not right" in refused.text
+    assert "The code is not right" in refused.text
     assert 'src="data:image/svg+xml' in refused.text
 
     done = post(
@@ -234,13 +234,13 @@ def test_a_further_device_needs_a_code(
         "/ui/second-factor/totp/begin",
         {"name": "Tablet", "password": password, "code": "000000"},
     )
-    assert "the code is not right" in refused.text
+    assert "The code is not right" in refused.text
     taken = post(
         app_client,
         "/ui/second-factor/totp/begin",
         {"name": "phone", "password": password, "code": codes[1]},
     )
-    assert "a device named phone exists" in taken.text
+    assert "A device named phone exists." in taken.text
     scan = post(
         app_client,
         "/ui/second-factor/totp/begin",
@@ -283,7 +283,7 @@ def test_removing_a_device_needs_password_and_code(
         "/ui/second-factor/totp/remove",
         {"device": phone, "password": password, "code": "0"},
     )
-    assert "the code is not right" in refused.text
+    assert "The code is not right" in refused.text
     removed = post(
         app_client,
         "/ui/second-factor/totp/remove",
@@ -359,7 +359,7 @@ def test_new_recovery_codes_on_the_own_page(
     refused = post(
         app_client, "/ui/second-factor/codes", {"password": password, "code": "0"}
     )
-    assert "the code is not right" in refused.text
+    assert "The code is not right" in refused.text
     fresh = post(
         app_client, "/ui/second-factor/codes", {"password": password, "code": old[1]}
     )
@@ -382,7 +382,7 @@ def test_the_recovery_key_needs_a_code_with_a_second_factor(
         refused = post(
             app_client, "/ui/recovery-key", {"password": password, "code": code}
         )
-        assert "the code is not right" in refused.text
+        assert "The code is not right" in refused.text
         assert '<code class="secret"' not in refused.text
     shown = post(
         app_client,

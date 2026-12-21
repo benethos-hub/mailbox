@@ -19,11 +19,13 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from ....domain.auth import NO_FACTOR
 from ....domain.connect import Ask, Leave, Missing, Refused
 from ...services import Connect, Users
 from ..deps import Actor, Viewer
 from ..effective import view_of
 from ..forms import text_of
+from ..refusals import sentence
 from ..session import PATH
 from ..templates import render
 
@@ -83,7 +85,8 @@ async def decide(request: Request, caller: Actor, connect: Connect) -> HTMLRespo
     form = await request.form()
     challenge = text_of(form, "consent_challenge", strip=False)
     allow = text_of(form, "decision") == "allow"
-    return _answer(request, await connect.decide(caller, challenge, allow))
+    step = await connect.decide(caller, challenge, allow)
+    return _answer(request, step, denied=not allow)
 
 
 def _bounce(request: Request, path: str, **query: str) -> HTMLResponse:
@@ -91,10 +94,18 @@ def _bounce(request: Request, path: str, **query: str) -> HTMLResponse:
     return render(request, "pages/connect_bounce.html", page=PAGE, target=target)
 
 
-def _answer(request: Request, step: Leave | Refused | Missing) -> HTMLResponse:
+def _answer(
+    request: Request, step: Leave | Refused | Missing, denied: bool = False
+) -> HTMLResponse:
+    """The page of a step: on to the app, which says so after a Deny, or
+    why it cannot go on."""
     if isinstance(step, Leave):
         return render(
-            request, "pages/connect_leave.html", page=PAGE, target=step.address
+            request,
+            "pages/connect_leave.html",
+            page=PAGE,
+            target=step.address,
+            denied=denied,
         )
     if isinstance(step, Missing):
         return render(
@@ -102,7 +113,8 @@ def _answer(request: Request, step: Leave | Refused | Missing) -> HTMLResponse:
             "pages/connect_missing.html",
             page=PAGE,
             status_code=403,
-            what=step.what,
+            what=sentence(step.what),
+            no_factor=step.what == NO_FACTOR,
         )
     return render(
         request,

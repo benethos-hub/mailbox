@@ -149,7 +149,7 @@ def test_a_client_without_a_credential_counts_by_its_address(
     assert page.status_code == 429
     assert page.headers["Retry-After"] == "30"
     assert page.headers["content-type"].startswith("text/html")
-    assert "too many requests" in page.text
+    assert "Too many requests" in page.text
     assert client.get("/nothing-here").json()["error"]["code"] == "rate_limited"
     assert refusals(caplog) == [
         "someone sent too many requests, the last to /ui/login from testclient: "

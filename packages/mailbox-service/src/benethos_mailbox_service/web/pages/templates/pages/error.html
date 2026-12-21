@@ -3,5 +3,6 @@
 {% block heading %}{{ title }}{% endblock %}
 {% block content %}
 <div class="notice err" role="alert">{{ message }}</div>
+{% if detail %}<p class="faint mono">{{ detail }}</p>{% endif %}
 <p><a href="/ui">Back to the overview</a></p>
 {% endblock %}

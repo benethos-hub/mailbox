@@ -97,7 +97,7 @@ def test_ticked_devices_go_after_one_password_and_one_code(
         "/ui/second-factor/totp/remove-ticked",
         {"device": ticked, "password": password, "code": "000000"},
     )
-    assert "the code is not right" in refused.text
+    assert "The code is not right" in refused.text
     assert len(_devices(services, user)) == 2
     removed = post(
         app_client,
@@ -118,7 +118,7 @@ def test_another_users_device_goes_from_its_row(
     user = services.auth.user_named(name)
     assert user is not None
     page = ui.get(f"/ui/users/{user.id}?tab=access").text
-    assert 'aria-label="Remove Phone"' in page and "Remove every device" in page
+    assert 'aria-label="Remove Phone"' in page and "Remove the second factor" in page
     phone = _devices(services, user)["Phone"]
     post(ui, f"/ui/users/{user.id}/second-factor/totp/{phone}/remove")
     assert list(_devices(services, user)) == ["Tablet"]
@@ -152,7 +152,7 @@ def test_ticked_tokens_are_revoked_together(ui: TestClient, services: Services) 
     assert 'id="tokens-batch"' in page and page.count('form="tokens-batch"') == 2
     assert 'data-confirm="Revoke the ticked tokens?' in page
     nothing = post(ui, f"{url}/tokens/revoke")
-    assert "tick at least one token" in nothing.text
+    assert "Tick at least one token." in nothing.text
     revoked = post(ui, f"{url}/tokens/revoke", {"token": [one.id, two.id]})
     assert "2 tokens revoked." in revoked.text
     assert all(t.revoked_at for t in services.tokens.list_tokens(ADMIN, user.id))

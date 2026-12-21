@@ -14,11 +14,14 @@ from ...services import Accounts, Mailbox
 from ..deps import Viewer, emails_of
 from ..filters import Field, filter_bar, records_filter, user_names
 from ..templates import PAGE_SIZE, page_links, render
+from ..words import word
 from ..zone import zone_of
 
 router = APIRouter()
 
-OUTCOMES = [(outcome, outcome) for outcome in get_args(SendOutcome)]
+OUTCOMES = [
+    (outcome, word("send_outcome", outcome)) for outcome in get_args(SendOutcome)
+]
 
 
 @router.get("/sends")

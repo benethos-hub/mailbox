@@ -5,7 +5,8 @@
 {% call reloads("service-card", "/ui") %}
 {% call card("Service") %}
 {% if not service.attention and not service.failing and authorization is not false %}
-<p class="ok">All is well: every account is connected and syncs, every webhook delivers.</p>
+{% if service.accounts %}<p class="ok">All is well: every account is connected and syncs, every webhook delivers.</p>
+{% else %}<p class="muted">No account is connected yet.</p>{% endif %}
 {% else %}
 <ul class="lines">
   {% for health in service.attention %}
@@ -28,7 +29,7 @@
 {% set worker = service.worker %}
 <dl class="facts">
   {% if worker is none %}
-  {% call fact("Sync worker") %}<span class="tag">switched off</span> <span class="mono">MAILBOX_SERVICE_SYNC_INTERVAL</span> is 0. Ids stay current only when mail is read.{% endcall %}
+  {% call fact("Sync worker") %}<span class="tag">switched off</span> {% if can_settings %}<a href="/ui/settings?open=sync#group-sync">Seconds between two polls</a>{% else %}Seconds between two polls{% endif %} is 0. Ids stay current only when mail is read.{% endcall %}
   {% else %}
   {% call fact("Sync worker") %}<span class="tag ok">running</span> every {{ worker.interval | round | int }} seconds{% endcall %}
   {% call fact("Push") %}{% if worker.push %}IDLE where the server offers it, {{ worker.watching | length }} of at most {{ worker.watchers }} watched now{% else %}switched off, polling only{% endif %}{% endcall %}
@@ -38,7 +39,7 @@
   {% call fact("Authorization server") %}{% if authorization %}<span class="tag ok">answers</span>{% else %}<span class="tag bad">does not answer</span>{% endif %} for connected apps{% endcall %}
   {% endif %}
   {% if figures is not none %}
-  {% call fact("Webhooks of all users") %}{{ figures.webhooks.total }}, {{ figures.webhooks.failing }} failing{% endcall %}
+  {% call fact("Webhooks of all users") %}{% if figures.webhooks.total %}{{ figures.webhooks.total }}, {{ figures.webhooks.failing or "none" }} failing{% else %}none{% endif %}{% endcall %}
   {% call fact("Database outages") %}{{ figures.storage_outages }} since the service started{% endcall %}
   {% endif %}
 </dl>

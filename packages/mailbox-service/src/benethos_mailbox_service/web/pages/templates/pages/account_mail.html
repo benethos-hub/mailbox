@@ -6,7 +6,7 @@
 {% block actions %}
 {% if can.outbox %}{{ link_button("/ui/accounts/" ~ account.id ~ "/outbox", "Outbox", "hourglass-split", cls="") }}{% endif %}
 {% if can.drafts %}{{ link_button("/ui/accounts/" ~ account.id ~ "/drafts", "Drafts", "file-earmark-text", cls="") }}{% endif %}
-{% if can.write %}{{ link_button("/ui/accounts/" ~ account.id ~ "/compose", "Write", "pencil-square", cls="primary") }}{% endif %}
+{% if can.write %}{{ link_button("/ui/accounts/" ~ account.id ~ "/compose", "New message", "pencil-square", cls="primary") }}{% endif %}
 {% endblock %}
 {% block content %}
 <div class="mail-layout">

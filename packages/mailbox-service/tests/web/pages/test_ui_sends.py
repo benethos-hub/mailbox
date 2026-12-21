@@ -76,7 +76,7 @@ def test_a_denied_send_is_in_the_audit(
     _send(app_client, account_id, "eve@elsewhere.example")
     page = app_client.get(f"/ui/sends?account={account_id}").text
     assert "eve@elsewhere.example" in page and "denied" in page
-    assert "recipient_not_allowed" in page
+    assert "a recipient not allowed" in page
     assert "browser-" in page  # its own name, though it may not list users
 
 

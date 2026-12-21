@@ -295,7 +295,7 @@ def test_accounts_filter_by_address_provider_and_status(
     by_status = ui.get("/ui/accounts", params={"status": "needs_reauth"}).text
     assert "No account matches." in by_status
     by_provider = ui.get("/ui/accounts", params={"provider": "memory"}).text
-    assert "two@example.org" in by_provider and "Provider: memory" in by_provider
+    assert "two@example.org" in by_provider and "Provider: Memory" in by_provider
     assert "Filter:" in ui.get("/ui/accounts", params={"provider": "pigeon"}).text
 
 

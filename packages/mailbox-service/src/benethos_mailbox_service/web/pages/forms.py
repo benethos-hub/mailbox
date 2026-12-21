@@ -14,6 +14,7 @@ from starlette.datastructures import FormData
 from benethos_mailbox_common.log import redact
 
 from ...errors import MailboxServiceError
+from .refusals import in_page_words
 
 # A refused form comes back with this status, what was typed, the reason.
 REFUSED = 400
@@ -39,11 +40,40 @@ def whole_number(text: str) -> int | None:
     return int(text) if _WHOLE.fullmatch(text) else None
 
 
-def first_problem(exc: ValidationError) -> str:
-    """The first thing a model refused, as ``field: reason``."""
+# What a model refuses, by the kind of problem, in the pages' words. Any
+# other kind is a rule of our own models, whose text is ours already.
+_PROBLEMS = {
+    "missing": "fill it in",
+    "too_short": "choose at least {min_length}",
+    "too_long": "choose at most {max_length}",
+    "string_too_short": "fill it in",
+    "string_too_long": "write at most {max_length} characters",
+    "string_pattern_mismatch": "it holds a character that is not allowed",
+    "literal_error": "choose one of the choices",
+    "enum": "choose one of the choices",
+    "int_parsing": "write a whole number",
+    "float_parsing": "write a number",
+    "datetime_parsing": "write a date and a time",
+    "date_from_datetime_parsing": "write a date",
+}
+
+
+def first_problem(exc: ValidationError, labels: Mapping[str, str] | None = None) -> str:
+    """The first thing a model refused, as ``Field: reason``, the field
+    by its label in ``labels`` or else by its name, and the reason in the
+    pages' words."""
     problem = exc.errors()[0]
-    where = ".".join(str(part) for part in problem["loc"])
-    reason = str(problem["msg"]).removeprefix("Value error, ")
+    said = _PROBLEMS.get(problem["type"])
+    if said is None:
+        reason = str(problem["msg"]).removeprefix("Value error, ")
+    else:
+        reason = said.format_map(
+            {"min_length": "", "max_length": ""} | dict(problem.get("ctx") or {})
+        ).replace("at least 1", "at least one")
+    loc = [part for part in problem["loc"] if isinstance(part, str)]
+    where = (
+        (labels or {}).get(loc[0], loc[0].replace("_", " ").capitalize()) if loc else ""
+    )
     return f"{where}: {reason}" if where else reason
 
 
@@ -125,6 +155,7 @@ def failing(
     try:
         yield
     except (MailboxServiceError, FormError) as exc:
+        said = in_page_words(exc.message)
         raise FormFailedError(
-            path, redact.redact(f"{prefix}{exc.message}"), again, dialog, first
+            path, redact.redact(f"{prefix}{said}"), again, dialog, first
         ) from None

@@ -192,8 +192,8 @@ def test_a_refused_change_keeps_what_was_typed(
     ("days", "why"),
     [
         ("soon", "Days valid must be a whole number."),
-        ("0", "the token would be expired already"),
-        ("3651", "a token lasts at most 3650 days"),
+        ("0", "The token would be expired already."),
+        ("3651", "A token lasts at most 3650 days."),
     ],
 )
 def test_a_refused_token_keeps_its_name(

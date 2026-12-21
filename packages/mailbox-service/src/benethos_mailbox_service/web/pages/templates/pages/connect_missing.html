@@ -2,7 +2,9 @@
 {% block title %}Cannot connect yet · {{ APP_NAME }}{% endblock %}
 {% block heading %}You cannot connect an app yet{% endblock %}
 {% block content %}
-<div class="notice warn" role="alert">Not yet: {{ what }}.</div>
+{% if no_factor %}<div class="notice warn" role="alert">You have no second factor yet.</div>
 <p>An app connects with your rights, so this service asks more of you first. Set up a second factor, then start connecting in the app again.</p>
 <p><a class="btn primary" href="/ui/second-factor">Second factor</a> <a href="/ui">Back to the overview</a></p>
+{% else %}<div class="notice warn" role="alert">{{ what }}</div>
+<p><a href="/ui">Back to the overview</a></p>{% endif %}
 {% endblock %}

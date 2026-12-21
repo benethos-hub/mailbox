@@ -97,11 +97,11 @@ def test_each_value_says_where_it_comes_from(
     sign_in(client, *browser_admin(services))
     page = client.get("/ui/settings").text
     audit = page.split("Days an audit record is kept", 1)[1].split("</dd>", 1)[0]
-    assert "30" in audit and "from the settings file" in audit
+    assert "30" in audit and "from the configuration" in audit
     assert "MAILBOX_SERVICE_AUDIT_DAYS" in audit
     client_id = page.split("Google: client id", 1)[1].split("</dd>", 1)[0]
     assert client_id.split("<dd>", 1)[1].split()[0] == "client.example.org"
-    assert "set outside" in client_id
+    assert "from the configuration" in client_id
     changes = page.split("Days a change is kept", 1)[1].split("</dd>", 1)[0]
     assert "7" in changes and ">default<" in changes
 
@@ -209,3 +209,18 @@ def test_the_search_lists_the_settings_that_hold_a_text(
     none = client.get("/ui/settings", params={"q": "no such words at all"}).text
     assert "No setting holds these words." in none
     assert 'href="/ui/settings"' in none
+
+
+def test_where_a_value_comes_from_has_one_word(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, services = running
+    sign_in(client, *browser_admin(services))
+    page = client.get("/ui/settings").text
+    # The configuration is explained once, in the head of the page.
+    explained = "the configuration, that is the settings file and the environment"
+    assert page.count(explained) == 1
+    assert page.count("settings file") == 1 and "the environment" in page
+    tags = set(re.findall(r'<span class="tag">([a-z ]+)</span>', page))
+    assert {"default", "from the configuration"} <= tags
+    assert "set outside" not in page and "from the settings file" not in page

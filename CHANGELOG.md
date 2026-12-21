@@ -254,6 +254,62 @@ adheres to [Semantic Versioning](https://semver.org/).
   shows the icon of the button that asked, a screen reader hears its
   sentence as well, and where the action is a Cancel, such as Cancel
   send, the way back reads "Keep it".
+- `benethos-mailbox-service`: the message after a batch or the end of a
+  connection in the UI names what was done: "2 users disabled.", "3
+  messages marked read.", "Connection to Claude ended.".
+- `benethos-mailbox-service`: a refusal in the UI is a sentence with a
+  capital and a full stop. The refusals met most are said in the page's
+  words, such as "Your password is not right." and "Name at least one
+  recipient in To, Cc or Bcc.", and a field a form refuses is named
+  with a reason, "Events: choose at least one", not a validator's
+  sentence. The messages of the API are unchanged.
+- `benethos-mailbox-service`: the error pages of the UI speak to the
+  person: "You may not open this page. It needs the right to list
+  users." under "Not allowed", "This user does not exist, or no
+  longer." under "Not found". The domain's text stands small under it.
+- `benethos-mailbox-service`: the UI shows no value of the API as it is
+  stored. The status of an account reads "needs new credentials" in its
+  filter too, a kind of account "IMAP" or "Gmail", a failed send its
+  reason in words, and the list of sends says in the column Sent "at
+  once", "from a draft" or "from the outbox". The filter of Accounts
+  offers only the kinds the installation offers. Writing a mail is
+  **New message** on the button and the page.
+- `benethos-mailbox-service`: the sign-in page of the UI says "Your
+  session ended. Sign in again." when the browser brought a session
+  that ended, after the idle time, a restart or a password changed
+  elsewhere.
+- `benethos-mailbox-service`: the UI says "device" for an authenticator
+  app alone, "passkey" for a passkey and "second factor" for both:
+  another user's page removes it with **Remove the second factor**.
+- `benethos-mailbox-service`: the list Users names its column Own
+  rights, and says "by its roles" for a user whose rights come from its
+  roles alone.
+- `benethos-mailbox-service`: a token in the UI reads "never" where it
+  does not expire and "not yet" where it was not used, its field is
+  Name, and the card of a new token says it goes to the API as a Bearer
+  token and to the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list
+  of connected apps says that an app connects from its own side.
+- `benethos-mailbox-service`: the UI calls the rights bound to no
+  account Service rights wherever a label stands, with Groups over
+  their ticks.
+- `benethos-mailbox-service`: the card Service of the overview says "No
+  account is connected yet." before the first account, links a switched
+  off sync to its setting on the page Settings, and says "none" for no
+  webhook.
+- `benethos-mailbox-service`: the recovery key in the UI is tagged
+  "gone when you leave this page" and says it can be shown again with
+  the password, and its warning names the audit beside the service log.
+- `benethos-mailbox-service`: after Deny for a connected app the page
+  says "Denied. Nothing was shared with the app." in place of
+  "Connecting".
+- `benethos-mailbox-service`: the page where an app cannot connect yet
+  says "You have no second factor yet." to the person, and names any
+  other reason without the advice to set one up.
+- `benethos-mailbox-service`: the page Settings names the settings file
+  and the environment together the configuration, explained once in
+  its head. Each value is tagged `default`, `from the configuration` or
+  `changed here`, and **Take from the settings file** is **Take from
+  the configuration**.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

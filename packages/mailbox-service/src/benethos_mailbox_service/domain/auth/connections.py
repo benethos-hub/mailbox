@@ -72,6 +72,10 @@ class Held:
     resources: tuple[str, ...] = ()
 
 
+# What keeps a user from a connection that it can set up itself.
+NO_FACTOR = "the user has no second factor"
+
+
 def refusal(
     user: User, *, has_password: bool, has_factor: bool, needs_factor: bool
 ) -> str | None:
@@ -85,7 +89,7 @@ def refusal(
     if not has_password:
         return "the user has no password"
     if needs_factor and not has_factor:
-        return "the user has no second factor"
+        return NO_FACTOR
     return None
 
 

@@ -69,7 +69,7 @@ says where the person is, and the page's **primary action** at the right.
 Detail pages carry a **breadcrumb** in that line: Accounts ›
 name@example.org › Inbox. A person always sees a way back without the
 browser. The pages of one account's mail (its folders, a message, a
-conversation, Compose, Drafts and Outbox) belong to Accounts, which the
+conversation, New message, Drafts and Outbox) belong to Accounts, which the
 sidebar marks there, and their breadcrumb starts with it (2026-12-12).
 Mail search keeps its own entry for the list across every account.
 
@@ -209,18 +209,19 @@ Detail pages: Account, User, Role, Webhook, Message, Conversation.
 ### 4.3 Editor
 
 A page of one form that creates a record needing more than a line:
-Connect an account, New user, New role, New webhook, Compose. It has
+Connect an account, New user, New role, New webhook, New message. It
+has
 **Create** (or
 **Send**) as the primary button and **Cancel** back to the list. A record
 that needs one or two fields (a token, a folder) is created
 from the card it belongs to, not from an editor page. A stored draft
-opens in Compose, its **Delete draft** among the form's buttons.
+opens in New message, its **Delete draft** among the form's buttons.
 
 Where the buttons of a form stand:
 
 - **An editor, or a form of its own page**: the primary first, Cancel
   beside it, under the last card (New user, New role, Password), or at
-  the end of the one card that is the form (Compose, each way of
+  the end of the one card that is the form (New message, each way of
   Connect an account). Connect an account has its Cancel alone at the
   end only while no form with a Connect is open. Where there is no way
   back, as when a password must be changed first, there is no Cancel.
@@ -354,6 +355,75 @@ is never shown again. An action without fields, such as a delete, goes
 back to its page with the reason. A page that cannot be shown at all is
 the error page with a way back.
 
+The error page speaks to the person. A missing right reads "You may not
+open this page. It needs the right to list users.", a record that is
+gone "This user does not exist, or no longer.", an address with no page
+"There is no page at this address.", under the headings "Not allowed"
+and "Not found". The domain's text stays small under the sentence, so
+the operation it names can still be read.
+
+No value of the API stands in a page as it is stored. Each enum has one
+table of words in `web/pages/words.py`, used by its tags, the options
+of its filter, their chips and the messages: `needs_reauth` reads
+"needs new credentials", `imap` "IMAP", the code of a failed send "a
+recipient not allowed". A filter offers only the kinds of account the
+installation offers, and a kind chosen by its address. A count is
+counted, "1 account", never "account(s)". Writing a mail has one word:
+**New message**, the button and the page.
+
+One thing has one name in every page. A **device** is an authenticator
+app, a **passkey** is a passkey, and the **second factor** is both
+together: "It is the last one", the column "Name", the button "Remove
+the second factor". The list Users names its column **Own rights**, and
+a user whose rights all come from its roles reads "by its roles" there,
+never a dash. A date that has none says why: a token that never expires
+reads "never", one not used "not yet". A token is named by its
+**Name**, and its card says where it goes: the API as a Bearer token,
+the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list of connected
+apps says that an app connects from its own side. The rights bound to
+no account are **Service rights** wherever a label stands, with
+**Groups** over their ticks and **Single rights** over the field of
+operation names. A state names the page that changes it, not a
+variable: the Service card links a switched off sync to its setting
+for whom may open Settings. It says "No account is connected yet."
+before the first account, not "All is well", and "none" for a count
+of 0. A secret shown in a card is tagged by what holds for it: "shown
+this once" for a token, a one-time password and a signing secret, "gone
+when you leave this page" for the recovery key, which can be shown
+again with the password. The page that sends the browser back to an
+app says what was decided: "Connecting" after Allow, "Denied. Nothing
+was shared with the app." after Deny, with **Back to the app**. Where
+an app cannot connect yet, the page speaks to the person: "You have no
+second factor yet." with the way to set one up, and any other reason
+as a sentence of its own, without that advice. Where a value comes
+from has one word: the **configuration** is the settings file and the
+environment together. The page Settings explains it once in its head
+and tags each value `default`, `from the configuration` or `changed
+here`.
+
+The sign-in page says why it shows. A request that brings a session the
+service no longer knows, after the idle time, a restart or a password
+changed elsewhere, lands there with "Your session ended. Sign in
+again." in a neutral notice, and the browser forgets the session, so it
+is said once. A browser that brought none sees the form alone, a sign
+out says "Signed out.".
+
+A success names what was done, with the number and the record: "2
+users disabled.", "3 messages marked read.", "The role readers given to
+1 user.", "Connection to Claude ended.", never "2 done." or "changed".
+
+A refusal is a sentence: a capital and a full stop. A text that starts
+with what was typed, such as "abc is no number.", keeps it as typed.
+The refusals a person meets most are said in the page's words, with
+"you" and the label of the field: "Your password is not right.", "Name
+at least one recipient in To, Cc or Bcc.", "Grant 1 may send: name the
+addresses in Send only to.". The texts of the domain stay as they are,
+for the API and the log. The pages put them into their words in one
+place, `web/pages/refusals.py`. A form checks what it knows before the
+model, such as a webhook without an event, and what a model refuses is
+named by the field and a reason in our words, "Events: choose at least
+one", never a validator's sentence.
+
 Where the browser goes afterwards, the `back` a form carries or the
 `next` of the sign-in, is a path of this UI, never another site. A value
 with a scheme, a host or a dot segment, also written as `%2e%2e`, lands
@@ -375,7 +445,7 @@ The first page after signing in. Its cards, in order:
    rights, they stand once above the table and the column is left out
    (2026-12-12). The warning tag stays with each account it applies to.
 3. **Service**: only for those with `accounts.read`: accounts that need
-   attention (needs_reauth, unreachable, sync failing, a send of the
+   attention (needs new credentials, unreachable, sync failing, a send of the
    last day failed or of unknown outcome), webhooks failing.
    Each line links to the page that fixes it. When all is well, it says
    so in one line. Under it the sync worker: running and its interval,

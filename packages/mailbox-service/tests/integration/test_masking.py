@@ -74,11 +74,16 @@ async def test_tokens_from_a_provider_are_noted() -> None:
     assert redact.redact(f"{access} {refresh}") == "*** ***"
 
 
+def _refused_on_a_page(error: Exception) -> None:
+    """``error`` raised in a form of the UI."""
+    with failing("/ui/accounts"):
+        raise error
+
+
 def test_an_error_text_is_masked_in_the_api_and_the_ui() -> None:
     redact.note(MASKED)
     error = ProviderError(f"the server said: bad password {MASKED}")
     body = json.loads(api_error(error).body)
     assert body["error"]["message"] == "the server said: bad password ***"
-    with pytest.raises(FormFailedError) as refused, failing("/ui/accounts"):
-        raise error
-    assert refused.value.error == "the server said: bad password ***"
+    refused = pytest.raises(FormFailedError, _refused_on_a_page, error)
+    assert refused.value.error == "The server said: bad password ***."

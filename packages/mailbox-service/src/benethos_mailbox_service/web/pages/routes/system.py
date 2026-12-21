@@ -272,7 +272,7 @@ async def take_app(
         APPS_OPEN, dialog=_app_dialog("take-app", step), first=confirmed.first
     ):
         taken = await settings.take_app(caller, step, confirmed.proven())
-    said = "Taken from the settings file."
+    said = "Taken from the configuration."
     if taken.outside:
         said += (
             f" The secret is still held by {', '.join(taken.outside)}: remove it there."
@@ -290,7 +290,7 @@ async def take_setting(
 ) -> Response:
     with failing(_open(name), dialog=f"take-{name}", first=confirmed.first):
         await settings.take(caller, name, confirmed.proven())
-    return back(request, _open(name), "Taken from the settings file.")
+    return back(request, _open(name), "Taken from the configuration.")
 
 
 def _open(name: str) -> str:

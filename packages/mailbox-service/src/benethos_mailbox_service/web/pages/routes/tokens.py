@@ -93,5 +93,5 @@ async def end_connection(
     cancelled."""
     here = access_tab(user_id)
     with failing(here):
-        await connections.end_connection(caller, user_id, app_id)
-    return back(request, here, "Connection ended.")
+        name = await connections.end_connection(caller, user_id, app_id)
+    return back(request, here, f"Connection to {name} ended.")

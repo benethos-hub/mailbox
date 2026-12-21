@@ -18,7 +18,7 @@
 {% set status_tag %}{% include "partials/account_status.html" %}{% endset %}
 {% call facts("Account", tags=status_tag) %}
   {% if account.display_name %}{{ fact("Display name", account.display_name) }}{% endif %}
-  {{ fact("Provider", account.provider.value) }}
+  {{ fact("Provider", provider_word(account.provider)) }}
   {% if not signs_in_with_oauth %}
   {% for server in connection.summary %}
   {% call fact(server.label) %}{{ account.settings.get(server.host) | or_missing }}{% if account.settings.get(server.port) %}:{{ account.settings.get(server.port) }}{% endif %}{% if server.path %}{{ account.settings.get(server.path, "") }}{% endif %}{% endcall %}

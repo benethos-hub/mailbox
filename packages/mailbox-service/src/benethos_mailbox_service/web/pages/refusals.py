@@ -1,0 +1,111 @@
+"""A refusal as the pages say it (docs/mailbox-service/ui/pages.md 4.7).
+
+The domain's texts stay as they are, for the API and the log. The pages
+put the refusals a person meets most into their own words, with "you"
+and the labels of the page, and make a sentence of every other one: a
+capital where it starts with a word, and a full stop.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from http import HTTPStatus
+
+# The refusals a person meets most, by the domain's text, as a page says them.
+_IN_PAGE_WORDS = (
+    (
+        re.compile(r"the (current )?password is not right"),
+        "Your password is not right.",
+    ),
+    (
+        re.compile(r"cannot grant or manage rights the caller lacks"),
+        "You can hand out only rights you hold yourself.",
+    ),
+    (
+        re.compile(r"a grant needs at least one account or '\*'"),
+        "Each grant needs its accounts: choose at least one, or every account.",
+    ),
+    (
+        re.compile(r"a message needs at least one recipient"),
+        "Name at least one recipient in To, Cc or Bcc.",
+    ),
+    (
+        re.compile(r"the webhook url must be http or https, with a host"),
+        "The URL starts with https:// or http:// and names a host.",
+    ),
+    (
+        re.compile(r"the settings file names (.+) already"),
+        r"The configuration names \1 already.",
+    ),
+)
+
+# The first words a refusal of the domain starts with. Only these take a
+# capital, so a refusal that starts with what was typed, such as
+# "abc is no number", keeps it as typed.
+_STARTS = frozenset(
+    "a an the no not nothing cannot only this that there it each every one "
+    "unknown invalid "
+    "some more too at choose tick name enter give grant message account "
+    "user role webhook folder token setting password code search send "
+    "sending draft key app connection device passkey".split()
+)
+_FIRST = re.compile(r"[a-z]+(?=[\s:,]|$)")
+
+
+def sentence(text: str) -> str:
+    """``text`` as a sentence: a capital where it starts with one of the
+    usual words, and a full stop where it has no end of its own."""
+    text = text.strip()
+    if not text:
+        return text
+    first = _FIRST.match(text)
+    if first and first[0] in _STARTS:
+        text = text[0].upper() + text[1:]
+    return text if text[-1] in ".!?" else f"{text}."
+
+
+def in_page_words(message: str) -> str:
+    """A refusal of the domain as a page says it."""
+    for pattern, words in _IN_PAGE_WORDS:
+        found = pattern.fullmatch(message.strip())
+        if found:
+            return found.expand(words)
+    return sentence(message)
+
+
+# A refusal of the domain that an error page meets: a right missing, a
+# record not found. Its text stays small under the sentence, so the
+# operation it names can still be read.
+_MISSING_RIGHT = re.compile(r"missing right: ([a-z_]+)(.*)")
+_NOT_FOUND = re.compile(r"(.+?)(?: \S+)? not found")
+_TITLES = {403: "Not allowed", 404: "Not found"}
+
+
+@dataclass(frozen=True, slots=True)
+class ErrorWords:
+    """What an error page says: its ``title``, its ``sentence`` and the
+    domain's text as ``detail``, None where the sentence is that text."""
+
+    title: str
+    sentence: str
+    detail: str | None
+
+
+def error_words(status: int, message: str, opening: bool) -> ErrorWords:
+    """An error page's words for ``message`` with ``status``. ``opening``
+    is a request that opens a page, not one that changes something."""
+    title = _TITLES.get(status) or HTTPStatus(status).phrase
+    right = _MISSING_RIGHT.fullmatch(message)
+    if right:
+        what = "open this page" if opening else "do this"
+        needs = right[1].replace("_", " ") + right[2]
+        said = f"You may not {what}. It needs the right to {needs}."
+        return ErrorWords(title, said, message)
+    gone = _NOT_FOUND.fullmatch(message)
+    if status == 404 and gone and gone[1].lower() != "not":
+        said = f"This {gone[1].lower()} does not exist, or no longer."
+        return ErrorWords(title, said, message)
+    if status == 404 and message == HTTPStatus.NOT_FOUND.phrase:
+        return ErrorWords(title, "There is no page at this address.", None)
+    return ErrorWords(title, sentence(message), None)

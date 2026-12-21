@@ -1,5 +1,2 @@
 {% set status = account.status.value %}
-{% if status == "connected" %}<span class="tag ok">connected</span>
-{% elif status == "needs_reauth" %}<span class="tag bad">needs new credentials</span>
-{% elif status == "unreachable" %}<span class="tag warn">unreachable</span>
-{% else %}<span class="tag">{{ status }}</span>{% endif %}
+<span class="tag {{ {"connected": "ok", "needs_reauth": "bad", "unreachable": "warn"}.get(status, "") }}">{{ word("account_status", status) }}</span>

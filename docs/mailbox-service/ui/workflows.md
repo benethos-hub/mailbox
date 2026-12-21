@@ -172,7 +172,8 @@ its head makes new ones after the password and the second factor in a
 dialog. New ones show once in a card of their own, **Your new recovery
 codes**. Another user's page lists its devices to a user with
 `get_second_factor`, with **Remove** for one to a user with
-`remove_totp_device`, as the bin on its row, and **Remove every device** to a user with
+`remove_totp_device`, as the bin on its row, and **Remove the second
+factor** to a user with
 `remove_second_factor`. After the password, a user with a factor sees
 the code page, **Confirm it is you**, outside the layout as the
 sign-in is.
@@ -276,8 +277,10 @@ to a user with `settings.manage` in `service` (CONCEPT 7.10): a card
 per group, folded, with its description and how many of its settings
 are not at their default. **Open all** opens every card, a search field
 lists the settings that hold its words under their groups, opened.
-Each setting with its value, a tag `default`, `set outside`
-or `changed here`, its variable and a line of help. A secret shows set
+Each setting with its value, a tag `default`, `from the configuration`
+or `changed here`, its variable and a line of help. The configuration
+is the settings file and the environment together, one word on the
+page, explained once in its head. A secret shows set
 or not set, never its value or the path of its file. The settings read
 at the start alone are not on it but the two of the card **This
 installation**, which change in the configuration with a restart.
@@ -313,19 +316,19 @@ a new client id, another tenant or a removal asks to connect again. A
 new secret for the same client id is tried on a connected account
 first: one the provider refuses is not written, and the message says
 whether it was tried. **Remove** goes back to the project's app or ends
-Gmail over the API, **Take from the settings file** names the line
+Gmail over the API, **Take from the configuration** names the line
 that still holds the secret. These steps wait while the form holds a
 change, and the page asks before it is left with one. While the
 configuration is the source a card at the top offers **Take into the
 database** with the same dialog. The other cards say that they are read
-from the settings file and the environment for now. A user who may read
+from the configuration for now. A user who may read
 the settings and not change them sees no field.
 
 ### 6.6 Writing mail
 
 A message's page offers **Reply**, **Reply to all** and **Forward**,
-each opening Compose with the original named. A forward goes quoted in
-the text or as an attachment. Compose takes the text, an HTML version if
+each opening the form of a new message with the original named. A forward goes quoted in
+the text or as an attachment. The form takes the text, an HTML version if
 wanted, and files. **Send** asks first and sends at once. **Save as
 draft** stores it, and a stored draft opens in the same form to save,
 send or delete. A draft is replaced as a whole and may get a new id from

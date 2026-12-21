@@ -30,6 +30,7 @@ from ...services import OAuth
 from ...urls import oauth_callback
 from ..deps import Actor, Viewer
 from ..forms import failing, text_of
+from ..refusals import in_page_words
 from ..templates import back, is_htmx, leave, local_path, render
 
 router = APIRouter()
@@ -154,7 +155,10 @@ async def device_check(
             error = f"{kind.value} has not seen the sign-in yet."
             return back(request, _device_url(started, here), error=error)
     except MailboxServiceError as exc:
-        return leave(request, back(request, here, error=redact.redact(exc.message)))
+        return leave(
+            request,
+            back(request, here, error=redact.redact(in_page_words(exc.message))),
+        )
     if account is None:
         return Response(status_code=204)
     page = f"/ui/accounts/{account.id}"

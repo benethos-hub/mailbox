@@ -104,7 +104,7 @@ def test_a_wrong_or_missing_password_saves_nothing_and_keeps_the_list_typed(
         browser, _url(user.id), {"attach_urls": [LOCAL, OTHER], "password": password}
     )
     assert refused.status_code == 400
-    assert _notice(refused.text) == "the password is not right"
+    assert _notice(refused.text) == "Your password is not right."
     assert _field(LOCAL) in refused.text and _field(OTHER) in refused.text
     assert f"data-list-was='[\"{LOCAL}\"]'" in refused.text
     assert services.users.get_user(ADMIN, user.id).attach_urls == [LOCAL]
@@ -148,7 +148,7 @@ def test_an_administrator_with_a_second_factor_gives_a_code(
     user = services.users.create_user(ADMIN, "files", [], [])
     assert 'name="code"' in browser.get(f"/ui/users/{user.id}").text
     refused = _saved(browser, user.id, [SHARED], password=password)
-    assert "the code is not right" in refused
+    assert "The code is not right" in refused
     assert services.users.get_user(ADMIN, user.id).attach_urls == []
     saved = _saved(
         browser, user.id, [SHARED], password=password, code=code_after(secret)

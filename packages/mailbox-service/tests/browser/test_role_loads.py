@@ -35,7 +35,7 @@ def test_a_role_loads_into_the_form_of_a_new_user_and_of_a_new_role(
         ).to_be_visible()
         page.fill("#f-name", "anna")
         page.get_by_role("button", name="Create").click()
-        expect(page.get_by_text("a grant needs at least one account")).to_be_visible()
+        expect(page.get_by_text("Each grant needs its accounts")).to_be_visible()
         expect(page.locator("#f-name")).to_have_value("anna")
         expect(loaded).to_have_value("tpl")
         assert services.auth.user_named("anna") is None

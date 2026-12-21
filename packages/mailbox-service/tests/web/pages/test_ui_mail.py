@@ -71,7 +71,7 @@ def test_a_message_leads_back_to_its_list(ui: TestClient, account_id: str) -> No
 def test_a_bad_search_is_named_not_run(ui: TestClient) -> None:
     page = ui.get("/ui/mail", params={"after": "someday"})
     assert page.status_code == 200
-    assert "Search: after" in page.text
+    assert "After: write a date." in page.text
 
 
 def test_paging_carries_the_query(

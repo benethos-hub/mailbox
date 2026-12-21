@@ -34,8 +34,10 @@ from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import REFUSED, failing, text_of, whole_number
 from ..navigation import outboxes
+from ..refusals import in_page_words
 from ..session import is_reload
 from ..templates import PAGE_SIZE, back, page_links, render, render_part
+from ..words import options, provider_options, word
 
 router = APIRouter()
 
@@ -124,21 +126,15 @@ def _credentials(form: FormData) -> dict[str, SecretStr]:
 async def list_accounts(
     request: Request, caller: Viewer, accounts: Accounts, service: Status
 ) -> HTMLResponse:
+    # A kind the installation does not offer stays a choice once chosen.
+    chosen = [
+        p for p in ProviderType if p.value == request.query_params.get("provider")
+    ]
     bar = filter_bar(
         request,
         (
-            Field(
-                "provider",
-                "Provider",
-                "select",
-                [(p.value, p.value) for p in ProviderType],
-            ),
-            Field(
-                "status",
-                "Status",
-                "select",
-                [(s.value, s.value) for s in AccountStatus],
-            ),
+            Field("provider", "Provider", "select", provider_options(chosen)),
+            Field("status", "Status", "select", options("account_status")),
         ),
         search=Field("address", "Address"),
     )
@@ -278,7 +274,7 @@ async def create_account(
             "provider": provider.value,
             "settings": settings,
             "display_name": display_name,
-            "error": redact.redact(exc.message),
+            "error": redact.redact(in_page_words(exc.message)),
         }
         return _connect_page(request, email, status_of(exc), retry=retry)
     return back(request, f"/ui/accounts/{account.id}", f"{account.email} connected.")
@@ -306,7 +302,12 @@ async def account(
             names = await accounts.server_names(caller, account_id)
         except MailboxServiceError as exc:
             return _account_page(
-                request, caller, account_id, accounts, status, err=exc.message
+                request,
+                caller,
+                account_id,
+                accounts,
+                status,
+                err=in_page_words(exc.message),
             )
     return _account_page(request, caller, account_id, accounts, status, names=names)
 
@@ -388,7 +389,9 @@ async def verify_account(
     with failing(here, "Not reachable: "):
         checked = await accounts.verify(caller, account_id)
     return back(
-        request, here, f"Signed in to the provider. Status: {checked.status.value}."
+        request,
+        here,
+        f"Signed in to the provider. Status: {word('account_status', checked.status)}.",
     )
 
 

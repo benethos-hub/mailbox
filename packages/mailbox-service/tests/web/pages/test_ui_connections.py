@@ -69,9 +69,10 @@ def test_a_user_sees_and_ends_its_own_connected_apps(apps: Apps) -> None:
     assert f"/ui/users/{apps.user_id}/connections/app-1/end" in page
     answer = post(client, f"/ui/users/{apps.user_id}/connections/app-1/end")
     assert answer.status_code == 200
-    assert "Connection ended." in answer.text
+    assert "Connection to Claude &lt;b&gt; ended." in answer.text
     assert asyncio.run(apps.server.connections(apps.user_id)) == []
-    assert "No app connected." in apps.page(client)
+    empty = apps.page(client)
+    assert "No app connected. An app connects from its own side: it sends" in empty
 
 
 def test_an_administrator_ends_another_users_app(apps: Apps) -> None:
@@ -119,11 +120,12 @@ def test_the_service_card_names_the_authorization_server(apps: Apps) -> None:
     page = client.get("/ui").text
     assert "Authorization server" in page
     assert "answers" in page
-    assert "All is well" in page
+    # No account yet: the card says so, and not that all is well.
+    assert "No account is connected yet." in page
     apps.server.away = True
     page = client.get("/ui").text
     assert "does not answer" in page
-    assert "All is well" not in page
+    assert "No account is connected yet." not in page
 
 
 def test_without_a_server_the_card_names_none(ui: TestClient) -> None:

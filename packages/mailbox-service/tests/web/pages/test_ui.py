@@ -313,7 +313,7 @@ def test_a_second_factor_guards_the_password_change(
     new = "a brand new long passphrase"
     fields = {"current_password": password, "new_password": new, "repeat_password": new}
     refused = post(app_client, "/ui/password", fields)
-    assert "the code is not right" in refused.text
+    assert "The code is not right" in refused.text
     changed = post(app_client, "/ui/password", {**fields, "code": codes[1]})
     assert "Password changed." in changed.text
 

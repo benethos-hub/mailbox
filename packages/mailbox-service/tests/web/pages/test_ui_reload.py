@@ -86,7 +86,7 @@ def test_a_reload_after_the_session_ended_leads_to_the_sign_in(
     )
     assert answer.status_code == 204
     assert answer.headers["HX-Redirect"] == (
-        "/ui/login?next=/ui/accounts%3Fstatus%3Dconnected"
+        "/ui/login?next=/ui/accounts%3Fstatus%3Dconnected&notice=ended"
     )
 
 

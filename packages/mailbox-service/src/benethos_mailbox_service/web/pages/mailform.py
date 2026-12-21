@@ -41,6 +41,7 @@ from ..errors import status_of
 from ..services import get_mailbox
 from .forms import FormError, model_of, text_of
 from .navigation import mail_trail
+from .refusals import in_page_words
 from .templates import render
 
 ACTIONS = ("reply", "reply_all", "forward")
@@ -239,7 +240,7 @@ async def show_again(
         draft_id=draft_id,
         original=original,
         stored=stored,
-        error=redact.redact(exc.message),
+        error=redact.redact(in_page_words(exc.message)),
         status_code=status_of(exc) if isinstance(exc, MailboxServiceError) else 400,
     )
 

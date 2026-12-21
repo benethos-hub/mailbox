@@ -161,7 +161,7 @@ def test_the_recovery_key_after_the_password(
     assert 'name="code"' not in page
 
     wrong = post(ui, "/ui/recovery-key", {"password": "not the password at all"})
-    assert "the password is not right" in wrong.text and "<code" not in wrong.text
+    assert "Your password is not right." in wrong.text and "<code" not in wrong.text
 
     with caplog.at_level(logging.INFO):
         shown = post(ui, "/ui/recovery-key", {"password": UI_PASSWORD})

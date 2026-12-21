@@ -41,6 +41,7 @@ from ..errors import error_page
 from ..filters import Field, FilterBar, Kind, filter_bar
 from ..forms import REFUSED, first_problem
 from ..navigation import mail_trail, mail_url, message_url
+from ..refusals import sentence
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, page_links, render
 
@@ -87,7 +88,7 @@ def _search_in(
     try:
         return filter_from(fields), fields, ""
     except ValidationError as exc:
-        return None, fields, f"Search: {first_problem(exc)}"
+        return None, fields, sentence(first_problem(exc))
 
 
 def _tree(folders: list[Folder]) -> list[tuple[Folder, int]]:

@@ -63,9 +63,9 @@
 
 {# A secret the service shows once, e.g. a new token: ``title``, the
    value in one selectable piece, and the caller says what to do with it. #}
-{% macro secret_card(title, value, id="secret") %}
+{% macro secret_card(title, value, id="secret", tag="shown this once") %}
 <section class="card">
-  <header><h2>{{ title }}</h2><span class="right"><span class="tag warn">shown this once</span></span></header>
+  <header><h2>{{ title }}</h2><span class="right"><span class="tag warn">{{ tag }}</span></span></header>
   <div class="body">
     <p class="muted">{{ caller() }}</p>
     <div class="secret-line"><code class="secret" id="{{ id }}">{{ value }}</code>{{ copy_button(id) }}</div>

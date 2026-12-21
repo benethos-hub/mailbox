@@ -34,7 +34,7 @@
 {% endif %}
 <div class="table-scroll">
   <table>
-    <thead><tr>{% if can_batch %}<th class="tick">{{ tick_all("users-batch", "user") }}</th>{% endif %}<th>Name</th><th>Roles</th><th>Rights</th></tr></thead>
+    <thead><tr>{% if can_batch %}<th class="tick">{{ tick_all("users-batch", "user") }}</th>{% endif %}<th>Name</th><th>Roles</th><th>Own rights</th></tr></thead>
     <tbody>
       {% for user in users %}
       <tr>
@@ -46,7 +46,7 @@
           {% if user.disabled %}<span class="tag bad">disabled</span>{% endif %}
         </td>
         <td>{{ role_tags(user.roles) }}</td>
-        <td>{{ rights_of(user.service, user.grants, names) }}</td>
+        <td>{% if user.roles and not user.service and not user.grants %}<span class="muted">by its roles</span>{% else %}{{ rights_of(user.service, user.grants, names) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

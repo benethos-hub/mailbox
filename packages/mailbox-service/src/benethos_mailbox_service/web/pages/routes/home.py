@@ -90,6 +90,8 @@ def _service_card(caller: Access, overview: Overview | None) -> dict[str, Any]:
         # Whether the authorization server of connected apps answers,
         # None without one.
         "authorization": None,
+        # Where the syncing is switched on again, for whom may.
+        "can_settings": caller.allows("get_settings"),
         # The accounts of the card whose outbox the caller may open: a
         # count links there, else it is text alone.
         "outboxes": outboxes(
