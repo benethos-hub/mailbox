@@ -96,7 +96,7 @@ The click budget, counted from the overview after signing in:
 | Read the service log | 1 | Log |
 | See the settings that apply | 2 | Settings, the group, or Open all |
 | Find a setting | 2 | Settings, Search |
-| Change a setting | 4 | Settings, the group, the step, the same in the dialog |
+| Change settings | 4 | Settings, the group, Save, Confirm in the dialog (every change of the page at once, besides the typing) |
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
 | Change the app of Microsoft or the client of Google | 4 | Settings, Connecting accounts, Change the Microsoft app or Change the Google client, Change in the dialog |
 | Show the times in another zone | 3 | the account menu, Time zone, Save |
@@ -167,6 +167,23 @@ service holds, and a list as it was saves nothing and asks nothing. A
 refused Save shows the list as typed with the reason. Without the
 script every field is sent as it stands: an emptied field takes its
 entry out, a filled new one adds it (`components/lists.html`).
+
+The page Settings is one form of that kind for the whole page
+(2026-12-21): a field for each setting changed there, the rows of a
+list among them, and one **Save** with one proof for every change. The
+head of the page, which stays in view, holds the count of the changes,
+**Discard** and **Save**, with the script once something is changed. A
+changed field is marked, a folded card counts its own, **Open all** and
+**Fold all** act in the page. The Save asks the service first: a value
+it refuses comes back in its field, marked with its rule, its card
+open, and no dialog. Otherwise the page comes back with what was typed
+and a dialog that lists each change and asks the proof once. A wrong
+proof comes back with the dialog open. **Reset to default** puts the
+default into the field, and a later change of the field takes it back.
+The steps that stay their own, such as the app of a provider, wait
+while something is changed, and leaving the page asks first. Without
+the script every field is sent as it stands, **Reset to default** is a
+tick, and the dialog stands in the page.
 
 A person finds the delete button of a record in the same place on every
 detail page, and never anywhere else. The entries of its lists have

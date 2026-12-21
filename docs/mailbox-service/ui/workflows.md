@@ -276,32 +276,43 @@ at the start alone are not on it but the two of the card **This
 installation**, which change in the configuration with a restart.
 
 Every card changes its settings while the database is their source,
-**Connected apps** with the mark experimental: **Switch on** or **Switch off**, **Change** for a number
-or for one of a setting's values, such as the level of the log, **Add**
-and **Remove** for a list, **Reset to default** and **Take from the
-settings file**. Each step asks in a dialog for the password once
-more, and for the second factor when the user has one, and says what
-the change ends: a limit set to 0 is off, a shorter session time ends
-older sessions at their next request, a shorter time to keep records
-removes the older ones within the hour, for good, and an interval of 0
-switches the syncing off. The card **Connecting accounts** changes
-the app of each provider in a dialog of its own: **Change the
-Microsoft app** and **Change the Google client** take the client id,
-the secret in a field that is never filled, empty to keep the one of
-the same client id, and for Microsoft who may sign in. The dialog says
-how many accounts of the provider, of every user, a new client id,
-another tenant or a removal asks to connect again. A new secret for
-the same client id is tried on a connected account first: one the
-provider refuses is not written, and the message says whether it was
-tried. **Remove** goes back
-to the project's app or ends Gmail over the API, **Take from the
-settings file** names the line that still holds the secret. An entry the settings
-file names is tagged and has no **Remove**. While the configuration is
-the source a card at the top offers **Take into the database** with the
-same dialog. The other cards say that they are read from the settings
-file and the environment for now. Each change saves with one message
-and is in the audit, which the link **Changes in the audit** opens. A
-user who may read the settings and not change them sees no step.
+**Connected apps** with the mark experimental, all in one form of the
+page saved at once (4.2): a tick for a yes or no, a field for a number,
+a choice for one of a setting's values, such as the level of the log, a
+field per entry of a list with **Add** and a bin, and **Reset to
+default**. **Save** and **Discard** stand at the head with the count of
+the changes, shown once something is changed. A changed field is
+marked, a folded card counts its own, and **Open all** and **Fold all**
+keep what was typed. The Save shows a refused value in its field with
+its rule, or else a dialog that lists each change, the value now and
+after, and says what it ends: a limit set to 0 is off, a shorter
+session time ends older sessions at their next request, a shorter time
+to keep records removes the older ones within the hour, for good, and
+an interval of 0 switches the syncing off. The dialog asks for the
+password once more, and for the second factor when the user has one,
+once for every change. The changes are saved together, with one
+message, and each is in the audit, which the link **Changes in the
+audit** opens. A wrong password keeps what was typed. An entry the
+settings file names is tagged and has no field.
+
+Two steps stay their own, each with its dialog. **Take from the
+settings file** takes the value the settings file names for one
+setting. The card **Connecting accounts** changes the app of each
+provider: **Change the Microsoft app** and **Change the Google client**
+take the client id, the secret in a field that is never filled, empty
+to keep the one of the same client id, and for Microsoft who may sign
+in. The dialog says how many accounts of the provider, of every user,
+a new client id, another tenant or a removal asks to connect again. A
+new secret for the same client id is tried on a connected account
+first: one the provider refuses is not written, and the message says
+whether it was tried. **Remove** goes back to the project's app or ends
+Gmail over the API, **Take from the settings file** names the line
+that still holds the secret. These steps wait while the form holds a
+change, and the page asks before it is left with one. While the
+configuration is the source a card at the top offers **Take into the
+database** with the same dialog. The other cards say that they are read
+from the settings file and the environment for now. A user who may read
+the settings and not change them sees no field.
 
 ### 6.6 Writing mail
 

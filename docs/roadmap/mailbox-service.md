@@ -217,7 +217,10 @@ the items name.
   runs, the level at once for the whole process. Stage 3 sync done: the
   interval and the watching of the sync worker and the pace towards an
   IMAP server change while the service runs, 0 switches the syncing off
-  and a number on again. The five identities of Microsoft and Google
+  and a number on again. The page saved at once, decided 2026-12-21,
+  done: one form for every setting changed there, one Save with one
+  proof, the values typed kept and marked after a refusal. The five
+  identities of Microsoft and Google
   with a secret are an idea
   ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
 - **Where the MCP server may fetch a file to attach from, per caller

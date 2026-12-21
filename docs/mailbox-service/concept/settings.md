@@ -239,35 +239,53 @@ not by the way the change goes.
 Each group is a card that folds. Folded it shows its title, its
 description and how many of its settings are not at their default. The
 page opens with every group folded, `?open=` names one to open, or
-`all`, and after a change the page comes back with the group of the
-setting open. A field searches the label, the help line, the name, the
+`all`, and after a save the page comes back with the group of the
+settings open when they share one. A field searches the label, the help line, the name, the
 variable and the value of each setting, and the title and the
 description of each group, case ignored. It lists the settings that
 match under their groups, opened. A match in a group's title or
 description lists the whole group. A secret is never searched. The
 search is the page's alone: `GET /v1/settings` answers every setting.
 
-While the database is the source, every card changes its settings: a yes or no switched, a number set, one
-of a setting's values chosen, an entry added to or removed from a list,
-a setting set back to its default or taken from the value the settings
-file names. Of the card **Connecting accounts** the kinds of account
-and the ISPDB change, and the app of each provider in a dialog of its
-own: the client id, the secret in a field that is never filled, empty
-to keep the one of the same client id, and for Microsoft who may sign
-in. The dialog says how many accounts of the provider, of every user,
-a new client id, another tenant or a removal asks to connect again. A
-second button removes the app, a third takes the one the settings file
-names. Each step of a confirmed setting
-opens a dialog that asks for the password and the second factor, and
-says what the change ends. A limit set to 0 is off. A shorter time to
-keep records says the records it removes cannot come back. Removing
-the last kind of account says that every kind can be connected then. A shorter session
-time ends older sessions at their next request. A second factor
-switched on refuses the users without one with their connected apps
-from the next request. A
-removed MCP server has its tokens refused from the next request. An
-entry the configuration names cannot be removed there. Each value
-carries a tag: the default, from the settings file, or changed here.
+While the database is the source, every card holds a field for each
+setting changed there, in one form for the whole page, saved at once
+(2026-12-21): a tick for a yes or no, a field for a number, a choice
+of a setting's values, a field per entry of a list with a field for a
+new one, and **Reset to default**. An entry the configuration names
+shows without a field and always applies. **Save** and **Discard** stand
+at the head of the page, which stays in view, with the count of the
+changes. A changed field is marked, a folded group counts its own.
+
+Nothing is written before the Save. The Save asks the service what
+would change: a value it refuses comes back in its field with its
+rule, and nothing is saved. Otherwise a dialog lists each change, the
+value now and after, and says what it ends, then asks for the password
+and the second factor once for all of them. It confirms them as one
+step: every change is written, or none, and the audit has a record of
+each setting, `set` or `reset`. A wrong proof saves nothing and keeps
+what was typed. A change is what the form holds against what the page
+showed when it was made, so a field nobody touched writes nothing, and
+a Save that changes nothing asks nothing.
+
+What a change ends: a limit set to 0 is off. A shorter time to keep
+records says the records it removes cannot come back. Removing the
+last kind of account says that every kind can be connected then. A
+shorter session time ends older sessions at their next request. A
+second factor switched on refuses the users without one with their
+connected apps from the next request. A removed MCP server has its
+tokens refused from the next request. Each value carries a tag: the
+default, from the settings file, or changed here.
+
+Two steps stay steps of their own, each in a dialog with its proof:
+**Take from the settings file** for one setting, and the app of each
+provider of the card **Connecting accounts**: the client id, the secret
+in a field that is never filled, empty to keep the one of the same
+client id, and for Microsoft who may sign in. The dialog says how many
+accounts of the provider, of every user, a new client id, another
+tenant or a removal asks to connect again. A second button removes the
+app, a third takes the one the settings file names. While the form
+holds a change these steps wait until it is saved or discarded, and
+leaving the page asks first.
 
 While the configuration is the source the page offers the import
 instead, with the same confirmation. Where the database holds other
