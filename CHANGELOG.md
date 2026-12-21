@@ -331,6 +331,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   asked. The two lists of addresses to fetch files from show in a dialog
   what Save would add and take out and ask the proof there, once. The
   dialog of Settings saves with Save.
+- `benethos-mailbox-service`: Make a one-time password on a user's page
+  asks first while the user has a password, as Set password does.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

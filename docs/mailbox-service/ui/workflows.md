@@ -96,7 +96,9 @@ A user that signs in to the API only has the tag **API only** in the
 list and on its page, and the list filters by it. Its page has no
 Password card. The Change card switches the UI sign-in on and off, but
 not for the signed-in user itself. Switched on, the Password card
-offers a one-time password. The Users list ticks users and disables,
+offers a one-time password. While the user has a password, it asks
+first, as Set password beside it does: "Replace this user's password?
+The old one stops working at once." The Users list ticks users and disables,
 enables, gives or takes a role of all of them at once: each change goes
 through the domain as one change of that user would, recorded per
 user. All or nothing (4.1): where the caller may not change one of
