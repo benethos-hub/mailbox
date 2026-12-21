@@ -402,6 +402,13 @@ Of every program:
 | – | `MAILBOX_MCP_RIGHTS_SECONDS` | `60`, how often it asks what its token may do. `0` asks only at start. With `passthrough` or `oauth` how long a caller's rights hold, above `0` |
 | `--env-file` | `MAILBOX_MCP_ENV_FILE` | a settings file, see below |
 | – | `MAILBOX_MCP_CATALOGUE` | off. `true` lists every tool and runs none, see below |
+| – | `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` | `8`, how many files to attach this server fetches at once, for every caller together, see below |
+
+Of `passthrough` and `oauth`:
+
+| Option | Environment | Default |
+|---|---|---|
+| – | `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` | `2`, how many files to attach it fetches at once for one caller, see below |
 
 Of `token` alone:
 
@@ -512,6 +519,26 @@ Over HTTP a call takes 4 MiB, the limit of the MCP library, so about
 2.9 MiB of files by their content, since Base64 makes them a third
 larger. Over stdio there is no such limit.
 
+`MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` caps the files fetched at once, 8
+by default. A file beyond it is refused at once, to be tried again
+shortly, and nothing is saved or sent.
+
+In `passthrough` and `oauth` a file to attach comes by its content or
+by a URL, never by a path, since the server reads no file from its
+disk. The addresses a URL must lie under come from the service, for
+each caller its own: the service's `MAILBOX_SERVICE_ATTACH_URLS` for
+every caller, and the caller's user's own addresses beside them, which
+an administrator sets on the user's page, or the user on a page of
+their own with the right `attach.own`. The server reads them from
+`GET /v1/me` with the caller's rights, and asks again when it asks for
+those. Nothing is fetched for a caller without an address. A refusal
+names the addresses allowed for that caller and says that an
+administrator of the mail service adds one, never a setting of this
+server. `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` caps the files fetched
+at once for one caller, 2 by default, beside the cap for all. The
+descriptions of the three tools that attach say so, and the records
+`mcp-tools-passthrough.json` and `mcp-tools-oauth.json` hold them.
+
 ## Over HTTP
 
 ```sh
@@ -571,8 +598,9 @@ claude mcp add --transport http mailbox http://127.0.0.1:8000/mcp \
   A setting of `token` stops the start by its name:
   `MAILBOX_SERVICE_TOKEN`, `MAILBOX_MCP_BEARER_TOKEN` or their files,
   which would be a token beside those of the clients, and
-  `MAILBOX_MCP_ATTACH_DIRS` or `MAILBOX_MCP_ATTACH_URLS`, since a file
-  is attached by its content alone. So does
+  `MAILBOX_MCP_ATTACH_DIRS` or `MAILBOX_MCP_ATTACH_URLS`, since the
+  addresses a file is fetched from come from the service for each
+  caller, see [the options](#options). So does
   `MAILBOX_MCP_RIGHTS_SECONDS=0`. On a bind such as `0.0.0.0` it needs
   `--allowed-hosts` or `--allowed-origins`, and no bearer token.
 - **Who gets in.** A request without a token, or with one the service
@@ -641,8 +669,9 @@ MAILBOX_SERVICE_URL=http://127.0.0.1:8080 \
   it. The token an app gets on renewal goes on in the same session.
 - **What a start refuses,** as in
   [Several users on one server](#several-users-on-one-server), and
-  and without the two addresses. Files to attach from folders or
-  addresses stay off.
+  without the two addresses outside a catalogue. A file to attach
+  comes by its content or by a URL below the addresses the service
+  allows the caller, as in `passthrough`.
 - **The log** names a caller by its user and its app, never a token.
 
 ## Log and timeouts

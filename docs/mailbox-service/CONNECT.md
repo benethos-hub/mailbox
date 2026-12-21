@@ -236,6 +236,32 @@ their blocks, tokens and routes as
 [Further MCP server instances](../../containers/production/mailbox-service-with-mcp-connector/README.md#further-mcp-server-instances)
 shows.
 
+## Files an assistant attaches
+
+An assistant can attach a file to a mail by its content or by a URL,
+which the MCP server fetches and hands to the service, so the file
+does not pass through the model. The MCP server fetches only below an
+address the service allows the user, and with none it fetches nothing.
+The addresses are two lists, both empty at first:
+
+- **For every user:** `attach_urls` on the page Settings, in the group
+  Sending and webhooks, or `MAILBOX_SERVICE_ATTACH_URLS` in
+  `service.env` before the first start, a JSON list such as
+  `["https://files.example.org/shared/"]`.
+- **For one user:** on that user's page, by an administrator, or by the
+  user on their own page `/ui/attach-urls` with the right `attach.own`.
+
+Each address is `https`, or `http` for this machine alone, with the
+start of a path and no user, query or fragment. A URL lies below one
+when its scheme, host and port match and its path starts with the
+address's. Name a place that holds only what may leave, such as a
+share for this purpose, never a whole host. The MCP server reads the
+lists with the user's rights and takes a change when it next asks for
+those. How many files it fetches at once it sets itself,
+`MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` and
+`MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` in the environment of
+`mcp-connector` in `compose.yaml`, 8 and 2 unless set.
+
 ## When it does not connect
 
 - **The assistant finds no MCP server.** The address lacks its path.

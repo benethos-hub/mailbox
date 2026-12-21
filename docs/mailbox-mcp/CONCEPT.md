@@ -55,13 +55,14 @@ the server calls the service with that token, so each caller is offered
 the tools its own user's rights allow. The server keeps no token of its
 own. It serves over streamable HTTP alone. A start is refused with
 `MAILBOX_SERVICE_TOKEN` or `MAILBOX_MCP_BEARER_TOKEN` or their files,
-with `MAILBOX_MCP_RIGHTS_SECONDS=0`, with folders or addresses to
-attach files from, and on an address other hosts reach without a list
+with `MAILBOX_MCP_RIGHTS_SECONDS=0`, with folders or addresses of its
+own to attach files from, and on an address other hosts reach without a list
 of allowed hosts or origins. Each refusal names the settings, never a
 value. Pass-through is a program of its own, and the rule of
 2026-11-10 that the bearer token is not passed on holds for `token`.
-Files to attach from folders or addresses stay off in it
-(**decided 2026-12-18**).
+It reads no file to attach from a folder (**decided 2026-12-18**), and
+fetches one from the addresses the service allows each caller
+(**decided 2026-12-21**, below).
 
 A caller is kept by the SHA-256 of its token, never by the token, which
 only its client of the REST API holds. It is asked for at `/v1/me` at its
@@ -296,6 +297,27 @@ anyway, and one without them can do nothing with the folder but attach
 from it, which it may. The path or URL given is never repeated, and the
 log names the hosts files are fetched from, never a folder, a path or a
 URL.
+
+**Decided 2026-12-21, files to attach per caller:** in `passthrough`
+and `oauth` a file to attach comes by its content or by `source` as a
+URL. The server fetches it and hands it on through the API, as in
+`token`, so it does not pass through the model. A path is refused: the
+folders stay with `token`, which keeps its folders and addresses from
+its environment. The addresses a URL must lie under come from the
+service, a list of the installation kept by an administrator and a list
+per user, kept by an administrator, or by the user with the right
+`attach.own`, which no stricter check guards and few hold. `GET
+/v1/me` names a caller's addresses, both lists together, so each caller
+has its own, asked again with its rights. The lists name addresses,
+never any public address, and an empty list fetches nothing. A cap on
+the files fetched at once, one for the server and one per caller, both
+settings of the MCP program read at its start, answers at once that the
+caller tries again shortly. A refusal names no setting of the MCP
+server, since a caller cannot change one: it names the caller's
+addresses and the administrator of the mail service who adds one. Each
+program's descriptions say how it takes a file, and each has a record
+of its own. A file argument as some assistants hand over is a later
+stage, after it is measured.
 
 ### 8.1 Operation
 
