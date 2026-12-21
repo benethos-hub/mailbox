@@ -114,5 +114,12 @@ def _field(
     if offer.listed:
         entries = [entry for entry in value or [] if entry not in fixed]
         return tuple(entries), json.dumps(entries)
-    text = "" if value is None else str(value)
+    text = "" if value is None else number_text(value)
     return (text,), text
+
+
+def number_text(value: Any) -> str:
+    """A value as a person types it: a whole number without ".0"."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)

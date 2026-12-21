@@ -156,6 +156,23 @@ def test_a_save_that_changes_nothing_asks_nothing(
     assert _changed(services) == []
 
 
+def test_a_number_shows_as_typed_and_compares_as_a_number(
+    page_admin: tuple[TestClient, Services, str],
+) -> None:
+    client, services, _ = page_admin
+    page = client.get("/ui/settings").text
+    assert _was(page, "session_idle_hours") == "8"
+    assert 'data-default="8"' in page
+    for same in ("8", "8.0", " 8.00 "):
+        done = _send(client, {"session_idle_hours": [same]})
+        assert "Nothing changed." in done.text, same
+    review = _send(client, {"session_idle_hours": ["12"]})
+    assert "<strong>Hours a session lives without a request</strong>: 8 to 12." in (
+        review.text
+    )
+    assert _changed(services) == []
+
+
 def test_each_change_says_when_it_applies(
     page_admin: tuple[TestClient, Services, str],
 ) -> None:

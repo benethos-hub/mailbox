@@ -20,7 +20,7 @@
 {# The value of a setting in words. #}
 {% macro shown_value(setting) %}{% if setting.kind == "secret" %}{{ "set" if setting.set else "not set" }}{% else %}{{ words(setting.value) }}{% endif %}{% endmacro %}
 
-{% macro words(value) %}{% if value is none %}—{% elif value is sameas true %}yes{% elif value is sameas false %}no{% elif value is string or value is number %}{{ value }}{% else %}{{ value | join(", ") or "none" }}{% endif %}{% endmacro %}
+{% macro words(value) %}{% if value is none %}—{% elif value is sameas true %}yes{% elif value is sameas false %}no{% elif value is float and value == value | int %}{{ value | int }}{% elif value is string or value is number %}{{ value }}{% else %}{{ value | join(", ") or "none" }}{% endif %}{% endmacro %}
 
 {% macro origin_tag(setting) %}{% if setting.origin == "changed" %}<span class="tag">changed here</span>{% elif setting.origin == "outside" %}<span class="tag">from the configuration</span>{% else %}<span class="tag">default</span>{% endif %}{% endmacro %}
 

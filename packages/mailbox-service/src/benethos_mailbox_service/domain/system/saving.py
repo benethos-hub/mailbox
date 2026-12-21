@@ -164,10 +164,11 @@ def _value(name: str, offer: Offered, each: Typed, fixed: tuple[str, ...]) -> An
         if not text:
             raise BadRequestError("a number is not empty")
         try:
-            float(text)
+            number = float(text)
         except ValueError:
             raise BadRequestError(f"{text} is no number") from None
-        return text
+        # 8 and 8.0 are one number: the same as the page showed it.
+        return _SAME if number == _number(each.was) else text
     raise BadRequestError(f"{name} is not changed by a value")
 
 
@@ -186,3 +187,11 @@ def _listed(name: str, each: Typed, fixed: tuple[str, ...]) -> Any:
     if named:
         raise BadRequestError(f"the settings file names {named[0]} already")
     return entries
+
+
+def _number(text: str) -> float | None:
+    """``text`` as a number, None where it is none."""
+    try:
+        return float(text.strip())
+    except ValueError:
+        return None

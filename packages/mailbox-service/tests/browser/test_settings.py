@@ -83,6 +83,24 @@ def test_changes_are_counted_in_the_page_and_saved_once(
         assert violations(page) == []
 
 
+def test_a_number_is_compared_as_a_number(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/settings?open=sign_in")
+        field = page.locator('input[name="s.session_idle_hours"]')
+        head = page.locator("[data-save-head]")
+        expect(field).to_have_value("8")
+        field.fill("8.0")
+        expect(head).to_be_hidden()
+        field.fill("9")
+        expect(page.locator("[data-save-count]")).to_have_text("1 change")
+        field.fill(" 8 ")
+        expect(head).to_be_hidden()
+        assert violations(page) == []
+
+
 def test_a_refused_value_stays_and_discard_drops_it(
     page: Page, settings: Settings, services: Services
 ) -> None:
@@ -112,7 +130,7 @@ def test_a_refused_value_stays_and_discard_drops_it(
         page.click("#confirm-ok")
         expect(page.locator("[data-save-head]")).to_be_hidden()
         page.locator("details#group-sign_in > summary").click()
-        expect(idle).to_have_value("8.0")
+        expect(idle).to_have_value("8")
         assert asked == []
         # Leaving the page with a change asks first.
         idle.fill("2")

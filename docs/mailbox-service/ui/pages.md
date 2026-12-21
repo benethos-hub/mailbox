@@ -220,6 +220,9 @@ Beside it, in this order: the value or its field with its tags, the
 help as whole sentences, what the configuration names where that
 differs, and the variable of the configuration small at the end. On a
 phone the label stands above its value.
+A number shows as a person types it, "8" and not "8.0", in its field
+and in the dialog, and a field compares numbers as numbers: "8.0"
+typed where "8" stands is no change.
 
 A person finds the delete button of a record in the same place on every
 detail page, and never anywhere else. The entries of its lists have

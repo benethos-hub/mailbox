@@ -235,7 +235,17 @@ function settingChanged(setting) {
   if (setting.dataset.kind === "list") return listChanged(setting.querySelector("[data-list]"));
   const field = setting.querySelector("[data-value]");
   if (setting.dataset.kind === "switch") return field.checked !== (was === "1");
-  return field.value.trim() !== was.trim();
+  return !sameValue(field.value, was);
+}
+
+// Two texts of a field are the same value: the same text, or the same
+// number, so typing "8" where "8.0" stood is no change.
+function sameValue(typed, was) {
+  const a = typed.trim();
+  const b = was.trim();
+  if (a === b) return true;
+  if (a === "" || b === "") return false;
+  return Number(a) === Number(b);
 }
 
 function countChanges(form) {

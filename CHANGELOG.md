@@ -365,6 +365,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the page Settings has one link Changes in
   the audit in its head in place of one per group. A group tags how many
   of its settings are not at their default, nothing while all are.
+- `benethos-mailbox-service`: a number on the page Settings shows as a
+  person types it, "8" and not "8.0", in its field and in the dialog of
+  a save. "8.0" typed where "8" stands is no change, in the page and in
+  the save.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
