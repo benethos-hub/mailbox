@@ -67,7 +67,7 @@ class _Pending:
     login_hint: str | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class SignInStart:
     """Where a sign-in in the browser began: the account it signs in
     again, None for a new one, and the address it was started for."""
