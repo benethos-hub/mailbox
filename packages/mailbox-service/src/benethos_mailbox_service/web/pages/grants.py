@@ -274,14 +274,23 @@ def _typed(form: FormData) -> Iterator[tuple[int, GrantRow]]:
                 accounts=accounts,
                 groups=groups,
                 more=more,
-                recipients=text_of(form, prefix + "recipients"),
+                recipients=_entries(form, prefix + "recipients"),
                 max_per_day=text_of(form, prefix + "max"),
                 expires=text_of(form, prefix + "expires"),
-                folders=text_of(form, prefix + "folders"),
+                folders=_entries(form, prefix + "folders"),
                 loaded=text_of(form, prefix + "loaded"),
                 fresh=bool(form.get(prefix + "fresh")),
             ),
         )
+
+
+def _entries(form: FormData, key: str) -> str:
+    """The entries of a list of a row, one per line: a field each, or the
+    lines of one field."""
+    lines = (
+        line.strip() for value in texts_of(form, key) for line in value.splitlines()
+    )
+    return "\n".join(line for line in lines if line)
 
 
 def _count(form: FormData) -> int:

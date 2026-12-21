@@ -66,3 +66,39 @@ def test_add_a_grant_opens_the_folded_one_first(
         page.locator('label:has(input[name="g0_remove"])').click()
         expect(note).to_be_visible()
         assert violations(page) == []
+
+
+def test_folders_and_recipients_are_lists_in_each_grant(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(lambda: browser_user(services, service=["admin"]))
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/roles/new")
+        page.fill("#f-id", "clerks")
+        page.check('input[name="g0_allow"][value="mail.read"]')
+        page.locator("summary", has_text="Limits").first.click()
+        folder = page.locator("#f-g0-folders-new")
+        # Enter adds the entry and sends nothing.
+        folder.fill("inbox")
+        folder.press("Enter")
+        folder.fill("Invoices 2026")
+        page.get_by_role("button", name="Add", exact=True).first.click()
+        expect(page.get_by_role("button", name="Remove Invoices 2026")).to_be_visible()
+        # A grant added at a click has its lists working as well.
+        page.get_by_role("button", name="Add a grant").click()
+        page.check('input[name="g1_allow"][value="send"]')
+        page.locator("summary", has_text="Limits").last.click()
+        recipient = page.locator("#f-g1-recipients-new")
+        added = page.locator(".list-new:has(#f-g1-recipients-new) [data-list-add]")
+        expect(added).to_be_visible()
+        recipient.fill("*@example.org")
+        recipient.press("Enter")
+        expect(page.get_by_role("button", name="Remove *@example.org")).to_be_visible()
+        page.get_by_role("button", name="Create").click()
+        expect(page.get_by_text("Role clerks created.")).to_be_visible()
+        assert services.roles.get_role(ADMIN, "clerks").grants == [
+            Grant(accounts=[], allow=["mail.read"], folders=["inbox", "Invoices 2026"]),
+            Grant(accounts=[], allow=["send"], recipients=["*@example.org"]),
+        ]
+        assert violations(page) == []

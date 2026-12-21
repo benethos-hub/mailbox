@@ -162,7 +162,9 @@ document.addEventListener("click", (event) => {
   const index = Number(count.value);
   lines.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__i__", String(index)));
   count.value = String(index + 1);
-  lines.lastElementChild.querySelector("input:not([type=hidden])")?.focus();
+  const added = lines.lastElementChild;
+  for (const list of added.querySelectorAll("[data-list]")) startList(list);
+  added.querySelector("input:not([type=hidden])")?.focus();
 });
 
 // --- a list edited in the page, saved once (components/lists.html) ----------

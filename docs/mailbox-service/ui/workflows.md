@@ -177,7 +177,10 @@ plain words beside it, "mail.read read mail, folders, threads and
 attachments". Its operations stay the tooltip. Its limits (sends per day,
 folders, valid until and send only to) stand in the fold **Limits**,
 open when one of them holds a value, also after the form came back
-refused (2026-12-12).
+refused (2026-12-12). The folders and the recipients are lists, as on
+the page Settings ([pages.md](pages.md) 4.2): a row per entry with its
+bin, the new entry as the last row, Enter adds it. They are saved with
+the form, a refusal marks the field of the new entry.
 
 The second factor ([AUTHENTICATION.md](../AUTHENTICATION.md)) has a page of
 its own, **Second factor**, reached from the foot of the sidebar and the

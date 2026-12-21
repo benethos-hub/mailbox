@@ -228,3 +228,31 @@ def test_what_a_right_gives_stands_beside_its_tick(ui: TestClient) -> None:
     ) in page
     assert page.count('<div class="checks rights">') >= 3
     assert 'title="list_accounts, get_account, get_status' in page
+
+
+def test_folders_and_recipients_of_a_grant_are_lists(
+    ui: TestClient, services: Services
+) -> None:
+    made = post(
+        ui,
+        "/ui/users",
+        {
+            "name": "clerk",
+            "grants": "1",
+            "g0_accounts": "*",
+            "g0_allow": ["mail.read", "send"],
+            "g0_folders": ["inbox", " Invoices 2026 ", ""],
+            "g0_recipients": ["name@example.org", "*@example.org"],
+        },
+    )
+    assert "clerk created" in made.text
+    user = services.auth.user_named("clerk")
+    assert user is not None
+    assert user.grants[0].folders == ["inbox", "Invoices 2026"]
+    assert user.grants[0].recipients == ["name@example.org", "*@example.org"]
+    page = ui.get(f"/ui/users/{user.id}").text
+    assert "<textarea" not in page
+    rows = page.split('name="g0_recipients"')[0].split("data-list-rows")[1:]
+    assert 'name="g0_folders" value="Invoices 2026" aria-label="Folder"' in rows[0]
+    assert 'name="g0_recipients" value="*@example.org"' in page
+    assert 'placeholder="New recipient"' in page

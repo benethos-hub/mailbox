@@ -12,7 +12,7 @@
    emptied field takes its entry out, a filled new one adds it, and the
    dialog stands in the page. With it, Remove and Add act in the page,
    and Save shows only once the list differs from ``was``. #}
-{% from "components/ui.html" import csrf_field, form_dialog, icon with context %}
+{% from "components/ui.html" import csrf_field, form_dialog, icon, invalid with context %}
 {% from "components/factor.html" import confirm_fields with context %}
 {# What a field of an entry takes: machine values, never corrected or
    capitalised, and for ``kind`` "url" the keyboard of an address. #}
@@ -21,10 +21,11 @@
 {# The rows of a list and the field of a new entry, without a form of
    their own, so a larger form holds them as well. ``id`` names the
    field of a new entry, ``was`` the entries as the page showed them,
-   ``kind`` what an entry is, ``hint`` the rule an entry meets. One
+   ``kind`` what an entry is, ``hint`` the rule an entry meets,
+   ``error`` a refusal the field of a new entry is marked with. One
    framed block: a row per entry with its bin at the end, the new entry
    as the last row with its plus. #}
-{% macro list_rows(id, name, entries, was, label, new_label, kind=None, hint=None) %}
+{% macro list_rows(id, name, entries, was, label, new_label, kind=None, hint=None, error=none) %}
 <div class="list-part" data-list data-list-was='{{ was | tojson }}'>
   <div class="list-block">
     <ul class="list-rows" data-list-rows>
@@ -32,7 +33,7 @@
       {% endfor %}
     </ul>
     <template data-list-template>{{ _row(name, "", label, kind) }}</template>
-    <div class="list-new"><input id="f-{{ id }}-new" class="entry" name="{{ name }}" placeholder="{{ new_label }}" aria-label="{{ new_label }}" {{ _kind(kind) }} data-list-entry data-list-new /><button class="small icon-btn" type="button" title="Add" aria-label="Add" data-list-add hidden>{{ icon("plus-lg") }}</button></div>
+    <div class="list-new"><input id="f-{{ id }}-new" class="entry" name="{{ name }}" placeholder="{{ new_label }}" aria-label="{{ new_label }}" {{ _kind(kind) }}{{ invalid(name, error) }} data-list-entry data-list-new /><button class="small icon-btn" type="button" title="Add" aria-label="Add" data-list-add hidden>{{ icon("plus-lg") }}</button></div>
   </div>
   {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
   <span class="hint" data-list-plain>Empty a field to take its entry out.</span>

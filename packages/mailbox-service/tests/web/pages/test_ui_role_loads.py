@@ -98,7 +98,7 @@ def test_a_load_on_a_new_user_adds_rows_and_keeps_what_was_typed(
     # The row holds folders, so the page asks to check them.
     assert "Check its folders too" in page.text
     assert 'id="f-g1_max" name="g1_max" inputmode="numeric" value="5"' in page.text
-    assert ">inbox</textarea>" in page.text
+    assert 'name="g1_folders" value="inbox"' in page.text
     assert 'name="g1_expires" type="datetime-local" value=""' in page.text
     assert 'name="g1_more" value="get_status"' in page.text
     for right in ("audit", "webhooks.manage"):

@@ -162,7 +162,7 @@ def test_a_refused_new_user_keeps_what_was_typed(
     assert 'value="readers" checked' in page
     assert f'name="g0_accounts" value="{account_id}" checked' in page
     assert 'name="g0_allow" value="mail.read" checked' in page
-    assert "*@example.org</textarea>" in page and 'value="7"' in page
+    assert 'name="g0_recipients" value="*@example.org"' in page and 'value="7"' in page
 
 
 def test_a_refused_change_keeps_what_was_typed(
@@ -379,7 +379,8 @@ def test_the_editor_narrows_a_grant_to_folders(
     assert user.grants[0].folders == ["inbox", "Invoices 2026"]
     page = ui.get(f"/ui/users/{user.id}").text
     assert "in the folders</span> inbox, Invoices 2026" in page
-    assert ">inbox\nInvoices 2026</textarea>" in page
+    assert 'name="g0_folders" value="inbox"' in page
+    assert 'name="g0_folders" value="Invoices 2026"' in page
 
 
 LIMITS = re.compile(

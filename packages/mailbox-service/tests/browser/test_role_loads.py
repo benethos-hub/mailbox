@@ -38,7 +38,7 @@ def test_a_role_loads_into_the_form_of_a_new_user_and_of_a_new_role(
         expect(page.locator('input[name="g0_accounts"][value="*"]')).to_be_focused()
         loaded = page.locator('input[name="g0_loaded"]')
         expect(loaded).to_have_value("tpl")
-        expect(page.locator("#f-g0_folders")).to_have_value("inbox")
+        expect(page.locator('input[name="g0_folders"]').first).to_have_value("inbox")
         expect(
             page.get_by_text("From the role tpl: choose its accounts.")
         ).to_be_visible()

@@ -2,6 +2,7 @@
    their editor inside a form (see grants.py).
    Roles: as tags, and as checkboxes to give. #}
 {% from "components/ui.html" import field_error, icon, invalid, toggle %}
+{% from "components/lists.html" import list_rows %}
 
 {# The roles a form of rights imports (PERMISSIONS.md 8.7), right of "Add
    a grant": the role chosen and a button that posts the form to
@@ -204,10 +205,9 @@
       <span class="hint">From one account, in any 24 hours. Empty: no limit.</span>
     </div>
     <div class="field{{ ' invalid' if on.folders }}">
-      <label for="f-g{{ i }}_folders">Only in the folders</label>
-      <textarea id="f-g{{ i }}_folders" name="g{{ i }}_folders" rows="2" placeholder="inbox, Invoices"{{ invalid("g" ~ i ~ "_folders", on.folders) }}>{{ row.folders }}</textarea>
+      <span class="label">Only in the folders</span>
+      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), [], "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder.") }}
       {{ field_error("g" ~ i ~ "_folders", on.folders) }}
-      <span class="hint">One per line: a role such as inbox, or a name. Subfolders count. Empty: every folder.</span>
     </div>
     <div class="field{{ ' invalid' if on.expires }}">
       <label for="f-g{{ i }}_expires">Valid until</label>
@@ -216,10 +216,9 @@
       <span class="hint">In {{ time_zone() }}. Empty: no end. Expired, the grant grants nothing.</span>
     </div>
     <div class="field wide{{ ' invalid' if on.recipients }}">
-      <label for="f-g{{ i }}_recipients">Send only to</label>
-      <textarea id="f-g{{ i }}_recipients" name="g{{ i }}_recipients" rows="2" placeholder="name@example.org, *@example.org or *"{{ invalid("g" ~ i ~ "_recipients", on.recipients) }}>{{ row.recipients }}</textarea>
+      <span class="label">Send only to</span>
+      {{ list_rows("g" ~ i ~ "-recipients", "g" ~ i ~ "_recipients", row.recipients.split(), [], "Recipient", "New recipient", error=on.recipients, hint="An address such as name@example.org, a domain such as *@example.org, or * for anyone. None: to anyone.") }}
       {{ field_error("g" ~ i ~ "_recipients", on.recipients) }}
-      <span class="hint">One per line. Empty: to anyone.</span>
     </div>
   </div>
   </details>

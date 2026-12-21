@@ -81,7 +81,7 @@ def test_a_list_of_addresses_takes_the_keyboard_of_an_address(
     user = services.users.create_user(ADMIN, "anna", [], [])
     others = ui.get(f"/ui/users/{user.id}").text
     for page in (own, others):
-        block = page.split('<div class="list-part"')[1].split("</form>")[0]
+        block = page[page.index('placeholder="New address"') :].split("</form>")[0]
         assert (
             f'placeholder="New address" aria-label="New address" {URL_FIELD}' in block
         )

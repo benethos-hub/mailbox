@@ -417,6 +417,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: each right in the editor of rights says
   in plain words what it gives, beside its tick, on a line of its own.
   Its operations stay the tooltip.
+- `benethos-mailbox-service`: the folders and the recipients of a grant
+  are lists in the page, a row per entry with its bin, instead of a text
+  field with one entry per line. A form that sends them as lines is
+  still read.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
