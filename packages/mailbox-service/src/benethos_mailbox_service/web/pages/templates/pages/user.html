@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
+{% from "components/ui.html" import action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
 {% from "components/factor.html" import confirm_fields with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
@@ -60,6 +60,7 @@
 {% if can_update %}
 <form method="post" action="/ui/users/{{ user.id }}">
   {{ csrf_field() }}
+  {{ enter_button("Save") }}
   {% call card("Change", meta="You can hand out only rights you hold yourself.") %}
     <div class="form-grid">
       <div class="field">

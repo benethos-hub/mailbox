@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import breadcrumb, card, csrf_field, icon with context %}
+{% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, icon with context %}
 {% from "components/grants.html" import grant_editor, role_checks, role_loads, service_editor %}
 {% block title %}New user · {{ APP_NAME }}{% endblock %}
 {% block heading %}New user{% endblock %}
@@ -7,6 +7,7 @@
 {% block content %}
 <form method="post" action="/ui/users">
   {{ csrf_field() }}
+  {{ enter_button("Create") }}
   {% call card("User", meta="A user acts with its roles, service rights and grants. It signs in to the UI with a password, and to the API with a token.") %}
     <div class="form-grid">
       <div class="field">

@@ -223,3 +223,28 @@ def test_a_load_on_new_role_asks_to_create_a_role(
     page = post(app_client, "/ui/roles/new/load", {"id": "x", "load": "tpl"})
     assert page.status_code == 403
     assert LOADED.format("tpl") not in page.text
+
+
+# --- Enter means the form's own button --------------------------------------------
+
+
+def _first_submit(page: str, action: str) -> str:
+    """The first submit button of the form posted to ``action``."""
+    form = page.split(f'action="{action}"', 1)[1]
+    start = form.index('type="submit"')
+    return form[form.rindex("<button", 0, start) : form.index("</button>", start)]
+
+
+def test_the_first_button_of_a_form_with_imports_is_its_own(
+    ui: TestClient, services: Services
+) -> None:
+    services.roles.create_role(ADMIN, "tpl", [Grant(accounts=[], allow=["drafts"])])
+    anna = services.users.create_user(ADMIN, "anna", [], [])
+    for url, action, label in (
+        ("/ui/users/new", "/ui/users", "Create"),
+        (f"/ui/users/{anna.id}", f"/ui/users/{anna.id}", "Save"),
+        ("/ui/roles/new", "/ui/roles", "Create"),
+    ):
+        first = _first_submit(ui.get(url).text, action)
+        assert 'class="sr"' in first and 'tabindex="-1"' in first, url
+        assert "formaction" not in first and first.endswith(f">{label}"), url

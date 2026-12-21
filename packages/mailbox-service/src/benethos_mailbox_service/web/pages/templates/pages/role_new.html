@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import breadcrumb, card, csrf_field, icon with context %}
+{% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, icon with context %}
 {% from "components/grants.html" import grant_editor, role_loads, service_editor %}
 {% block title %}New role · {{ APP_NAME }}{% endblock %}
 {% block heading %}New role{% endblock %}
@@ -7,6 +7,7 @@
 {% block content %}
 <form method="post" action="/ui/roles">
   {{ csrf_field() }}
+  {{ enter_button("Create") }}
 {% call card("Start from", meta="A template fills the form. Nothing is stored until you create the role, and every field can be changed.") %}
   <ul class="lines">
     {% for t in templates %}

@@ -203,7 +203,7 @@ adheres to [Semantic Versioning](https://semver.org/).
   and on New user loads a role into the form: its grants are added as
   rows without their accounts and without an end, and its service
   rights are ticked. What the form held stays, and nothing is stored
-  before Save. A grant that sends and came by a load names its
+  before Save. Enter in a field of the form still means Create or Save. A grant that sends and came by a load names its
   recipients before Save. New role loads a role the same way, beside
   its four templates: the id of the new role is typed, and a loaded
   grant may stay without an account there.
