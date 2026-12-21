@@ -96,7 +96,11 @@ def catalogue(settings: TokenSettings, environment: Environment) -> serving.Serv
 def with_tools(settings: TokenSettings, environment: Environment) -> serving.Server:
     """The server with the tools the token may use, asked at the
     service, and where its tools may attach files from."""
-    allowed = attach.Allowed(tuple(settings.attach_dirs), settings.attach_addresses)
+    allowed = attach.Allowed(
+        tuple(settings.attach_dirs),
+        settings.attach_addresses,
+        fetches=attach.Fetches(settings.attach_fetches_at_once),
+    )
     try:
         built = serving.start(
             connector(environment),

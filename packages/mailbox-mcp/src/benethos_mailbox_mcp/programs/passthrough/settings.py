@@ -17,3 +17,5 @@ class PassthroughSettings(Base):
 
     transport: Literal["streamable-http"] = "streamable-http"
     rights_seconds: int = Field(default=60, ge=1)
+    # How many of the files fetched at once are one caller's.
+    attach_fetches_per_caller: int = Field(default=2, ge=1)

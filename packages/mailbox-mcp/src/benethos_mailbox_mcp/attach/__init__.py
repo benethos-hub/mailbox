@@ -3,11 +3,13 @@ settings name, or fetched below an address they name."""
 
 from __future__ import annotations
 
+from .fetch import Fetches
 from .refusals import MAX_BYTES, refused
 from .sources import Allowed, Fetching, allowing, read, started
 
 __all__ = [
     "Allowed",
+    "Fetches",
     "Fetching",
     "MAX_BYTES",
     "allowing",

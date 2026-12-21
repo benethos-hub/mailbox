@@ -31,6 +31,9 @@ class Base(files.FileSettings):
     log_level: LogLevel = "INFO"
     # How often the server asks what a token may do. 0: only at start.
     rights_seconds: int = Field(default=60, ge=0)
+    # How many files it fetches to attach at once, for every caller
+    # together. One more is refused at once.
+    attach_fetches_at_once: int = Field(default=8, ge=1)
     # None: the client's default address.
     service_url: str | None = Field(default=None, alias=SERVICE["service_url"])
     service_allow_http: bool = Field(default=False, alias=SERVICE["service_allow_http"])

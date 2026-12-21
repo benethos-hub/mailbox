@@ -10,7 +10,7 @@ import sys
 
 import anyio
 
-from ... import serving
+from ... import attach, serving
 from ...callers import Protected, Way
 from ...errors import MailboxError
 from ...service import Environment, check, connector_as, from_environment
@@ -80,6 +80,9 @@ def with_callers(
         settings.rights_seconds,
         transport=settings.transport,
         way=way,
+        fetches=attach.Fetches(
+            settings.attach_fetches_at_once, settings.attach_fetches_per_caller
+        ),
     )
 
 

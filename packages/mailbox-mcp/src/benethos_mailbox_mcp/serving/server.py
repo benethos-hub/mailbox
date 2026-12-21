@@ -122,6 +122,7 @@ def build_passthrough(
     way: Way | None = None,
     clock: Callable[[], float] = time.monotonic,
     fetching: attach.Fetching | None = None,
+    fetches: attach.Fetches | None = None,
 ) -> MCPServer:
     """A server whose callers each bring a token of their own, let in by
     the door, ``serving.door.caller_door``, with the callers ``callers_of``
@@ -132,10 +133,11 @@ def build_passthrough(
     rights allow, asked again after ``every`` seconds of ``clock``. It
     keeps no token of its own. Its tools attach a file from no folder, and
     fetch one only below the addresses the service names for the caller,
-    through ``fetching``, else over the network."""
+    through ``fetching``, else over the network, as many at once as
+    ``fetches`` allows."""
     held = Instance(
         running=Running(transport, seen=Seen(token_set=True)),
-        allowed=attach.Allowed(transport=fetching),
+        allowed=attach.Allowed(transport=fetching, fetches=fetches),
     )
     listeners = Listeners(lambda: held.caller().subject)
 

@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `benethos-mailbox-mcp`: a cap on the files fetched to attach at once,
+  `MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE` (8) for every program and every
+  caller together, and `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` (2) for
+  one caller of `passthrough` and `oauth`. A fetch beyond either is
+  refused at once, to be tried again shortly, with nothing saved or
+  sent.
 - `benethos-mailbox-mcp`: the programs `passthrough` and `oauth` attach
   a file by `source` from a URL below the addresses the service names
   for each caller in `GET /v1/me`, the installation's and the user's

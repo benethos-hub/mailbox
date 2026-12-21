@@ -1,10 +1,13 @@
 """A file to attach fetched below an address of
-``MAILBOX_MCP_ATTACH_URLS``."""
+``MAILBOX_MCP_ATTACH_URLS``, or of a caller's, and how many are fetched
+at once."""
 
 from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 import anyio
 import httpx
@@ -24,15 +27,66 @@ _REDIRECTS = range(300, 400)
 _SERVER_ERRORS = range(500, 600)
 
 
+class Fetches:
+    """How many files a server fetches at once: at most ``at_once`` for
+    every caller together, and ``per_caller`` for one caller where it is
+    set. Counted in memory, each place given back when its fetch ends,
+    whichever way. A fetch beyond either is refused at once."""
+
+    def __init__(self, at_once: int, per_caller: int | None = None) -> None:
+        self.at_once = at_once
+        self.per_caller = per_caller
+        self._all = 0
+        self._by: dict[str, int] = {}
+
+    @contextmanager
+    def taken(self, filename: str, caller: str | None) -> Iterator[None]:
+        """A place for the fetch of ``filename`` for ``caller``, held
+        inside."""
+        mine = self._by.get(caller, 0) if caller is not None else 0
+        if self._all >= self.at_once:
+            raise refused(
+                filename,
+                "as many files as this server fetches at once"
+                f" ({self.at_once}) are fetched now. Try again shortly.",
+                "the cap on fetches at once",
+            )
+        if caller is not None and self.per_caller is not None:
+            if mine >= self.per_caller:
+                raise refused(
+                    filename,
+                    "as many files as are fetched for you at once"
+                    f" ({self.per_caller}) are fetched now. Try again shortly.",
+                    "the cap on fetches for one caller",
+                )
+        self._all += 1
+        if caller is not None:
+            self._by[caller] = mine + 1
+        try:
+            yield
+        finally:
+            self._all -= 1
+            if caller is not None:
+                left = self._by[caller] - 1
+                if left:
+                    self._by[caller] = left
+                else:
+                    del self._by[caller]
+
+
 async def fetched(
     source: str,
     filename: str,
     addresses: tuple[urls.FetchAddress, ...],
     transport: httpx.AsyncBaseTransport | None,
     left: int,
+    *,
+    fetches: Fetches | None = None,
+    caller: str | None = None,
 ) -> bytes:
     """The file at the URL ``source``, held to the ``addresses`` allowed
-    before anything is asked, fetched through ``transport``."""
+    before anything is asked, fetched through ``transport``, within the
+    places of ``fetches`` for ``caller``."""
     if not addresses:
         raise refused(
             filename,
@@ -55,7 +109,11 @@ async def fetched(
         )
     began = time.monotonic()
     try:
-        data = await _download(source, filename, wanted, transport, left)
+        if fetches is None:
+            data = await _download(source, filename, wanted, transport, left)
+        else:
+            with fetches.taken(filename, caller):
+                data = await _download(source, filename, wanted, transport, left)
     except ToolError as exc:
         logger.info(
             "a file to attach was not fetched over %s from %s: %s",

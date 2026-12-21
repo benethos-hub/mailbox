@@ -27,7 +27,7 @@ import httpx
 from benethos_mailbox_common.values import urls
 
 from ..settings import variable
-from .fetch import fetched
+from .fetch import Fetches, fetched
 from .folders import on_disk
 from .refusals import refused
 
@@ -53,6 +53,10 @@ class Allowed:
     addresses: tuple[urls.FetchAddress, ...] = ()
     # How a URL is fetched. None: over the network, a test's mock else.
     transport: Fetching | None = None
+    # How many are fetched at once, shared by every caller of a server,
+    # and the caller a fetch counts for. None: no cap, no caller.
+    fetches: Fetches | None = None
+    caller: str | None = None
 
 
 # What the server whose tool runs now allows. Set around each call, as
@@ -100,7 +104,13 @@ async def read(source: str, filename: str, left: int) -> bytes:
     allowed = _allowed.get() or Allowed()
     if _SCHEME.match(source):
         return await fetched(
-            source, filename, allowed.addresses, allowed.transport, left
+            source,
+            filename,
+            allowed.addresses,
+            allowed.transport,
+            left,
+            fetches=allowed.fetches,
+            caller=allowed.caller,
         )
     folders = allowed.folders
     data = await anyio.to_thread.run_sync(on_disk, source, filename, folders, left)

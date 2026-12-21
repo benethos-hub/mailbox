@@ -53,7 +53,10 @@ class Instance:
         if self.callers is None:
             return self.allowed
         return attach.Allowed(
-            addresses=caller.addresses, transport=self.allowed.transport
+            addresses=caller.addresses,
+            transport=self.allowed.transport,
+            fetches=self.allowed.fetches,
+            caller=caller.id,
         )
 
     def caller(self) -> Caller:
