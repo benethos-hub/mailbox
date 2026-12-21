@@ -284,8 +284,12 @@ message and the source and sets the least level.
 The Settings page shows the settings the service reads while it runs,
 to a user with `settings.manage` in `service` (CONCEPT 7.10): a card
 per group, folded, with its description and how many of its settings
-are not at their default. **Open all** opens every card, a search field
-lists the settings that hold its words under their groups, opened.
+are not at their default. **Open all** and **Fold all** stand in the
+head of the page. The bar above the cards is the bar of every list
+(4.5): a search field lists the settings that hold its words under
+their groups, opened, the filter **Group** shows one group and **not
+default** the settings not at their default. Each filter is a chip
+and a load of the page, as the search.
 Each setting with its value, a tag `default`, `from the configuration`
 or `changed here`, its variable and a line of help. The configuration
 is the settings file and the environment together, one word on the

@@ -744,9 +744,6 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 /* --- the filter bar ------------------------------------------------------- */
 
 .filter-bar .fold { margin-top: 10px; }
-/* The search of a page and its buttons, on one line. */
-.search-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-.search-line > .filter-bar { flex: 1; min-width: 240px; }
 /* A bar of fields alone: the fields and Show on one line. */
 .filter-bar .bar-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px var(--gap); }
 .filter-bar .bar-line > .form-grid { display: flex; flex-wrap: wrap; gap: 12px var(--gap); }

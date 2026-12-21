@@ -201,7 +201,7 @@ def test_the_groups_fold_and_a_search_by_the_keyboard(
         expect(page.locator("details.card[open]")).to_have_count(0)
         page.fill('input[name="q"]', "audit record")
         page.keyboard.press("Enter")
-        page.wait_for_url("**/ui/settings?q=audit+record")
+        page.wait_for_url("**/ui/settings?q=audit+record*")
         expect(retention).to_have_attribute("open", "")
         expect(retention.get_by_text("Days an audit record is kept")).to_be_visible()
         expect(page.locator("details.card")).to_have_count(1)

@@ -18,6 +18,7 @@ from benethos_mailbox_service.domain.system import (
     SettingsView,
     ShownSettings,
     matching,
+    narrowed,
     search,
 )
 from benethos_mailbox_service.domain.system.search import LONGEST
@@ -80,3 +81,19 @@ def test_a_long_text_is_cut_not_refused(monkeypatch: pytest.MonkeyPatch) -> None
     assert LONGEST == 100
     monkeypatch.setattr(search, "LONGEST", len("audit record"))
     assert _found("audit record, and the rest is cut") == {"retention": ["audit_days"]}
+
+
+def test_narrowed_to_one_group_and_to_the_settings_not_at_their_default() -> None:
+    shown = _shown()
+    one = narrowed(shown, "retention", moved=False)
+    assert [g.name for g in one.groups] == ["retention"]
+    assert len(one.groups[0].settings) == len(
+        next(g for g in shown.groups if g.name == "retention").settings
+    )
+    moved = narrowed(shown, "", moved=True)
+    names = {s.name for g in moved.groups for s in g.settings}
+    assert {"audit_days", "oauth_google_client_id"} <= names
+    assert "changes_days" not in names
+    assert all(g.settings for g in moved.groups)
+    assert narrowed(shown, "", moved=False) == shown
+    assert narrowed(shown, "sign_in", moved=True).groups == ()

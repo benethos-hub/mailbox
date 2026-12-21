@@ -359,6 +359,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   value or its field with its tags, the help and the variable small at
   the end. The help of every setting is a whole sentence, in the page,
   in `GET /v1/settings` and in `settings list`.
+- `benethos-mailbox-service`: the bar of the page Settings filters by
+  Group and by not default as well, each a chip. Open all and Fold all
+  stand in the head of the page.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

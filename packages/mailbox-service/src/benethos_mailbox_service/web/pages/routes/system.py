@@ -20,6 +20,7 @@ from ....domain.system import (
     Review,
     SettingsView,
     matching,
+    narrowed,
 )
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
@@ -160,11 +161,26 @@ def _settings_page(
     """The page, with what was typed into a form that came back: its
     fields marked, a refused one with its rule, its groups open, and
     ``dialog`` open with ``err`` in it."""
-    bar = filter_bar(request, (), search=Field("q", "Search the settings"))
+    every_group = settings.shown(caller)
+    bar = filter_bar(
+        request,
+        (
+            Field(
+                "group",
+                "Group",
+                "select",
+                [(g.name, g.title) for g in every_group.groups],
+            ),
+            Field("moved", "not default", "flag"),
+        ),
+        search=Field("q", "Search the settings"),
+    )
     text = bar.value("q")
-    shown = matching(settings.shown(caller), text)
+    moved = bool(bar.value("moved"))
+    shown = narrowed(matching(every_group, text), bar.value("group"), moved)
+    filtered = bool(text or bar.value("group") or moved)
     asked = request.query_params.get("open", "")
-    every = bool(text) or asked == "all"
+    every = filtered or asked == "all"
     changing = settings.changing(caller)
     offered_here = changing.offered if changing else {}
     typed = field_states(shown.groups, offered_here, form, review)
@@ -186,6 +202,7 @@ def _settings_page(
             if every or g.name == asked or changed_in[g.name]
         },
         searched=bool(text),
+        filtered=filtered,
         not_default={
             g.name: sum(1 for s in g.settings if s.origin != "default")
             for g in shown.groups

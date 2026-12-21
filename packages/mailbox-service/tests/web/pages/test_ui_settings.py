@@ -6,6 +6,7 @@ of the page, and the steps of their own beside it. The save itself:
 
 from __future__ import annotations
 
+import html
 import re
 from collections.abc import Iterator
 
@@ -256,6 +257,56 @@ def test_a_setting_s_row_reads_field_tag_help_variable(
     ]
     assert order == sorted(order), order
     assert page.count('<dl class="facts settings">') == 9
+
+
+def _chips(page: str) -> list[tuple[str, str]]:
+    """The label and the link of each chip of the page's bar."""
+    return [
+        (label.strip(), html.unescape(link))
+        for link, label in re.findall(
+            r'<a class="chip" href="([^"]*)"[^>]*>([^<]*)<', page
+        )
+    ]
+
+
+def test_the_bar_filters_by_group_and_by_not_default(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, _, _ = _admin(running)
+    page = client.get("/ui/settings").text
+    assert '<select id="f-filter-group" name="group"' in page
+    assert '<option value="retention">Retention</option>' in page
+    assert 'name="moved"' in page
+    one = client.get("/ui/settings", params={"group": "retention"}).text
+    assert _open(one) == ["retention"]
+    assert "Days a change is kept" in one and "Days an audit record is kept" in one
+    assert _chips(one) == [("Group: Retention", "/ui/settings")]
+    moved = client.get("/ui/settings", params={"moved": "1"}).text
+    assert "Days an audit record is kept" in moved
+    assert "Days a change is kept" not in moved
+    assert "retention" in _open(moved) and "sign_in" not in _open(moved)
+    assert _chips(moved) == [("not default", "/ui/settings")]
+    both = client.get("/ui/settings", params={"group": "retention", "moved": "1"})
+    assert _chips(both.text) == [
+        ("Group: Retention", "/ui/settings?moved=1"),
+        ("not default", "/ui/settings?group=retention"),
+    ]
+    none = client.get("/ui/settings", params={"group": "sign_in", "moved": "1"}).text
+    assert "No setting matches the filters." in none
+    # A filtered page shows its groups open: Open all and Fold all go.
+    assert "data-open-all" not in one and "data-fold-all" not in one
+
+
+def test_open_all_and_fold_all_stand_in_the_head(
+    running: tuple[TestClient, Services],
+) -> None:
+    client, _, _ = _admin(running)
+    page = client.get("/ui/settings").text
+    head = page.split('<div class="right">', 1)[1].split("</header>", 1)[0]
+    assert head.index("data-open-all") < head.index("data-fold-all")
+    assert head.index("data-fold-all") < head.index("data-save-count")
+    main = page.split("<main", 1)[1]
+    assert "data-open-all" not in main
 
 
 def test_where_a_value_comes_from_has_one_word(
