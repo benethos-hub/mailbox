@@ -31,6 +31,7 @@ def test_changes_are_counted_in_the_page_and_saved_once(
     name, password = apart(browser_admin, services)
     live = services.settings.live
     loopback = live.current().connect_loopback
+    hosts = [*live.current().connect_redirect_hosts, "app.example.org"]
     with served(settings, services) as base:
         sign_in(page, base, name, password)
         page.goto(f"{base}/ui/settings")
@@ -78,7 +79,7 @@ def test_changes_are_counted_in_the_page_and_saved_once(
         now = live.current()
         assert now.connect_loopback is not loopback
         assert now.session_idle_hours == 0.5
-        assert "app.example.org" in now.connect_redirect_hosts
+        assert now.connect_redirect_hosts == hosts
         assert violations(page) == []
 
 
