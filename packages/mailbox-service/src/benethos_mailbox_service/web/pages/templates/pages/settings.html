@@ -35,6 +35,9 @@
 
 {# A step of its own beside the form: it waits while something is
    changed. #}
+{# Beside the steps of their own, what they wait for while something is
+   changed: the script fills it. #}
+{% macro own_wait() %}<span class="muted" data-own-wait hidden></span>{% endmacro %}
 {% macro own_step(target, label, icon_name, danger=False) %}<button class="small{{ ' danger' if danger }}" type="button" data-dialog="{{ target }}" data-own-step>{{ icon(icon_name) }} {{ label }}</button>{% endmacro %}
 
 {% macro confirmed(id, url, label, question, proof=True, danger=False) %}
@@ -113,7 +116,6 @@
 
 {% if editing %}<form method="post" action="/ui/settings" id="settings-form" data-settings>
 {{ csrf_field() }}
-<p class="muted" data-own-note hidden>Save or discard the changes first: the steps of their own wait until then.</p>
 {% endif %}
 {% for group in groups %}
 {% set ruled = group.settings | selectattr("changeable") | list %}
@@ -130,7 +132,7 @@
     {% if offer and field %}{{ setting_field(setting, offer, field) }}{% else %}{{ shown_value(setting) }} {{ value_tags(setting) }}{% endif %}
     <span class="sub">{{ setting.help }}</span>
     {% if setting.configured is not none %}<span class="sub">The configuration names {{ words(setting.configured) }}.</span>{% endif %}
-    {% if offer and field and offer.take %}<div class="form-actions">{{ own_step("take-" ~ setting.name, "Take from the configuration", "file-earmark-arrow-down") }}</div>{% endif %}
+    {% if offer and field and offer.take %}<div class="form-actions">{{ own_step("take-" ~ setting.name, "Take from the configuration", "file-earmark-arrow-down") }}{{ own_wait() }}</div>{% endif %}
     <span class="sub mono">{{ setting.variable }}</span>
   {% endcall %}
   {% endfor %}
@@ -140,6 +142,7 @@
     {% if app.remove %}{{ own_step("remove-app-" ~ app.step, "Remove the " ~ app_title(app), "trash", danger=True) }}{% endif %}
     {% if app.take %}{{ own_step("take-app-" ~ app.step, "Take the " ~ app_title(app) ~ " from the configuration", "file-earmark-arrow-down") }}{% endif %}
     {% endfor %}
+    {{ own_wait() }}
   </div></dd>{% endif %}
   {% if not ruled %}<dt></dt><dd class="muted">Read from the configuration for now.</dd>{% endif %}
   </dl></div>

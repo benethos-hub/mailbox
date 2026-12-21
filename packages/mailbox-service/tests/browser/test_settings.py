@@ -48,7 +48,13 @@ def test_changes_are_counted_in_the_page_and_saved_once(
         page.fill(f"#f-s-{HOSTS}-new", "app.example.org")
         page.keyboard.press("Enter")
         expect(count).to_have_text("2 changes")
-        expect(page.locator("[data-own-note]")).to_be_visible()
+        # Beside each locked step of its own, what it waits for.
+        take = page.locator("[data-own-step]").first
+        expect(take).to_be_disabled()
+        wait = take.locator("xpath=following-sibling::*[@data-own-wait]").first
+        expect(wait).to_have_text(
+            "Waits for your 2 changes: save or discard them first."
+        )
         # Folded, the group counts its changes.
         page.locator("details#group-connect > summary").click()
         expect(connect).not_to_have_attribute("open", "")

@@ -374,6 +374,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   names the default, "Reset to default (8)". A number outside its rule
   is refused at its field in those words, not in a line about the whole
   save.
+- `benethos-mailbox-service`: a step of its own on the page Settings,
+  such as Take from the configuration, says beside itself what it waits
+  for while the form holds changes: "Waits for your 2 changes: save or
+  discard them first."
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

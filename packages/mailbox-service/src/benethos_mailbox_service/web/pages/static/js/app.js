@@ -270,7 +270,12 @@ function countChanges(form) {
     count.textContent = all ? `${all} change${all === 1 ? "" : "s"}` : "";
   }
   for (const step of document.querySelectorAll("[data-own-step]")) step.disabled = all > 0;
-  for (const note of document.querySelectorAll("[data-own-note]")) note.hidden = all === 0;
+  // Beside each locked step, what it waits for.
+  const waits = `Waits for your ${all} change${all === 1 ? "" : "s"}: save or discard them first.`;
+  for (const note of document.querySelectorAll("[data-own-wait]")) {
+    note.hidden = all === 0;
+    note.textContent = all ? waits : "";
+  }
 }
 
 // Reset sets the field to its default, ticks it back to its default, and

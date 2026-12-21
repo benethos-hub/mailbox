@@ -189,7 +189,8 @@ def test_the_head_saves_the_form_and_the_steps_of_their_own_wait(
     assert '<form method="post" action="/ui/settings" id="settings-form"' in page
     assert 'name="s.session_idle_hours" value="8" inputmode="decimal"' in page
     assert 'name="s.connect_loopback" value="1" data-value checked' in page
-    assert "data-own-note hidden" in page
+    assert "data-own-note" not in page
+    assert "data-own-step" in page and "data-own-wait hidden" in page
     assert "icons.svg#arrows-expand" in page and "icons.svg#arrows-collapse" in page
     assert "data-open-all" in page and "data-fold-all" in page
 

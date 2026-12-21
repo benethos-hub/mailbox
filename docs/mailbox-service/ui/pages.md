@@ -210,7 +210,9 @@ and a dialog that lists each change and asks the proof once. A wrong
 proof comes back with the dialog open. **Reset to default** puts the
 default into the field, and a later change of the field takes it back.
 The steps that stay their own, such as the app of a provider, wait
-while something is changed, and leaving the page asks first. Without
+while something is changed, and each says so beside itself: "Waits for
+your 2 changes: save or discard them first." Leaving the page asks
+first. Without
 the script every field is sent as it stands, **Reset to default** is a
 tick, and the dialog stands in the page.
 
