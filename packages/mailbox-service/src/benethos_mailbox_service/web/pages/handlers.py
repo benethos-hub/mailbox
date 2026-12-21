@@ -21,6 +21,7 @@ from .session import (
     PATH,
     PasswordChangeRequiredError,
     SignInRequiredError,
+    is_reload,
 )
 from .templates import back, redirect_to
 
@@ -47,10 +48,17 @@ async def sign_in_required(request: Request, _: SignInRequiredError) -> Response
     return response
 
 
+# Where a page was asked for while the password must be changed first.
+OWN_PASSWORD_FIRST = "Choose a password of your own first."
+
+
 async def password_change_required(
     request: Request, _: PasswordChangeRequiredError
 ) -> Response:
-    """A password someone else set is changed before anything else."""
+    """A password someone else set is changed before anything else. A
+    page asked for says so, a part that reloads itself does not."""
+    if not is_reload(request):
+        return back(request, PASSWORD_PAGE, error=OWN_PASSWORD_FIRST)
     return redirect_to(request, PASSWORD_PAGE)
 
 

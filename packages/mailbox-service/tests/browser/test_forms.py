@@ -143,3 +143,34 @@ def test_an_editor_with_something_typed_asks_before_it_is_left(
         page.wait_for_url(f"{base}/ui/log")
         assert asked == ["beforeunload", "beforeunload"]
         assert violations(page) == []
+
+
+def test_the_password_page_shows_and_checks_the_new_one(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """Show reveals a new password and hides it again, and a repeat that
+    differs is refused by the browser before anything is sent."""
+    name, password = apart(browser_admin, services)
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/password")
+        new = page.locator("#f-new")
+        repeat = page.locator("#f-repeat")
+        show = page.locator('button[data-reveal="f-new"]')
+        expect(new).to_have_attribute("type", "password")
+        show.click()
+        expect(new).to_have_attribute("type", "text")
+        expect(show).to_have_attribute("aria-pressed", "true")
+        show.click()
+        expect(new).to_have_attribute("type", "password")
+        page.fill("#f-current", password)
+        new.fill("a long new passphrase")
+        repeat.fill("a long new passphrase!")
+        assert repeat.evaluate("field => field.validationMessage") != ""
+        page.click('form[action="/ui/password"] button.primary')
+        page.wait_for_timeout(300)
+        assert page.url == f"{base}/ui/password"
+        expect(page.locator(".notice.err")).to_have_count(0)
+        repeat.fill("a long new passphrase")
+        assert repeat.evaluate("field => field.validationMessage") == ""
+        assert violations(page) == []

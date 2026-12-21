@@ -326,6 +326,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the mail form and the editors of the
   rights of a user or a role ask before the page is left with what was
   typed in them.
+- `benethos-mailbox-service`: the Password page names a password set by
+  someone else "One-time password", says "Choose a password of your
+  own first." when another page was asked for meanwhile, shows the rule
+  of 15 characters under the new password, has Show beside the two new
+  fields and refuses a repeat that differs before it is sent.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

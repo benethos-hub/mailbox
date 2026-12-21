@@ -305,7 +305,8 @@ html:not(.js) dialog.form-dialog {
 }
 /* Without the script the dialogs and row forms stand open: the buttons
    that open and close them would do nothing. */
-html:not(.js) [data-dialog], html:not(.js) [data-close], html:not(.js) [data-toggle] {
+html:not(.js) [data-dialog], html:not(.js) [data-close], html:not(.js) [data-toggle],
+html:not(.js) [data-reveal] {
   display: none;
 }
 
@@ -514,6 +515,9 @@ input.entry:focus { border-color: var(--accent); }
 
 /* A secret and the button that copies it. */
 .secret-line { display: flex; align-items: flex-start; gap: 8px; }
+/* A field with its button beside it, such as Show. */
+.with-button { display: flex; align-items: center; gap: 8px; }
+.with-button > input { flex: 1; min-width: 0; }
 .secret-line > .secret { flex: 1; min-width: 0; }
 
 /* A QR code to scan: white around it in either theme, its pixels sharp. */

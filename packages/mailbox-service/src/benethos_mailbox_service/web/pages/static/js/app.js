@@ -76,6 +76,36 @@ document.addEventListener("submit", (event) => {
   });
 });
 
+// --- password fields (docs/mailbox-service/ui/pages.md 4.7) -----------------------
+
+// <button data-reveal="id"> shows what was typed in the password field
+// ``id``, and hides it again.
+document.addEventListener("click", (event) => {
+  const button = event.target.closest?.("[data-reveal]");
+  if (!button) return;
+  const field = document.getElementById(button.dataset.reveal);
+  if (!field) return;
+  const shown = field.type === "password";
+  field.type = shown ? "text" : "password";
+  button.setAttribute("aria-pressed", String(shown));
+});
+
+// <input data-same-as="id"> refuses while it differs from the field ``id``,
+// so the browser says so before anything is sent.
+function checkSame(repeat) {
+  const first = document.getElementById(repeat.dataset.sameAs);
+  const differs = first && repeat.value !== "" && repeat.value !== first.value;
+  repeat.setCustomValidity(differs ? "The two new passwords differ." : "");
+}
+
+document.addEventListener("input", (event) => {
+  for (const repeat of document.querySelectorAll("[data-same-as]")) {
+    if (event.target === repeat || event.target.id === repeat.dataset.sameAs) {
+      checkSame(repeat);
+    }
+  }
+});
+
 // --- lists that act in the row (docs/mailbox-service/UI.md 4.2) ----------------------------------
 
 // <button data-toggle="id"> opens and closes the form at a row, or at the

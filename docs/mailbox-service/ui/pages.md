@@ -381,6 +381,16 @@ submit sends nothing. When the browser shows the page again from its
 history, all of it is undone. Without the script the form posts as
 always.
 
+The Password page names a password someone else set for what it is:
+the field reads "One-time password", "The one you signed in with."
+under it. While it must be changed, a page asked for in its place says
+"Choose a password of your own first." on the Password page, a part
+that reloads itself goes there without a word. The rule "At least 15
+characters." stands under the new password. **Show** beside each of
+the two new fields shows what was typed and hides it again, and the
+repeat refuses in the browser while it differs from the new one, so
+a slip costs nothing. Without the script the server says the same.
+
 The error page speaks to the person. A missing right reads "You may not
 open this page. It needs the right to list users.", a record that is
 gone "This user does not exist, or no longer.", an address with no page
