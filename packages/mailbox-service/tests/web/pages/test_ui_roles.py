@@ -119,7 +119,7 @@ def test_a_new_role_has_its_editor(
 def test_the_new_role_page_offers_four_templates(ui: TestClient) -> None:
     page = ui.get("/ui/roles/new").text
     for template in ("reader", "agent", "sender", "operator"):
-        assert f'href="/ui/roles/new?template={template}"' in page
+        assert f'name="fill" value="{template}" formaction="/ui/roles/new/fill"' in page
     assert [t.title for t in ROLE_TEMPLATES.values()] == [
         "Reader",
         "Agent",

@@ -116,9 +116,11 @@ them, none changes and those are named with the reason. Nobody
 disables itself that way either. New role is an editor page too. It takes the path
 `/ui/roles/new`, so a new role cannot be named `new`. Only one stored
 before that rule can be, and the UI cannot open it. It offers four
-templates that fill the form, Reader, Agent, Sender and Operator
-([PERMISSIONS.md](../PERMISSIONS.md) 8.7), and loads a role as the pages of a
-user do: the id is typed, and a loaded grant may stay without an
+templates, Reader, Agent, Sender and Operator
+([PERMISSIONS.md](../PERMISSIONS.md) 8.7), each a button that adds its
+grants to the form and keeps what was typed, and **Empty form**, which
+asks first while something was typed. It loads a role as the pages of
+a user do: the id is typed, and a loaded grant may stay without an
 account. Nothing is stored until the role is created, and Sender wants
 the recipients named. A grant a template or an import filled shows
 open, and so after a refusal, as on the page of a role. The card

@@ -192,7 +192,7 @@ def test_new_role_offers_the_roles_beside_its_four_templates(
     )
     page = ui.get("/ui/roles/new").text
     for template in ("reader", "agent", "sender", "operator"):
-        assert f'href="/ui/roles/new?template={template}"' in page
+        assert f'name="fill" value="{template}"' in page
     tools = _import_of(page)
     assert '<option value="readers">readers</option>' in tools
     assert 'formaction="/ui/roles/new/load" formnovalidate>' in tools
@@ -211,14 +211,10 @@ def test_start_from_on_new_role_holds_the_four_alone(
     )
     page = ui.get("/ui/roles/new?template=reader").text
     card = page.split("<h2>Start from</h2>", 1)[1].split("</section>", 1)[0]
-    links = re.findall(r'<li><a href="([^"]+)"', card)
-    assert links == [
-        *(
-            f"/ui/roles/new?template={t}"
-            for t in ("reader", "agent", "sender", "operator")
-        ),
-        "/ui/roles/new",
-    ]
+    actions = re.findall(r'<li><button class="link"[^>]*formaction="([^"]+)"', card)
+    assert actions == [*(["/ui/roles/new/fill"] * 4), "/ui/roles/new/empty"]
+    filled = re.findall(r'name="fill" value="(\w+)"', card)
+    assert filled == ["reader", "agent", "sender", "operator"]
     # A stored role is imported under Grants, not started from here.
     assert "readers" not in card and 'name="load"' not in card
 
@@ -285,3 +281,58 @@ def test_the_first_button_of_a_form_with_imports_is_its_own(
         first = _first_submit(ui.get(url).text, action)
         assert 'class="sr"' in first and 'tabindex="-1"' in first, url
         assert "formaction" not in first and first.endswith(f">{label}"), url
+
+
+# --- A template of the code adds as an import does ---------------------------------
+
+
+def test_a_template_adds_its_grant_and_keeps_what_was_typed(
+    ui: TestClient, account_id: str
+) -> None:
+    page = post(
+        ui,
+        "/ui/roles/new/fill",
+        {
+            "id": "helpers",
+            "grants": "2",
+            "g0_accounts": account_id,
+            "g0_allow": "drafts",
+            "fill": "operator",
+        },
+    )
+    assert page.status_code == 200
+    assert "The template Operator is added" in page.text
+    assert 'name="id" value="helpers"' in page.text
+    assert f'name="g0_accounts" value="{account_id}" checked' in page.text
+    # The template's grant follows, with its accounts, marked by no role.
+    assert 'name="g1_accounts" value="*" checked autofocus' in page.text
+    assert 'name="g1_allow" value="accounts.manage" checked' in page.text
+    assert 'name="g1_loaded"' not in page.text
+    assert 'name="service" value="webhooks.manage" checked' in page.text
+    assert 'name="template" value="operator"' in page.text
+
+
+def test_a_template_takes_the_name_only_where_none_was_typed(ui: TestClient) -> None:
+    page = post(ui, "/ui/roles/new/fill", {"id": "", "grants": "1", "fill": "agent"})
+    assert 'name="id" value="agent"' in page.text
+
+
+def test_the_sender_rule_stays_when_another_template_is_added(
+    ui: TestClient,
+) -> None:
+    page = post(
+        ui,
+        "/ui/roles/new/fill",
+        {"id": "x", "grants": "1", "template": "sender", "fill": "reader"},
+    )
+    assert 'name="template" value="sender"' in page.text
+
+
+def test_empty_form_asks_while_something_was_typed(ui: TestClient) -> None:
+    page = ui.get("/ui/roles/new").text
+    empty = page.split('formaction="/ui/roles/new/empty"', 1)[1].split(">", 1)[0]
+    assert 'data-confirm="Drop what was typed' in empty
+    assert 'data-confirm-when="edited"' in empty
+    dropped = post(ui, "/ui/roles/new/empty", {"id": "x"}, follow_redirects=False)
+    assert dropped.status_code == 303
+    assert dropped.headers["location"] == "/ui/roles/new"

@@ -8,12 +8,12 @@
 <form method="post" action="/ui/roles" data-unsaved{% if from_form %} data-typed{% endif %}>
   {{ csrf_field() }}
   {{ enter_button("Create") }}
-{% call card("Start from", meta="A template fills the form. Nothing is stored until you create the role, and every field can be changed.") %}
+{% call card("Start from", meta="A template adds its grants to the form and keeps what was typed. Nothing is stored until you create the role, and every field can be changed.") %}
   <ul class="lines">
     {% for t in templates %}
-    <li><a href="/ui/roles/new?template={{ t.id }}"{% if chosen and chosen.id == t.id %} aria-current="true"{% endif %}><strong>{{ t.title }}</strong></a>: {{ t.summary }}.</li>
+    <li><button class="link" type="submit" name="fill" value="{{ t.id }}" formaction="/ui/roles/new/fill" formnovalidate><strong>{{ t.title }}</strong></button>: {{ t.summary }}.</li>
     {% endfor %}
-    {% if chosen %}<li><a href="/ui/roles/new">Empty form</a></li>{% endif %}
+    <li><button class="link" type="submit" formaction="/ui/roles/new/empty" formnovalidate data-confirm="Drop what was typed and start with an empty form?" data-confirm-label="Empty form" data-confirm-when="edited" data-confirm-danger>Empty form</button></li>
   </ul>
 {% endcall %}
   {% if chosen %}<input type="hidden" name="template" value="{{ chosen.id }}" />{% endif %}

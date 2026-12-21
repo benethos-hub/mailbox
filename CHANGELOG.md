@@ -400,6 +400,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on New role a grant a template filled
   shows open, and so after a refusal. The card Grants says that a role
   with no account in any grant is a template nobody holds.
+- `benethos-mailbox-service`: a template of New role adds its grants to
+  the form and keeps what was typed, as an import of a role does, in
+  place of a link that replaced the form. Empty form asks first while
+  something was typed.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

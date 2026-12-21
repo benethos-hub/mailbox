@@ -390,7 +390,10 @@ form's own button goes the way it goes without it. In a user's form a
 loaded grant gets its accounts before Save. In a new role it may stay
 without one, and the role is then a template. The four of the code are
 offered on New role alone, in its card **Start from** with **Empty
-form**. A stored role is imported under Grants, not started from
+form**. A template adds its grants to the form as an import does, with
+their accounts and unmarked, keeps what was typed and gives its name
+only where none was typed. Empty form asks first while something was
+typed. A stored role is imported under Grants, not started from
 there.
 
 **Decided 2026-12-21:** a role is loaded into the rights of a user as a

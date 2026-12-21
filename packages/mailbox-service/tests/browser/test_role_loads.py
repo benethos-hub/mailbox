@@ -83,3 +83,36 @@ def test_enter_in_a_field_means_the_form_s_own_button(
         page.press("#f-id", "Enter")
         expect(page.get_by_text("Role helper created.")).to_be_visible()
         assert violations(page) == []
+
+
+def test_a_template_adds_and_empty_form_asks_first(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(lambda: browser_user(services, service=["admin"]))
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/roles/new")
+        empty = page.get_by_role("button", name="Empty form")
+        dialog = page.locator("dialog#confirm")
+        # Nothing typed: Empty form asks nothing.
+        with page.expect_navigation():
+            empty.click()
+        expect(page.locator("#f-id")).to_have_value("")
+        expect(dialog).to_be_hidden()
+        page.fill("#f-id", "helpers")
+        page.get_by_role("button", name="Reader").click()
+        expect(page.get_by_text("The template Reader is added")).to_be_visible()
+        expect(page.locator("#f-id")).to_have_value("helpers")
+        empty.click()
+        expect(dialog).to_be_visible()
+        expect(page.locator("#confirm-title")).to_have_text(
+            "Drop what was typed and start with an empty form?"
+        )
+        page.click("dialog#confirm button[value=cancel]")
+        expect(page.locator("#f-id")).to_have_value("helpers")
+        empty.click()
+        with page.expect_navigation():
+            page.click("#confirm-ok")
+        expect(page.locator("#f-id")).to_have_value("")
+        assert page.url == f"{base}/ui/roles/new"
+        assert violations(page) == []

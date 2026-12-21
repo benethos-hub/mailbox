@@ -49,9 +49,12 @@ function ask(source, submitter) {
 // of that id holds the value, e.g. delete for good among the actions.
 // A form or button with data-confirm-when="filled:id id" asks only while
 // one of those fields holds something: Send without a recipient goes to
-// the service unasked, which names the field to fill.
+// the service unasked, which names the field to fill. A button with
+// data-confirm-when="edited" asks only while its form holds what was
+// typed or came back typed.
 function unchanged(source) {
   const when = source.dataset.confirmWhen || "";
+  if (when === "edited") return !edited(source.form);
   if (when.startsWith("chosen:")) {
     const [, id, value] = when.split(":");
     return document.getElementById(id)?.value !== value;
