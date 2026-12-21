@@ -18,8 +18,8 @@
 {% if can.purge %}{{ action(url ~ "/delete", "Delete for good", confirm="Delete this message for good? This cannot be undone.", cls="small danger", fields=dict(gone, permanent="1"), icon="x-octagon", alone=True, word=True) }}{% endif %}
 {% if (can.trash and not in_trash) or can.purge %}<span class="head-gap" aria-hidden="true"></span>{% endif %}
 {% set newer, older = neighbours[1], neighbours[0] %}
-{% if newer %}<a class="btn small" href="{{ newer }}">Newer</a>{% endif %}
-{% if older %}<a class="btn small" href="{{ older }}">Older</a>{% endif %}
+{% if newer %}<a class="btn" href="{{ newer }}">Newer</a>{% endif %}
+{% if older %}<a class="btn" href="{{ older }}">Older</a>{% endif %}
 {% if can.write %}
 {{ link_button(compose ~ (([('original', message.id), ('action', 'reply_all')] + along) | urlencode), "Reply to all", "reply-all", alone=True) }}
 {{ link_button(compose ~ (([('original', message.id), ('action', 'forward')] + along) | urlencode), "Forward", "forward", alone=True) }}
@@ -64,7 +64,7 @@
           {{ csrf_field() }}
           {% if listed %}<input type="hidden" name="list" value="{{ listed }}" />{% endif %}
           <input name="add" aria-label="New keyword" placeholder="New keyword" maxlength="100" />
-          <button class="small" type="submit">{{ icon("plus-lg") }} Add</button>
+          <button type="submit">{{ icon("plus-lg") }} Add</button>
         </form>
         {% endif %}
       </dd>

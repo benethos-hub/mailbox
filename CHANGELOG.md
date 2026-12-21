@@ -539,6 +539,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   refuses it. One stored in the database before is a row the service
   cannot read: a start names it and `settings unset NAME` as the way
   out.
+- `benethos-mailbox-service`: a button beside a field or a main button
+  of the normal size is normal too: Add of the keywords of a message,
+  Show beside a new password, Reset to default on the page Settings,
+  and Newer, Older and Delete for good in the head of a message.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

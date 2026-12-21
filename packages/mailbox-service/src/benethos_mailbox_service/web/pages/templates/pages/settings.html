@@ -83,7 +83,7 @@
   {% set default = ("on" if field.default else "off") if offer.switch else (none if offer.listed else field.default) %}
   {% set with_default = " (" ~ default ~ ")" if default else "" %}
   <label class="check" data-reset-plain><input type="checkbox" name="reset.{{ name }}" value="1" data-reset-tick{% if field.reset %} checked{% endif %} /> Back to its default{{ with_default }}</label>
-  <button class="small" type="button" data-reset hidden>{{ icon("arrow-clockwise") }} Reset to default{{ with_default }}</button>
+  <button type="button" data-reset hidden>{{ icon("arrow-clockwise") }} Reset to default{{ with_default }}</button>
   {% endif %}
 </div>
 {% endmacro %}

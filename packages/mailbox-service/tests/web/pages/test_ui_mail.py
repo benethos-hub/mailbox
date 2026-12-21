@@ -256,7 +256,7 @@ def test_mail_search_keeps_its_own_entry(ui: TestClient) -> None:
 def _neighbours(page: str) -> dict[str, str]:
     """The links Newer and Older of a message's page, by their word."""
     head = page.split('<header class="topbar">', 1)[1].split("</header>", 1)[0]
-    found = re.findall(r'<a class="btn small" href="([^"]+)">(Newer|Older)</a>', head)
+    found = re.findall(r'<a class="btn" href="([^"]+)">(Newer|Older)</a>', head)
     return {word: html.unescape(href) for href, word in found}
 
 
