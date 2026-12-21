@@ -10,7 +10,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import Response
 
 from ....common.clock import utc_now
-from ....domain.auth import SETUP, Answer
+from ....domain.auth import MAX_DEVICE_NAME, SETUP, Answer
 from ...services import PasskeyDevices
 from ..deps import Actor
 from ..forms import failing
@@ -36,7 +36,8 @@ async def begin(
     party = passkey_party(request)
     if not passkeys_work(party):
         return back(request, FACTOR_PAGE, error=ELSEWHERE)
-    with failing(FACTOR_PAGE, dialog="add-passkey", first=confirmed.first):
+    kept = name[:MAX_DEVICE_NAME]
+    with failing(FACTOR_PAGE, dialog="add-passkey", first=confirmed.first, name=kept):
         begun = await passkeys.begin(
             caller, name, confirmed.password, party, confirmed.code, confirmed.proof
         )

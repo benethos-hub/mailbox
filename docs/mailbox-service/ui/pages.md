@@ -355,6 +355,42 @@ is never shown again. An action without fields, such as a delete, goes
 back to its page with the reason. A page that cannot be shown at all is
 the error page with a way back.
 
+An error that belongs to one field stands at that field, made by one
+part, `invalid` and `field_error` of `components/ui.html`: the field is
+framed red, the reason stands under it, the control carries
+`aria-invalid` and `aria-describedby` and takes the cursor. The notice
+at the top adds "The field is marked below." The form names the field
+through `failing(..., field=)`, a name or a function of the error. The
+Password page marks the current password, the new one or the repeat,
+Connect and an account's page the password a provider refused, the page
+Settings each value it refused. An editor of rights names a refused
+grant by the number it shows, removed rows not counted, unfolds that
+row alone with its limits and marks the field there. A form error
+names its own field, `FormError(message, field)`. A dialog that is
+refused opens again with what was typed in its field Name, through
+`failing(..., name=)`, and the cursor in the password. A password, a
+code or another secret is never kept.
+
+A form that may take long says that it works: Connect, Verify, Look in
+the mailbox, Send and Sign in carry `data-busy`, a parameter `busy` of
+`action` and `link_button`. On a submit that goes on to the server
+`static/js/busy.js`, loaded on every page, marks the form `aria-busy`,
+locks its buttons a tick later, once the browser took the button
+pressed into what it sends, and puts a spinner on that one. A second
+submit sends nothing. When the browser shows the page again from its
+history, all of it is undone. Without the script the form posts as
+always.
+
+The Password page names a password someone else set for what it is:
+the field reads "One-time password", "The one you signed in with."
+under it. While it must be changed, a page asked for in its place says
+"Choose a password of your own first." on the Password page, a part
+that reloads itself goes there without a word. The rule "At least 15
+characters." stands under the new password. **Show** beside each of
+the two new fields shows what was typed and hides it again, and the
+repeat refuses in the browser while it differs from the new one, so
+a slip costs nothing. Without the script the server says the same.
+
 The error page speaks to the person. A missing right reads "You may not
 open this page. It needs the right to list users.", a record that is
 gone "This user does not exist, or no longer.", an address with no page

@@ -131,6 +131,7 @@ def test_a_loaded_grant_that_sends_names_the_field_of_its_addresses(
     page = post(ui, "/ui/users", fields)
     assert (
         _refusal(page.text) == "Grant 1 may send: name the addresses in Send only to."
+        " The field is marked below."
     )
 
 
@@ -141,7 +142,9 @@ def test_a_wrong_password_says_whose(ui: TestClient) -> None:
         "repeat_password": "a long new passphrase",
     }
     page = post(ui, "/ui/password", fields)
-    assert _refusal(page.text) == "Your password is not right."
+    assert _refusal(page.text) == (
+        "Your password is not right. The field is marked below."
+    )
 
 
 def test_a_batch_without_ticks_is_a_sentence(ui: TestClient) -> None:

@@ -27,7 +27,7 @@
 <div class="notice warn">You may neither send nor save drafts from this account.</div>
 {% endif %}
 
-<form method="post" enctype="multipart/form-data" action="{{ '/ui/accounts/' ~ account.id ~ ('/drafts/' ~ draft_id if draft_id else '/compose') }}">
+<form method="post" enctype="multipart/form-data" data-busy data-unsaved{% if error %} data-typed{% endif %} action="{{ '/ui/accounts/' ~ account.id ~ ('/drafts/' ~ draft_id if draft_id else '/compose') }}">
   {{ csrf_field() }}
   <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}" />
   {% if values.get("original") %}

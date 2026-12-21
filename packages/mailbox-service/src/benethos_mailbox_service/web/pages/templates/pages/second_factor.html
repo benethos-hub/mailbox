@@ -145,10 +145,11 @@
 {% call form_dialog("add-device", "Add a device", "The next step shows its QR code." ~ ("" if on else " Then ten recovery codes, once.") ~ " Adding a device signs out your other sessions.") %}
   <form method="post" action="/ui/second-factor/totp/begin">
     {{ csrf_field() }}
-    {% call confirm_fields("add", step=on) %}
+    {% set again = open_dialog is defined and open_dialog == "add-device" %}
+    {% call confirm_fields("add", step=on, focus=again) %}
     <div class="field">
       <label for="f-name">Name</label>
-      <input id="f-name" name="name" maxlength="{{ max_name }}" required placeholder="e.g. Phone" />
+      <input id="f-name" name="name" maxlength="{{ max_name }}" required value="{{ kept_name if again and kept_name else '' }}" placeholder="e.g. Phone" />
     </div>
     {% endcall %}
     {{ dialog_buttons("Next", icon="check-lg", danger=False) }}
@@ -159,10 +160,11 @@
 {% call form_dialog("add-passkey", "Add a passkey", "The next step asks the browser to make it." ~ ("" if on else " Then ten recovery codes, once.") ~ " Adding a passkey signs out your other sessions.") %}
   <form method="post" action="/ui/second-factor/passkeys/begin">
     {{ csrf_field() }}
-    {% call confirm_fields("passkey", step=on) %}
+    {% set again = open_dialog is defined and open_dialog == "add-passkey" %}
+    {% call confirm_fields("passkey", step=on, focus=again) %}
     <div class="field">
       <label for="f-passkey-name">Name</label>
-      <input id="f-passkey-name" name="name" maxlength="{{ max_name }}" required placeholder="e.g. Laptop" />
+      <input id="f-passkey-name" name="name" maxlength="{{ max_name }}" required value="{{ kept_name if again and kept_name else '' }}" placeholder="e.g. Laptop" />
     </div>
     {% endcall %}
     {{ dialog_buttons("Next", icon="check-lg", danger=False) }}

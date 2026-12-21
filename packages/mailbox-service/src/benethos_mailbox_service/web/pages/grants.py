@@ -85,13 +85,31 @@ def service_hint(name: str) -> str:
 
 _SPLIT = re.compile(r"[\s,;]+")
 
+# What a grant that sends must name, when a template or a load brought it.
+_NO_RECIPIENTS = "may send: name the addresses in Send only to."
+
+# The field of a row a refused part of a grant belongs to.
+_FIELD_OF = {
+    "accounts": "accounts",
+    "allow": "allow",
+    "recipients": "recipients",
+    "max_sends_per_day": "max",
+    "folders": "folders",
+    "expires_at": "expires",
+}
+
 # Rows one editor may hold. The count comes from the form, so it is
 # checked before anything loops over it.
 MAX_ROWS = 100
 
 
 class GrantFormError(FormError):
-    """A grant row that is not a valid grant."""
+    """A grant row that is not a valid grant. ``row`` counts the rows as
+    the editor shows them, from 0, and ``name`` is the field's own: the
+    page opens that row alone and marks the field."""
+
+    def __init__(self, row: int, name: str, reason: str, joined: str = ": ") -> None:
+        super().__init__(f"Grant {row + 1}{joined}{reason}", f"g{row}_{name}")
 
 
 @dataclass(frozen=True)
@@ -169,11 +187,9 @@ ROLE_TEMPLATES: dict[str, RoleTemplate] = {
 
 def require_recipients(grants: list[Grant]) -> None:
     """Refuse a grant that sends to anyone: what a template asks for."""
-    for index, grant in enumerate(grants):
+    for row, grant in enumerate(grants):
         if "send" in grant.allow and not grant.recipients:
-            raise GrantFormError(
-                f"Grant {index + 1} may send: name the addresses in Send only to."
-            )
+            raise GrantFormError(row, "recipients", _NO_RECIPIENTS, " ")
 
 
 @dataclass(frozen=True)
@@ -288,9 +304,11 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
     """The grants a submitted editor holds, their end read in ``zone``."""
     count = _count(form)
     if count > MAX_ROWS:
-        raise GrantFormError(f"an editor holds {MAX_ROWS} grants at most")
+        raise FormError(f"an editor holds {MAX_ROWS} grants at most")
     grants = []
-    for index, row in _typed(form):
+    # The rows are counted as the editor shows them again: removed and
+    # empty ones are left out there too.
+    for shown, (_, row) in enumerate(_typed(form)):
         accounts = row.accounts
         allow = row.groups + [v for v in _SPLIT.split(row.more) if v]
         if not accounts and not allow:
@@ -298,23 +316,21 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
         recipients = [v for v in _SPLIT.split(row.recipients) if v]
         # A grant a load brought names whom it sends to (PERMISSIONS.md 8.7).
         if row.loaded and "send" in allow and not recipients:
-            raise GrantFormError(
-                f"Grant {index + 1} may send: name the addresses in Send only to."
-            )
+            raise GrantFormError(shown, "recipients", _NO_RECIPIENTS, " ")
         limit = row.max_per_day
         per_day = whole_number(limit) if limit else None
         if limit and per_day is None:
-            raise GrantFormError(f"grant {index + 1}: sends per day must be a number")
+            raise GrantFormError(shown, "max", "sends per day must be a number")
         # A folder's name may hold spaces: one per line.
         folders = [line.strip() for line in row.folders.splitlines() if line.strip()]
         try:
             expires_at = typed.typed_time(row.expires, zone)
         except typed.NotATimeError:
             raise GrantFormError(
-                f"grant {index + 1}: valid until must be a date and a time"
+                shown, "expires", "valid until must be a date and a time"
             ) from None
         except typed.NoSuchTimeError as skipped:
-            raise GrantFormError(f"grant {index + 1}: valid until {skipped}") from None
+            raise GrantFormError(shown, "expires", f"valid until {skipped}") from None
         try:
             grants.append(
                 Grant(
@@ -328,11 +344,13 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
             )
         except ValidationError as exc:
             problem = exc.errors()[0]
-            if problem["loc"][0] == "recipients" and len(problem["loc"]) > 1:
+            where = str(problem["loc"][0]) if problem["loc"] else ""
+            if where == "recipients" and len(problem["loc"]) > 1:
                 reason = f"{problem['input']} is not an address, *@domain or *"
             else:
                 reason = first_problem(exc)
-            raise GrantFormError(f"grant {index + 1}: {reason}") from None
+            name = _FIELD_OF.get(where, "accounts")
+            raise GrantFormError(shown, name, reason) from None
     return grants
 
 

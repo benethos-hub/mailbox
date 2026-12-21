@@ -268,8 +268,10 @@ def render(
     entries the caller may open and their dots, the session's CSRF token,
     who is signed in, the zone its times are in, and the message the
     form before left in the session, with the dialog to open again as
-    ``open_dialog`` and the method of the second factor to show first as
-    ``open_first``. ``dots``: the dots, where the page read them already."""
+    ``open_dialog``, the method of the second factor to show first as
+    ``open_first``, the field the error belongs to as ``err_field`` and
+    the name typed in the dialog as ``kept_name``.
+    ``dots``: the dots, where the page read them already."""
     found = found_for(request)
     session = found.session if found is not None else None
     access = found.access if found is not None else None
@@ -288,7 +290,8 @@ def render(
         own_urls=access is not None and access.allows("set_own_attach_urls"),
         zone=zone_of(request),
     )
-    for key in ("msg", "err", "dialog", "first"):
+    context.setdefault("err_field", getattr(request.state, "err_field", None))
+    for key in ("msg", "err", "dialog", "first", "field", "name"):
         kept = (
             store_of(request).take_once(session, key) if session is not None else None
         )
@@ -325,7 +328,12 @@ def _respond(
 
 # What a refused form left for the page that follows, by the name the
 # templates read it as.
-_OPEN = {"dialog": "open_dialog", "first": "open_first"}
+_OPEN = {
+    "dialog": "open_dialog",
+    "first": "open_first",
+    "field": "err_field",
+    "name": "kept_name",
+}
 
 
 def _attention(request: Request, access: Access) -> Attention | None:
@@ -362,16 +370,27 @@ def back(
     error: str | None = None,
     dialog: str | None = None,
     first: str | None = None,
+    field: str | None = None,
+    name: str | None = None,
 ) -> Response:
     """Post/Redirect/Get: the browser lands on a GET, a reload repeats
     nothing. The message waits in the session for the next page, never in
     the URL, so a link cannot put words into the UI, and so does the id of
     a ``dialog`` the next page opens again with the error, and the method
-    of the second factor it shows ``first``. Many paths
+    of the second factor it shows ``first``, the ``field`` an error
+    belongs to, which it marks, and the ``name`` typed in the dialog,
+    which it shows again, never a secret. Many paths
     carry an id from the URL, so this is where every one of them stays in
     the UI."""
     try:
-        kept = (("msg", message), ("err", error), ("dialog", dialog), ("first", first))
+        kept = (
+            ("msg", message),
+            ("err", error),
+            ("dialog", dialog),
+            ("first", first),
+            ("field", field),
+            ("name", name),
+        )
         for key, value in kept:
             if value:
                 show_once(request, key, value)

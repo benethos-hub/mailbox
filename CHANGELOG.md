@@ -310,6 +310,27 @@ adheres to [Semantic Versioning](https://semver.org/).
   its head. Each value is tagged `default`, `from the configuration` or
   `changed here`, and **Take from the settings file** is **Take from
   the configuration**.
+- `benethos-mailbox-service`: an error of the UI that belongs to one
+  field stands at that field, framed red with its reason under it, and
+  the cursor goes there: the passwords of the Password page, the
+  password a provider refused on Connect and on an account's page, and
+  each value the page Settings refused.
+- `benethos-mailbox-service`: a refused grant in the rights of a user or
+  a role unfolds alone, with the field marked, and its number counts
+  the grants as the page shows them.
+- `benethos-mailbox-service`: Add a device and Add a passkey keep the
+  name typed when they are refused, and put the cursor in the password.
+- `benethos-mailbox-service`: Connect, Verify, Look in the mailbox, Send
+  and Sign in show a spinner on the button pressed and lock the form's
+  buttons while the server works, so a second click sends nothing.
+- `benethos-mailbox-service`: the mail form and the editors of the
+  rights of a user or a role ask before the page is left with what was
+  typed in them.
+- `benethos-mailbox-service`: the Password page names a password set by
+  someone else "One-time password", says "Choose a password of your
+  own first." when another page was asked for meanwhile, shows the rule
+  of 15 characters under the new password, has Show beside the two new
+  fields and refuses a repeat that differs before it is sent.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

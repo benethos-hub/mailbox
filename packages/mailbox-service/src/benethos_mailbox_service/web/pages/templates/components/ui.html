@@ -26,7 +26,7 @@
 
 {# A link that looks like a button, with an icon. ``alone``: the icon
    only, ``label`` its tooltip and ``name`` what a screen reader hears. #}
-{% macro link_button(url, label, icon, alone=False, word=False, cls="small", name=None) %}<a class="btn {{ cls }}{{ ' icon-btn' if alone }}" href="{{ url }}"{% if alone %} title="{{ label }}" aria-label="{{ name or label }}"{% endif %}>{{ _face(icon, label, alone, word) }}</a>{% endmacro %}
+{% macro link_button(url, label, icon, alone=False, word=False, cls="small", name=None, busy=False) %}<a class="btn {{ cls }}{{ ' icon-btn' if alone }}" href="{{ url }}"{% if busy %} data-busy{% endif %}{% if alone %} title="{{ label }}" aria-label="{{ name or label }}"{% endif %}>{{ _face(icon, label, alone, word) }}</a>{% endmacro %}
 
 {# A button that copies the text of the element ``target`` (an id),
    e.g. a secret shown once. Needs app.js: without it, the text is
@@ -63,6 +63,18 @@
 
 {# A secret the service shows once, e.g. a new token: ``title``, the
    value in one selectable piece, and the caller says what to do with it. #}
+{# A button beside a password field that shows what was typed, and hides
+   it again. Needs app.js: without it, it is not shown. #}
+{% macro show_button(target, name) %}<button class="small" type="button" data-reveal="{{ target }}" aria-pressed="false" aria-controls="{{ target }}" aria-label="{{ name }}">Show</button>{% endmacro %}
+
+{# An error at its field (UI.md 4.7): ``invalid`` goes on the control,
+   ``field_error`` under it, the class ``invalid`` on the field. The
+   control is marked for a screen reader, described by the text and
+   takes the cursor. A page without a line at its top for the error
+   names it ``alert``. #}
+{% macro invalid(id, error) %}{% if error %} aria-invalid="true" aria-describedby="e-{{ id }}" autofocus{% endif %}{% endmacro %}
+{% macro field_error(id, error, alert=False) %}{% if error %}<span class="field-error" id="e-{{ id }}"{% if alert %} role="alert"{% endif %}>{{ error }}</span>{% endif %}{% endmacro %}
+
 {% macro secret_card(title, value, id="secret", tag="shown this once") %}
 <section class="card">
   <header><h2>{{ title }}</h2><span class="right"><span class="tag warn">{{ tag }}</span></span></header>
@@ -146,8 +158,8 @@
    ``icon``: an icon beside the word, or with ``alone`` in its place, the
    word then the tooltip and ``name`` what a screen reader hears, e.g.
    "Revoke the token laptop". A ``danger`` button asks with a red one. #}
-{% macro action(url, label, confirm=None, cls="small", fields={}, icon=None, alone=False, word=False, name=None) %}
-<form class="inline" method="post" action="{{ url }}"{{ _asks(confirm, label, "danger" in cls) }}>
+{% macro action(url, label, confirm=None, cls="small", fields={}, icon=None, alone=False, word=False, name=None, busy=False) %}
+<form class="inline" method="post" action="{{ url }}"{{ _asks(confirm, label, "danger" in cls) }}{% if busy %} data-busy{% endif %}>
   {{ csrf_field() }}
   {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
   {% if icon and alone %}<button class="{{ cls }} icon-btn" type="submit" title="{{ label }}" aria-label="{{ name or label }}">{{ _face(icon, label, True, word) }}</button>

@@ -37,7 +37,9 @@ def editor(
 ) -> dict[str, Any]:
     """What the editor of rights needs: the service rights and the grant
     rows, as ``form`` held them, else those of ``service`` and ``grants``,
-    and ``loads``, the roles the caller sees, each to load into the form."""
+    and ``loads``, the roles the caller sees, each to load into the form.
+    ``from_form``: the rows came from ``form``, so nothing of them is
+    stored yet."""
     accounts = get_accounts(request)
     rows: list[GrantRow] = (
         typed_rows(form) if form is not None else rows_of(grants, zone_of(request))
@@ -58,4 +60,5 @@ def editor(
         "group_ops": {name: group_hint(name) for name in GROUP_NAMES},
         "service_ops": {name: service_hint(name) for name in SERVICE_NAMES},
         "loads": loads,
+        "from_form": form is not None,
     }

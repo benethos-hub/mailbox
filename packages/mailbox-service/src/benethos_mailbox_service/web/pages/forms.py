@@ -22,7 +22,12 @@ REFUSED = 400
 
 class FormError(ValueError):
     """What the form holds is not what the domain takes yet. ``message``
-    reads like a domain error's, so a page shows either the same way."""
+    reads like a domain error's, so a page shows either the same way.
+    ``field`` names the field it belongs to, when the form knows it."""
+
+    def __init__(self, message: str, field: str | None = None) -> None:
+        super().__init__(message)
+        self.field = field
 
     @property
     def message(self) -> str:
@@ -118,8 +123,10 @@ class FormFailedError(Exception):
     with what was typed and ``error``, else the browser goes back to
     ``path`` with ``error``, and with ``dialog`` that page opens the
     dialog of this id again, the error in it. ``first``: the method of
-    the second factor that page shows first. The pages' error handler
-    does either."""
+    the second factor that page shows first. ``field``: the name of the
+    field the error belongs to, which that page marks. ``name``: the name
+    typed in the dialog, which it shows again, never a secret. The pages'
+    error handler does either."""
 
     def __init__(
         self,
@@ -128,6 +135,8 @@ class FormFailedError(Exception):
         again: Again | None = None,
         dialog: str | None = None,
         first: str | None = None,
+        field: str | None = None,
+        name: str | None = None,
     ) -> None:
         super().__init__(error)
         self.path = path
@@ -135,6 +144,12 @@ class FormFailedError(Exception):
         self.again = again
         self.dialog = dialog
         self.first = first
+        self.field = field
+        self.name = name
+
+
+# The field an error belongs to: a name, or a function of the error.
+FieldOf = str | Callable[["MailboxServiceError | FormError"], str | None] | None
 
 
 @contextmanager
@@ -144,6 +159,8 @@ def failing(
     again: Again | None = None,
     dialog: str | None = None,
     first: str | None = None,
+    field: FieldOf = None,
+    name: str | None = None,
 ) -> Iterator[None]:
     """A domain error or a form error inside sends the browser back to
     ``path`` with the message, ``prefix`` in front of it, or shows the
@@ -151,11 +168,23 @@ def failing(
     4.7). A form sent from a dialog names it as ``dialog``: the page opens it
     again with the message. A form with a second factor names the
     method it came by as ``first`` (``first_way``): the page shows it
-    first again."""
+    first again. ``field`` names the field the error belongs to, or
+    finds it from the error, else a form error names its own: the page
+    marks it (UI.md 4.7). ``name``: what was typed in the dialog's field
+    Name, shown in it again. A secret is never passed here."""
     try:
         yield
     except (MailboxServiceError, FormError) as exc:
         said = in_page_words(exc.message)
+        where = field(exc) if callable(field) else field
+        if where is None and isinstance(exc, FormError):
+            where = exc.field
         raise FormFailedError(
-            path, redact.redact(f"{prefix}{said}"), again, dialog, first
+            path,
+            redact.redact(f"{prefix}{said}"),
+            again,
+            dialog,
+            first,
+            where,
+            name,
         ) from None

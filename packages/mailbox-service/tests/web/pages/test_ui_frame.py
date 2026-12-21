@@ -13,7 +13,7 @@ from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.web.pages.templates import STATIC_DIR, TEMPLATE_DIR
 
 from ...conftest import browser_user
-from ...ui_helpers import sign_in
+from ...ui_helpers import post, sign_in
 
 # --- the frame ------------------------------------------------------------------------
 
@@ -360,3 +360,58 @@ def test_mail_search_starts_in_its_search_field(ui: TestClient) -> None:
     assert "<h1>Mail search</h1>" in page
     assert 'href="/ui/mail" class="active" aria-current="page"' in page
     assert re.search(r'<input class="grow" name="q"[^>]* autofocus />', page)
+
+
+def _busy(page: str, tag: str, marker: str) -> bool:
+    """Whether the ``tag`` that holds ``marker`` says it takes long."""
+    found = re.search(rf"<{tag}\b[^>]*{re.escape(marker)}[^>]*>", page)
+    assert found, f"no {tag} with {marker}"
+    return " data-busy" in found[0]
+
+
+def test_the_forms_that_take_long_say_so(ui: TestClient, account_id: str) -> None:
+    """Connect, Verify, Look in the mailbox, Send and Sign in carry
+    ``data-busy``, which busy.js reads on every page (pages.md 4.7)."""
+    assert ui.get("/ui/static/js/busy.js").status_code == 200
+    # The Connect form, shown again: here the keys do not exist yet.
+    fields = {
+        "email": "x@example.org",
+        "provider": "memory",
+        "host": "imap.example.org",
+    }
+    fields["password"] = "typed-here"
+    connect = post(ui, "/ui/accounts", fields).text
+    assert _busy(connect, "form", 'action="/ui/accounts"')
+    account = ui.get(f"/ui/accounts/{account_id}").text
+    assert _busy(account, "form", f'action="/ui/accounts/{account_id}/verify"')
+    assert _busy(account, "a", "?suggest=1")
+    compose = ui.get(f"/ui/accounts/{account_id}/compose").text
+    assert _busy(compose, "form", 'enctype="multipart/form-data"')
+    assert '<script src="/ui/static/js/busy.js" defer></script>' in compose
+    # A form that is quick says nothing.
+    assert not _busy(account, "form", f'action="/ui/accounts/{account_id}/delete"')
+
+
+def test_sign_in_takes_long_too(app_client: TestClient) -> None:
+    page = app_client.get("/ui/login").text
+    assert _busy(page, "form", 'action="/ui/login"')
+    assert '<script src="/ui/static/js/busy.js" defer></script>' in page
+
+
+def _form_of(page: str, action: str) -> str:
+    found = re.search(rf'<form [^>]*action="{re.escape(action)}"[^>]*>', page)
+    assert found, f"no form to {action}"
+    return found[0]
+
+
+def test_an_editor_says_when_it_holds_what_was_typed(
+    ui: TestClient, account_id: str
+) -> None:
+    """The editors ask before they are left, and know when the page
+    brought what was typed and is not stored (pages.md 4.7)."""
+    fresh = _form_of(ui.get("/ui/users/new").text, "/ui/users")
+    assert " data-unsaved" in fresh and " data-typed" not in fresh
+    refused = post(ui, "/ui/users", {"name": "", "grants": "0"}).text
+    assert " data-typed" in _form_of(refused, "/ui/users")
+    compose = ui.get(f"/ui/accounts/{account_id}/compose").text
+    assert " data-unsaved" in _form_of(compose, f"/ui/accounts/{account_id}/compose")
