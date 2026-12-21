@@ -11,7 +11,7 @@
       {% set health = healths.get(account.id) %}
       <tr>
         <td class="name">
-          <a href="/ui/accounts/{{ account.id }}">{{ account.email }}</a>
+          <a href="/ui/accounts/{{ account.id }}" data-narrow-text>{{ account.email }}</a>
           {% if account.display_name %}<span class="sub">{{ account.display_name }}</span>{% endif %}
         </td>
         <td>{{ provider_word(account.provider) }}{% if health and health.watching %}<span class="sub">push</span>{% endif %}</td>
@@ -28,6 +28,7 @@
     </tbody>
   </table>
 </div>
+<div data-narrow-none hidden>{{ empty("No account holds these words.") }}</div>
 {% else %}
 {% if bar.chips %}{{ empty("No account matches.") }}{% else %}{% call empty("No account yet, or none you may see.") %}{% if can_create %}{{ link_button("/ui/accounts/new", "Connect an account", "plus-lg", cls="primary") }}{% endif %}{% endcall %}{% endif %}
 {% endif %}

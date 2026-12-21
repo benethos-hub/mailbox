@@ -124,6 +124,27 @@ def test_a_refused_value_among_good_ones_writes_nothing(services: Services) -> N
     assert len(_changed(services)) == before
 
 
+def test_a_number_outside_its_bounds_is_refused_at_its_field(
+    services: Services,
+) -> None:
+    access = _admin(services)
+    typed = {
+        "sessions_per_user": _typed(services, "sessions_per_user", "0"),
+        "sign_in_failures": _typed(services, "sign_in_failures", "2.5"),
+        "session_idle_hours": _typed(services, "session_idle_hours", "-1"),
+    }
+    review = services.settings.review(access, typed)
+    assert review.refused == {
+        "sessions_per_user": "a whole number, at least 1",
+        "sign_in_failures": "a whole number, at least 1",
+        "session_idle_hours": "a number above 0",
+    }
+    assert review.whole is None
+    # A whole number typed with ".0" is taken as that number.
+    whole = {"sessions_per_user": _typed(services, "sessions_per_user", "3.0")}
+    assert services.settings.review(access, whole).values == {"sessions_per_user": "3"}
+
+
 def test_a_wrong_proof_writes_nothing_and_counts(services: Services) -> None:
     access = _admin(services)
     live = services.settings.live

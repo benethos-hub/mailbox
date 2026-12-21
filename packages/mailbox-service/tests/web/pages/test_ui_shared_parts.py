@@ -89,9 +89,6 @@ def test_a_list_of_addresses_takes_the_keyboard_of_an_address(
     settings = ui.get("/ui/settings").text
     hosts = settings.split('data-setting="connect_redirect_hosts"')[1]
     assert URL_FIELD in hosts.split('data-setting="')[0]
-    providers = settings.split('data-setting="providers"')[1].split('data-setting="')[0]
-    assert 'autocapitalize="none"' in providers
-    assert 'inputmode="url"' not in providers
 
 
 def _icon_of(page: str, start: str) -> str:

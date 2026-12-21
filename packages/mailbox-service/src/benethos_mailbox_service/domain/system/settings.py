@@ -23,7 +23,7 @@ from ...errors import ForbiddenError
 from ..auth import AuthService
 from ..rights import Access
 from .changes import AppChanged, AppTaken, Changes, Changing, Proof
-from .kinds import Kind, choices_of, setting_kind
+from .kinds import Kind, bounds_of, choices_of, rule_words, setting_kind
 from .live import Applied, Imported, LiveSettings
 from .probe import SecretProbe, Tried
 from .register import GROUPS, Entry, variable
@@ -46,7 +46,8 @@ class Shown:
     now. ``at_start``: it is read at the start alone. ``configured``: the
     value the configuration names when another one applies, None
     otherwise. ``fixed``: for a setting that adds to the configuration,
-    the entries the configuration names, which always apply."""
+    the entries the configuration names, which always apply. ``rule``: the
+    rule of a number in words."""
 
     name: str
     variable: str
@@ -60,6 +61,7 @@ class Shown:
     exclusive_minimum: float | None = None
     maximum: float | None = None
     choices: tuple[str, ...] | None = None
+    rule: str | None = None
     changeable: bool = False
     at_start: bool = False
     configured: Value = None
@@ -227,7 +229,8 @@ def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
             changeable=ruled,
         )
     field = Settings.model_fields[entry.name]
-    bounds = _bounds(field.metadata)
+    bounds = bounds_of(field.metadata)
+    kind = setting_kind(field.annotation)
     value = _value(getattr(applied.settings, entry.name))
     configured = _value(live.configured(entry.name))
     return Shown(
@@ -235,13 +238,14 @@ def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
         variable=variable(entry.name),
         label=entry.label,
         help=entry.help,
-        kind=setting_kind(field.annotation),
+        kind=kind,
         value=value,
         set=True,
         origin=_origin(applied, entry.name, ruled, entry.name in named),
         minimum=bounds.get("minimum"),
         exclusive_minimum=bounds.get("exclusive_minimum"),
         maximum=bounds.get("maximum"),
+        rule=rule_words(kind, bounds),
         choices=choices_of(field.annotation),
         changeable=ruled,
         at_start=entry.at_start,
@@ -261,20 +265,6 @@ def _origin(applied: Applied, name: str, ruled: bool, named: bool) -> Origin:
     if row is None or row.origin not in ("outside", "changed"):
         return "default"
     return "outside" if row.origin == "outside" else "changed"
-
-
-# The bounds of a field as pydantic keeps them, and their names here.
-_BOUNDS = (("ge", "minimum"), ("gt", "exclusive_minimum"), ("le", "maximum"))
-
-
-def _bounds(metadata: list[Any]) -> dict[str, float]:
-    found: dict[str, float] = {}
-    for item in metadata:
-        for attribute, name in _BOUNDS:
-            bound = getattr(item, attribute, None)
-            if isinstance(bound, int | float):
-                found[name] = float(bound)
-    return found
 
 
 def _value(value: object) -> Value:

@@ -210,9 +210,33 @@ and a dialog that lists each change and asks the proof once. A wrong
 proof comes back with the dialog open. **Reset to default** puts the
 default into the field, and a later change of the field takes it back.
 The steps that stay their own, such as the app of a provider, wait
-while something is changed, and leaving the page asks first. Without
-the script every field is sent as it stands, **Reset to default** is a
-tick, and the dialog stands in the page.
+while something is changed, and each says so beside itself: "Waits for
+your 2 changes: save or discard them first." Leaving the page asks
+first. Without the script every field is sent as it stands, **Reset to
+default** is a tick, and the dialog stands in the page.
+
+A setting is one row of its group, a line between two. The label
+stands in a column of one width on every card, so the values line up.
+Beside it, in this order: the value or its field with its tags, the
+help as whole sentences, what the configuration names where that
+differs, and the variable of the configuration small at the end. On a
+phone the label stands above its value.
+A number shows as a person types it, "8" and not "8.0", in its field
+and in the dialog, and a field compares numbers as numbers: "8.0"
+typed where "8" stands is no change.
+A number's field says its rule under it, "A whole number, at least
+1.", and **Reset to default** names the default, "Reset to default
+(8)". A number outside its rule comes back refused at its field in
+those words.
+The group Connecting accounts shows the app of each provider as one
+block, **Microsoft app** and **Google client**, each with its facts and
+its buttons. An empty client id says what holds then: "the project's
+app" for Microsoft, "none" for Google. Where no account of the kind is
+connected, the dialog of the app says so in a sentence of its own, not
+as "0 connected accounts".
+The kinds of account that can be connected are ticked, not typed: a
+tick for each kind the service knows, and "None ticked: every kind can
+be connected." under them.
 
 A person finds the delete button of a record in the same place on every
 detail page, and never anywhere else. The entries of its lists have
@@ -343,6 +367,18 @@ provider searches its drafts. The drafts folder in Mail can be searched.
 Sends are one list for every account the caller may audit, the account
 one of its filters, paged with one cursor across the accounts.
 
+A page that shows all its rows at once searches in the page as well
+(2026-12-21): Settings, Webhooks, and Accounts while its list fits on
+one page. With the script the field narrows the rows as it is typed,
+by the text a row of Settings shows, by the address of an account and
+the URL of a webhook, case ignored. Nothing is loaded and what was
+typed elsewhere stays. A group of Settings without a row left is
+hidden, one with a row left opens, and "No setting holds these words."
+stands where nothing is left. The button **Search** loads only where
+the page came with a search or another filter changed, so a link with
+a search, and the page without the script, search on the server as
+before.
+
 ### 4.6 Paging
 
 Every list that can grow beyond one page pages with the cursor of the
@@ -458,7 +494,11 @@ as a sentence of its own, without that advice. Where a value comes
 from has one word: the **configuration** is the settings file and the
 environment together. The page Settings explains it once in its head
 and tags each value `default`, `from the configuration` or `changed
-here`.
+here`. The line under its heading says what holds now, by where the
+settings come from: from the database, that a field changes its
+setting with Save and that a setting tagged `read at the start`
+changes in the configuration, with a restart. From the configuration,
+that they change here once taken into the database.
 
 The sign-in page says why it shows. A request that brings a session the
 service no longer knows, after the idle time, a restart or a password

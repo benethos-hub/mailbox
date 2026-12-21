@@ -18,10 +18,14 @@ from typing import Any
 from fastapi import Request
 
 from ...domain.system import Offered, Review, ShownGroup, Typed
+from .words import provider_options
 
 HELD = "held"
 STEP = "step"
 SAVE = "save"
+
+# A list whose entries the service knows: a tick for each, with its word.
+TICKED = {"providers": provider_options(())}
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +90,8 @@ def field_states(
             if offer is None:
                 continue
             values, was = _field(offer, setting.value, setting.fixed or ())
+            if setting.name in TICKED:
+                values, was = _ticked(TICKED[setting.name], values)
             default = _field(offer, offer.default, ())[1]
             typed = sent.typed.get(setting.name) if sent else None
             if typed is None:
@@ -114,5 +120,23 @@ def _field(
     if offer.listed:
         entries = [entry for entry in value or [] if entry not in fixed]
         return tuple(entries), json.dumps(entries)
-    text = "" if value is None else str(value)
+    text = "" if value is None else number_text(value)
     return (text,), text
+
+
+def _ticked(
+    known: list[tuple[str, str]], values: tuple[str, ...]
+) -> tuple[tuple[str, ...], str]:
+    """The entries of a ticked list in the order of its ticks, as the page
+    sends them back untouched. An entry the service does not know has no
+    tick and stays until the list is changed."""
+    named = {value.strip().lower() for value in values}
+    entries = [kind for kind, _ in known if kind in named]
+    return tuple(entries), json.dumps(entries)
+
+
+def number_text(value: Any) -> str:
+    """A value as a person types it: a whole number without ".0"."""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)

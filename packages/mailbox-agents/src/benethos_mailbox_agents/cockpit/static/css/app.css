@@ -367,6 +367,16 @@ dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px;
 dl.facts dt { color: var(--text-muted); font-size: 13px; }
 dl.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 dl.facts dd .sub { display: block; color: var(--text-faint); font-size: 12px; }
+/* The settings of a group: a line between two, the labels in a column
+   of one width, so the values line up from card to card. */
+dl.facts.settings { grid-template-columns: 16em minmax(0, 1fr); row-gap: 0; }
+dl.facts.settings > dt, dl.facts.settings > dd { padding: 10px 0; border-top: 1px solid var(--border); }
+dl.facts.settings > dt:first-child, dl.facts.settings > dt:first-child + dd { border-top: 0; padding-top: 0; }
+dl.facts.settings dd .sub + .sub { margin-top: 2px; }
+/* The facts of an app of a provider, one label width in both blocks. */
+dl.facts.app-facts { grid-template-columns: 8em minmax(0, 1fr); }
+/* A tick per kind the service knows, in a row that wraps. */
+.ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
 /* --- tables ---------------------------------------------------------------- */
 
@@ -738,9 +748,6 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 /* --- the filter bar ------------------------------------------------------- */
 
 .filter-bar .fold { margin-top: 10px; }
-/* The search of a page and its buttons, on one line. */
-.search-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-.search-line > .filter-bar { flex: 1; min-width: 240px; }
 /* A bar of fields alone: the fields and Show on one line. */
 .filter-bar .bar-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px var(--gap); }
 .filter-bar .bar-line > .form-grid { display: flex; flex-wrap: wrap; gap: 12px var(--gap); }
@@ -873,6 +880,9 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .mail-table td.date { flex: 0 0 auto; order: 2; }
   .mail-table td.name { order: 3; min-width: 0; }
   .mail-table td.who .line { max-width: 100%; }
+  /* A setting's label stands above its value. */
+  dl.facts.settings { grid-template-columns: minmax(0, 1fr); }
+  dl.facts.settings > dd { border-top: 0; padding-top: 0; }
 }
 
 /* Where no tooltip shows, an icon that is not plain on its own gets its

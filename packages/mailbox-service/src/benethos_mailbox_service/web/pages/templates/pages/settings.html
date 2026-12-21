@@ -4,11 +4,14 @@
 {% from "components/lists.html" import list_rows with context %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
 {% block heading %}Settings{% endblock %}
-{% block subheading %}<div class="sub">What this service runs with, by subject. A setting marked changeable changes here once the database holds the settings. The others change in the configuration, that is the settings file and the environment, with a restart</div>{% endblock %}
+{# What holds now, by where the settings come from. #}
+{% block subheading %}<div class="sub">{% if source == "configuration" %}The settings come from the configuration, that is the settings file and the environment. Take them into the database to change them here.{% elif editing %}A field changes its setting with Save. A setting tagged read at the start changes in the configuration, that is the settings file and the environment, with a restart.{% else %}The settings come from the database. A setting tagged read at the start changes in the configuration, that is the settings file and the environment, with a restart.{% endif %}</div>{% endblock %}
 {# The form of the page saved at once: the count of what changed, Discard
    and Save, at the head that stays in view. With the script they show
    only while something is changed. #}
-{% block actions %}{% if editing %}<div class="save-head" data-save-head>
+{% block actions %}{% if audit and changes %}{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text", cls="small") }}{% endif %}
+{% if not filtered %}<div class="toolbar"><a class="btn small" href="/ui/settings?open=all" data-open-all>{{ icon("arrows-expand") }} Open all</a><a class="btn small" href="/ui/settings" data-fold-all>{{ icon("arrows-collapse") }} Fold all</a></div>{% endif %}
+{% if editing %}<div class="save-head" data-save-head>
   <span class="muted" data-save-count aria-live="polite">{% if pending %}{{ pending }} change{{ "s" if pending != 1 }}{% endif %}</span>
   <form method="get" action="/ui/settings" data-discard data-confirm="Discard the changes? What was typed is dropped and the page shows what applies." data-confirm-label="Discard"><button class="small" type="submit">{{ icon("x-lg") }} Discard</button></form>
   <button class="primary small" type="submit" form="settings-form" name="step" value="review" formnovalidate>{{ icon("check-lg") }} Save</button>
@@ -17,20 +20,24 @@
 {# The value of a setting in words. #}
 {% macro shown_value(setting) %}{% if setting.kind == "secret" %}{{ "set" if setting.set else "not set" }}{% else %}{{ words(setting.value) }}{% endif %}{% endmacro %}
 
-{% macro words(value) %}{% if value is none %}—{% elif value is sameas true %}yes{% elif value is sameas false %}no{% elif value is string or value is number %}{{ value }}{% else %}{{ value | join(", ") or "none" }}{% endif %}{% endmacro %}
+{% macro words(value) %}{% if value is none %}—{% elif value is sameas true %}yes{% elif value is sameas false %}no{% elif value is float and value == value | int %}{{ value | int }}{% elif value is string or value is number %}{{ value }}{% else %}{{ value | join(", ") or "none" }}{% endif %}{% endmacro %}
 
 {% macro origin_tag(setting) %}{% if setting.origin == "changed" %}<span class="tag">changed here</span>{% elif setting.origin == "outside" %}<span class="tag">from the configuration</span>{% else %}<span class="tag">default</span>{% endif %}{% endmacro %}
 
-{% macro help_line(setting) %}<span class="sub"><span class="mono">{{ setting.variable }}</span> · {{ setting.help }}</span>{% endmacro %}
+{# Where a value comes from, and whether it is read at the start alone. #}
+{% macro value_tags(setting) %}{{ origin_tag(setting) }}{% if setting.at_start %} <span class="tag">read at the start</span>{% endif %}{% endmacro %}
 
 {# What a change ends, or when it applies. #}
-{% macro after(name, on=None) %}{% if name == "connect_second_factor" and on %}Users without a second factor are refused with their connected apps from the next request.{% elif name == "connect_resources" and on is sameas false %}Tokens for it are refused from the next request.{% elif name in ("rate_limit_per_minute", "rate_limit_anonymous_per_minute") %}0 switches the limit off. It applies from the next request.{% elif name in ("session_idle_hours", "session_max_hours") %}A shorter time ends older sessions at their next request.{% elif name == "sessions_per_user" %}It applies at a user's next sign-in, which ends the oldest sessions until the number fits.{% elif name in ("shown_once_minutes", "link_seconds", "sign_in_lockout_minutes", "sign_in_name_wait") %}What was given an end before keeps it. It applies from the next request.{% elif name in ("changes_days", "audit_days") %}{% if on == 0 %}Now every record is kept. {% elif on is not none %}Now {{ on }} days. {% endif %}A shorter time removes the older records within the hour, which cannot be undone. 0 keeps every record.{% elif name == "outbox_retry_hours" %}A job waiting already keeps its end. It applies to the next job put in the outbox.{% elif name in ("webhook_attempts", "webhook_first_retry", "webhook_longest_retry") %}A retry planned already keeps its time. It applies from the next failure of a post.{% elif name == "webhook_timeout" %}A post under way keeps its time. It applies from the next post.{% elif name == "providers" and on is sameas false %}Accounts connected before keep working. A new connection of a kind no longer named is refused from the next request. With none named, every kind can be connected.{% elif name == "providers" %}It applies from the next connection.{% elif name == "discovery_ispdb" %}It applies from the next lookup.{% elif name == "log_level" %}It applies at once, to every line written after it.{% elif name == "sync_interval" %}0 switches the syncing off, a number on again. It applies from the next round.{% elif name == "sync_idle" and on is sameas false %}The watchers end within seconds at the next round, the accounts are polled then.{% elif name == "sync_idle" %}The next round starts the watchers.{% elif name in ("imap_requests_per_minute", "imap_burst") %}It applies from the next request to a server. An account's own limit wins.{% elif name in ("imap_attempts", "imap_first_pause", "imap_longest_pause") %}It applies from the next failure. A server resting already keeps its end.{% else %}It applies from the next request.{% endif %}{% endmacro %}
+{% macro after(name, on=None) %}{% if name == "connect_second_factor" and on %}Users without a second factor are refused with their connected apps from the next request.{% elif name == "connect_resources" and on is sameas false %}Tokens for it are refused from the next request.{% elif name in ("rate_limit_per_minute", "rate_limit_anonymous_per_minute") %}0 switches the limit off. It applies from the next request.{% elif name in ("session_idle_hours", "session_max_hours") %}A shorter time ends older sessions at their next request.{% elif name == "sessions_per_user" %}It applies at a user's next sign-in, which ends the oldest sessions until the number fits.{% elif name in ("shown_once_minutes", "link_seconds", "sign_in_lockout_minutes", "sign_in_name_wait") %}What was given an end before keeps it. It applies from the next request.{% elif name in ("changes_days", "audit_days") %}{% if on == 0 %}Now every record is kept. {% elif on is not none %}Now {{ on }} days. {% endif %}A shorter time removes the older records within the hour, which cannot be undone. 0 keeps every record.{% elif name == "outbox_retry_hours" %}A job waiting already keeps its end. It applies to the next job put in the outbox.{% elif name in ("webhook_attempts", "webhook_first_retry", "webhook_longest_retry") %}A retry planned already keeps its time. It applies from the next failure of a post.{% elif name == "webhook_timeout" %}A post under way keeps its time. It applies from the next post.{% elif name == "providers" and on is sameas false %}Accounts connected before keep working. A new connection of a kind no longer ticked is refused from the next request. With none ticked, every kind can be connected.{% elif name == "providers" %}It applies from the next connection.{% elif name == "discovery_ispdb" %}It applies from the next lookup.{% elif name == "log_level" %}It applies at once, to every line written after it.{% elif name == "sync_interval" %}0 switches the syncing off, a number on again. It applies from the next round.{% elif name == "sync_idle" and on is sameas false %}The watchers end within seconds at the next round, the accounts are polled then.{% elif name == "sync_idle" %}The next round starts the watchers.{% elif name in ("imap_requests_per_minute", "imap_burst") %}It applies from the next request to a server. An account's own limit wins.{% elif name in ("imap_attempts", "imap_first_pause", "imap_longest_pause") %}It applies from the next failure. A server resting already keeps its end.{% else %}It applies from the next request.{% endif %}{% endmacro %}
 
 {# What a save changes, in words: whether a list lost an entry. #}
 {% macro after_change(change) %}{% if change.after is string or change.after is number or change.after is none %}{{ after(change.name, change.after) }}{% else %}{{ after(change.name, (change.before or []) | reject("in", change.after) | list | length == 0) }}{% endif %}{% endmacro %}
 
 {# A step of its own beside the form: it waits while something is
    changed. #}
+{# Beside the steps of their own, what they wait for while something is
+   changed: the script fills it. #}
+{% macro own_wait() %}<span class="muted" data-own-wait hidden></span>{% endmacro %}
 {% macro own_step(target, label, icon_name, danger=False) %}<button class="small{{ ' danger' if danger }}" type="button" data-dialog="{{ target }}" data-own-step>{{ icon(icon_name) }} {{ label }}</button>{% endmacro %}
 
 {% macro confirmed(id, url, label, question, proof=True, danger=False) %}
@@ -47,25 +54,36 @@
 {% macro setting_field(setting, offer, field) %}
 {% set name = setting.name %}
 {% set bad = field.refused | refusal if field.refused else none %}
-<div class="setting-field{{ ' invalid' if bad }}" data-setting="{{ name }}" data-kind="{{ 'switch' if offer.switch else ('list' if offer.listed else 'text') }}" data-was="{{ field.was }}" data-default="{{ field.default }}">
+<div class="setting-field{{ ' invalid' if bad }}" data-setting="{{ name }}" data-kind="{{ 'switch' if offer.switch else ('ticks' if name in ticked else ('list' if offer.listed else 'text')) }}" data-was="{{ field.was }}" data-default="{{ field.default }}">
   <input type="hidden" name="held" value="{{ name }}" />
   <input type="hidden" name="was.{{ name }}" value="{{ field.was }}" />
   {% if offer.switch %}
   <label class="check"><input type="checkbox" name="s.{{ name }}" value="1" data-value{% if field.values %} checked{% endif %} /> On</label>
+  {{ value_tags(setting) }}
+  {% elif name in ticked %}
+  <div class="ticks" role="group" aria-label="{{ setting.label }}">{% for kind, word in ticked[name] %}<label class="check"><input type="checkbox" name="s.{{ name }}" value="{{ kind }}" data-tick{% if kind in field.values %} checked{% endif %} /> {{ word }}</label>{% endfor %}</div>
+  {{ value_tags(setting) }}
+  {% if name == "providers" %}<span class="sub">None ticked: every kind can be connected.</span>{% endif %}
   {% elif offer.listed %}
   {% if setting.fixed %}<ul class="lines">{% for entry in setting.fixed %}<li><span class="mono">{{ entry }}</span> <span class="tag">from the configuration</span></li>{% endfor %}</ul>{% endif %}
   {{ list_rows("s-" ~ name, "s." ~ name, field.values, field.was_entries, "Entry of " ~ setting.label, "New entry", kind="url" if name in ("attach_urls", "connect_resources", "connect_redirect_hosts", "discovery_internal_hosts")) }}
-  {% if name == "providers" %}<span class="sub">None named: every kind can be connected.</span>{% endif %}
+  {{ value_tags(setting) }}
   {% elif offer.choices %}
   <select name="s.{{ name }}" aria-label="{{ setting.label }}" data-value{{ invalid("s-" ~ name, bad) }}>{% for choice in offer.choices %}<option value="{{ choice }}"{% if field.values and choice == field.values[0] %} selected{% endif %}>{{ choice }}</option>{% endfor %}</select>
+  {{ value_tags(setting) }}
   {% else %}
-  <input name="s.{{ name }}" value="{{ field.values[0] if field.values else '' }}" inputmode="decimal" aria-label="{{ setting.label }}" data-value{{ invalid("s-" ~ name, bad) }} />
+  <input name="s.{{ name }}" value="{{ field.values[0] if field.values else '' }}" inputmode="decimal" aria-label="{{ setting.label }}"{% if setting.rule and not bad %} aria-describedby="r-{{ name }}"{% endif %} data-value{{ invalid("s-" ~ name, bad) }} />
+  {{ value_tags(setting) }}
+  {% if setting.rule %}<span class="sub" id="r-{{ name }}">{{ setting.rule | capitalize }}.</span>{% endif %}
   {% endif %}
   <span class="tag warn" data-changed-mark{% if not field.changed %} hidden{% endif %}>changed, not saved</span>
   {{ field_error("s-" ~ name, bad) }}
   {% if offer.reset %}
-  <label class="check" data-reset-plain><input type="checkbox" name="reset.{{ name }}" value="1" data-reset-tick{% if field.reset %} checked{% endif %} /> Back to its default</label>
-  <button class="small" type="button" data-reset hidden>{{ icon("arrow-clockwise") }} Reset to default</button>
+  {# The default in the words of the field: on or off, a value, none for a list. #}
+  {% set default = ("on" if field.default else "off") if offer.switch else (none if offer.listed else field.default) %}
+  {% set with_default = " (" ~ default ~ ")" if default else "" %}
+  <label class="check" data-reset-plain><input type="checkbox" name="reset.{{ name }}" value="1" data-reset-tick{% if field.reset %} checked{% endif %} /> Back to its default{{ with_default }}</label>
+  <button class="small" type="button" data-reset hidden>{{ icon("arrow-clockwise") }} Reset to default{{ with_default }}</button>
   {% endif %}
 </div>
 {% endmacro %}
@@ -74,13 +92,17 @@
    change of it ends. #}
 {% macro app_title(app) %}{{ app_words[app.step].title }}{% endmacro %}
 {% macro app_accounts(app) %}{{ app.accounts }} connected {{ app_words[app.step].kind }} account{{ "s" if app.accounts != 1 }}, of every user,{% endmacro %}
-{% macro app_ends(app) %}A new secret for the same {{ app_words[app.step].same }} ends nothing. {{ app_words[app.step].asks }} {{ app_accounts(app) }} to be connected again. An open sign-in ends and starts again.{% endmacro %}
-{% macro app_removed(app) %}{{ app_accounts(app) | trim(",") }} have to be connected again. {{ app_words[app.step].removed }}{% endmacro %}
+{% macro app_none(app) %}No {{ app_words[app.step].kind }} account is connected now, so none has to be connected again.{% endmacro %}
+{% macro app_ends(app) %}A new secret for the same {{ app_words[app.step].same }} ends nothing. {% if app.accounts %}{{ app_words[app.step].asks }} {{ app_accounts(app) }} to be connected again.{% else %}{{ app_none(app) }}{% endif %} An open sign-in ends and starts again.{% endmacro %}
+{% macro app_removed(app) %}{% if app.accounts %}{{ app_accounts(app) | trim(",") }} have to be connected again.{% else %}{{ app_none(app) }}{% endif %} {{ app_words[app.step].removed }}{% endmacro %}
+
+{# The value of a setting of an app: what an empty client id means. #}
+{% macro app_value(step, setting) %}{% if setting.name.endswith("_client_id") and setting.value is none %}{{ app_words[step].without }}{% else %}{{ shown_value(setting) }}{% endif %}{% endmacro %}
 
 {% block content %}
 {% if changes and source == "configuration" %}
 {% call card("Change the settings here") %}
-  <p class="muted">The settings come from the configuration. Take them into the database to change those marked changeable on this page. The configuration is not changed, and the service reads them from the database from then on.</p>
+  <p class="muted">Taken into the database, they change on this page. The configuration is not changed, and the service reads them from the database from then on.</p>
   <div class="form-actions">{{ dialog_button("import", "Take into the database", icon="file-earmark-arrow-down", alone=False, danger=False) }}</div>
 {% endcall %}
 {% call form_dialog("import", "Take the settings into the database?", "This takes the changeable settings into the database.") %}
@@ -95,46 +117,54 @@
 {% endif %}
 
 <section class="card">
-  <div class="body search-line">
-    {{ filter_bar(bar) }}
-    {% if not searched %}<div class="toolbar"><a class="btn small" href="/ui/settings?open=all" data-open-all>{{ icon("arrows-expand") }} Open all</a><a class="btn small" href="/ui/settings" data-fold-all>{{ icon("arrows-collapse") }} Fold all</a></div>{% endif %}
-  </div>
+  <div class="body list-bar">{{ filter_bar(bar, narrow="dl.facts.settings > dt") }}</div>
 </section>
-{% if searched and not groups %}{% call card() %}{{ empty("No setting holds these words.") }}{% endcall %}{% endif %}
+<section class="card" data-narrow-none hidden><div class="body">{{ empty("No setting holds these words.") }}</div></section>
+{% if filtered and not groups %}{% call card() %}{{ empty("No setting holds these words." if searched else "No setting matches the filters.") }}{% endcall %}{% endif %}
 
 {% if editing %}<form method="post" action="/ui/settings" id="settings-form" data-settings>
 {{ csrf_field() }}
-<p class="muted" data-own-note hidden>Save or discard the changes first: the steps of their own wait until then.</p>
 {% endif %}
 {% for group in groups %}
 {% set ruled = group.settings | selectattr("changeable") | list %}
 {% set count = group.settings | length %}
 {% set marked = group_changes.get(group.name, 0) %}
 <details class="card" id="group-{{ group.name }}"{% if group.name in opened %} open{% endif %}>
-  <summary class="card-summary"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}, {{ not_default[group.name] }} not at their default.</span>{% if editing %} <span class="tag warn" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
-  <div class="body"><dl class="facts">
-  {% for setting in group.settings %}
+  <summary class="card-summary"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}.</span>{% if not_default[group.name] %} <span class="tag">{{ not_default[group.name] }} not default</span>{% endif %}{% if editing %} <span class="tag warn" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
+  <div class="body"><dl class="facts settings">
+  {% for setting in group.settings if setting.name not in app_settings %}
   {% set offer = changes.get(setting.name) if setting.changeable else none %}
   {% set field = fields.get(setting.name) %}
   {% call fact(setting.label) %}
-    {% if not (offer and field) %}{{ shown_value(setting) }}{% endif %}
-    {{ origin_tag(setting) }}{% if setting.at_start %} <span class="tag">read at the start</span>{% endif %}
-    {{ help_line(setting) }}
+    {# The value or its field with its tags, the help, the variable small at the end. #}
+    {% if offer and field %}{{ setting_field(setting, offer, field) }}{% else %}{{ shown_value(setting) }} {{ value_tags(setting) }}{% endif %}
+    <span class="sub">{{ setting.help }}</span>
     {% if setting.configured is not none %}<span class="sub">The configuration names {{ words(setting.configured) }}.</span>{% endif %}
-    {% if offer and field %}{{ setting_field(setting, offer, field) }}
-    {% if offer.take %}<div class="form-actions">{{ own_step("take-" ~ setting.name, "Take from the configuration", "file-earmark-arrow-down") }}</div>{% endif %}
-    {% endif %}
+    {% if offer and field and offer.take %}<div class="form-actions">{{ own_step("take-" ~ setting.name, "Take from the configuration", "file-earmark-arrow-down") }}{{ own_wait() }}</div>{% endif %}
+    <span class="sub mono">{{ setting.variable }}</span>
   {% endcall %}
   {% endfor %}
-  {% if group.name == "accounts" and apps %}<dt>Apps</dt><dd><div class="form-actions">
-    {% for app in apps.values() %}
-    {{ own_step("app-" ~ app.step, "Change the " ~ app_title(app), "pencil") }}
-    {% if app.remove %}{{ own_step("remove-app-" ~ app.step, "Remove the " ~ app_title(app), "trash", danger=True) }}{% endif %}
-    {% if app.take %}{{ own_step("take-app-" ~ app.step, "Take the " ~ app_title(app) ~ " from the configuration", "file-earmark-arrow-down") }}{% endif %}
+  {# The app of a provider: one block with its settings and its steps. #}
+  {% for step, names in steps.items() %}
+  {% set own = group.settings | selectattr("name", "in", names) | list %}
+  {% if own %}
+  <dt>{{ app_words[step].title }}</dt><dd>
+    <dl class="facts app-facts">
+    {% for setting in own %}
+    {% call fact(setting.label.split(": ", 1)[-1] | capitalize) %}{{ app_value(step, setting) }} {{ value_tags(setting) }}<span class="sub">{{ setting.help }}</span><span class="sub mono">{{ setting.variable }}</span>{% endcall %}
     {% endfor %}
-  </div></dd>{% endif %}
-  {% if ruled and audit %}<dt></dt><dd>{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text") }}</dd>
-  {% elif not ruled %}<dt></dt><dd class="muted">Read from the configuration for now.</dd>{% endif %}
+    </dl>
+    {% set app = apps.get(step) %}
+    {% if app %}<div class="form-actions">
+      {{ own_step("app-" ~ step, "Change the " ~ app_title(app), "pencil") }}
+      {% if app.remove %}{{ own_step("remove-app-" ~ step, "Remove the " ~ app_title(app), "trash", danger=True) }}{% endif %}
+      {% if app.take %}{{ own_step("take-app-" ~ step, "Take the " ~ app_title(app) ~ " from the configuration", "file-earmark-arrow-down") }}{% endif %}
+      {{ own_wait() }}
+    </div>{% endif %}
+  </dd>
+  {% endif %}
+  {% endfor %}
+  {% if not ruled %}<dt></dt><dd class="muted">Read from the configuration for now.</dd>{% endif %}
   </dl></div>
 </details>
 {% endfor %}

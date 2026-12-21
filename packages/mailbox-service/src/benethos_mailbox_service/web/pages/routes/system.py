@@ -20,6 +20,7 @@ from ....domain.system import (
     Review,
     SettingsView,
     matching,
+    narrowed,
 )
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
@@ -27,7 +28,7 @@ from ..filters import Field, filter_bar
 from ..forms import REFUSED, failing
 from ..passkeys import Confirmed, offered
 from ..session import show_once, take_once
-from ..settings_form import Sent, field_states, sent
+from ..settings_form import TICKED, Sent, field_states, sent
 from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
@@ -44,14 +45,15 @@ SAVING = "save-settings"
 class AppWords:
     """How the page names the app of a provider: its ``title``, the
     ``kind`` of its accounts, the word for the ``same`` app, what a
-    change ``asks`` of them, the hint of an ``empty`` client id, and what
-    follows a removal."""
+    change ``asks`` of them, the hint of an ``empty`` client id, what
+    signs in ``without`` one, and what follows a removal."""
 
     title: str
     kind: str
     same: str
     asks: str
     empty: str
+    without: str
     removed: str
 
 
@@ -62,6 +64,7 @@ APP_WORDS = {
         same="app",
         asks="A new client id or another tenant asks",
         empty="Empty: the project's app.",
+        without="the project's app",
         removed="They sign in with the project's app then, with a code.",
     ),
     "google": AppWords(
@@ -70,6 +73,7 @@ APP_WORDS = {
         same="client",
         asks="A new client id asks",
         empty="Empty: no sign-in with Google.",
+        without="none",
         removed="Without a client, Gmail connects over IMAP with an app password.",
     ),
 }
@@ -160,11 +164,26 @@ def _settings_page(
     """The page, with what was typed into a form that came back: its
     fields marked, a refused one with its rule, its groups open, and
     ``dialog`` open with ``err`` in it."""
-    bar = filter_bar(request, (), search=Field("q", "Search the settings"))
+    every_group = settings.shown(caller)
+    bar = filter_bar(
+        request,
+        (
+            Field(
+                "group",
+                "Group",
+                "select",
+                [(g.name, g.title) for g in every_group.groups],
+            ),
+            Field("moved", "not default", "flag"),
+        ),
+        search=Field("q", "Search the settings"),
+    )
     text = bar.value("q")
-    shown = matching(settings.shown(caller), text)
+    moved = bool(bar.value("moved"))
+    shown = narrowed(matching(every_group, text), bar.value("group"), moved)
+    filtered = bool(text or bar.value("group") or moved)
     asked = request.query_params.get("open", "")
-    every = bool(text) or asked == "all"
+    every = filtered or asked == "all"
     changing = settings.changing(caller)
     offered_here = changing.offered if changing else {}
     typed = field_states(shown.groups, offered_here, form, review)
@@ -186,12 +205,14 @@ def _settings_page(
             if every or g.name == asked or changed_in[g.name]
         },
         searched=bool(text),
+        filtered=filtered,
         not_default={
             g.name: sum(1 for s in g.settings if s.origin != "default")
             for g in shown.groups
         },
         changes=offered_here,
         fields=typed,
+        ticked=TICKED,
         editing=bool(typed),
         pending=len(marked),
         group_changes=changed_in,
@@ -200,6 +221,8 @@ def _settings_page(
         others=changing.others if changing else (),
         apps=changing.apps if changing else {},
         app_words=APP_WORDS,
+        steps=STEPS,
+        app_settings={name for names in STEPS.values() for name in names},
         needs_code=changing.needs_code if changing else False,
         ways=offered(request, caller.user_id) if changing else None,
         audit=caller.allows("list_activity"),

@@ -156,6 +156,43 @@ def test_a_save_that_changes_nothing_asks_nothing(
     assert _changed(services) == []
 
 
+def test_a_number_shows_as_typed_and_compares_as_a_number(
+    page_admin: tuple[TestClient, Services, str],
+) -> None:
+    client, services, _ = page_admin
+    page = client.get("/ui/settings").text
+    assert _was(page, "session_idle_hours") == "8"
+    assert 'data-default="8"' in page
+    for same in ("8", "8.0", " 8.00 "):
+        done = _send(client, {"session_idle_hours": [same]})
+        assert "Nothing changed." in done.text, same
+    review = _send(client, {"session_idle_hours": ["12"]})
+    assert "<strong>Hours a session lives without a request</strong>: 8 to 12." in (
+        review.text
+    )
+    assert _changed(services) == []
+
+
+def test_a_field_says_its_rule_and_its_default(
+    page_admin: tuple[TestClient, Services, str],
+) -> None:
+    client, _, _ = page_admin
+    page = client.get("/ui/settings").text
+    assert '<span class="sub" id="r-sessions_per_user">A whole number, at least 1.' in (
+        page
+    )
+    assert 'id="r-session_idle_hours">A number above 0.' in page
+    assert 'aria-describedby="r-sessions_per_user"' in page
+    assert "Reset to default (8)</button>" not in page  # 8 applies: no reset
+    assert "Reset to default (off)</button>" in page  # connect_loopback is on
+    refused = _send(client, {"sessions_per_user": ["0"]})
+    assert refused.status_code == 400
+    assert "Nothing saved: 1 value is refused, marked below." in refused.text
+    assert "A whole number, at least 1.</" in refused.text
+    assert "greater than or equal" not in refused.text
+    assert 'id="e-s-sessions_per_user"' in refused.text
+
+
 def test_each_change_says_when_it_applies(
     page_admin: tuple[TestClient, Services, str],
 ) -> None:
@@ -196,16 +233,34 @@ def test_a_kind_of_account_is_added_and_taken_out(
     client, services, password = page_admin
     live = services.settings.live
     page = client.get("/ui/settings?open=accounts").text
-    assert "None named: every kind can be connected." in page
+    assert "None ticked: every kind can be connected." in page
     refused = _send(client, {"providers": ["fax"]}, password)
     assert "not a kind of account" in refused.text
     assert live.current().providers is None
     _send(client, {"providers": ["imap"]}, password)
     assert live.current().providers == ["imap"]
     review = _send(client, {"providers": []})
-    assert "With none named, every kind can be connected." in review.text
+    assert "With none ticked, every kind can be connected." in review.text
     _send(client, {"providers": []}, password)
     assert live.current().providers == []
+
+
+def test_the_kinds_of_account_are_ticked_not_typed(
+    page_admin: tuple[TestClient, Services, str],
+) -> None:
+    client, services, password = page_admin
+    _send(client, {"providers": ["jmap", "imap"]}, password)
+    page = client.get("/ui/settings?open=accounts").text
+    field = page.split('data-setting="providers"', 1)[1].split("</dd>", 1)[0]
+    assert 'data-kind="ticks"' in field and "data-list" not in field
+    ticks = re.findall(r'value="(\w+)" data-tick( checked)?', field)
+    assert [kind for kind, _ in ticks] == ["imap", "pop3", "jmap", "gmail", "microsoft"]
+    assert [kind for kind, on in ticks if on] == ["imap", "jmap"]
+    # The field as the page made it lists the kinds in the order of the
+    # ticks, so the same ticks sent back change nothing.
+    assert 'data-was="[&#34;imap&#34;, &#34;jmap&#34;]"' in field
+    _send(client, {"providers": ["imap", "jmap"]}, password)
+    assert services.settings.live.current().providers == ["jmap", "imap"]
 
 
 def test_the_log_level_is_chosen_from_its_values(

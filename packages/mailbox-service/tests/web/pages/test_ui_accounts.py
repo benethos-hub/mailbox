@@ -349,6 +349,10 @@ def test_accounts_page_by_address(
     second = ui.get(html.unescape(on.group(1))).text
     assert "zed@example.org" in second and "a@example.net" not in second
     assert ">First</a>" in second
+    # The search narrows in the page only while the list fits on one.
+    assert "data-narrow=" not in first and "data-narrow=" not in second
+    monkeypatch.setattr(accounts, "PAGE_SIZE", 3)
+    assert 'data-narrow="#accounts-table tbody tr"' in ui.get("/ui/accounts").text
 
 
 def test_an_account_without_its_oauth_app_keeps_every_page_open(

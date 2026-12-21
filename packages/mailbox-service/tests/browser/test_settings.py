@@ -3,8 +3,9 @@ page, a folded group with its count, Open all and Fold all that keep
 what was typed, Save in view at the head and one dialog with the
 password once, a refused value kept, Discard, Reset in the page, the
 question before the page is left, its groups that fold with a turning
-chevron, a search by the keyboard, and a Google client set in its
-dialog, whose step waits while the form holds a change."""
+chevron, a search by the keyboard, the kinds of account ticked, and a
+Google client set in its dialog, whose step waits while the form holds
+a change."""
 
 from __future__ import annotations
 
@@ -23,6 +24,14 @@ HOSTS = "connect_redirect_hosts"
 
 # What stands in for a client secret here, never on the page.
 NEVER_SHOWN = "never-shown-on-the-page"
+
+
+def _steps_wait(page: Page) -> None:
+    """Beside each locked step of its own, what it waits for."""
+    take = page.locator("[data-own-step]").first
+    expect(take).to_be_disabled()
+    wait = take.locator("xpath=following-sibling::*[@data-own-wait]").first
+    expect(wait).to_have_text("Waits for your 2 changes: save or discard them first.")
 
 
 def test_changes_are_counted_in_the_page_and_saved_once(
@@ -48,7 +57,7 @@ def test_changes_are_counted_in_the_page_and_saved_once(
         page.fill(f"#f-s-{HOSTS}-new", "app.example.org")
         page.keyboard.press("Enter")
         expect(count).to_have_text("2 changes")
-        expect(page.locator("[data-own-note]")).to_be_visible()
+        _steps_wait(page)
         # Folded, the group counts its changes.
         page.locator("details#group-connect > summary").click()
         expect(connect).not_to_have_attribute("open", "")
@@ -83,6 +92,53 @@ def test_changes_are_counted_in_the_page_and_saved_once(
         assert violations(page) == []
 
 
+def test_a_number_is_compared_as_a_number(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/settings?open=sign_in")
+        field = page.locator('input[name="s.session_idle_hours"]')
+        head = page.locator("[data-save-head]")
+        expect(field).to_have_value("8")
+        field.fill("8.0")
+        expect(head).to_be_hidden()
+        field.fill("9")
+        expect(page.locator("[data-save-count]")).to_have_text("1 change")
+        field.fill(" 8 ")
+        expect(head).to_be_hidden()
+        assert violations(page) == []
+
+
+def test_the_kinds_of_account_are_ticked_and_saved(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(browser_admin, services)
+    live = services.settings.live
+    live.take_once()
+    live.set("providers", ["jmap"], HOST)
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/settings?open=accounts")
+        setting = page.locator('[data-setting="providers"]')
+        head = page.locator("[data-save-head]")
+        expect(setting.get_by_label("JMAP")).to_be_checked()
+        setting.get_by_label("IMAP").check()
+        expect(page.locator("[data-save-count]")).to_have_text("1 change")
+        setting.get_by_label("IMAP").uncheck()
+        expect(head).to_be_hidden()
+        # Reset ticks the default, which is none.
+        setting.locator("[data-reset]").click()
+        expect(setting.locator("[data-tick]:checked")).to_have_count(0)
+        setting.get_by_label("POP3").check()
+        page.click('button[form="settings-form"]')
+        page.fill("#f-save-settings-password", password)
+        page.locator('dialog#save-settings button[value="save"]').click()
+        expect(page.get_by_text("1 setting changed.")).to_be_visible()
+        assert live.current().providers == ["pop3"]
+        assert violations(page) == []
+
+
 def test_a_refused_value_stays_and_discard_drops_it(
     page: Page, settings: Settings, services: Services
 ) -> None:
@@ -112,7 +168,7 @@ def test_a_refused_value_stays_and_discard_drops_it(
         page.click("#confirm-ok")
         expect(page.locator("[data-save-head]")).to_be_hidden()
         page.locator("details#group-sign_in > summary").click()
-        expect(idle).to_have_value("8.0")
+        expect(idle).to_have_value("8")
         assert asked == []
         # Leaving the page with a change asks first.
         idle.fill("2")
@@ -199,12 +255,13 @@ def test_the_groups_fold_and_a_search_by_the_keyboard(
         assert page.url == f"{base}/ui/settings"
         page.click("[data-fold-all]")
         expect(page.locator("details.card[open]")).to_have_count(0)
+        # The search narrows in the page, Enter loads nothing.
         page.fill('input[name="q"]', "audit record")
         page.keyboard.press("Enter")
-        page.wait_for_url("**/ui/settings?q=audit+record")
         expect(retention).to_have_attribute("open", "")
         expect(retention.get_by_text("Days an audit record is kept")).to_be_visible()
-        expect(page.locator("details.card")).to_have_count(1)
+        expect(page.locator("details.card").filter(visible=True)).to_have_count(1)
+        assert page.url == f"{base}/ui/settings"
         assert violations(page) == []
 
 
@@ -231,8 +288,8 @@ def test_a_google_client_set_in_its_dialog_and_its_secret_never_shown(
         expect(group).to_have_attribute("open", "")
         expect(group).to_contain_text("client.example.org")
         secret = group.locator(
-            "xpath=.//dt[normalize-space()='Google: client secret']"
-            "/following-sibling::dd[1]"
+            "xpath=.//dt[normalize-space()='Google client']/following-sibling::dd[1]"
+            "//dt[normalize-space()='Client secret']/following-sibling::dd[1]"
         )
         expect(secret).to_have_text(re.compile(r"^\s*set\b"))
         # Opened again, the secret's field is empty.

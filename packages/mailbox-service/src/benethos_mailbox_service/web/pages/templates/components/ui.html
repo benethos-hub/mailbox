@@ -175,12 +175,14 @@
 {# A bar with a text field searches by it and folds its other fields
    under More filters. A bar of fields alone shows them open, with a
    button Show (docs/mailbox-service/ui/pages.md 4.5). #}
-{% macro filter_bar(bar, problem=None, focus=False) %}
+{# ``narrow``: the rows the search narrows in the page with the script,
+   a selector, on a page that shows all its rows at once. #}
+{% macro filter_bar(bar, problem=None, focus=False, narrow=None) %}
 <form class="filter-bar" method="get" action="{{ bar.action }}" role="search">
   {% for name, value in bar.keep %}<input type="hidden" name="{{ name }}" value="{{ value }}" />{% endfor %}
   {% if bar.search %}
   <div class="toolbar">
-    <input class="grow" name="{{ bar.search.name }}" value="{{ bar.value(bar.search.name) }}" placeholder="{{ bar.search.label }}" aria-label="{{ bar.search.label }}"{% if focus %} autofocus{% endif %} />
+    <input class="grow" name="{{ bar.search.name }}" value="{{ bar.value(bar.search.name) }}" placeholder="{{ bar.search.label }}" aria-label="{{ bar.search.label }}"{% if narrow %} data-narrow="{{ narrow }}"{% endif %}{% if focus %} autofocus{% endif %} />
     <button class="primary" type="submit">{{ _svg("search") }} Search</button>
   </div>
   {% if bar.fields %}

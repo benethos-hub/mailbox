@@ -349,6 +349,48 @@ adheres to [Semantic Versioning](https://semver.org/).
   removed each at its row, as passkeys are, with the same dialog. The
   bar for ticked devices and `POST /ui/second-factor/totp/remove-ticked`
   are gone.
+- `benethos-mailbox-service`: the line under the heading of the page
+  Settings says what holds now. From the database: a field changes its
+  setting with Save, and a setting tagged read at the start changes in
+  the configuration, with a restart. From the configuration: take them
+  into the database to change them here.
+- `benethos-mailbox-service`: each setting on the page Settings is a row
+  with a line between two, its label in a column of one width, then the
+  value or its field with its tags, the help and the variable small at
+  the end. The help of every setting is a whole sentence, in the page,
+  in `GET /v1/settings` and in `settings list`.
+- `benethos-mailbox-service`: the bar of the page Settings filters by
+  Group and by not default as well, each a chip. Open all and Fold all
+  stand in the head of the page.
+- `benethos-mailbox-service`: the page Settings has one link Changes in
+  the audit in its head in place of one per group. A group tags how many
+  of its settings are not at their default, nothing while all are.
+- `benethos-mailbox-service`: a number on the page Settings shows as a
+  person types it, "8" and not "8.0", in its field and in the dialog of
+  a save. "8.0" typed where "8" stands is no change, in the page and in
+  the save.
+- `benethos-mailbox-service`: a number's field on the page Settings says
+  its rule, such as "A whole number, at least 1.", and Reset to default
+  names the default, "Reset to default (8)". A number outside its rule
+  is refused at its field in those words, not in a line about the whole
+  save.
+- `benethos-mailbox-service`: a step of its own on the page Settings,
+  such as Take from the configuration, says beside itself what it waits
+  for while the form holds changes: "Waits for your 2 changes: save or
+  discard them first."
+- `benethos-mailbox-service`: the page Settings shows the Microsoft app
+  and the Google client as a block each, with its facts and its
+  buttons. An empty client id reads "the project's app" or "none", and
+  a dialog of an app with no account connected says so in a sentence
+  of its own.
+- `benethos-mailbox-service`: on the page Settings the kinds of account
+  that can be connected are ticked, a tick for each kind the service
+  knows, in place of a typed list.
+- `benethos-mailbox-service`: the search of the pages Settings, Webhooks
+  and Accounts narrows the rows in the page as it is typed, with nothing
+  loaded, so changes typed on Settings stay. Accounts does so while its
+  list fits on one page. A link with a search still searches on the
+  server.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

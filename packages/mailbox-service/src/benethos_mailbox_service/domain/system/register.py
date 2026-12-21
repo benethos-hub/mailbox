@@ -81,35 +81,33 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "sessions_per_user",
                 "Sessions of one user",
-                "At most. A new one ends the oldest. A change applies at a "
-                "user's next sign-in.",
+                "A new one ends the oldest. It applies at a user's next sign-in.",
                 changeable=True,
             ),
             Entry(
                 "shown_once_minutes",
                 "Minutes a secret shown once waits",
-                "For the page that shows it. A secret shown before keeps its time.",
+                "A secret is shown once so long. One shown before keeps its time.",
                 changeable=True,
             ),
             Entry(
                 "sign_in_failures",
                 "Failed sign-ins before a lockout",
-                "From one client address within the lockout time. Wrong "
-                "API tokens and wrong UI passwords count alike.",
+                "They are counted from one client address within the lockout time. "
+                "Wrong API tokens and wrong UI passwords count alike.",
                 changeable=True,
             ),
             Entry(
                 "sign_in_lockout_minutes",
                 "Minutes of a lockout",
-                "How long an address that failed too often waits. An address "
-                "locked before keeps its end.",
+                "A locked address waits so long. One locked before keeps its end.",
                 changeable=True,
             ),
             Entry(
                 "sign_in_name_wait",
                 "Seconds a user name waits",
-                "After as many failures with that name from anywhere. A name that "
-                "waits already keeps its end.",
+                "A user name waits so long after as many failures with it from "
+                "anywhere. A name that waits already keeps its end.",
                 changeable=True,
             ),
         ),
@@ -122,20 +120,20 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "rate_limit_per_minute",
                 "Requests a minute",
-                "Per API token or UI session. A burst of half as many passes "
-                "at once. 0 switches the limit off.",
+                "They are counted per API token or UI session. A burst of half as "
+                "many passes at once. 0 switches the limit off.",
                 changeable=True,
             ),
             Entry(
                 "rate_limit_anonymous_per_minute",
                 "Requests a minute without a credential",
-                "Per client address. 0 switches the limit off.",
+                "They are counted per client address. 0 switches the limit off.",
                 changeable=True,
             ),
             Entry(
                 "discovery_per_minute",
                 "Lookups of autodiscovery a minute",
-                "Per user. A change applies to the next lookup.",
+                "They are counted per user. A change applies to the next lookup.",
                 changeable=True,
             ),
         ),
@@ -148,20 +146,20 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "link_seconds",
                 "Seconds a link to an attachment holds",
-                "At most: share_attachment may ask for fewer. A link shared before "
-                "keeps its end.",
+                "A link holds so long at most, and share_attachment may ask for "
+                "less. A link shared before keeps its end.",
                 changeable=True,
             ),
             Entry(
                 "thread_messages",
                 "Messages of a thread",
-                "At most, the newest. A change applies to the next thread read.",
+                "A thread shows so many, the newest. It applies to the next read.",
                 changeable=True,
             ),
             Entry(
                 "thread_references",
                 "References kept to find a thread",
-                "Of a message's References, the last ones, for the threads "
+                "The last ones of a message's References are kept, for the threads "
                 "the service keeps itself (IMAP).",
                 changeable=True,
             ),
@@ -175,14 +173,14 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "changes_days",
                 "Days a change is kept",
-                "A client that asks from an older point starts again from "
-                "the current state.",
+                "A client that asks from an older point starts again from the "
+                "current state.",
                 changeable=True,
             ),
             Entry(
                 "audit_days",
                 "Days an audit record is kept",
-                "Of sends and of administration. 0 keeps every record.",
+                "It holds for sends and administration. 0 keeps every record.",
                 changeable=True,
             ),
         ),
@@ -198,40 +196,40 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "outbox_retry_hours",
                 "Hours the outbox tries a send",
-                "After a job is due. Then it fails, and its draft stays.",
+                "It counts from when a job is due. Then the send fails, and its "
+                "draft stays.",
                 changeable=True,
             ),
             Entry(
                 "webhook_attempts",
                 "Attempts at a webhook post",
-                "Before its events are dropped.",
+                "A post is tried so often before its events are dropped.",
                 changeable=True,
             ),
             Entry(
                 "webhook_first_retry",
                 "Seconds before the first retry of a post",
-                "Doubled after each further failure.",
+                "The wait is doubled after each further failure.",
                 changeable=True,
             ),
             Entry(
                 "webhook_longest_retry",
                 "Seconds between retries at most",
-                "Not shorter than the first.",
+                "It is not shorter than the first retry.",
                 changeable=True,
             ),
             Entry(
                 "webhook_timeout",
                 "Seconds a receiver may take",
-                "For one post.",
+                "A receiver has so long to answer one post.",
                 changeable=True,
             ),
             Entry(
                 "attach_urls",
                 "Addresses a file to attach may be fetched from",
-                (
-                    "By the MCP server, for every caller, beside a user's own. "
-                    "https, http only for this computer."
-                ),
+                "The MCP server fetches from them for every caller, beside a "
+                "user's own addresses. They use https, http only for this "
+                "computer.",
                 changeable=True,
             ),
         ),
@@ -244,45 +242,45 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "sync_interval",
                 "Seconds between two polls",
-                "Of every folder by the sync worker. 0 switches the syncing "
-                "off. Applies from the next round.",
+                "The sync worker polls every folder so often. 0 switches the "
+                "syncing off. A change applies from the next round.",
                 changeable=True,
             ),
             Entry(
                 "sync_idle",
                 "Wait for a server to report a change",
-                "Over IMAP IDLE or a JMAP server's event source. Applies "
-                "from the next round.",
+                "The server reports a change over IMAP IDLE or a JMAP server's "
+                "event source. A change applies from the next round.",
                 changeable=True,
             ),
             Entry(
                 "imap_requests_per_minute",
                 "Requests a minute to an IMAP server",
-                "Per account. An account's own limit wins.",
+                "They are counted per account. An account's own limit wins.",
                 changeable=True,
             ),
             Entry(
                 "imap_burst",
                 "Requests to an IMAP server at once",
-                "Per account.",
+                "They are counted per account.",
                 changeable=True,
             ),
             Entry(
                 "imap_attempts",
                 "Attempts at an IMAP server",
-                "That does not answer, within one request.",
+                "A server that does not answer is tried so often within one request.",
                 changeable=True,
             ),
             Entry(
                 "imap_first_pause",
                 "Seconds an IMAP server rests first",
-                "After the last attempt, doubled after each further failure.",
+                "A server rests so long first, doubled after each further failure.",
                 changeable=True,
             ),
             Entry(
                 "imap_longest_pause",
                 "Seconds an IMAP server rests at most",
-                "Not shorter than the first.",
+                "It is not shorter than the first pause.",
                 changeable=True,
             ),
         ),
@@ -298,26 +296,27 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "providers",
                 "Kinds of account that can be connected",
-                "None named: every kind. Accounts connected before keep working.",
+                "With none named, every kind can be connected. Accounts connected "
+                "before keep working.",
                 changeable=True,
             ),
             Entry(
                 "discovery_ispdb",
                 "Ask Thunderbird's ISPDB",
-                "In autodiscovery. It tells Mozilla the domain being set up.",
+                "Autodiscovery asks it, which tells Mozilla the domain being set up.",
                 changeable=True,
             ),
             Entry(
                 "oauth_microsoft_client_id",
                 "Microsoft: client id",
-                "An app of the operator. None: the project's app.",
+                "It is the operator's app. With none, the project's app signs in.",
                 changeable=True,
                 step="microsoft",
             ),
             Entry(
                 "oauth_microsoft_client_secret",
                 "Microsoft: client secret",
-                "Only for an app of the operator that has one.",
+                "It is needed only for an app of the operator that has one.",
                 secret_file="oauth_microsoft_client_secret_file",
                 changeable=True,
                 step="microsoft",
@@ -325,21 +324,21 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "oauth_microsoft_tenant",
                 "Microsoft: who may sign in",
-                "common, consumers, organizations, or one tenant.",
+                "It is common, consumers, organizations, or one tenant.",
                 changeable=True,
                 step="microsoft",
             ),
             Entry(
                 "oauth_google_client_id",
                 "Google: client id",
-                "A client of the operator. None: Gmail over IMAP.",
+                "It is the operator's own client. With none, Gmail uses IMAP.",
                 changeable=True,
                 step="google",
             ),
             Entry(
                 "oauth_google_client_secret",
                 "Google: client secret",
-                "Of that client.",
+                "The secret of that client.",
                 secret_file="oauth_google_client_secret_file",
                 changeable=True,
                 step="google",
@@ -357,25 +356,25 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "connect_redirect_hosts",
                 "Hosts a sign-in may go back to",
-                "Over https.",
+                "A sign-in goes back to them over https.",
                 changeable=True,
             ),
             Entry(
                 "connect_loopback",
                 "Back to this computer over http",
-                "As a program on a person's own computer goes back.",
+                "That is how a program on a person's own computer goes back.",
                 changeable=True,
             ),
             Entry(
                 "connect_second_factor",
                 "A second factor for a connection",
-                "Whether a user needs one to connect an app.",
+                "When on, a user needs one to connect an app.",
                 changeable=True,
             ),
             Entry(
                 "connect_resources",
                 "MCP servers whose tokens are taken",
-                "Their public https addresses.",
+                "They are named by their public https addresses.",
                 adds=True,
                 changeable=True,
             ),
@@ -389,20 +388,21 @@ GROUPS: tuple[Group, ...] = (
             Entry(
                 "log_level",
                 "Level of the service log",
-                "The least a line needs to be written.",
+                "A line is written from this level up.",
                 changeable=True,
             ),
             Entry(
                 "public_url",
                 "Public address",
-                "Where browsers and apps reach the service. Changes in the "
+                "Browsers and apps reach the service there. It changes in the "
                 "configuration, with a restart.",
                 at_start=True,
             ),
             Entry(
                 "connect_server",
                 "Authorization server of connected apps",
-                "None: no app connects. Changes in the configuration, with a restart.",
+                "With none, no app connects. It changes in the configuration, with "
+                "a restart.",
                 at_start=True,
             ),
         ),

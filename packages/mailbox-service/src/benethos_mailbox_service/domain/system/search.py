@@ -6,7 +6,8 @@ variable and its shown value, a list entry by entry. A group matches by
 its title and its description, and then lists all its settings. Case is
 ignored and a part of a word is enough. A secret has no shown value, so
 whether it is set is never searched. The search is the page's alone:
-``GET /v1/settings`` answers everything.
+``GET /v1/settings`` answers everything. Two filters narrow it as well:
+one group, and the settings not at their default.
 """
 
 from __future__ import annotations
@@ -58,3 +59,17 @@ def _value_words(value: Value) -> tuple[str, ...]:
 
 def _holds(wanted: str, *words: str) -> bool:
     return any(wanted in word.casefold() for word in words)
+
+
+def narrowed(settings: ShownSettings, group: str, moved: bool) -> ShownSettings:
+    """``settings`` with only the group named ``group``, where one is
+    named, and with ``moved`` only the settings not at their default, the
+    groups left empty left out."""
+    groups = tuple(g for g in settings.groups if not group or g.name == group)
+    if moved:
+        groups = tuple(
+            replace(g, settings=kept)
+            for g in groups
+            if (kept := tuple(s for s in g.settings if s.origin != "default"))
+        )
+    return replace(settings, groups=groups)
