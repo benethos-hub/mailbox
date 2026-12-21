@@ -188,7 +188,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   rotates on the way is kept.
 - `benethos-mailbox-service`: a grant of a role may name no account,
   through the API and on the pages of a role. Such a grant gives
-  nothing. A grant of a user still names one.
+  nothing. A grant of a user still names one. A role with grants that
+  name no account and no right of the service is a template. A role in
+  use does not become one: `PUT /v1/roles/{role_id}` answers 409 and
+  names its users. An account removed may still leave such a role.
 
 ### Changed
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all

@@ -10,7 +10,7 @@ from ...errors import BadRequestError, ConflictError
 from ..activity import ActivityLog, Actor
 from ..activity import users as said
 from ..rights import Access
-from .rules import UserRules, named, require_covers, validate
+from .rules import UserRules, is_template, named, require_covers, validate
 
 # A role's id stands in the path of its routes and pages. These would
 # leave the path or meet the page of a new role, so the role could never
@@ -69,13 +69,21 @@ class RoleService:
         service: list[str] | None = None,
     ) -> Role:
         """The role's holders change with it: the caller must be able to
-        manage each of them, as for a change to the user itself."""
+        manage each of them, as for a change to the user itself. A role
+        somebody holds does not become a template, which nobody holds."""
         access.require("replace_role")
         before = self._roles.get(role_id)
         require_covers(access, before.grants, before.service)
-        for holder in self._rules.holders(role_id):
+        holders = self._rules.holders(role_id)
+        for holder in holders:
             self._rules.require_covers_user(access, holder)
         new = Role(id=role_id, service=service or [], grants=grants)
+        if holders and is_template(new):
+            users = ", ".join(holder.id for holder in holders)
+            raise ConflictError(
+                f"role {role_id} is used by {users}: a role in use cannot "
+                "become a template"
+            )
         self._rules.require_an_administrator(role=new)
         with self._activity.atomic():
             role = self._save(access, new)

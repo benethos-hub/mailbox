@@ -3,17 +3,18 @@ account and gives nothing then. A grant of a user names one."""
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Grant, Role
+from benethos_mailbox_service.data.models import Grant, ProviderType, Role
 from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.domain.users import is_template
 
-from ...conftest import ADMIN, bearer_for
+from ...conftest import ADMIN, bearer_for, create_account
 
 NO_ACCOUNT = {"accounts": [], "allow": ["mail.read"]}
 
@@ -138,3 +139,44 @@ def test_a_template_names_no_account_and_no_right_of_the_service(
     role: Role, template: bool
 ) -> None:
     assert is_template(role) is template
+
+
+# --- a role in use does not become a template -------------------------------------
+
+
+def test_a_role_in_use_cannot_become_a_template(client: TestClient) -> None:
+    client.post(
+        "/v1/roles",
+        json={"id": "readers", "grants": [{"accounts": ["*"], "allow": ["mail.read"]}]},
+    )
+    holder = client.post("/v1/users", json={"name": "anna", "roles": ["readers"]})
+    refused = client.put("/v1/roles/readers", json={"grants": [NO_ACCOUNT]})
+    assert refused.status_code == 409
+    message = refused.json()["error"]["message"]
+    assert holder.json()["id"] in message and "template" in message
+    assert client.get("/v1/roles/readers").json()["grants"][0]["accounts"] == ["*"]
+    # Empty, with a right of the service, or no longer held: no template
+    # in use, so the change is made.
+    assert client.put("/v1/roles/readers", json={}).status_code == 200
+    with_service = {"grants": [NO_ACCOUNT], "service": ["webhooks.manage"]}
+    assert client.put("/v1/roles/readers", json=with_service).status_code == 200
+    client.patch(f"/v1/users/{holder.json()['id']}", json={"roles": []})
+    assert (
+        client.put("/v1/roles/readers", json={"grants": [NO_ACCOUNT]}).status_code
+        == 200
+    )
+
+
+def test_an_account_removed_may_leave_a_role_in_use_a_template(
+    services: Services,
+) -> None:
+    gone = create_account(services.accounts, ProviderType.MEMORY, "a@example.com")
+    services.roles.create_role(
+        ADMIN,
+        "mixed",
+        [Grant(accounts=[gone.id], allow=["mail.read"]), Grant(**NO_ACCOUNT)],
+    )
+    anna = services.users.create_user(ADMIN, "anna", ["mixed"], [])
+    asyncio.run(services.accounts.delete(ADMIN, gone.id))
+    assert is_template(services.roles.get_role(ADMIN, "mixed"))
+    assert services.users.get_user(ADMIN, anna.id).roles == ["mixed"]
