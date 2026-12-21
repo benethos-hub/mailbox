@@ -112,7 +112,12 @@ Password and Second factor). In the effective rights, accounts with the
 same rights and the same sending share a row that names them, "every
 account" when all accounts share it and it holds just what the grants
 on every account give, as an account added later would get
-(2026-12-12). The page Password asks for the current
+(2026-12-12). The Change card folds the user's own **Addresses to
+fetch files from**, one per line, which the MCP server may fetch a file
+to attach from for that user beside those of the installation (the
+setting `attach_urls`), each held to the rules of the setting. A person
+with `set_own_attach_urls` keeps their own on a page of the account
+menu instead ([pages.md](pages.md) 3). The page Password asks for the current
 password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its

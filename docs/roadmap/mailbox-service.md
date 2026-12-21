@@ -220,6 +220,13 @@ the items name.
   and a number on again. The five identities of Microsoft and Google
   with a secret are an idea
   ([IDEAS.md](../IDEAS.md#settings-changed-while-the-service-runs))
+- **Where the MCP server may fetch a file to attach from, per caller
+  (7.10)**, decided 2026-12-21, the service's part done: the setting
+  `attach_urls` for every caller, a list of a user's own kept by an
+  administrator, the right `set_own_attach_urls` for a person's own on
+  a page of the UI ([PERMISSIONS.md](../mailbox-service/PERMISSIONS.md)),
+  `GET /v1/me` answering both together (schema 32). The MCP server does
+  not read them yet
 
 ## Open
 

@@ -298,7 +298,7 @@ included for a grant on every account. `user`, `outcome`, `recipient`
 
 | Method | Path | Right |
 |---|---|---|
-| GET | `/v1/me` | any authenticated user. Who am I, and my effective rights resolved to operations per account, with how each account fares: `status`, `attention`, `last_sync_at`. `connection`: the connected app the caller came through, null for an API token |
+| GET | `/v1/me` | any authenticated user. Who am I, and my effective rights resolved to operations per account, with how each account fares: `status`, `attention`, `last_sync_at`. `connection`: the connected app the caller came through, null for an API token. `attach_urls`: the addresses the MCP server may fetch a file to attach from for the caller, those of the setting first, then the user's own (7.10) |
 | GET | `/v1/permissions` | any authenticated user. The catalogue of operations and groups |
 | GET / POST | `/v1/users` | GET `users.read`, POST `users.manage` |
 | GET / PATCH / DELETE | `/v1/users/{user_id}` | GET `users.read`, the others `users.manage`. Name, roles, service, grants, disabled, `ui_sign_in`. Each answer also says how the user signs in to the UI: `has_password`, `must_change`, `last_sign_in_at`, `second_factor` |

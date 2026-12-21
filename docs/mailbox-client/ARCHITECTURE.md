@@ -27,8 +27,9 @@ packages/mailbox-client/
     endpoints/          # each endpoint once, one module per resource
                         #   of the API, with the readings of its
                         #   records. Sends nothing
-      me.py             # get_me(): the caller and its accounts, the
-                        #   catalogue of rights
+      me.py             # get_me(): the caller, its accounts and the
+                        #   addresses a file may be fetched from for
+                        #   it, the catalogue of rights
       health.py         # whether the service answers (/health), and
                         #   its version with a token (get_health,
                         #   /v1/health)
