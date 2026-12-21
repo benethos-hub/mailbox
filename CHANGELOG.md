@@ -257,6 +257,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the message after a batch or the end of a
   connection in the UI names what was done: "2 users disabled.", "3
   messages marked read.", "Connection to Claude ended.".
+- `benethos-mailbox-service`: a refusal in the UI is a sentence with a
+  capital and a full stop. The refusals met most are said in the page's
+  words, such as "Your password is not right." and "Name at least one
+  recipient in To, Cc or Bcc.", and a field a form refuses is named
+  with a reason, "Events: choose at least one", not a validator's
+  sentence. The messages of the API are unchanged.
 - `benethos-mailbox-service`: on the page Settings Open all and Fold all
   open and fold the groups in the page, with an icon each, beside the
   search on one line. Every card of the UI that folds shows a chevron

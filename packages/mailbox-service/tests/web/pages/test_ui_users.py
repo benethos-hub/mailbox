@@ -161,7 +161,7 @@ def test_create_a_user_with_a_constrained_grant(
 def test_a_user_without_a_name_is_refused(ui: TestClient) -> None:
     answer = post(ui, "/ui/users", {"name": " "})
     # The domain refuses it, and the page shows its words.
-    assert "a user needs a name" in answer.text
+    assert "A user needs a name." in answer.text
 
 
 def test_the_page_says_whether_a_user_can_sign_in(
@@ -256,7 +256,7 @@ def test_no_escalation_through_the_form(
     refused = post(
         app_client, "/ui/users", {"name": "wider", "grants": "0", "service": "admin"}
     )
-    assert "cannot grant or manage rights the caller lacks" in refused.text
+    assert "You can hand out only rights you hold yourself." in refused.text
     assert "wider" not in [u.name for u in services.users.list_users(ADMIN)]
 
 

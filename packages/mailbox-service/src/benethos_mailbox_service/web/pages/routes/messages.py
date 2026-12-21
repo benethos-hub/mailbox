@@ -16,6 +16,7 @@ from ...services import Mailbox
 from ..deps import Actor
 from ..forms import FormError, failing, first_problem, model_of, text_of
 from ..navigation import mail_url, message_url
+from ..refusals import sentence
 from ..templates import back, local_path
 
 router = APIRouter()
@@ -148,7 +149,8 @@ async def batch(
         else:
             return back(request, listing, error="Choose an action.")
     except ValidationError as exc:
-        return back(request, listing, error=first_problem(exc))
+        problem = first_problem(exc, {"ids": "Ticked messages"})
+        return back(request, listing, error=sentence(problem))
     with failing(listing):
         result = await mailbox.batch_messages(caller, account_id, request_batch)
     failed = [r for r in result.results if not r.ok]

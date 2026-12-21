@@ -92,7 +92,7 @@ def test_a_failed_send_shows_no_secret(
         f"/ui/accounts/{account_id}/compose",
         {"to": "bob@example.com", "subject": "Hi", "text": "x", "do": "send"},
     )
-    assert "the server said" in answer.text
+    assert "The server said" in answer.text
     assert "s3cret-pw" not in answer.text
 
 

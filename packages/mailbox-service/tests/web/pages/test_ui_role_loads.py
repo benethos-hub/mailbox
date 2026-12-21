@@ -125,7 +125,7 @@ def test_a_loaded_grant_is_saved_once_its_accounts_are_chosen(
     anna = services.users.create_user(ADMIN, "anna", [], [])
     row = {"name": "anna", "grants": "1", "g0_allow": "drafts", "g0_loaded": "tpl"}
     refused = post(ui, f"/ui/users/{anna.id}", row)
-    assert "a grant needs at least one account" in refused.text
+    assert "Each grant needs its accounts" in refused.text
     assert 'name="g0_loaded" value="tpl"' in refused.text
     saved = post(ui, f"/ui/users/{anna.id}", {**row, "g0_accounts": account_id})
     assert "Saved." in saved.text
@@ -145,7 +145,7 @@ def test_a_loaded_grant_that_sends_names_its_recipients(
         "g0_loaded": "sender",
     }
     refused = post(ui, "/ui/users", row)
-    assert "grant 1: name the recipients it may send to" in refused.text
+    assert "Grant 1 may send: name the addresses in Send only to." in refused.text
     made = post(ui, "/ui/users", {**row, "g0_recipients": "*@example.org"})
     assert "anna created." in made.text
     # Typed by hand, a grant that sends to anyone is the caller's choice.
@@ -208,7 +208,7 @@ def test_a_load_on_new_role_keeps_the_typed_id_and_creates_a_template(
         "g0_loaded": "sender",
     }
     refused = post(ui, "/ui/roles", row)
-    assert "grant 1: name the recipients it may send to" in refused.text
+    assert "Grant 1 may send: name the addresses in Send only to." in refused.text
     made = post(ui, "/ui/roles", {**row, "g0_recipients": "*@example.org"})
     assert "Role helper created." in made.text
     [grant] = services.roles.get_role(ADMIN, "helper").grants

@@ -51,7 +51,7 @@ def test_the_editor_of_a_user_still_asks_for_an_account(
         ui, "/ui/users", {"name": "anna", "grants": "1", "g0_allow": "mail.read"}
     )
     assert refused.status_code == 400
-    assert "a grant needs at least one account" in refused.text
+    assert "Each grant needs its accounts" in refused.text
     assert all(u.name != "anna" for u in services.users.list_users(ADMIN))
 
 

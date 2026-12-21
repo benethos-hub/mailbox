@@ -129,7 +129,7 @@ def test_a_wrong_or_missing_password_saves_nothing_and_keeps_the_list_typed(
     _kept(services, user_id, [LOCAL])
     refused = post(client, PAGE, {"attach_urls": [LOCAL, OTHER], "password": password})
     assert refused.status_code == 400
-    assert _notice(refused.text) == "the password is not right"
+    assert _notice(refused.text) == "Your password is not right."
     # What was typed shows again, the list held stays as it was.
     assert _field(LOCAL) in refused.text and _field(OTHER) in refused.text
     assert f"data-list-was='[\"{LOCAL}\"]'" in refused.text
@@ -163,7 +163,7 @@ def test_with_a_second_factor_the_save_asks_a_code(
     assert 'name="code"' in client.get(PAGE).text
     for code in ("", "000000"):
         refused = _saved(client, [SHARED], password=UI_PASSWORD, code=code)
-        assert "the code is not right" in refused
+        assert "The code is not right" in refused
     assert services.users.get_user(ADMIN, user_id).attach_urls == []
     saved = _saved(client, [SHARED], password=UI_PASSWORD, code=code_after(secret))
     assert "Saved. 1 kept." in saved

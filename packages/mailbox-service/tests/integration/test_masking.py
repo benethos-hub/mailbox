@@ -81,4 +81,4 @@ def test_an_error_text_is_masked_in_the_api_and_the_ui() -> None:
     assert body["error"]["message"] == "the server said: bad password ***"
     with pytest.raises(FormFailedError) as refused, failing("/ui/accounts"):
         raise error
-    assert refused.value.error == "the server said: bad password ***"
+    assert refused.value.error == "The server said: bad password ***."

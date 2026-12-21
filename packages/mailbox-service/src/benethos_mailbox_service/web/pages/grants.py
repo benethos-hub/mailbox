@@ -172,7 +172,7 @@ def require_recipients(grants: list[Grant]) -> None:
     for index, grant in enumerate(grants):
         if "send" in grant.allow and not grant.recipients:
             raise GrantFormError(
-                f"grant {index + 1}: name the recipients it may send to"
+                f"Grant {index + 1} may send: name the addresses in Send only to."
             )
 
 
@@ -299,7 +299,7 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
         # A grant a load brought names whom it sends to (PERMISSIONS.md 8.7).
         if row.loaded and "send" in allow and not recipients:
             raise GrantFormError(
-                f"grant {index + 1}: name the recipients it may send to"
+                f"Grant {index + 1} may send: name the addresses in Send only to."
             )
         limit = row.max_per_day
         per_day = whole_number(limit) if limit else None

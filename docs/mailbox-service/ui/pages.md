@@ -358,6 +358,18 @@ A success names what was done, with the number and the record: "2
 users disabled.", "3 messages marked read.", "The role readers given to
 1 user.", "Connection to Claude ended.", never "2 done." or "changed".
 
+A refusal is a sentence: a capital and a full stop. A text that starts
+with what was typed, such as "abc is no number.", keeps it as typed.
+The refusals a person meets most are said in the page's words, with
+"you" and the label of the field: "Your password is not right.", "Name
+at least one recipient in To, Cc or Bcc.", "Grant 1 may send: name the
+addresses in Send only to.". The texts of the domain stay as they are,
+for the API and the log. The pages put them into their words in one
+place, `web/pages/refusals.py`. A form checks what it knows before the
+model, such as a webhook without an event, and what a model refuses is
+named by the field and a reason in our words, "Events: choose at least
+one", never a validator's sentence.
+
 Where the browser goes afterwards, the `back` a form carries or the
 `next` of the sign-in, is a path of this UI, never another site. A value
 with a scheme, a host or a dot segment, also written as `%2e%2e`, lands

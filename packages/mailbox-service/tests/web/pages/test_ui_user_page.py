@@ -147,9 +147,9 @@ def test_a_role_is_given_and_taken_and_the_caller_never_disabled(
 
 def test_a_batch_needs_ticks_and_a_role_where_it_gives_one(ui: TestClient) -> None:
     nothing = post(ui, "/ui/users/batch", {"action": "disable"})
-    assert "tick at least one user" in nothing.text
+    assert "Tick at least one user." in nothing.text
     roleless = post(ui, "/ui/users/batch", {"user": ["usr_x"], "action": "give_role"})
-    assert "choose a role" in roleless.text
+    assert "Choose a role" in roleless.text
 
 
 def test_a_reader_has_no_batch(app_client: TestClient, services: Services) -> None:

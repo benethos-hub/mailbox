@@ -111,6 +111,8 @@ def _fields_of(form: FormData) -> dict[str, Any]:
     typed = WebhookForm.of(form)
     if not typed.every and not typed.accounts:
         raise FormError("Choose the accounts, or every account.")
+    if not typed.events:
+        raise FormError("Choose at least one event.")
     return {
         "url": typed.url,
         "events": typed.events,

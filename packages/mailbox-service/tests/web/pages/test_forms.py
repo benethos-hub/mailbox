@@ -22,7 +22,7 @@ def test_a_model_from_a_form() -> None:
 
 
 def test_what_the_model_refuses_is_a_form_error() -> None:
-    with pytest.raises(FormError, match="^name: "):
+    with pytest.raises(FormError, match="^Name: "):
         model_of(FolderCreate, {"name": ""})
     with pytest.raises(_NamedError, match="^a name, please$"):
         model_of(FolderCreate, {}, error=_NamedError, message="a name, please")

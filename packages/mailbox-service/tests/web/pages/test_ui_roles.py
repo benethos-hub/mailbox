@@ -165,7 +165,7 @@ def test_the_sender_template_wants_recipients(
     }
     refused = post(ui, "/ui/roles", form)
     assert refused.status_code == 400
-    assert "name the recipients it may send to" in refused.text
+    assert "name the addresses in Send only to." in refused.text
     assert 'name="template" value="sender"' in refused.text
     made = post(ui, "/ui/roles", {**form, "g0_recipients": "*@example.org"})
     assert "Role sender created." in made.text

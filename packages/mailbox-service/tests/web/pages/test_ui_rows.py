@@ -97,7 +97,7 @@ def test_ticked_devices_go_after_one_password_and_one_code(
         "/ui/second-factor/totp/remove-ticked",
         {"device": ticked, "password": password, "code": "000000"},
     )
-    assert "the code is not right" in refused.text
+    assert "The code is not right" in refused.text
     assert len(_devices(services, user)) == 2
     removed = post(
         app_client,
@@ -152,7 +152,7 @@ def test_ticked_tokens_are_revoked_together(ui: TestClient, services: Services) 
     assert 'id="tokens-batch"' in page and page.count('form="tokens-batch"') == 2
     assert 'data-confirm="Revoke the ticked tokens?' in page
     nothing = post(ui, f"{url}/tokens/revoke")
-    assert "tick at least one token" in nothing.text
+    assert "Tick at least one token." in nothing.text
     revoked = post(ui, f"{url}/tokens/revoke", {"token": [one.id, two.id]})
     assert "2 tokens revoked." in revoked.text
     assert all(t.revoked_at for t in services.tokens.list_tokens(ADMIN, user.id))

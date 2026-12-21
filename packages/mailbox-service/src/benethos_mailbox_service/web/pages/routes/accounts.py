@@ -34,6 +34,7 @@ from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import REFUSED, failing, text_of, whole_number
 from ..navigation import outboxes
+from ..refusals import in_page_words
 from ..session import is_reload
 from ..templates import PAGE_SIZE, back, page_links, render, render_part
 
@@ -278,7 +279,7 @@ async def create_account(
             "provider": provider.value,
             "settings": settings,
             "display_name": display_name,
-            "error": redact.redact(exc.message),
+            "error": redact.redact(in_page_words(exc.message)),
         }
         return _connect_page(request, email, status_of(exc), retry=retry)
     return back(request, f"/ui/accounts/{account.id}", f"{account.email} connected.")
@@ -306,7 +307,12 @@ async def account(
             names = await accounts.server_names(caller, account_id)
         except MailboxServiceError as exc:
             return _account_page(
-                request, caller, account_id, accounts, status, err=exc.message
+                request,
+                caller,
+                account_id,
+                accounts,
+                status,
+                err=in_page_words(exc.message),
             )
     return _account_page(request, caller, account_id, accounts, status, names=names)
 

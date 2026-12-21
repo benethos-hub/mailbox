@@ -14,6 +14,7 @@ from ...services import Mailbox
 from ..deps import Actor, Viewer, account_of
 from ..filters import Field, filter_bar
 from ..navigation import mail_trail, outbox_url
+from ..refusals import in_page_words
 from ..rights import mail_rights
 from ..templates import PAGE_SIZE, back, page_links, render
 
@@ -69,5 +70,5 @@ async def cancel(
     try:
         mailbox.outgoing.jobs.cancel_send(caller, account_id, job_id)
     except MailboxServiceError as exc:
-        return back(request, outbox_url(account_id), error=exc.message)
+        return back(request, outbox_url(account_id), error=in_page_words(exc.message))
     return back(request, outbox_url(account_id), "Cancelled. Its draft stays.")

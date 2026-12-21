@@ -134,7 +134,7 @@ def test_a_valid_until_the_zone_skips_is_refused(ui: TestClient) -> None:
             "g0_expires": "2099-03-29T02:30",
         },
     ).text
-    assert "grant 1: valid until 2099-03-29 02:30 does not exist" in html.unescape(page)
+    assert "Grant 1: valid until 2099-03-29 02:30 does not exist" in html.unescape(page)
 
 
 def test_send_at_is_read_in_the_zone_and_named_in_the_outbox_message() -> None:
@@ -236,7 +236,7 @@ def test_a_time_typed_past_the_calendar_is_refused_on_the_form(ui: TestClient) -
         },
     )
     assert page.status_code == 400
-    assert "grant 1: valid until must be a date and a time" in html.unescape(page.text)
+    assert "Grant 1: valid until must be a date and a time." in html.unescape(page.text)
 
 
 def test_a_filter_day_before_the_calendar_is_refused_on_the_page(
@@ -288,7 +288,7 @@ def test_an_unknown_zone_is_refused_on_the_page(
     ui: TestClient, services: Services
 ) -> None:
     page = post(ui, "/ui/time-zone", {"zone": "Mars/Olympus"}).text
-    assert "a time zone is a name of the IANA database" in page
+    assert "A time zone is a name of the IANA database" in page
     assert services.repositories.users.zone_of(_admin_id(services)) is None
 
 
