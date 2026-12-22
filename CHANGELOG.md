@@ -609,6 +609,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   group of ticks, such as Roles, Accounts and Rights of a grant or the
   Events of a webhook, and the chip of a filter says which filter it
   removes.
+- `benethos-mailbox-service`: a user who may only read mail is no
+  longer shown what it cannot use: the breadcrumb of its mail pages
+  starts at the overview, not at an empty page Accounts, the overview
+  leaves out the column Sending where the user sends from no account,
+  and its own Settings leave out the addresses to fetch files from
+  where it may neither draft nor send, keeps none and may set none.
+- `benethos-mailbox-service`: more marks of the pages say what they mean
+  on hover: a right in plain words wherever it is tagged, what an
+  account can do, where a setting comes from and that it is read at the
+  start, a user of the API alone, a role that is a template, and the dot
+  of unread mail.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
@@ -702,6 +713,31 @@ adheres to [Semantic Versioning](https://semver.org/).
   with a passkey as the second step and no longer shows its dialog
   again with an empty password. A passkey picked under Try another way
   sends with the dialog's own button.
+- `benethos-mailbox-service`: Delete for good in the head of a message
+  stands as high as Newer, Older and Reply beside it.
+- `benethos-mailbox-service`: in the form of a webhook, Every account
+  takes the ticks of single accounts away and a tick chooses Only
+  these, so the form no longer sends both and is refused.
+- `benethos-mailbox-service`: on a phone the shadow beside the actions
+  of a row, which says that a table goes on, shows in Chromium too.
+- `benethos-mailbox-service`: under 860 px the cell of a row's actions,
+  which stays at the right edge, takes the tint of the table's head and
+  of a row under the pointer instead of staying white.
+- `benethos-mailbox-service`: under 860 px and on a touch screen a link
+  that looks like a small button, such as Reply to all, Forward and
+  Download original in the head of a mail, holds its icon and word in
+  the middle of its 40 px instead of 4 px above the buttons beside it.
+- `benethos-mailbox-service`: under 860 px and on a touch screen the
+  fields, choices and buttons of the normal size are 40 px high, as the
+  small ones are there, instead of standing 1.5 px lower beside them,
+  and an empty list is as high as a field instead of 2 px higher.
+- `benethos-mailbox-service`: a tick box keeps its size beside words
+  that wrap, such as the rights of a grant and the events of a webhook
+  in a narrow window, instead of being squeezed down to 8 px wide.
+- `benethos-mailbox-service`: in a narrow window the button at the end
+  of a row of the Audit says This record instead of Everything about
+  this record, which stays its tooltip, so the actions that stay at
+  the right edge no longer cover the column Outcome.
 
 ## [0.19.0] - 2026-12-20
 

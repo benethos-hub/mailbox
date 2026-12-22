@@ -50,26 +50,30 @@ NUMBERS = {name for name, field in _FIELDS.items() if field.number}
 
 # What an account can do, in a person's words, in the order shown: why a
 # button is missing on its mail pages. The rest is not for a person.
+# What an account can do: its word, and the tooltip that says it.
 CAN = {
-    Capability.SEARCH: "search",
-    Capability.THREADS: "conversations",
-    Capability.READ_STATE: "read state",
-    Capability.STARS: "stars",
-    Capability.KEYWORDS: "keywords",
-    Capability.FOLDERS: "folders",
-    Capability.MOVE: "move",
-    Capability.LABELS: "several folders",
-    Capability.TRASH: "trash",
-    Capability.DRAFTS: "drafts",
-    Capability.SEND: "send",
-    Capability.PUSH: "push",
-    Capability.SENDER_CHECK: "sender check",
+    Capability.SEARCH: ("search", "Lists filter by text, sender, date and more"),
+    Capability.THREADS: ("conversations", "Mail is grouped by its conversation"),
+    Capability.READ_STATE: ("read state", "Mail is marked read and unread"),
+    Capability.STARS: ("stars", "Mail is starred"),
+    Capability.KEYWORDS: ("keywords", "Mail carries keywords of your own"),
+    Capability.FOLDERS: ("folders", "Folders are made, renamed and removed"),
+    Capability.MOVE: ("move", "Mail moves between folders"),
+    Capability.LABELS: ("several folders", "A mail lies in several folders at once"),
+    Capability.TRASH: ("trash", "A deleted mail goes to the trash"),
+    Capability.DRAFTS: ("drafts", "Drafts are kept on the server"),
+    Capability.SEND: ("send", "Mail is sent from the account"),
+    Capability.PUSH: ("push", "New mail arrives within seconds, without polling"),
+    Capability.SENDER_CHECK: (
+        "sender check",
+        "A message says whether its sender passed the checks of the server",
+    ),
 }
 
 
-def _can(account: Account) -> list[str]:
-    """What the account can do, in words."""
-    return [word for able, word in CAN.items() if able in account.capabilities]
+def _can(account: Account) -> list[tuple[str, str]]:
+    """What the account can do, in words, each with its tooltip."""
+    return [shown for able, shown in CAN.items() if able in account.capabilities]
 
 
 def _marks(account: Account) -> list[str]:

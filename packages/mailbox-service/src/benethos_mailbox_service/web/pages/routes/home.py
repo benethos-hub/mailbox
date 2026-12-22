@@ -73,6 +73,8 @@ async def home(
         view=view,
         rows=rows,
         anywhere=any(row.view.warnings for row in rows),
+        # The column Sending, where the caller may send from an account.
+        sends=any(row.rights.sending for row in rows),
         previous_sign_in=session_of(request).previous_sign_in,
         # The next steps of a new installation: the first account, a token.
         can_connect=caller.allows("create_account"),

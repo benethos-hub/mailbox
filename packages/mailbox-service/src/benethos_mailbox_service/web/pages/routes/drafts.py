@@ -56,7 +56,7 @@ async def drafts(
         "pages/drafts.html",
         page="accounts",
         account=account,
-        trail=[*mail_trail(account), ("Drafts", None)],
+        trail=[*mail_trail(caller, account), ("Drafts", None)],
         messages=page.items,
         pages=page_links(request, page.next_cursor),
         fields={},

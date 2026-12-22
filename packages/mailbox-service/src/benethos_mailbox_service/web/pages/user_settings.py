@@ -15,6 +15,9 @@ from ..services import get_attach_urls, get_passwords, get_zones
 from .passkeys import offered
 from .zone import browser_zone
 
+# What a fetched file is attached to.
+ATTACHING = ("create_draft", "send_message")
+
 
 def settings_of(
     request: Request,
@@ -38,6 +41,10 @@ def settings_of(
         if own_urls and not can_update
         else f"/ui/users/{user_id}/attach-urls",
         "urls_editable": can_update or own_urls,
+        # A file is fetched for a draft or a mail to send: the addresses
+        # are left out of the own page of a user who may do neither, keeps
+        # none and may set none.
+        "attaches": not own or own_urls or any(caller.anywhere(op) for op in ATTACHING),
         "typed_urls": [url for url in typed_urls if url.strip()]
         if typed_urls is not None
         else None,

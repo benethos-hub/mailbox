@@ -1,7 +1,8 @@
 """One height for the controls of the normal size: a text, date or
 choice field, a button and an empty list stand as high as a text field
-in every browser, and the small size is 30 pixels. The tools over the
-grants are small, the choice of a role among them."""
+in every browser, and the small size is 30 pixels. Under 860 px both
+are 40, for a finger. The tools over the grants are small, the choice
+of a role among them."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from benethos_mailbox_service.data.models import Grant
 
 from ..conftest import ADMIN, browser_admin
 from .conftest import apart, served, sign_in
+from .phone_helpers import PHONE
 
 # The controls by their size. A field of a list stands in its block,
 # which is measured as a whole, and a field for a screen reader alone
@@ -44,7 +46,8 @@ HEIGHTS = """([text, normal, small]) => {
         return box.width > 0 && box.height > 0;
     };
     const height = el => el.getBoundingClientRect().height;
-    const of = selector => [...document.querySelectorAll(selector)].filter(seen)
+    const of = selector => [...document.querySelectorAll(selector)]
+        .filter(el => seen(el) && !el.closest(".list-block"))
         .map(el => [el.id || el.className || el.tagName, height(el)]);
     return {
         text: of(text),
@@ -60,7 +63,7 @@ TOOLS = """() => [...document.querySelectorAll(
 )].map(el => [el.id || el.textContent.trim(), el.getBoundingClientRect().height])"""
 
 
-def _one_height(page: Page) -> None:
+def _one_height(page: Page, small_height: float = 30) -> float:
     found = page.evaluate(HEIGHTS, [TEXT, NORMAL, SMALL])
     assert found["text"], "the page has a text field"
     field = found["text"][0][1]
@@ -71,9 +74,12 @@ def _one_height(page: Page) -> None:
     ]
     assert not off, (field, off)
     small = [
-        (name, height) for name, height in found["small"] if abs(height - 30) > 0.6
+        (name, height)
+        for name, height in found["small"]
+        if abs(height - small_height) > 0.6
     ]
     assert not small, small
+    return field
 
 
 def test_the_controls_of_a_page_stand_at_one_height(
@@ -94,6 +100,20 @@ def test_the_controls_of_a_page_stand_at_one_height(
         for path in ("/ui/users/new", "/ui/settings?open=all", "/ui/audit"):
             page.goto(f"{base}{path}")
             _one_height(page)
+
+
+def test_in_a_narrow_window_every_control_is_40_pixels_high(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """A finger needs 40 px: the small controls had them, those of the
+    normal size stood 1.5 px lower beside them, and an empty list 2 px
+    higher."""
+    page.set_viewport_size(PHONE)
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        for path in ("/ui/users/new", "/ui/settings?open=all", "/ui/audit"):
+            page.goto(f"{base}{path}")
+            assert abs(_one_height(page, small_height=40) - 40) <= 0.6, path
 
 
 def test_the_tools_over_the_grants_are_small(

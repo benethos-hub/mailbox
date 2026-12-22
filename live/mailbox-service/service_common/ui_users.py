@@ -181,7 +181,7 @@ def check_template(run: Run, browser: httpx.Client, csrf: str, user_path: str) -
     run.check(
         "a role whose grant names no account is a template",
         "Role ui-live-template created." in made.text
-        and '<span class="tag">template</span>' in made.text,
+        and '">template</span>' in made.text,
     )
     loaded = browser.post(
         f"{user_path}/load",

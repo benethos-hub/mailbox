@@ -85,6 +85,7 @@ def test_without_the_right_the_list_is_read_and_the_save_refused(
     services: Services,
 ) -> None:
     client, user_id, _ = _browser(services, "metrics")
+    _kept(services, user_id, [LOCAL])
     opened = client.get(_tab(user_id))
     assert opened.status_code == 200
     assert "Addresses to fetch files from" in opened.text
@@ -97,7 +98,7 @@ def test_without_the_right_the_list_is_read_and_the_save_refused(
     )
     assert sent.status_code == 403
     assert "set_own_attach_urls" in sent.text
-    assert services.users.get_user(ADMIN, user_id).attach_urls == []
+    assert services.users.get_user(ADMIN, user_id).attach_urls == [LOCAL]
 
 
 def test_several_changes_are_saved_at_once_on_the_own_list_alone(

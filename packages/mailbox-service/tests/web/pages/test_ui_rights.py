@@ -489,10 +489,10 @@ def test_the_overview_names_the_same_rights_once(
     sign_in(app_client, *browser_user(services, alike, name="two alike"))
     card = _your_accounts(app_client.get("/ui").text)
     assert "On each you may" in card and "<th>You may</th>" not in card
-    assert card.count('<span class="tag accent">mail.read</span>') == 1
+    assert card.count('">mail.read</span>') == 1
     other = Grant(accounts=[third.id], allow=["accounts.read"])
     app_client.cookies.clear()
     sign_in(app_client, *browser_user(services, alike, other, name="one other"))
     card = _your_accounts(app_client.get("/ui").text)
     assert "On each you may" not in card and "<th>You may</th>" in card
-    assert card.count('<span class="tag accent">mail.read</span>') == 2
+    assert card.count('">mail.read</span>') == 2

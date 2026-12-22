@@ -108,8 +108,19 @@ Part of [UI.md](../UI.md): section 7.
   stand alone, but the envelope of Mark read and Mark unread, which
   names its word (2026-12-22). There a finger finds room as well: an
   icon or small button is at least 40 px each way, the small field
-  beside it as high, a tick box 20 px, and the controls of a row stand
-  8 px apart.
+  beside it as high, a tick box 20 px, also beside words that wrap, and
+  the controls of a row stand 8 px apart. A link that looks like a
+  button holds its icon and word in the middle of that height, as a
+  button does.
+- **Tooltips** are the browser's own `title`, no part of our own
+  (2026-12-21). A tooltip names a thing in a few words, and what a
+  person needs to decide stands in the page, never in a tooltip alone.
+  Every mark that is not plain by itself carries one: an icon alone,
+  a tag of a right with its plain words (`right_word`), what an account
+  can do, where a setting's value comes from and that it is read at
+  the start, a user of the API alone, the dot of unread mail, a text
+  cut short with its whole text. A count, a state such as active or
+  connected and a name stand plain.
 - **One icon, one meaning**: an icon says one thing on every page, and
   two controls side by side never share one. A new meaning takes an
   icon of its own.
@@ -164,16 +175,22 @@ Part of [UI.md](../UI.md): section 7.
   date or choice field, a button and the row of a list stand at it in
   every browser. An empty list shows only the row for a new entry and
   is one text field high, and with entries it grows by rows of that
-  height. The small size stays 30 px. A tick, a text of several
-  lines, a link button, an icon button and an entry of a menu keep
-  their own height.
+  height. The small size stays 30 px. An icon button of the normal
+  size stands at it as well, and is at least as wide: Delete for good
+  in the head of a message, beside Newer, Older and Reply. A tick, a
+  text of several lines, a link button, a small icon button and an
+  entry of a menu keep their own height. Under 860 px and on a touch
+  screen the measure is 40 px, the height a small control has there
+  for a finger, so a row of both stands even. The bin and the plus of
+  a list then take the height of a row inside its frame, so an empty
+  list stays one field high.
 - **A row takes the size of what leads it** (2026-12-22): where a text
   field, a choice field or a main button of the normal size leads a
   row, the buttons beside it are of the normal size too, such as Add
   beside a new keyword, Show beside a password, Reset to default on
   Settings and Newer and Older beside Reply. Where small buttons lead,
   the tools over the grants or the bar for ticked rows, a choice field
-  there is small as well. An icon button keeps its size, and so do the
+  there is small as well. A small icon button keeps its size, and so do the
   bin and the plus in the row of a list. `tests/browser/test_row_sizes.py`
   holds the pages that had a small button beside a normal field to it.
 - **The question before a form**: a form that changes much carries

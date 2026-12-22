@@ -241,7 +241,7 @@ async def account_mail_page(
         account=account,
         tree=_tree(folders),
         current=current,
-        trail=[*mail_trail(account), (_counted(current), None)],
+        trail=[*mail_trail(caller, account), (_counted(current), None)],
         bar=mail_bar(request, keep=[("folder", current.id)]),
         messages=messages,
         threads=threads,
@@ -285,7 +285,7 @@ async def message(
         [("Mail search", list_url(account_id, listed))]
         if searched
         else mail_trail(
-            account, (folder, names.get(folder, folder)) if folder else None
+            caller, account, (folder, names.get(folder, folder)) if folder else None
         )
     )
     can = mail_rights(account)
@@ -336,7 +336,9 @@ async def thread(
     folders = await _folders(caller, account_id, mailbox)
     names = {f.id: f.name for f in folders}
     wanted = request.query_params.get("folder")
-    trail = mail_trail(account, (wanted, names[wanted]) if wanted in names else None)
+    trail = mail_trail(
+        caller, account, (wanted, names[wanted]) if wanted in names else None
+    )
     return render(
         request,
         "pages/thread.html",

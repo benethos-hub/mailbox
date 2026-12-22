@@ -42,7 +42,9 @@ file to attach from. Whoever holds `set_own_attach_urls` edits them as
 a list in the page and saves it once (4.2), after the password once
 more in its dialog, and a code or a passkey with a second factor.
 Without the right they are shown to read. Those of the installation
-stand beside them, not changeable. A last line gives the state of the
+stand beside them, not changeable. A file is fetched for a draft or a
+mail to send: a user who may do neither, keeps no address and may set
+none sees neither card. A last line gives the state of the
 second factor and links to its page. The page Password stays where a one-time password leads
 after the sign-in. The addresses `/ui/time-zone` and `/ui/attach-urls`
 only take the tab's forms, and a link to either answers as a page that
@@ -91,6 +93,9 @@ name@example.org › Inbox. A person always sees a way back without the
 browser. The pages of one account's mail (its folders, a message, a
 conversation, New message, Drafts and Outbox) belong to Accounts, which the
 sidebar marks there, and their breadcrumb starts with it (2026-12-12).
+A user without the page Accounts, who may read mail but neither list
+nor connect accounts, finds its accounts on the overview: the
+breadcrumb starts with Overview there.
 Mail search keeps its own entry for the list across every account.
 
 The click budget, counted from the overview after signing in:
@@ -604,7 +609,9 @@ The first page after signing in. Its cards, in order:
    and what you may do there. Its Mail button opens the account's mail,
    the address opens the account. When every account holds the same
    rights, they stand once above the table and the column is left out
-   (2026-12-12). The warning tag stays with each account it applies to.
+   (2026-12-12). The column Sending, the limits of a user's sends,
+   stands only where the user may send from one of them. The warning
+   tag stays with each account it applies to.
    Without an account the card says so: with Connect an account for
    whoever may connect one, else that an administrator gives rights on
    one (2026-12-22).

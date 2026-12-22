@@ -17,7 +17,7 @@
 
 {% macro grants_of(grants, names) %}{% for grant in grants %}{{ grant_summary(grant, names) }}{% else %}—{% endfor %}{% endmacro %}
 
-{% macro service_of(service) %}{% for right in service %}<span class="tag accent">{{ right }}</span> {% else %}—{% endfor %}{% endmacro %}
+{% macro service_of(service) %}{% for right in service %}<span class="tag accent"{% if right_word(right, True) %} title="{{ right_word(right, True) }}"{% endif %}>{{ right }}</span> {% else %}—{% endfor %}{% endmacro %}
 
 {% macro rights_of(service, grants, names) %}{% if service %}<div class="grant"><span class="muted">Service rights</span> {{ service_of(service) }}</div>{% endif %}{% if grants or not service %}{{ grants_of(grants, names) }}{% endif %}{% endmacro %}
 
@@ -42,7 +42,7 @@
   <span class="muted">on</span>
   {% for account in grant.accounts %}<span class="tag">{{ "every account" if account == "*" else names.get(account, account) }}</span> {% else %}<span class="muted">no account</span> {% endfor %}
   <span class="muted">may</span>
-  {% for right in grant.allow %}<span class="tag accent">{{ right }}</span> {% endfor %}
+  {% for right in grant.allow %}<span class="tag accent"{% if right_word(right) %} title="{{ right_word(right) }}"{% endif %}>{{ right }}</span> {% endfor %}
   {% if grant.folders is not none %}<span class="muted">in the folders</span> {{ grant.folders | join(", ") }}{% endif %}
   {% if grant.recipients is not none %}<span class="muted">sending to</span> {{ grant.recipients | join(", ") }}{% endif %}
   {% if grant.max_sends_per_day is not none %}<span class="muted">at most</span> {{ grant.max_sends_per_day }} <span class="muted">mails a day</span>{% endif %}
@@ -142,7 +142,7 @@
   <span class="muted">on</span>
   {% for account in row.accounts %}<span class="tag">{{ "every account" if account == "*" else names.get(account, account) }}</span> {% else %}<span class="muted">no account</span>{% endfor %}
   <span class="muted">may</span>
-  {% for right in row.groups %}<span class="tag accent">{{ right }}</span> {% endfor %}{% for right in row.more.split() %}<span class="tag accent mono">{{ right }}</span> {% endfor %}
+  {% for right in row.groups %}<span class="tag accent"{% if right_word(right) %} title="{{ right_word(right) }}"{% endif %}>{{ right }}</span> {% endfor %}{% for right in row.more.split() %}<span class="tag accent mono">{{ right }}</span> {% endfor %}
   {% if row.folders %}<span class="muted">in the folders</span> {{ row.folders.splitlines() | join(", ") }}{% endif %}
   {% if row.recipients %}<span class="muted">sending to</span> {{ row.recipients.split() | join(", ") }}{% endif %}
   {% if row.max_per_day %}<span class="muted">at most</span> {{ row.max_per_day }} <span class="muted">mails a day</span>{% endif %}

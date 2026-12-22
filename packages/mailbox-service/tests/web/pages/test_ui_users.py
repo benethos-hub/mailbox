@@ -425,7 +425,10 @@ def test_a_new_user_is_an_api_user_by_default(
     assert "script created." in created.text
     # No one-time password for an API user, though the box was ticked.
     assert '<code class="secret"' not in created.text
-    assert '<span class="tag">API only</span>' in created.text
+    assert (
+        '<span class="tag" '
+        'title="Signs in with tokens, never to the UI">API only</span>'
+    ) in created.text
     listed = ui.get("/ui/users", params={"api_only": "1"}).text
     assert ">script</a>" in listed and ">admin</a>" not in listed
     assert "API only" in listed

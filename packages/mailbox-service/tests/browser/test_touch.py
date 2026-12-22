@@ -42,3 +42,16 @@ def test_a_finger_finds_room_on_a_phone(
         pencil = box_of(page, ".folder-actions [data-toggle]")
         trash = box_of(page, ".folder-actions form button")
         assert trash["x"] - (pencil["x"] + pencil["width"]) >= 8
+
+
+def test_a_tick_box_keeps_its_size_beside_words_that_wrap(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    """The rights of a grant and the events of a webhook have words that
+    wrap at 390 px. Their tick boxes were squeezed down to 8 px wide."""
+    with opened(browser, settings, services, PHONE) as (page, base, _):
+        for path in ("/ui/roles/new", "/ui/webhooks/new"):
+            page.goto(f"{base}{path}")
+            ticks = _sizes(page, 'main input:is([type="checkbox"], [type="radio"])')
+            assert ticks, path
+            assert all(w >= 19.5 and h >= 19.5 for w, h in ticks), (path, ticks)

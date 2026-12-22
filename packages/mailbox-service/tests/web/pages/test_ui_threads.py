@@ -165,7 +165,7 @@ def test_a_conversation_is_a_row_as_a_message(count: int, unread: int) -> None:
     # unread, the subject and the snippet on a line each.
     assert '<td class="who with" title="Ann &lt;ann@example.org&gt;">' in row
     assert '<span class="line">Ann</span>' in row
-    assert '<span class="unread-dot" aria-hidden="true"></span>' in row
+    assert '<span class="unread-dot" aria-hidden="true" title="Unread"></span>' in row
     assert '<span class="sub line">See you</span>' in row
     # The tags count from two messages on.
     tags = row.split('<td class="date"', 1)[1]

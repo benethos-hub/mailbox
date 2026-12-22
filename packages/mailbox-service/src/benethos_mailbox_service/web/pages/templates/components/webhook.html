@@ -17,11 +17,11 @@
   </div>
 </div>
 {% set every = not typed or typed.every %}
-<div class="field" role="group" aria-labelledby="l-accounts">
+<div class="field" role="group" aria-labelledby="l-accounts" data-every-or-these>
   <span class="label" id="l-accounts">Accounts</span>
   <div class="checks rights">
-    <label class="check"><input type="radio" name="every" value="1"{% if every %} checked{% endif %} /> Every account you may read, also later ones</label>
-    <label class="check"><input type="radio" name="every" value="0"{% if not every %} checked{% endif %} /> Only these</label>
+    <label class="check"><input type="radio" name="every" value="1" data-every="1"{% if every %} checked{% endif %} /> Every account you may read, also later ones</label>
+    <label class="check"><input type="radio" name="every" value="0" data-every="0"{% if not every %} checked{% endif %} /> Only these</label>
   </div>
   <div class="checks only-these">
     {% for account in accounts %}<label class="check"><input type="checkbox" name="accounts" value="{{ account.id }}"{% if typed and account.id in typed.accounts %} checked{% endif %} /> {{ account.email }}</label>{% endfor %}

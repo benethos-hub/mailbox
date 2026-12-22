@@ -15,7 +15,7 @@
 {% call secret_card("One-time password", new_password) %}Pass it to {{ user.name }} over a safe channel. It must be changed at the first sign-in.{% endcall %}
 {% endif %}
 
-{% set state %}{% if is_me %}<span class="tag">you</span> {% endif %}{% if not user.ui_sign_in %}<span class="tag">API only</span> {% endif %}{% if user.disabled %}<span class="tag bad">disabled</span>{% else %}<span class="tag ok">active</span>{% endif %}{% endset %}
+{% set state %}{% if is_me %}<span class="tag">you</span> {% endif %}{% if not user.ui_sign_in %}<span class="tag" title="Signs in with tokens, never to the UI">API only</span> {% endif %}{% if user.disabled %}<span class="tag bad">disabled</span>{% else %}<span class="tag ok">active</span>{% endif %}{% endset %}
 {{ tabs(tabs_shown, tab) }}
 
 {% if tab == "rights" %}
@@ -51,7 +51,7 @@
   <div class="body">
     <dl class="facts">
       <dt>Service rights</dt>
-      <dd>{{ rights_tags(effective.groups, effective.operations) }}</dd>
+      <dd>{{ rights_tags(effective.groups, effective.operations, service=True) }}</dd>
     </dl>
   </div>
   {% endif %}
@@ -281,6 +281,7 @@
   {{ fact("Shows times in", zone_chosen or "the zone of the browser it signs in with") }}
 {% endcall %}
 {% endif %}
+{% if attaches or user.attach_urls %}
 {% call card("Addresses to fetch files from", meta=("The MCP server may fetch a file to attach for you from these, beside those of the installation. Whatever lies below one of them can be attached to a mail you send." if is_me else "The MCP server may fetch a file to attach from these for the user, beside those of the installation.")) %}
   {% if urls_editable %}
   {{ list_editor("urls", url_action, "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code) }}
@@ -298,6 +299,7 @@
     {% else %}<li class="muted">none</li>{% endfor %}
   </ul>
 {% endcall %}
+{% endif %}
 {% endif %}
 {% if is_me and user.ui_sign_in %}
 {% call facts("Second factor") %}

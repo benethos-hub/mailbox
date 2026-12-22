@@ -13,7 +13,7 @@
 <ul class="lines">
   {% for account in rights.accounts %}<li><span class="mono">{{ account.email }}</span> {{ rights_tags(view.accounts[loop.index0].groups, view.accounts[loop.index0].operations) }}</li>
   {% else %}<li class="muted">No account yet, or none you may use.</li>{% endfor %}
-  {% if view.groups or view.operations %}<li>Service: {{ rights_tags(view.groups, view.operations) }}</li>{% endif %}
+  {% if view.groups or view.operations %}<li>Service: {{ rights_tags(view.groups, view.operations, service=True) }}</li>{% endif %}
 </ul>
 <form method="post" action="/ui/connect/allow">
   {{ csrf_field() }}

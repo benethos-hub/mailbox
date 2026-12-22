@@ -36,7 +36,8 @@
   --pad: 20px;
   --row: 40px;
   /* The height of every control of the normal size: a text field's own,
-   * its line of 22.5px, its padding and its frame. */
+   * its line of 22.5px, its padding and its frame. 40px where a finger
+   * points, below. */
   --control: 38.5px;
   --sidebar: 224px;
 
@@ -647,15 +648,16 @@ input, select, textarea {
 textarea { width: 100%; min-height: 8em; resize: vertical; }
 /* One height for the controls of the normal size: a text, date or
  * choice field and a button stand as high as a text field, in every
- * browser. A tick, a text of several lines, a link button, an icon
- * button, an entry of a menu and the small size keep their own
- * (docs/mailbox-service/ui/look.md). */
+ * browser, an icon button of that size as well, at least as wide. A
+ * tick, a text of several lines, a link button, an entry of a menu and
+ * the small size keep their own (docs/mailbox-service/ui/look.md). */
 input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"])),
 select:where(:not([multiple])),
-button:where(:not(.link, .icon-btn, .small, .item)),
-.btn:where(:not(.icon-btn, .small)) {
+button:where(:not(.link, .small, .item)),
+.btn:where(:not(.small)) {
   height: var(--control); box-sizing: border-box;
 }
+button.icon-btn:where(:not(.small)), .btn.icon-btn:where(:not(.small)) { min-width: var(--control); }
 /* A date and a time as high as a text field: Chromium pads its parts. */
 input::-webkit-datetime-edit, input::-webkit-datetime-edit-fields-wrapper { padding-block: 0; }
 input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {
@@ -723,7 +725,8 @@ input.code { font-family: var(--mono); letter-spacing: .08em; }
 .factor-choices button .hint { display: block; font-size: 12px; color: var(--text-faint); }
 
 .check { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); }
-.check input { margin: 0; }
+/* The box keeps its size when the words beside it wrap. */
+.check input { margin: 0; flex: 0 0 auto; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 /* Rights: a tick on a line of its own, what it gives beside its name. */
 .checks.rights { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
@@ -893,9 +896,19 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .topbar { flex-wrap: wrap; }
   .topbar .right { flex-wrap: wrap; }
   /* The actions of a row stay at the right edge of a table that scrolls,
-     with a shadow while more of it lies beyond (app.js sets "more"). */
-  td.actions, th.actions { position: sticky; right: 0; background: var(--surface); }
-  .table-scroll.more td.actions, .table-scroll.more th.actions { box-shadow: -10px 0 10px -10px rgb(0 0 0 / .4); }
+     with a shadow while more of it lies beyond (app.js sets "more").
+     Chromium paints no box-shadow on a cell of a collapsed table: the
+     shadow is a gradient beside the cell. */
+  td.actions, th.actions { position: sticky; right: 0; }
+  /* The cell covers what scrolls under it, in the colour of its row: the
+     tinted head, a row under the pointer. */
+  td.actions { background: var(--surface); }
+  tbody tr:hover > td.actions { background: var(--surface-2); }
+  .table-scroll.more td.actions::before, .table-scroll.more th.actions::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -10px; width: 10px;
+    background: linear-gradient(to left, rgb(0 0 0 / .16), transparent);
+    pointer-events: none;
+  }
   .wide-only { display: none; }
   .mail-layout { grid-template-columns: 1fr; }
   .layout { flex-direction: column; }
@@ -978,9 +991,16 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .icon-btn .word { display: inline; margin-left: 4px; font-size: 13px; }
   /* Room for a finger: an icon or small button 40 px each way, the
      field beside it as high, a tick box 20 px, and the controls of a
-     row apart from each other. */
+     row apart from each other. A control of the normal size is as high
+     as the small one, and a list of one row as high as a field: its
+     buttons take the height of a row inside its frame. */
+  :root { --control: 40px; }
   :is(button.small, .btn.small, .icon-btn, select.small) { min-height: 40px; }
   :is(button.small, .btn.small, .icon-btn) { min-width: 40px; justify-content: center; }
+  .list-block .icon-btn { min-height: calc(var(--control) - 2px); }
+  /* A link holds its words at the top of its box, where a button centres
+     them: its one line fills the height instead of the padding. */
+  .btn, .btn:is(.small, .icon-btn) { padding-block: 0; line-height: calc(var(--control) - 2px); }
   input:is([type="checkbox"], [type="radio"]):not(.sr) { width: 20px; height: 20px; }
   .folders .folder-actions { gap: 8px; }
   td.actions > * + * { margin-left: 8px; }

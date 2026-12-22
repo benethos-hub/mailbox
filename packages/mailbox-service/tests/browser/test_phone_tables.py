@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import logging
 
+import pytest
 from playwright.sync_api import Browser, Page, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
 
 from .phone_helpers import PHONE, WIDE, box_of, opened
+from .pixel_helpers import painted
 
 
 def test_the_actions_of_a_row_stay_in_view_on_a_phone(
@@ -29,6 +31,22 @@ def test_the_actions_of_a_row_stay_in_view_on_a_phone(
         expect(page.locator("th", has_text="Credentials")).to_be_hidden()
         block.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
         expect(block).to_have_class("table-scroll")
+
+
+def test_the_shadow_beside_the_actions_is_painted(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    """Not the class alone: the pixels beside the actions are darker while
+    the table goes on, in every browser. Chromium paints no box-shadow on
+    a cell of a collapsed table."""
+    with opened(browser, settings, services, PHONE) as (page, base, _):
+        page.goto(f"{base}/ui/accounts")
+        cell = box_of(page, "main tbody td.actions")
+        beside = (cell["x"] - 12, cell["y"] + 2, 12, cell["height"] - 4)
+        shaded = painted(page, *beside)
+        page.eval_on_selector(".table-scroll", "el => el.classList.remove('more')")
+        plain = painted(page, *beside)
+        assert shaded.darker_than(plain) >= 16
 
 
 def test_a_table_that_fits_is_no_stop_of_the_keyboard(
@@ -71,3 +89,56 @@ def test_a_row_of_the_log_and_the_audit_is_a_block_on_a_phone(
         for path in ("/ui/log", "/ui/audit"):
             page.goto(f"{base}{path}")
             _a_block(page)
+
+
+def _colour(page: Page, selector: str) -> tuple[int, int, int]:
+    """The colour painted just inside the corner of the first match."""
+    box = box_of(page, selector)
+    return painted(page, box["x"] + 2, box["y"] + 2, 1, 1).rows[0][0]
+
+
+# Under 560 px a row of the audit is a block, without the column.
+@pytest.mark.parametrize(
+    ("width", "paths"),
+    [
+        (PHONE, ("/ui/accounts",)),
+        ({"width": 700, "height": 900}, ("/ui/accounts", "/ui/audit")),
+    ],
+)
+def test_the_sticky_actions_take_the_colour_of_their_row(
+    browser: Browser,
+    settings: Settings,
+    services: Services,
+    width: dict[str, int],
+    paths: tuple[str, ...],
+) -> None:
+    """The cell that stays covers what scrolls under it, tinted as the
+    head of the table and as a row under the pointer."""
+    with opened(browser, settings, services, width) as (page, base, _):
+        for path in paths:
+            page.goto(f"{base}{path}")
+            head = _colour(page, "main thead th:first-child")
+            assert _colour(page, "main thead th.actions") == head, path
+            page.hover("main tbody tr:first-child td:first-child")
+            row = _colour(page, "main tbody tr:first-child td:first-child")
+            actions = "main tbody tr:first-child td.actions"
+            assert _colour(page, actions) == row, path
+
+
+def test_the_actions_of_the_audit_leave_its_outcome_in_view(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    """At 700 px the cell that stays at the right edge took a third of the
+    audit with the words of its one button and covered the column
+    Outcome. The button there has a shorter word."""
+    with opened(browser, settings, services, {"width": 700, "height": 900}) as (
+        page,
+        base,
+        _,
+    ):
+        page.goto(f"{base}/ui/audit")
+        outcome = page.locator("main thead th", has_text="Outcome").bounding_box()
+        actions = box_of(page, "main thead th.actions")
+        assert outcome
+        assert outcome["x"] + outcome["width"] <= actions["x"] + 0.5
+        expect(page.locator("main td.actions .word").first).to_have_text("This record")

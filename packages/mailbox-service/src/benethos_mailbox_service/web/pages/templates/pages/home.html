@@ -10,7 +10,7 @@
   {% call fact("Roles") %}{{ role_tags(rights.roles) }}{% endcall %}
   {% call fact("Accounts") %}{{ rows | length }} you may use{% endcall %}
   {% if view.groups or view.operations %}
-  {% call fact("Service rights") %}{{ rights_tags(view.groups, view.operations) }}{% endcall %}
+  {% call fact("Service rights") %}{{ rights_tags(view.groups, view.operations, service=True) }}{% endcall %}
   {% endif %}
   {% call fact("Last sign-in") %}{% if previous_sign_in %}{{ previous_sign_in | when }}, before this one{% else %}this is the first{% endif %}{% endcall %}
   {% call fact("Second factor") %}{% if factor_on %}on{% else %}off · <a href="/ui/second-factor">Set one up</a>{% endif %}{% endcall %}
@@ -29,7 +29,7 @@
 {% if once %}<div class="body"><span class="muted">On each you may</span> {{ rights_tags(rows[0].view.groups, rows[0].view.operations) }}</div>{% endif %}
 <div class="table-scroll">
   <table>
-    <thead><tr><th>Account</th><th>Status</th>{% if not once %}<th>You may</th>{% endif %}<th>Sending</th><th></th></tr></thead>
+    <thead><tr><th>Account</th><th>Status</th>{% if not once %}<th>You may</th>{% endif %}{% if sends %}<th>Sending</th>{% endif %}<th></th></tr></thead>
     <tbody>
       {% for row in rows %}
       {% set account = row.rights %}
@@ -46,7 +46,7 @@
           {% if "read_and_send_anywhere" in account.warnings %}{{ anywhere_tag() }}{% endif %}
         </td>
         {% endif %}
-        <td>{{ sending_of(account.sending) }}</td>
+        {% if sends %}<td>{{ sending_of(account.sending) }}</td>{% endif %}
         <td class="actions">{% if row.mail %}{{ link_button(row.mail, "Mail", "envelope", alone=True, name="Mail of " ~ account.email) }}{% endif %}</td>
       </tr>
       {% endfor %}
