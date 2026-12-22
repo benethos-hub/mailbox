@@ -329,8 +329,12 @@ The Audit page lists the audit of administration of
 users, tokens, roles, accounts and webhooks. Each row has the time, who
 and how they came, the activity and what was done, and the outcome. An
 id inside what was done shows its start, the whole as its title, and
-the time does not break. The link **Everything about this record**
-narrows the list to the record of the row (2026-12-12). What is stored
+the time does not break. What was done links to the page of its
+record, a user, an account, a webhook or a role, while the record
+exists and the reader may open that page (2026-12-22). An icon at the
+row's end, **Everything about this record**, narrows the list to the
+record of the row (2026-12-12), and is left out on the list narrowed to
+it. The card of a user's activity links the same way. What is stored
 and what the API answers stay whole. Unlike the log it outlives
 a restart, for `MAILBOX_SERVICE_AUDIT_DAYS` days.
 

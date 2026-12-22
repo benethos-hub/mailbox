@@ -282,6 +282,18 @@ async def user_page(
         if covers
         else None
     )
+    activity = if_allowed(
+        caller,
+        "list_activity",
+        lambda: (
+            get_audit(request)
+            .list_activity(
+                caller, limit=RECENT, matching=ActivityFilter(user_id=user_id)
+            )
+            .items
+        ),
+        None,
+    )
     return render(
         request,
         "pages/user.html",
@@ -326,19 +338,9 @@ async def user_page(
             lambda: get_factors(request).of(caller, user_id),
             None,
         ),
-        activity=if_allowed(
-            caller,
-            "list_activity",
-            lambda: (
-                get_audit(request)
-                .list_activity(
-                    caller, limit=RECENT, matching=ActivityFilter(user_id=user_id)
-                )
-                .items
-            ),
-            None,
-        ),
+        activity=activity,
         outcomes=audit_routes.OUTCOMES,
+        activity_pages=audit_routes.record_pages(request, caller, activity or []),
         **editor(request, caller, found.service, found.grants, form),
         **_tabs(request, caller, user_id, form, token_form, typed_urls is not None),
     )

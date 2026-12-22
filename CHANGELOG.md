@@ -547,6 +547,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   request with the flag "without requests", its search says that it
   searches the message and the source, and the time of a line no longer
   breaks.
+- `benethos-mailbox-service`: a row of the Audit links what was done to
+  the page of its user, account, webhook or role while it exists and
+  the reader may open it. Everything about this record is an icon at
+  the row's end, left out on the list narrowed to that record.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

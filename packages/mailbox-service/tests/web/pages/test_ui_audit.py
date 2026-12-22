@@ -3,6 +3,7 @@ Service and the card on a user's page, for ``audit`` in ``service``."""
 
 from __future__ import annotations
 
+import asyncio
 import re
 
 from fastapi.testclient import TestClient
@@ -154,9 +155,49 @@ def test_a_row_shows_no_whole_id_as_text(
     # The whole id stands only in attributes: a title and the link's query.
     assert anna.id in page
     assert anna.id not in re.sub(r'"[^"]*"', '""', page)
-    assert ">Everything about this record</a>" in page
+    assert 'title="Everything about this record"' in page
     assert f'<span class="mono" title="{anna.id}">{anna.id[:12]}…</span>' in page
     narrowed = app_client.get("/ui/audit", params={"record": anna.id}).text
     assert '<span class="mono">users.created</span>' in narrowed
     assert '<span class="mono">auth.signed_in</span>' not in narrowed
     assert '<td class="date">' in page
+
+
+def _row_of(page: str, activity: str) -> str:
+    found = re.search(rf"<tr>(?:(?!</tr>).)*{re.escape(activity)}.*?</tr>", page, re.S)
+    assert found, f"no row {activity}"
+    return found[0]
+
+
+def test_a_row_leads_to_its_record_while_it_exists(
+    app_client: TestClient, services: Services
+) -> None:
+    """The sentence links to the page of the user or role it names, the
+    way to everything about the record is an icon at the row's end, left
+    out where the list is narrowed to that record."""
+    sign_in(app_client, *browser_admin(services))
+    anna = services.users.create_user(ADMIN, "Anna", [], [READER])
+    gone = services.users.create_user(ADMIN, "Gone", [], [READER])
+    asyncio.run(services.users.delete_user(ADMIN, gone.id))
+    services.roles.create_role(ADMIN, "mail team", [READER])
+    page = app_client.get("/ui/audit").text
+    created = _row_of(page, f'title="{anna.id}"')
+    assert f'<a href="/ui/users/{anna.id}">' in created
+    assert f'href="/ui/audit?record={anna.id}"' in created
+    assert 'href="/ui/roles/mail%20team"' in _row_of(page, "users.role_created")
+    # A record that is gone has no page to lead to.
+    assert f'href="/ui/users/{gone.id}"' not in page
+    assert f'href="/ui/audit?record={gone.id}"' in page
+    narrowed = app_client.get("/ui/audit", params={"record": anna.id}).text
+    assert f'href="/ui/audit?record={anna.id}"' not in narrowed
+    assert f'<a href="/ui/users/{anna.id}">' in narrowed
+
+
+def test_a_record_the_reader_may_not_open_has_no_link(
+    app_client: TestClient, services: Services
+) -> None:
+    sign_in(app_client, *browser_user(services, service=["audit"]))
+    anna = services.users.create_user(ADMIN, "Anna", [], [READER])
+    page = app_client.get("/ui/audit").text
+    assert f'href="/ui/audit?record={anna.id}"' in page
+    assert f'href="/ui/users/{anna.id}"' not in page
