@@ -75,4 +75,4 @@ def test_a_reader_still_sees_the_addresses_it_keeps(
     )
     page = ui.get(f"/ui/users/{me}?tab=settings").text
     assert "Addresses to fetch files from" in page
-    assert "https://files.example.org/" in page
+    assert '<span class="mono">https://files.example.org/</span>' in page
