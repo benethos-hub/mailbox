@@ -182,3 +182,21 @@ def test_only_who_no_header_names_goes_into_a_bcc() -> None:
     assert compose.with_bcc(raw, everyone[:2]) == raw
     quoted = b'To: "a:b"@partner.example\r\n\r\nHi\r\n'
     assert compose.with_bcc(quoted, ["a:b@partner.example"]) == quoted
+
+
+def test_an_id_beyond_ascii_is_left_out_of_a_reply() -> None:
+    """No header of a reply can name it, and one Python version fails on
+    it where another writes something else."""
+    original = (
+        b"Message-ID: <\xff\xfe@example.org>\r\n"
+        b"In-Reply-To: <\xff@example.org>\r\n"
+        b"References: <first@example.org> <\xff@x> <second@example.org>\r\n"
+        b"\r\nHello\r\n"
+    )
+    found = compose.references(original)
+    assert found.in_reply_to is None
+    assert found.references == ("<first@example.org>", "<second@example.org>")
+    answered = original.replace(b"<\xff\xfe@", b"<own@")
+    found = compose.references(answered)
+    assert found.in_reply_to == "<own@example.org>"
+    assert found.references[-1] == "<own@example.org>"

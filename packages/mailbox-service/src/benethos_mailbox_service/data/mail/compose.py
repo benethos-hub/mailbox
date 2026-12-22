@@ -266,17 +266,22 @@ def _addressed(mail: MimePart) -> list[str]:
 def references(original_raw: bytes) -> ThreadHeaders:
     """The headers of a reply to the original: In-Reply-To, the
     original's Message-ID, and the References, the original's own, then
-    its Message-ID (RFC 5322 3.6.4). Read as ``convert`` reads them. The
+    its Message-ID (RFC 5322 3.6.4). Read as ``convert`` reads them. An id
+    beyond ASCII is left out: no header of the reply can name it. The
     reply's own Message-ID is made when it is written."""
     original = ParsedMessage(original_raw)
-    message_id = original.message_id
-    chain = tuple(original.references)
-    if not chain and original.in_reply_to:
-        chain = (original.in_reply_to,)
+    message_id = next(iter(_nameable(original.message_id)), None)
+    chain = tuple(_nameable(*original.references))
+    if not chain:
+        chain = tuple(_nameable(original.in_reply_to))
     return ThreadHeaders(
         in_reply_to=message_id,
         references=(*chain, message_id) if message_id else chain,
     )
+
+
+def _nameable(*ids: str | None) -> list[str]:
+    return [each for each in ids if each and each.isascii()]
 
 
 def prefixed(prefix: str, subject: str | None) -> str:
