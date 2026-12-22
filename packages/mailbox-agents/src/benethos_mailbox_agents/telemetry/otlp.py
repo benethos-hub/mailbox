@@ -11,7 +11,6 @@ docs/mailbox-agents/concept/operation.md.
 
 from __future__ import annotations
 
-import ipaddress
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -29,9 +28,11 @@ from opentelemetry.sdk.trace.export import (
 )
 
 from benethos_mailbox_common.log import redact
+from benethos_mailbox_common.storage import names
 
 from .. import __version__
 from ..errors import ConfigError
+from ..logbook import describe
 from ..settings import PREFIX, Settings
 from .spans import NO_SPANS, Attribute, Span, Spans
 
@@ -58,8 +59,21 @@ class OtlpSpans(Spans):
 
     @contextmanager
     def span(self, name: str, **attributes: Attribute) -> Iterator[Span]:
-        with self._tracer.start_as_current_span(name, attributes=attributes) as span:
-            yield _Open(span)
+        """An error raised through the span is named by its class and code,
+        as a line of the log names it: its message and its traceback may
+        quote what an upstream answered."""
+        with self._tracer.start_as_current_span(
+            name,
+            attributes=attributes,
+            record_exception=False,
+            set_status_on_exception=False,
+        ) as span:
+            try:
+                yield _Open(span)
+            except Exception as exc:
+                span.set_status(trace.StatusCode.ERROR)
+                span.set_attribute("error", describe(exc))
+                raise
 
     def close(self) -> None:
         self._provider.shutdown()
@@ -72,21 +86,12 @@ def _check_url(url: str, allow_http: bool) -> str:
     host = parts.hostname or ""
     if parts.scheme not in ("http", "https") or not host:
         raise ConfigError(f"{PREFIX}OTLP_ENDPOINT must be an http or https URL")
-    if parts.scheme == "http" and not (allow_http or _loopback(host)):
+    if parts.scheme == "http" and not (allow_http or names.is_loopback_host(host)):
         raise ConfigError(
             f"{PREFIX}OTLP_ENDPOINT is http to another machine: use https, or "
             f"set {PREFIX}OTLP_ALLOW_HTTP for a collector on a network of its own"
         )
     return url.rstrip("/") + "/v1/traces"
-
-
-def _loopback(host: str) -> bool:
-    if host == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 def _headers(path: Path | None) -> dict[str, str]:

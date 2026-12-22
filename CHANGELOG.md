@@ -220,6 +220,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   take `description`, an empty text to take it away.
 
 ### Changed
+- `benethos-mailbox-agents`: a hand-over with `"include": ["text"]` cuts
+  what it hands on as the prompts do: the address at 320 characters, the
+  name and the subject at 300, the text at 8000.
 - `benethos-mailbox-service`: a locked button of the UI looks locked:
   faded, without the hand, and unchanged when pointed at.
 - `benethos-mailbox-service`: a plain remark of the UI, such as the
@@ -743,6 +746,45 @@ adheres to [Semantic Versioning](https://semver.org/).
   set with `settings app`.
 
 ### Fixed
+- `benethos-mailbox-agents`: an account that does not answer, or that
+  the agent's user is not granted for the moment, holds up its own mail
+  alone. The other accounts go on, its messages wait with no attempt
+  counted, `status` and the log line `worker.account_away` name it.
+- `benethos-mailbox-agents`: a mail the gateway never answers, such as one
+  that runs into its timeout each time, counts an attempt once the
+  gateway answered for another, and ends as `failed`. It stopped every
+  other mail before.
+- `benethos-mailbox-agents`: the limit of the service on requests
+  (`429 rate_limited`) is waited out within a pass, and a pass that ends
+  early is gone on with. More updates than the limit lets through at once
+  kept the cursor from moving.
+- `benethos-mailbox-agents`: mail that waits for the gateway holds up
+  neither the mail behind it nor the tick, however much of it waits, and
+  one message the service cannot read stops no tick and no backfill.
+- `benethos-mailbox-agents`: a worker told to stop ends its pass after
+  the message it is at, and its container in
+  `containers/production/mailbox-agents` has 130 seconds for it. A long
+  backfill writes its progress, so `health` sees it work. `status` says
+  what the loop waits for, whatever it is.
+- `benethos-mailbox-agents`: an agent that starts in `suggest` or `full`
+  with another prompt version or model than at its last start writes the
+  warning `process.decides_anew`. Its stage stays as set.
+- `benethos-mailbox-agents`: a reply whose sender's clock is slow closes
+  the item of `awaiting_reply`: the time the mail server took it counts,
+  not its Date header.
+- `benethos-mailbox-agents`: an answer of the model that holds a NUL is
+  refused, as PostgreSQL reads no value out of a JSON with one.
+- `benethos-mailbox-agents`: a peer that asks over A2A is told
+  `unavailable` for every error the agent does not name, such as a key
+  the gateway refuses. The text of the error is in neither the answer nor
+  the log, and a stored decision of an earlier shape is made anew. A span
+  names an error by its class and code alone.
+- `benethos-mailbox-agents`: a settings file that is not UTF-8 is named
+  as such, in place of a traceback.
+- `benethos-mailbox-agents`: a sign-in at the cockpit that failed is shown
+  as an error.
+- `benethos-mailbox-agents`: a page of the cockpit whose client another
+  page dropped, for a refused token, gets its answer.
 - `benethos-mailbox-service`: a mail nobody can decode no longer makes
   its folder unreadable. A subject, a name, a file name or a body in a
   charset that is none, or in a broken encoded word, ended every list

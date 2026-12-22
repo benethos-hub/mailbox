@@ -61,8 +61,17 @@ def _sent(message: MailMessage) -> bool:
     return message.in_role("sent")
 
 
-def _when(message: MailMessage, fallback: datetime) -> datetime:
+def _written_at(message: MailMessage, fallback: datetime) -> datetime:
+    """When the message was written, by its own Date header: what the
+    deadline of a sent one counts from."""
     return message.date or message.received or fallback
+
+
+def _when(message: MailMessage, fallback: datetime) -> datetime:
+    """The place of the message among others: when the mail server took it,
+    which one clock stamps. A Date header is of the clock of its sender,
+    and a reply from one that is slow would lie before the mail it answers."""
+    return message.received or message.date or fallback
 
 
 class AwaitingReply(Classifier):
@@ -182,7 +191,8 @@ class AwaitingReply(Classifier):
         """A new message of the sender in the thread restarts the deadline:
         an earlier item closes if this one waits itself, and starts again
         from this message if it does not."""
-        due = add_working_days(_when(message, context.now()), self.settings.reply_days)
+        written = _written_at(message, context.now())
+        due = add_working_days(written, self.settings.reply_days)
         expects = decision.label == EXPECTS
         requests: list[ActionRequest] = []
         for item, _ in await self._earlier(message, context):

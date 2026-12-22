@@ -2,7 +2,7 @@
 {% block title %}Sign in · {{ APP_NAME }}{% endblock %}
 {% block heading %}Sign in to the cockpit{% endblock %}
 {% block content %}
-{% if notice %}<div class="notice" role="status">{{ notice }}</div>{% endif %}
+{% if notice %}<div class="notice{% if failed %} err{% endif %}" role="{{ "alert" if failed else "status" }}">{{ notice }}</div>{% endif %}
 <form method="post" action="/login">
   <input type="hidden" name="nonce" value="{{ nonce }}" />
   <div class="field">

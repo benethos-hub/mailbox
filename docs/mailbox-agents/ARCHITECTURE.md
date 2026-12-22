@@ -148,7 +148,8 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
     mailbox/      # the only package importing benethos_mailbox_client,
                   # imported as a whole: service.py the class Mailbox,
                   # calls.py the errors of the client as the agents'
-                  # own, mappers.py its answers as records,
+                  # own and the wait for its limit, mappers.py its
+                  # answers as records, paging.py a list page by page,
                   # connecting.py a client of its own
     versions.py   # which versions of the service the agents take
     answers.py    # an answer made sound, a record of what the API describes
@@ -205,7 +206,11 @@ packages/mailbox-agents/src/benethos_mailbox_agents/
                   # old steps of the file up to schema 5 in migrations/,
                   # versions/ a module per step, revisions/ the steps
                   # from schema 5 on
-  runtime/        # worker loop, feed reader, tick, step runner, what it
+  runtime/        # worker loop, what a pass takes from the feed and a
+                  # backfill (feed.py), the message passes end at
+                  # (stuck.py), whether an upstream is away or one
+                  # message fails at it (watch.py), the accounts that
+                  # do not answer (accounts.py), tick, step runner, what it
                   # shares with classify and the evaluation (calling.py), the
                   # decisions of several messages at once (ahead.py), the model
                   # calls of one message, the earlier decisions alike and

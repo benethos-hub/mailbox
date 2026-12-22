@@ -19,6 +19,8 @@ import asyncio
 from collections.abc import Callable, Sequence
 from datetime import datetime
 
+from pydantic import ValidationError
+
 from ..contract import PASSED_BY, Agent, Reader
 from ..errors import (
     AnswerRefusedError,
@@ -136,6 +138,19 @@ class PeerClassifier:
             return self._not("answer_refused")
         except UnavailableError:
             return self._not("unavailable")
+        except Exception as exc:
+            # Such as a key the gateway refuses. Raised further, its text
+            # would go to the peer and its traceback into the log, and
+            # either may quote what an upstream or the state holds.
+            record(
+                messages.StepFailed(
+                    agent=self.agent.label,
+                    message_id=ref.message_id,
+                    step="classify",
+                    error=exc,
+                )
+            )
+            return self._not("unavailable")
 
     def _not(self, reason: str) -> NotClassified:
         return NotClassified.model_validate(
@@ -158,7 +173,14 @@ class PeerClassifier:
             ref, "decision", self.agent.prompt_version, self._gateway.model
         )
         if stored is not None:
-            return self.agent.refresh(Decision.model_validate(stored.result), message)
+            # One of a shape this version does not read counts as none, as
+            # the worker takes it.
+            try:
+                kept = Decision.model_validate(stored.result)
+            except ValidationError:
+                pass
+            else:
+                return self.agent.refresh(kept, message)
         # A decision for a peer is not stored: its calls of the day count
         # against the limit per message, as one message's would. An agent
         # that asks no model, an actor, decides by its rules alone.

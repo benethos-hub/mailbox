@@ -15,13 +15,14 @@ import requests
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
     InMemorySpanExporter,
 )
+from opentelemetry.trace import StatusCode
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
 from benethos_mailbox_agents.agents.forwarding.agent import Forwarding
-from benethos_mailbox_agents.errors import ConfigError
+from benethos_mailbox_agents.errors import ConfigError, GatewayUnavailableError
 from benethos_mailbox_agents.records import Decision, MessageRef
 from benethos_mailbox_agents.runtime.loop import Worker
-from benethos_mailbox_agents.telemetry import NO_SPANS
+from benethos_mailbox_agents.telemetry import NO_SPANS, Spans
 from benethos_mailbox_agents.telemetry.otlp import _check_url, _headers, open_spans
 
 from ..agents_fake import ACCOUNT, wire_message
@@ -291,3 +292,24 @@ async def test_the_spans_of_a_forward_sent_carry_no_address(tmp_path: Path) -> N
     assert [(s.attributes or {}).get("outcome") for s in sent] == ["done"]
     every = json.dumps([dict(s.attributes or {}) for s in found], default=str)
     assert "example.org" not in every
+
+
+def test_an_error_through_a_span_is_named_by_its_class_and_code_alone() -> None:
+    def fails(spans: Spans) -> None:
+        with spans.span("decision"):
+            raise GatewayUnavailableError(QUOTE)
+
+    exporter = InMemorySpanExporter()
+    with open_spans(settings(), "echo", exporter=exporter) as spans:
+        with pytest.raises(GatewayUnavailableError):
+            fails(spans)
+
+    [span] = exporter.get_finished_spans()
+    assert dict(span.attributes or {}) == {
+        "error": "GatewayUnavailableError(gateway_unavailable)"
+    }
+    assert (span.status.status_code, span.status.description) == (
+        StatusCode.ERROR,
+        None,
+    )
+    assert span.events == ()

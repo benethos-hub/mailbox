@@ -333,6 +333,23 @@ async def test_an_answer_with_a_lone_surrogate_is_refused(
     assert found.value.reason == "schema"
 
 
+async def test_an_answer_with_a_nul_is_refused(
+    fake: FakeGateway, gateway: Gateway
+) -> None:
+    """PostgreSQL reads no value out of a JSON that holds one. The six
+    characters of the escape as text are no NUL."""
+    fake.answer('{"label": "invoice", "quote": "R\\u0000 1", "supplier": null}')
+    with pytest.raises(AnswerRefusedError) as found:
+        await gateway.ask(system="s", content="mail", schema=Answer)
+    assert found.value.reason == "schema"
+
+    fake.answer('{"label": "invoice", "quote": "R\\\\u0000", "supplier": null}')
+    fake.model = "mod\0el"
+    reply = await gateway.ask(system="s", content="mail", schema=Answer)
+    assert reply.value.quote == "R\\u0000"
+    assert reply.model == "model"
+
+
 async def test_a_body_nested_too_deep_is_refused() -> None:
     deep = httpx.Response(200, content=b"[" * DEEP)
     async with Gateway(

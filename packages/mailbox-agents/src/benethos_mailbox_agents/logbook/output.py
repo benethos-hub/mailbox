@@ -17,7 +17,7 @@ from typing import TextIO
 
 from benethos_mailbox_common.log import lines
 
-__all__ = ["LIBRARIES", "PACKAGE", "configure"]
+__all__ = ["LIBRARIES", "PACKAGE", "SILENT", "configure"]
 
 PACKAGE = __name__.split(".")[0]
 
@@ -25,6 +25,10 @@ PACKAGE = __name__.split(".")[0]
 # its whole URL at INFO, and a URL of the mailbox service carries ids and
 # query parameters this package writes down only through its own lines.
 LIBRARIES = ("httpx", "httpcore")
+
+# The SDK of A2A writes the traceback of an error a peer's question met,
+# with its message. What went wrong has a line of the catalogue.
+SILENT = ("a2a",)
 
 
 def configure(
@@ -36,3 +40,5 @@ def configure(
     lines.to_stream(PACKAGE, level, stream=stream, colours=colours)
     for name in LIBRARIES:
         logging.getLogger(name).setLevel(logging.WARNING)
+    for name in SILENT:
+        logging.getLogger(name).setLevel(logging.CRITICAL)

@@ -43,6 +43,7 @@ from .calling import backoff, decide_checked, make_calls, make_context
 from .items import StoredItems
 from .metrics import Metrics
 from .model import Asker, Calls, InFlight, Watched, start_of_day
+from .watch import Watch
 
 __all__ = ["Effects", "Outcome", "StepRunner"]
 
@@ -100,8 +101,8 @@ class StepRunner:
         self._effects = effects
         self._now = now
         self.items = StoredItems(store, now, agent.settings.stage)
-        # Set by the loop when the gateway was found away in this pass.
-        self.gateway_away: GatewayUnavailableError | None = None
+        # What this pass met of the gateway.
+        self.watch: Watch[GatewayUnavailableError] = Watch()
         # The model calls under way, for the daily limit when the loop
         # decides several messages at once.
         self.in_flight = InFlight()
@@ -114,13 +115,18 @@ class StepRunner:
         )
 
     @property
+    def gateway_away(self) -> GatewayUnavailableError | None:
+        """The error the gateway was found away with in this pass."""
+        return self.watch.away
+
+    @property
     def model_alias(self) -> str:
         return self._gateway.model
 
     def calls(self, ref: MessageRef) -> Calls:
         return make_calls(
             self.agent,
-            gateway=Watched(self._gateway, lambda: self.gateway_away),
+            gateway=Watched(self._gateway, self.watch),
             store=self._store,
             ref=ref,
             now=self._now,

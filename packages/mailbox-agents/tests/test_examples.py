@@ -17,7 +17,7 @@ from benethos_mailbox_agents.agents.handover.rules import Rules as HandoverRules
 from benethos_mailbox_agents.agents.inquiries.patterns import load_patterns
 from benethos_mailbox_agents.contract import discover, load_list
 
-from .agents_helpers import ROOT
+from .agents_helpers import ROOT, settings
 
 EXAMPLES = sorted(
     [
@@ -113,3 +113,16 @@ def test_the_example_lists_hand_on_to_each_other() -> None:
     filing = load_list(CONFIG / "filing.example.json", FilingRules, "filing")
     needed = {keyword for rule in filing.rules for keyword in rule.keywords}
     assert needed - {"agent-invoice"} <= sets, needed - sets
+
+
+def test_a_worker_that_is_stopped_has_the_time_of_one_model_call() -> None:
+    """A stop ends a pass after the message it is at. Killed before, a
+    model call is paid twice and a send under way is left unclear."""
+    compose = ROOT / "containers/production/mailbox-agents/compose.yaml"
+    grace = re.search(
+        r"^x-agent:.*?^  stop_grace_period: (\d+)s$",
+        compose.read_text("utf-8"),
+        re.S | re.M,
+    )
+    assert grace is not None
+    assert int(grace.group(1)) >= settings().gateway_timeout_seconds + 10

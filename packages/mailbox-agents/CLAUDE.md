@@ -10,10 +10,11 @@ each agent.
 
 ## The rules of the agents
 
-1. **Shadow first.** An agent reads mail and moves it. A new agent, and
-   one whose prompt or model changed, starts in the stage `shadow`. A
-   change of stage on a real mailbox is the owner's decision, never a
-   default. The live checks bring their own mail server with an account
+1. **Shadow first.** An agent reads mail and moves it. A new agent starts
+   in the stage `shadow`, and one whose prompt or model changed is set
+   back to it until it was evaluated again. No code sets it back: a start
+   in another stage writes a warning. A change of stage on a real mailbox
+   is the owner's decision, never a default. The live checks bring their own mail server with an account
    made for them and filled with invented mail.
 2. **Nothing of a mail in a log line.** A line names ids, states, counts
    and durations. Never a subject, a sender, a text or an attachment

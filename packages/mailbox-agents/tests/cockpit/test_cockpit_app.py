@@ -96,10 +96,21 @@ def test_a_wrong_secret_is_refused_and_counted(
 
     held = client.post("/login", data={"secret": SECRET, "nonce": _nonce(client)})
 
+    assert '<div class="notice err" role="alert">Too many failed' in held.text
     assert held.status_code == 429
     assert "Try again in 15 minutes" in held.text
     assert int(held.headers["retry-after"]) == 15 * 60
     assert client.get("/").status_code == 303
+
+
+def test_a_sign_in_that_failed_is_said_as_an_error(client: TestClient) -> None:
+    def said(notice: str) -> str:
+        return client.get(f"/login?notice={notice}").text
+
+    error = '<div class="notice err" role="alert">'
+    assert f"{error}That secret is not" in said("wrong")
+    assert f"{error}The form was too old" in said("expired")
+    assert '<div class="notice" role="status">You are signed out' in said("out")
 
 
 def test_a_sign_in_without_the_nonce_of_its_form_is_refused(client: TestClient) -> None:
