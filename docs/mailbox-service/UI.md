@@ -72,10 +72,14 @@ These rules bind every page.
    a route that shows or changes something reaches the domain, which
    refuses what the caller may not do. `test_ui_rights_walk.py` opens
    every route of the UI as a signed-in user without any right and
-   expects a refusal and no record changed. It names the pages every
-   signed-in user may open: the lists, which show only what the caller
-   may see, the user's own page, password, second factor and time zone,
-   the steps of a sign-in at a provider and the API's documentation. The
+   expects a refusal and no record changed. A form that would be refused
+   for its empty fields goes out filled, so only the right can refuse
+   it, and with every right the same forms go through (2026-12-22). It
+   names the pages every signed-in user may open: the lists, which show
+   only what the caller may see, the user's own page, password, second
+   factor and time zone, the steps of a sign-in at a provider, the two
+   pages an authorization server sends an app's sign-in and consent to,
+   and the API's documentation. The
    page only hides what `caller.allows(...)` denies, with the same names the
    API uses in `x-permission`. The mail pages offer what the account's
    `operations` name, the caller's rights and what the account can do

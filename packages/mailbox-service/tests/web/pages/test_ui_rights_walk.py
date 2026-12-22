@@ -4,6 +4,7 @@ right, is refused, but for the pages every signed-in user may open."""
 
 from __future__ import annotations
 
+import asyncio
 import re
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -15,12 +16,20 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.models import Grant, Message, ProviderType
+from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
+from benethos_mailbox_service.data.models import Folder, Grant, Message, ProviderType
 from benethos_mailbox_service.data.providers.memory import MemoryProvider
 from benethos_mailbox_service.domain.webhooks.service import WebhookCreate
 from benethos_mailbox_service.web.pages.deps import Actor, Viewer
 
-from ...conftest import ADMIN, CHEAP, browser_user, create_account, memory_of
+from ...conftest import (
+    ADMIN,
+    CHEAP,
+    browser_admin,
+    browser_user,
+    create_account,
+    memory_of,
+)
 from ...ui_helpers import csrf_of, sign_in
 from .route_helpers import iter_route_contexts
 
@@ -28,7 +37,9 @@ pytestmark = pytest.mark.usefixtures("master_key")
 
 # Pages every signed-in user may open. The lists show only what the
 # caller may see, the steps of a sign-in at a provider hold only what
-# the user started, the rest is the user's own or the API's documentation.
+# the user started, the two pages an authorization server sends an app's
+# sign-in and consent to only lead on, the rest is the user's own or the
+# API's documentation.
 EVERY_USER_SEES = {
     "/ui",
     "/ui/accounts",
@@ -42,6 +53,8 @@ EVERY_USER_SEES = {
     "/ui/oauth/{provider}/callback",
     "/ui/oauth/{provider}/finish",
     "/ui/oauth/{provider}/device/{sign_in_id}",
+    "/ui/connect/login",
+    "/ui/connect/consent",
 }
 # What every signed-in user may change: its own password, second factor
 # and time zone.
@@ -57,25 +70,67 @@ EVERY_USER_CHANGES = {
 }
 # Not walked: the sign-in and sign-out, and the files of every page.
 NOT_WALKED = {"/ui/login", "/ui/login/code", "/ui/logout", "/ui/static"}
+# A form whose empty fields the route refuses before it asks for the
+# right. Filled, the refusal can come only from the right. A value in
+# braces is the id of a record of the walk.
+HOOK = {"url": "https://hooks.example.org/mail", "events": "message.created"}
+FILLED: dict[str, dict[str, str | list[str]]] = {
+    "/ui/accounts": {
+        "email": "added@example.org",
+        "display_name": "Added",
+        "provider": "memory",
+    },
+    "/ui/accounts/{account_id}/mail/{message_id}/keywords": {"add": "project-x"},
+    "/ui/accounts/{account_id}/mail/{message_id}/move": {"folder": "archive"},
+    "/ui/accounts/{account_id}/mail/batch": {"ids": ["m1"], "action": "read"},
+    "/ui/accounts/{account_id}/folders": {"name": "Projects"},
+    "/ui/users/batch": {"user": ["{user_id}"], "action": "disable"},
+    "/ui/users/{user_id}/tokens/revoke": {"token": ["{token_id}"]},
+    "/ui/users/{user_id}/connections/{app_id}/end": {},
+    "/ui/webhooks": {**HOOK, "every": "1"},
+    "/ui/webhooks/{webhook_id}": {**HOOK, "every": "1"},
+}
 REFUSED = {400, 403, 404}
 NOTICE = re.compile(r'class="notice err[^"]*"[^>]*>(.*?)</div>', re.S)
 
 
+MCP = "https://mcp.example.org/mcp"
+
+
 @pytest.fixture
-def walked(messages: list[Message]) -> tuple[Settings, Services, str]:
+def server() -> MemoryAuthorizationServer:
+    """An authorization server with one app, so that the routes of
+    connected apps reach their check."""
+    found = MemoryAuthorizationServer()
+    found.register("Claude", ("https://claude.example/back",), "app1")
+    return found
+
+
+@pytest.fixture
+def walked(
+    messages: list[Message], server: MemoryAuthorizationServer
+) -> tuple[Settings, Services, str]:
     """The service without a limit of requests or of failed proofs, since
-    the walk sends many, and an account of the memory adapter."""
+    the walk sends many, an account of the memory adapter and connected
+    apps."""
     settings = Settings(
         storage="memory",
         rate_limit_per_minute=0,
         rate_limit_anonymous_per_minute=0,
         sign_in_failures=10_000,
+        connect_resources=[MCP],
+        connect_second_factor=False,
     )
 
     def factory(kind: ProviderType, *_: Any) -> MemoryProvider:
         return MemoryProvider(messages=messages)
 
-    services = build_services(settings, provider_factory=factory, password_hasher=CHEAP)
+    services = build_services(
+        settings,
+        provider_factory=factory,
+        password_hasher=CHEAP,
+        authorization=server,
+    )
     services.vault.initialize()
     account = create_account(services.accounts, ProviderType.MEMORY, "me@example.com")
     return settings, services, account.id
@@ -97,6 +152,18 @@ def _url(path: str, ids: dict[str, str]) -> str:
     return re.sub(r"\{(\w+)(?::path)?\}", lambda m: ids[m.group(1)], path)
 
 
+def _filled(
+    fields: dict[str, str | list[str]], ids: dict[str, str]
+) -> dict[str, str | list[str]]:
+    """``fields`` with the ids of the walk in place of their names."""
+    return {
+        key: [_url(one, ids) for one in value]
+        if isinstance(value, list)
+        else _url(value, ids)
+        for key, value in fields.items()
+    }
+
+
 def not_refused(app: FastAPI, client: TestClient, ids: dict[str, str]) -> list[str]:
     """The routes the signed-in ``client`` was not refused: a page it
     opened, a form that came back without an error."""
@@ -113,7 +180,10 @@ def not_refused(app: FastAPI, client: TestClient, ids: dict[str, str]) -> list[s
             continue
         if path in EVERY_USER_CHANGES:
             continue
-        answer = client.post(url, data={"csrf_token": token}, follow_redirects=False)
+        fields = _filled(FILLED.get(path, {}), ids)
+        answer = client.post(
+            url, data={"csrf_token": token, **fields}, follow_redirects=False
+        )
         if answer.status_code in REFUSED:
             continue
         back = client.get(answer.headers.get("location", "/ui")).text
@@ -123,7 +193,7 @@ def not_refused(app: FastAPI, client: TestClient, ids: dict[str, str]) -> list[s
 
 
 def _records(
-    services: Services, account_id: str
+    services: Services, account_id: str, server: MemoryAuthorizationServer
 ) -> tuple[dict[str, str], Callable[[], tuple[Any, ...]]]:
     """Records of the administrator to fill the paths with, and what
     they hold, to see that the walk changed none of them."""
@@ -132,6 +202,8 @@ def _records(
     )
     other = services.users.create_user(ADMIN, "other", [], [])
     token = services.auth.issue_token(other.id, "laptop").token
+    consent = server.start_consent("app1", other.id)
+    asyncio.run(server.accept_consent(consent, ("mail",), (MCP,)))
     hook = services.webhooks.create_webhook(
         ADMIN, WebhookCreate(url="https://hooks.example.com/mail")
     )
@@ -156,32 +228,63 @@ def _records(
         "path": "swagger-ui.css",
     }
     memory = memory_of(services, account_id)
+    memory.folders.append(Folder(id="archive", name="Archive"))
+
+    repositories = services.repositories
 
     def held() -> tuple[Any, ...]:
+        """Every record a form of the walk could make, change or remove.
+        The user who walks is left out: signing in touches it."""
         return (
-            services.roles.get_role(ADMIN, role.id),
-            services.users.get_user(ADMIN, other.id),
-            services.tokens.list_tokens(ADMIN, other.id),
-            services.webhooks.get_webhook(ADMIN, hook.id),
-            services.accounts.get(ADMIN, account_id),
+            repositories.accounts.list(),
+            [user for user in repositories.users.list() if user.name != "nobody"],
+            repositories.roles.list(),
+            repositories.tokens.list_for_user(other.id),
+            repositories.webhooks.list(),
             [message.model_dump() for message in memory.messages],
             [folder.model_dump() for folder in memory.folders],
+            [c.app.id for c in asyncio.run(server.connections(other.id))],
         )
 
     return ids, held
 
 
 def test_every_route_refuses_a_user_without_any_right(
-    walked: tuple[Settings, Services, str],
+    walked: tuple[Settings, Services, str], server: MemoryAuthorizationServer
 ) -> None:
     settings, services, account_id = walked
-    ids, held = _records(services, account_id)
+    ids, held = _records(services, account_id, server)
     before = held()
     app = create_app(settings, services)
     client = TestClient(app)
     sign_in(client, *browser_user(services, name="nobody"))
     assert not_refused(app, client, ids) == []
     assert held() == before
+
+
+def test_the_filled_forms_go_through_with_the_right(
+    walked: tuple[Settings, Services, str], server: MemoryAuthorizationServer
+) -> None:
+    """The counter-check of the filled forms: with every right each is
+    done, so for a user without one only the right can refuse it."""
+    settings, services, account_id = walked
+    ids, _ = _records(services, account_id, server)
+    client = TestClient(create_app(settings, services))
+    sign_in(client, *browser_admin(services))
+    token = csrf_of(client.get("/ui").text)
+    refused = []
+    for path, fields in FILLED.items():
+        data = {"csrf_token": token, **_filled(fields, ids)}
+        answer = client.post(_url(path, ids), data=data, follow_redirects=False)
+        location = answer.headers.get("location", "/ui")
+        if path == "/ui/webhooks":
+            # The webhook of the walk is the administrator's of the
+            # services, which this user does not see: it changes its own.
+            ids = {**ids, "webhook_id": location.rpartition("/")[2]}
+        back = client.get(location).text
+        if answer.status_code != 303 or NOTICE.search(back):
+            refused.append(f"{path} {answer.status_code}")
+    assert refused == []
 
 
 def test_the_own_page_is_open_to_a_user_without_any_right(
@@ -195,10 +298,10 @@ def test_the_own_page_is_open_to_a_user_without_any_right(
 
 
 def test_a_route_without_a_check_is_found(
-    walked: tuple[Settings, Services, str],
+    walked: tuple[Settings, Services, str], server: MemoryAuthorizationServer
 ) -> None:
     settings, services, account_id = walked
-    ids, _ = _records(services, account_id)
+    ids, _ = _records(services, account_id, server)
     app = create_app(settings, services)
 
     @app.get("/ui/unguarded")
