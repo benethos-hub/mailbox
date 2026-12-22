@@ -785,8 +785,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   most 1,000 accounts and 200 rights.
 - `benethos-mailbox-service`, `benethos-mailbox-common`: a name and a
   description hold no mark that turns the direction of the text and no
-  space of no width, `values.text.has_control` finds both. The joiners of
-  an emoji stay. A name stored before keeps them until it is changed.
+  character nobody sees: the space and the joiner of no width (U+200B,
+  U+2060), the byte order mark, the soft hyphen and the tags of U+E0000 to
+  U+E007F, which the flags of England, Scotland and Wales are made of.
+  `values.text.has_control` finds them. U+200C, U+200D and the variation
+  selectors stay, and with them the other emoji. A name stored before
+  keeps them until it is changed.
 
 ### Fixed
 - The production folders: a first run of `setup.sh` cut off half way is

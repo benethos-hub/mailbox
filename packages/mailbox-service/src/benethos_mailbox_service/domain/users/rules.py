@@ -130,13 +130,15 @@ class UserRules:
         """The grants and the service rights of the roles together."""
         grants: list[Grant] = []
         service: list[str] = []
+        # By the stored ids: one an earlier rule took stays what it is, and
+        # one no store can write is asked of none.
+        known = {role.id: role for role in self._roles.list()}
         for role_id in role_ids:
-            if text.has_control(role_id):
-                raise BadRequestError("a role id holds a control character")
-            try:
-                role = self._roles.get(role_id)
-            except NotFoundError:
-                raise BadRequestError(f"unknown role: {role_id}") from None
+            role = known.get(role_id)
+            if role is None:
+                if text.has_control(role_id):
+                    raise BadRequestError("a role id holds a control character")
+                raise BadRequestError(f"unknown role: {role_id}")
             grants.extend(role.grants)
             service.extend(role.service)
         return grants, service
@@ -252,17 +254,18 @@ def validate(
     grant of a user names an account or ``*``. One of a ``role`` may name
     none: it gives nothing then, and the role is loaded as a template
     (PERMISSIONS.md 2). ``held``: the grants stored now. One of them that
-    sends to nobody stays as it is, none is given (decided
-    2026-12-22)."""
+    sends to nobody, or names a folder an earlier rule took, stays as it
+    is, none is given (decided 2026-12-22)."""
     permissions.check_service(service)
     for grant in grants:
         if not grant.accounts and not role:
             raise BadRequestError("a grant needs at least one account or '*'")
-        if any(text.has_control(account) for account in grant.accounts):
+        kept = grant in held
+        if not kept and any(text.has_control(account) for account in grant.accounts):
             raise BadRequestError("an account id holds a control character")
-        if any(text.has_control(folder) for folder in grant.folders or []):
+        if not kept and any(text.has_control(folder) for folder in grant.folders or []):
             raise BadRequestError("a folder of a grant holds a control character")
-        if grant.recipients == [] and grant not in held:
+        if not kept and grant.recipients == []:
             raise BadRequestError(
                 "recipients is empty, which sends to nobody: name an address, "
                 "*@domain or *, or leave it out to send to anyone"
