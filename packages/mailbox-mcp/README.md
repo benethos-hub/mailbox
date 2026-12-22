@@ -697,9 +697,12 @@ write from `warning` on, since a request's URL carries search terms and
 message ids.
 
 Towards the service it waits 5 seconds for a connection, 30 seconds for
-an answer and 120 seconds for an attachment, which may be large. Past
-that the model reads that the service is not reachable, or that it did
-not answer in time and a narrower request may help.
+an answer to a tool that reads, and 120 seconds for one that changes or
+sends something and for an attachment, which may be large. Past that the
+model reads that the service is not reachable, or that it did not answer
+in time. Then a narrower request may help a search. A send may have gone
+out: the model is told to repeat it with the same arguments, which sends
+nothing twice within 24 hours.
 
 ## Container
 

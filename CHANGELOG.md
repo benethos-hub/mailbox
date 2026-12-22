@@ -841,6 +841,25 @@ adheres to [Semantic Versioning](https://semver.org/).
   read and a settings file that is not UTF-8 end the start with a
   sentence instead of a traceback. The help of `--allowed-hosts` names
   hosts as clients send them, without the port of https.
+- `benethos-mailbox-client`: a call that writes or sends waits 120
+  seconds for its answer instead of 30, and one not answered in time says
+  that it may have been done and to repeat a send with the same
+  arguments, not to try a narrower request, which made a second mail of
+  it. `ServiceTimeoutError.may_be_done` tells the two apart, and the
+  model of the MCP server reads the same.
+- `benethos-mailbox-client`: a redirect of a gateway in front of the
+  service is an `ApiError`, no longer the content of an attachment, a
+  raw message or the metrics.
+- `benethos-mailbox-client`, `benethos-mailbox-mcp`: a token pasted with
+  a blank or a line break around it works, where it read as "not
+  reachable". One with a character no token has is named as that.
+- `benethos-mailbox-client`: `Retry-After` is read from the answer of a
+  gateway too, a wait or a validation error no service writes is no
+  error inside the client, and `request()` keeps a query written into
+  its path.
+- `benethos-mailbox-client`: the address of the service takes no query
+  and no fragment, which error texts repeated, and `max_bytes` below 0 is
+  refused.
 
 ## [0.19.0] - 2026-12-20
 

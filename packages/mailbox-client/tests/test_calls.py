@@ -108,3 +108,24 @@ async def test_a_folder_named_dot_dot_is_refused_too(make_client: Callable) -> N
     with pytest.raises(ValueError):
         await make_client(handler).update_folder("acc_1", "..", name="x")
     assert seen == []
+
+
+async def test_a_query_written_into_the_path_arrives(make_client: Callable) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={})
+
+    client = make_client(handler)
+    await client.request("GET", "/v1/x?limit=5")
+    assert seen[0].url.raw_path == b"/v1/x?limit=5"
+
+
+async def test_a_path_with_a_control_character_is_refused(
+    make_client: Callable,
+) -> None:
+    client = make_client(lambda _: httpx.Response(200, json={}))
+    for path in ("/\t/x", "/v1/x\x7f"):
+        with pytest.raises(ConfigurationError, match="no control character"):
+            await client.request("GET", path)

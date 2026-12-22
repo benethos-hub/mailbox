@@ -32,4 +32,9 @@ A new route is
 incomplete until the client has its method. A secret the service
 shows once comes as a `Secret`, kept out of `repr` and `str`.
 
+One field of an answer has no place in the records: `message` of a
+`BatchItemResult`, the message as it is after a change of many. The MCP
+server and the agents need the ids alone, and `Outcome` holds those
+(**decided 2026-12-22**).
+
 Its interface has no stability promise yet.

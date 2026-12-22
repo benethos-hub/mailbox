@@ -215,6 +215,15 @@ def test_an_absolute_token_file_stays_as_it_is(tmp_path: Path) -> None:
     assert found.service_token.get_secret_value() == "absolute-token"
 
 
+@pytest.mark.parametrize("token", ["mbx_a", " mbx_a", "mbx_a\r\n"])
+def test_a_service_token_pasted_with_a_line_break(
+    monkeypatch: pytest.MonkeyPatch, token: str
+) -> None:
+    monkeypatch.setenv("MAILBOX_SERVICE_TOKEN", token)
+    found = config.load_settings(TokenSettings, None).service_token
+    assert found is not None and found.get_secret_value() == "mbx_a"
+
+
 def test_no_folder_and_no_address_unless_set() -> None:
     found = config.load_settings(TokenSettings, None)
     assert (found.attach_dirs, found.attach_urls) == ([], [])

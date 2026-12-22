@@ -81,6 +81,9 @@
     ]
   },
   "benethos_mailbox_client.answers": {
+    "MAY_BE_DONE": {
+      "value": "The request may have been done: repeat a send with the same arguments, look before repeating anything else."
+    },
     "answer": {
       "signature": "(response: 'httpx.Response') -> 'Any'"
     },
@@ -88,13 +91,13 @@
       "signature": "(response: 'httpx.Response') -> 'ApiError'"
     },
     "failure": {
-      "signature": "(exc: 'httpx.TransportError', base_url: 'str', seconds: 'float') -> 'MailboxError'"
+      "signature": "(exc: 'httpx.TransportError', base_url: 'str', seconds: 'float', *, reads: 'bool' = True) -> 'MailboxError'"
     },
     "read": {
       "signature": "(call: 'Call[T]', response: 'httpx.Response') -> 'T'"
     },
     "translated": {
-      "signature": "(base_url: 'str', seconds: 'float') -> 'Iterator[None]'"
+      "signature": "(base_url: 'str', seconds: 'float', *, reads: 'bool' = True) -> 'Iterator[None]'"
     },
     "unreadable": {
       "signature": "() -> 'ApiError'"
@@ -156,8 +159,8 @@
           "default": "dict()"
         },
         "timeout": {
-          "type": "float",
-          "default": "30.0"
+          "type": "float | None",
+          "default": "None"
         },
         "raw": {
           "type": "bool",
@@ -165,6 +168,12 @@
         }
       },
       "methods": {
+        "reads": {
+          "property": true
+        },
+        "seconds": {
+          "property": true
+        },
         "timeouts": {
           "property": true
         }
@@ -178,6 +187,9 @@
     },
     "TIMEOUT": {
       "value": 30.0
+    },
+    "WRITE_TIMEOUT": {
+      "value": 120.0
     },
     "as_is": {
       "signature": "(found: 'Any') -> 'Any'"
@@ -1043,7 +1055,12 @@
     "ServiceTimeoutError": {
       "bases": [
         "benethos_mailbox_client.errors.MailboxError"
-      ]
+      ],
+      "methods": {
+        "__init__": {
+          "signature": "(self, message: 'str' = '', *, may_be_done: 'bool' = False) -> 'None'"
+        }
+      }
     },
     "ServiceUnavailableError": {
       "bases": [
