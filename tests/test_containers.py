@@ -333,6 +333,7 @@ def test_zaps_api_scan_has_an_instance_of_its_own() -> None:
         "admin-ui",
         "admin-zap",
         "admin-api",
+        "connect",
     ]
     run = (PENTEST / "run.sh").read_text("utf-8")
 

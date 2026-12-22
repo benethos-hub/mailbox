@@ -102,7 +102,8 @@ updates:
     open-pull-requests-limit: 5
 
   # The images of the agents' live setup: Stalwart, LiteLLM with Postgres
-  # and llama.cpp, of the security test: Stalwart, the scanners and the
+  # and llama.cpp, of the security test: Stalwart, the scanners, the
+  # PostgreSQL and the Hydra of its instance connect and the
   # static checks, and of the two demos: Stalwart, each pinned by digest
   # beside its tag. The demo with the connector names PostgreSQL, Hydra
   # and Caddy by their tags, as the test authorization server and
