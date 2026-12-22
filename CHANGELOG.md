@@ -723,6 +723,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: under 860 px the cell of a row's actions,
   which stays at the right edge, takes the tint of the table's head and
   of a row under the pointer instead of staying white.
+- `benethos-mailbox-service`: under 860 px and on a touch screen a link
+  that looks like a small button, such as Reply to all, Forward and
+  Download original in the head of a mail, holds its icon and word in
+  the middle of its 40 px instead of 4 px above the buttons beside it.
 
 ## [0.19.0] - 2026-12-20
 

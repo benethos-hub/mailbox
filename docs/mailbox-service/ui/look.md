@@ -109,7 +109,8 @@ Part of [UI.md](../UI.md): section 7.
   names its word (2026-12-22). There a finger finds room as well: an
   icon or small button is at least 40 px each way, the small field
   beside it as high, a tick box 20 px, and the controls of a row stand
-  8 px apart.
+  8 px apart. A link that looks like a button holds its icon and word
+  in the middle of that height, as a button does.
 - **Tooltips** are the browser's own `title`, no part of our own
   (2026-12-21). A tooltip names a thing in a few words, and what a
   person needs to decide stands in the page, never in a tooltip alone.
