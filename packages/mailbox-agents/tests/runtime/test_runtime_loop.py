@@ -446,7 +446,7 @@ async def test_an_observe_that_fails_is_counted(world: Wired) -> None:
     run = worker(world)
     await run.run_pass()
 
-    await run._observe(ref("gone"))
+    await run.feed.observe(ref("gone"))
 
     assert failures(run, "mailbox_refused") == 1
 
@@ -456,7 +456,7 @@ async def test_a_fetch_stuck_on_a_message_is_counted(world: Wired) -> None:
     await run.run_pass()
     world.store.enqueue(ref("m1"), world.clock())
     world.service.down = True
-    run._stuck_at = lambda _ref: True  # type: ignore[method-assign]
+    run.stuck.at = lambda _ref: True  # type: ignore[method-assign]
 
     assert await run.process_due() == 1
 

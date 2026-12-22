@@ -2,9 +2,10 @@
 
 :class:`FakeService` answers the REST paths of the mailbox service the
 package uses, from messages kept in its wire format, and applies the
-updates it is sent. :class:`FakeGateway` answers chat completions from a
-queue of answers. Both record every request, so a test can say what was
-asked. Nothing here reaches a network.
+updates it is sent. :class:`FakeGateway` of ``agents_fake_gateway``
+answers chat completions from a queue of answers. Both record every
+request, so a test can say what was asked. Nothing here reaches a
+network.
 """
 
 from __future__ import annotations
@@ -21,7 +22,18 @@ from benethos_mailbox_agents import __version__
 
 from . import agents_fake_drafts as drafts
 from . import agents_fake_links as links
+from .agents_fake_gateway import FakeGateway, escaped
 from .agents_fake_outbox import Outbox
+
+__all__ = [
+    "ACCOUNT",
+    "FOLDERS",
+    "INVENTED",
+    "FakeGateway",
+    "FakeService",
+    "invented",
+    "wire_message",
+]
 
 ACCOUNT = "acc1"
 
@@ -110,22 +122,12 @@ def _paged(request: httpx.Request, items: list[dict[str, Any]]) -> httpx.Respons
     cursor = int(request.url.params.get("cursor", "0"))
     limit = int(request.url.params.get("limit", "200"))
     more = cursor + limit < len(items)
-    return _escaped(
+    return escaped(
         200,
         {
             "items": items[cursor : cursor + limit],
             "next_cursor": str(cursor + limit) if more else None,
         },
-    )
-
-
-def _escaped(status: int, body: Any) -> httpx.Response:
-    """JSON with every character beyond ASCII escaped, as a service may send
-    it: so a lone surrogate reaches the client as the escape it would be."""
-    return httpx.Response(
-        status,
-        content=json.dumps(body).encode("ascii"),
-        headers={"content-type": "application/json"},
     )
 
 
@@ -281,7 +283,7 @@ class FakeService:
         limit = int(request.url.params.get("limit", "200"))
         chunk = self.feed[start : start + limit]
         end = start + len(chunk)
-        return _escaped(
+        return escaped(
             200,
             {"changes": chunk, "state": str(end), "more": end < len(self.feed)},
         )
@@ -319,7 +321,7 @@ class FakeService:
         return any(roles.get(i) == role for i in message["folder_ids"])
 
     def _folders(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
-        return _escaped(200, self.folders.get(parts[1], []))
+        return escaped(200, self.folders.get(parts[1], []))
 
     def _create_folder(
         self, request: httpx.Request, parts: list[str]
@@ -346,7 +348,7 @@ class FakeService:
         found = self.messages.get((parts[1], parts[3]))
         if found is None:
             return _error(404, "not_found", "no such message")
-        return _escaped(200, found)
+        return escaped(200, found)
 
     def _summaries(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
         """The messages named by id that are there, in the order asked."""
@@ -354,7 +356,7 @@ class FakeService:
             return _error(404, "not_found", "no such path")
         ids = json.loads(request.content)["ids"]
         found = [self.messages.get((parts[1], i)) for i in ids]
-        return _escaped(200, {"items": [m for m in found if m is not None]})
+        return escaped(200, {"items": [m for m in found if m is not None]})
 
     def _thread(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
         account, thread = parts[1], parts[3]
@@ -370,7 +372,7 @@ class FakeService:
         )
         if not members:
             return _error(404, "not_found", "no such thread")
-        return _escaped(
+        return escaped(
             200,
             {
                 "id": thread,
@@ -413,7 +415,7 @@ class FakeService:
         found["keywords"] = keywords
         if "folder_ids" in body:
             found["folder_ids"] = list(body["folder_ids"])
-        return _escaped(200, found)
+        return escaped(200, found)
 
 
 def _parts(request: httpx.Request) -> list[str]:
@@ -444,55 +446,3 @@ def _kind(parts: list[str]) -> str:
     if len(parts) == 7 and parts[4] == "attachments" and parts[6] == "links":
         return "link"
     return _ACCOUNT_ROUTES.get((len(parts), parts[2]), "")
-
-
-class FakeGateway:
-    """An OpenAI-compatible chat completions endpoint with queued answers.
-
-    An answer is a dict, sent as the JSON content of the message, a string,
-    sent as the content as it is, or an ``httpx.Response``, sent whole.
-    """
-
-    def __init__(self, model: str = "reported-model") -> None:
-        self.model = model
-        self.answers: list[dict[str, Any] | str | httpx.Response] = []
-        self.requests: list[httpx.Request] = []
-        # Called while a question is answered, for what happens meanwhile.
-        self.during: Callable[[], None] | None = None
-
-    def answer(self, *answers: dict[str, Any] | str | httpx.Response) -> None:
-        self.answers.extend(answers)
-
-    def transport(self) -> httpx.MockTransport:
-        return httpx.MockTransport(self.handle)
-
-    def bodies(self) -> list[dict[str, Any]]:
-        return [json.loads(r.content) for r in self.requests]
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        if not request.url.path.endswith("/chat/completions"):
-            return httpx.Response(404, json={"error": {"message": "no such path"}})
-        if not self.answers:
-            return httpx.Response(503, json={"error": {"message": "no answer queued"}})
-        if self.during is not None:
-            self.during()
-        found = self.answers.pop(0)
-        if isinstance(found, httpx.Response):
-            return found
-        content = found if isinstance(found, str) else json.dumps(found)
-        return _escaped(
-            200,
-            {
-                "id": "chatcmpl-1",
-                "model": self.model,
-                "choices": [
-                    {
-                        "index": 0,
-                        "message": {"role": "assistant", "content": content},
-                        "finish_reason": "stop",
-                    }
-                ],
-                "usage": {"prompt_tokens": 120, "completion_tokens": 15},
-            },
-        )

@@ -333,7 +333,7 @@ async def test_a_message_found_gone_while_observed_loses_its_examples(
     assert alike_world.store.count_examples() == 1
     del alike_world.service.messages[("acc1", "m1")]
 
-    await run._observe(ref("m1"))
+    await run.feed.observe(ref("m1"))
 
     assert alike_world.store.count_examples() == 0
 
