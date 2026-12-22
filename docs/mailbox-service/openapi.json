@@ -361,10 +361,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Part of the name, regardless of case",
+              "description": "Part of the name or the description, regardless of case",
               "title": "Name"
             },
-            "description": "Part of the name, regardless of case"
+            "description": "Part of the name or the description, regardless of case"
           },
           {
             "name": "role",
@@ -13997,6 +13997,18 @@
             "type": "array",
             "title": "Attach Urls",
             "description": "The addresses the MCP server may fetch a file to attach from for the caller: those of the installation first, then the user's own, each once. A URL is allowed with the scheme, host and port of one and a path beneath its own, segment by segment."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "The user's description. Null while none is set."
           }
         },
         "type": "object",
@@ -16687,6 +16699,18 @@
             "title": "Ui Sign In",
             "description": "May sign in to the configuration UI. Without: an API user, tokens only. A password is then set in the UI or with `POST /v1/users/{user_id}/password`.",
             "default": false
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "One line of what the user is or is for, without the spaces around it: at most 200 characters, no line break or control character. An empty text or null: none."
           }
         },
         "type": "object",
@@ -16745,6 +16769,18 @@
             "type": "array",
             "title": "Attach Urls",
             "description": "The user's own addresses the MCP server may fetch a file to attach from, beside those of the installation. Each is https, or http for 127.0.0.1, ::1 and localhost alone, with no user, query or fragment. Read here, changed on the pages of the UI alone, with the password once more."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "One line of what the user is or is for, at most 200 characters. Null while none is set."
           },
           "has_password": {
             "type": "boolean",
@@ -16867,6 +16903,18 @@
             ],
             "title": "Ui Sign In",
             "description": "Not for the caller itself. Switched off, the user's password is deleted and its UI sessions end. Its tokens keep working."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "One line of what the user is or is for, without the spaces around it: at most 200 characters, no line break or control character. An empty text takes it away, null keeps it."
           }
         },
         "type": "object",

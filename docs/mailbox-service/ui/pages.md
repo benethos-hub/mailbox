@@ -36,7 +36,15 @@ none (5).
 also without `users.read`: it shows the user and its rights, and no
 other user (2026-12-21). Its tab **Settings**, the first of a user's
 page and the one the own page opens on (2026-12-22), holds what the
-person sets for themself. **Change your password** holds the new
+person sets for themself. Its first card, **Name and description**,
+holds the user's name and an optional description of one line, at
+most 200 characters, of what the user is or is for. Whoever may change
+the user (`update_user` over a user the caller covers) saves both with
+the card's Save, which posts to a route of its own, so the roles and
+grants of the tab Rights are never sent from there. Anyone else, the
+user itself without that right among them, reads both as facts. A
+refusal marks its field and keeps what was typed (2026-12-22).
+**Change your password** holds the new
 password twice, and its button asks the current password in the
 page's dialog, with a second factor that factor too (4.7). The
 **Time zone** shows the zone that holds. The **Addresses to fetch
@@ -205,7 +213,10 @@ One record. Cards from top to bottom, always in this order:
    have none, each is removed at its row.
    Without the script every form shows at once.
 3. **Change**: the form that edits the record, saved with one **Save**
-   button. Fields the caller may not change are not shown.
+   button. Fields the caller may not change are not shown. Its title
+   names what it holds where the record has more than one card to
+   change it: **Change rights and sign-in** on a user's page,
+   **Change rights** on the person's own and on a role's.
 4. **Danger**: the last card, always. One button, red, with a question
    before it: **Remove account**, **Delete user**, **Delete role**,
    **Remove webhook**. It says what happens and what stays.
@@ -305,12 +316,19 @@ is created on an editor page.
 
 Where the buttons of a form stand:
 
-- **An editor, or a form of its own page**: the primary first, Cancel
-  beside it, under the last card (New user, New role, Password), or at
-  the end of the one card that is the form (New message, each way of
-  Connect an account). Connect an account has its Cancel alone at the
-  end only while no form with a Connect is open. Where there is no way
-  back, as when a password must be changed first, there is no Cancel.
+- **A form that belongs to a card**: its buttons end the card, as its
+  last row, the primary first and Cancel beside it (2026-12-22), as on
+  the other cards: the card Name and description and the time zone of
+  a user's page, the password on the page Password and on the tab
+  Settings, New message, each way of Connect an account. This is the
+  standard, not a rule without exception: a page places them otherwise
+  where that serves it better, and no test forbids the other place.
+- **An editor page**: the primary first, Cancel beside it, under the
+  last card (New user, New role, New webhook). Connect an account has
+  its Cancel alone at the end only while no form with a Connect is
+  open. Where there is no way back, as when a password must be changed
+  first, there is no Cancel. The page Settings keeps its Save in its
+  head (4.2).
 - **A dialog**: Cancel first, the primary last.
 - **The head of a page**: the primary last.
 

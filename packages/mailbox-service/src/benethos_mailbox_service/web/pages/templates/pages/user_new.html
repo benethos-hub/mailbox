@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, icon with context %}
+{% from "components/ui.html" import breadcrumb, card, csrf_field, enter_button, field_error, icon, invalid with context %}
 {% from "components/grants.html" import grant_editor, role_checks, service_editor %}
 {% block title %}New user · {{ APP_NAME }}{% endblock %}
 {% block heading %}New user{% endblock %}
@@ -13,6 +13,13 @@
       <div class="field">
         <label for="f-name">Name</label>
         <input id="f-name" name="name" value="{{ typed.name if typed else '' }}" required{% if not rows | selectattr("fresh") | list %} autofocus{% endif %} placeholder="e.g. claude-desktop" />
+      </div>
+      {% set bad_text = err if err_field == "description" else none %}
+      <div class="field{{ ' invalid' if bad_text }}">
+        <label for="f-description">Description</label>
+        <input id="f-description" name="description" value="{{ typed.description if typed else '' }}" maxlength="{{ MAX_DESCRIPTION }}" aria-describedby="h-description"{{ invalid("description", bad_text) }} />
+        {{ field_error("description", bad_text) }}
+        <span class="hint" id="h-description">Optional. What this user is or is for.</span>
       </div>
       <div class="field">
         {% set to_ui = typed and typed.signs_in_to == "ui" %}

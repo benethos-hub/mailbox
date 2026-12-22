@@ -99,6 +99,13 @@ class User(BaseModel):
             "with the password once more."
         ),
     )
+    description: str | None = Field(
+        default=None,
+        description=(
+            "One line of what the user is or is for, at most 200 characters. "
+            "Null while none is set."
+        ),
+    )
 
 
 class Role(BaseModel):

@@ -64,3 +64,6 @@ class Me:
     # The addresses the MCP server may fetch a file to attach from for the
     # caller, the installation's first. Empty from a service that sends none.
     attach_urls: tuple[str, ...] = ()
+    # The user's own description. None while none is set, and from a
+    # service that sends none.
+    description: str | None = None

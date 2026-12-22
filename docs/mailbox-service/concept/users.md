@@ -177,6 +177,17 @@ with the role
     `send_draft` only as narrow as one of its own grants for them, or
     narrower.
 
+- **A description** (decided 2026-12-22): a user may carry one line
+  of free text of what it is or is for, at most 200 characters, without
+  a line break or a control character, none while not set. It is
+  changed with the user's name, by whoever may change the user
+  (`update_user` over a user the caller covers), and no right lets a
+  user write its own. In a change a missing field or null keeps it, an
+  empty text takes it away. The audit names it as changed, never its
+  text. It stays out of the service log, of the account menu and of
+  every answer of the MCP server, so a text an administrator wrote
+  never enters a model's context.
+
 ### Credentials
 
 - **API token**, for the API and the MCP server:
@@ -298,10 +309,10 @@ included for a grant on every account. `user`, `outcome`, `recipient`
 
 | Method | Path | Right |
 |---|---|---|
-| GET | `/v1/me` | any authenticated user. Who am I, and my effective rights resolved to operations per account, with how each account fares: `status`, `attention`, `last_sync_at`. `connection`: the connected app the caller came through, null for an API token. `attach_urls`: the addresses the MCP server may fetch a file to attach from for the caller, those of the setting first, then the user's own (7.10) |
+| GET | `/v1/me` | any authenticated user. Who am I, and my effective rights resolved to operations per account, with how each account fares: `status`, `attention`, `last_sync_at`. `connection`: the connected app the caller came through, null for an API token. `attach_urls`: the addresses the MCP server may fetch a file to attach from for the caller, those of the setting first, then the user's own (7.10). `description`: the caller's own |
 | GET | `/v1/permissions` | any authenticated user. The catalogue of operations and groups |
-| GET / POST | `/v1/users` | GET `users.read`, POST `users.manage` |
-| GET / PATCH / DELETE | `/v1/users/{user_id}` | GET `users.read`, the others `users.manage`. Name, roles, service, grants, disabled, `ui_sign_in`. Each answer also says how the user signs in to the UI: `has_password`, `must_change`, `last_sign_in_at`, `second_factor` |
+| GET / POST | `/v1/users` | GET `users.read`, POST `users.manage`. `name` of GET finds in the name and in the description |
+| GET / PATCH / DELETE | `/v1/users/{user_id}` | GET `users.read`, the others `users.manage`. Name, description, roles, service, grants, disabled, `ui_sign_in`. Each answer also says how the user signs in to the UI: `has_password`, `must_change`, `last_sign_in_at`, `second_factor` |
 | GET / POST | `/v1/users/{user_id}/tokens` | GET `users.read`, POST `users.manage`, both only for a user the caller covers. POST returns the token once |
 | DELETE | `/v1/users/{user_id}/tokens/{token_id}` | `users.manage`. Revoke |
 | POST | `/v1/users/{user_id}/password` | `users.manage`. A password to change at the next sign-in, or a one-time password answered once |

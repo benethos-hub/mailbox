@@ -119,7 +119,8 @@ Part of [UI.md](../UI.md): section 7.
   a tag of a right with its plain words (`right_word`), what an account
   can do, where a setting's value comes from and that it is read at
   the start, a user of the API alone, the dot of unread mail, a text
-  cut short with its whole text. A count, a state such as active or
+  cut short with its whole text, such as a user's description under
+  its name. A count, a state such as active or
   connected and a name stand plain.
 - **One icon, one meaning**: an icon says one thing on every page, and
   two controls side by side never share one. A new meaning takes an

@@ -10,7 +10,7 @@
   {% call fact("Service rights") %}{{ service_of(role.service) }}{% endcall %}
   {% call fact("Grants") %}{{ grants_of(role.grants, names) }}{% endcall %}
   {% if holders is not none %}
-  {% call fact("Users") %}{% for user in holders %}<a class="tag" href="/ui/users/{{ user.id }}">{{ user.name }}</a> {% else %}—{% endfor %}{% endcall %}
+  {% call fact("Users") %}{% for user in holders %}<a class="tag" href="/ui/users/{{ user.id }}"{% if user.description %} title="{{ user.description }}"{% endif %}>{{ user.name }}</a> {% else %}—{% endfor %}{% endcall %}
   {% endif %}
   {% if role_template %}
   {% call fact("Template") %}Its grants name no account, so it gives nothing and is not given. It is loaded into the rights of a user, under Start from on the user's page, and the accounts are chosen there.{% if holders %} A user who held it before stays with it until it is taken away.{% endif %}{% endcall %}
@@ -20,7 +20,7 @@
 {% if can_update %}
 <form method="post" action="/ui/roles/{{ role.id | segment }}" data-unsaved{% if from_form %} data-typed{% endif %}>
   {{ csrf_field() }}
-  {% call card("Change", meta="Takes effect at once for every user with this role.") %}
+  {% call card("Change rights", meta="Takes effect at once for every user with this role.") %}
     <details class="fold"{% if err %} open{% endif %}>
       <summary>Service rights</summary>
       {{ service_editor(service, service_names, service_ops) }}

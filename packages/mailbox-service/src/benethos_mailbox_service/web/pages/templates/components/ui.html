@@ -52,6 +52,11 @@
 
 {# A card with a heading. ``meta``: the small line beside it, ``tags``:
    markup at the right, ``tight``: the body without padding, for a table. #}
+{# A text under a name, a user's description, on a line of its own:
+   cut at ``length`` characters with "…", and then the whole as its
+   tooltip (docs/mailbox-service/ui/look.md). Nothing without a text. #}
+{% macro sub_line(text, length=60) %}{% if text %}{% if text | length > length %}<span class="sub" title="{{ text }}">{{ text | truncate(length, True, "…", 0) }}</span>{% else %}<span class="sub">{{ text }}</span>{% endif %}{% endif %}{% endmacro %}
+
 {% macro card(title=None, meta=None, tags=None, tight=False, id=None) %}
 <section class="card"{% if id %} id="{{ id }}"{% endif %}>
   {% if title %}<header><h2>{{ title }}</h2>{% if meta is not none %}<span class="meta">{{ meta }}</span>{% endif %}{% if tags %}<span class="right">{{ tags }}</span>{% endif %}</header>{% endif %}

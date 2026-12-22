@@ -74,7 +74,7 @@ def test_the_effective_rights_show_nothing_of_a_grant_without_an_account(
     )
     held = services.users.create_user(ADMIN, "held", ["mixed"], [])
     page = ui.get(f"/ui/users/{held.id}").text
-    effective = page.split("Effective rights", 1)[1].split("<h2>Change</h2>", 1)[0]
+    effective = page.split("Effective rights", 1)[1].split("<h2>Change rights", 1)[0]
     assert (
         '<span class="tag accent" '
         'title="read mail, folders, threads and attachments">mail.read</span>'
@@ -111,7 +111,7 @@ def test_the_page_of_a_template_says_what_it_is(
     services.roles.create_role(ADMIN, "readers", [EVERY])
     plain = ui.get("/ui/roles/readers").text
     assert "It is loaded into the rights of a user" not in plain
-    assert "no account" not in plain.split("<h2>Change</h2>", 1)[0]
+    assert "no account" not in plain.split("<h2>Change rights</h2>", 1)[0]
 
 
 def test_a_template_held_still_shows_its_holder(

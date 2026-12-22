@@ -207,6 +207,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   recipients before Save. New role loads a role the same way, beside
   its four templates: the id of the new role is typed, and a loaded
   grant may stay without an account there.
+- `benethos-mailbox-service`: a user has an optional `description`, one
+  line of what it is or is for, null while none is set, at most 200
+  characters without a line break or a control character.
+  `POST /v1/users` and `PATCH /v1/users/{user_id}` take it: in a change
+  null or a missing field keeps it, an empty text takes it away. A user
+  read through the API carries it, and `GET /v1/me` the caller's own.
+  `name` of `GET /v1/users` finds in the description as well. Schema 33
+  adds it, empty for every user.
+- `benethos-mailbox-client`: `User.description` and `Me.description`,
+  None from a service that sends none. `create_user` and `update_user`
+  take `description`, an empty text to take it away.
 
 ### Changed
 - `benethos-mailbox-service`: a locked button of the UI looks locked:
@@ -620,6 +631,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   account can do, where a setting comes from and that it is read at the
   start, a user of the API alone, a role that is a template, and the dot
   of unread mail.
+- `benethos-mailbox-service`: a user's name is changed at the top of
+  the tab Settings of the user's page, beside its description, in the
+  card Name and description with a Save of its own. The card Change of
+  the tab Rights no longer holds the name. Without the right to change
+  the user, both are shown as facts. New user takes a description as
+  well. The list Users shows it under the name, cut at 60 characters
+  with the whole as the tooltip, as does the card You of the Overview.
+  The head of the user's page shows it whole, and a role's page as the
+  tooltip of each user that holds it. The search of the list Users
+  reads "Name or description" and finds in both.
+- `benethos-mailbox-service`: the card that changes rights is titled by
+  what it holds: Change rights and sign-in on another user's page,
+  Change rights on one's own page and on a role's. It was Change.
+- `benethos-mailbox-service`: Change password, on the page Password and
+  on the tab Settings of one's own page, and the Save of the time zone
+  stand in their card, as its last row, as on the other cards.
 - `benethos-mailbox-service`: Settings is the first tab of a user's
   page. The own page opens on it and another user's on Rights, and a
   form of Rights, such as Change or a role loaded, comes back to Rights.

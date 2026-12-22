@@ -228,3 +228,15 @@ These rules bind every page.
 - 2026-12-22: Settings is the first tab of a user's page. The own page
   opens on it, another user's on Rights, and a form of Rights comes
   back to Rights (6.3).
+- 2026-12-22: a user's name and its description stand at the top of
+  the tab Settings, in a card of their own, changed by whoever may
+  change the user and shown as facts to anyone else. The name left the
+  card Change of the tab Rights (3).
+- 2026-12-22: the card that changes a user's or a role's rights is
+  titled by what it holds, **Change rights and sign-in** on another
+  user's page, **Change rights** on the person's own and on a role's.
+  Its button stays **Save** (3).
+- 2026-12-22: a form that belongs to a card ends in it, its buttons the
+  card's last row, as the standard and not a rule without exception.
+  Editor pages keep theirs under the last card, the page Settings in
+  its head (4.3).

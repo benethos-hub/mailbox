@@ -173,7 +173,6 @@ def test_a_refused_change_keeps_what_was_typed(
         ui,
         f"/ui/users/{user.id}",
         {
-            "name": "Renamed",
             "signs_in_to": "api",
             "disabled": "1",
             "grants": "1",
@@ -185,7 +184,8 @@ def test_a_refused_change_keeps_what_was_typed(
     assert refused.status_code == 400
     page = refused.text
     assert "sends per day must be a number" in page
-    assert 'name="name" value="Renamed"' in page
+    # The name is changed on the tab Settings, not in this form.
+    assert 'name="name"' not in page
     assert 'name="disabled" value="1" checked' in page
     assert '<details class="fold" open>' in page and 'value="many"' in page
     assert services.users.get_user(ADMIN, user.id).name == "someone"

@@ -62,7 +62,8 @@ async def list_users(
     users: Users,
     passwords: Passwords,
     name: Annotated[
-        str | None, Query(description="Part of the name, regardless of case")
+        str | None,
+        Query(description="Part of the name or the description, regardless of case"),
     ] = None,
     role: Annotated[str | None, Query(description="A role the user holds")] = None,
     disabled: bool | None = None,
@@ -101,6 +102,7 @@ async def create_user(
         data.grants,
         service=data.service,
         ui_sign_in=data.ui_sign_in,
+        description=data.description,
     )
     return _user(passwords, made)
 
@@ -129,6 +131,7 @@ async def update_user(
         grants=data.grants,
         disabled=data.disabled,
         ui_sign_in=data.ui_sign_in,
+        description=data.description,
     )
     return _user(passwords, changed)
 

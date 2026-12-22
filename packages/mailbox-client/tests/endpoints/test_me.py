@@ -92,3 +92,11 @@ async def test_me_names_the_addresses_to_fetch_from(make_client: Callable) -> No
     assert me.attach_urls == tuple(urls)
     # A service that sends none: no address.
     assert (await make_client(FakeApi(ME)).get_me()).attach_urls == ()
+
+
+async def test_me_reads_the_own_description(make_client: Callable) -> None:
+    text = "Reads the mail of the night shift"
+    me = await make_client(FakeApi({**ME, "description": text})).get_me()
+    assert me.description == text
+    # A service that sends none: none.
+    assert (await make_client(FakeApi(ME)).get_me()).description is None

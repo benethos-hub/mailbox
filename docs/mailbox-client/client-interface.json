@@ -916,7 +916,7 @@
   },
   "benethos_mailbox_client.endpoints.users": {
     "create_user": {
-      "signature": "(name: 'str', *, roles: 'list[str] | None' = None, service: 'list[str] | None' = None, grants: 'Sequence[Grant] | None' = None, ui_sign_in: 'bool | None' = None) -> 'Call[User]'"
+      "signature": "(name: 'str', *, roles: 'list[str] | None' = None, service: 'list[str] | None' = None, grants: 'Sequence[Grant] | None' = None, ui_sign_in: 'bool | None' = None, description: 'str | None' = None) -> 'Call[User]'"
     },
     "delete_user": {
       "signature": "(user_id: 'str') -> 'Call[None]'"
@@ -931,7 +931,7 @@
       "signature": "(user_id: 'str', password: 'str | None' = None) -> 'Call[NewPassword]'"
     },
     "update_user": {
-      "signature": "(user_id: 'str', *, name: 'str | None' = None, roles: 'list[str] | None' = None, service: 'list[str] | None' = None, grants: 'Sequence[Grant] | None' = None, disabled: 'bool | None' = None, ui_sign_in: 'bool | None' = None) -> 'Call[User]'"
+      "signature": "(user_id: 'str', *, name: 'str | None' = None, roles: 'list[str] | None' = None, service: 'list[str] | None' = None, grants: 'Sequence[Grant] | None' = None, disabled: 'bool | None' = None, ui_sign_in: 'bool | None' = None, description: 'str | None' = None) -> 'Call[User]'"
     },
     "user": {
       "signature": "(item: 'dict[str, Any]') -> 'User'"
@@ -1658,6 +1658,10 @@
         "attach_urls": {
           "type": "tuple[str, ...]",
           "default": "()"
+        },
+        "description": {
+          "type": "str | None",
+          "default": "None"
         }
       }
     },
@@ -2699,6 +2703,10 @@
         "attach_urls": {
           "type": "tuple[str, ...]",
           "default": "()"
+        },
+        "description": {
+          "type": "str | None",
+          "default": "None"
         }
       }
     }

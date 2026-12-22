@@ -41,6 +41,7 @@ class SqlUserRepository(table_rows.SqlRows[User]):
                         "disabled",
                         "ui_sign_in",
                         "attach_urls",
+                        "description",
                     ],
                     conn.dialect,
                 ).values(
@@ -53,6 +54,7 @@ class SqlUserRepository(table_rows.SqlRows[User]):
                     disabled=int(user.disabled),
                     ui_sign_in=int(user.ui_sign_in),
                     attach_urls=json.dumps(user.attach_urls),
+                    description=user.description,
                     position=table_rows.next_position(users),
                 )
             )
@@ -100,6 +102,7 @@ def _user(row: sa.RowMapping) -> User:
         disabled=bool(row["disabled"]),
         ui_sign_in=bool(row["ui_sign_in"]),
         attach_urls=json.loads(row["attach_urls"]),
+        description=row["description"],
     )
 
 

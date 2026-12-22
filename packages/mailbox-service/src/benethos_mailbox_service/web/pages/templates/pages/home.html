@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import anywhere_tag, card, empty, fact, facts, link_button, rights_tags %}
+{% from "components/ui.html" import anywhere_tag, card, empty, fact, facts, link_button, rights_tags, sub_line %}
 {% from "components/grants.html" import role_tags, sending_of %}
 {% block title %}Overview · {{ APP_NAME }}{% endblock %}
 {% block heading %}Overview{% endblock %}
 {% block subheading %}<div class="sub">Signed in as {{ rights.name }}</div>{% endblock %}
 {% block content %}
 {% call facts("You") %}
-  {{ fact("Name", rights.name) }}
+  {% call fact("Name") %}{{ rights.name }}{{ sub_line(rights.description) }}{% endcall %}
   {% call fact("Roles") %}{{ role_tags(rights.roles) }}{% endcall %}
   {% call fact("Accounts") %}{{ rows | length }} you may use{% endcall %}
   {% if view.groups or view.operations %}

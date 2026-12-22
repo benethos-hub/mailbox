@@ -78,6 +78,8 @@ class EffectiveRights:
     # The addresses the MCP server may fetch a file to attach from for the
     # caller: the installation's first, then the user's own, each once.
     attach_urls: list[str] = field(default_factory=list)
+    # The user's own description, for ``me`` alone.
+    description: str | None = None
 
 
 class Effective:

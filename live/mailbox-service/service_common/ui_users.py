@@ -153,7 +153,7 @@ def check_users(run: Run, browser: httpx.Client, url: str, account_id: str) -> N
         )
         browser.post(
             user_path,
-            data={"csrf_token": csrf, "name": "ui-live-reader", "disabled": "1"},
+            data={"csrf_token": csrf, "disabled": "1"},
         )
         run.check(
             "a disabled user is signed out at once",
@@ -187,7 +187,6 @@ def check_template(run: Run, browser: httpx.Client, csrf: str, user_path: str) -
         f"{user_path}/load",
         data={
             "csrf_token": csrf,
-            "name": "ui-live-reader",
             "grants": "0",
             "load": "ui-live-template",
         },

@@ -48,6 +48,7 @@ from .routes import (
     time_zone,
     tokens,
     totp,
+    user_about,
     users,
     webhooks,
 )
@@ -81,6 +82,7 @@ AREAS = (
     passkeys,
     time_zone,
     attach_urls,
+    user_about,
     role_loads,
     roles,
     webhooks,

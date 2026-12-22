@@ -53,6 +53,14 @@ class UserRules:
         self.require_covers_user(access, user)
         return user
 
+    def description_of(self, user_id: str) -> str | None:
+        """The description of the user, none for a caller no stored user
+        stands behind."""
+        try:
+            return self._users.get(user_id).description
+        except NotFoundError:
+            return None
+
     def require_covers_user(self, access: Access, user: User) -> None:
         if not self.covers_user(access, user):
             raise ForbiddenError("cannot grant or manage rights the caller lacks")
@@ -172,6 +180,30 @@ def named(what: str, name: str) -> str:
             f"the name of {what} must not hold a line break or a control character"
         )
     return name
+
+
+# The length of a user's description, one line of what it is or is for.
+MAX_DESCRIPTION = 200
+
+
+def described(description: str) -> str | None:
+    """A user's description as it is kept: without the spaces around it,
+    none when nothing is left, on one line and at most
+    ``MAX_DESCRIPTION`` characters. A refusal names the rule, never the
+    text."""
+    description = description.strip()
+    if not description:
+        return None
+    if len(description) > MAX_DESCRIPTION:
+        raise BadRequestError(
+            f"the description of a user has {MAX_DESCRIPTION} characters at most"
+        )
+    if text.has_control(description):
+        raise BadRequestError(
+            "the description of a user must not hold a line break or a "
+            "control character"
+        )
+    return description
 
 
 def fetch_addresses(values: Iterable[str]) -> list[str]:

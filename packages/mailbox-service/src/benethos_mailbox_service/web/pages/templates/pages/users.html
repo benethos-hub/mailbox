@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import card, csrf_field, empty, filter_bar, icon, link_button, pager, tick, tick_all with context %}
+{% from "components/ui.html" import card, csrf_field, empty, filter_bar, icon, link_button, pager, sub_line, tick, tick_all with context %}
 {% from "components/grants.html" import rights_of, role_tags %}
 {% block title %}Users · {{ APP_NAME }}{% endblock %}
 {% block heading %}Users{% endblock %}
@@ -44,6 +44,7 @@
           {% if user.id == me.user_id %}<span class="tag">you</span>{% endif %}
           {% if not user.ui_sign_in %}<span class="tag" title="Signs in with tokens, never to the UI">API only</span>{% endif %}
           {% if user.disabled %}<span class="tag bad">disabled</span>{% endif %}
+          {{ sub_line(user.description) }}
         </td>
         <td>{{ role_tags(user.roles) }}</td>
         <td>{% if user.roles and not user.service and not user.grants %}<span class="muted">by its roles</span>{% else %}{{ rights_of(user.service, user.grants, names) }}{% endif %}</td>
