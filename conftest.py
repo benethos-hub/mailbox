@@ -33,14 +33,21 @@ class OffThisMachineError(AssertionError):
     """No error of the network, so that no code takes it for one."""
 
 
+def _name(host: object) -> str:
+    """The host as text: a library may hand it on as bytes."""
+    if isinstance(host, bytes):
+        return host.decode("ascii", "replace")
+    return "" if host is None else str(host)
+
+
 def _here(host: object) -> bool:
     """Whether ``host`` is this machine: none, localhost, or an address of
     the loopback, also one to listen on that names every interface."""
-    name = host.decode("ascii", "replace") if isinstance(host, bytes) else host
-    if name in (None, "", "localhost", socket.gethostname()):
+    name = _name(host)
+    if name in ("", "localhost", socket.gethostname()):
         return True
     try:
-        address = ipaddress.ip_address(str(name).partition("%")[0])
+        address = ipaddress.ip_address(name.partition("%")[0])
     except ValueError:
         return False
     return address.is_loopback or address.is_unspecified
@@ -49,7 +56,7 @@ def _here(host: object) -> bool:
 def _numeric(host: object) -> bool:
     """Whether ``host`` is an address already: it is looked up nowhere."""
     try:
-        ipaddress.ip_address(str(host).partition("%")[0])
+        ipaddress.ip_address(_name(host).partition("%")[0])
     except ValueError:
         return False
     return True
@@ -63,7 +70,7 @@ def _refuse(what: str) -> None:
 def _lookup(real: Callable[..., Any]) -> Callable[..., Any]:
     def looked_up(host: Any, *args: Any, **kwargs: Any) -> Any:
         if not _here(host) and not _numeric(host):
-            _refuse(f"the address of {host!r}")
+            _refuse(f"the address of {_name(host)}")
         return real(host, *args, **kwargs)
 
     return looked_up
@@ -77,7 +84,7 @@ def _connection(real: Callable[..., Any]) -> Callable[..., Any]:
     def connected(*args: Any, **kwargs: Any) -> Any:
         for value in (*args, *kwargs.values()):
             if isinstance(value, tuple) and value and not _here(value[0]):
-                _refuse(f"a connection to {value[0]!r}")
+                _refuse(f"a connection to {_name(value[0])}")
         return real(*args, **kwargs)
 
     return connected

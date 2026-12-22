@@ -117,8 +117,9 @@ def test_a_sign_in_with_a_code_asks_no_provider(
     with contextlib.suppress(Exception):
         asyncio.run(services.oauth.start_device(CALLER, ProviderType.MICROSOFT))
 
-    [asked] = _refused(asked_beyond_this_machine)
-    assert "login.microsoftonline.com" in asked
+    assert _refused(asked_beyond_this_machine) == [
+        "the address of login.microsoftonline.com"
+    ]
 
 
 def test_autodiscovery_asks_no_name_server_and_no_host(
