@@ -266,6 +266,7 @@ def test_the_audit_names_each_change_of_the_source() -> None:
     built.live.take_once()
     built.live.use_file(HOST)
     assert "configuration" in built.kept()[0]
+    built.clock.tick(seconds=1)  # the newest first, by its time
     built.live.import_settings(HOST)
     assert built.kept()[0].startswith("took ")
     assert "connect_loopback" in built.kept()[0]
