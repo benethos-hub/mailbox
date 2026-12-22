@@ -74,7 +74,7 @@ dependencies = [
     # brings it too.
     "httpx~=0.29.0",
     # PDF attachments reach the model as page images (rendering/pdf.py).
-    "pypdfium2~=5.15.2",
+    "pypdfium2~=5.16.0",
     # The HTTP transport (serving/http.py); mcp brings it too.
     "uvicorn>=0.38",
     # Imported here as well, though mcp brings them: the ASGI types of the
