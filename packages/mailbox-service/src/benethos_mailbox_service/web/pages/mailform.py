@@ -213,7 +213,7 @@ def show(
         action_name=action_name,
         title="Draft" if draft_id else (action_name or "New message"),
         trail=[
-            *mail_trail(account),
+            *mail_trail(caller, account),
             *([("Drafts", f"/ui/accounts/{account_id}/drafts")] if draft_id else []),
         ],
         values=values,

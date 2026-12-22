@@ -39,12 +39,18 @@ class Group:
     entries: list[Entry]
 
 
+def opens_accounts(caller: Access) -> bool:
+    """Whether the page Accounts is the caller's: it lists or connects
+    one. Without it the overview lists the accounts the caller may use."""
+    return caller.anywhere("list_accounts") or caller.allows("create_account")
+
+
 def navigation(caller: Access, attention: Attention | None = None) -> list[Group]:
     """The groups of the sidebar, each with the entries the caller may
     open. A group without entries is left out."""
     attention = attention or Attention()
     mailboxes = []
-    if caller.anywhere("list_accounts") or caller.allows("create_account"):
+    if opens_accounts(caller):
         mailboxes.append(
             Entry("accounts", "Accounts", "at", "/ui/accounts", attention.accounts)
         )
@@ -139,11 +145,14 @@ def outboxes(caller: Access, account_ids: Iterable[str]) -> set[str]:
     }
 
 
-def mail_trail(account: Account, folder: tuple[str, str] | None = None) -> Trail:
+def mail_trail(
+    caller: Access, account: Account, folder: tuple[str, str] | None = None
+) -> Trail:
     """Accounts › the account's mail › a folder, for the pages of one
-    account's mail. ``folder``: its id and name."""
+    account's mail. ``folder``: its id and name. A caller without the
+    page Accounts starts at the overview, which lists its accounts."""
     trail: Trail = [
-        ("Accounts", "/ui/accounts"),
+        ("Accounts", "/ui/accounts") if opens_accounts(caller) else ("Overview", "/ui"),
         (account.email, mail_url(account.id)),
     ]
     if folder is not None:

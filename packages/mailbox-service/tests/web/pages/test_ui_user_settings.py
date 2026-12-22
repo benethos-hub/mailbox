@@ -34,10 +34,11 @@ def test_every_user_opens_its_own_page_and_its_settings(services: Services) -> N
     # The own password, with the way back to this tab.
     assert '<form method="post" action="/ui/password">' in text
     assert '<input type="hidden" name="back" value="settings" />' in text
-    # The zone to choose, the addresses to read, the second factor linked.
+    # The zone to choose, the second factor linked. No addresses to fetch
+    # files from: the user may neither draft nor send and keeps none.
     assert '<form method="post" action="/ui/time-zone">' in text
     assert '<input id="f-zone" name="zone" list="zone-names"' in text
-    assert "Addresses to fetch files from" in text and "data-list-new" not in text
+    assert "Addresses to fetch files from" not in text
     assert '<a href="/ui/second-factor">Set up a second factor</a>' in text
     # No way to a list it cannot open, and another user stays closed.
     assert 'href="/ui/users"' not in text.split("<main")[1]

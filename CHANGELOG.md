@@ -609,6 +609,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   group of ticks, such as Roles, Accounts and Rights of a grant or the
   Events of a webhook, and the chip of a filter says which filter it
   removes.
+- `benethos-mailbox-service`: a user who may only read mail is no
+  longer shown what it cannot use: the breadcrumb of its mail pages
+  starts at the overview, not at an empty page Accounts, the overview
+  leaves out the column Sending where the user sends from no account,
+  and its own Settings leave out the addresses to fetch files from
+  where it may neither draft nor send, keeps none and may set none.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
