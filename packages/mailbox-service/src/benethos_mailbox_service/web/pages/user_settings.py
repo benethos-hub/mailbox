@@ -74,6 +74,6 @@ def _proof_of(request: Request, caller: Access, asked: bool) -> dict[str, Any]:
     if not asked:
         return {"needs_code": False, "ways": None}
     return {
-        "needs_code": get_attach_urls(request).needs_code(caller),
+        "needs_code": get_attach_urls(request).has_second_factor(caller),
         "ways": offered(request, caller.user_id),
     }

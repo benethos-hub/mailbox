@@ -82,15 +82,10 @@ class AttachUrlService:
             own = []
         return list(dict.fromkeys([*self.installation(), *filter(_holds, own)]))
 
-    def needs_code(self, access: Access) -> bool:
-        """Whether the caller confirms a change with a code or a passkey
-        of its second factor as well."""
+    def has_second_factor(self, access: Access) -> bool:
+        """Whether the caller has a second factor, which a save of a list
+        asks for beside the password. Who may save is asked apart."""
         return self._auth.has_second_factor(access.user_id)
-
-    def own(self, access: Access) -> list[str]:
-        """The caller's own list."""
-        access.require("set_own_attach_urls")
-        return self._users.get(access.user_id).attach_urls
 
     def review_own(self, access: Access, urls: list[str]) -> AddressReview:
         """What saving ``urls`` as the caller's own list would change. An

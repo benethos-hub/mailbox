@@ -93,7 +93,8 @@ class UserService:
         return self._rights_of(access, user_id)
 
     def own_rights(self, access: Access) -> EffectiveRights:
-        """What the caller may do, as ``rights_of`` tells it of a user."""
+        """What the caller itself may do, for its own page. No right needed:
+        every signed-in user may read it, as ``own_user``."""
         return self._rights_of(access, access.user_id)
 
     def _rights_of(self, access: Access, user_id: str) -> EffectiveRights:

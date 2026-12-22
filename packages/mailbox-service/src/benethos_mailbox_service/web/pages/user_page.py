@@ -262,7 +262,8 @@ def _tabs(
     user_id: str,
     form: FormData | None,
     token_form: FormData | None,
-    *typed_settings: object,
+    typed_urls: list[str] | None,
+    about: dict[str, str] | None,
 ) -> dict[str, Any]:
     """The tabs the caller sees, each with its address, and the one shown:
     the one of a refused form, else the one the address names, else
@@ -280,6 +281,6 @@ def _tabs(
         tab = "rights"
     elif token_form is not None:
         tab = "access"
-    elif any(typed is not None for typed in typed_settings):
+    elif typed_urls is not None or about is not None:
         tab = "settings"
     return {"tabs_shown": shown, "tab": tab}

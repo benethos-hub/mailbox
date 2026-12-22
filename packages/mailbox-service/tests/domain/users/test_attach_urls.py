@@ -174,7 +174,7 @@ def test_only_who_may_update_the_user_saves_its_list(services: Services) -> None
         asyncio.run(
             services.attach_urls.set_own(holder, [], _proof("not the password"))
         )
-    assert services.attach_urls.own(holder) == [SHARED]
+    assert services.users.own_user(holder).attach_urls == [SHARED]
 
 
 def test_without_the_right_no_own_list_is_saved(services: Services) -> None:
