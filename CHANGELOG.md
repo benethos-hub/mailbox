@@ -620,6 +620,20 @@ adheres to [Semantic Versioning](https://semver.org/).
   account can do, where a setting comes from and that it is read at the
   start, a user of the API alone, a role that is a template, and the dot
   of unread mail.
+- `benethos-mailbox-service`: Settings is the first tab of a user's
+  page. The own page opens on it and another user's on Rights, and a
+  form of Rights, such as Change or a role loaded, comes back to Rights.
+- `benethos-mailbox-service`: every password field of the UI has an eye
+  beside it that shows what was typed and hides it again: the sign-in,
+  the cards of a password, the proof in a dialog, an account's password
+  and the secret of a provider's app. It was a word Show beside the two
+  new passwords alone. The fields of Change your password stand one
+  under another, each as wide.
+- `benethos-mailbox-service`: Change password asks its proof as every
+  other step does. The card holds the new password and the new password
+  again, and Change password opens a dialog that asks the current
+  password, or the one-time password, and the second step with a second
+  factor. A wrong proof opens the dialog again.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
@@ -738,6 +752,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   of a row of the Audit says This record instead of Everything about
   this record, which stays its tooltip, so the actions that stay at
   the right edge no longer cover the column Outcome.
+- `benethos-mailbox-service`: after a form refused for a missing right
+  or a record out of reach, the notice is a sentence as on the error
+  page, "You may not do this. It needs the right to delete user." or
+  "This account does not exist, or no longer.", instead of the
+  service's "missing right: delete_user." or "Account <id> not found.".
+  A batch of users names each one it refused that way, and a sentence
+  names no id: a right missing on an account reads "on this account".
+- `benethos-mailbox-service`: an icon button that removes or ends
+  something, such as the bin of a row and Delete for good in the head
+  of a mail, is red at rest, not only when pointed at, so on a touch
+  screen it is red too. The other icon buttons stay quiet.
 
 ## [0.19.0] - 2026-12-20
 

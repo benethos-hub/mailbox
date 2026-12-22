@@ -197,3 +197,35 @@ def test_the_question_carries_its_sentence_its_icon_and_a_way_back(
         dialog.locator("#confirm-cancel").click()
         expect(dialog).to_be_hidden()
         expect(page.get_by_role("button", name="Cancel send")).to_be_visible()
+
+
+# The colour a control is painted in at rest, and that of red on the page.
+COLOURS = """([selector]) => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--bad)";
+    document.body.append(probe);
+    const bad = getComputedStyle(probe).color;
+    probe.remove();
+    const of = name => getComputedStyle(document.querySelector(name)).color;
+    return [bad, of(selector), of('button.icon-btn:not(.danger)')];
+}"""
+
+
+def test_an_icon_button_that_removes_is_red_at_rest(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """Delete for good in the head of a mail was grey like every icon
+    button until pointed at, and never red on a touch screen."""
+    account = apart(
+        create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
+    )
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/accounts/{account.id}/mail")
+        page.locator('a[href*="/mail/m"][href*="list="]').first.click()
+        page.mouse.move(0, 0)
+        bad, purge, quiet = page.evaluate(
+            COLOURS, ['button.icon-btn.danger[aria-label="Delete for good"]']
+        )
+        assert purge == bad
+        assert quiet != bad

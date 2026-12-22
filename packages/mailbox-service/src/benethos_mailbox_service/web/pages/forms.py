@@ -157,7 +157,7 @@ def failing(
     path: str,
     prefix: str = "",
     again: Again | None = None,
-    dialog: str | None = None,
+    dialog: FieldOf = None,
     first: str | None = None,
     field: FieldOf = None,
     name: str | None = None,
@@ -166,7 +166,8 @@ def failing(
     ``path`` with the message, ``prefix`` in front of it, or shows the
     form's page ``again``: an editor keeps what was typed (docs/mailbox-service/UI.md
     4.7). A form sent from a dialog names it as ``dialog``: the page opens it
-    again with the message. A form with a second factor names the
+    again with the message, or finds it from the error, as ``field``
+    does. A form with a second factor names the
     method it came by as ``first`` (``first_way``): the page shows it
     first again. ``field`` names the field the error belongs to, or
     finds it from the error, else a form error names its own: the page
@@ -183,7 +184,7 @@ def failing(
             path,
             redact.redact(f"{prefix}{said}"),
             again,
-            dialog,
+            dialog(exc) if callable(dialog) else dialog,
             first,
             where,
             name,

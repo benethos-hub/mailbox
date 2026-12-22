@@ -233,7 +233,7 @@ def test_a_reader_sees_no_forms(
     assert "Connect an account" not in app_client.get("/ui/accounts").text
     assert app_client.get("/ui/accounts/new").status_code == 403
     refused = post(app_client, f"/ui/accounts/{account_id}/delete")
-    assert "missing right" in refused.text
+    assert "You may not do this. It needs the right to" in refused.text
 
 
 def test_an_unknown_account_is_404(ui: TestClient) -> None:

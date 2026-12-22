@@ -315,7 +315,7 @@ def test_a_second_factor_guards_the_password_change(
     assert nonce is not None
     app_client.post("/ui/login/code", data={"code": codes[0], "nonce": nonce.group(1)})
     page = app_client.get("/ui/password").text
-    assert "data-ways" in page and 'id="f-password-totp"' in page
+    assert "data-ways" in page and 'id="f-change-password-totp"' in page
     new = "a brand new long passphrase"
     fields = {"current_password": password, "new_password": new, "repeat_password": new}
     refused = post(app_client, "/ui/password", fields)

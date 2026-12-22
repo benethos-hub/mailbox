@@ -109,7 +109,7 @@ def test_an_unknown_address_is_a_sentence(ui: TestClient) -> None:
 def test_a_change_without_the_right_says_do_this() -> None:
     words = error_words(403, "missing right: update_user on account acc_1", False)
     assert words.sentence == (
-        "You may not do this. It needs the right to update user on account acc_1."
+        "You may not do this. It needs the right to update user on this account."
     )
     # Any other text only becomes a sentence, with nothing small under it.
     other = error_words(409, "the outbox is busy", True)

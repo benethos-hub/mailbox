@@ -66,18 +66,22 @@ def sentence(text: str) -> str:
 
 
 def in_page_words(message: str) -> str:
-    """A refusal of the domain as a page says it."""
+    """A refusal of the domain as a page says it: a right missing and a
+    record not found as the error pages say them, without an id."""
     for pattern, words in _IN_PAGE_WORDS:
         found = pattern.fullmatch(message.strip())
         if found:
             return found.expand(words)
-    return sentence(message)
+    said = _right_or_gone(message.strip(), opening=False)
+    return said if said is not None else sentence(message)
 
 
 # A refusal of the domain that an error page meets: a right missing, a
 # record not found. Its text stays small under the sentence, so the
 # operation it names can still be read.
 _MISSING_RIGHT = re.compile(r"missing right: ([a-z_]+)(.*)")
+# The account a missing right names, said without its id.
+_ON_ACCOUNT = re.compile(r" on account \S+")
 _TITLES = {403: "Not allowed", 404: "Not found"}
 _NOT_FOUND = " not found"
 
@@ -128,19 +132,27 @@ class ErrorWords:
     detail: str | None
 
 
+def _right_or_gone(message: str, opening: bool) -> str | None:
+    """A missing right or a record not found as a sentence of the page,
+    the id left out, None for any other text. ``opening`` as below."""
+    right = _MISSING_RIGHT.fullmatch(message)
+    if right:
+        what = "open this page" if opening else "do this"
+        where = _ON_ACCOUNT.sub(" on this account", right[2])
+        needs = right[1].replace("_", " ") + where
+        return f"You may not {what}. It needs the right to {needs}."
+    gone = _kind_gone(message)
+    if gone:
+        return f"This {gone} does not exist, or no longer."
+    return None
+
+
 def error_words(status: int, message: str, opening: bool) -> ErrorWords:
     """An error page's words for ``message`` with ``status``. ``opening``
     is a request that opens a page, not one that changes something."""
     title = _TITLES.get(status) or HTTPStatus(status).phrase
-    right = _MISSING_RIGHT.fullmatch(message)
-    if right:
-        what = "open this page" if opening else "do this"
-        needs = right[1].replace("_", " ") + right[2]
-        said = f"You may not {what}. It needs the right to {needs}."
-        return ErrorWords(title, said, message)
-    gone = _kind_gone(message)
-    if status == 404 and gone:
-        said = f"This {gone} does not exist, or no longer."
+    said = _right_or_gone(message, opening)
+    if said is not None and (status == 404 or _MISSING_RIGHT.fullmatch(message)):
         return ErrorWords(title, said, message)
     if status == 404 and message == HTTPStatus.NOT_FOUND.phrase:
         return ErrorWords(title, "There is no page at this address.", None)

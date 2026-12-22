@@ -91,6 +91,9 @@ ICONS = (
     "x-circle",
     "box-arrow-in-down",
     "file-earmark-arrow-down",
+    # a password field: what was typed shown and hidden again
+    "eye",
+    "eye-slash",
 )
 
 _SYMBOL = re.compile(r'^<svg [^>]*viewBox="([^"]+)"[^>]*>(.*)</svg>\s*$', re.S)

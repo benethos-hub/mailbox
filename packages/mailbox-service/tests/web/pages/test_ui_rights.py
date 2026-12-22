@@ -252,7 +252,7 @@ def test_users_read_opens_the_pages_and_changes_nothing(
     assert "Tokens" in app_client.get(f"/ui/users/{target.id}?tab=access").text
     assert 'name="service"' not in page and "New user" not in page
     refused = post(app_client, f"/ui/users/{target.id}", {"name": "x", "grants": "0"})
-    assert "missing right: update_user" in refused.text
+    assert "It needs the right to update user" in refused.text
 
 
 def test_a_reader_opens_the_page_of_a_user_with_more_rights(

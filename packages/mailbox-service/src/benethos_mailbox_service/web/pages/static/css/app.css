@@ -545,6 +545,9 @@ input.entry:focus { border-color: var(--accent); }
 .secret-line { display: flex; align-items: flex-start; gap: 8px; }
 /* A field with its button beside it, such as Show. */
 .with-button { display: flex; align-items: center; gap: 8px; }
+/* The eye of a password field: open while hidden, struck while shown. */
+[data-reveal] .i + .i, [data-reveal][aria-pressed="true"] .i:first-child { display: none; }
+[data-reveal][aria-pressed="true"] .i + .i { display: inline-block; }
 .with-button > input { flex: 1; min-width: 0; }
 .secret-line > .secret { flex: 1; min-width: 0; }
 
@@ -620,7 +623,9 @@ button.danger.solid:where(:enabled):hover { filter: brightness(1.08); background
 button .i, .btn .i { margin-right: 2px; }
 
 /* A button that is an icon alone, its word the tooltip: quiet until
- * pointed at, so a row of them does not shout. */
+ * pointed at, so a row of them does not shout. One that removes or
+ * ends something is red at rest too: on a touch screen nothing is
+ * pointed at, and red keeps its meaning. */
 button.icon-btn, .btn.icon-btn {
   padding: 5px 7px;
   border-color: transparent; background: transparent;
@@ -629,6 +634,7 @@ button.icon-btn, .btn.icon-btn {
 button.icon-btn .i, .btn.icon-btn .i { margin-right: 0; }
 button.icon-btn:where(:enabled):hover, .btn.icon-btn:where(:not([aria-disabled="true"])):hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
 button.icon-btn.danger:where(:enabled):hover { background: var(--err-soft); color: var(--bad); }
+button.icon-btn.danger, .btn.icon-btn.danger { color: var(--bad); }
 .icon-btn .word { display: none; }
 
 /* A locked control looks locked: faded, without the hand, and pointing
@@ -683,6 +689,9 @@ button.danger.solid:focus-visible { outline-offset: 2px; }
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 .form-grid .wide { grid-column: 1 / -1; }
+/* Fields one under another, each as wide as the others: the passwords
+ * of a card. */
+.form-grid.stack { grid-template-columns: minmax(0, 420px); }
 /* Fields one under another outside a grid keep the grid's distance. */
 .body > :is(.field, .form-grid) + :is(.field, .form-grid) { margin-top: 12px; }
 /* An error at its field: the text under it, the control framed red. */

@@ -437,7 +437,7 @@ def test_a_reader_sees_the_devices_but_removes_none(
     assert '<td class="name">Phone</td>' in page
     assert "second-factor/remove" not in page and "/totp/" not in page
     refused = post(app_client, f"/ui/users/{user.id}/second-factor/remove")
-    assert "missing right: remove_second_factor" in refused.text
+    assert "It needs the right to remove second factor." in refused.text
     assert services.auth.has_second_factor(user.id)
 
 

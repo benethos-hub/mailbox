@@ -72,7 +72,10 @@
    value in one selectable piece, and the caller says what to do with it. #}
 {# A button beside a password field that shows what was typed, and hides
    it again. Needs app.js: without it, it is not shown. #}
-{% macro show_button(target, name) %}<button type="button" data-reveal="{{ target }}" aria-pressed="false" aria-controls="{{ target }}" aria-label="{{ name }}">Show</button>{% endmacro %}
+{# The eye beside a password field: shows what was typed and hides it
+   again, ``name`` its tooltip and what a screen reader hears. The open
+   eye while hidden, the struck one while shown. #}
+{% macro show_button(target, name) %}<button class="icon-btn" type="button" data-reveal="{{ target }}" aria-pressed="false" aria-controls="{{ target }}" aria-label="{{ name }}" title="{{ name }}">{{ _svg("eye") }}{{ _svg("eye-slash") }}</button>{% endmacro %}
 
 {# An error at its field (UI.md 4.7): ``invalid`` goes on the control,
    ``field_error`` under it, the class ``invalid`` on the field. The

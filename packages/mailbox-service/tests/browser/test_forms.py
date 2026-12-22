@@ -196,11 +196,10 @@ def test_the_password_page_shows_and_checks_the_new_one(
         expect(show).to_have_attribute("aria-pressed", "true")
         show.click()
         expect(new).to_have_attribute("type", "password")
-        page.fill("#f-current", password)
         new.fill("a long new passphrase")
         repeat.fill("a long new passphrase!")
         assert repeat.evaluate("field => field.validationMessage") != ""
-        page.click('form[action="/ui/password"] button.primary')
+        page.get_by_role("button", name="Change password").click()
         page.wait_for_timeout(300)
         assert page.url == f"{base}/ui/password"
         expect(page.locator(".notice.err")).to_have_count(0)

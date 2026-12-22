@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import field_error, invalid, action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, tabs, tick, tick_all with context %}
+{% from "components/ui.html" import field_error, invalid, action, ago, anywhere_tag, breadcrumb, card, csrf_field, danger_card, empty, enter_button, fact, facts, icon, related, rights_tags, row_form, secret_card, show_button, tabs, tick, tick_all with context %}
 {% from "components/lists.html" import list_editor with context %}
 {% from "components/audit.html" import activity_rows %}
 {% from "components/password.html" import own_password with context %}
@@ -116,11 +116,17 @@
     <div class="form-grid">
       <div class="field">
         <label for="f-new">New password</label>
-        <input id="f-new" name="new_password" type="password" autocomplete="new-password" minlength="{{ MIN_PASSWORD }}" maxlength="{{ MAX_PASSWORD }}" required />
+        <div class="with-button">
+          <input id="f-new" name="new_password" type="password" autocomplete="new-password" minlength="{{ MIN_PASSWORD }}" maxlength="{{ MAX_PASSWORD }}" required />
+          {{ show_button("f-new", "Show the new password") }}
+        </div>
       </div>
       <div class="field">
         <label for="f-repeat">New password again</label>
-        <input id="f-repeat" name="repeat_password" type="password" autocomplete="new-password" minlength="{{ MIN_PASSWORD }}" maxlength="{{ MAX_PASSWORD }}" required />
+        <div class="with-button">
+          <input id="f-repeat" name="repeat_password" type="password" autocomplete="new-password" minlength="{{ MIN_PASSWORD }}" maxlength="{{ MAX_PASSWORD }}" required />
+          {{ show_button("f-repeat", "Show the repeated password") }}
+        </div>
       </div>
     </div>
     <span class="hint">{{ user.name }} must change it at the next sign-in.</span>

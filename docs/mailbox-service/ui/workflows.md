@@ -155,8 +155,11 @@ Grants says before Create that a role with no account in any grant
 is a template nobody holds. The page Roles tags a template, and the
 page of one says what it is.
 
-The user page has three tabs, each an address of its own (`?tab=`),
-drawn by the service: **Rights** with the facts, the effective rights
+The user page has four tabs, each an address of its own (`?tab=`),
+drawn by the service, in this order: **Settings**, **Rights**,
+**Access** and **Activity**. Without a tab named, the person's own page
+opens on Settings and another user's on Rights, and a form of Rights
+comes back to Rights (2026-12-22). **Rights** holds the facts, the effective rights
 and the Change card, **Access** with the sign-in (to the UI, the second
 factor, the last sign-in, and for the person's own page the links to
 Password and Second factor). In the effective rights, accounts with the
@@ -179,7 +182,7 @@ password and the new one twice, and with a second factor that factor
 too, but not at the forced change after the sign-in. The Access tab
 holds as well the Password card for another user, its
 devices, the tokens and, while the service names an authorization
-server, the connected apps (6.8). The third tab is **Activity**. The Danger card stays below
+server, the connected apps (6.8). The last tab is **Activity**. The Danger card stays below
 the tabs, the same on each. A form that comes back refused shows its
 tab. Activity is the user's newest ten activities of the audit, for
 `audit` in `service`, with links to all of them and to what was done to

@@ -43,6 +43,7 @@ from ..grants import (
     read_grants,
     read_service,
 )
+from ..refusals import in_page_words
 from ..session import show_once, take_once
 from ..templates import PAGE_SIZE, back, local_path, page_links, render
 from ..user_settings import settings_of
@@ -138,9 +139,9 @@ async def change_users(
     here = local_path(back_to, "/ui/users")
     with failing(here):
         done = users.change_users(caller, user or [], action, role or None)
-    refused = "; ".join(f"{r.name}: {r.reason}" for r in done.refused)
+    refused = " ".join(f"{r.name}: {in_page_words(r.reason)}" for r in done.refused)
     if refused:
-        return back(request, here, None, f"Nothing changed. {refused}.")
+        return back(request, here, None, f"Nothing changed. {refused}")
     if not done.changed:
         return back(request, here, "Nothing to change.")
     said = BATCH_SAID.get(action, "{users} " + action + "d.")
@@ -230,7 +231,7 @@ async def create_user(
             service=read_service(form),
             ui_sign_in=ui_sign_in,
         )
-    here = f"/ui/users/{user.id}"
+    here = rights_tab(user.id)
     if ui_sign_in and typed.one_time:
         with failing(here, f"{user.name} created, but no password: "):
             password = await passwords.one_time_password(caller, user.id)
@@ -376,9 +377,9 @@ async def _connections(
 
 # The tabs of a user's page (docs/mailbox-service/UI.md 6.3).
 TABS = (
+    ("settings", "Settings"),
     ("rights", "Rights"),
     ("access", "Access"),
-    ("settings", "Settings"),
     ("activity", "Activity"),
 )
 
@@ -393,7 +394,7 @@ def _tabs(
 ) -> dict[str, Any]:
     """The tabs the caller sees, each with its address, and the one shown:
     the one of a refused form, else the one the address names, else
-    Rights."""
+    Settings on the caller's own page and Rights on another's."""
     shown = [
         (k, label, f"/ui/users/{user_id}?tab={k}")
         for k, label in TABS
@@ -401,7 +402,8 @@ def _tabs(
     ]
     keys = [key for key, _, _ in shown]
     wanted = request.query_params.get("tab", "")
-    tab = wanted if wanted in keys else "rights"
+    first = "settings" if user_id == caller.user_id else "rights"
+    tab = wanted if wanted in keys else first
     if form is not None:
         tab = "rights"
     elif token_form is not None:
@@ -416,12 +418,17 @@ def access_tab(user_id: str) -> str:
     return f"/ui/users/{user_id}?tab=access"
 
 
+def rights_tab(user_id: str) -> str:
+    """The tab of a user's page with its roles and grants, the form Change."""
+    return f"/ui/users/{user_id}?tab=rights"
+
+
 @router.post("/users/{user_id}")
 async def update_user(
     request: Request, caller: Actor, user_id: str, users: Users
 ) -> Response:
     form = await request.form()
-    here = f"/ui/users/{user_id}"
+    here = rights_tab(user_id)
     typed = UserForm.of(form)
     # The choice of the sign-in changes something only where the page
     # showed it: not on the own page, since nobody takes its own sign-in.
@@ -449,7 +456,7 @@ async def update_user(
 async def delete_user(
     request: Request, caller: Actor, user_id: str, users: Users
 ) -> Response:
-    with failing(f"/ui/users/{user_id}"):
+    with failing(rights_tab(user_id)):
         await users.delete_user(caller, user_id)
     return back(request, "/ui/users", "User deleted, and its tokens with it.")
 

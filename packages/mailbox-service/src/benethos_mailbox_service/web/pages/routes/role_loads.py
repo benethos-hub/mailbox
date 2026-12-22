@@ -16,7 +16,7 @@ from ..deps import Actor
 from ..forms import failing, text_of
 from ..grants import ROLE_TEMPLATES, with_role, with_template
 from .roles import new_role_page
-from .users import new_user_page, user_page
+from .users import new_user_page, rights_tab, user_page
 
 router = APIRouter()
 
@@ -36,7 +36,7 @@ async def load_into_user(
     request: Request, caller: Actor, user_id: str, users: Users
 ) -> HTMLResponse:
     form = await request.form()
-    role = _role(request, caller, text_of(form, "load"), f"/ui/users/{user_id}")
+    role = _role(request, caller, text_of(form, "load"), rights_tab(user_id))
     return await user_page(
         request, caller, user_id, users, form=with_role(form, role), msg=loaded(role)
     )

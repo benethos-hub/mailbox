@@ -109,7 +109,7 @@ forgery check.
 **Changing the own password** on the tab Settings of the own page,
 or on the page Password a one-time password leads to, asks for the
 current password and, for a user with a second factor, the second
-factor as well, as adding a device does: whoever holds an open session
+factor as well, in the dialog of its button, as adding a device does: whoever holds an open session
 and the password alone cannot lock the person out. The forced change
 after the sign-in asks for none, as the step after the password asked
 for it a moment before. The second factor is checked after the new
