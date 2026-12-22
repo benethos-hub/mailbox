@@ -555,7 +555,7 @@ input.entry:focus { border-color: var(--accent); }
   image-rendering: pixelated;
 }
 
-/* Recovery codes, in two columns. */
+/* Recovery codes, in two columns, on a phone in one. */
 ul.codes {
   list-style: none; margin: 0;
   display: grid; grid-template-columns: repeat(2, max-content); gap: 4px 32px;
@@ -941,6 +941,8 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   dl.facts, dl.facts.settings, dl.facts.app-facts { grid-template-columns: minmax(0, 1fr); }
   dl.facts:not(.settings) { row-gap: 2px; }
   dl.facts:not(.settings) > dd + dt { margin-top: 8px; }
+  /* The recovery codes in one column, clear of their copy button. */
+  ul.codes { grid-template-columns: max-content; }
   dl.facts.settings > dd { border-top: 0; padding-top: 0; }
 }
 
