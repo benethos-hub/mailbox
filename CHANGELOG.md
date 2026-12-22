@@ -1261,6 +1261,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   row.
 - `benethos-mailbox-service`: a restore of a backup of an older schema
   leaves no `mailbox.db.restoring.lock` beside the database.
+- `benethos-mailbox-service`: a mail whose charset is named with a NUL
+  opens, and can be answered and forwarded. It answered `500`.
+- `benethos-mailbox-service`: a mail with mails nested a hundred deep is
+  read in the time of a flat one of its size, 0.1 seconds in place of 18
+  for 5 MB. Each mail inside has its size and its bytes at any depth. One
+  that cannot be read answers `400`, it was an empty file. On Gmail,
+  Microsoft, JMAP and POP3 a long mail is read beside the other requests,
+  which waited for it.
+- `benethos-mailbox-service`: a header that mixes text beyond ASCII with
+  encoded words is read whole.
 
 ## [0.19.0] - 2026-12-20
 

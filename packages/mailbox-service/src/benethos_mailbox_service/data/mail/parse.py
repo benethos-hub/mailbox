@@ -29,6 +29,7 @@ from imap_tools.utils import replace_html_ct_charset
 
 from ...common.hosts import ascii_host
 from ...common.media import media_type
+from ...errors import BadRequestError
 from ..models import Address
 from . import fields, parts
 from .decode import decoded, header_text, writable
@@ -56,8 +57,15 @@ class ParsedAttachment:
 
     @property
     def payload(self) -> bytes:
-        """The content, decoded."""
-        return parts.payload(self.part)
+        """The content, decoded. Refused where it cannot be written: an
+        empty file in its place would say that there was nothing."""
+        found = parts.payload(self.part)
+        if found is None:
+            raise BadRequestError(
+                "the mail attached cannot be read: its parts are nested too "
+                "deep or are no mail"
+            )
+        return found
 
     @property
     def attached(self) -> bool:
@@ -233,7 +241,7 @@ class ParsedMessage:
         """Every part with a name, a Content-ID or a mail inside, but the
         text of the body. Exchange gives the body a Content-ID when files
         are added to a draft one by one."""
-        sizes = parts.Sizes(self._parsed.obj)
+        sizes = parts.Sizes()
         return [
             found
             for part in parts.walked(self._parsed.obj)
@@ -260,7 +268,7 @@ def _attachment(part: MimePart, sizes: parts.Sizes) -> ParsedAttachment | None:
         part=part,
         content_id=_content_id(part) or None,
         disposition=disposition,
-        charset=part.get_content_charset(),
+        charset=_charset(part),
     )
 
 
@@ -274,10 +282,18 @@ def _bodies(parsed: MailMessage, types: tuple[str, ...]) -> list[str]:
     """Each part of the body of one of ``types``, decoded, in the order
     and by the rule of imap-tools: not a container, without a name."""
     return [
-        _decoded(parts.content(part), part.get_content_charset())
+        _decoded(parts.content(part), _charset(part))
         for part in parts.walked(parsed.obj)
         if part.get_content_type() in types and not _file_name(part)
     ]
+
+
+def _charset(part: MimePart) -> str | None:
+    """The charset a part names, None where its name cannot be read."""
+    try:
+        return part.get_content_charset()
+    except parts.UNREADABLE:
+        return None
 
 
 def _file_name(part: MimePart) -> str | None:
@@ -315,7 +331,7 @@ def _decoded(payload: bytes, charset: str | None) -> str:
 def _single_byte(charset: str) -> bool:
     try:
         return codecs.lookup(charset).name in _MISLABELLED
-    except LookupError:
+    except (LookupError, ValueError):
         return False
 
 

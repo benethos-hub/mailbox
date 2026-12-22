@@ -4,6 +4,7 @@ written: into an answer, and into the database."""
 from __future__ import annotations
 
 from email.message import EmailMessage
+from typing import Any
 
 import pytest
 
@@ -11,6 +12,7 @@ from benethos_mailbox_service.data.mail import convert, parse, parts
 from benethos_mailbox_service.data.mail.decode import decoded, header_text, writable
 from benethos_mailbox_service.data.mail.parse import ParsedMessage
 from benethos_mailbox_service.data.models import Message
+from benethos_mailbox_service.errors import BadRequestError
 
 # Encoded words that raise, or decode to half of a surrogate pair.
 WORDS = [
@@ -110,6 +112,46 @@ def test_a_mail_inside_in_broken_base64_is_read() -> None:
     assert attached.content_type == "message/rfc822"
 
 
+@pytest.mark.parametrize(
+    "content_type", ['text/plain; charset="x\x00y"', "text/plain; charset*=a\x00b'en'x"]
+)
+def test_a_charset_with_a_nul_names_none(content_type: str) -> None:
+    """In the body and in a file."""
+    head = b"Subject: x\r\nMIME-Version: 1.0\r\n"
+    named = f"Content-Type: {content_type}\r\n".encode()
+    body = "Grüße\r\n".encode()
+    assert _read(head + named + b"\r\n" + body).text_body == "Grüße\r\n"
+    disposed = b'Content-Disposition: attachment; filename="a.txt"\r\n'
+    raw = head + named + disposed + b"\r\n" + body
+    assert _read(raw).attachments
+    [attached] = ParsedMessage(raw).attachments
+    assert attached.payload == body
+
+
+UMLAUTS = "ü Grüße üä"
+
+
+@pytest.mark.parametrize(
+    ("raw", "read"),
+    [
+        ("Grüße 中 =?utf-8?q?=C3=A4?=", "Grüße 中 ä"),
+        (
+            "=?utf-8?b?w7w=?= Grüße =?utf-8?b?w7w=?=\r\n =?utf-8?q?=C3=A4?=",
+            "ü Grüße üä",
+        ),
+        # A character of two bytes over two words.
+        ("ö =?utf-8?q?=C3?= =?utf-8?q?=A4?=", "ö ä"),
+        ("ä =?no such=", "ä =?no such="),
+        ("ä =?utf-8ä?q?x?=", "ä =?utf-8ä?q?x?="),
+    ],
+)
+def test_raw_text_beside_an_encoded_word_is_read(raw: str, read: str) -> None:
+    assert header_text(raw) == read
+    found = _read(f"Subject: {raw}\r\nFrom: {raw} <a@example.org>\r\n\r\n".encode())
+    assert found.subject == read
+    assert found.sender is not None and found.sender.name == read
+
+
 def test_what_reads_well_stays_as_it_is() -> None:
     assert writable("Grüße \U0001f600") == "Grüße \U0001f600"
     assert writable("a\udcc3\udca4b\ud83d") == "aäb\ufffd"
@@ -165,6 +207,50 @@ def test_the_size_of_each_mail_inside_is_that_of_its_content() -> None:
         len(a.payload) for a in parsed.attachments
     ]
     assert len({a.size for a in parsed.attachments}) == 6
+
+
+def test_a_mail_in_mails_is_written_level_by_level(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each byte once for the sizes and once for a file, however deep it
+    lies. A whole written once more for each level took 18 seconds for 5
+    MB at 125 levels."""
+    written = 0
+    own = parts._own
+
+    def counted(mail: Any) -> Any:
+        nonlocal written
+        found = own(mail)
+        assert found is not None
+        written += sum(map(len, found[0]))
+        return found
+
+    monkeypatch.setattr(parts, "_own", counted)
+    raw = _nested(150, size=100_000)
+    found = ParsedMessage(raw).attachments
+    assert len(raw) * 0.9 < written <= len(raw)
+    assert [a.size for a in found] == sorted((a.size for a in found), reverse=True)
+    assert found[-1].size > 100_000
+    written = 0
+    payload = found[0].payload
+    assert payload.endswith(raw[-1000:]) and found[0].size == len(payload)
+    assert written <= len(raw)
+
+
+def test_a_mail_inside_that_cannot_be_written_is_refused_not_empty() -> None:
+    inner = b"Subject: deep\nMIME-Version: 1.0\n"
+    for level in range(parts.MAX_CONTAINERS + 1):
+        inner += b'Content-Type: multipart/mixed; boundary="b%d"\n\n--b%d\n' % (
+            level,
+            level,
+        )
+    inner += b"Content-Type: text/plain\n\nx\n"
+    head = b"Subject: x\nMIME-Version: 1.0\nContent-Type: message/rfc822\n\n"
+    assert _read(head + inner).attachments
+    [attached] = ParsedMessage(head + inner).attachments
+    assert (attached.content_type, attached.size) == ("message/rfc822", 0)
+    with pytest.raises(BadRequestError, match="cannot be read"):
+        attached.payload  # noqa: B018 - reading it raises
 
 
 def test_containers_by_the_hundreds_still_show_the_headers() -> None:

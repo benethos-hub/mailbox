@@ -28,7 +28,7 @@ from ....errors import (
     NotSupportedError,
     missing_message,
 )
-from ...mail import ThreadHeaders, authentication, convert, parse
+from ...mail import ThreadHeaders, apart, authentication, convert, parse
 from ...models import (
     Abilities,
     AttachmentContent,
@@ -154,16 +154,19 @@ class Pop3Provider(MailServerAdapter):
         return await self._run(lambda session: _authserv_ids(session, limit))
 
     async def get_message(self, message_id: str) -> Message:
-        raw = await self.get_raw(message_id)
-        return mappers.message(
-            parse.ParsedMessage(raw), mappers.unique_id(message_id), self._trust
+        uid = mappers.unique_id(message_id)
+        return await apart(
+            await self.get_raw(message_id),
+            lambda raw: mappers.message(parse.ParsedMessage(raw), uid, self._trust),
         )
 
     async def get_attachment(
         self, message_id: str, attachment_id: str
     ) -> AttachmentContent:
-        raw = await self.get_raw(message_id)
-        return convert.attachment_of(raw, attachment_id)
+        return await apart(
+            await self.get_raw(message_id),
+            lambda raw: convert.attachment_of(raw, attachment_id),
+        )
 
     async def get_raw(self, message_id: str) -> bytes:
         uid = mappers.unique_id(message_id)

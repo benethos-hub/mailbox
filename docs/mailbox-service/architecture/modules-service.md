@@ -347,6 +347,8 @@ packages/mailbox-service/
                         #   a block of header lines alone (email)
         parts.py        # the parts of a mail walked and their bytes, a
                         #   mail in a mail opened to a depth
+        apart.py        # a long mail read in a worker thread, for an
+                        #   adapter on the event loop
         decode.py       # text out of the bytes of a mail, whatever
                         #   charset they claim
         convert.py      # a parsed message to Message / MessageSummary

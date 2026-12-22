@@ -36,7 +36,7 @@ from datetime import datetime
 import anyio
 
 from ....errors import MailboxServiceError
-from ...mail import ThreadHeaders, convert
+from ...mail import ThreadHeaders, apart, convert
 from ...models import (
     Abilities,
     AttachmentContent,
@@ -119,7 +119,10 @@ class MicrosoftProvider:
     async def get_attachment(
         self, message_id: str, attachment_id: str
     ) -> AttachmentContent:
-        return convert.attachment_of(await self.get_raw(message_id), attachment_id)
+        source = await self.get_raw(message_id)
+        return await apart(
+            source, lambda raw: convert.attachment_of(raw, attachment_id)
+        )
 
     async def get_raw(self, message_id: str) -> bytes:
         return await messages.get_raw(self._graph, message_id)

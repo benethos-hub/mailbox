@@ -16,6 +16,7 @@ from ....errors import (
     missing,
     missing_message,
 )
+from ...mail import apart
 from ...models import FolderRole, Message, MessageSummary, MessageUpdate
 from ...protocols import path_part
 from .. import rules
@@ -53,7 +54,8 @@ async def get_message(graph: Graph, message_id: str) -> Message:
     with inline images only."""
     with _by_id(message_id):
         item = await summary_of(graph, f"/me/messages/{path_part(message_id)}")
-    return mappers.message(item, await get_raw(graph, message_id))
+    source = await get_raw(graph, message_id)
+    return await apart(source, lambda raw: mappers.message(item, raw))
 
 
 async def summaries(graph: Graph, message_ids: list[str]) -> dict[str, MessageSummary]:
