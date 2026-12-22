@@ -170,3 +170,22 @@ def test_the_folders_stand_open_in_a_wide_window(
         expect(page.locator("details.folders > summary")).to_be_hidden()
         expect(page.locator('nav[aria-label="Folders"] a.active')).to_be_visible()
         expect(page.locator("details.folders > header h2")).to_have_text("Folders")
+
+
+def _scrolled_head_top(page: Page) -> float:
+    """Where the head of the page stands once the page is scrolled down."""
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    page.wait_for_function("window.scrollY > 0")
+    return page.evaluate(
+        "document.querySelector('.topbar').getBoundingClientRect().top"
+    )
+
+
+def test_the_head_scrolls_away_on_a_phone_unless_it_holds_save(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}/mail")
+        assert _scrolled_head_top(page) < 0
+        page.goto(f"{base}/ui/settings?open=all")
+        assert _scrolled_head_top(page) == 0

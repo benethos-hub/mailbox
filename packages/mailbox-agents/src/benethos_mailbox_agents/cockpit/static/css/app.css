@@ -935,6 +935,9 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   :is(.card > header, details.card > summary.card-summary) .meta:not(.count) { order: 2; flex-basis: 100%; }
   /* The head of a page: the heading, the trail and the actions each on
      a line of their own, the trail cut at its end. */
+  /* The head scrolls away with the page, but where it holds Save. */
+  .topbar { position: static; }
+  .topbar:has([data-save-head]) { position: sticky; }
   .topbar > div:first-child { flex: 1 1 100%; min-width: 0; }
   .topbar .crumbs { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
   .topbar .crumbs [aria-current] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

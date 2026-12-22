@@ -59,14 +59,16 @@ Part of [UI.md](../UI.md): section 7.
   Collapses to a top bar under 860 px.
 - **Phone**: under 860 px the actions in the head of a page go to a
   line of their own where they do not fit beside the heading, and
-  wrap there. Under 560 px the head of a page puts the heading, the
-  trail and the actions each on a line of their own, the trail cut at
-  its end, and a row of a mail list is a block: the sender and the date
-  on a line, the subject and its snippet, then the rest (2026-12-12),
-  its tick box before the sender. A row of the log and of the audit is
-  a block as well: the time, its tag and its way on on a line, the rest
-  each on a line below. A label stands above its value, in
-  the facts of a page as on Settings, and the recovery codes stand in
+  wrap there. The head of a page stays in view while the page
+  scrolls, under 560 px only where it holds Save, as on Settings, and
+  scrolls away elsewhere. Under 560 px the head of a page puts the
+  heading, the trail and the actions each on a line of their own, the
+  trail cut at its end, and a row of a mail list is a block: the sender
+  and the date on a line, the subject and its snippet, then the rest
+  (2026-12-12), its tick box before the sender. A row of the log and of
+  the audit is a block as well: the time, its tag and its way on on a
+  line, the rest each on a line below. A label stands above its value,
+  in the facts of a page as on Settings, and the recovery codes stand in
   one column. Under 860 px the card of the folders beside the mail is
   folded, its head "Folders · Inbox" naming the folder shown, and opens
   without a script. In a wider window it stands open, its head the

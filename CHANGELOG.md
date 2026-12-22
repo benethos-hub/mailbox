@@ -593,6 +593,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on a phone a row of the log and of the
   audit is a block, the time and its level or outcome on a line and the
   rest below, instead of a table to scroll sideways.
+- `benethos-mailbox-service`: on a phone the head of a page scrolls away
+  with the page and leaves the screen to the content, but on Settings,
+  whose head holds Save.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
