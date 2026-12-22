@@ -113,3 +113,13 @@ def test_the_buttons_of_a_form_wrap_on_a_phone(
         page.goto(f"{base}/ui/accounts/{account}/compose")
         assert page.locator("main .form-actions > *").count() >= 4
         assert _inside(page, "main .form-actions > *") == []
+
+
+def test_the_tick_of_a_mail_row_stands_before_its_sender_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}/mail")
+        tick = box_of(page, ".mail-table tbody tr td.tick input")
+        who = box_of(page, ".mail-table tbody tr td.who")
+        assert tick["x"] + tick["width"] <= who["x"]

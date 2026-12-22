@@ -578,6 +578,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: in a narrow window the buttons of a form,
   such as Send, Save as draft and Cancel of a mail, wrap to a second
   line instead of running out of the window.
+- `benethos-mailbox-service`: on a phone the tick box of a mail row
+  stands before the sender instead of on its first letter.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
