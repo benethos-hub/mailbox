@@ -70,12 +70,12 @@ class Audit:
                 user_id=by.user_id,
                 user_name=by.name,
                 credential=by.credential,
-                record=_cut(activity.touched(), LONGEST_RECORD),
+                record=_shortened(activity.touched(), LONGEST_RECORD),
                 source=by.source,
                 outcome=activity.outcome,
                 # No line names a secret on purpose. One a library put
                 # into an error is masked here as in the log.
-                detail=_cut(redact.redact(activity.detail()), LONGEST_DETAIL),
+                detail=_shortened(redact.redact(activity.detail()), LONGEST_DETAIL),
             )
         )
         return purged
@@ -99,7 +99,7 @@ class Audit:
         return paging.page_before(found, limit, CURSOR, lambda record: record.at)
 
 
-def _cut(text: str | None, most: int) -> str | None:
+def _shortened(text: str | None, most: int) -> str | None:
     return None if text is None else shown_text.cut(text, most)
 
 

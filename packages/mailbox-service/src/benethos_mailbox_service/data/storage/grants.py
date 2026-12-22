@@ -17,12 +17,12 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
-from ..models import Grant
-from ..models.users import (
+from ..models import (
     MOST_ACCOUNTS,
     MOST_FOLDERS,
     MOST_RECIPIENTS,
     MOST_RIGHTS,
+    Grant,
 )
 
 # What holds grants.

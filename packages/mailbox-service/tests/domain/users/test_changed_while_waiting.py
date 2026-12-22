@@ -43,11 +43,11 @@ class Waiting:
     one, followed by the change of someone else."""
 
     def __init__(self, services: Services) -> None:
-        self._passwords: Any = services.auth.passwords
-        self._run = self._passwords._run
+        passwords: Any = services.auth.passwords
+        self._run = passwords._run
         self._meanwhile: Callable[[], object] | None = None
         self._after = 0
-        self._passwords._run = self._hashed
+        passwords._run = self._hashed
 
     def then(self, meanwhile: Callable[[], object], *, after: int = 1) -> None:
         """``meanwhile`` at the end of the hash of this number."""

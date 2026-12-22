@@ -37,13 +37,12 @@ from .factors import SecondFactors, Taken
 from .lockouts import Lockouts
 from .passkeys import Answer
 from .passwords import MAX_LENGTH, Passwords
-from .signin import SignedIn, SignInState
+from .signin import MAX_NAME, SignedIn, SignInState, name_key, refusal_of
 from .throttle import SignInThrottle
 from .tokens import ApiTokens, IssuedToken, TokenState
 
 WRONG = "wrong user name or password"
 WRONG_CODE = "the code is not right"
-MAX_NAME = 200
 # Longer than any code or recovery code, with room for spaces.
 MAX_CODE = 40
 # How the audit names a sign-in with a second factor.
@@ -117,7 +116,7 @@ class AuthService:
         second factor is not signed in yet: ``needs_code``, and
         ``sign_in_with_code`` next."""
         self._require_users()
-        key = _name_key(name)
+        key = name_key(name)
         self.lockouts.check(source)
         self.lockouts.check_name(key)
         if len(password) > MAX_LENGTH or len(name) > MAX_NAME:
@@ -129,7 +128,7 @@ class AuthService:
         # Read again: the check takes most of a second.
         user = self._stored_user(named.id) if named is not None else None
         stored = self.passwords.stored(user.id) if user is not None else None
-        refused = _refused(user, checked is not None, stored is not None)
+        refused = refusal_of(user, checked is not None, stored is not None)
         if user is None or stored is None or refused is not None:
             self.lockouts.failed_sign_in(source, key, user)
             # The name only when it is a user's: a password typed into the
@@ -169,7 +168,7 @@ class AuthService:
         stored = self.passwords.stored(user.id)
         if stored is None or stored.updated_at != stamp:
             raise SignInOverError("the password was changed: sign in again")
-        key = _name_key(user.name)
+        key = name_key(user.name)
         self.lockouts.check_name(key)
         guessed = SecondFactors.of_an_app(code, answer)
         if guessed:
@@ -253,7 +252,7 @@ class AuthService:
         client address as a failed sign-in does. Answers the stamp of the
         password that was checked."""
         user = self._users.get(access.user_id)
-        key = _name_key(user.name)
+        key = name_key(user.name)
         self.lockouts.check_caller(access, key)
         checked = (
             await self.passwords.checked(user.id, password)
@@ -288,7 +287,7 @@ class AuthService:
         takes it away. A wrong one counts against the user's name and the
         client address as a wrong password does."""
         user = self._users.get(access.user_id)
-        key = _name_key(user.name)
+        key = name_key(user.name)
         self.lockouts.check_caller(access, key)
         guessed = SecondFactors.of_an_app(code, answer)
         if guessed:
@@ -493,25 +492,3 @@ class AuthService:
             raise SetupRequiredError(
                 "no user exists: run `benethos-mailbox-service users create-admin`"
             )
-
-
-def _name_key(name: str) -> str:
-    """A name as the throttle counts it: regardless of case and of the
-    spaces around it, and not longer than a name can be."""
-    return name.strip().casefold()[:MAX_NAME]
-
-
-def _refused(user: User | None, matched: bool, has_password: bool) -> str | None:
-    """Why a sign-in of a known user fails, for the log. None when it
-    passes."""
-    if user is None:
-        return None
-    if user.disabled:
-        return "the user is disabled"
-    if not user.ui_sign_in:
-        return "an API user"
-    if not has_password:
-        return "the user has no password"
-    if not matched:
-        return "a wrong password"
-    return None
