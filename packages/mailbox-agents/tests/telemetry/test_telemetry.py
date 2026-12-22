@@ -22,7 +22,7 @@ from benethos_mailbox_agents.agents.forwarding.agent import Forwarding
 from benethos_mailbox_agents.errors import ConfigError, GatewayUnavailableError
 from benethos_mailbox_agents.records import Decision, MessageRef
 from benethos_mailbox_agents.runtime.loop import Worker
-from benethos_mailbox_agents.telemetry import NO_SPANS
+from benethos_mailbox_agents.telemetry import NO_SPANS, Spans
 from benethos_mailbox_agents.telemetry.otlp import _check_url, _headers, open_spans
 
 from ..agents_fake import ACCOUNT, wire_message
@@ -295,10 +295,14 @@ async def test_the_spans_of_a_forward_sent_carry_no_address(tmp_path: Path) -> N
 
 
 def test_an_error_through_a_span_is_named_by_its_class_and_code_alone() -> None:
+    def fails(spans: Spans) -> None:
+        with spans.span("decision"):
+            raise GatewayUnavailableError(QUOTE)
+
     exporter = InMemorySpanExporter()
     with open_spans(settings(), "echo", exporter=exporter) as spans:
-        with pytest.raises(GatewayUnavailableError), spans.span("decision"):
-            raise GatewayUnavailableError(QUOTE)
+        with pytest.raises(GatewayUnavailableError):
+            fails(spans)
 
     [span] = exporter.get_finished_spans()
     assert dict(span.attributes or {}) == {

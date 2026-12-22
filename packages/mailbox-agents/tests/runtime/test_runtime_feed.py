@@ -5,6 +5,7 @@ last pass ended."""
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Callable
 
 import httpx
@@ -115,10 +116,8 @@ async def test_a_limit_that_never_ends_ends_the_pass(world: Wired) -> None:
 
 async def _passes(run: Worker, world: Wired, times: int) -> None:
     for _ in range(times):
-        try:
+        with contextlib.suppress(MailboxUnavailableError):
             await run.run_pass()
-        except MailboxUnavailableError:
-            pass
         world.clock.advance(hours=1)
 
 

@@ -278,7 +278,8 @@ class Feed:
         try:
             found = self.agent.decide_again(await self._mailbox.message(ref))
         except MessageGoneError:
-            pass
+            # Gone since the list named it: nothing to decide, nothing to say.
+            found = False
         except (MailboxUnavailableError, MailboxRefusedError) as exc:
             if isinstance(exc, MailboxUnavailableError) and not self._stuck.at(ref):
                 raise
