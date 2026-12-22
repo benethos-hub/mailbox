@@ -766,6 +766,24 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the autodiscovery keeps what the other
   sources found when one answers with an unknown encoding, an odd port
   or a redirect to no address. It ended in `500`.
+- `benethos-mailbox-service`: a send through Microsoft whose answer is
+  lost no longer deletes the copy in Sent Items and goes out a second
+  time. With Gmail, Microsoft and JMAP a `500`, `502` or `504` to a send
+  is an outcome that cannot be told: the outbox looks into the sent
+  folder before it tries again. With JMAP and no sent folder such a send
+  ends `unknown`.
+- `benethos-mailbox-service`: a temporary refusal of the mail server,
+  such as a greylisting, no longer ends a send of the outbox as `failed`
+  at its first attempt. A direct send answers it with
+  `502 provider_unavailable` in place of `400`.
+- `benethos-mailbox-service`: the same draft sent twice at once goes out
+  once, the second send answers `409`. A draft changed after its job
+  sent it is no longer stored in the sent folder as what went out.
+- `benethos-mailbox-service`: an `Idempotency-Key` whose direct send
+  failed is free for a send through the outbox, as documented.
+- `benethos-mailbox-service`: a change of flags and folder with
+  Microsoft that fails half way says that the flags are changed. A pause
+  Gmail or Microsoft asked for is kept when a request under way fails.
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
   attempts had failed as the state held rows. A moved state now counts

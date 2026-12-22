@@ -108,13 +108,23 @@ the background. Without either, sending stays synchronous as above.
   `MAILBOX_SERVICE_OUTBOX_RETRY_HOURS`, 48 by default, from the time the
   send is due. Then it fails and its draft stays.
 - A send whose outcome cannot be told, such as a connection that drops
-  once the server took the message, is never sent twice: the service
+  once the server took the message, or a `500`, `502` or `504` to the
+  send itself (2026-12-22), is never sent twice: the service
   looks for its Message-ID in the sent folder. Found, it went out. Where
   an account cannot look, it ends as `unknown` and is not sent again.
   Cancelled while it waits for the next look, it ends as `unknown` as
   well, its draft stays, and the service no longer looks for it.
+- A temporary refusal of the mail server (a 4xx of SMTP), such as a
+  greylisting, waits like a server away. A direct send answers it with
+  `502 provider_unavailable` (2026-12-22).
 - A draft deleted or changed in a mail client after it was queued is not
-  sent: the job is cancelled.
+  sent: the job is cancelled. One changed after it went out, while its
+  copy is still missing, makes no copy: the job ends `sent` with
+  `no_sent_copy`, and the draft stays.
+- A draft goes out once: a second send of it while one is under way, or
+  while its job may have handed it to the server, answers `409`. One
+  that only waits may be sent at once, its job then ends cancelled
+  (2026-12-22).
 - The send goes with the rights of the user who queued it, read anew for
   each attempt. A right lost in between makes it fail, the draft stays.
 - Whoever queued a send sees and cancels it. `list_sends` sees every

@@ -8,7 +8,12 @@ from __future__ import annotations
 
 from functools import partial
 
-from ....errors import BadRequestError, MailboxServiceError, missing
+from ....errors import (
+    BadRequestError,
+    MailboxServiceError,
+    OutcomeUnknownError,
+    missing,
+)
 from ...mail import compose
 from ...models import FolderRole, MessageSummary, Page, SentMessage
 from ...protocols import path_part
@@ -25,22 +30,31 @@ async def send(graph: Graph, raw: bytes, recipients: list[str]) -> SentMessage:
     draft's immutable id. Graph takes the recipients from the MIME
     headers. Recipients the headers do not name are the Bcc ones: they
     go in a Bcc header, which Exchange takes out before delivery
-    **(unverified)**. A draft that cannot be sent is deleted again."""
+    **(unverified)**. A draft Graph refuses to send is deleted again. One
+    whose send may have gone out is left alone: by then its id may name
+    the copy in Sent Items, the only one there is."""
     for_good = partial(messages.delete_for_good, graph)
     draft = await uploads.create_draft(
         graph, compose.with_bcc(raw, recipients), for_good
     )
     try:
-        await graph.call("POST", f"/me/messages/{path_part(draft.id)}/send")
+        await graph.call("POST", f"/me/messages/{path_part(draft.id)}/send", sends=True)
+    except OutcomeUnknownError:
+        raise
     except MailboxServiceError as exc:
         try:
             await for_good(draft.id)
         except MailboxServiceError:
             raise exc.noting(f"it stays as the draft {draft.id}") from None
         raise
-    roles = await graph.folder_roles()
-    sent = next((k for k, v in roles.items() if v is FolderRole.SENT), None)
-    return SentMessage(sent_copy=mappers.sent_copy(draft, sent))
+
+    # Sent: from here on nothing may fail, or a client would send again.
+    async def copy() -> MessageSummary:
+        roles = await graph.folder_roles()
+        sent = next((k for k, v in roles.items() if v is FolderRole.SENT), None)
+        return mappers.sent_copy(draft, sent)
+
+    return await rules.sent(copy)
 
 
 async def find_sent(graph: Graph, message_id_header: str) -> bool:

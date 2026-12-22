@@ -26,6 +26,7 @@ from ....errors import (
     ConflictError,
     MailboxServiceError,
     NotFoundError,
+    OutcomeUnknownError,
     ProviderAuthError,
     ProviderError,
     ProviderUnavailableError,
@@ -37,6 +38,9 @@ TIMEOUT = 30.0
 MAX_BYTES = mail_sizes.MESSAGE_BYTES
 # A server that asks to be asked again later, or a gateway before it.
 BUSY = frozenset({429, 502, 503, 504})
+# Of a send: the server failed at it, or a gateway waited for it in vain.
+# The mail may be out. 429 and 503 refuse before the work.
+UNCLEAR = frozenset({500, 502, 504})
 
 # Segments of a path that name another place once the path is resolved,
 # which an id set into it with ``path_part`` may be: refused before
@@ -121,6 +125,15 @@ def refused(
             f"{who} is busy{later} ({code or answer.status})"
         )
     return ProviderError(text)
+
+
+def of_a_send(answer: Answer, failure: MailboxServiceError) -> MailboxServiceError:
+    """``failure`` as what became of a send: one that does not tell
+    whether the mail went out is an ``OutcomeUnknownError``, so it is
+    looked for and not simply sent again."""
+    if answer.status in UNCLEAR:
+        return OutcomeUnknownError(failure.message)
+    return failure
 
 
 class ApiClient:

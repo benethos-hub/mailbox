@@ -83,20 +83,7 @@ class SmtpSession:
         is a message with a NUL, which IMAP would refuse as its copy."""
         if b"\x00" in raw:
             raise BadRequestError("a message must not hold a NUL character")
-        for address in (sender, *recipients):
-            if _NOT_IN_ADDRESS.search(address):
-                raise BadRequestError(
-                    f"{address!r} is no address the mail server can take"
-                )
-        envelope = [fields.wire_address(a) for a in (sender, *recipients)]
-        for address in envelope:
-            # smtplib takes an address apart once more, and for some forms,
-            # such as "a(b)@c", writes another one than the grant was held
-            # to and the audit keeps.
-            if smtplib.quoteaddr(address) != f"<{address}>":
-                raise BadRequestError(
-                    f"{address!r} is no address the mail server can take"
-                )
+        envelope = _envelope(sender, recipients)
         options = ["SMTPUTF8"] if any(not a.isascii() for a in envelope) else []
         with self._connected(login) as connection, translated():
             if options:
@@ -108,15 +95,8 @@ class SmtpSession:
                     )
             try:
                 refused = _sendmail(connection, envelope[0], envelope[1:], raw, options)
-            except smtplib.SMTPRecipientsRefused as exc:
-                raise BadRequestError(
-                    "the mail server refused every recipient: "
-                    + ", ".join(sorted(exc.recipients))
-                ) from None
-            except smtplib.SMTPSenderRefused as exc:
-                raise BadRequestError(
-                    f"the mail server refused the sender {exc.sender!r}"
-                ) from None
+            except (smtplib.SMTPRecipientsRefused, smtplib.SMTPSenderRefused) as exc:
+                raise _not_taken(exc) from None
         return sorted(refused)
 
     @contextmanager
@@ -157,6 +137,37 @@ class SmtpSession:
         finally:
             with suppress(smtplib.SMTPException, OSError):
                 connection.quit()
+
+
+def _envelope(sender: str, recipients: list[str]) -> list[str]:
+    """The addresses as they go to the server, the sender first."""
+    envelope = []
+    for given in (sender, *recipients):
+        address = "" if _NOT_IN_ADDRESS.search(given) else fields.wire_address(given)
+        # smtplib takes an address apart once more, and for some forms,
+        # such as "a(b)@c", writes another one than the grant was held to
+        # and the audit keeps.
+        if not address or smtplib.quoteaddr(address) != f"<{address}>":
+            raise BadRequestError(f"{given!r} is no address the mail server can take")
+        envelope.append(address)
+    return envelope
+
+
+def _not_taken(
+    exc: smtplib.SMTPRecipientsRefused | smtplib.SMTPSenderRefused,
+) -> MailboxServiceError:
+    """A message nobody got: refused for now when the server says so of
+    the sender or of one recipient, else for good."""
+    if isinstance(exc, smtplib.SMTPSenderRefused):
+        if _for_now(exc.smtp_code):
+            return _refused_for_now(exc.smtp_code)
+        return BadRequestError(f"the mail server refused the sender {exc.sender!r}")
+    for code, _ in exc.recipients.values():
+        if _for_now(code):
+            return _refused_for_now(code)
+    return BadRequestError(
+        "the mail server refused every recipient: " + ", ".join(sorted(exc.recipients))
+    )
 
 
 def _sendmail(
@@ -225,8 +236,20 @@ def translated() -> AbstractContextManager[None]:
     )
 
 
+def _for_now(code: int) -> bool:
+    """Whether a refusal is one to try again later (RFC 5321 4.2.1), such
+    as a greylisting, a full disk or too many messages at once."""
+    return 400 <= code < 500
+
+
+def _refused_for_now(code: int) -> ProviderUnavailableError:
+    return ProviderUnavailableError(
+        f"the mail server refused the message for now ({code})"
+    )
+
+
 def _login_refused(exc: smtplib.SMTPAuthenticationError) -> MailboxServiceError:
-    if 400 <= exc.smtp_code < 500:
+    if _for_now(exc.smtp_code):
         # 454 4.7.0 and the like: try again later.
         return ProviderUnavailableError(
             f"the mail server refused the login for now ({exc.smtp_code})"
@@ -235,6 +258,8 @@ def _login_refused(exc: smtplib.SMTPAuthenticationError) -> MailboxServiceError:
 
 
 def _answered(exc: smtplib.SMTPResponseException) -> MailboxServiceError:
+    if _for_now(exc.smtp_code):
+        return _refused_for_now(exc.smtp_code)
     said = (
         text(exc.smtp_error)
         if isinstance(exc.smtp_error, bytes)
