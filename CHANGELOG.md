@@ -571,6 +571,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: Escape closes a form at a row, such as
   New folder or Rename, and Cancel and Escape give the focus back to
   the button that opened it. A menu closes when the keyboard leaves it.
+- `benethos-mailbox-service`: in a narrow window the actions of a row
+  stay in view at the right edge of a table, a shadow shows that the
+  table goes on, the keyboard reaches and scrolls it, and Accounts
+  leaves out the column Credentials.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

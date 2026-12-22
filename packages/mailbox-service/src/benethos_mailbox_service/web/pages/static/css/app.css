@@ -873,6 +873,11 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
 /* --- narrow windows -------------------------------------------------------- */
 
 @media (max-width: 860px) {
+  /* The actions of a row stay at the right edge of a table that scrolls,
+     with a shadow while more of it lies beyond (app.js sets "more"). */
+  td.actions, th.actions { position: sticky; right: 0; background: var(--surface); }
+  .table-scroll.more td.actions, .table-scroll.more th.actions { box-shadow: -10px 0 10px -10px rgb(0 0 0 / .4); }
+  .wide-only { display: none; }
   .mail-layout { grid-template-columns: 1fr; }
   .layout { flex-direction: column; }
   .sidebar {

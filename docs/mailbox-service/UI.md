@@ -126,7 +126,10 @@ These rules bind every page.
    inside the head of a folding card and a tab, apart from a filled
    button by 2 px. Cancel and Escape close a form at a row and give the
    focus back to the button that opens it. A menu closes when the
-   keyboard leaves it, as on a click elsewhere and on Escape.
+   keyboard leaves it, as on a click elsewhere and on Escape. A table
+   wider than its card is a stop of the keyboard, whose arrows scroll
+   it, under the name of its card and "scrolls sideways"
+   (`browser/test_phone_tables.py`).
 
 ## 10. Decided
 

@@ -61,7 +61,10 @@ Part of [UI.md](../UI.md): section 7.
   trail and the actions each on a line of their own, the trail cut at
   its end, and a row of a mail list is a block: the sender and the date
   on a line, the subject and its snippet, then the rest (2026-12-12).
-  Other tables keep their columns.
+  Other tables keep their columns. Under 860 px the actions of a row
+  stay at the right edge of a table wider than its card, with a
+  shadow while more of it lies beyond, and the column Credentials of
+  Accounts is left to the account's page (2026-12-22).
 - **Components**: the parts pages share are macros in
   `components/ui.html`, the grant editor in `components/grants.html`, the
   connection fields in `components/connection.html`, the rows of the

@@ -789,6 +789,40 @@ document.addEventListener("submit", (event) => {
 // A table that reloaded itself is narrowed again.
 document.addEventListener("htmx:after:settle", narrowAll);
 
+// --- tables wider than their card (docs/mailbox-service/ui/look.md) ----------
+
+// A table that scrolls sideways: the keyboard reaches it and scrolls it,
+// a screen reader hears it by the heading of its card or page, and while
+// more of it lies to the right it has the class "more", a shadow at the
+// edge. Without the script the browser scrolls it alone.
+function scroller(block) {
+  const wide = block.scrollWidth > block.clientWidth + 1;
+  if (wide && !block.hasAttribute("tabindex")) {
+    const heading = block.closest(".card")?.querySelector("h2") || document.querySelector("h1");
+    block.tabIndex = 0;
+    block.setAttribute("role", "region");
+    block.setAttribute("aria-label", `${heading?.textContent.trim() || "Table"}, scrolls sideways`);
+  } else if (!wide && block.hasAttribute("tabindex")) {
+    for (const name of ["tabindex", "role", "aria-label"]) block.removeAttribute(name);
+  }
+  block.classList.toggle("more", wide && block.scrollLeft + block.clientWidth < block.scrollWidth - 1);
+}
+
+function scrollers() {
+  for (const block of document.querySelectorAll(".table-scroll")) scroller(block);
+}
+
+document.addEventListener("scroll", (event) => {
+  if (event.target.classList?.contains("table-scroll")) scroller(event.target);
+}, true);
+window.addEventListener("resize", scrollers);
+document.addEventListener("htmx:after:settle", scrollers);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", scrollers);
+} else {
+  scrollers();
+}
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", narrowAll);
 } else {
