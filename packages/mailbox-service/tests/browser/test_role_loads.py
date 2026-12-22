@@ -74,10 +74,12 @@ def test_enter_in_a_field_means_the_form_s_own_button(
         page.press("#f-name", "Enter")
         expect(page.get_by_text("anna created.")).to_be_visible()
         expect(page.get_by_text("is loaded")).to_have_count(0)
-        # A new API user lands where its token is made, its name on Rights.
-        page.get_by_role("link", name="Rights", exact=True).click()
-        page.fill("#f-name", "Anna B")
-        page.press("#f-name", "Enter")
+        # A new API user lands where its token is made, its name on the
+        # tab Settings, in the card Name and description.
+        sections = page.get_by_role("navigation", name="Sections")
+        sections.get_by_role("link", name="Settings", exact=True).click()
+        page.fill("#f-about-name", "Anna B")
+        page.press("#f-about-name", "Enter")
         expect(page.get_by_text("Saved.")).to_be_visible()
         assert services.auth.user_named("Anna B") is not None
         page.goto(f"{base}/ui/roles/new")
