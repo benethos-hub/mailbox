@@ -13,6 +13,7 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
 
 from .phone_helpers import PHONE, WIDE, box_of, opened
+from .pixels import painted
 
 
 def test_the_actions_of_a_row_stay_in_view_on_a_phone(
@@ -29,6 +30,22 @@ def test_the_actions_of_a_row_stay_in_view_on_a_phone(
         expect(page.locator("th", has_text="Credentials")).to_be_hidden()
         block.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
         expect(block).to_have_class("table-scroll")
+
+
+def test_the_shadow_beside_the_actions_is_painted(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    """Not the class alone: the pixels beside the actions are darker while
+    the table goes on, in every browser. Chromium paints no box-shadow on
+    a cell of a collapsed table."""
+    with opened(browser, settings, services, PHONE) as (page, base, _):
+        page.goto(f"{base}/ui/accounts")
+        cell = box_of(page, "main tbody td.actions")
+        beside = (cell["x"] - 12, cell["y"] + 2, 12, cell["height"] - 4)
+        shaded = painted(page, *beside)
+        page.eval_on_selector(".table-scroll", "el => el.classList.remove('more')")
+        plain = painted(page, *beside)
+        assert shaded.darker_than(plain) >= 16
 
 
 def test_a_table_that_fits_is_no_stop_of_the_keyboard(

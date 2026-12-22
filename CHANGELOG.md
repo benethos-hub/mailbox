@@ -718,6 +718,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: in the form of a webhook, Every account
   takes the ticks of single accounts away and a tick chooses Only
   these, so the form no longer sends both and is refused.
+- `benethos-mailbox-service`: on a phone the shadow beside the actions
+  of a row, which says that a table goes on, shows in Chromium too.
 
 ## [0.19.0] - 2026-12-20
 

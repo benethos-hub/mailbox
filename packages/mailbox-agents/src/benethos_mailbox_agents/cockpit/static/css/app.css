@@ -894,9 +894,15 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .topbar { flex-wrap: wrap; }
   .topbar .right { flex-wrap: wrap; }
   /* The actions of a row stay at the right edge of a table that scrolls,
-     with a shadow while more of it lies beyond (app.js sets "more"). */
+     with a shadow while more of it lies beyond (app.js sets "more").
+     Chromium paints no box-shadow on a cell of a collapsed table: the
+     shadow is a gradient beside the cell. */
   td.actions, th.actions { position: sticky; right: 0; background: var(--surface); }
-  .table-scroll.more td.actions, .table-scroll.more th.actions { box-shadow: -10px 0 10px -10px rgb(0 0 0 / .4); }
+  .table-scroll.more td.actions::before, .table-scroll.more th.actions::before {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -10px; width: 10px;
+    background: linear-gradient(to left, rgb(0 0 0 / .16), transparent);
+    pointer-events: none;
+  }
   .wide-only { display: none; }
   .mail-layout { grid-template-columns: 1fr; }
   .layout { flex-direction: column; }
