@@ -1,11 +1,14 @@
 """The guard of ``conftest.py`` at the root: what a test asks for beyond
-this machine is refused before it is sent, by whichever way it goes."""
+this machine is refused before it is sent, by whichever way it goes, and
+the loops of the tests keep no port."""
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
 import socket
+import struct
+import sys
 from typing import Any
 
 import httpx
@@ -90,6 +93,18 @@ def test_this_machine_is_reached(asked_beyond_this_machine: list[str]) -> None:
         socket.create_connection(("localhost", port), timeout=5).close()
 
     assert asked_beyond_this_machine == []
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="elsewhere a pair has no port")
+def test_a_loop_keeps_no_port_after_it() -> None:
+    """Closed without a wait, so Windows keeps neither end."""
+    one, other = socket.socketpair()
+    with one, other:
+        for sock in (one, other):
+            kept = sock.getsockopt(socket.SOL_SOCKET, socket.SO_LINGER, 4)
+            assert struct.unpack("hh", kept) == (1, 0)
+        one.sendall(b"x")
+        assert other.recv(1) == b"x"
 
 
 def test_a_sign_in_with_a_code_asks_no_provider(

@@ -8,6 +8,9 @@ where the code under test takes the refusal for a host that is away.
 
 What runs on this machine passes: a server a test starts, the test
 database, the browsers. A process a test starts is not held to it.
+
+On Windows it also frees the ports the loops of the tests use, see
+``_closed_at_once``.
 """
 
 from __future__ import annotations
@@ -15,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 import socket
+import struct
 import sys
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -79,12 +83,33 @@ def _connection(real: Callable[..., Any]) -> Callable[..., Any]:
     return connected
 
 
+def _closed_at_once(real: Callable[..., Any]) -> Callable[..., Any]:
+    """``socketpair`` whose two ends free their ports as they close.
+
+    On Windows asyncio wakes each loop over a TCP connection to itself, and
+    Windows keeps the port of a closed one for minutes (TIME_WAIT). The
+    suite opens thousands of loops, so it used up nearly every port, and a
+    new pair that met the two ports of a kept one waited for ever
+    (2026-12-22)."""
+
+    def pair(*args: Any, **kwargs: Any) -> Any:
+        made = real(*args, **kwargs)
+        for sock in made:
+            sock.setsockopt(
+                socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0)
+            )
+        return made
+
+    return pair
+
+
 def pytest_configure() -> None:
     for name in ("getaddrinfo", "gethostbyname", "gethostbyname_ex"):
         setattr(socket, name, _lookup(getattr(socket, name)))
     for name in ("connect", "connect_ex", "sendto"):
         setattr(socket.socket, name, _connection(getattr(socket.socket, name)))
     if sys.platform == "win32":
+        socket.socketpair = _closed_at_once(socket.socketpair)
         for name in ("connect", "sendto"):
             real = getattr(asyncio.IocpProactor, name)
             setattr(asyncio.IocpProactor, name, _connection(real))
