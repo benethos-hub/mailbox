@@ -128,6 +128,10 @@ class MailServerAdapter:
             pick,
         )
         self._lock = threading.Lock()
+        # Whose step runs next is waited for here, on the event loop: a
+        # request that waited in its worker thread would keep it from every
+        # other account.
+        self._turn = anyio.Lock()
 
     def _check_auth(self, auth: str) -> None:
         if auth in self.not_yet:
@@ -147,8 +151,9 @@ class MailServerAdapter:
         return await anyio.to_thread.run_sync(self._smtp.send, raw, sender, recipients)
 
     async def _in_thread(self, step: Callable[[], T]) -> T:
-        """``step`` in a worker thread."""
-        return await anyio.to_thread.run_sync(step)
+        """``step`` in a worker thread, one of the account at a time."""
+        async with self._turn:
+            return await anyio.to_thread.run_sync(step)
 
     def _attempted(self, session: Session, step: Callable[[], T]) -> T:
         """``step`` under the lock, through the guard: tried again while

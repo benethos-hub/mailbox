@@ -12,11 +12,15 @@ from benethos_mailbox_common.values import text as text_values
 
 from ..contract import Agent, discover, label_of, state_name
 from ..errors import (
+    AccountUnavailableError,
     BudgetSpentError,
     ConfigError,
+    GatewayUnavailableError,
     MailboxAgentError,
+    MailboxUnavailableError,
     ServiceVersionError,
     StateFileError,
+    StateUnavailableError,
     UnavailableError,
 )
 from ..runtime import grants
@@ -32,6 +36,13 @@ from .session import (
 )
 
 __all__ = ["counts_line", "paths", "say", "status"]
+
+# What a loop waits for, by the code of the error it waits after.
+_WAITS = {
+    GatewayUnavailableError.code: "waits for the gateway",
+    MailboxUnavailableError.code: "waits for the mailbox service",
+    StateUnavailableError.code: "waits for the database of its state",
+}
 
 
 def counts_line(store: Store) -> str:
@@ -149,15 +160,19 @@ def _lines(store: Store) -> list[str]:
 
 
 def _waiting(store: Store) -> list[str]:
-    """The line of a loop that waits for its gateway: since when, and for
-    a spent budget that it is spent. None while it waits for nothing."""
+    """The line of a loop that waits: for what and since when. None while
+    it waits for nothing. An account that does not answer is named, the
+    other accounts go on."""
     found = store.waiting()
     if found is None:
         return []
-    since = f"waits for the gateway since {found.since.isoformat()}"
-    if found.code == BudgetSpentError.code:
-        return [f"{since}: the budget of its key is spent"]
-    return [f"{since} ({found.code})"]
+    code, _, accounts = found.code.partition(": ")
+    since = f"since {found.since.isoformat()}"
+    if code == AccountUnavailableError.code:
+        return [f"waits for account {accounts} {since}, the others go on"]
+    if code == BudgetSpentError.code:
+        return [f"waits for the gateway {since}: the budget of its key is spent"]
+    return [f"{_WAITS.get(code, 'tries a pass that fails')} {since} ({code})"]
 
 
 def _server_state(settings: Settings) -> dict[str, list[str]]:

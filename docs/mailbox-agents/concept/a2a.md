@@ -42,7 +42,10 @@ found in the mail or code chose the value. A label without its quote is
 told with `refused` set, as the worker would not act on it. A message
 that could not be classified is told why, with `reason` one of
 `message_gone`, `message_refused`, `limit_reached`, `answer_refused` or
-`unavailable`. Anything but the two ids in one data part is refused
+`unavailable`. The last also stands for any other error, such as a key the
+gateway refuses: the peer is told nothing of it, and the log names its
+class and code (2026-12-22). A stored decision of a shape this version
+does not read is made anew. Anything but the two ids in one data part is refused
 before anything is read.
 
 An actor answers a peer as well (2026-11-27), such as `filing` or

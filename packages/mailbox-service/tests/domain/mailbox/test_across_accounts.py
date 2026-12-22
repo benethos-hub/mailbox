@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -328,3 +329,109 @@ def test_a_grant_reaching_little_reads_on_page_by_page(
             break
     assert pages[0] == []
     assert [s for page in pages for s in page] == ["b10", "b8", "b2", "s0"]
+
+
+# --- what changes between two pages ------------------------------------------------
+
+
+@pytest.fixture
+def steady(world: World, monkeypatch: pytest.MonkeyPatch) -> World:
+    """The accounts with pages of their own that hold while mail comes and
+    goes, as IMAP's by UID: a cursor names the last message of a page. The
+    memory adapter counts."""
+
+    async def list_messages(
+        self: Flaky, folder_id: str, *, limit: int, cursor: str | None, search: Any
+    ) -> Page[MessageSummary]:
+        page = await MemoryProvider.list_messages(
+            self, folder_id, limit=200, cursor=None, search=search
+        )
+        left = [m for m in page.items if cursor is None or _hour(m.id) < int(cursor)]
+        shown = left[:limit]
+        more = str(_hour(shown[-1].id)) if len(left) > limit else None
+        return Page[MessageSummary](items=shown, next_cursor=more)
+
+    monkeypatch.setattr(Flaky, "list_messages", list_messages)
+    return world
+
+
+def _hour(message_id: str) -> int:
+    return int(message_id[1:])
+
+
+def _meanwhile(
+    client: TestClient, limit: int, act: Callable[[list[dict[str, Any]]], None]
+) -> list[list[str]]:
+    """The list page by page, ``act`` called with each page once shown."""
+    pages, cursor = [], None
+    while True:
+        query = {"limit": limit, **({"cursor": cursor} if cursor else {})}
+        body = client.get("/v1/messages", params=query).json()
+        pages.append([m["subject"] for m in body["items"]])
+        act(body["items"])
+        cursor = body["next_cursor"]
+        if cursor is None:
+            return pages
+
+
+@pytest.mark.parametrize("limit", [1, 2, 3])
+def test_a_page_put_away_skips_nothing_after_it(steady: World, limit: int) -> None:
+    """As an assistant works: list, deal with what is shown, next page."""
+    _, client, ids, adapters = steady
+
+    def archive(items: list[dict[str, Any]]) -> None:
+        for item in items:
+            adapter = adapters[ids.index(item["account_id"])]
+            [found] = [m for m in adapter.messages if m.id == item["id"]]
+            found.folder_ids = ["elsewhere"]
+
+    pages = _meanwhile(client, limit, archive)
+    shown = [name for page in pages for name in page]
+    assert shown == ["b10", "a9", "b8", "a7", "a5", "a3", "b2", "a1"]
+
+
+def test_a_mail_that_arrives_repeats_nothing(steady: World) -> None:
+    _, client, _, adapters = steady
+    new = _messages("a", [20, 21, 22])
+
+    def arrive(items: list[dict[str, Any]]) -> None:
+        if new:
+            adapters[0].messages.insert(0, new.pop(0))
+
+    shown = [name for page in _meanwhile(client, 3, arrive) for name in page]
+    assert len(shown) == len(set(shown))
+    assert {"b10", "a9", "b8", "a7", "a5", "a3", "b2", "a1"} <= set(shown)
+
+
+@pytest.mark.parametrize("away_on", [0, 1])
+def test_an_account_whose_folders_fail_once_joins_again(
+    world: World, monkeypatch: pytest.MonkeyPatch, away_on: int
+) -> None:
+    """On the first page, or on a later one: with a grant that names
+    folders each page asks for them. It is named as incomplete and not
+    lost for the rest of the list."""
+    services, _, ids, adapters = world
+    grant = Grant(accounts=["*"], allow=["mail.read"], folders=["inbox"])
+    app = create_app(Settings(storage="memory"), services)
+    client = TestClient(app, headers=bearer_for(services, grant))
+    real, page = adapters[1].list_folders, [0]
+
+    async def folders() -> list[Folder]:
+        if page[0] == away_on:
+            raise ProviderUnavailableError("away")
+        return await real()
+
+    monkeypatch.setattr(adapters[1], "list_folders", folders)
+    incomplete: list[list[str]] = []
+    cursor, shown = None, []
+    while True:
+        query = {"limit": 2, **({"cursor": cursor} if cursor else {})}
+        body = client.get("/v1/messages", params=query).json()
+        shown += [m["subject"] for m in body["items"]]
+        incomplete.append([f["account_id"] for f in body["incomplete"]])
+        page[0] += 1
+        cursor = body["next_cursor"]
+        if cursor is None:
+            break
+    assert ids[1] in incomplete[away_on]
+    assert sorted(shown) == sorted(["b10", "a9", "b8", "a7", "a5", "a3", "b2", "a1"])

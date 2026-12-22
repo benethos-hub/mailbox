@@ -12,7 +12,9 @@ own: its row holds no value, and it is shown and recorded as ``set`` or
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterable
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from pydantic import SecretStr, ValidationError
@@ -27,6 +29,7 @@ from ...errors import (
     CredentialError,
     SetupRequiredError,
 )
+from .kinds import setting_kind
 from .register import CHANGEABLE, ENTRIES, SECRET_FILES, STEPS, variable
 
 # The settings that change with others in a step.
@@ -54,22 +57,39 @@ def is_secret(name: str) -> bool:
     return name in SECRET_FILES
 
 
+@dataclass(frozen=True, slots=True)
+class Read:
+    """The settings a set of rows makes. ``unread``: the names of the rows
+    left out, since the checks of the start refuse them or the vault
+    cannot open them. ``problems``: what the checks said of them."""
+
+    settings: Settings
+    unread: tuple[str, ...] = ()
+    problems: tuple[str, ...] = ()
+
+
+class SettingsRefusedError(BadRequestError):
+    """Settings the checks of the start refuse. ``names``: the settings
+    the refusal is about."""
+
+    names: frozenset[str] = frozenset()
+
+
 def applying(
     start: Settings,
     source: Source,
     rows: dict[str, StoredSetting],
     seals: Seals | None,
-) -> tuple[Settings, tuple[str, ...]]:
+) -> Read:
     """The settings of ``start`` with the changeable ones as ``rows`` hold
-    them, when the database is their source, and the names of the rows
-    the checks of the start refuse or the vault cannot open, which are
-    left out. The rows are held to the checks as a whole, as they were
-    saved, so two values that hold only together are read. When the
-    whole is refused, each row alone against the start."""
+    them, when the database is their source. The rows are held to the
+    checks as a whole, as they were saved, so two values that hold only
+    together are read. Those a refusal is about are left out, and the
+    others held again."""
     if source != "database":
-        return start, ()
+        return Read(start)
     read, unread = _read(start, rows)
-    update, refused = _held(start, read)
+    update, refused, problems = _held(start, read)
     unread.extend(refused)
     for names in STEPS.values():
         if not any(name in rows for name in names):
@@ -78,11 +98,14 @@ def applying(
         try:
             values = stored_step(names, rows, seals)
             whole = checked(start, values)
-        except (BadRequestError, ValueError, *UNSEALABLE):
+        except (BadRequestError, ValueError, *UNSEALABLE) as exc:
             unread.extend(names)
+            if isinstance(exc, BadRequestError):
+                problems.append(exc.message)
             continue
         update.update({name: getattr(whole, name) for name in values})
-    return start.model_copy(update=update), tuple(sorted(unread))
+    settings = start.model_copy(update=update)
+    return Read(settings, tuple(sorted(unread)), tuple(problems))
 
 
 def _read(
@@ -107,24 +130,26 @@ def _read(
     return read, unread
 
 
-def _held(start: Settings, read: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """``read`` held to the checks of the start as a whole, as it was
-    saved. When the whole is refused, each value alone against the start,
-    and the names of those refused."""
-    try:
-        whole = checked(start, read)
-    except BadRequestError:
-        pass
-    else:
-        return {name: getattr(whole, name) for name in read}, []
-    held: dict[str, Any] = {}
+def _held(
+    start: Settings, read: dict[str, Any]
+) -> tuple[dict[str, Any], list[str], list[str]]:
+    """``read`` held to the checks of the start as a whole, without the
+    values a refusal is about: what holds, the names left out and what
+    was said of them."""
+    left = dict(read)
     refused: list[str] = []
-    for name, value in read.items():
+    problems: list[str] = []
+    while left:
         try:
-            held[name] = getattr(checked(start, {name: value}), name)
-        except (BadRequestError, ValueError):
-            refused.append(name)
-    return held, refused
+            whole = checked(start, left)
+        except SettingsRefusedError as exc:
+            named = sorted(exc.names & left.keys()) or sorted(left)
+            refused += named
+            problems.append(exc.message)
+            left = {name: left[name] for name in left if name not in named}
+        else:
+            return {name: getattr(whole, name) for name in left}, refused, problems
+    return {}, refused, problems
 
 
 def taken(name: str, rows: dict[str, StoredSetting]) -> bool:
@@ -194,10 +219,24 @@ def checked(settings: Settings, values: dict[str, Any]) -> Settings:
     """``settings`` with ``values``, held to every check of the start. A
     refusal names the setting and its rule, as the start does."""
     try:
-        return Settings.model_validate({**settings.model_dump(), **values})
+        return Settings.held({**settings.model_dump(), **values})
     except ValidationError as exc:
-        problems = "; ".join(files.problems(Settings, exc))
-        raise BadRequestError(f"wrong settings: {problems}") from None
+        found = files.problems(Settings, exc)
+        refused = SettingsRefusedError(f"wrong settings: {'; '.join(found)}")
+        refused.names = _names_in(exc)
+        raise refused from None
+
+
+def _names_in(exc: ValidationError) -> frozenset[str]:
+    """The changeable settings a refusal is about: its field, or for a
+    rule of several settings those its words name."""
+    found: set[str] = set()
+    for error in exc.errors(include_input=False, include_url=False):
+        if error["loc"]:
+            found.add(str(error["loc"][0]))
+        else:
+            found |= CHANGEABLE & set(re.findall(r"\w+", error["msg"]))
+    return frozenset(found)
 
 
 def entries(value: Any) -> list[str]:
@@ -222,6 +261,16 @@ def written(value: Any) -> str:
     if isinstance(value, Iterable) and not isinstance(value, str):
         return json.dumps(as_json(value))
     return str(value)
+
+
+def line_of(settings: Settings, name: str) -> str:
+    """The line of a settings file that keeps ``name`` as ``settings`` hold
+    it. A list without a value is written empty: a line with nothing after
+    the equals sign is no list."""
+    value = getattr(settings, name)
+    if value is None and setting_kind(Settings.model_fields[name].annotation) == "list":
+        value = []
+    return f"{variable(name)}={written(value)}"
 
 
 def said(settings: Settings, name: str) -> str:

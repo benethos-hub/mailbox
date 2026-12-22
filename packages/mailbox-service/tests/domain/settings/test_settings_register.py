@@ -5,7 +5,7 @@ whether it is shown, changeable and confirmed."""
 from __future__ import annotations
 
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.domain.system import (
+from benethos_mailbox_service.domain.settings import (
     AT_START,
     CHANGEABLE,
     GROUPS,
@@ -13,7 +13,7 @@ from benethos_mailbox_service.domain.system import (
     setting_kind,
     variable,
 )
-from benethos_mailbox_service.domain.system.register import NOT_SHOWN, STEPS, Entry
+from benethos_mailbox_service.domain.settings.register import NOT_SHOWN, STEPS, Entry
 
 
 def _placed() -> list[str]:

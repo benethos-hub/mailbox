@@ -15,8 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from benethos_mailbox_common.mail import plaintext
-
+from ....common.shown_text import shown_text
 from ....common.urls import path_and_query
 from ....data.models import (
     Folder,
@@ -310,7 +309,7 @@ async def message(
         account=account,
         trail=[*trail, (found.subject or "(no subject)", None)],
         message=found,
-        body=plaintext.mail_text(found.text_body, found.html_body),
+        body=await shown_text(found.text_body, found.html_body),
         from_html=bool(found.html_body) and not (found.text_body or "").strip(),
         tree=_tree(folders),
         in_trash=any(

@@ -52,6 +52,10 @@ def planned(
         adds = ENTRIES[name].adds
         whole[name] = list(getattr(start, name)) if adds else default_of(name)
     held = check(whole)
+    for name in values:
+        kept = getattr(held, name)
+        if isinstance(kept, list) and len(kept) < len(whole[name]):
+            raise BadRequestError(f"{name} names an entry twice")
     rows = [
         row(
             name,

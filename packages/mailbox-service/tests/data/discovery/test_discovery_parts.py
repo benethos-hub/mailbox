@@ -231,6 +231,8 @@ def test_parse_keeps_what_can_be_used() -> None:
             b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]>'
             b"<clientConfig><emailProvider>&e;</emailProvider></clientConfig>"
         ),
+        b"<?xml version='1.0' encoding='nope'?><clientConfig/>",
+        b"<?xml version='1.0' encoding='hex'?><clientConfig/>",
     ],
 )
 def test_parse_refuses_broken_or_hostile_files(xml: bytes) -> None:
@@ -247,6 +249,8 @@ def test_parse_refuses_broken_or_hostile_files(xml: bytes) -> None:
         ("imap.example.com", "0"),
         ("imap.example.com", "70000"),
         ("imap.example.com", "abc"),
+        ("imap.example.com", "&#178;"),
+        ("imap.example.com", "9" * 5000),
         ("a" * 70 + ".example.com", "993"),
     ],
 )

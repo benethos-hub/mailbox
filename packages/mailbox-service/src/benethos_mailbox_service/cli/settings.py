@@ -27,7 +27,7 @@ from benethos_mailbox_common.settings import files
 
 from ..config import Settings, load_settings, settings_file
 from ..domain.activity import HOST
-from ..domain.system import (
+from ..domain.settings import (
     AT_START,
     SECRET_FILES,
     STEPS,
@@ -35,7 +35,10 @@ from ..domain.system import (
     LiveSettings,
     Shown,
     applying,
+    client_id_of,
+    secret_of,
     setting_kind,
+    tenant_of,
     variable,
 )
 from .common import Commands, UsageError, emit, say, stored
@@ -180,12 +183,14 @@ def _app(services: Services, args: argparse.Namespace) -> None:
         say(f"Removed the app {step}. {SOON}")
         return
     changes: dict[str, Any] = {}
-    names = STEPS[step]
     if args.client_id is not None:
-        changes[f"oauth_{step}_client_id"] = args.client_id
+        changes[client_id_of(step)] = args.client_id
     if args.tenant is not None:
-        changes["oauth_microsoft_tenant"] = args.tenant
-    secret = next(name for name in names if name in SECRET_FILES)
+        tenant = tenant_of(step)
+        if tenant is None:
+            raise UsageError(f"the app {step} has no tenant")
+        changes[tenant] = args.tenant
+    secret = secret_of(step)
     if args.secret_file is not None:
         changes[secret] = SecretStr(files.secret_file(args.secret_file))
     elif args.secret_asked:
@@ -232,6 +237,8 @@ def _list(live: LiveSettings, named: Path | None) -> None:
             line = f"  {setting.variable:<{width}}  {_written(setting)}  ({origin})"
             if setting.changeable:
                 line += " changeable"
+            if setting.unread:
+                line += ", the database holds a value this version cannot read"
             if setting.configured is not None:
                 line += f", the configuration names {_shown(setting.configured)}"
             emit(line)

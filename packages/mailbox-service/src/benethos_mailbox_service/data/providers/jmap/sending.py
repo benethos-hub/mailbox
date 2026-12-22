@@ -11,6 +11,7 @@ from ....errors import (
     ConflictError,
     MailboxServiceError,
     NotSupportedError,
+    OutcomeUnknownError,
     ProviderError,
 )
 from ...models import Folder, FolderRole, MessageSummary, SentMessage
@@ -47,9 +48,12 @@ async def send(
             "s",
         ),
         using=WITH_SUBMISSION,
+        sends=True,
     )
     email_id = _stored(answers)
     failed = _submission_failure(answers)
+    if isinstance(failed, OutcomeUnknownError):
+        raise failed
     if failed is not None:
         await _destroy_unsent(account, email_id)
         raise failed
@@ -59,10 +63,12 @@ async def send(
 
 async def find_sent(account: JmapAccount, message_id_header: str) -> bool:
     """Whether the sent folder holds a message with this Message-ID. A
-    message the server holds to send waits in the drafts folder."""
+    message the server holds to send waits in the drafts folder. Without a
+    sent folder there is no place to look: neither yes nor no would be
+    true."""
     sent = rules.role_folder(await account.folders(), FolderRole.SENT)
     if sent is None:
-        return False
+        raise rules.no_folder(FolderRole.SENT)
     found = await account.one(
         "Email/query",
         {
@@ -187,5 +193,7 @@ def _submission_failure(answers: list[jmap.Invocation]) -> MailboxServiceError |
     if refused is not None:
         return jmap.set_error(refused, "message")
     if "s" not in submitted.created:
-        return ProviderError("the JMAP server did not say whether it sent the message")
+        return OutcomeUnknownError(
+            "the JMAP server did not say whether it sent the message"
+        )
     return None

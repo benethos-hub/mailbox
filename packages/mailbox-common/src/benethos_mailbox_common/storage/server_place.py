@@ -172,6 +172,22 @@ class ServerPlace:
         finally:
             self._let_go(connection)
 
+    @contextmanager
+    def exclusive(self) -> Iterator[bool]:
+        """The lock of a running program, held for the block: the key the
+        schema keeps, the one keyed by the names while it keeps none."""
+        connection = self._open()
+        with self.translated():
+            key = server_lock.kept_key(connection, self._shape)
+            key = self._named_key() if key is None else key
+            got = self._locked(connection, key)
+        try:
+            yield got
+        finally:
+            if got:
+                with suppress(Exception), self.translated():
+                    server_lock.unlocked(connection, key)
+
     def _program_key(self, connection: sa.Connection) -> int:
         """The key the schema keeps, its lock taken. Made first when
         there is none, under the lock keyed by the name."""

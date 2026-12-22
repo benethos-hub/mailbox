@@ -11,6 +11,7 @@ from typing import Generic, TypeVar
 
 from benethos_mailbox_common.values import text
 
+from ....common.shown_text import shown_text
 from ....data.mail import compose
 from ....data.models import (
     DraftMessage,
@@ -57,6 +58,10 @@ class Composer:
         account = self._calls.record(account_id)
         extras = compose.NO_EXTRAS
         original: Message | None = None
+        if message.html and not message.text:
+            # As ``compose.body_text`` makes it, off the event loop.
+            made = await shown_text(None, message.html)
+            message = message.model_copy(update={"text": made or None})
         reference = message.reference
         if reference is not None:
             original = await self._reading.message(account_id, reference.message_id)

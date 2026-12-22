@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from ....errors import missing
 from ...mail import convert, parse
 from ...models import FolderRole, Mark, Message, MessageSummary, Page, SentMessage
@@ -40,14 +42,16 @@ def keep_sent(store: Store, raw: bytes) -> MessageSummary | None:
         None,
     )
     if found is None:
-        found = Message(
-            id=f"sent_{len(store.messages)}",
-            folder_ids=[sent],
-            subject=parsed.subject,
-            message_id_header=parsed.message_id,
-        )
+        found = _kept(parsed, id=f"sent_{len(store.messages)}", folder_ids=[sent])
         store.messages.append(found)
+        store.raws[found.id] = raw
     return MessageSummary.model_validate(found.model_dump())
+
+
+def _kept(parsed: parse.ParsedMessage, **fields: Any) -> Message:
+    """A stored message with all its source says, and ``fields``."""
+    said = {**convert.summary_fields(parsed), **convert.message_fields(parsed)}
+    return Message.model_validate({**said, **fields})
 
 
 def list_drafts(store: Store, limit: int, cursor: str | None) -> Page[MessageSummary]:
@@ -60,15 +64,12 @@ def save_draft(store: Store, raw: bytes, replaces: str | None) -> MessageSummary
     old = _draft(store, replaces) if replaces else None
     parsed = parse.ParsedMessage(raw)
     store.drafts_saved += 1
-    draft = Message.model_validate(
-        {
-            **convert.summary_fields(parsed),
-            **convert.message_fields(parsed),
-            # Stable ids: a replaced draft keeps its id.
-            "id": old.id if old else f"draft_{store.drafts_saved}",
-            "folder_ids": [drafts],
-            "keywords": [Mark.DRAFT.value],
-        }
+    draft = _kept(
+        parsed,
+        # Stable ids: a replaced draft keeps its id.
+        id=old.id if old else f"draft_{store.drafts_saved}",
+        folder_ids=[drafts],
+        keywords=[Mark.DRAFT.value],
     )
     if old is not None:
         store.messages.remove(old)

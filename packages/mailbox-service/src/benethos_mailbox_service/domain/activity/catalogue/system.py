@@ -351,7 +351,7 @@ class SettingsSourceChanged(Activity):
 @dataclass(frozen=True, kw_only=True)
 class SettingsUnread(Activity):
     """Rows of settings the checks of this version refuse, after a
-    downgrade for example. The last state stays. Their names alone."""
+    downgrade for example. They do not apply. Their names alone."""
 
     name: ClassVar[str] = "settings_unread"
     level: ClassVar[int] = logging.ERROR
@@ -361,8 +361,8 @@ class SettingsUnread(Activity):
     def says(self) -> str:
         return (
             f"found {', '.join(self.settings)} in the database in a form this "
-            "version cannot read: the settings that applied stay. Set them "
-            "anew, or back to their default"
+            "version cannot read: they do not apply. Set them anew, or back "
+            "to their default"
         )
 
 

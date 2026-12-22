@@ -73,8 +73,13 @@ packages/mailbox-service/
       hosts.py          # host names in one form: ASCII, Unicode, syntax,
                         #   is_loopback_host from storage of
                         #   mailbox-common
-      urls.py           # URLs read one way: host_of, is_loopback,
-                        #   path_and_query
+      settings_rules.py  # the rules of the settings that take more
+                        #   than a type and a bound
+      tenants.py        # who may sign in with a Microsoft app, by its
+                        #   rule
+      urls.py           # URLs read one way: host_of, is_loopback, the
+                        #   rules of an address to fetch from and of an
+                        #   MCP server, path_and_query
       retention.py      # Retention: how long records are kept, when the
                         #   old ones are due to go
       bounded.py        # trim: tables in memory with a cap
@@ -82,6 +87,10 @@ packages/mailbox-service/
       chunks.py         # batched: a sequence in slices
       names.py          # app_name: the name an app gave itself, fit to
                         #   show, from the connect and the auth packages
+      numbers.py        # whole: a whole number out of a text somebody
+                        #   else wrote, None for anything else
+      shown_text.py     # shown_text: the text of a mail's HTML, a long
+                        #   one read in a worker thread
       media.py          # media_type: the type of a file as a header may
                         #   carry it, else application/octet-stream
       mail_sizes.py     # the sizes of a mail: its attachments, the
@@ -151,7 +160,8 @@ packages/mailbox-service/
         forms.py        # form errors, failing: back with the message,
                         #   model_of and text_of: what a form holds
         settings_form.py  # the form of the page Settings: what it
-                        #   sends, what each field shows
+                        #   changes, what each field shows
+        settings_search.py  # the search and the filters of that page
         rights.py       # what the mail pages offer, by the rights on an account
         sender.py       # the tag of a message's sender check, in words
         effective.py    # a user's effective rights, grouped for reading
@@ -271,29 +281,31 @@ packages/mailbox-service/
                         #   MailboxChange, one class per kind, ChangeFeed
       webhooks/         # WebhookService, WebhookDispatcher (signed posts,
                         #   retries)
-      system/           # the service at a glance: StatusService, and to
-                        #   admin RecoveryKey and ServiceLog. SettingsView:
-                        #   the settings that apply (settings.py), the
-                        #   search of the page (search.py), their
-                        #   register in nine groups and those read at the
-                        #   start, each entry shown, changeable and
-                        #   confirmed or not (register.py), what a
-                        #   field holds, read from its type (kinds.py).
-                        #   LiveSettings
-                        #   (live.py): the changeable ones from the
-                        #   database once it is their source, and their
-                        #   changes. Their values as rows hold them, a
-                        #   secret sealed by the vault (values.py), the
-                        #   app of each provider changed in one step
-                        #   (apps.py), what a save of several writes
-                        #   (plan.py). Changes (changes.py): what the
+      settings/         # the settings that apply and their changes.
+                        #   Which there are, in nine groups and those
+                        #   read at the start, each entry shown,
+                        #   changeable and confirmed or not
+                        #   (register.py), what a field holds, read from
+                        #   its type (kinds.py). LiveSettings (live.py):
+                        #   the state a run holds and every change.
+                        #   How the state is read from the rows
+                        #   (state.py), the database made the source and
+                        #   the configuration again (source.py), the
+                        #   values as rows hold them, a secret sealed by
+                        #   the vault (values.py), the app of each
+                        #   provider changed in one step (apps.py), what
+                        #   a save of several writes (plan.py).
+                        #   SettingsView (service.py): what a caller sees
+                        #   and changes. Changes (changes.py): what the
                         #   page offers and its steps of their own,
                         #   asks_proof the one place that says which
                         #   asks for the password. Saving (saving.py):
-                        #   the form of the page saved at once, with
-                        #   one proof. SecretProbe
-                        #   (probe.py): a new secret of an app tried on
-                        #   one connected account before it is written
+                        #   the changes of the page saved at once, with
+                        #   one proof. SecretProbe (probe.py): a new
+                        #   secret of an app tried on one connected
+                        #   account before it is written
+      system/           # the service at a glance: StatusService, and to
+                        #   admin RecoveryKey and ServiceLog
       activity/         # what was done, and by whom: the service log.
                         #   Activity (base.py), ActivityLog (recorder.py),
                         #   catalogue/ one module per area of the domain,
@@ -318,6 +330,10 @@ packages/mailbox-service/
         compose.py      # outgoing messages as bytes (email)
         parse.py        # incoming bytes parsed (imap-tools' mail parser),
                         #   a block of header lines alone (email)
+        parts.py        # the parts of a mail walked and their bytes, a
+                        #   mail in a mail opened to a depth
+        decode.py       # text out of the bytes of a mail, whatever
+                        #   charset they claim
         convert.py      # a parsed message to Message / MessageSummary
         fields.py       # one header field: a Message-ID as one token,
                         #   an address in Unicode

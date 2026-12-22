@@ -12,25 +12,16 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
 from ....domain.rights import Access
-from ....domain.system import (
-    GROUP_OF,
-    LEVELS,
-    STEPS,
-    TRIED_SAID,
-    Review,
-    SettingsView,
-    group_words,
-    matching,
-    narrowed,
-    setting_words,
-)
+from ....domain.settings import GROUP_OF, STEPS, TRIED_SAID, Review, SettingsView
+from ....domain.system import LEVELS
 from ...services import Log, Recovery, SettingsShown
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import REFUSED, failing
 from ..passkeys import Confirmed, offered
 from ..session import show_once, take_once
-from ..settings_form import TICKED, Sent, field_states, sent
+from ..settings_form import TICKED, Sent, edits_of, field_states, sent
+from ..settings_search import group_words, matching, narrowed, setting_words
 from ..templates import PAGE_SIZE, back, page_links, render
 
 router = APIRouter()
@@ -131,7 +122,9 @@ async def save_settings(
     marked, else a dialog lists each change and asks the proof once. Its
     Confirm saves with the proof, every change or none."""
     form = await sent(request)
-    review = settings.review(caller, form.typed)
+    changing = settings.changing(caller)
+    edits = edits_of(form.typed, changing.offered if changing else {})
+    review = settings.review(caller, edits)
     if not review.holds:
         count = len(review.refused)
         err = review.whole or (
@@ -150,7 +143,7 @@ async def save_settings(
         )
 
     with failing(SETTINGS_PAGE, again=again, first=confirmed.first):
-        count = await settings.save(caller, form.typed, confirmed.proven())
+        count = await settings.save(caller, edits, confirmed.proven())
     groups = {GROUP_OF.get(change.name) for change in review.changes}
     [group] = groups if len(groups) == 1 else [None]
     where = f"{SETTINGS_PAGE}?open={group}" if group else SETTINGS_PAGE

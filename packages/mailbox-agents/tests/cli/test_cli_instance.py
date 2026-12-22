@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from benethos_mailbox_agents.agents.awaiting_reply.agent import AwaitingReply
 from benethos_mailbox_agents.agents.counting.agent import Counting
 from benethos_mailbox_agents.cli import main
 from benethos_mailbox_agents.errors import ConfigError
@@ -107,3 +108,41 @@ def test_a_run_writes_the_profile_of_the_agent(
     assert (profile.agent, profile.instance) == ("counting", "partner")
     assert (profile.stage, profile.poll_seconds) == ("suggest", 42.5)
     assert profile.keyword == "agent-counted-partner"
+
+
+def _started(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], **values: str
+) -> str:
+    """The lines of one pass of awaiting_reply with ``values`` set."""
+    for name, value in values.items():
+        monkeypatch.setenv(f"{PREFIX}{name}", value)
+    assert main(["run", "--agent", "awaiting_reply"]) == 0
+    return capsys.readouterr().err
+
+
+def test_a_changed_prompt_or_model_is_said_once_unless_in_shadow(
+    service: FakeService,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    configure(monkeypatch)
+    monkeypatch.setenv(f"{PREFIX}DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_URL", "https://gateway.example.test/v1")
+    monkeypatch.setenv(f"{PREFIX}GATEWAY_KEY", "gateway-key")
+    said = "awaiting_reply starts in stage suggest with "
+
+    assert said not in _started(monkeypatch, capsys, MODEL="large", STAGE="suggest")
+    assert said not in _started(monkeypatch, capsys)
+    assert f"{said}model small after large: evaluate it" in _started(
+        monkeypatch, capsys, MODEL="small"
+    )
+    assert said not in _started(monkeypatch, capsys)
+
+    monkeypatch.setattr(AwaitingReply, "prompt_version", "v1")
+    assert f"{said}prompt version v1 after v2: evaluate it" in _started(
+        monkeypatch, capsys
+    )
+    assert "evaluate it" not in _started(
+        monkeypatch, capsys, MODEL="large", STAGE="shadow"
+    )

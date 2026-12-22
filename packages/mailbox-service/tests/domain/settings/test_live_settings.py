@@ -20,8 +20,8 @@ from benethos_mailbox_service.data.storage import (
 )
 from benethos_mailbox_service.domain.activity import HOST, ActivityLog
 from benethos_mailbox_service.domain.activity.audit import Audit
-from benethos_mailbox_service.domain.system import LiveSettings
-from benethos_mailbox_service.domain.system.register import CHANGEABLE
+from benethos_mailbox_service.domain.settings import LiveSettings
+from benethos_mailbox_service.domain.settings.register import CHANGEABLE
 from benethos_mailbox_service.errors import (
     BadRequestError,
     ConflictError,
@@ -259,6 +259,47 @@ def test_the_way_back_names_the_lines_a_settings_file_needs() -> None:
     assert built.live.current().connect_loopback is False
     with pytest.raises(ConflictError, match="already"):
         built.live.use_file(HOST)
+
+
+def test_the_audit_names_each_change_of_the_source() -> None:
+    built = _built(connect_loopback=True)
+    built.live.take_once()
+    built.live.use_file(HOST)
+    assert "configuration" in built.kept()[0]
+    built.clock.tick(seconds=1)  # the newest first, by its time
+    built.live.import_settings(HOST)
+    assert built.kept()[0].startswith("took ")
+    assert "connect_loopback" in built.kept()[0]
+    assert len(built.kept()) == 2
+
+
+def test_an_import_names_what_is_stored_otherwise_alone() -> None:
+    store = InMemorySettingsRepository()
+    _built(store).live.take_once()
+    store.write(
+        [
+            StoredSetting("audit_days", "60", "changed", NOW),
+            StoredSetting("link_seconds", "30", "changed", NOW),
+        ]
+    )
+    named = _built(
+        _configured(store),
+        audit_days=30,
+        link_seconds=30,
+        oauth_microsoft_client_id="app-1",
+    )
+    assert named.live.import_others() == ("audit_days", "oauth_microsoft_client_id")
+
+
+def test_a_value_taken_is_held_to_the_others() -> None:
+    built = _built(webhook_first_retry=600)
+    built.live.take_once()
+    built.live.set("webhook_first_retry", 5, HOST)
+    built.live.set("webhook_longest_retry", 100, HOST)
+    before = built.store.state()
+    with pytest.raises(BadRequestError, match="must not be shorter"):
+        built.live.take("webhook_first_retry", HOST)
+    assert built.store.state() == before
 
 
 def test_a_change_elsewhere_is_seen_once_the_seconds_passed() -> None:

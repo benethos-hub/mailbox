@@ -5,7 +5,8 @@ progress. Through the app and the services the assembly builds."""
 
 from __future__ import annotations
 
-from typing import NoReturn
+from contextlib import suppress
+from typing import NoReturn, cast
 
 import anyio
 import pytest
@@ -13,8 +14,13 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.models import AccountStatus
+from benethos_mailbox_service.domain.accounts import Adapters
 from benethos_mailbox_service.domain.activity import HOST, SERVICE
 from benethos_mailbox_service.domain.rounds import each_round_in, rounds
+from benethos_mailbox_service.domain.settings import LiveSettings
+from benethos_mailbox_service.domain.sync import SyncService, SyncWorker
+from benethos_mailbox_service.errors import NotFoundError, NotSupportedError
 
 from ..clocks import Clock
 from ..conftest import CHEAP
@@ -118,3 +124,82 @@ async def test_a_worker_thread_sees_the_state_of_its_round(
     # Outside a run a thread gets the newest state.
     await anyio.to_thread.run_sync(in_thread)
     assert seen == [10, 3]
+
+
+class _Watched:
+    """The adapters and the sync of one account that pushes: what each
+    wait and each sync reads of ``imap_burst``, at its start and at its
+    end. Another administrator changes it while each of them runs."""
+
+    def __init__(self, live: LiveSettings, clock: Clock) -> None:
+        self._live = live
+        self._clock = clock
+        self.seen: list[tuple[str, int, int]] = []
+
+    async def _step(self, what: str) -> None:
+        before = self._live.current().imap_burst
+        self._live.set("imap_burst", before + 1, HOST)
+        self._clock.tick(seconds=10)
+        self.seen.append((what, before, self._live.current().imap_burst))
+
+    async def call(self, account_id: str, action: object) -> bool:
+        await self._step("wait")
+        return True
+
+    async def sync_account(self, account_id: str) -> None:
+        await self._step("sync")
+        if len(self.seen) >= 5:
+            raise NotSupportedError("enough")
+
+    async def abilities(self, account_id: str) -> None:
+        return None
+
+    def record(self, account_id: str) -> NoReturn:
+        raise NotFoundError(account_id)
+
+    def status(self, account_id: str) -> AccountStatus:
+        return AccountStatus.CONNECTED
+
+    def watched(self, account_id: str) -> bool:
+        return True
+
+    def has(self, account_id: str, capability: object) -> bool:
+        return True
+
+
+def _worker(watched: _Watched) -> SyncWorker:
+    return SyncWorker(
+        cast(Adapters, watched), cast(SyncService, watched), interval=60.0
+    )
+
+
+async def test_a_watcher_takes_the_state_of_each_wait_and_each_sync(
+    built: Services, clock: Clock
+) -> None:
+    """It outlives the round that started it, whose state it had kept as
+    long as it lived."""
+    live = built.settings.live
+    watched = _Watched(live, clock)
+    with each_round_in(live.run), live.run():
+        with suppress(NotSupportedError):
+            await _worker(watched).watch("acc")
+    assert watched.seen == [
+        ("wait", 10, 10),
+        ("sync", 11, 11),
+        ("wait", 12, 12),
+        ("sync", 13, 13),
+        ("wait", 14, 14),
+        ("sync", 15, 15),
+    ]
+
+
+async def test_an_account_taken_up_is_synced_with_one_state(
+    built: Services, clock: Clock
+) -> None:
+    live = built.settings.live
+    watched = _Watched(live, clock)
+    with each_round_in(live.run):
+        async with anyio.create_task_group() as watchers:
+            await _worker(watched)._own_turn("acc", watchers)
+            watchers.cancel_scope.cancel()
+    assert watched.seen[0] == ("sync", 10, 10)

@@ -285,7 +285,10 @@ def _facts(profile: Profile, description: str) -> tuple[Fact, ...]:
         ("Accounts", accounts),
         ("Keyword", profile.keyword),
         ("Seconds between polls", f"{profile.poll_seconds:g}"),
-        ("Seconds a model call may take", f"{profile.gateway_timeout_seconds:g}"),
+        (
+            "Seconds the gateway may send nothing",
+            f"{profile.gateway_timeout_seconds:g}",
+        ),
         ("Model alias", profile.model_alias or "none"),
         ("Prompt version", profile.prompt_version or "none"),
     )

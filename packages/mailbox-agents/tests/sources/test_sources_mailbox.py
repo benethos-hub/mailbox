@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import ssl
 from datetime import date
 
@@ -496,4 +497,4 @@ async def test_a_recursion_error_of_the_client_is_an_upstream_away() -> None:
         raise RecursionError
 
     with pytest.raises(MailboxUnavailableError):
-        await call(deep())
+        await call(deep, asyncio.sleep)

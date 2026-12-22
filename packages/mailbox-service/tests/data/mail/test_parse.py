@@ -14,6 +14,7 @@ from benethos_mailbox_service.data.mail.parse import (
     PartShape,
     has_attachments,
 )
+from benethos_mailbox_service.errors import NotFoundError
 
 
 def _exchange_mail() -> EmailMessage:
@@ -247,3 +248,14 @@ def test_a_type_no_header_can_carry_lists_as_bytes() -> None:
     )
     (found,) = ParsedMessage(raw).attachments
     assert found.content_type == "application/octet-stream"
+
+
+@pytest.mark.parametrize(
+    "unknown",
+    ["att_\u00b2", "att_\u2460", "att_" + "9" * 5000, "att_", "att_1", "x_0", "att0"],
+)
+def test_an_attachment_id_that_is_none_is_not_found(unknown: str) -> None:
+    raw = _exchange_mail().as_bytes()
+    assert convert.attachment_of(raw, "att_0").filename == "offer.pdf"
+    with pytest.raises(NotFoundError):
+        convert.attachment_of(raw, unknown)

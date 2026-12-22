@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -19,17 +20,18 @@ from ...config import Settings
 from ...data.models import ProviderType
 from ...data.storage import StoredSetting
 from ...errors import BadRequestError, ConflictError, NotFoundError
-from .register import ENTRIES, STEPS, variable
+from .register import ENTRIES, SECRET_FILES, STEPS, variable
 from .values import (
     IN_STEP,
     UNSEALABLE,
+    Read,
     Seals,
     as_json,
     configured_secret,
     held_outside,
     is_secret,
     label,
-    written,
+    line_of,
 )
 
 # The settings of a step that change alone: a secret for the same app,
@@ -53,9 +55,10 @@ def names_of(step: str) -> tuple[str, ...]:
     return STEPS[step]
 
 
-def step_of(name: str) -> str:
-    """The app a setting of a step belongs to."""
-    return ENTRIES[name].step or ""
+def step_of(name: str) -> str | None:
+    """The app the setting ``name`` belongs to, None for one of none."""
+    entry = ENTRIES.get(name)
+    return entry.step if entry is not None else None
 
 
 def client_id_of(step: str) -> str:
@@ -77,7 +80,7 @@ def tenant_of(step: str) -> str | None:
 def named_app(start: Settings, names: tuple[str, ...]) -> dict[str, Any] | None:
     """The app the configuration names, its secret read from its file or
     the environment. None when it names no setting of it."""
-    named = {*names, *(f"{n}_file" for n in names if is_secret(n))}
+    named = {*names, *(SECRET_FILES[n] for n in names if is_secret(n))}
     if not named & start.model_fields_set:
         return None
     return {
@@ -101,8 +104,19 @@ def differing(settings: Settings, values: dict[str, Any]) -> list[str]:
 def with_files(values: dict[str, Any]) -> dict[str, Any]:
     """``values`` with the file of each secret none: the database rules
     it."""
-    files = {f"{name}_file": None for name in values if is_secret(name)}
+    files = {SECRET_FILES[name]: None for name in values if is_secret(name)}
     return {**values, **files}
+
+
+@dataclass(frozen=True, slots=True)
+class ImportedApps:
+    """What an import takes of the apps: the ``rows``, the settings of an
+    app stored otherwise in ``others``, and in ``outside`` where the
+    configuration still holds a secret taken."""
+
+    rows: list[StoredSetting] = field(default_factory=list)
+    others: list[str] = field(default_factory=list)
+    outside: list[str] = field(default_factory=list)
 
 
 class Apps:
@@ -118,11 +132,11 @@ class Apps:
 
     def changed(
         self, names: tuple[str, ...], changes: dict[str, Any], settings: Settings
-    ) -> tuple[dict[str, Any], list[str]]:
-        """The settings of an app after ``changes`` to those that apply,
-        and the names that change. A setting not named stays. A new client
-        id without a secret takes no secret of the app before: a secret
-        belongs to its app. A secret None or empty is removed."""
+    ) -> dict[str, Any]:
+        """The settings of an app after ``changes`` to those that apply. A
+        setting not named stays. A new client id without a secret takes no
+        secret of the app before: a secret belongs to its app. A secret
+        None or empty is removed."""
         unknown = sorted(set(changes) - set(names))
         if unknown:
             raise BadRequestError(
@@ -134,73 +148,72 @@ class Apps:
             for name in names:
                 if is_secret(name) and name not in changes:
                     values[name] = None
-        return values, [
-            name
-            for name in names
-            if name in changes or _text(values[name]) != _text(current[name])
-        ]
+        return values
 
     def configured(self, names: tuple[str, ...]) -> dict[str, Any] | None:
         """The app the configuration names: ``named_app``."""
         return named_app(self._start, names)
 
     def missing(
-        self, rows: dict[str, StoredSetting]
+        self, rows: dict[str, StoredSetting], settings: Settings
     ) -> tuple[list[StoredSetting], list[str]]:
-        """The rows of each app ``rows`` lack a setting of, as the
-        configuration names it, and where it still holds a secret. An app
-        whose secret cannot be sealed yet, before the keys exist, stays
-        without rows: the configuration's applies until a start seals
-        it."""
+        """The rows of each app ``rows`` lack, as the configuration names
+        it, and where it still holds a secret. An app whose secret cannot
+        be sealed yet, before the keys exist, stays without rows: the
+        configuration's applies until a start seals it. Of an app stored
+        without a setting a later version added, that one alone, at its
+        default unless the app is the configuration's."""
         found: list[StoredSetting] = []
         outside: list[str] = []
         for names in STEPS.values():
-            if all(name in rows for name in names):
+            lacking = tuple(name for name in names if name not in rows)
+            if not lacking:
                 continue
             try:
                 values = self.configured(names) or {}
-                found += self.rows(names, values, "outside")
+                held = {n: values.get(n) for n in names if n not in lacking}
+                if held and differing(settings, held):
+                    values = {}
+                found += self.rows(lacking, values, "outside")
             except (ConflictError, *UNSEALABLE):
                 continue
-            outside += self.outside(names, values)
+            outside += self.outside(lacking, values)
         return found, outside
 
     def imported(
-        self, rows: dict[str, StoredSetting], settings: Settings, overwrite: bool
-    ) -> tuple[list[StoredSetting], list[str], list[str]]:
-        """What an import writes of the apps: the rows, the settings of an
-        app stored otherwise, taken only with ``overwrite``, and where the
-        configuration still holds a secret taken."""
-        found: list[StoredSetting] = []
-        others: list[str] = []
-        outside: list[str] = []
+        self, rows: dict[str, StoredSetting], stored: Read, overwrite: bool
+    ) -> ImportedApps:
+        """What an import writes of the apps, over ``rows`` that make
+        ``stored``. An app stored otherwise, or in a form that cannot be
+        read, is taken only with ``overwrite``."""
+        found = ImportedApps()
         for names in STEPS.values():
-            stored = any(name in rows for name in names)
+            present = any(name in rows for name in names)
+            unread = [name for name in names if name in stored.unread]
             try:
                 values = self.configured(names)
             except ConflictError:
                 continue
-            if values is None:
-                if not stored:
-                    found += self.rows(names, {}, "default")
+            if values is None and present and not unread:
                 continue
-            differing = self.differing(settings, values) if stored else []
-            others += differing
-            if differing and not overwrite:
+            others = unread
+            if values is not None and present and not unread:
+                others = differing(stored.settings, values)
+            found.others.extend(others)
+            if others and not overwrite:
                 continue
             try:
-                found += self.rows(names, values, "outside")
+                taken = self.rows(names, values or {}, "outside")
             except (ConflictError, *UNSEALABLE):
                 # Before the keys exist: as at the start, not taken yet.
                 continue
-            outside += self.outside(names, values)
-        return found, others, outside
+            found.rows.extend(taken)
+            found.outside.extend(self.outside(names, values or {}))
+        return found
 
-    def named_otherwise(
-        self, settings: Settings, rows: dict[str, StoredSetting] | None = None
-    ) -> list[str]:
+    def named_otherwise(self, settings: Settings) -> list[str]:
         """The settings of the apps the configuration names otherwise than
-        ``settings`` hold them. With ``rows``, of an app stored alone."""
+        ``settings`` hold them."""
         found: list[str] = []
         for names in STEPS.values():
             try:
@@ -208,10 +221,8 @@ class Apps:
             except ConflictError:
                 # A file that cannot be read: the start says it.
                 continue
-            if named is None:
-                continue
-            if rows is None or any(name in rows for name in names):
-                found += self.differing(settings, named)
+            if named is not None:
+                found += differing(settings, named)
         return found
 
     def file_lines(self, settings: Settings) -> list[str]:
@@ -225,17 +236,13 @@ class Apps:
                 value = getattr(settings, name)
                 if not is_secret(name):
                     if _text(value) != _text(getattr(self._start, name)):
-                        lines.append(f"{variable(name)}={written(value)}")
+                        lines.append(line_of(settings, name))
                 elif _text(value) != _text(named.get(name)):
                     lines.append(
                         f"# {variable(name)}: the secret the database holds, "
                         "put into a file by hand and named there"
                     )
         return lines
-
-    def differing(self, settings: Settings, values: dict[str, Any]) -> list[str]:
-        """The settings that differ: ``differing``."""
-        return differing(settings, values)
 
     def rows(
         self, names: tuple[str, ...], values: dict[str, Any], origin: str

@@ -13,7 +13,7 @@ from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.storage import InMemorySettingsRepository
 from benethos_mailbox_service.domain.activity import HOST, ActivityLog
 from benethos_mailbox_service.domain.rights import permissions
-from benethos_mailbox_service.domain.system import LiveSettings
+from benethos_mailbox_service.domain.settings import LiveSettings
 from benethos_mailbox_service.web import limits
 from benethos_mailbox_service.web.api import PREFIX as API_PREFIX
 from benethos_mailbox_service.web.limits import Buckets, RequestLimits

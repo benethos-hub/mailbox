@@ -21,10 +21,11 @@ import httpx
 
 from benethos_mailbox_common.values import canonical
 
-from ....errors import ProviderError
+from ....errors import OutcomeUnknownError, ProviderError
 from ..transport import Pick
 from .api import MAX_BYTES, TIMEOUT, Answer
 from .base import (
+    FAILED,
     new_client,
     parse_url,
     pinned_request,
@@ -33,6 +34,11 @@ from .base import (
     wire_host,
 )
 
+# The longest one request may take in all. A server that sends its answer
+# drop by drop meets no timeout of a single read, and would hold up the
+# sync of every account after its own. Long enough for the largest mail
+# over a slow line.
+WHOLE = 300.0
 # A line of an event stream: one event's data is a small JSON object.
 MAX_LINE = 64 * 1024
 
@@ -44,13 +50,16 @@ class ServerClient:
         transport: httpx.AsyncBaseTransport | None = None,
         timeout: float = TIMEOUT,
         max_bytes: int = MAX_BYTES,
+        whole: float = WHOLE,
     ) -> None:
         """``pick`` checks the host of each request. Without it the name is
-        connected to as it is."""
+        connected to as it is. ``timeout`` counts for each step of a
+        request, ``whole`` for all of it but a stream."""
         self._pick = pick
         # Each request sets its own timeout (_request, lines).
         self._client = new_client(transport, timeout)
         self._timeout = timeout
+        self._whole = whole
         self._max_bytes = max_bytes
 
     async def request(
@@ -67,12 +76,15 @@ class ServerClient:
             method, url, headers=headers, json_body=json_body, content=content
         )
         try:
-            response = await self._client.send(request, stream=True)
-            try:
-                body = await read_capped(response, host, self._max_bytes)
-            finally:
-                await response.aclose()
-        except httpx.HTTPError as exc:
+            with anyio.fail_after(self._whole):
+                response = await self._client.send(request, stream=True)
+                try:
+                    body = await read_capped(response, host, self._max_bytes)
+                finally:
+                    await response.aclose()
+        except TimeoutError:
+            raise OutcomeUnknownError(f"{host} did not answer in time") from None
+        except FAILED as exc:
             raise unreachable(exc, host) from None
         return Answer(response.status_code, body, dict(response.headers))
 
@@ -90,7 +102,7 @@ class ServerClient:
         ).as_dict()
         try:
             response = await self._client.send(request, stream=True)
-        except httpx.HTTPError as exc:
+        except FAILED as exc:
             raise unreachable(exc, host) from None
         try:
             if response.status_code != 200:
@@ -102,7 +114,7 @@ class ServerClient:
                 return
             answer = Answer(response.status_code, b"", dict(response.headers))
             yield answer, _lines(response, host)
-        except httpx.HTTPError as exc:
+        except FAILED as exc:
             raise unreachable(exc, host) from None
         finally:
             with anyio.CancelScope(shield=True):

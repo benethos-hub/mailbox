@@ -11579,7 +11579,7 @@
           "audit"
         ],
         "summary": "List Activity",
-        "description": "The audit of administration, newest first: sign-ins, and who\nchanged users, tokens, roles, accounts and webhooks, kept for\n`MAILBOX_SERVICE_AUDIT_DAYS` days. Never a secret, never mail content.\nNeeds `audit` in `service`.",
+        "description": "The audit of administration, newest first: sign-ins, and who\nchanged users, tokens, roles, accounts, webhooks, connected apps and\nsettings, a setting with its value before and after, kept for\n`MAILBOX_SERVICE_AUDIT_DAYS` days. Never a secret, never mail content.\nNeeds `audit` in `service`.",
         "operationId": "list_activity",
         "security": [
           {
@@ -14532,7 +14532,7 @@
               "attachment"
             ],
             "title": "Forward As",
-            "description": "`inline`: quoted with its headers, its attachments attached. `attachment`: the unchanged original as `message/rfc822`. Ignored for replies.",
+            "description": "`inline`: quoted with its headers, its attachments attached. `attachment`: the unchanged original as `message/rfc822`, or as the file `forwarded.eml` where it cannot be written in 7 bits, such as a body beyond ASCII that names no charset. Ignored for replies.",
             "default": "inline"
           },
           "quote": {
@@ -14871,7 +14871,7 @@
           "state": {
             "type": "string",
             "title": "State",
-            "description": "`queued`: waits for its time. `sending`: handed to the provider now. `copying`: sent, the copy in the sent folder still missing. `sent`. `failed`: not sent, the draft stays. `unknown`: whether it went out cannot be told, it is not sent again and the draft stays. `cancelled`: not sent, the draft stays."
+            "description": "`queued`: waits for its time. `sending`: handed to the provider now. `copying`: sent, the copy in the sent folder still missing. `sent`: recipients the server refused while it took others are named in the audit of sends alone. `failed`: not sent, the draft stays. `unknown`: whether it went out cannot be told, it is not sent again and the draft stays. `cancelled`: not sent, the draft stays."
           },
           "attempts": {
             "type": "integer",
@@ -15982,7 +15982,7 @@
           "set": {
             "type": "boolean",
             "title": "Set",
-            "description": "Whether it has a value. For a secret: whether it, or the file it is read from, is given"
+            "description": "For a secret: whether it, or the file it is read from, is given. True for every other setting, also for one without a value, whose `value` is null"
           },
           "origin": {
             "type": "string",
@@ -15997,7 +15997,7 @@
           "changeable": {
             "type": "boolean",
             "title": "Changeable",
-            "description": "Whether it can be changed while the service runs: its group is changeable and the database is the source"
+            "description": "Whether it can be changed while the service runs: the setting is one that changes there, and the database is its source. An app of a provider whose secret waits for the keys of the service is not yet"
           },
           "at_start": {
             "type": "boolean",

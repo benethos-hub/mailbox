@@ -1,10 +1,11 @@
 """A message's bytes, parsed. The only module that imports ``imap_tools``.
 
-imap-tools is used here for its mail parser only: headers decoded, addresses,
-dates, text and HTML bodies with broken charsets handled, attachments. It
-speaks no protocol here: the bytes come from IMAP, POP3 or anywhere else.
-The bodies are read here part by part, so that a part labelled with a
-Western single-byte charset whose bytes are UTF-8 reads as UTF-8.
+imap-tools is used here for its mail parser only: dates and the names of
+files. It speaks no protocol here: the bytes come from IMAP, POP3 or
+anywhere else. Headers, addresses and bodies are read here, so that no
+word a stranger wrote makes a message or a list unreadable (``decode``),
+and that a part labelled with a Western single-byte charset whose bytes
+are UTF-8 reads as UTF-8.
 ``ParsedMessage`` answers in this project's types, so replacing the parser,
 e.g. with the standard library's ``email``, rewrites this module and
 nothing else.
@@ -14,20 +15,23 @@ from __future__ import annotations
 
 import codecs
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from email.header import Header
+from email.message import Message as MimePart
 from email.parser import BytesHeaderParser
 from email.utils import getaddresses, parsedate_to_datetime
 from functools import cached_property
-from typing import Any
 
 from imap_tools import MailMessage
-from imap_tools.utils import decode_value, replace_html_ct_charset
+from imap_tools.message import MailAttachment
+from imap_tools.utils import replace_html_ct_charset
 
 from ...common.hosts import ascii_host
 from ...common.media import media_type
 from ..models import Address
-from . import fields
+from . import fields, parts
+from .decode import decoded, header_text, writable
 from .fields import (
     ThreadHeaders,
     thread_headers,
@@ -40,13 +44,20 @@ class ParsedAttachment:
     content_type: str
     size: int
     inline: bool
-    payload: bytes
+    # Read when it is asked for: a mail attached to a mail holds all that
+    # is attached to it once more.
+    part: MimePart = field(repr=False)
     # Set when the body refers to the part, e.g. an image in the HTML.
     content_id: str | None = None
     # "attachment", "inline" or "" when the part names none.
     disposition: str = ""
     # The charset the part names, for a text in another than UTF-8.
     charset: str | None = None
+
+    @property
+    def payload(self) -> bytes:
+        """The content, decoded."""
+        return parts.payload(self.part)
 
     @property
     def attached(self) -> bool:
@@ -98,32 +109,46 @@ class ParsedMessage:
     adapter adds."""
 
     def __init__(self, raw: bytes) -> None:
-        self._parsed = MailMessage.from_bytes(raw)
+        try:
+            self._parsed = MailMessage.from_bytes(raw)
+        except RecursionError:
+            # Containers in containers by the hundreds: the headers alone.
+            head = raw.replace(b"\r\n", b"\n").partition(b"\n\n")[0]
+            self._parsed = MailMessage.from_bytes(head + b"\n\n")
 
-    @property
+    @cached_property
     def subject(self) -> str | None:
-        return self._parsed.subject or None
+        raw = self._parsed.obj["subject"]
+        return (header_text(raw) if raw is not None else "") or None
 
-    @property
+    @cached_property
     def sender(self) -> Address | None:
-        found = self._parsed.from_values
-        return fields.address(found.email, found.name) if found else None
+        """The first one ``From`` names. None where that one has no
+        address."""
+        raw = self._parsed.obj["from"]
+        named = _named([raw] if raw is not None else [])
+        return fields.address(*named[0]) if named else None
 
-    @property
+    @cached_property
     def to(self) -> list[Address]:
-        return _addresses(self._parsed.to_values)
+        return self._addresses("to")
 
-    @property
+    @cached_property
     def cc(self) -> list[Address]:
-        return _addresses(self._parsed.cc_values)
+        return self._addresses("cc")
 
-    @property
+    @cached_property
     def bcc(self) -> list[Address]:
-        return _addresses(self._parsed.bcc_values)
+        return self._addresses("bcc")
 
-    @property
+    @cached_property
     def reply_to(self) -> list[Address]:
-        return _addresses(self._parsed.reply_to_values)
+        return self._addresses("reply-to")
+
+    def _addresses(self, header: str) -> list[Address]:
+        named = _named(self._parsed.obj.get_all(header, []))
+        found = (fields.address(email, name) for email, name in named)
+        return [address for address in found if address is not None]
 
     @property
     def date(self) -> datetime | None:
@@ -141,7 +166,7 @@ class ParsedMessage:
         for name, values in self._parsed.headers.items():
             first = values[0] if isinstance(values, tuple | list) else values
             if first:
-                found.setdefault(name.lower(), str(first).strip())
+                found.setdefault(name.lower(), writable(str(first)).strip())
         return found
 
     def header(self, name: str) -> str | None:
@@ -149,15 +174,8 @@ class ParsedMessage:
 
     def all_headers(self, name: str) -> list[str]:
         """Every value of the header ``name``, in their order, as the
-        message writes them. Raw UTF-8 (RFC 6532) reads as UTF-8: the
-        parser keeps such bytes as surrogates, which ``get_all`` would
-        hand on as a ``Header`` that reads as replacement characters."""
-        wanted = name.lower()
-        return [
-            str(value).encode("utf-8", "surrogateescape").decode("utf-8", "replace")
-            for key, value in self._parsed.obj.raw_items()
-            if key.lower() == wanted
-        ]
+        message writes them (``_raw_values``)."""
+        return _raw_values(self._parsed.obj, name)
 
     @property
     def sole_sender(self) -> str | None:
@@ -212,20 +230,38 @@ class ParsedMessage:
 
     @cached_property
     def attachments(self) -> list[ParsedAttachment]:
+        """Every part with a name, a Content-ID or a mail inside, but the
+        text of the body. Exchange gives the body a Content-ID when files
+        are added to a draft one by one."""
+        sizes = parts.Sizes(self._parsed.obj)
         return [
-            ParsedAttachment(
-                filename=part.filename or None,
-                content_type=media_type(part.content_type),
-                size=part.size,
-                inline=(part.content_disposition or "").lower() == "inline",
-                payload=part.payload,
-                content_id=part.content_id or None,
-                disposition=(part.content_disposition or "").lower(),
-                charset=part.part.get_content_charset(),
-            )
-            for part in self._parsed.attachments
-            if not _body(part)
+            found
+            for part in parts.walked(self._parsed.obj)
+            if (found := _attachment(part, sizes)) is not None
         ]
+
+
+def _attachment(part: MimePart, sizes: parts.Sizes) -> ParsedAttachment | None:
+    content_type = part.get_content_type()
+    if part.get_content_maintype() == "multipart":
+        return None
+    named = _file_name(part)
+    if part.get("Content-ID") is None and named is None:
+        if content_type != "message/rfc822":
+            return None
+    disposition = (part.get_content_disposition() or "").lower()
+    if _is_text_body(content_type, named, disposition):
+        return None
+    return ParsedAttachment(
+        filename=named or None,
+        content_type=media_type(content_type),
+        size=sizes.of(part),
+        inline=disposition == "inline",
+        part=part,
+        content_id=_content_id(part) or None,
+        disposition=disposition,
+        charset=part.get_content_charset(),
+    )
 
 
 # Charsets of one byte per character that senders name for text they
@@ -237,15 +273,30 @@ _MISLABELLED = frozenset({"ascii", "cp1252", "iso8859-1", "iso8859-15"})
 def _bodies(parsed: MailMessage, types: tuple[str, ...]) -> list[str]:
     """Each part of the body of one of ``types``, decoded, in the order
     and by the rule of imap-tools: not a container, without a name."""
-    found = []
-    for part in parsed.obj.walk():
-        if part.get_content_maintype() == "multipart" or part.get_filename():
-            continue
-        if part.get_content_type() in types:
-            payload = part.get_payload(decode=True)
-            raw = payload if isinstance(payload, bytes) else b""
-            found.append(_decoded(raw, part.get_content_charset()))
-    return found
+    return [
+        _decoded(parts.content(part), part.get_content_charset())
+        for part in parts.walked(parsed.obj)
+        if part.get_content_type() in types and not _file_name(part)
+    ]
+
+
+def _file_name(part: MimePart) -> str | None:
+    """The name a part gives itself, None without one."""
+    try:
+        if part.get_filename() is None:
+            return None
+        return writable(MailAttachment(part).filename)
+    except parts.UNREADABLE:
+        # A charset that names no text, or a word that cannot be decoded:
+        # the name as it is written.
+        found = part.get_param("filename", None, "content-disposition")
+        found = found if found is not None else part.get_param("name")
+        return writable(str(found[2] if isinstance(found, tuple) else found))
+
+
+def _content_id(part: MimePart) -> str:
+    raw = part.get("Content-ID")
+    return header_text(raw).lstrip("<").rstrip(">") if raw is not None else ""
 
 
 def _decoded(payload: bytes, charset: str | None) -> str:
@@ -258,7 +309,7 @@ def _decoded(payload: bytes, charset: str | None) -> str:
             return payload.decode("utf-8")
         except UnicodeDecodeError:
             pass
-    return decode_value(payload, charset)
+    return decoded(payload, charset)
 
 
 def _single_byte(charset: str) -> bool:
@@ -266,17 +317,6 @@ def _single_byte(charset: str) -> bool:
         return codecs.lookup(charset).name in _MISLABELLED
     except LookupError:
         return False
-
-
-def _body(part: Any) -> bool:
-    """Whether a part imap-tools lists as an attachment is the text of the
-    body. It lists every part with a Content-ID, and Exchange gives the
-    body one when files are added to a draft one by one. Without a name
-    and not marked as an attachment, such a text is the body, as
-    ``text`` and ``html`` read it."""
-    return _is_text_body(
-        part.content_type, part.filename, (part.content_disposition or "").lower()
-    )
 
 
 def _is_text_body(content_type: str, filename: str | None, disposition: str) -> bool:
@@ -289,8 +329,10 @@ def _is_text_body(content_type: str, filename: str | None, disposition: str) -> 
 
 def thread_headers_of(block: bytes) -> ThreadHeaders:
     """The thread headers of a block of header lines alone, such as an IMAP
-    server answers for ``BODY[HEADER.FIELDS (...)]``."""
-    return thread_headers(BytesHeaderParser().parsebytes(block).get)
+    server answers for ``BODY[HEADER.FIELDS (...)]``, read as a whole
+    message reads them."""
+    found = BytesHeaderParser().parsebytes(block)
+    return thread_headers(lambda name: next(iter(_raw_values(found, name)), None))
 
 
 def from_headers(headers: Iterable[tuple[str, str]]) -> ParsedMessage:
@@ -323,6 +365,34 @@ def _comparable(address: str) -> str | None:
     return f"{local.lower()}@{written}" if written is not None else None
 
 
-def _addresses(values: Any) -> list[Address]:
-    found = (fields.address(v.email, v.name) for v in values or ())
-    return [a for a in found if a is not None]
+def _raw_values(message: MimePart, name: str) -> list[str]:
+    """Every value of the header ``name``, in their order. Raw UTF-8
+    (RFC 6532) reads as UTF-8: the parser keeps such bytes as surrogates,
+    which ``get_all`` would hand on as a ``Header`` that reads as
+    replacement characters."""
+    wanted = name.lower()
+    return [
+        writable(str(value))
+        for key, value in message.raw_items()
+        if key.lower() == wanted
+    ]
+
+
+def _named(values: Iterable[str | Header]) -> list[tuple[str, str]]:
+    """Address and name of each the values of an address header name. A
+    word without an ``@`` is the name of one without an address."""
+    lines = [v if isinstance(v, str) else header_text(v) for v in values]
+    found = []
+    for line in lines:
+        printable = "".join(c for c in line if c.isprintable())
+        for raw_name, raw_email in getaddresses([printable]):
+            name, email = header_text(raw_name).strip(), raw_email.strip()
+            if name or email:
+                has_address = "@" in email
+                found.append(
+                    (
+                        email if has_address else "",
+                        name or ("" if has_address else email),
+                    )
+                )
+    return found

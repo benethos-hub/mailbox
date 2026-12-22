@@ -10,6 +10,7 @@ here, and every name is imported from this package.
 
 from __future__ import annotations
 
+from .account_unavailable import AccountUnavailableError
 from .action_refused import ActionRefusedError
 from .answer_refused import AnswerRefusedError
 from .base import MailboxAgentError
@@ -36,6 +37,7 @@ from .unavailable import UnavailableError
 
 __all__ = [
     "STATE_ERRORS",
+    "AccountUnavailableError",
     "ActionRefusedError",
     "AnswerRefusedError",
     "BudgetSpentError",

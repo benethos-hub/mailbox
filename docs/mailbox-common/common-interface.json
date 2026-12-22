@@ -331,7 +331,7 @@
       ],
       "methods": {
         "__init__": {
-          "signature": "(self, shape: 'Shape', path: 'Path | None' = None, *, keep_copy: 'bool' = True, schema: 'int | None' = None, place: 'Place | None' = None) -> 'None'"
+          "signature": "(self, shape: 'Shape', path: 'Path | None' = None, *, keep_copy: 'bool' = True, schema: 'int | None' = None, place: 'Place | None' = None, locked: 'bool' = False) -> 'None'"
         },
         "close": {
           "signature": "(self) -> 'None'"
@@ -560,10 +560,13 @@
       ],
       "methods": {
         "__init__": {
-          "signature": "(self, path: 'Path | None', shape: 'Shape', *, keep_copy: 'bool' = True) -> 'None'"
+          "signature": "(self, path: 'Path | None', shape: 'Shape', *, keep_copy: 'bool' = True, locked: 'bool' = False) -> 'None'"
         },
         "close": {
           "signature": "(self) -> 'None'"
+        },
+        "exclusive": {
+          "signature": "(self) -> 'AbstractContextManager[bool]'"
         },
         "fixed": {
           "signature": "(self, lock: 'threading.RLock') -> 'Iterator[sa.Connection]'"
@@ -790,6 +793,9 @@
         },
         "close": {
           "signature": "(self) -> 'None'"
+        },
+        "exclusive": {
+          "signature": "(self) -> 'AbstractContextManager[bool]'"
         },
         "fixed": {
           "signature": "(self, lock: 'threading.RLock') -> 'AbstractContextManager[sa.Connection]'"
@@ -1060,6 +1066,9 @@
         "drop_tables": {
           "signature": "(self) -> 'None'"
         },
+        "exclusive": {
+          "signature": "(self) -> 'Iterator[bool]'"
+        },
         "fixed": {
           "signature": "(self, lock: 'threading.RLock') -> 'Iterator[sa.Connection]'"
         },
@@ -1261,6 +1270,9 @@
       "methods": {
         "meta": {
           "property": true
+        },
+        "still_used": {
+          "signature": "(self, held: 'int', upto: 'int') -> 'StorageInUseError'"
         }
       }
     }
@@ -1311,7 +1323,7 @@
       "signature": "(target: 'Path', kept: 'Path') -> 'None'"
     },
     "open_file": {
-      "signature": "(path: 'Path | None', shape: 'Shape', *, keep_copy: 'bool', schema: 'int', newest: 'int') -> 'OpenedFile'"
+      "signature": "(path: 'Path | None', shape: 'Shape', *, keep_copy: 'bool', schema: 'int', newest: 'int', locked: 'bool' = False) -> 'OpenedFile'"
     },
     "remove_database_file": {
       "signature": "(path: 'Path') -> 'None'"

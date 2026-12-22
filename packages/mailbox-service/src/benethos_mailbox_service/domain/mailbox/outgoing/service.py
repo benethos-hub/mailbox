@@ -28,7 +28,7 @@ from ....data.models import (
     SendResult,
 )
 from ....data.storage import OutboxRepository
-from ....errors import NotFoundError
+from ....errors import ConflictError, NotFoundError
 from ...accounts import NEEDS, drafts
 from ...activity import ActivityLog
 from ...rights import Access
@@ -41,7 +41,7 @@ from .composing import Composer
 from .delivering import Delivery
 from .idempotency import Idempotency
 from .jobs import OutboxJobs
-from .outbox import RETRY_HOURS, Outbox
+from .outbox import RETRY_HOURS, DraftsInHand, Outbox
 from .queued import QueuedSend
 from .sending import Keep, SendControl
 
@@ -68,8 +68,11 @@ class Outgoing:
         self._sends = sends
         self._composer = Composer(calls, reading, clock)
         self._delivery = Delivery(calls, reading, sends, activity or ActivityLog(clock))
-        self.outbox = Outbox(calls, self._composer, sends, jobs, clock, retry_hours)
-        self.queued = QueuedSend(calls, self._delivery)
+        self._in_hand = DraftsInHand()
+        self.outbox = Outbox(
+            calls, self._composer, sends, jobs, clock, retry_hours, self._in_hand
+        )
+        self.queued = QueuedSend(calls, self._delivery, self._in_hand)
         self.jobs = OutboxJobs(calls, sends, jobs, clock)
 
     # --- sending --------------------------------------------------------------------
@@ -296,9 +299,21 @@ class Outgoing:
             idempotency_key,
             "send_draft",
             _DraftToSend(draft_id=draft_id),
-            lambda keep: self._send_draft(access, account_id, draft_id, keep),
+            lambda keep: self._send_draft_once(access, account_id, draft_id, keep),
             user_id=access.user_id,
         )
+
+    async def _send_draft_once(
+        self, access: Access, account_id: str, draft_id: str, keep: Keep | None
+    ) -> SendResult:
+        """A draft another send holds now is refused, not waited for: when
+        that one's outcome is not known, it must not go out again."""
+        hold = self._in_hand.get((account_id, draft_id))
+        if hold.locked():
+            raise ConflictError("this draft is being sent already")
+        async with hold:
+            self.outbox.refuse_taken(account_id, draft_id)
+            return await self._send_draft(access, account_id, draft_id, keep)
 
     async def _send_draft(
         self, access: Access, account_id: str, draft_id: str, keep: Keep | None

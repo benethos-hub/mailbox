@@ -11,7 +11,7 @@ import pytest
 from benethos_mailbox_common.storage.server_lock import lock_key
 from benethos_mailbox_service.data.storage import ServerPlace
 from benethos_mailbox_service.data.storage.sql import revisions
-from benethos_mailbox_service.errors import StorageError
+from benethos_mailbox_service.errors import StorageError, StorageInUseError
 
 from ..postgres_helpers import connect, database, schema, server
 
@@ -43,6 +43,23 @@ def test_the_lock_goes_with_the_connection() -> None:
                     assert held is True
             finally:
                 second.close()
+
+
+def test_a_waiting_revision_is_refused_while_a_service_runs() -> None:
+    with schema() as name:
+        older = database(name, schema=29)
+        try:
+            with older.serving():
+                with pytest.raises(StorageInUseError, match="of schema 29: stop it"):
+                    database(name)
+                assert older.schema_version() == 29
+            newer = database(name)
+            try:
+                assert newer.schema_version() == revisions.SCHEMA_VERSION
+            finally:
+                newer.close()
+        finally:
+            older.close()
 
 
 def test_two_schemas_of_one_database_do_not_meet() -> None:

@@ -137,7 +137,7 @@ and that each is listed here.
 | `system.settings_source` | the configuration became the source of the settings again |
 | `system.settings_taken` | at the start, the settings without a row taken from the configuration |
 | `system.setting_differs` | at the start, a setting the configuration names otherwise than it applies |
-| `system.settings_unread` | rows of settings this version cannot read, the last state stays |
+| `system.settings_unread` | rows of settings this version cannot read, which do not apply |
 | `auth.signed_in` | a sign-in to the UI |
 | `auth.sign_in_failed` | a failed sign-in to the UI |
 | `auth.code_failed` | a wrong code or passkey of the second factor at the sign-in |
@@ -214,7 +214,7 @@ and that each is listed here.
 | `mailbox.links_purged` | links to attachments used or ended, purged |
 | `sync.worker_started` | the worker started |
 | `sync.synced` | a pass over an account, with counts |
-| `sync.pass_overtaken` | a pass a change of ours overtook, read again |
+| `sync.pass_overtaken` | a pass a change overtook, ours or another client's move, read again |
 | `sync.pass_given_up` | a pass overtaken on every attempt, left to the next |
 | `sync.failed` | a pass that failed |
 | `sync.watching` | the worker watches an account |

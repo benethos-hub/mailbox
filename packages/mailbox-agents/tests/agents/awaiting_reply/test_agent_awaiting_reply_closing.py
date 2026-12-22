@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import pytest
 
 from benethos_mailbox_agents.agents.awaiting_reply.agent import AwaitingReply
 from benethos_mailbox_agents.runtime.loop import Worker
@@ -69,7 +70,8 @@ async def test_a_gateway_that_is_away_holds_up_neither_tick_nor_replies(
         "s3": ("pending", 0),
         "r9": ("done", 0),
     }
-    assert len(awaiting_world.w.fake_gateway.requests) == 2
+    # Both are asked, so one that fails alone would be told apart.
+    assert len(awaiting_world.w.fake_gateway.requests) == 3
 
 
 async def test_no_tick_while_a_message_waits_for_another_reason(
@@ -83,12 +85,12 @@ async def test_no_tick_while_a_message_waits_for_another_reason(
     awaiting_world.w.fake_gateway.answer(httpx.Response(503))
     await awaiting_world.run()
     assert awaiting_world.w.store.message(ref("s2")) is not None
-    assert awaiting_world.worker._only_gateway_waits()
+    assert awaiting_world.worker._only_these_wait()
 
     # One due beyond the batch of this pass, such as a reply.
     awaiting_world.w.store.enqueue(ref("late"), awaiting_world.clock())
 
-    assert not awaiting_world.worker._only_gateway_waits()
+    assert not awaiting_world.worker._only_these_wait()
 
 
 async def test_shadow_records_an_item_once_and_a_star_closes_nothing(
@@ -359,3 +361,36 @@ async def test_shadow_records_the_keyword_and_sets_none(tmp_path: Path) -> None:
         assert [(a.action, a.executed) for a in found.store.actions()] == [
             ("add_keyword", False)
         ]
+
+
+@pytest.mark.parametrize("first", [True, False])
+async def test_a_reply_of_a_slow_clock_closes_the_item(
+    awaiting_world: World, first: bool
+) -> None:
+    """Its Date header lies before the mail it answers. The mail server took
+    it after, whether it is taken up behind that mail or before it."""
+    reply = received("r1", date="2026-11-16T08:59:00+00:00")
+    reply["received"] = "2026-11-16T09:02:00+00:00"
+    awaiting_world.w.fake_gateway.answer(expects(QUESTION))
+    mails = [(sent("s1", ASK), "message.sent"), (reply, "message.created")]
+    for message, change in reversed(mails) if first else mails:
+        awaiting_world.add(message, change)
+        await awaiting_world.run()
+
+    awaiting_world.clock.advance(days=4)
+    await awaiting_world.run()
+
+    assert awaiting_world.keywords("s1") == []
+
+
+async def test_the_deadline_counts_from_the_date_of_the_mail(
+    awaiting_world: World,
+) -> None:
+    """Its copy in sent mail may come later."""
+    mail = sent("s1", ASK)
+    mail["received"] = "2026-11-18T09:00:00+00:00"
+    awaiting_world.add(mail, "message.sent")
+    awaiting_world.w.fake_gateway.answer(expects(QUESTION))
+    await awaiting_world.run()
+
+    assert awaiting_world.item("s1").due.isoformat() == "2026-11-19T09:00:00+00:00"

@@ -166,7 +166,7 @@ its order.
 
 **The settings that change while the service runs.** A part that
 reads such a setting reads it at use, through a callable the assembly
-binds to `LiveSettings` in `domain/system/live.py`, never a value
+binds to `LiveSettings` in `domain/settings/live.py`, never a value
 handed in at the start. Since 2026-12-20 a run holds one state of the
 settings from its start to its end (CONCEPT 7.10): a request of the
 API or of the UI, which `OneState` in `web/state.py` opens in one place
@@ -271,7 +271,7 @@ fix that first, and say so.
   `web/pages/templates.py` that `render` sets and resets around one
   render, since a macro a template imports sees no context of the
   page, and the state of the settings a run holds, a context variable
-  in `domain/system/live.py` and the one in `domain/rounds.py` that
+  in `domain/settings/live.py` and the one in `domain/rounds.py` that
   opens it for each round (section 8).
 - What the web layer keeps on `app.state` is read with its type in
   `web/state.py`, and nowhere else. What a page request keeps on

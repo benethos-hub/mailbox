@@ -10,8 +10,8 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 import pytest
-from fastapi import FastAPI
-from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi import FastAPI, Request
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
@@ -20,6 +20,7 @@ from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
 from benethos_mailbox_service.data.models import Folder, Grant, Message, ProviderType
 from benethos_mailbox_service.data.providers.memory import MemoryProvider
 from benethos_mailbox_service.domain.webhooks.service import WebhookCreate
+from benethos_mailbox_service.web.pages import templates
 from benethos_mailbox_service.web.pages.deps import Actor, Viewer
 
 from ...conftest import (
@@ -57,8 +58,11 @@ EVERY_USER_SEES = {
     "/ui/connect/consent",
 }
 # What every signed-in user may change: its own password, second factor
-# and time zone.
+# and time zone, and the sign-in at a provider or of an app the user
+# started, which is refused for not being there.
 EVERY_USER_CHANGES = {
+    "/ui/oauth/{provider}/device/{sign_in_id}",
+    "/ui/connect/allow",
     "/ui/password",
     "/ui/time-zone",
     "/ui/second-factor/codes",
@@ -84,6 +88,11 @@ FILLED: dict[str, dict[str, str | list[str]]] = {
     "/ui/accounts/{account_id}/mail/{message_id}/move": {"folder": "archive"},
     "/ui/accounts/{account_id}/mail/batch": {"ids": ["m1"], "action": "read"},
     "/ui/accounts/{account_id}/folders": {"name": "Projects"},
+    "/ui/accounts/{account_id}/folders/change": {
+        "folder": "archive",
+        "name": "Papers",
+        "was_name": "Archive",
+    },
     "/ui/users/batch": {"user": ["{user_id}"], "action": "disable"},
     # Asks for the right first, filled so that nothing else could refuse it.
     "/ui/users/{user_id}/about": {"name": "renamed", "description": "By the walk"},
@@ -93,10 +102,29 @@ FILLED: dict[str, dict[str, str | list[str]]] = {
     "/ui/webhooks/{webhook_id}": {**HOOK, "every": "1"},
 }
 REFUSED = {400, 403, 404}
+# The two refusals that say a right is missing: by its name, and for an
+# account none of the user's rights reaches, as if there were none.
+NO_RIGHT = ("needs the right to", "This account does not exist, or no longer.")
 NOTICE = re.compile(r'class="notice err[^"]*"[^>]*>(.*?)</div>', re.S)
 
 
 MCP = "https://mcp.example.org/mcp"
+
+
+@pytest.fixture
+def said(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The errors the forms hand to the page that follows, which the user
+    may not be allowed to open."""
+    found: list[str] = []
+    show_once = templates.show_once
+
+    def kept(request: Request, key: str, value: str) -> None:
+        if key == "err":
+            found.append(value)
+        show_once(request, key, value)
+
+    monkeypatch.setattr(templates, "show_once", kept)
+    return found
 
 
 @pytest.fixture
@@ -166,9 +194,13 @@ def _filled(
     }
 
 
-def not_refused(app: FastAPI, client: TestClient, ids: dict[str, str]) -> list[str]:
-    """The routes the signed-in ``client`` was not refused: a page it
-    opened, a form that came back without an error."""
+def not_refused(
+    app: FastAPI, client: TestClient, ids: dict[str, str], said: list[str]
+) -> list[str]:
+    """The routes the signed-in ``client`` was not refused for a missing
+    right: a page it opened, a form that went through, and one refused
+    for another reason, such as a field left out, which would hide that
+    nobody asks for the right."""
     token = csrf_of(client.get("/ui").text)
     found = []
     for method, path in _routes(app.routes):
@@ -183,13 +215,13 @@ def not_refused(app: FastAPI, client: TestClient, ids: dict[str, str]) -> list[s
         if path in EVERY_USER_CHANGES:
             continue
         fields = _filled(FILLED.get(path, {}), ids)
+        said.clear()
         answer = client.post(
             url, data={"csrf_token": token, **fields}, follow_redirects=False
         )
-        if answer.status_code in REFUSED:
-            continue
-        back = client.get(answer.headers.get("location", "/ui")).text
-        if answer.status_code != 303 or not NOTICE.search(back):
+        why = " ".join(said) if answer.status_code == 303 else answer.text
+        expected = answer.status_code == 303 or answer.status_code in REFUSED
+        if not expected or not any(text in why for text in NO_RIGHT):
             found.append(f"{method} {path} {answer.status_code}")
     return found
 
@@ -245,6 +277,7 @@ def _records(
             repositories.webhooks.list(),
             [message.model_dump() for message in memory.messages],
             [folder.model_dump() for folder in memory.folders],
+            repositories.settings.state(),
             [c.app.id for c in asyncio.run(server.connections(other.id))],
         )
 
@@ -252,7 +285,9 @@ def _records(
 
 
 def test_every_route_refuses_a_user_without_any_right(
-    walked: tuple[Settings, Services, str], server: MemoryAuthorizationServer
+    walked: tuple[Settings, Services, str],
+    server: MemoryAuthorizationServer,
+    said: list[str],
 ) -> None:
     settings, services, account_id = walked
     ids, held = _records(services, account_id, server)
@@ -260,7 +295,7 @@ def test_every_route_refuses_a_user_without_any_right(
     app = create_app(settings, services)
     client = TestClient(app)
     sign_in(client, *browser_user(services, name="nobody"))
-    assert not_refused(app, client, ids) == []
+    assert not_refused(app, client, ids, said) == []
     assert held() == before
 
 
@@ -300,7 +335,9 @@ def test_the_own_page_is_open_to_a_user_without_any_right(
 
 
 def test_a_route_without_a_check_is_found(
-    walked: tuple[Settings, Services, str], server: MemoryAuthorizationServer
+    walked: tuple[Settings, Services, str],
+    server: MemoryAuthorizationServer,
+    said: list[str],
 ) -> None:
     settings, services, account_id = walked
     ids, _ = _records(services, account_id, server)
@@ -314,9 +351,14 @@ def test_a_route_without_a_check_is_found(
     async def change_unguarded(caller: Actor) -> RedirectResponse:
         return RedirectResponse("/ui", status_code=303)
 
+    @app.post("/ui/unguarded/field")
+    async def refused_for_a_field(request: Request, caller: Actor) -> Response:
+        return templates.back(request, "/ui", error="A name is missing.")
+
     client = TestClient(app)
     sign_in(client, *browser_user(services, name="nobody"))
-    assert not_refused(app, client, ids) == [
+    assert not_refused(app, client, ids, said) == [
         "GET /ui/unguarded 200",
         "POST /ui/unguarded 303",
+        "POST /ui/unguarded/field 303",
     ]

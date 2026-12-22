@@ -311,13 +311,22 @@ async def login_page(request: Request, notice: str | None = None) -> Response:
     cockpit = _cockpit(request)
     if cockpit.sessions.get(request.cookies.get(security.COOKIE), cockpit.now()):
         return _to("/")
-    return _login(request, NOTICES.get(notice or ""))
+    said = NOTICES.get(notice or "")
+    return _login(request, said, failed=notice != "out")
 
 
-def _login(request: Request, notice: str | None, status_code: int = 200) -> Response:
+def _login(
+    request: Request, notice: str | None, *, failed: bool, status_code: int = 200
+) -> Response:
+    """The sign-in page with ``notice``, as an error where it ``failed``."""
     nonce = secret.token(secret.SHORT)
     response = render(
-        request, "pages/login.html", status_code=status_code, nonce=nonce, notice=notice
+        request,
+        "pages/login.html",
+        status_code=status_code,
+        nonce=nonce,
+        notice=notice,
+        failed=failed,
     )
     _cookie(request, response, security.LOGIN_COOKIE, nonce)
     return response
@@ -334,7 +343,7 @@ async def login(
     if wait:
         minutes = max(1, -(-wait // 60))
         notice = f"Too many failed attempts. Try again in {minutes} minutes."
-        response = _login(request, notice, status_code=429)
+        response = _login(request, notice, failed=True, status_code=429)
         response.headers["retry-after"] = str(wait)
         return response
     expected = request.cookies.get(security.LOGIN_COOKIE) or ""

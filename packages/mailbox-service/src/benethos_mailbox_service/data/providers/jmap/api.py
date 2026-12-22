@@ -55,9 +55,12 @@ class JmapAccount:
         return (await self.client.session()).account_id
 
     async def call(
-        self, *calls: jmap.Invocation, using: Iterable[str] = (jmap.CORE, jmap.MAIL)
+        self,
+        *calls: jmap.Invocation,
+        using: Iterable[str] = (jmap.CORE, jmap.MAIL),
+        sends: bool = False,
     ) -> list[jmap.Invocation]:
-        return await self.client.call(list(calls), using)
+        return await self.client.call(list(calls), using, sends=sends)
 
     async def one(self, name: str, args: dict[str, Any], shape: type[S]) -> S:
         """One method call in a request of its own, its answer read as

@@ -70,6 +70,14 @@ _HAND_OVER = Action.HAND_OVER.value
 _SETTLED = frozenset({"refused", "unknown"})
 UNANSWERED = "unanswered"
 
+# How much of the mail goes along as text, as the prompts of the agents cut
+# it: a stranger chooses these lengths, and no mail can blow up the call or
+# the context of the other agent.
+MAX_ADDRESS = 320
+MAX_NAME = 300
+MAX_SUBJECT = 300
+MAX_TEXT = 8000
+
 
 class Caller(Protocol):
     """What a hand-over needs of the gateway: one call over A2A."""
@@ -161,11 +169,12 @@ def plan(
 def before(agent: Agent, store: Store, request: ActionRequest, now: datetime) -> None:
     """For a hand-over about to be taken: one recorded in ``full`` and
     neither taken nor ended, as a crash during its call leaves it, counts
-    as a call without an answer. The actions of a message are taken one
-    after the other, so it is the one of this target. Refused past the
+    as a call without an answer. Refused past the
     hand-overs of the day, which count every call made, whatever it ended
     in, one per attempt: each sent what goes along."""
-    store.end_unsettled(request.ref, _HAND_OVER, UNANSWERED, stage="full")
+    store.end_unsettled(
+        request.ref, _HAND_OVER, UNANSWERED, stage="full", argument=request.target
+    )
     today = store.attempted_since(_HAND_OVER, start_of_day(now))
     if today >= agent.limits.hand_overs_per_day:
         raise ActionRefusedError("the hand-overs of the day are made")
@@ -200,8 +209,8 @@ async def parts(
 ) -> list[dict[str, Any]]:
     """The parts of the message handed to the other agent: the data part
     :func:`told` builds, then what ``include`` names. ``text`` adds a text
-    part with the sender, the subject and the text of the mail, as the
-    service gives them. ``attachments`` adds a file part with a one-time
+    part with the sender, the subject and the text of the mail, each cut
+    to its length. ``attachments`` adds a file part with a one-time
     link for each attachment that is not inline, made now, as the service
     lets it be fetched once and only for a short while."""
     found: list[dict[str, Any]] = [{"data": told(request, results)}]
@@ -220,12 +229,16 @@ async def parts(
 
 
 def _text(message: MailMessage) -> str:
-    """The sender, the subject and the text of the mail, as one text."""
+    """The sender, the subject and the text of the mail, as one text, each
+    cut to its length."""
     sender = message.sender
     named = ""
     if sender is not None:
-        named = f"{sender.name} <{sender.email}>" if sender.name else sender.email
-    return f"From: {named}\nSubject: {message.subject or ''}\n\n{message.text}"
+        named = sender.email[:MAX_ADDRESS]
+        if sender.name:
+            named = f"{sender.name[:MAX_NAME]} <{named}>"
+    subject = (message.subject or "")[:MAX_SUBJECT]
+    return f"From: {named}\nSubject: {subject}\n\n{message.text[:MAX_TEXT]}"
 
 
 async def take(

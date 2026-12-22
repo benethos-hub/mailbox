@@ -70,6 +70,11 @@ text of its HTML part (2026-11-22). A received message asks no model:
 what it closes is a rule. The agent works on messages in sent mail, and on
 messages in the inbox that belong to a thread.
 
+A reply is one that the mail server took after the mail it answers: the
+time it was received counts, and its Date header only where there is none,
+as a sender's clock may be slow (2026-12-22). The deadline counts from the
+Date header of the sent mail.
+
 Known misses, to be counted in the evaluation rather than argued away: an
 answer that comes as a new mail outside the thread, an answer by telephone,
 and several recipients of whom one answers. The service lists the newest

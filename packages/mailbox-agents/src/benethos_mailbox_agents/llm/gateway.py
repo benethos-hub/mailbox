@@ -20,7 +20,6 @@ docs/mailbox-agents/concept/agent-handover.md.
 
 from __future__ import annotations
 
-import ipaddress
 import json
 import math
 import ssl
@@ -33,6 +32,8 @@ from urllib.parse import quote
 
 import httpx
 from pydantic import BaseModel, ValidationError
+
+from benethos_mailbox_common.storage import names
 
 from ..errors import (
     AnswerRefusedError,
@@ -339,9 +340,11 @@ def _made(value: object) -> str | None:
 
 def _reported(answer: Any, fallback: str) -> str:
     """The name of the model the gateway reports, which is stored: a lone
-    surrogate in it becomes "?"."""
+    surrogate in it becomes "?", and a NUL, which PostgreSQL stores in no
+    text, is left out."""
     found = answer.get("model") if isinstance(answer, dict) else None
-    return str(found or fallback).encode("utf-8", "replace").decode("utf-8")
+    named = str(found or fallback).replace("\0", "")
+    return named.encode("utf-8", "replace").decode("utf-8")
 
 
 def _vector(answer: Any) -> tuple[float, ...]:
@@ -444,7 +447,7 @@ def _check_url(url: str, allow_http: bool) -> None:
         return
     if parts.scheme != "http" or not parts.host:
         raise ConfigError("MAILBOX_AGENTS_GATEWAY_URL must be an http or https URL")
-    if allow_http or _loopback(parts.host):
+    if allow_http or names.is_loopback_host(parts.host):
         return
     raise ConfigError(
         f"MAILBOX_AGENTS_GATEWAY_URL is http to {parts.host}, so the key and the "
@@ -454,25 +457,20 @@ def _check_url(url: str, allow_http: bool) -> None:
     )
 
 
-def _loopback(host: str) -> bool:
-    if host.lower() == "localhost":
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
-
 def _value(answer: Any, schema: type[T]) -> T:
     """The content of the first choice, validated against ``schema``.
 
     The JSON escape of a lone surrogate passes ``json.loads`` and the
-    schema, but cannot be stored as UTF-8: such an answer is refused, so it
-    is stored, counted and tried again like any other."""
+    schema, but cannot be stored as UTF-8. That of a NUL is stored, and
+    PostgreSQL then reads no value out of the JSON it is in. Such an answer
+    is refused, so it is counted and tried again like any other."""
     try:
         content = answer["choices"][0]["message"]["content"]
         parsed = json.loads(content)
-        json.dumps(parsed, ensure_ascii=False).encode("utf-8")
+        kept = json.dumps(parsed, ensure_ascii=False)
+        kept.encode("utf-8")
+        if "\\u0000" in kept.replace("\\\\", ""):
+            raise ValueError("a NUL")
         return schema.model_validate(parsed)
     except (
         KeyError,

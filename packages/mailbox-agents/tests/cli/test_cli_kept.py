@@ -3,6 +3,7 @@ pages, dropped when the service refuses its token, closed at the end."""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from typing import Any, cast
@@ -77,6 +78,35 @@ async def test_a_refused_token_drops_the_client() -> None:
         await _headline(kept)
     await _headline(kept)
 
+    assert (found.opened, found.closed) == (2, 1)
+
+
+async def test_a_dropped_client_is_closed_after_the_last_page_on_it() -> None:
+    """A page refused drops the client while another waits for its answer
+    on it: that one gets it, and the next page opens a new client."""
+    found = _Opened()
+    waits, goes_on = asyncio.Event(), asyncio.Event()
+    answer = found.headline
+
+    async def slow(ref: MessageRef) -> Headline:
+        waits.set()
+        await goes_on.wait()
+        assert found.closed == 0
+        return Headline(ref=ref, subject="Late")
+
+    found.headline = slow  # type: ignore[method-assign]
+    kept = KeptMailbox(found.opens)
+    page = asyncio.create_task(_headline(kept))
+    await waits.wait()
+    found.headline = answer  # type: ignore[method-assign]
+    found.refusal = MailboxRefusedError("refused", status=401, reason="unauthorized")
+
+    with pytest.raises(MailboxRefusedError):
+        await _headline(kept)
+    assert (await _headline(kept)).subject == "Hello"
+    goes_on.set()
+
+    assert (await page).subject == "Late"
     assert (found.opened, found.closed) == (2, 1)
 
 

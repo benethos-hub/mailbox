@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.domain.system.register import ENTRIES
+from benethos_mailbox_service.domain.settings.register import ENTRIES
 
 from ...conftest import ADMIN, CHEAP, browser_admin, browser_user
 from ...ui_helpers import post, sign_in
@@ -178,17 +178,16 @@ def test_a_field_says_its_rule_and_its_default(
 ) -> None:
     client, _, _ = page_admin
     page = client.get("/ui/settings").text
-    assert '<span class="sub" id="r-sessions_per_user">A whole number, at least 1.' in (
-        page
-    )
-    assert 'id="r-session_idle_hours">A number above 0.' in page
+    rule = "A whole number, at least 1, at most 1000000."
+    assert f'<span class="sub" id="r-sessions_per_user">{rule}' in page
+    assert 'id="r-session_idle_hours">A number above 0, at most 87600.' in page
     assert 'aria-describedby="r-sessions_per_user"' in page
     assert "Reset to default (8)</button>" not in page  # 8 applies: no reset
     assert "Reset to default (off)</button>" in page  # connect_loopback is on
     refused = _send(client, {"sessions_per_user": ["0"]})
     assert refused.status_code == 400
     assert "Nothing saved: 1 value is refused, marked below." in refused.text
-    assert "A whole number, at least 1.</" in refused.text
+    assert "A whole number, at least 1, at most 1000000.</" in refused.text
     assert "greater than or equal" not in refused.text
     assert 'id="e-s-sessions_per_user"' in refused.text
 

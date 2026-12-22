@@ -6,11 +6,15 @@ from __future__ import annotations
 import imaplib
 import logging
 import ssl
+import threading
+from typing import Any
 
+import anyio
 import pytest
 
 from benethos_mailbox_service.data.protocols.imap import ImapSession, Server
 from benethos_mailbox_service.data.providers.guard import Guard, Pace, Timing
+from benethos_mailbox_service.data.providers.imap import ImapProvider
 from benethos_mailbox_service.errors import (
     BadRequestError,
     NotSupportedError,
@@ -337,3 +341,33 @@ async def test_the_client_says_who_it_is_before_login(server: FakeMailBox) -> No
     assert names.index("id") < names.index("login")
     sent = next(c for c in server.calls if c[0] == "id")
     assert sent[1]["name"] == "benethos-mailbox-service"
+
+
+async def test_requests_that_wait_for_one_account_hold_no_thread() -> None:
+    """The worker threads are shared: 40 requests waiting for a busy
+    mailbox stopped every other account."""
+    held, answered = threading.Event(), []
+
+    class Busy(FakeMailBox):
+        def search(self, *args: Any, **kwargs: Any) -> list[int]:
+            held.wait(10)
+            return super().search(*args, **kwargs)
+
+    busy, other = provider(Busy()), provider(FakeMailBox())
+
+    async def ask(adapter: ImapProvider) -> None:
+        await adapter.list_messages(INBOX, limit=1, cursor=None, search=None)
+        answered.append(adapter)
+
+    try:
+        async with anyio.create_task_group() as group:
+            for _ in range(45):
+                group.start_soon(ask, busy)
+            await anyio.sleep(0.05)
+            with anyio.fail_after(5):
+                await ask(other)
+            assert answered == [other]
+            held.set()
+    finally:
+        held.set()
+    assert len(answered) == 46

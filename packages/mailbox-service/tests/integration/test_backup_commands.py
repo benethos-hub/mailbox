@@ -74,6 +74,20 @@ def test_a_format_it_does_not_know_is_a_usage_error(
     assert "--format goes with `backup FILE`" in capsys.readouterr().err
 
 
+def test_a_restore_needs_a_storage_that_keeps_it(
+    host: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    backup = host / "b.bak"
+    assert main(["backup", str(backup)]) == 0
+    monkeypatch.setenv("MAILBOX_SERVICE_STORAGE", "memory")
+    monkeypatch.setenv("MAILBOX_SERVICE_DATA_DIR", str(host / "elsewhere"))
+    assert main(["restore", str(backup)]) == 1
+    assert "MAILBOX_SERVICE_STORAGE=sqlite or postgres" in capsys.readouterr().err
+    assert not (host / "elsewhere").exists()
+
+
 def test_format_2_is_refused_on_a_database_server(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

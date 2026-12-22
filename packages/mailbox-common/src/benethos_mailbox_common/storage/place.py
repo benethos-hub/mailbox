@@ -62,6 +62,12 @@ class Place(Protocol):
         server raises StorageInUseError."""
         ...
 
+    def exclusive(self) -> AbstractContextManager[bool]:
+        """The lock of a running program held for the block, for a change
+        of the schema: False when a program runs on the database. A lock
+        this session holds already is no other program."""
+        ...
+
     def snapshot_file(self, lock: threading.RLock) -> AbstractContextManager[Path]:
         """A consistent copy of the whole database as a file, readable by
         its owner alone, gone when the block ends. ``lock`` keeps the

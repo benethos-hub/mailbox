@@ -66,6 +66,19 @@ def test_the_api_documents_the_list_as_read_alone(client: TestClient) -> None:
     assert "attach_urls" in schemas["UserInfo"]["properties"]
 
 
+def test_an_address_kept_before_a_rule_is_left_out_of_what_a_caller_may_use(
+    services: Services,
+) -> None:
+    user = services.users.create_user(ADMIN, "files", [], [])
+    broken = "https://files.example.org:0/a/"
+    _kept(services, user.id, [broken, SHARED])
+    access = services.auth.access_of(user.id)
+    assert access is not None
+    assert services.attach_urls.of_caller(access) == [SHARED]
+    # The list itself shows it, to be taken out.
+    assert services.users.get_user(ADMIN, user.id).attach_urls == [broken, SHARED]
+
+
 def _proof(password: str = UI_PASSWORD) -> Proof:
     return Proof(password)
 

@@ -15,19 +15,24 @@ Part of the [concept](../CONCEPT.md).
   token and the key mounted as files and named in `*_FILE` settings, at
   most five log files of 10 MB. One Compose service per agent from the same
   image, each behind a profile of its own name, `restart: unless-stopped`,
-  its health check `health --agent <name>`. The image is named by
+  its health check `health --agent <name>`. A container told to stop has
+  130 seconds, `stop_grace_period`: the worker finishes the message it is
+  at, and a gateway that sends nothing is waited for
+  `GATEWAY_TIMEOUT_SECONDS`, 120, so a longer timeout needs a longer
+  period (2026-12-22). The image is named by
   `MAILBOX_VERSION`, best as the version with the digest of the
   release, `<version>@sha256:<digest>`: a tag on ghcr.io can be moved, a
   digest cannot (2026-11-19). The live setup pins the images it pulls from other projects so.
 - **Health:** `health --agent <name>` exits 0 while the loop's last sign
-  of progress, written to the state file after each message and at the end
+  of progress, written to the state file after each message, of a backfill as well, and at the end
   of each pass, is younger than three poll intervals plus one model call
   (`3 * POLL_SECONDS + GATEWAY_TIMEOUT_SECONDS`), and 1 otherwise. It reads
   the state file beside the running agent, or with `STORAGE=postgres` its
   database on the server, the same command in the container. A database
   no agent started on yet, or one it cannot reach, is unhealthy. A process that is alive and
   stuck is unhealthy. One whose gateway is away is not, its loop goes on,
-  also while the budget of its key is spent: `status` names that wait.
+  also while the budget of its key is spent or an account does not
+  answer: `status` names what it waits for.
   One whose database of the state on a server is away is, since the loop
   can write no progress while it waits for it.
 - **Metrics:** an HTTP endpoint in the Prometheus text format on
@@ -81,6 +86,9 @@ Part of the [concept](../CONCEPT.md).
   A message decided ahead, with `MODEL_CALLS_AT_ONCE` above 1, has a
   second span `message` for reading and deciding, with the state
   `ahead`, beside the one that finishes it.
+  An error raised through a span sets its status and the attribute
+  `error`, the class and the code as in the log, never its message or its
+  traceback (2026-12-22).
   No span holds anything of a mail, a quote among it, nor the name of a
   category, a keyword or a folder of a list, which are the owner's text
   and often name a person. Several agents on one message meet by the

@@ -25,7 +25,14 @@ from benethos_mailbox_service.data.storage import (
     repositories_on,
 )
 
-from ..schema_helpers import SEED, at_schema, exported, run, with_a_setting
+from ..schema_helpers import (
+    SEED,
+    at_schema,
+    exported,
+    run,
+    with_a_described_user,
+    with_a_setting,
+)
 
 # The export of that seed at schema 26, written once by the version
 # before the export read its tables from the definitions, and never
@@ -44,7 +51,7 @@ def source(tmp_path: Path) -> Database:
         "INSERT INTO roles (id, grants) VALUES (?, '[]')", (f"two\nlines {MARK}",)
     )
     raw.close()
-    return with_a_setting(Database(tmp_path / "source.db"))
+    return with_a_described_user(with_a_setting(Database(tmp_path / "source.db")))
 
 
 def test_an_export_is_read_back_table_for_table(source: Database) -> None:

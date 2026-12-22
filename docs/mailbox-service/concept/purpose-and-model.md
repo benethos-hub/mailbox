@@ -43,7 +43,7 @@ REST client can do too.
       │  who is calling (token or session) → the domain
  domain/       BUSINESS LOGIC ─ no HTTP, one package per area
    rights · auth · users · accounts · discovery · mailbox
-   sync · changes · webhooks · system · activity
+   sync · changes · webhooks · settings · system · activity
       │
  data/         DATA ─ decides nothing, one package per kind
    models/     provider-neutral types, one module per subject
@@ -69,7 +69,8 @@ a lower line, through their `__init__.py`:
 
 ```
  system                      status, recovery key, log page
- mailbox · users · webhooks  mail and sending, users, posts to webhooks
+ mailbox · settings · users  mail and sending, the settings that apply,
+   · webhooks                users, posts to webhooks
  sync                        stable message ids, the sync pass, IDLE
  accounts · connect          accounts, their live adapter, OAuth,
                              connected apps
@@ -239,7 +240,10 @@ Ids are opaque strings to clients. Nothing may parse them.
   `Message-ID`, or none, and the old id answers `404`.
 - **A change of ours during a pass.** A sync pass that a change made
   through the service overtook applies nothing and reads again, three
-  times at most.
+  times at most. So does one in which a message seems gone while a
+  folder changed: another client may have moved it into one read before
+  (2026-12-22). An account asked by delta queries has its folders asked
+  once more before a message is told as deleted.
 - **A list before the sync.** A list that meets a message in a place
   the index does not know, with a `Message-ID` the index has
   elsewhere, syncs the account once before it gives the message an

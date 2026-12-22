@@ -1,9 +1,10 @@
 """Await a call of the mailbox client and turn what it raises into an
-error of :mod:`errors`."""
+error of :mod:`errors`. A limit of the service on requests is waited out
+here, since ending the pass for it would start the pass anew."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
 from typing import TypeVar
 
 from benethos_mailbox_client import (
@@ -15,6 +16,7 @@ from benethos_mailbox_client import (
 )
 
 from ...errors import (
+    AccountUnavailableError,
     ChangesExpiredError,
     ConfigError,
     MailboxRefusedError,
@@ -22,32 +24,53 @@ from ...errors import (
     MessageGoneError,
 )
 
-__all__ = ["call"]
+__all__ = ["Pause", "call"]
 
 T = TypeVar("T")
 
+# How often a call past the service's limit is made again, and the longest
+# wait the service may ask for: a longer one is no pace but a lockout.
+LIMITED_TRIES = 5
+LONGEST_WAIT = 60
 
-async def call(pending: Awaitable[T]) -> T:
-    """Await a call of the client and translate what it raises."""
+# Waits so many seconds.
+Pause = Callable[[float], Awaitable[None]]
+
+
+async def call(
+    ask: Callable[[], Awaitable[T]], pause: Pause, *, account_id: str | None = None
+) -> T:
+    """Make the call ``ask`` and translate what it raises. One past the
+    limit of the token is made again after the wait the service names, a
+    few times. ``account_id``: the account it is about, so an account that
+    does not answer is told from a service that does not."""
+    for _ in range(LIMITED_TRIES):
+        try:
+            return await _translated(ask, account_id)
+        except _LimitedError as exc:
+            wait = exc.wait
+        await pause(wait)
     try:
-        return await pending
-    except ApiError as exc:
-        if exc.status == 410 and exc.code == "changes_expired":
-            raise ChangesExpiredError("the feed state has expired") from None
-        # What an account cannot do, a keyword on POP3 or a draft
-        # without a drafts folder: a refusal of this request, the service
-        # is there.
-        unsupported = exc.status == 501 and exc.code == "not_supported"
-        if (exc.status >= 500 or exc.status == 429) and not unsupported:
-            raise MailboxUnavailableError(
-                f"the mailbox service answered {exc.status} ({exc.code})"
-            ) from None
-        refused = MessageGoneError if exc.status == 404 else MailboxRefusedError
-        raise refused(
-            f"the mailbox service refused: {exc.code}",
-            status=exc.status,
-            reason=exc.code,
+        return await _translated(ask, account_id)
+    except _LimitedError:
+        raise MailboxUnavailableError(
+            "the mailbox service answered 429 (rate_limited)"
         ) from None
+
+
+class _LimitedError(Exception):
+    """Past the limit of the token, for ``wait`` seconds."""
+
+    def __init__(self, wait: int) -> None:
+        super().__init__(wait)
+        self.wait = wait
+
+
+async def _translated(ask: Callable[[], Awaitable[T]], account_id: str | None) -> T:
+    try:
+        return await ask()
+    except ApiError as exc:
+        raise _of(exc, account_id) from None
     except (ServiceUnavailableError, ServiceTimeoutError) as exc:
         raise MailboxUnavailableError(
             f"the mailbox service is away ({type(exc).__name__})"
@@ -64,3 +87,26 @@ async def call(pending: Awaitable[T]) -> T:
         raise MailboxUnavailableError(
             "the mailbox service answered JSON nested too deep"
         ) from None
+
+
+def _of(exc: ApiError, account_id: str | None) -> Exception:
+    """The error of the agents for an answer of the service."""
+    if exc.status == 410 and exc.code == "changes_expired":
+        return ChangesExpiredError("the feed state has expired")
+    wait = exc.retry_after
+    # A limit on sends has a code of its own and is not waited for.
+    if exc.status == 429 and exc.code == "rate_limited" and wait is not None:
+        if wait <= LONGEST_WAIT:
+            return _LimitedError(wait)
+    # What an account cannot do, a keyword on POP3 or a draft without a
+    # drafts folder: a refusal of this request, the service is there.
+    unsupported = exc.status == 501 and exc.code == "not_supported"
+    if (exc.status >= 500 or exc.status == 429) and not unsupported:
+        said = f"the mailbox service answered {exc.status} ({exc.code})"
+        if account_id is not None and exc.code.startswith("provider_"):
+            return AccountUnavailableError(said, account_id)
+        return MailboxUnavailableError(said)
+    refused = MessageGoneError if exc.status == 404 else MailboxRefusedError
+    return refused(
+        f"the mailbox service refused: {exc.code}", status=exc.status, reason=exc.code
+    )

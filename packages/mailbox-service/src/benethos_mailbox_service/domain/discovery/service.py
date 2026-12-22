@@ -220,7 +220,16 @@ class DiscoveryService:
             for index, source in enumerate(sources):
                 group.start_soon(run, index, source)
         done = [r for r in results if r is not None]
-        if all(r.error is None for r in done):
+        # A source may answer with the login name of the address asked,
+        # which is nobody else's: only what holds for the domain is kept.
+        personal = any(
+            server.username is not None and "%" not in server.username
+            for result in done
+            if result.finding is not None
+            for candidate in result.finding.candidates
+            for server in candidate.servers
+        )
+        if not personal and all(r.error is None for r in done):
             self._cache[query.domain] = (now + CACHE_SECONDS, done)
             self._trim_cache(now)
         return done

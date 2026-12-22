@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from contextlib import nullcontext
 from datetime import datetime
 from functools import partial
 
@@ -15,7 +16,7 @@ from ..data.models import OutboxJob, ProviderType
 from ..data.protocols import Lookup, OAuthClient, Resolve, SafeFetcher
 from ..data.providers import ProviderFactory
 from ..data.secrets import CredentialVault, KeyProvider, PasswordHasher
-from ..data.storage import open_repositories
+from ..data.storage import Store, open_repositories
 from ..domain.accounts import AccountHooks, AccountService, Adapters, OAuthService
 from ..domain.auth import (
     HASH_LABEL,
@@ -35,15 +36,9 @@ from ..domain.mailbox import (
     SendControl,
 )
 from ..domain.rights import Access, connection_of
+from ..domain.settings import LiveSettings, SecretProbe, SettingsView
 from ..domain.sync import SyncService, SyncWorker
-from ..domain.system import (
-    LiveSettings,
-    RecoveryKey,
-    SecretProbe,
-    ServiceLog,
-    SettingsView,
-    StatusService,
-)
+from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
     AttachUrlService,
     ConnectionService,
@@ -89,7 +84,9 @@ def build_services(
     ``serve`` hands in the one its log writes to. ``authorization``
     replaces the authorization server the settings name. ``take``: the
     settings without a row in the database taken from the configuration,
-    as a service does at its start, not a command that administers."""
+    and a stored one this version cannot read refused, as a service does
+    at its start. A command that administers does neither, so it can
+    mend such a setting."""
     repositories = open_repositories(
         settings.storage, settings.database_path, server_of(settings)
     )
@@ -101,11 +98,11 @@ def build_services(
             repositories.settings,
             records.activity,
             clock=clock,
-            check=providers.offered_providers,
             seals=vault,
+            lenient=not take,
         )
         if take:
-            live.take_once()
+            _take_once(live, repositories.store)
         records.audit.keep_for(lambda: live.current().audit_days)
         base = Base(settings, repositories, records.activity, clock, live)
         fetcher = providers.guard(settings, resolve, lookup)
@@ -128,8 +125,6 @@ def build_services(
             changes=changes,
             activity=records.activity,
         )
-        # A kind the settings name wrongly stops the start.
-        providers.offered_providers(live.current())
 
         def offered() -> frozenset[ProviderType] | None:
             return providers.offered_providers(live.current())
@@ -232,6 +227,15 @@ def build_services(
         # is missing, leaves no database open behind it.
         repositories.close()
         raise
+
+
+def _take_once(live: LiveSettings, store: Store | None) -> None:
+    """The settings the database has no row for, taken once, under the
+    lock of a running service: beside one that runs nothing is written. On
+    a database server the second service ends here."""
+    with store.serving() if store is not None else nullcontext(True) as alone:
+        if alone:
+            live.take_once()
 
 
 class _Domain:

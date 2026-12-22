@@ -144,7 +144,11 @@ class Messages:
             return {}
         with translated():
             found = self._session.client().fetch(uids, items)
-        return {int(uid): data for uid, data in found.items()}
+        # An answer nobody asked for, such as another client's change, may
+        # come without a UID. The library files it under its sequence
+        # number, which as a UID is another message.
+        asked = set(uids)
+        return {int(uid): data for uid, data in found.items() if int(uid) in asked}
 
     # --- changing -------------------------------------------------------------------
 

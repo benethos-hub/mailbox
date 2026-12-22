@@ -138,17 +138,22 @@ class _Actions(_Rows):
             )
 
     def end_unsettled(
-        self, ref: MessageRef, action: str, ended: str, *, stage: str
+        self,
+        ref: MessageRef,
+        action: str,
+        ended: str,
+        *,
+        stage: str,
+        argument: str | None = None,
     ) -> None:
         """Note how the actions ``action`` of a message in ``stage``,
         recorded and not taken and with no end, ended: they are not taken
-        again."""
+        again. With ``argument`` those of it alone, such as one target."""
+        rows = _unsettled(ref, action, stage)
+        if argument is not None:
+            rows += (_a.argument == argument,)
         with self._conn() as conn:
-            conn.execute(
-                sa.update(actions)
-                .where(*_unsettled(ref, action, stage))
-                .values(ended=ended)
-            )
+            conn.execute(sa.update(actions).where(*rows).values(ended=ended))
 
     def drop_action(self, action_id: int) -> None:
         """Remove an action recorded before it was taken that the mailbox

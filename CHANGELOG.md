@@ -220,6 +220,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   take `description`, an empty text to take it away.
 
 ### Changed
+- `benethos-mailbox-agents`: a hand-over with `"include": ["text"]` cuts
+  what it hands on as the prompts do: the address at 320 characters, the
+  name and the subject at 300, the text at 8000.
 - `benethos-mailbox-service`: a locked button of the UI looks locked:
   faded, without the hand, and unchanged when pointed at.
 - `benethos-mailbox-service`: a plain remark of the UI, such as the
@@ -741,6 +744,30 @@ adheres to [Semantic Versioning](https://semver.org/).
   hears nothing.
 - `benethos-mailbox-service`: `settings set` refuses a secret: it is
   set with `settings app`.
+- **Breaking:** `benethos-mailbox-service`: every number of the settings
+  has a largest value: 36,500 days, 87,600 hours, 525,600 minutes,
+  31,536,000 seconds, 1,000,000 for what is counted and for a rate. The
+  page Settings names it with the rule, `GET /v1/settings` answers it as
+  `maximum`. A larger one in the environment or the settings file stops
+  the start, and one stored in the database as well, until `settings unset NAME`
+  or `settings set NAME VALUE` mends it.
+- **Breaking:** `benethos-mailbox-service`: an entry of
+  `MAILBOX_SERVICE_CONNECT_RESOURCES` is checked also without
+  `MAILBOX_SERVICE_CONNECT_SERVER`: https, a host, no user, no query and
+  no fragment. A wrong one stops the start, where it was taken until
+  a server was named.
+- `benethos-mailbox-service`: `set` in `GET /v1/settings` is described
+  as what it is: whether a secret is given, true for every other
+  setting.
+- `benethos-mailbox-service`: a command or a start of a newer version
+  that would migrate the database is refused while another service runs
+  on it, and names the schema. Stop the service first, also for a backup
+  before an update. The migration left the running service a database it
+  could not start on again.
+- `benethos-mailbox-common`: `Database` refuses to migrate a schema
+  while a program runs on the database, with `StorageInUseError`. A
+  `Place` has `exclusive`, the lock of a running program held for a
+  block. `locked=True` for a caller that holds it already.
 
 ### Fixed
 - The production folders: a first run of `setup.sh` cut off half way is
@@ -756,6 +783,113 @@ adheres to [Semantic Versioning](https://semver.org/).
   `oauth` are refused before anything is removed or started.
 - The security test takes its limits off again: it imports them into the
   service's database and reads them back before it scans.
+- `benethos-mailbox-agents`: an account that does not answer, or that
+  the agent's user is not granted for the moment, holds up its own mail
+  alone. The other accounts go on, its messages wait with no attempt
+  counted, `status` and the log line `worker.account_away` name it.
+- `benethos-mailbox-agents`: a mail the gateway never answers, such as one
+  that runs into its timeout each time, counts an attempt once the
+  gateway answered for another, and ends as `failed`. It stopped every
+  other mail before.
+- `benethos-mailbox-agents`: the limit of the service on requests
+  (`429 rate_limited`) is waited out within a pass, and a pass that ends
+  early is gone on with. More updates than the limit lets through at once
+  kept the cursor from moving.
+- `benethos-mailbox-agents`: mail that waits for the gateway holds up
+  neither the mail behind it nor the tick, however much of it waits, and
+  one message the service cannot read stops no tick and no backfill.
+- `benethos-mailbox-agents`: a worker told to stop ends its pass after
+  the message it is at, and its container in
+  `containers/production/mailbox-agents` has 130 seconds for it. A long
+  backfill writes its progress, so `health` sees it work. `status` says
+  what the loop waits for, whatever it is.
+- `benethos-mailbox-agents`: an agent that starts in `suggest` or `full`
+  with another prompt version or model than at its last start writes the
+  warning `process.decides_anew`. Its stage stays as set.
+- `benethos-mailbox-agents`: a reply whose sender's clock is slow closes
+  the item of `awaiting_reply`: the time the mail server took it counts,
+  not its Date header.
+- `benethos-mailbox-agents`: an answer of the model that holds a NUL is
+  refused, as PostgreSQL reads no value out of a JSON with one.
+- `benethos-mailbox-agents`: a peer that asks over A2A is told
+  `unavailable` for every error the agent does not name, such as a key
+  the gateway refuses. The text of the error is in neither the answer nor
+  the log, and a stored decision of an earlier shape is made anew. A span
+  names an error by its class and code alone.
+- `benethos-mailbox-agents`: a settings file that is not UTF-8 is named
+  as such, in place of a traceback.
+- `benethos-mailbox-agents`: a sign-in at the cockpit that failed is shown
+  as an error.
+- `benethos-mailbox-agents`: a page of the cockpit whose client another
+  page dropped, for a refused token, gets its answer.
+- `benethos-mailbox-service`: a mail nobody can decode no longer makes
+  its folder unreadable. A subject, a name, a file name or a body in a
+  charset that is none, or in a broken encoded word, ended every list
+  that showed the mail in `500`. It now reads as it was written. A raw
+  byte in a `Message-ID` no longer stops the sync of a POP3 account.
+- `benethos-mailbox-service`: a mail nested in mails is opened 20 levels
+  deep. The one below is listed as an attachment, and what it holds is
+  not. Such a mail could take many times its size in memory.
+- `benethos-mailbox-service`: a forward as an attachment of a mail that
+  cannot be written in 7 bits sends it as the file `forwarded.eml` in
+  place of `500`. An attachment of type `message/rfc822` goes out as a
+  mail, any other of a type that holds parts, such as
+  `message/delivery-status` or `multipart/mixed`, as
+  `application/octet-stream`: they ended in `500` or arrived nowhere.
+- `benethos-mailbox-service`: a reply to a mail whose sender has a name
+  of more than 200 characters is sent, with the name cut. One to an
+  address no mail can be sent to answers `400` and asks for the
+  recipients, in place of `500`.
+- `benethos-mailbox-service`: a recipient on an internationalised domain
+  no longer stands in `Bcc` as well, with Gmail and Microsoft.
+- `benethos-mailbox-service`: an address the mail server would be told
+  otherwise than it was checked, such as `boss(x)@example.org`, is
+  refused before anything is sent.
+- `benethos-mailbox-service`: the autodiscovery keeps what the other
+  sources found when one answers with an unknown encoding, an odd port
+  or a redirect to no address. It ended in `500`.
+- `benethos-mailbox-service`: a send through Microsoft whose answer is
+  lost no longer deletes the copy in Sent Items and goes out a second
+  time. With Gmail, Microsoft and JMAP a `500`, `502` or `504` to a send
+  is an outcome that cannot be told: the outbox looks into the sent
+  folder before it tries again. With JMAP and no sent folder such a send
+  ends `unknown`.
+- `benethos-mailbox-service`: a temporary refusal of the mail server,
+  such as a greylisting, no longer ends a send of the outbox as `failed`
+  at its first attempt. A direct send answers it with
+  `502 provider_unavailable` in place of `400`.
+- `benethos-mailbox-service`: the same draft sent twice at once goes out
+  once, the second send answers `409`. A draft changed after its job
+  sent it is no longer stored in the sent folder as what went out.
+- `benethos-mailbox-service`: an `Idempotency-Key` whose direct send
+  failed is free for a send through the outbox, as documented.
+- `benethos-mailbox-service`: a change of flags and folder with
+  Microsoft that fails half way says that the flags are changed. A pause
+  Gmail or Microsoft asked for is kept when a request under way fails.
+- `benethos-mailbox-service`: a mail another client moves while the
+  service reads the folders is told as changed and no longer as deleted.
+  With IMAP it keeps its id.
+- `benethos-mailbox-service`: with Microsoft new mail is told as created
+  also when it came within the second of the last pass or the clocks
+  differ. It was told as changed, so a webhook for new mail never heard
+  of it.
+- `benethos-mailbox-service`: a list across accounts skips no mail when
+  the ones shown are archived before the next page is asked for, and
+  repeats none when mail arrives. An account whose folders cannot be read
+  for a moment joins again on a later page.
+- `benethos-mailbox-service`: requests that wait for a busy IMAP or POP3
+  account no longer stop every other account. A long HTML mail is read
+  beside the other requests.
+- `benethos-mailbox-service`: the timeout of a webhook post counts for
+  the whole post. A receiver that sent its answer drop by drop held up
+  the webhooks of every user. A request to a JMAP server ends after five
+  minutes.
+- `benethos-mailbox-service`: with IMAP the cursor of a list is refused
+  for another search, as with every other provider, and an answer the
+  server sends unasked no longer reaches a mail nobody named. Two changes
+  of one account at once lose none of them.
+- `benethos-mailbox-service`: the autodiscovery hands a login name a
+  server names for one address to nobody who asks for another.
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
   attempts had failed as the state held rows. A moved state now counts
@@ -896,6 +1030,53 @@ adheres to [Semantic Versioning](https://semver.org/).
   America/Santiago.
 - `benethos-mailbox-common`: the address of a database that cannot be
   read is refused without repeating it, which could show its password.
+- `benethos-mailbox-service`: a stored setting this version cannot read
+  stops the start of the service, and no command any more. The way out
+  it names, `settings unset NAME`, ended with the same error, and so did
+  every other command. `settings list` marks such a setting.
+- `benethos-mailbox-service`: a backup that holds the client secret of
+  Microsoft or Google is restored on another machine with
+  `--recovery-key`. The database was put in place and no key was stored.
+- `benethos-mailbox-service`: a number too large for a time, such as
+  999999 for the days of the audit, is refused. It ended every page or
+  every change in `500`, and for the audit nothing took it back.
+- `benethos-mailbox-service`: a text that is no tenant is refused for
+  the app of Microsoft. It was saved, and from the next request on
+  neither Microsoft nor Gmail accounts worked.
+- `benethos-mailbox-service`: a kind of account that is none in
+  `MAILBOX_SERVICE_PROVIDERS` is refused before the first start stores
+  it. The service did not start again, also once the variable was right.
+- `benethos-mailbox-service`: `settings import` holds what it takes to
+  the checks together with the values that stay. It could store two that
+  contradict each other, and the next start refused them. After
+  `settings use-file` it names a stored app of a provider that differs,
+  in place of replacing it and its secret without a word.
+- `benethos-mailbox-service`: two changes of the settings at the same
+  moment, on the page and on the host, no longer store values that
+  contradict each other. The second is refused and asks to try again. On
+  PostgreSQL a running service no longer misses one of them.
+- `benethos-mailbox-service`: the level of the log set on the page or
+  with `settings set` applies after a restart as well.
+- `benethos-mailbox-service`: a watcher of an account that pushes takes
+  a changed setting at its next sync. It kept those of the moment it
+  started, for as long as it ran.
+- `benethos-mailbox-service`: `settings use-file` prints
+  `MAILBOX_SERVICE_PROVIDERS=[]` where every kind can be connected. The
+  line without a value stopped the next start.
+- `benethos-mailbox-service`: a list of a setting that names an entry
+  twice is refused by `settings set` as on the page, and a whole number
+  written as `1e3` on the page as by `settings set`.
+- `benethos-mailbox-service`: a change of a setting with a command is
+  no longer reported as failed because another stored setting cannot be
+  read.
+- `benethos-mailbox-service`: a settings file that is no UTF-8, and a
+  list in it that is no JSON, end a command with a sentence in place of
+  a traceback.
+- `benethos-mailbox-service`: a start beside a running service on the
+  same database takes no settings from its configuration into it.
+- `benethos-mailbox-service`: `restore` with
+  `MAILBOX_SERVICE_STORAGE=memory` is refused, as `backup` is. It wrote
+  a file the service never read.
 
 ## [0.19.0] - 2026-12-20
 

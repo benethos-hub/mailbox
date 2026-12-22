@@ -41,9 +41,9 @@ from ..domain.activity import ActivityLog
 from ..domain.auth import AuthService
 from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
-from ..domain.system import LiveSettings
+from ..domain.settings import LiveSettings
 from ..domain.webhooks import Retries
-from ..errors import BadRequestError
+from ..errors import MailboxServiceError
 
 
 def guard(
@@ -106,33 +106,54 @@ def build_authorization(settings: Settings) -> AuthorizationServer | None:
     return HydraAuthorizationServer(settings.connect_admin_url, client)
 
 
-def oauth_apps(settings: Settings) -> dict[ProviderType, App]:
-    """The OAuth apps the settings name, one per provider. Without one,
-    the project's app, a public client (CONCEPT 5.4), where there is one:
+def oauth_app(settings: Settings, provider: ProviderType) -> App | None:
+    """The OAuth app the settings name for ``provider``. Without one, the
+    project's app, a public client (CONCEPT 5.4), where there is one:
     Google has none (CONCEPT 5.5)."""
-    apps: dict[ProviderType, App] = {}
-    google = settings.oauth_google_client_id
-    google_secret = settings.oauth_google_secret()
-    if google and google_secret is not None:
-        redact.note(google_secret.get_secret_value())
-        apps[ProviderType.GMAIL] = App(
-            endpoints=sign_in(ProviderType.GMAIL),
-            client_id=google,
-            client_secret=google_secret,
-        )
+    if provider is ProviderType.GMAIL:
+        return _google_app(settings)
+    if provider is ProviderType.MICROSOFT:
+        return _microsoft_app(settings)
+    return None
+
+
+def _google_app(settings: Settings) -> App | None:
+    client_id = settings.oauth_google_client_id
+    secret = settings.oauth_google_secret()
+    if not client_id or secret is None:
+        return None
+    redact.note(secret.get_secret_value())
+    return App(
+        endpoints=sign_in(ProviderType.GMAIL),
+        client_id=client_id,
+        client_secret=secret,
+    )
+
+
+def _microsoft_app(settings: Settings) -> App | None:
     own = settings.oauth_microsoft_client_id
     client_id = own or project_client_id(ProviderType.MICROSOFT)
-    if client_id:
-        secret = settings.oauth_microsoft_secret() if own else None
-        if secret is not None:
-            redact.note(secret.get_secret_value())
-        apps[ProviderType.MICROSOFT] = App(
-            endpoints=sign_in(ProviderType.MICROSOFT, settings.oauth_microsoft_tenant),
-            client_id=client_id,
-            client_secret=secret,
-            loopback_only=not own,
-        )
-    return apps
+    if not client_id:
+        return None
+    secret = settings.oauth_microsoft_secret() if own else None
+    if secret is not None:
+        redact.note(secret.get_secret_value())
+    return App(
+        endpoints=sign_in(ProviderType.MICROSOFT, settings.oauth_microsoft_tenant),
+        client_id=client_id,
+        client_secret=secret,
+        loopback_only=not own,
+    )
+
+
+# The providers an account signs in with through an app.
+SIGNED_IN = (ProviderType.GMAIL, ProviderType.MICROSOFT)
+
+
+def oauth_apps(settings: Settings) -> dict[ProviderType, App]:
+    """The OAuth apps the settings name, one per provider."""
+    found = {provider: oauth_app(settings, provider) for provider in SIGNED_IN}
+    return {provider: app for provider, app in found.items() if app is not None}
 
 
 def build_oauth(settings: Settings) -> dict[ProviderType, OAuthClient]:
@@ -147,7 +168,7 @@ def candidate_client(settings: Settings, provider: ProviderType) -> OAuthClient 
     """A client of the app ``settings`` name for ``provider``, for a
     secret to be tried before it is written. None without an app or with
     one that has no secret. The caller closes it."""
-    app = oauth_apps(settings).get(provider)
+    app = oauth_app(settings, provider)
     if app is None or app.client_secret is None:
         return None
     return OAuthClient(app, ApiClient())
@@ -166,28 +187,36 @@ class OAuthClients(Mapping[ProviderType, OAuthClient]):
     still on the state before a change and one on the state after it each
     get theirs, as often as they ask in turn. A client stays open until
     the service stops, so what stays open grows with the apps set since
-    the start, not with the questions. The clients of the state it starts
-    with are built at once: a secret file the configuration names and the
-    host does not let it read stops the start, not the first use."""
+    the start, not with the questions. Each provider's is built apart: an
+    app that cannot be built fails for its own accounts alone. The clients
+    of the state it starts with are built at once: a secret file the
+    configuration names and the host does not let it read stops the start,
+    not the first use."""
 
     def __init__(self, current: Callable[[], Settings]) -> None:
         self._current = current
-        # The latest states asked with, and the clients each names.
-        self._states: list[tuple[Settings, dict[ProviderType, OAuthClient]]] = []
+        # The latest states asked with, and the clients each names, as far
+        # as they were asked for.
+        self._states: list[tuple[Settings, dict[ProviderType, OAuthClient | None]]] = []
         self._by_app: dict[App, OAuthClient] = {}
-        self._now()
+        for provider in SIGNED_IN:
+            self._of(provider)
 
-    def _now(self) -> dict[ProviderType, OAuthClient]:
+    def _of(self, provider: ProviderType) -> OAuthClient | None:
         settings = self._current()
+        clients = self._clients(settings)
+        if provider not in clients:
+            app = oauth_app(settings, provider)
+            clients[provider] = self._client(app) if app is not None else None
+        return clients[provider]
+
+    def _clients(self, settings: Settings) -> dict[ProviderType, OAuthClient | None]:
         for seen, clients in self._states:
             if seen is settings:
                 return clients
-        clients = {
-            provider: self._client(app)
-            for provider, app in oauth_apps(settings).items()
-        }
-        self._states = [*self._states[1 - STATES_KEPT :], (settings, clients)]
-        return clients
+        fresh: dict[ProviderType, OAuthClient | None] = {}
+        self._states = [*self._states[1 - STATES_KEPT :], (settings, fresh)]
+        return fresh
 
     def _client(self, app: App) -> OAuthClient:
         client = self._by_app.get(app)
@@ -196,13 +225,24 @@ class OAuthClients(Mapping[ProviderType, OAuthClient]):
         return client
 
     def __getitem__(self, provider: ProviderType) -> OAuthClient:
-        return self._now()[provider]
+        client = self._of(provider)
+        if client is None:
+            raise KeyError(provider)
+        return client
 
     def __iter__(self) -> Iterator[ProviderType]:
-        return iter(list(self._now()))
+        return iter([provider for provider in SIGNED_IN if self._built(provider)])
 
     def __len__(self) -> int:
-        return len(self._now())
+        return len(list(iter(self)))
+
+    def _built(self, provider: ProviderType) -> bool:
+        """Whether there is a client for ``provider``: none for one whose
+        app cannot be built, which says why where it is asked for."""
+        try:
+            return self._of(provider) is not None
+        except (MailboxServiceError, OSError):
+            return False
 
     async def close(self) -> None:
         clients, self._by_app, self._states = list(self._by_app.values()), {}, []
@@ -219,17 +259,7 @@ def offered_providers(settings: Settings) -> frozenset[ProviderType] | None:
     kind."""
     if not settings.providers:
         return None
-    offered = set()
-    for name in settings.providers:
-        try:
-            offered.add(ProviderType(name.strip().lower()))
-        except ValueError:
-            known = ", ".join(p.value for p in ProviderType)
-            raise BadRequestError(
-                f"MAILBOX_SERVICE_PROVIDERS names {name!r}, not a kind of "
-                f"account: {known}"
-            ) from None
-    return frozenset(offered)
+    return frozenset(ProviderType(name) for name in settings.providers)
 
 
 def build_discovery(

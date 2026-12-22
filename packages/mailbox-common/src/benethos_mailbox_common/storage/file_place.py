@@ -8,7 +8,7 @@ from __future__ import annotations
 import sqlite3
 import threading
 from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager, contextmanager, suppress
+from contextlib import AbstractContextManager, contextmanager, nullcontext, suppress
 from pathlib import Path
 from typing import Any
 
@@ -25,14 +25,21 @@ from .shape import Shape
 class FilePlace:
     """The database of ``shape`` in the file at ``path``, readable by its
     owner alone, in memory without one. ``keep_copy``: a file of an older
-    schema is copied before a step that asks for it."""
+    schema is copied before a step that asks for it. ``locked``: the
+    lock of a running program is held by the caller."""
 
     def __init__(
-        self, path: Path | None, shape: Shape, *, keep_copy: bool = True
+        self,
+        path: Path | None,
+        shape: Shape,
+        *,
+        keep_copy: bool = True,
+        locked: bool = False,
     ) -> None:
         self.path = path
         self._shape = shape
         self._keep_copy = keep_copy
+        self._locked = locked
         self._driver: sqlite3.Connection | None = None
         self._engine: sa.Engine | None = None
         self._newest = 0
@@ -45,6 +52,7 @@ class FilePlace:
             keep_copy=self._keep_copy,
             schema=schema,
             newest=newest,
+            locked=self._locked,
         )
         driver = opened.connection
         self._driver = driver
@@ -68,6 +76,11 @@ class FilePlace:
             sqlite_file.shrink(self._driver, self._shape.errors)
 
     def serving(self) -> AbstractContextManager[bool]:
+        return sqlite_file.file_serving(self.path)
+
+    def exclusive(self) -> AbstractContextManager[bool]:
+        if self._locked:
+            return nullcontext(True)
         return sqlite_file.file_serving(self.path)
 
     def snapshot_file(self, lock: threading.RLock) -> AbstractContextManager[Path]:

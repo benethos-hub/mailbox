@@ -147,6 +147,17 @@ async def test_fetch_redirect_to_a_location_that_is_no_url() -> None:
         await f.get("https://example.com/")
 
 
+@pytest.mark.parametrize("location", ["mailto:x", "https:///", "//"])
+async def test_fetch_redirect_to_a_location_that_names_no_host(location: str) -> None:
+    """One source of a discovery then fails, not all of them."""
+    f, _ = fetcher(
+        lambda r: httpx.Response(302, headers={"location": location}),
+        {"example.com": [PUBLIC]},
+    )
+    with pytest.raises(ProviderError):
+        await f.get("https://example.com/")
+
+
 async def test_fetch_of_what_is_no_url() -> None:
     f, _ = fetcher(lambda r: httpx.Response(200), {"example.com": [PUBLIC]})
     with pytest.raises(ProviderError, match="not a URL"):

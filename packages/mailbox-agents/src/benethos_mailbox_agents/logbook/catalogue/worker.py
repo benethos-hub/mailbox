@@ -54,6 +54,19 @@ class UpstreamAway(Failure):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class AccountAway(Failure):
+    """One account does not answer while the mailbox service does. Its mail
+    waits, the other accounts go on. Written once, when it begins."""
+
+    name: ClassVar[str] = "account_away"
+
+    account_id: str
+
+    def says(self) -> str:
+        return f"found account {self.account_id} away and goes on without it"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TickDone(Activity):
     name: ClassVar[str] = "tick_done"
 

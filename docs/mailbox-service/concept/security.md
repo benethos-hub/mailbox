@@ -360,7 +360,8 @@ account and re-issuing every token.
   useless, which is the point. The recovery codes of the second factor
   are hashed under a key of the vault as well, so they too count only
   with the same master key ([AUTHENTICATION.md](../AUTHENTICATION.md) 6).
-- **`benethos-mailbox-service restore <file>`** refuses while the service runs,
+- **`benethos-mailbox-service restore <file>`** needs a stored service,
+  refuses while the service runs,
   migrates an older schema forward, and refuses a newer one. On a new
   machine, `--recovery-key` also stores the KEK in the new key provider.
 - **`benethos-mailbox-service backup verify <file>`** decrypts and checks a
@@ -417,8 +418,11 @@ account and re-issuing every token.
 - **The steps of the schema** (2026-11-26). Up to schema 26 they are
   the old steps in `data/storage/sqlite/migrations/`, closed. From 26 on
   they are revisions of Alembic in `data/storage/sql/revisions/`, run by
-  the service as it opens its database, each in a transaction of its
-  own, only forward. A new database is made by the first revision, the
+  the service and by every command as it opens its database, each in a
+  transaction of its own, only forward. A migration that waits is refused
+  while another service runs on the database (decided 2026-12-22): one of
+  an older version could not start on it again. So stop the service
+  before a command of a newer version. A new database is made by the first revision, the
   baseline. A database of an older schema goes through the old steps as
   before and is marked at the baseline, in the table `alembic_version`.
   `meta.schema_version` stays the one number of a schema, and a

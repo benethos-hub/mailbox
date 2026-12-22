@@ -26,6 +26,7 @@ from typing import Protocol
 
 from ..contract import Action, ActionRequest, Agent
 from ..errors import (
+    AccountUnavailableError,
     ActionRefusedError,
     MailboxAgentError,
     MailboxRefusedError,
@@ -301,7 +302,8 @@ async def follow(agent: Agent, store: Store, mailbox: Writer, metrics: Metrics) 
     oldest first: an end the outbox names is kept with the send, counted
     and logged, ``sent`` at INFO, any other end as a warning. A job the
     service no longer knows ends as ``gone``. A job still waiting stays
-    open. A job whose read is refused stays open, and the next is read.
+    open. A job whose read is refused, or whose account does not answer,
+    stays open, and the next is read.
     When the service is away, the step ends without a word, and the pass
     goes on: the next pass asks again."""
     for found in store.open_sends(FOLLOWED):
@@ -309,7 +311,7 @@ async def follow(agent: Agent, store: Store, mailbox: Writer, metrics: Metrics) 
             state = await mailbox.send_state(found.ref.account_id, found.job)
         except MessageGoneError:
             state = "gone"
-        except MailboxRefusedError:
+        except (MailboxRefusedError, AccountUnavailableError):
             continue
         except MailboxAgentError:
             return

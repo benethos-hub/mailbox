@@ -71,14 +71,16 @@ class Idempotency:
         user_id: str,
     ) -> R:
         """``action``'s result, or the stored one for a key the same user
-        sent before. Another user's result is never handed out."""
+        sent before. Another user's result is never handed out. A key
+        whose direct send failed or was denied holds nothing."""
         if key is None:
             return await action()
         asked = fingerprint(operation, request)
         async with self._locks.get((account_id, user_id, key)):
             now = self._clock()
             stored = self._kept(account_id, user_id, key)
-            if stored is not None:
+            told = self._told(stored, account_id, user_id)
+            if stored is not None and (stored.result is not None or told is not None):
                 self._same(stored, operation, asked)
             if stored is not None and stored.result is not None:
                 return self._replayed(account_id, operation, stored.result, result_type)

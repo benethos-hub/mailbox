@@ -31,6 +31,9 @@ class FakeSmtpServer:
     # What DATA raises, as a connection that drops while the server takes
     # the message.
     data_failure: Exception | None = None
+    # What the server answers a step, "mail", "rcpt" or "data", in place
+    # of taking it.
+    answers: dict[str, tuple[int, bytes]] = field(default_factory=dict)
 
     # the connection factory signature SmtpSession expects
     def __call__(self, server: Any, timeout: float) -> FakeSmtpConnection:
@@ -75,11 +78,13 @@ class FakeSmtpConnection:
 
     def mail(self, sender: str, options: list[str] = ()) -> tuple[int, bytes]:  # type: ignore[assignment]
         self._sender, self._options, self._recipients = sender, list(options), []
-        return 250, b"ok"
+        return self._server.answers.get("mail", (250, b"ok"))
 
     def rcpt(self, recipient: str, options: list[str] = ()) -> tuple[int, bytes]:  # type: ignore[assignment]
         if recipient in self._server.refuse:
             return 550, b"no such user"
+        if "rcpt" in self._server.answers:
+            return self._server.answers["rcpt"]
         self._recipients.append(recipient)
         return 250, b"ok"
 
@@ -88,6 +93,8 @@ class FakeSmtpConnection:
             raise UnicodeEncodeError("ascii", raw.decode("latin-1"), 0, 1, "8bit")
         if self._server.data_failure is not None:
             raise self._server.data_failure
+        if "data" in self._server.answers:
+            return self._server.answers["data"]
         self._server.sent.append(
             Sent(self._sender, list(self._recipients), raw, self._options)
         )

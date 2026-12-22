@@ -39,13 +39,14 @@ def run(args: argparse.Namespace) -> None:
 
         emit(encode_recovery(cipher.new_key()))
         return
-    from ..assembly import opened
+    from ..assembly import opened_vault
     from ..domain.activity import HOST, system
 
-    with opened(stored(load_settings(args.env_file), "keys")) as services:
+    settings = stored(load_settings(args.env_file), "keys")
+    with opened_vault(settings) as (vault, activity):
         if args.keys_command == "init":
-            recovery = services.vault.initialize()
-            services.activity.record(system.KeysCreated(by=HOST))
+            recovery = vault.initialize()
+            activity.record(system.KeysCreated(by=HOST))
             say(
                 "Keys created. The recovery key below is shown this once. Keep it "
                 "apart from any backup: without it, a backup cannot be restored "
@@ -53,6 +54,6 @@ def run(args: argparse.Namespace) -> None:
             )
             emit(recovery)
         else:
-            services.vault.import_master_key(read_recovery_key())
-            services.activity.record(system.MasterKeyStored(by=HOST))
+            vault.import_master_key(read_recovery_key())
+            activity.record(system.MasterKeyStored(by=HOST))
             say("Master key stored.")

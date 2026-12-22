@@ -78,10 +78,21 @@ def wire_host(target: httpx.URL) -> str:
 
 # Failures once the request went out: the server may have done what it
 # asked, and whether it did cannot be told.
-AFTER_SENDING = (httpx.ReadTimeout, httpx.ReadError, httpx.RemoteProtocolError)
+AFTER_SENDING = (
+    httpx.ReadTimeout,
+    httpx.ReadError,
+    httpx.RemoteProtocolError,
+    httpx.InvalidURL,
+)
+# What a request raises when it fails. httpx reads the address of a
+# redirect also where it follows none, and one such as ``mailto:x`` is an
+# error outside its own family.
+FAILED = (httpx.HTTPError, httpx.InvalidURL)
 
 
-def unreachable(exc: httpx.HTTPError, host: str) -> ProviderUnavailableError:
+def unreachable(
+    exc: httpx.HTTPError | httpx.InvalidURL, host: str
+) -> ProviderUnavailableError:
     """The failure named by its kind alone, never by the request: a URL
     may carry a token. One once the request went out is an
     ``OutcomeUnknownError``, which a caller sees as any other."""

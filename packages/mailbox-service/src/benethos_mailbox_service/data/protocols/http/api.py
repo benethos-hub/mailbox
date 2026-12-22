@@ -20,22 +20,27 @@ from urllib.parse import quote, urlsplit
 import httpx
 
 from ....common import mail_sizes
+from ....common.numbers import whole
 from ....errors import (
     BadRequestError,
     ConflictError,
     MailboxServiceError,
     NotFoundError,
+    OutcomeUnknownError,
     ProviderAuthError,
     ProviderError,
     ProviderUnavailableError,
 )
-from .base import new_client, parse_url, read_capped, unreachable
+from .base import FAILED, new_client, parse_url, read_capped, unreachable
 
 TIMEOUT = 30.0
 # An answer that carries a whole message.
 MAX_BYTES = mail_sizes.MESSAGE_BYTES
 # A server that asks to be asked again later, or a gateway before it.
 BUSY = frozenset({429, 502, 503, 504})
+# Of a send: the server failed at it, or a gateway waited for it in vain.
+# The mail may be out. 429 and 503 refuse before the work.
+UNCLEAR = frozenset({500, 502, 504})
 
 # Segments of a path that name another place once the path is resolved,
 # which an id set into it with ``path_part`` may be: refused before
@@ -59,8 +64,8 @@ class Answer:
     @property
     def retry_after(self) -> float:
         """The seconds the server asks to wait, 0 when it asks nothing."""
-        value = self.headers.get("retry-after", "")
-        return float(value) if value.isdigit() else 0.0
+        # Nine digits are thirty years: more is no time to wait.
+        return float(whole(self.headers.get("retry-after"), digits=9) or 0)
 
     def json(self) -> Any:
         """The body as JSON, or ``ProviderError`` when it is none."""
@@ -122,6 +127,15 @@ def refused(
     return ProviderError(text)
 
 
+def of_a_send(answer: Answer, failure: MailboxServiceError) -> MailboxServiceError:
+    """``failure`` as what became of a send: one that does not tell
+    whether the mail went out is an ``OutcomeUnknownError``, so it is
+    looked for and not simply sent again."""
+    if answer.status in UNCLEAR:
+        return OutcomeUnknownError(failure.message)
+    return failure
+
+
 class ApiClient:
     def __init__(
         self,
@@ -162,7 +176,7 @@ class ApiClient:
                 body = await read_capped(response, target.host, self._max_bytes)
             finally:
                 await response.aclose()
-        except httpx.HTTPError as exc:
+        except FAILED as exc:
             raise unreachable(exc, target.host) from None
         return Answer(response.status_code, body, dict(response.headers))
 

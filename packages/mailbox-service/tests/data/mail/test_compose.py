@@ -3,16 +3,21 @@ attachments one by one."""
 
 from __future__ import annotations
 
+from base64 import b64encode
 from datetime import UTC, datetime
 from email import message_from_bytes
 from email.message import EmailMessage
 from email.policy import default
 
+import pytest
+
 from benethos_mailbox_service.data.mail import compose
+from benethos_mailbox_service.data.mail.parse import ParsedMessage
 from benethos_mailbox_service.data.models import (
     Address,
     DraftMessage,
     Message,
+    OutgoingAttachment,
     Recipient,
 )
 
@@ -115,3 +120,83 @@ def test_an_original_attached_to_a_forward_leaves_out_its_nul() -> None:
     assert b"\x00" not in raw
     [attached] = list(message_from_bytes(raw, policy=default).iter_attachments())
     assert "Line one" in attached.get_content().get_content()
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        b"",
+        b"Content-Type: text/plain\r\n",
+        b"Content-Type: text/plain; charset=nope\r\n",
+    ],
+)
+def test_an_original_no_one_can_write_in_seven_bits_goes_as_a_file(head: bytes) -> None:
+    original = b"Subject: Plan\r\n" + head + b"\r\nGr\xfc\xdfe\r\n"
+    mail = message_from_bytes(
+        composed("FYI", attached_message=original), policy=default
+    )
+    [attached] = list(mail.iter_attachments())
+    assert attached.get_content_type() == "application/octet-stream"
+    assert attached.get_filename() == "forwarded.eml"
+    assert attached.get_content() == original
+
+
+def _file(content_type: str, data: bytes) -> OutgoingAttachment:
+    return OutgoingAttachment(
+        filename="part.eml", content_type=content_type, data=b64encode(data)
+    )
+
+
+@pytest.mark.parametrize(
+    ("content_type", "sent_as"),
+    [
+        ("message/rfc822", "message/rfc822"),
+        ("message/delivery-status", "application/octet-stream"),
+        ("message/partial", "application/octet-stream"),
+        ("multipart/mixed", "application/octet-stream"),
+        ("Multipart/Related", "application/octet-stream"),
+        ("application/pdf", "application/pdf"),
+    ],
+)
+def test_a_file_of_a_type_that_holds_parts_arrives(
+    content_type: str, sent_as: str
+) -> None:
+    data = b"Subject: Inner\r\nContent-Type: text/plain\r\n\r\nHello\r\n"
+    raw = composed("Hi", attachments=(_file(content_type, data),))
+    [found] = ParsedMessage(raw).attachments
+    assert (found.content_type, found.filename) == (sent_as, "part.eml")
+    assert found.payload.replace(b"\r\n", b"\n") == data.replace(b"\r\n", b"\n")
+
+
+def test_only_who_no_header_names_goes_into_a_bcc() -> None:
+    draft = DraftMessage(
+        to=[Recipient(email="x@b\u00fccher.example"), Recipient(email="Y@example.com")],
+        bcc=[Recipient(email="eve@example.com")],
+        text="Hi",
+    )
+    raw = compose.message(draft, SENDER, DATE, "<n@example.com>")
+    everyone = draft.recipients()
+    named = message_from_bytes(compose.with_bcc(raw, everyone), policy=default)
+    assert named["To"] == "x@xn--bcher-kva.example, Y@example.com"
+    assert named["Bcc"] == "eve@example.com"
+    assert compose.with_bcc(raw, everyone[:2]) == raw
+    quoted = b'To: "a:b"@partner.example\r\n\r\nHi\r\n'
+    assert compose.with_bcc(quoted, ["a:b@partner.example"]) == quoted
+
+
+def test_an_id_beyond_ascii_is_left_out_of_a_reply() -> None:
+    """No header of a reply can name it, and one Python version fails on
+    it where another writes something else."""
+    original = (
+        b"Message-ID: <\xff\xfe@example.org>\r\n"
+        b"In-Reply-To: <\xff@example.org>\r\n"
+        b"References: <first@example.org> <\xff@x> <second@example.org>\r\n"
+        b"\r\nHello\r\n"
+    )
+    found = compose.references(original)
+    assert found.in_reply_to is None
+    assert found.references == ("<first@example.org>", "<second@example.org>")
+    answered = original.replace(b"<\xff\xfe@", b"<own@")
+    found = compose.references(answered)
+    assert found.in_reply_to == "<own@example.org>"
+    assert found.references[-1] == "<own@example.org>"
