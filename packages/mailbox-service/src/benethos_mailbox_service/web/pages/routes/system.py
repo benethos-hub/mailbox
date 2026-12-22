@@ -87,13 +87,17 @@ async def service_log(request: Request, caller: Viewer, log: Log) -> HTMLRespons
     """The newest lines of this service's log, since its start."""
     bar = filter_bar(
         request,
-        (Field("level", "At least", "select", LOG_LEVELS),),
-        search=Field("text", "Search"),
+        (
+            Field("level", "At least", "select", LOG_LEVELS),
+            Field("no_requests", "without requests", "flag"),
+        ),
+        search=Field("text", "Search the message and the source"),
     )
     lines = log.lines(
         caller,
         text=bar.value("text") or None,
         level=bar.value("level") or None,
+        requests=not bar.value("no_requests"),
         limit=PAGE_SIZE,
         cursor=request.query_params.get("cursor"),
     )

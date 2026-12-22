@@ -53,7 +53,8 @@ def test_the_admin_reads_the_log(logged: tuple[TestClient, Services]) -> None:
     # The page shows its own reader's sign-in, to the millisecond.
     assert "signed in to the UI" in page
     assert re.search(
-        r'<td class="mono">\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d\d:\d\d</td>',
+        r'<td class="date mono">'
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}[+-]\d\d:\d\d</td>",
         page,
     )
     # The source as the console names it, without the package.
@@ -79,6 +80,34 @@ def test_the_filter_bar_narrows_the_lines(logged: tuple[TestClient, Services]) -
     searched = client.get("/ui/log", params={"text": "ANNA"}).text
     assert "an ordinary line about anna" in searched
     assert "a warning about bert" not in searched
+
+
+def test_the_log_leaves_out_the_lines_of_requests_on_a_flag(
+    logged: tuple[TestClient, Services], book: LogBook
+) -> None:
+    """Each request writes a line of uvicorn, the page's own files too.
+    The flag leaves them out and keeps every other line, at any level."""
+    client, services = logged
+    sign_in(client, *browser_admin(services))
+    access = logging.getLogger("uvicorn.access")
+    level = access.level
+    access.addHandler(book)
+    access.setLevel(logging.INFO)
+    try:
+        access.info("%s - %s %s HTTP/%s %d", "127.0.0.1", "GET", "/ui/a", "1.1", 304)
+    finally:
+        access.removeHandler(book)
+        access.setLevel(level)
+    SERVICE.info("an ordinary line about anna")
+    page = client.get("/ui/log").text
+    assert "GET /ui/a" in page
+    assert '<td class="mono">http</td>' in page
+    assert 'placeholder="Search the message and the source"' in page
+    assert 'name="no_requests" value="1"' in page
+    quiet = client.get("/ui/log", params={"no_requests": "1"}).text
+    assert "GET /ui/a" not in quiet
+    assert "an ordinary line about anna" in quiet
+    assert "without requests" in quiet
 
 
 def test_the_log_pages_newest_first(logged: tuple[TestClient, Services]) -> None:
@@ -152,5 +181,5 @@ def test_the_log_shows_its_times_in_the_zone_of_the_page(
     sign_in(client, *browser_admin(services))
     client.cookies.set("mailbox_ui_zone", "Asia/Kathmandu", path="/ui")
     page = client.get("/ui/log").text
-    times = re.findall(r'<td class="mono">(\d{4}-\d\d-\d\dT[^<]+)</td>', page)
+    times = re.findall(r'<td class="date mono">(\d{4}-\d\d-\d\dT[^<]+)</td>', page)
     assert times and all(t.endswith("+05:45") for t in times)

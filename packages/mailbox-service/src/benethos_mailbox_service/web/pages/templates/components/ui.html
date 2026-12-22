@@ -56,7 +56,9 @@
 
 {# Whether a webhook's last post went through. ``detail``: the error
    under the tag. #}
-{% macro webhook_state(error, detail=True) %}{% if error %}<span class="tag bad">failing</span>{% if detail %}<span class="sub">{{ error }}</span>{% endif %}{% else %}<span class="tag ok">ok</span>{% endif %}{% endmacro %}
+{# The state of a webhook: failing with its error, not tried before its
+   first post, else ok. #}
+{% macro webhook_state(error, tried=True, detail=True) %}{% if error %}<span class="tag bad">failing</span>{% if detail %}<span class="sub">{{ error }}</span>{% endif %}{% elif not tried %}<span class="tag">not tried yet</span>{% else %}<span class="tag ok">ok</span>{% endif %}{% endmacro %}
 
 {# Rights as tags: groups first, then single operations. #}
 {% macro rights_tags(groups, operations) %}{% for group in groups %}<span class="tag accent">{{ group }}</span> {% endfor %}{% for operation in operations %}<span class="tag accent mono">{{ operation }}</span> {% endfor %}{% endmacro %}

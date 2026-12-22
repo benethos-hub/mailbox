@@ -21,7 +21,10 @@ initial in a circle, the name and the roles. It opens a menu upwards:
 "Signed in as" the name, then Your page, Second factor with its state
 (on or off), API documentation (the page `/ui/docs`, Swagger UI over
 the OpenAPI document, which needs a sign-in like every page of the UI,
-and where `/docs` leads), and Sign out in red, still a form that posts.
+and where `/docs` leads; a slim bar of its own above Swagger UI, with
+its own stylesheet, has the icon and the name leading back to `/ui` and
+"Calls need a token" with a link to the tokens on the user's page,
+2026-12-22), and Sign out in red, still a form that posts.
 The entry of the page shown is marked, as the sidebar's entries are. A
 click elsewhere or Escape closes it. It is the one place for what is
 the person's own: the overview repeats only the two next steps of a
@@ -399,7 +402,7 @@ The options per list, with the same names where the field is the same:
 | Webhooks | url | account, failing |
 | Outbox | – | state |
 | Changes, if built | – | account, event, from day |
-| Log | text in the message or source | the least level |
+| Log | text in the message or source, the placeholder says so | the least level, without requests |
 | Audit | record id | who, activity (an area or a name), from day, before day |
 
 Mail's filters are the API's query parameters, a test holds them
@@ -410,6 +413,10 @@ day in the UI is a time with a zone at the API. The account of Sends is
 `accounts` at the API, and API only of Users is `ui_sign_in=false`
 there. Drafts have no filter bar: no
 provider searches its drafts. The drafts folder in Mail can be searched.
+The Log's flag "without requests" (2026-12-22) leaves out the line
+uvicorn writes for each request, the page's own files among them, and
+keeps every other line at any level. Whether such lines are written at
+all is `LOGGING.md`'s. The time of a line is a date and does not break.
 
 Sends are one list for every account the caller may audit, the account
 one of its filters, paged with one cursor across the accounts.

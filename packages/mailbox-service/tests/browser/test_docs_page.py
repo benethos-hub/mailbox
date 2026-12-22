@@ -46,9 +46,15 @@ def test_the_documentation_page_shows_the_api_from_the_service_alone(
         page.wait_for_selector(OPERATION)
         shown = page.locator(OPERATION).count()
         broken = violations(page)
+        # A bar of our own above Swagger UI leads back to the UI.
+        bar_seen = page.get_by_text("Calls need a token.").is_visible()
+        page.locator("a.docs-home").click()
+        page.wait_for_url(f"{base}/ui")
+        back_home = True
     failed.extend(f"{why} {url}" for why, url in aborted if url not in found)
     elsewhere = [url for url in asked if not url.startswith((f"{base}/", "data:"))]
     assert shown > 50, shown
+    assert bar_seen and back_home, (bar_seen, back_home)
     assert elsewhere == []
     assert failed == []
     assert broken == []

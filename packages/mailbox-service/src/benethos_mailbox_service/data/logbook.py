@@ -18,6 +18,8 @@ from datetime import UTC, datetime
 from benethos_mailbox_common.log import redact
 
 KEPT = 1000
+# The logger of the line uvicorn writes for every request.
+REQUESTS = "uvicorn.access"
 
 # Only its traceback text is used.
 _TRACEBACK = logging.Formatter()
@@ -25,7 +27,8 @@ _TRACEBACK = logging.Formatter()
 
 @dataclass(frozen=True)
 class LogEntry:
-    """One line of the log. ``seq`` counts up from the start."""
+    """One line of the log. ``seq`` counts up from the start.
+    ``request``: the line uvicorn writes for a request."""
 
     seq: int
     at: datetime
@@ -33,6 +36,7 @@ class LogEntry:
     levelno: int
     source: str
     message: str
+    request: bool = False
 
 
 class LogBook(logging.Handler):
@@ -62,6 +66,7 @@ class LogBook(logging.Handler):
                         record.levelno,
                         self._source(record.name),
                         redact.redact(message),
+                        record.name == REQUESTS,
                     )
                 )
         except Exception:  # a log that fails must not fail the caller

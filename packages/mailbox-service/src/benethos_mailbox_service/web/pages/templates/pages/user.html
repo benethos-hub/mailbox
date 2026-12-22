@@ -309,7 +309,7 @@
 {% if activity is not none %}
 {% call related("Recent activity", meta="what this user did, newest first") %}
   <div class="body tight">
-    {% if activity %}{{ activity_rows(activity, outcomes, False, who=False) }}{% else %}{{ empty("Nothing in the audit.") }}{% endif %}
+    {% if activity %}{{ activity_rows(activity, outcomes, False, who=False, pages=activity_pages) }}{% else %}{{ empty("Nothing in the audit.") }}{% endif %}
   </div>
   <div class="body"><a href="/ui/audit?user={{ user.id }}">All its activity</a> · <a href="/ui/audit?record={{ user.id }}">What was done to it</a></div>
 {% endcall %}

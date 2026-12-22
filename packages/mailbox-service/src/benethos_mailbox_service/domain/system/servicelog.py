@@ -36,11 +36,13 @@ class ServiceLog:
         *,
         text: str | None = None,
         level: str | None = None,
+        requests: bool = True,
         limit: int = 50,
         cursor: str | None = None,
     ) -> Page[LogEntry]:
         """The lines newest first, those with ``text`` in their message or
-        source and at ``level`` or above. ``cursor`` continues after the
+        source and at ``level`` or above, and with ``requests`` false
+        without the line of each request. ``cursor`` continues after the
         line it names."""
         access.require("read_service_log")
         if level is not None and level not in LEVELS:
@@ -56,6 +58,7 @@ class ServiceLog:
             for entry in self._book.newest_first()
             if entry.seq < before
             and entry.levelno >= least
+            and (requests or not entry.request)
             and (
                 wanted is None
                 or wanted in entry.message.casefold()

@@ -287,10 +287,17 @@ passkeys beside its devices, with **Remove** to a user with
 
 The list shows the URL, the events, the accounts, the last delivery and
 the last error as a red tag with the reason. New webhook from the list:
-URL, events as tick boxes, accounts as tick boxes or "every account I may
-read". The secret is shown once on the detail page after creating, as a
-token is. The detail page has the facts, the last deliveries, the Change
-card, the card **Signing secret** and Remove. The service keeps the last
+URL, events as tick boxes, each with a short line on what it tells the
+receiver, and the accounts as two choices, **Every account you may
+read, also later ones** and **Only these** with the tick boxes of the
+accounts under it (2026-12-22). A form that sends both, as a page
+without the script can, is refused and keeps what was ticked. The secret is shown once on the detail page after creating, as a
+token is, in the card **Your new signing secret**. The detail page has
+the facts, the last deliveries, the Change card, the card **Signing
+secret** and Remove. Before its first post a webhook is "not tried yet",
+in the list and on its page, and never "ok" (2026-12-22). A delivery
+shows its whole id, cut to its start by the stylesheet, with the whole
+as its title and a button that copies it. The service keeps the last
 20 attempts of each webhook: when, the events, the receiver's status
 code and the error. The Change card holds the fields of New webhook,
 filled. Saving keeps the deliveries, where the posts stand and the
@@ -329,8 +336,12 @@ The Audit page lists the audit of administration of
 users, tokens, roles, accounts and webhooks. Each row has the time, who
 and how they came, the activity and what was done, and the outcome. An
 id inside what was done shows its start, the whole as its title, and
-the time does not break. The link **Everything about this record**
-narrows the list to the record of the row (2026-12-12). What is stored
+the time does not break. What was done links to the page of its
+record, a user, an account, a webhook or a role, while the record
+exists and the reader may open that page (2026-12-22). An icon at the
+row's end, **Everything about this record**, narrows the list to the
+record of the row (2026-12-12), and is left out on the list narrowed to
+it. The card of a user's activity links the same way. What is stored
 and what the API answers stay whole. Unlike the log it outlives
 a restart, for `MAILBOX_SERVICE_AUDIT_DAYS` days.
 

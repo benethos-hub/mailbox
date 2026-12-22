@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, ago, breadcrumb, card, csrf_field, danger_card, empty, fact, facts, icon, related, secret_card, webhook_state with context %}
+{% from "components/ui.html" import action, ago, breadcrumb, card, copy_button, csrf_field, danger_card, empty, fact, facts, icon, related, secret_card, webhook_state with context %}
 {% from "components/webhook.html" import webhook_fields %}
 {% block title %}Webhook · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ webhook.url }}{% endblock %}
 {% block subheading %}{{ breadcrumb([("Webhooks", "/ui/webhooks"), (webhook.url, None)]) }}{% endblock %}
 {% block content %}
 {% if secret %}
-{% call secret_card("Signing secret", secret) %}Keep it with the receiver. It checks <span class="mono">X-Mailbox-Signature</span> with it. Only this service keeps it besides, encrypted.{% endcall %}
+{% call secret_card("Your new signing secret", secret) %}Keep it with the receiver. It checks <span class="mono">X-Mailbox-Signature</span> with it. Only this service keeps it besides, encrypted.{% endcall %}
 {% endif %}
 
-{% set state %}{{ webhook_state(webhook.last_error, detail=False) }}{% endset %}
+{% set state %}{{ webhook_state(webhook.last_error, tried=webhook.last_delivery_at is not none, detail=False) }}{% endset %}
 {% call facts("Webhook", tags=state) %}
   {{ fact("URL", webhook.url, cls="mono") }}
   {% call fact("Events") %}{% for event in webhook.events %}<span class="tag">{{ event }}</span> {% endfor %}{% endcall %}
@@ -35,7 +35,8 @@
               {% if attempt.error is none %}<span class="tag ok">{{ attempt.status }}</span>
               {% else %}<span class="tag bad">{{ attempt.status if attempt.status is not none else "no answer" }}</span><span class="sub">{{ attempt.error }}</span>{% endif %}
             </td>
-            <td class="mono">{{ attempt.delivery_id[:16] }}…</td>
+            {# The whole id, cut by the stylesheet, so Copy takes it whole. #}
+            <td class="mono"><span class="clip" id="delivery-{{ loop.index }}" title="{{ attempt.delivery_id }}">{{ attempt.delivery_id }}</span> {{ copy_button("delivery-" ~ loop.index, "Copy the delivery id") }}</td>
           </tr>
           {% endfor %}
         </tbody>

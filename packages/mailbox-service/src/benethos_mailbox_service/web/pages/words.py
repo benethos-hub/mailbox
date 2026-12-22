@@ -58,8 +58,20 @@ SEND_ERROR = {
     "storage_error": "the storage failed",
     "unauthorized": "not signed in",
 }
+# What each event of a webhook tells its receiver.
+WEBHOOK_EVENT = {
+    "message.created": "a message arrived in a folder",
+    "message.updated": "a message was read, starred or flagged",
+    "message.deleted": "a message was deleted or left a folder",
+    "message.sent": "a message was sent",
+    "message.send_failed": "a send from the outbox failed",
+    "message.send_unknown": "a send from the outbox may or may not have gone out",
+    "message.send_cancelled": "a send waiting in the outbox was cancelled",
+    "account.needs_reauth": "an account needs a new sign-in",
+}
 WORDS: dict[str, Mapping[str, str]] = {
     "account_status": ACCOUNT_STATUS,
+    "webhook_event": WEBHOOK_EVENT,
     "outbox_state": OUTBOX_STATE,
     "send_outcome": SEND_OUTCOME,
     "send_error": SEND_ERROR,

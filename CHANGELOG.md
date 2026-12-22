@@ -543,6 +543,26 @@ adheres to [Semantic Versioning](https://semver.org/).
   of the normal size is normal too: Add of the keywords of a message,
   Show beside a new password, Reset to default on the page Settings,
   and Newer, Older and Delete for good in the head of a message.
+- `benethos-mailbox-service`: the Log leaves out the line of each
+  request with the flag "without requests", its search says that it
+  searches the message and the source, and the time of a line no longer
+  breaks.
+- `benethos-mailbox-service`: a row of the Audit links what was done to
+  the page of its user, account, webhook or role while it exists and
+  the reader may open it. Everything about this record is an icon at
+  the row's end, left out on the list narrowed to that record.
+- `benethos-mailbox-service`: the form of a webhook chooses Every
+  account or Only these, with the accounts under the second, and
+  refuses both at once, where an account ticked beside every account
+  was dropped without a word. Each event says in a short line what it
+  tells the receiver.
+- `benethos-mailbox-service`: a webhook that has posted nothing yet is
+  "not tried yet" instead of "ok", its secret after creating stands in
+  "Your new signing secret", and the id of a delivery can be copied
+  whole.
+- `benethos-mailbox-service`: the API documentation has a bar above
+  Swagger UI that leads back to the UI and says that calls need a token,
+  with a link to the tokens.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

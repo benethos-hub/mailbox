@@ -1,15 +1,19 @@
+{% from "components/ui.html" import link_button %}
 {# The rows of the audit of administration, for its page and the card on
    a user's page. ``outcomes``: the tag class of each outcome,
-   ``user_pages``: whether a user's name links to its page. #}
+   ``user_pages``: whether a user's name links to its page, ``pages``:
+   the page of each record that has one, where its sentence links to,
+   ``narrowed``: the record the list is narrowed to, whose rows need no
+   way to it. #}
 {# How a caller came, for the audit and the sends: ``nobody`` where no
    credential is named. A connected app shows its id whole. #}
 {% macro credential_of(credential, nobody="not signed in") %}{% set app = credential | app_of %}{% if not credential %}{{ nobody }}{% elif credential == "password" %}the UI{% elif credential == "password+totp" %}the UI, with a code{% elif credential == "password+recovery" %}the UI, with a recovery code{% elif credential == "password+passkey" %}the UI, with a passkey{% elif credential == "host" %}a command on the host{% elif app is not none %}the app <span class="mono">{{ app }}</span>{% else %}token <span class="mono">{{ credential.removeprefix("token:")[:16] }}…</span>{% endif %}{% endmacro %}
 
-{% macro activity_rows(records, outcomes, user_pages, who=True) %}
+{% macro activity_rows(records, outcomes, user_pages, who=True, pages={}, narrowed="") %}
 <div class="table-scroll">
   <table>
     <thead>
-      <tr><th>When</th>{% if who %}<th>Who</th>{% endif %}<th>What</th><th>Outcome</th></tr>
+      <tr><th>When</th>{% if who %}<th>Who</th>{% endif %}<th>What</th><th>Outcome</th><th class="actions"><span class="sr">Record</span></th></tr>
     </thead>
     <tbody>
       {% for r in records %}
@@ -24,10 +28,11 @@
         <td>
           <span class="mono">{{ r.activity }}</span>
           {# An id inside the sentence shows its start, the whole as its title. #}
-          <span class="sub">{% for shown, whole in r.detail | id_parts %}{% if whole %}<span class="mono" title="{{ whole }}">{{ shown }}</span>{% else %}{{ shown }}{% endif %}{% endfor %}</span>
-          {% if r.record %}<span class="sub"><a href="/ui/audit?record={{ r.record | urlencode }}" title="{{ r.record }}">Everything about this record</a></span>{% endif %}
+          {% set said %}{% for shown, whole in r.detail | id_parts %}{% if whole %}<span class="mono" title="{{ whole }}">{{ shown }}</span>{% else %}{{ shown }}{% endif %}{% endfor %}{% endset %}
+          <span class="sub">{% if r.record in pages %}<a href="{{ pages[r.record] }}">{{ said }}</a>{% else %}{{ said }}{% endif %}</span>
         </td>
         <td><span class="tag {{ outcomes[r.outcome] }}">{{ r.outcome }}</span></td>
+        <td class="actions">{% if r.record and r.record != narrowed %}{{ link_button("/ui/audit?record=" ~ (r.record | urlencode), "Everything about this record", "journal-text", alone=True) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

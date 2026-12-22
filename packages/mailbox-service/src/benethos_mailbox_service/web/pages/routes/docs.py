@@ -44,8 +44,12 @@ _files = StaticFiles(directory=FILES_DIR)
 
 
 @router.get(PAGE)
-async def docs_page(request: Request, _: Viewer) -> HTMLResponse:
+async def docs_page(request: Request, caller: Viewer) -> HTMLResponse:
+    """Swagger UI under a slim bar of our own: the way back to the UI and
+    where to make the token the calls need."""
     title = html.escape(request.app.title)
+    tokens = html.escape(f"{UI}/users/{caller.user_id}?tab=access")
+    home = f'<img src="{ICON}" alt="" width="20" height="20"> {title}'
     page = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -53,9 +57,14 @@ async def docs_page(request: Request, _: Viewer) -> HTMLResponse:
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{title} - Swagger UI</title>
 <link rel="stylesheet" href="{UI}{FILES}/vendor/swagger-ui/swagger-ui.css">
+<link rel="stylesheet" href="{UI}{FILES}/docs.css">
 <link rel="icon" href="{ICON}" type="image/svg+xml">
 </head>
 <body>
+<header class="docs-bar">
+<a class="docs-home" href="{UI}">{home}</a>
+<span>Calls need a token. <a href="{tokens}">Make one on your page</a>.</span>
+</header>
 <div id="swagger-ui" data-openapi="{UI}{DOCUMENT}"></div>
 <script src="{UI}{FILES}/vendor/swagger-ui/swagger-ui-bundle.js"></script>
 <script src="{UI}{FILES}/docs.js"></script>
