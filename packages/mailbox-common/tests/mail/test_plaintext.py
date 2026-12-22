@@ -205,6 +205,46 @@ def test_a_start_tag_ends_no_hidden_element_a_browser_keeps(html: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "html",
+    [
+        # Each hides its block in a browser until the block's own end tag.
+        '<span><div style="display:none">x</span>SECRET',
+        "<b><div hidden>x</b>SECRET",
+        "<div hidden>x</body>SECRET",
+        "<div hidden><table></div>SECRET",
+        "<span hidden><p>x</p></table>SECRET",
+        "<div><b hidden>x</div>SECRET",
+        "<b><i hidden>x</b>SECRET",
+        "<table><tr><td><div hidden>x</tbody></h1>SECRET</table>",
+        "<p><button hidden>x</p>SECRET",
+        "<ul><li><ul hidden>x</li>SECRET",
+    ],
+)
+def test_an_end_tag_closes_no_hidden_element_a_browser_keeps_open(html: str) -> None:
+    assert "SECRET" not in from_html(html)
+
+
+@pytest.mark.parametrize(
+    ("html", "shown"),
+    [
+        ("<span><div hidden>x</div>seen</span> and on", "seen and on"),
+        ("<b hidden>x</b>seen", "seen"),
+        ("<b hidden><div>x</b>seen</div>", "seen"),
+        ("<div hidden>x</div></span>seen", "seen"),
+        ("<div><section hidden>x</div>seen", "seen"),
+        ("<h2 hidden>x</h3>seen", "seen"),
+        ("<table><tr><td><b hidden>x</td><td>seen</table>", "seen"),
+        ("<table hidden><tr><td>x</table>seen", "seen"),
+        ("<ul hidden><li>x</ul>seen", "seen"),
+        # A browser drops the parts of a table outside of one.
+        ("<td hidden>seen</td>", "seen"),
+    ],
+)
+def test_text_after_what_was_hidden_is_shown(html: str, shown: str) -> None:
+    assert from_html(html) == shown
+
+
+@pytest.mark.parametrize(
     ("link", "address"),
     [
         ('<a href="HTTPS://Evil.example/x">bank</a>', "HTTPS://Evil.example/x"),
@@ -236,9 +276,21 @@ def test_a_link_ends_where_the_next_one_begins() -> None:
         '<b><a href="https://a.example/">x' * 50_000,
         "<p><button>" + "<b>" * 50_000 + "<div>" * 50_000,
         "<p>" + "<b hidden>" * 50_000 + "<p>x" * 50_000,
+        "<b hidden>" * 50_000 + "<div>x</b>" * 50_000,
+        "<div>" * 50_000 + "<span>" * 50_000 + "</p></li></h1>" * 50_000,
         '<p style="' + "/*" * 100_000 + '">',
     ],
-    ids=["nested", "no-end-tags", "stray-ends", "links", "fenced", "again", "comments"],
+    ids=[
+        "nested",
+        "no-end-tags",
+        "stray-ends",
+        "links",
+        "fenced",
+        "again",
+        "misnested",
+        "none-open",
+        "comments",
+    ],
 )
 def test_a_mail_made_to_take_long_does_not(html: str) -> None:
     """Each took the square of its length: the first some two minutes.
