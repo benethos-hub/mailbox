@@ -248,7 +248,7 @@ def test_a_failed_connect_never_echoes_the_password(ui: TestClient) -> None:
         {
             "email": "x@example.org",
             "provider": "memory",
-            "password": "s3cret-pw",
+            "password": "secret-pw",
             "display_name": "Kept",
             "host": "imap.example.org",
         },
@@ -257,8 +257,8 @@ def test_a_failed_connect_never_echoes_the_password(ui: TestClient) -> None:
     assert 'class="field-error"' in answer.text
     assert 'name="email" value="x@example.org"' in answer.text
     assert 'value="Kept"' in answer.text and 'value="imap.example.org"' in answer.text
-    assert "s3cret-pw" not in str(answer.url)
-    assert "s3cret-pw" not in answer.text
+    assert "secret-pw" not in str(answer.url)
+    assert "secret-pw" not in answer.text
 
 
 def test_the_settings_as_the_form_sent_them() -> None:
@@ -319,7 +319,7 @@ def test_a_refused_change_keeps_what_was_typed(
             "display_name": "Kept",
             "host": "imap2.example.org",
             "port": "10993",
-            "password": "s3cret-pw",
+            "password": "secret-pw",
         },
     )
     assert refused.status_code == 400
@@ -327,7 +327,7 @@ def test_a_refused_change_keeps_what_was_typed(
     assert 'name="display_name" value="Kept"' in refused.text
     assert 'name="host" value="imap2.example.org"' in refused.text
     assert 'value="10993"' in refused.text
-    assert "s3cret-pw" not in refused.text
+    assert "secret-pw" not in refused.text
     assert 'name="host" value="imap.example.org"' in ui.get(url).text
 
 
@@ -395,7 +395,7 @@ def test_a_refused_connect_shows_no_secret(
     services.vault.initialize()
 
     async def refused(self: MemoryProvider) -> None:
-        raise ProviderAuthError("login failed for s3cret-pw")
+        raise ProviderAuthError("login failed for secret-pw")
 
     monkeypatch.setattr(MemoryProvider, "verify", refused)
     answer = post(
@@ -405,11 +405,11 @@ def test_a_refused_connect_shows_no_secret(
             "email": "c@example.org",
             "provider": "memory",
             "host": "imap.example.org",
-            "password": "s3cret-pw",
+            "password": "secret-pw",
         },
     )
     assert "login failed for" in answer.text
-    assert "s3cret-pw" not in answer.text
+    assert "secret-pw" not in answer.text
 
 
 def test_a_list_names_itself_once_and_its_count_in_the_card(

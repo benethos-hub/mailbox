@@ -120,10 +120,10 @@ def test_a_422_does_not_echo_the_request(client: TestClient) -> None:
     a provider password. Only the location and the message come back."""
     response = client.post(
         "/v1/accounts",
-        json={"provider": "imap", "credentials": {"password": "S3cretPW"}},
+        json={"provider": "imap", "credentials": {"password": "SecretPW"}},
     )
     assert response.status_code == 422
-    assert "S3cretPW" not in response.text
+    assert "SecretPW" not in response.text
     [error] = response.json()["detail"]
     assert set(error) == {"type", "loc", "msg"}
     assert error["loc"] == ["body", "email"]

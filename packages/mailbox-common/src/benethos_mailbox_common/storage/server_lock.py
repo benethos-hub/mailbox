@@ -51,6 +51,14 @@ def drawn_key() -> int:
     return int.from_bytes(secrets.token_bytes(8), "big", signed=True)
 
 
+def locked(connection: sa.Connection, key: int) -> bool:
+    """Whether the lock of the session ``key`` is taken now, by this
+    session."""
+    got = connection.execute(sa.select(sa.func.pg_try_advisory_lock(key))).scalar()
+    connection.commit()
+    return bool(got)
+
+
 def unlocked(connection: sa.Connection, key: int) -> None:
     """The lock of the session ``key`` let go."""
     connection.execute(sa.select(sa.func.pg_advisory_unlock(key)))

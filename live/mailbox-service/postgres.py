@@ -118,7 +118,8 @@ class Host:
                 stdout=subprocess.DEVNULL,
                 stderr=log,
             )
-        started(self.process, f"{self.url}/health", "the service")
+        with self.log.open("rb") as log:
+            started(self.process, f"{self.url}/health", "the service", log)
 
     def stop(self) -> None:
         if self.process is not None:

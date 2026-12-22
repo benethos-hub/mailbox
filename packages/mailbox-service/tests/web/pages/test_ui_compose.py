@@ -81,10 +81,10 @@ def test_a_failed_send_shows_no_secret(
     ui: TestClient, account_id: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A server's refusal may echo a credential: the page shows it redacted."""
-    redact.note("s3cret-pw")
+    redact.note("secret-pw")
 
     async def refused(*args: object, **kwargs: object) -> None:
-        raise ProviderError("the server said: s3cret-pw is wrong")
+        raise ProviderError("the server said: secret-pw is wrong")
 
     monkeypatch.setattr(MemoryProvider, "send", refused)
     answer = post(
@@ -93,7 +93,7 @@ def test_a_failed_send_shows_no_secret(
         {"to": "bob@example.com", "subject": "Hi", "text": "x", "do": "send"},
     )
     assert "The server said" in answer.text
-    assert "s3cret-pw" not in answer.text
+    assert "secret-pw" not in answer.text
 
 
 def test_a_bad_address_is_named(ui: TestClient, account_id: str) -> None:

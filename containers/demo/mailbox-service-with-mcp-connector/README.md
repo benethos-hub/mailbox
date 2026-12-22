@@ -142,7 +142,8 @@ admin API on a network the two share alone. Both databases and the
 mail server sit on networks with no way out, and so do the service,
 the MCP server and Hydra. Caddy alone joins a network with a way out,
 for its port on the host, so a mail server added in the UI is one of
-the demo's own.
+the demo's own, and an assistant attaches a file by its content alone:
+the MCP server fetches none from a URL of another host.
 
 ## What stays inside
 

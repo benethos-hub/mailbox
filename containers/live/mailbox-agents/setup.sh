@@ -124,7 +124,8 @@ say "Stalwart in bootstrap mode"
 STALWART_RECOVERY_ADMIN="admin:$stalwart_admin" $compose up -d stalwart >/dev/null 2>&1
 
 say "the mailbox service, the gateway, Jaeger, Prometheus and Grafana"
-sh "$here/metrics-targets.sh"
+# Prometheus reads the folder and the file as a user of its own.
+(umask 022 && sh "$here/metrics-targets.sh")
 $compose up -d mailbox-service gateway jaeger prometheus grafana >/dev/null 2>&1
 
 model=mail-classifier

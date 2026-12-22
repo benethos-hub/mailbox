@@ -84,14 +84,16 @@ else
     docker pull -q "$mcp_image" >/dev/null
 fi
 
-# An image without connected apps cannot run this setup: asked before
-# anything is removed or started.
+# An image without connected apps, or whose MCP server has no program
+# oauth, cannot run this setup: asked before anything is removed or
+# started.
 if ! docker run --rm --entrypoint python "$mcp_image" -I -c \
-        "import benethos_mailbox_mcp.callers as c; c.Way" >/dev/null 2>&1 ||
+        "import benethos_mailbox_mcp.programs.oauth" >/dev/null 2>&1 ||
     ! docker run --rm --entrypoint python "$service_image" -I -c \
         "import benethos_mailbox_service.data.connect as c; c.HydraAuthorizationServer" \
         >/dev/null 2>&1; then
-    say "these images have no connected apps: run with MAILBOX_DEMO_SERVICE=local"
+    say "these images have no connected apps or no program oauth:" \
+        "run with MAILBOX_DEMO_SERVICE=local"
     exit 1
 fi
 

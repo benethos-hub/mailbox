@@ -266,6 +266,12 @@ those. How many files it fetches at once it sets itself,
 `MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER` in the environment of
 `mcp-connector` in `compose.yaml`, 8 and 2 unless set.
 
+In the folder of this page the MCP server fetches from no other host
+until you let it: its networks have no way out, whatever the lists
+allow. The network to add is in
+[Files an assistant attaches](../../containers/production/mailbox-service-with-mcp-connector/README.md#files-an-assistant-attaches).
+A file attached by its content needs none.
+
 ## When it does not connect
 
 - **The assistant finds no MCP server.** The address lacks its path.

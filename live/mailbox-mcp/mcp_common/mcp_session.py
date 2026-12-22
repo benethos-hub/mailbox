@@ -4,12 +4,11 @@ that may only read sees."""
 
 from __future__ import annotations
 
-import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from common.processes import program
+from common.processes import mcp_env, program
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
@@ -43,12 +42,13 @@ async def mcp_session(
     to ``notified``."""
     params = StdioServerParameters(
         command=program("benethos-mailbox-mcp"),
-        env={
-            **os.environ,
-            **(settings or {}),
-            "MAILBOX_SERVICE_URL": url,
-            "MAILBOX_SERVICE_TOKEN": token,
-        },
+        env=mcp_env(
+            {
+                **(settings or {}),
+                "MAILBOX_SERVICE_URL": url,
+                "MAILBOX_SERVICE_TOKEN": token,
+            }
+        ),
     )
 
     async def handler(message: Any) -> None:

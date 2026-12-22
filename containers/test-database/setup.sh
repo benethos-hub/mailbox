@@ -74,7 +74,7 @@ say "Removing the database and its volume, if there are any"
 compose down -v >/dev/null 2>&1 || true
 
 say "Starting PostgreSQL"
-compose up -d >/dev/null 2>&1
+compose up -d >/dev/null 2>&1 || { say "setup: compose did not start"; exit 1; }
 tries=0
 # The image starts a server twice: wait for the one that listens on TCP.
 until docker exec mailbox-test-postgres \

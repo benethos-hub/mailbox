@@ -14,7 +14,6 @@ printed.
 
 from __future__ import annotations
 
-import os
 import secrets
 import subprocess
 import sys
@@ -23,7 +22,7 @@ import anyio
 import httpx
 from common.accounts import accounts, read_env, register_all
 from common.admin import user_token
-from common.processes import free_port, program, started, stop
+from common.processes import free_port, mcp_env, program, start, stop
 from common.run import Run
 from common.service import throwaway_service
 from mcp import ClientSession
@@ -35,21 +34,18 @@ from mcp_common.mcp_status import check_status
 def start_mcp(
     api_url: str, api_token: str, bearer: str, port: int
 ) -> subprocess.Popen[bytes]:
-    env = {
-        **os.environ,
+    settings = {
         "MAILBOX_SERVICE_URL": api_url,
         "MAILBOX_SERVICE_TOKEN": api_token,
         "MAILBOX_MCP_BEARER_TOKEN": bearer,
     }
-    process = subprocess.Popen(
+    return start(
         [program("benethos-mailbox-mcp"), "--transport", "streamable-http"]
         + ["--port", str(port)],
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        mcp_env(settings),
+        f"http://127.0.0.1:{port}/mcp",
+        "the MCP server",
     )
-    started(process, f"http://127.0.0.1:{port}/mcp", "the MCP server")
-    return process
 
 
 async def check_http(

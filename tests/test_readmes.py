@@ -1,5 +1,5 @@
-"""The links of every README and every document, and the contents at
-the top of a README.
+"""The links of every Markdown file, and the contents at the top of a
+README.
 
 A link renders whether it leads anywhere or not, so a renamed heading or a
 moved file goes unnoticed. Checked here, without the network:
@@ -29,7 +29,11 @@ PACKAGES = ROOT / "packages"
 # Folders with READMEs that are not the project's own.
 # Only the ``](target)`` tail of a link: a badge is a link around an image,
 # and its outer target is the one that counts.
-_LINK = re.compile(r"\]\(([^)\s]+)\)")
+# It may carry a title. A link by reference names its target on a line of
+# its own.
+_LINK = re.compile(r"\]\(([^)\s]+)(?:\s+[\"'][^)]*[\"'])?\)")
+_REFERENCE = re.compile(r"^ {0,3}\[[^\]^]+\]:\s*(\S+)", re.M)
+_SRCSET = re.compile(r"""\bsrcset=["']([^"'\s]+)""")
 _SRC = re.compile(r"""<img\b[^>]*?\bsrc=["']([^"']+)["']""")
 _FENCE = re.compile(r"^```.*?^```", re.M | re.S)
 _HEADING = re.compile(r"^(#{1,6}) (.+)$", re.M)
@@ -51,13 +55,12 @@ def _readmes() -> list[Path]:
 
 
 def _documents() -> list[Path]:
-    """The READMEs, the documents in docs/ and its folders, and CLAUDE.md
-    of the root and of each package: the files whose links are checked."""
+    """Every Markdown file of the repository, but those of vendored
+    packages: the files whose links are checked."""
     return [
-        *_readmes(),
-        *sorted((ROOT / "docs").rglob("*.md")),
-        ROOT / "CLAUDE.md",
-        *sorted(PACKAGES.glob("*/CLAUDE.md")),
+        path
+        for path in repository_files()
+        if path.suffix == ".md" and "vendor" not in path.relative_to(ROOT).parts[:-1]
     ]
 
 
@@ -71,7 +74,8 @@ def _text(markdown: str) -> str:
 
 def _targets(markdown: str) -> list[str]:
     text = _text(markdown)
-    return _LINK.findall(text) + _SRC.findall(text)
+    patterns = (_LINK, _REFERENCE, _SRC, _SRCSET)
+    return [target for pattern in patterns for target in pattern.findall(text)]
 
 
 def anchor(heading: str) -> str:
@@ -331,3 +335,12 @@ def test_the_containers_readme_names_every_folder_with_a_compose_file() -> None:
     text = (ROOT / "containers" / "README.md").read_text(encoding="utf-8")
     rows = set(re.findall(r"^\| `([a-z/-]+)/` \|", text, re.MULTILINE))
     assert folders - rows == set()
+
+
+def test_a_target_is_seen_however_it_is_written() -> None:
+    text = """[a](one.md "a title") and [b][ref]
+
+[ref]: two.md
+<source srcset="three.png 2x" media="x"><img src="four.png">
+"""
+    assert _targets(text) == ["one.md", "two.md", "four.png", "three.png"]

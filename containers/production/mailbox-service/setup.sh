@@ -38,25 +38,31 @@ chmod 700 secrets secrets/mcp
 # the folder is open to it, and the key only if root owns it.
 chmod 755 secrets/tls
 if [ -e secrets/tls/server.key ]; then
-    chmod 600 secrets/tls/server.key
-    docker run --rm -v "$here/secrets/tls:/certs" caddy:2 chown 0 /certs/server.key
+    # Both in the container: from the second run on the key is root's.
+    docker run --rm -v "$here/secrets/tls:/certs" caddy:2 \
+        sh -c "chown 0 /certs/server.key && chmod 600 /certs/server.key"
 fi
 image=$(docker compose config --images | grep benethos-mailbox-service)
 
-# Owned by the container user, readable by it alone.
-own() {
-    chmod 400 "secrets/$1"
+# Keeps stdin as secrets/$1, owned by the container user and readable by
+# it alone. The image changes the owner, so this needs no sudo, and
+# Docker Desktop ignores it. The file takes its name last: a run cut off
+# before leaves none, and the next run makes it.
+keep() {
+    new="secrets/.$1.new"
+    rm -f "$new"
+    cat >"$new"
+    [ -s "$new" ] || { say "setup: nothing to keep as secrets/$1"; exit 1; }
+    chmod 400 "$new"
     docker run --rm --user 0 --entrypoint chown \
-        -v "$here/secrets:/secrets" "$image" 10001 "/secrets/$1"
+        -v "$here/secrets:/secrets" "$image" 10001 "/$new"
+    mv -f "$new" "secrets/$1"
 }
 password() { head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 
 if [ ! -s secrets/master_key ]; then
     say "Making the master key"
-    docker run --rm "$image" keys generate >secrets/master_key
-    # On Linux the container user must own it. The image changes the
-    # owner, so this needs no sudo. Docker Desktop ignores it.
-    own master_key
+    docker run --rm "$image" keys generate | keep master_key
 fi
 
 profiles=$(sed -n 's/^COMPOSE_PROFILES=//p' .env)
@@ -91,8 +97,7 @@ case ",$profiles," in
             "REVOKE CONNECT, TEMPORARY ON DATABASE mailbox FROM PUBLIC;" \
             "GRANT CONNECT ON DATABASE mailbox TO mailbox;" |
             docker compose exec -T postgres psql -q -v ON_ERROR_STOP=1 -U postgres -d mailbox
-        printf '%s' "$role" >secrets/database_password
-        own database_password
+        printf '%s' "$role" | keep database_password
     fi
     ;;
 esac
@@ -107,6 +112,9 @@ if made=$(docker compose run --rm -T mailbox-service keys init 2>&1); then
     say ""
 elif printf '%s' "$made" | grep -q "already initialized"; then
     say "They exist already: no new recovery key, no new administrator."
+    say "If an earlier run stopped before it showed a one-time password, make"
+    say "the administrator now:"
+    say "  docker compose run --rm mailbox-service users create-admin"
 else
     say "$made"
     exit 1

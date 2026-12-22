@@ -4,9 +4,8 @@ lines that show each rule.
 ``test_repo_content.py`` holds every tracked file to the rules, and
 ``test_pre_commit.py`` holds the hook in ``.githooks/`` to the same
 lines of credentials and addresses, so the two cannot drift apart.
-CREDENTIAL, NAMED, REFERENCE and the rule for addresses follow the
-patterns of ``.githooks/pre-commit``. A change to one changes the
-other.
+The rules follow the patterns of ``.githooks/pre-commit``, written there
+for grep. A change to one changes the other.
 
 The lines are put together here, so this file holds none of them."""
 
@@ -66,7 +65,12 @@ CREDENTIAL = re.compile(
     r"|(?:[A-Z2-7]{4}-){12}[A-Z2-7]{4}"
     r"|Basic [A-Za-z0-9+/=]{16,}"
     r"|otpauth://[a-z]+/[^\s\"']*secret=[A-Z2-7]{16,}"
-    r"|[a-z][a-z0-9+.-]*://[^\s/:@\"']+:[^\s/@\"']{8,}@"
+    r"|[a-z][a-z0-9+.-]*://[^\s/:@\"']*:[^\s/@\"']{8,}@"
+    # A JSON web token, three parts of base64 with dots between, a token
+    # given to an API in another scheme, and the user of curl.
+    r"|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+    r"|Authorization: (?:Token|ApiKey) [A-Za-z0-9._-]{8,}"
+    r"|curl .*-u [\"']?[^\s:$\"'<>]+:[^\s$\"'<>]{8,}"
     # A name that ends in TOKEN, SECRET, PASSWORD or _KEY, maybe with more
     # parts such as _ENV, then the value. _KEYWORD is no such name. A
     # value that starts with / is a path.
@@ -82,6 +86,26 @@ NAMED = re.compile(
     r"(?:[\"'][A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}"
     r"|[A-Za-z0-9+_-][A-Za-z0-9+/_-]{11,}(?:\s|$))",
     re.IGNORECASE,
+)
+# A shorter value, or one with other characters such as a password holds:
+# a value in quotes, given to more names, also behind the type of a
+# variable or an index, a bare one behind an environment variable or an
+# option of a command, and one YAML ends a line with. MIXED holds each to
+# a digit and a letter, which a word of the code seldom has both of.
+_VALUE = r"[^\s\"'\\{}$<>]{8,}"
+_BARE = r"[^\s\"'\\{}$<>()\[\],;`]{8,}"
+WIDE_NAMED = re.compile(
+    r"(?:token|secret|password|passwd|passphrase|pwd|api-?key|[_-]key|_pass)"
+    r"[\"']?\]?(?:\s*:\s*[a-z][a-z0-9_.| \[\]]*)?\s*[:=]\s*"
+    rf"[\"']{_VALUE}[\"']"
+    rf"|--[a-z-]*(?:token|secret|password|passphrase|api-?key)[ =][\"']?{_BARE}"
+    r"|(?:token|secret|password|passwd|passphrase|pwd|api-?key|[_-]key|_pass)"
+    rf":\s+{_BARE}\s*$",
+    re.IGNORECASE,
+)
+WIDE_ENV = re.compile(
+    r"(?:TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|PWD|_KEY|_PASS)"
+    rf"(?:[\"']\s*,\s*[\"']{_VALUE}[\"']|={_BARE}(?:\s|$))"
 )
 # What such a name is given in code without being a value: the path of a
 # *_FILE setting, a constant or the name of an environment variable, the
@@ -141,10 +165,23 @@ def addresses(line: str) -> list[str]:
     ]
 
 
+def _mixed(found: str) -> bool:
+    """Whether the value at the end of ``found`` holds a digit and a
+    letter: in quotes what is between the last two, else what follows the
+    name and its = or blank."""
+    if found[-1] in "\"'":
+        value = re.split(r"[\"']", found[:-1])[-1]
+    else:
+        value = re.sub(r"^[^=\s]*[=\s]+", "", found)
+    return bool(re.search(r"[0-9]", value) and re.search(r"[A-Za-z]", value))
+
+
 def credentials(line: str) -> list[str]:
     """What in ``line`` looks like a credential, each cut to its start."""
     found = [m.group(0).rstrip() for m in CREDENTIAL.finditer(line)]
     found += [m.group(0).rstrip() for m in NAMED.finditer(line)]
+    wide = [*WIDE_NAMED.finditer(line), *WIDE_ENV.finditer(line)]
+    found += [text for m in wide if _mixed(text := m.group(0).rstrip())]
     starts = [text[:12] for text in found if not REFERENCE.search(text)]
     return list(dict.fromkeys(starts))
 
@@ -216,7 +253,52 @@ CREDENTIALS = {
     + "&issuer=x",
     "url-password": "https://" + "admin:" + "Tr0ub4dor3x" + "@" + "host.example/",
     "ui-cookie": "Cookie: " + "mailbox_ui_" + "session=" + "A1b2C3d4E5f6G7h8I9j0K1",
+    "special-quoted": "password = " + '"' + "Tr0ub&dor#3" + '"',
+    "special-env": "LIVE_IMAP_PASSWORD" + "=" + "Tr0ub&dor#3",
+    "short-json": '{"password": "' + 'hunter22"}',
+    "typed": "password: str = " + '"' + "Tr0ub4dor" + '"',
+    "typed-constant": "API_PASSWORD: Final[str] = " + '"' + "Tr0ub4dor" + '"',
+    "environ": 'os.environ["LIVE_PASSWORD"] = ' + '"' + "Tr0ub4dor" + '"',
+    "setenv": 'monkeypatch.setenv("LIVE_PASSWORD", ' + '"' + "Tr0ub4dor" + '")',
+    "option": "login --password " + "Tr0ub4dor",
+    "curl": "curl -u admin:" + "Tr0ub4dor" + " https://host.example/",
+    "api-key": 'apikey = "' + 'a1b2c3d4e5"',
+    "header-key": '"X-Api-Key": "' + 'a1b2c3d4e5"',
+    "pwd": "pwd: " + "Tr0ub4dor",
+    "passphrase": 'passphrase = "' + 'c0rrect-horse"',
+    "pass": "SMTP_PASS" + "=" + "Tr0ub4dor",
+    "other-scheme": "Authorization: " + "Token " + "a1b2c3d4e5f6",
+    "url-no-user": "redis://" + ":" + "Tr0ub4dor3x" + "@" + "host.example/0",
+    "jwt": "eyJ" + "hbGciOiJIUzI1NiJ9" + ".eyJ" + "zdWIiOiIxIn0" + "." + _RANDOM,
 }
+
+# A path of a machine or of a user.
+PATHS = [
+    "C:" + "\\Users\\someone\\project",
+    "D:/" + "Users/someone/x",
+    "/" + "Users/someone/project",
+    "/" + "home/someone/.local",
+    "sh /" + "mnt/d/projects/x/setup.sh",
+    "/" + "c/Users/someone/project",
+    "cd /" + "d/projects/mailbox",
+    "D:" + "\\projects\\mailbox\\data",
+    "d:" + "/projects/mailbox",
+    "/" + "root/.ssh/id_ed25519",
+    "\\\\" + "wsl.localhost\\Ubuntu\\home\\someone",
+    "\\\\" + "wsl$\\Ubuntu\\srv",
+]
+# A path inside the project, a program's folder, and what only looks like
+# a path.
+PROJECT_PATHS = [
+    "containers/production/mailbox-service/secrets/master.key",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    "      - ./caddy.d:/etc/caddy/caddy.d:ro",
+    r"re.compile(r'\d:\d')",
+    "see https://example.org/home/page",
+]
+# An id as the service gives it to a real record, and short ones.
+IDS = ["account " + "acc" + "_" + "3f9a" * 16, "token " + "tok" + "_" + "0b1c" * 16]
+SHORT_IDS = "account acc_1, message m1, the commit 3f9a0b1c"
 
 # A name that is given something else than a value.
 REFERENCES = [

@@ -24,7 +24,7 @@ from benethos_mailbox_mcp.serving import http as http_serving
 from benethos_mailbox_mcp.settings import Base
 from benethos_mailbox_mcp.tools import compose
 
-from .http_helpers import INITIALIZE, MCP_HEADERS
+from .http_helpers import INITIALIZE, MCP_HEADERS, client_away
 
 TOKEN = "s3cret-token"  # pragma: allowlist secret
 
@@ -170,13 +170,9 @@ def test_an_open_bind_without_a_list_checks_nothing() -> None:
 # --- end to end, in process -----------------------------------------------------------
 
 
-def _client() -> MailboxClient:
-    return MailboxClient("https://mail.test", "tok")
-
-
 def test_the_app_speaks_mcp_behind_the_guard() -> None:
     app = http_serving.http_app(
-        server.build_server([], _client),
+        server.build_server([], client_away),
         path="/mcp",
         host="127.0.0.1",
         security=guards.transport_security("127.0.0.1", [], []),
@@ -198,7 +194,7 @@ def test_the_app_speaks_mcp_behind_the_guard() -> None:
 
 def test_a_foreign_host_is_refused() -> None:
     app = http_serving.http_app(
-        server.build_server([], _client),
+        server.build_server([], client_away),
         path="/mcp",
         host="127.0.0.1",
         security=guards.transport_security("127.0.0.1", [], []),
@@ -221,7 +217,7 @@ def test_a_listed_host_ignores_case_and_a_wildcard_port_is_digits(
     allowed: list[str], host: str, status: int
 ) -> None:
     app = http_serving.http_app(
-        server.build_server([], _client),
+        server.build_server([], client_away),
         path="/mcp",
         host="0.0.0.0",
         security=guards.transport_security("0.0.0.0", allowed, []),
@@ -260,7 +256,7 @@ def test_over_http_a_call_takes_what_the_description_names() -> None:
     assert int(found[1]) * sizes.MIB == DEFAULT_MAX_REQUEST_BODY_SIZE
     about = float(found[2]) * sizes.MIB
     app = http_serving.http_app(
-        server.build_server([], _client),
+        server.build_server([], client_away),
         path="/mcp",
         host="127.0.0.1",
         security=guards.transport_security("127.0.0.1", [], []),

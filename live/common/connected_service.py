@@ -21,35 +21,20 @@ from benethos_mailbox_service.data.secrets import totp
 from .admin import csrf_of, ui_sign_in
 from .authorization_server import ADMIN, PORT, SERVICE
 from .page import field, shown_once
-from .processes import program, run_dir, service_env, started
+from .processes import service_env, start_service
 
 
 def connected_service(
     folder: Path, url: str, password: Path, resources: list[str]
-) -> subprocess.Popen[bytes]:
+) -> tuple[subprocess.Popen[bytes], dict[str, str]]:
     """The service in a process of its own, its keys made, until it
-    answers. ``resources``: the addresses whose tokens it takes."""
-    env = service_settings(folder, url, password, resources)
-    command = program("benethos-mailbox-service")
-    subprocess.run(
-        [command, "keys", "init"],
-        env=env,
-        cwd=run_dir(env),
-        check=True,
-        capture_output=True,
-    )
-    process = subprocess.Popen(
-        [command, "serve"],
-        env=env,
-        cwd=run_dir(env),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    started(process, f"{SERVICE}/health", "the service")
-    return process
+    answers, and the environment it runs with, for a command beside it.
+    ``resources``: the addresses whose tokens it takes."""
+    env = _settings(folder, url, password, resources)
+    return start_service(env, SERVICE), env
 
 
-def service_settings(
+def _settings(
     folder: Path, url: str, password: Path, resources: list[str]
 ) -> dict[str, str]:
     listed = ", ".join(f'"{r}"' for r in resources)

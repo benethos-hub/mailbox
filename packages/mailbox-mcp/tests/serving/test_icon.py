@@ -12,21 +12,16 @@ import pytest
 from mcp.types import Icon
 from starlette.testclient import TestClient
 
-from benethos_mailbox_client import MailboxClient
 from benethos_mailbox_mcp.callers import Way, protected
 from benethos_mailbox_mcp.serving import catalogue, guards, server
 from benethos_mailbox_mcp.serving import http as http_serving
 
 from ..callers_helpers import ALICE, Service, app_of
 from ..rights_helpers import EVERY_OPERATION, ME, connected
-from .http_helpers import INITIALIZE, MCP_HEADERS
+from .http_helpers import INITIALIZE, MCP_HEADERS, client_away
 
 PREFIX = "data:image/png;base64,"
 TOKEN = "s3cret-token"  # pragma: allowlist secret
-
-
-def _client() -> MailboxClient:
-    return MailboxClient("https://mail.test", "tok")
 
 
 def _png(icon: Icon) -> bytes:
@@ -66,7 +61,7 @@ CONNECTED = {
 
 def _shared_token() -> Any:
     return http_serving.http_app(
-        server.build_server(EVERY_OPERATION, _client),
+        server.build_server(EVERY_OPERATION, client_away),
         path="/mcp",
         host="127.0.0.1",
         security=guards.transport_security("127.0.0.1", [], []),
@@ -135,7 +130,7 @@ def _result(text: str) -> dict[str, Any]:
 
 def test_the_server_info_over_http_stays_small() -> None:
     app = http_serving.http_app(
-        server.build_server([], _client),
+        server.build_server([], client_away),
         path="/mcp",
         host="127.0.0.1",
         security=guards.transport_security("127.0.0.1", [], []),

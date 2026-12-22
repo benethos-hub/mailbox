@@ -3,6 +3,7 @@ workflows and the organisation's workflows and actions they call."""
 
 from __future__ import annotations
 
+import codecs
 import re
 import shutil
 import subprocess
@@ -40,10 +41,29 @@ def repository_files() -> tuple[Path, ...]:
     return tuple(path for name in names if (path := ROOT / name).is_file())
 
 
+# The kinds of files that are no text. The hook leaves out the same.
+BINARY = frozenset({".png", ".jpg", ".ico"})
+
+
 @cache
 def tracked() -> tuple[Path, ...]:
-    """The files of the repository, as text. A binary file is left out."""
-    return tuple(p for p in repository_files() if b"\0" not in p.read_bytes())
+    """The files of the repository that are text, by their kind and not by
+    what they hold: a text with a NUL in it is read as well."""
+    return tuple(p for p in repository_files() if p.suffix.lower() not in BINARY)
+
+
+def text_of(path: Path) -> str:
+    """The text of a file, also in UTF-16 as Windows PowerShell writes it.
+    A NUL anywhere else is dropped, so it hides no word it stands in."""
+    data = path.read_bytes()
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16", errors="replace")
+    return data.decode("utf-8", errors="replace").replace("\0", "")
+
+
+def workflow_files(folder: Path = WORKFLOWS) -> list[Path]:
+    """The workflows in ``folder``, by both endings GitHub runs."""
+    return sorted(p for p in folder.iterdir() if p.suffix in {".yml", ".yaml"})
 
 
 def read(name: str) -> str:

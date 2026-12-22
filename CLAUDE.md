@@ -300,6 +300,9 @@ containers/               # images/ (one folder per image), and one folder
                           #   mcp-registry/server.json, the MCP server's
                           #   entry (test_mcp_registry.py), mcpb/, its
                           #   Claude Desktop bundle (test_mcpb.py)
+conftest.py               # keeps every test of the suite on this machine:
+                          #   a name looked up and a connection beyond it
+                          #   are refused, and fail the test that asked
 tests/                    # what the repository holds, across the five
                           #   packages
   conftest.py             # keeps the settings, the environment and the
@@ -320,6 +323,9 @@ tests/                    # what the repository holds, across the five
   test_live_ui_links.py   # what the live checks read from a page, the
                           #   helpers of live/common/page.py among it,
                           #   held to the pages the service renders
+  test_live_processes.py  # what the live checks start: a settings file
+                          #   of their own, a changed setting taken over,
+                          #   a script whole on the Docker host
   test_common_use.py      # how the others use mailbox-common
   test_readmes.py         # the links of every README, of docs/ and of
                           #   every CLAUDE.md lead somewhere, and a README of
@@ -340,6 +346,8 @@ tests/                    # what the repository holds, across the five
                           #   of a machine, an id of a real record, an
                           #   address on a domain not reserved for
                           #   examples or a character nobody sees
+  test_off_the_network.py # the guard of conftest.py at the root, on each
+                          #   way a test could leave this machine
   test_no_other_host.py   # no page the service or the cockpit serves
                           #   loads anything from another host
   test_pre_commit.py      # the hook of .githooks/, held to the same
@@ -379,6 +387,10 @@ tests/                    # what the repository holds, across the five
                           #   settings it names, Hydra's lifetimes, its
                           #   routes, no two fixed networks that meet,
                           #   its live check on 127.0.0.1 alone
+  test_production_setup.py
+                          # setup.sh of both production folders with a
+                          #   stand-in for docker: cut off half way, run
+                          #   again, a certificate of one's own
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
   test_pentest_tokens.py  # the same scripts and their tokens: the
@@ -563,7 +575,9 @@ their own: [docs/mailbox-agents/ARCHITECTURE.md](docs/mailbox-agents/ARCHITECTUR
   leaves it out as well, CI's postgres job runs it.
 
 Never write a test that reaches a real mail server, and never one that skips
-itself without credentials. Live checks are manual scripts in `live/`, outside
+itself without credentials. `conftest.py` at the root holds the suite to
+it: a test that asks for anything beyond this machine fails, and nothing
+is sent. Live checks are manual scripts in `live/`, outside
 `testpaths` ([docs/LIVE.md](docs/LIVE.md)). Only the accounts listed in
 `live/.env`, the account `containers/live/mailbox-agents/` makes for
 the agents, the accounts `containers/pentest/mailbox-service/` makes

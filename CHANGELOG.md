@@ -789,6 +789,19 @@ adheres to [Semantic Versioning](https://semver.org/).
   an emoji stay. A name stored before keeps them until it is changed.
 
 ### Fixed
+- The production folders: a first run of `setup.sh` cut off half way is
+  taken up by the next. A key or a password the service could not read is
+  not kept, and the run says how to make the administrator when an
+  earlier one stopped before it. A second run with a certificate of your
+  own goes through.
+- The production folder with connected apps: it says that its MCP server
+  fetches no file to attach from a URL of another host, as its networks
+  have no way out, and shows the network to add for that.
+  `MAILBOX_MCP_RIGHTS_SECONDS` is a setting of its `.env`.
+- The demo with the connector: images whose MCP server has no program
+  `oauth` are refused before anything is removed or started.
+- The security test takes its limits off again: it imports them into the
+  service's database and reads them back before it scans.
 - `benethos-mailbox-agents`: an account that does not answer, or that
   the agent's user is not granted for the moment, holds up its own mail
   alone. The other accounts go on, its messages wait with no attempt

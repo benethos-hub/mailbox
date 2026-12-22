@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 
+from benethos_mailbox_common.storage import server_lock
 from benethos_mailbox_common.storage.errors import (
     StorageError,
     StorageUnavailableError,
@@ -38,7 +39,15 @@ class _Session:
         self.invalidated += 1
 
 
-def _away(clock: Seconds, held: list[bool]) -> tuple[ServerPlace, _Session, list]:
+@pytest.fixture
+def held(monkeypatch: pytest.MonkeyPatch) -> list[bool]:
+    """Whether each attempt takes the lock, one after another."""
+    answers: list[bool] = []
+    monkeypatch.setattr(server_lock, "locked", lambda connection, key: answers.pop(0))
+    return answers
+
+
+def _away(clock: Seconds) -> tuple[ServerPlace, _Session, list]:
     place = ServerPlace(
         Server(host="db.example.test", port=5432, database="d", role="r", password="p"),
         SHAPE,
@@ -48,17 +57,17 @@ def _away(clock: Seconds, held: list[bool]) -> tuple[ServerPlace, _Session, list
     place_: Any = place
     place_._connection = session
     place_._held = (7,)
-    place_._locked = lambda connection, key: held.pop(0)
     reports: list[Availability] = []
     place.watch(reports.append)
     place_._outage.failed("connection")
     return place, session, reports
 
 
-def test_a_lock_let_go_within_the_minute_is_taken_again() -> None:
+def test_a_lock_let_go_within_the_minute_is_taken_again(held: list[bool]) -> None:
     clock = Seconds()
     clock.now = 100.0
-    place, session, reports = _away(clock, [False, True])
+    held += [False, True]
+    place, session, reports = _away(clock)
 
     clock.now += 1.5
     with pytest.raises(StorageUnavailableError):
@@ -75,10 +84,11 @@ def test_a_lock_let_go_within_the_minute_is_taken_again() -> None:
     place.ready()
 
 
-def test_a_lock_still_held_after_the_minute_was_taken() -> None:
+def test_a_lock_still_held_after_the_minute_was_taken(held: list[bool]) -> None:
     clock = Seconds()
     clock.now = 100.0
-    place, _, reports = _away(clock, [False])
+    held += [False]
+    place, _, reports = _away(clock)
 
     clock.now += LOCK_GRACE + 1
 

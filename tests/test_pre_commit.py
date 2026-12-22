@@ -13,12 +13,19 @@ import pytest
 from .content_helpers import (
     ADDRESSES,
     ALLOW,
+    ALLOW_UNSEEN,
     CREDENTIALS,
     EXAMPLE_ADDRESSES,
+    IDS,
     NOTICES,
+    PATHS,
+    PROJECT_PATHS,
     REFERENCES,
+    SHORT_IDS,
+    UNSEEN,
+    UNSEEN_KEPT,
 )
-from .repository_helpers import ROOT
+from .repository_helpers import BINARY, ROOT
 
 HOOK = ROOT / ".githooks" / "pre-commit"
 GIT = shutil.which("git")
@@ -105,6 +112,10 @@ def test_the_hook_is_executable_in_the_repository() -> None:
         "containers/production/mailbox-service/service.env",
         "containers/production/mailbox-service/compose.override.yaml",
         "containers/production/mailbox-service/caddy.d/mcp.caddy",
+        "containers/production/mailbox-service-with-mcp-connector/compose.override.yaml",
+        "containers/production/mailbox-service-with-mcp-connector/caddy.d/agent.caddy",
+        "containers/production/mailbox-service/backup.mbx",
+        "containers/production/mailbox-service-with-mcp-connector/hydra.dump",
         "account.token.json",
         "somewhere/server.pem",
         "config/x/schlüssel.key",
@@ -113,6 +124,21 @@ def test_the_hook_is_executable_in_the_repository() -> None:
         "sicherung/März.db",
         "containers/production/mailbox-agents/agents/categorization/categorization.json",
         "containers/production/mailbox-agents/agents/inquiries/inquiries.json",
+        "prod.env",
+        "somewhere/hydra.env",
+        ".ENV",
+        "Master.KEY",
+        "x.DB",
+        "mailbox.db.bak",
+        "state.sqlite-wal",
+        "dump.sql",
+        "somewhere/id_ed25519",
+        "keystore.jks",
+        ".envrc",
+        ".netrc",
+        ".pgpass",
+        "client_secret.json",
+        "live/secrets/pw.txt",
     ],
 )
 def test_refuses_files_that_never_belong(repo: Path, name: str) -> None:
@@ -213,9 +239,80 @@ def test_an_address_for_examples_passes(repo: Path) -> None:
     assert answer.returncode == 0, answer.stderr
 
 
-def test_the_hook_names_the_notices_the_tests_name() -> None:
+def test_the_hook_names_the_files_the_tests_name() -> None:
     hook = HOOK.read_text("utf-8")
     assert all(f"notices='{name}'" in hook for name in NOTICES)
+    assert all(f"kept='{name}'" in hook for name in UNSEEN_KEPT)
+    assert all(f"icase)*{suffix}'" in hook for suffix in BINARY)
+
+
+@pytest.mark.parametrize("line", PATHS)
+def test_refuses_a_path_of_a_machine(repo: Path, line: str) -> None:
+    _stage(repo, "notes.txt", line + "\n")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 1
+    assert "path of a machine" in answer.stderr
+
+
+@pytest.mark.parametrize("line", IDS)
+def test_refuses_an_id_of_the_service(repo: Path, line: str) -> None:
+    _stage(repo, "notes.txt", line + "\n")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 1
+    assert "id of a real record" in answer.stderr
+
+
+def test_a_path_of_the_project_and_a_short_id_pass(repo: Path) -> None:
+    _stage(repo, "notes.txt", "\n".join([*PROJECT_PATHS, SHORT_IDS]) + "\n")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 0, answer.stderr
+
+
+# One character of each range the rule of the tests names.
+@pytest.mark.parametrize(
+    "code", [0xAD, 0x61C, 0x200B, 0x200F, 0x2028, 0x202E, 0x2060, 0x2069, 0xFEFF]
+)
+def test_refuses_a_character_nobody_sees(repo: Path, code: int) -> None:
+    assert UNSEEN.fullmatch(chr(code))
+    _stage(repo, "notes.txt", f"abc{chr(code)}def\n")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 1
+    assert "nobody sees" in answer.stderr
+
+
+def test_a_character_beside_them_and_an_allowed_line_pass(repo: Path) -> None:
+    seen = "".join(map(chr, (0xAE, 0x2010, 0x2027, 0x202F, 0x205F, 0x206A, 0x2013)))
+    allowed = f"abc{chr(0x200B)}def  # {ALLOW_UNSEEN}"
+    _stage(repo, "notes.txt", f"{seen} mbx_\N{HORIZONTAL ELLIPSIS}\n{allowed}\n")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 0, answer.stderr
+
+
+@pytest.mark.parametrize("how", ["utf-16", "a-nul", "no-diff"])
+def test_a_file_git_takes_for_no_text_is_read(repo: Path, how: str) -> None:
+    line = CREDENTIALS["env-bare"] + "\n"
+    content = line.encode("utf-16" if how == "utf-16" else "utf-8")
+    if how == "a-nul":
+        content += b"\0"
+    if how == "no-diff":
+        _stage(repo, ".gitattributes", "*.txt -diff\n")
+    (repo / "notes.txt").write_bytes(content)
+    _git(repo, "add", "notes.txt")
+
+    answer = _hook(repo)
+
+    assert answer.returncode == 1
+    assert "credential" in answer.stderr
 
 
 def test_an_address_in_a_licence_notice_of_a_third_party_passes(repo: Path) -> None:

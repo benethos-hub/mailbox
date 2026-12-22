@@ -134,9 +134,7 @@ def _add(
             "/ui/second-factor/totp/confirm",
             data={"csrf_token": csrf_of(scan.text), "code": "000000"},
         )
-        run.check(
-            "a wrong first code is refused", "the code is not right" in wrong.text
-        )
+        run.check("a wrong first code is refused", "code is not right" in wrong.text)
     done = own.post(
         "/ui/second-factor/totp/confirm",
         data={"csrf_token": csrf_of(scan.text), "code": app.code()},

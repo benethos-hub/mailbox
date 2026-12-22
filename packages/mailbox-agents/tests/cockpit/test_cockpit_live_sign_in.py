@@ -22,3 +22,13 @@ def test_the_live_check_signs_in_through_the_page_the_cockpit_renders(
     # Signed in, the cockpit sends the browser to its first page.
     assert answer.status_code == 303
     assert answer.headers["location"] == "/"
+
+
+def test_the_live_check_of_summarizing_signs_in_the_same_way(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.syspath_prepend(str(ROOT / "live"))
+    with live_script("summarizing") as summarizing:
+        monkeypatch.setattr(summarizing, "SECRET", SECRET)
+        summarizing._signed_in(client)
+    assert client.get("/").status_code == 200

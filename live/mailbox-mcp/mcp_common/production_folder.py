@@ -3,7 +3,7 @@
 as a project of its own on the Docker host, for ``mcp_production.py``.
 
 The Docker host is reached by the shell ``LIVE_DOCKER_SHELL`` names, such
-as ``ssh <host>`` or ``wsl -u root --``, or this machine when it is empty.
+as ``wsl -u root --``, or this machine when it is empty.
 The folder's files go there as a tar on stdin, into a folder of its own
 in the home of that shell, and so do the build contexts of the images:
 no path of this machine stands in a file. The project publishes its
@@ -19,6 +19,7 @@ import re
 import shlex
 import subprocess
 import tarfile
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).parents[3]
@@ -56,28 +57,57 @@ HERE = f'"$HOME/{HOME_FOLDER}"'
 FIRST_ADMIN = "The first administrator, with a one-time password:"
 
 
+# The ways a shell hands a command on. One hands on each word as it is.
+# Another reads the script once more before sh does and puts its own
+# variables into it. Another, such as ssh, joins the words first, so a
+# script of several words reaches sh as its first word alone.
+FORMS: tuple[Callable[[str], list[str]], ...] = (
+    lambda script: ["sh", "-c", script],
+    lambda script: ["sh", "-c", re.sub(r"[$`]", r"\\\g<0>", script)],
+    lambda script: [shlex.join(["sh", "-c", script])],
+)
+# What tells them apart, harmless on any machine: an exit code kept in a
+# variable, a command in the script, and two blanks between words.
+PROBE = '(exit 3); code=$?; echo "$code  `echo read`"; exit $code'
+PROBED = (3, b"3  read")
+
+
 class DockerHost:
     """The shell of the Docker host, each command a script of ``sh -c``,
     its output kept and never printed."""
 
     def __init__(self, shell: str) -> None:
         self._prefix = shlex.split(shell)
+        self._form = self._found_form() if self._prefix else FORMS[0]
+
+    def _found_form(self) -> Callable[[str], list[str]]:
+        """The way a script reaches the shell whole. Without one nothing is
+        run: half of a script would act in the wrong folder."""
+        for form in FORMS:
+            done = self._called(form(PROBE))
+            if (done.returncode, done.stdout.strip()) == PROBED:
+                return form
+        raise RuntimeError("LIVE_DOCKER_SHELL names a shell that runs no script whole")
+
+    def _called(
+        self, command: list[str], stdin: bytes | None = None
+    ) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            [*self._prefix, *command], input=stdin, capture_output=True, check=False
+        )
 
     def run(
         self, script: str, stdin: bytes | None = None
     ) -> subprocess.CompletedProcess[bytes]:
-        return subprocess.run(
-            [*self._prefix, "sh", "-c", script],
-            input=stdin,
-            capture_output=True,
-            check=False,
-        )
+        return self._called(self._form(script), stdin)
 
     def in_folder(self, script: str) -> subprocess.CompletedProcess[bytes]:
         return self.run(f"cd {HERE} && {script}")
 
     def compose(self, arguments: str) -> subprocess.CompletedProcess[bytes]:
-        return self.in_folder(f"docker compose {arguments}")
+        """A command of compose on the project of this check, by its name
+        and not by the folder it is called in."""
+        return self.in_folder(f"docker compose -p {PROJECT} {arguments}")
 
 
 def _tar(files: dict[str, bytes]) -> bytes:
@@ -214,8 +244,7 @@ OPEN_ENDING = "ca.pem"
 # Every file and folder of secrets/ and setup.log, where there, that
 # gives the group or others any right, with its mode. Not .env: the
 # check writes it itself, and it holds no secret. POSIX find: -perm /077
-# is GNU's alone. No variable of the shell: a shell such as ssh's reads
-# the script once more before sh does.
+# is GNU's alone.
 OPEN_TO_OTHERS = (
     "test -d secrets && find . \\( -path ./setup.log "
     "-o -path ./secrets -o -path './secrets/*' \\) "
@@ -289,7 +318,7 @@ def hydra_restored(host: DockerHost) -> tuple[bool, str]:
 def remove(host: DockerHost, built: bool) -> bool:
     """The project with its volumes and networks, its folder with the
     secrets, and the images built from the checkout. Nothing else."""
-    host.in_folder("docker compose --profile janitor down -v --remove-orphans")
+    host.compose("--profile janitor down -v --remove-orphans")
     host.run(f"rm -rf {HERE}")
     if built:
         names = " ".join(f"{name}:{TAG}" for name in IMAGES.values())

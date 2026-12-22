@@ -101,7 +101,7 @@ def test_a_refused_connect_marks_the_password(
             "email": "c@example.org",
             "provider": "memory",
             "host": "imap.example.org",
-            "password": "s3cret-pw",
+            "password": "secret-pw",
         },
     ).text
     [where] = _marked(page)
@@ -127,10 +127,10 @@ def test_a_refused_secret_marks_its_field_on_the_account(
     ).json()
     url = f"/ui/accounts/{created['id']}"
     _refuse_sign_in(monkeypatch)
-    page = post(ui, url, {"display_name": "Kept", "password": "s3cret-pw"}).text
+    page = post(ui, url, {"display_name": "Kept", "password": "secret-pw"}).text
     assert _marked(page) == ["password"]
     assert "autofocus" in _control(page, "password")
-    assert "s3cret-pw" not in page
+    assert "secret-pw" not in page
     # A refusal without a secret typed marks no field.
     plain = post(ui, url, {"display_name": "Kept", "port": "0"}).text
     assert 'class="notice err"' in plain

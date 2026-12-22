@@ -15,7 +15,7 @@ dist/
 .mypy_cache/
 .ruff_cache/
 .cache/
-*.sqlite
+*.sqlite*
 .coverage
 .coverage.*
 htmlcov/
@@ -27,8 +27,16 @@ coverage.xml
 .DS_Store
 Thumbs.db
 
-# Local configuration and secrets
+# Local configuration and secrets, as .githooks/pre-commit refuses them
 .env
+*.env
+.envrc
+.netrc
+.pgpass
+client_secret*.json
+id_rsa
+id_ed25519
+*.jks
 # config/: per package, only the templates are versioned
 config/**
 !config/**/
@@ -44,9 +52,9 @@ containers/**/secrets/
 containers/**/reports/
 # containers/production/mailbox-service/service.env: settings, among them perhaps a secret
 containers/**/service.env
-# containers/production/mailbox-service/: the MCP server instances and their routes in Caddy
-containers/production/mailbox-service/compose.override.yaml
-containers/production/mailbox-service/caddy.d/*.caddy
+# containers/production/*/: the MCP server instances and their routes in Caddy
+containers/production/*/compose.override.yaml
+containers/production/*/caddy.d/*.caddy
 # containers/*/mailbox-agents/agents/: each agent's settings and lists of a
 # deployment. Only the templates are versioned.
 containers/*/mailbox-agents/agents/**
@@ -63,14 +71,16 @@ containers/live/mailbox-agents/prometheus/targets/
 data/**
 !data/**/
 *.db
-*.db-journal
-*.db-wal
-*.db-shm
+*.db-*
+*.db.*
+*.mbx
+*.dump
 **/backups/**
 !**/backups/**/
 
 # Live checks: test server address and test accounts stay local
 live/.env
+live/**/secrets/
 
 # .gitkeep holds an empty folder and is kept wherever it is. Only works
 # below folders ignored file by file (as above), not below an ignored folder.

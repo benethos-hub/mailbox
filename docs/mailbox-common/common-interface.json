@@ -1035,6 +1035,9 @@
     "lock_key": {
       "signature": "(program: 'str', schema: 'str') -> 'int'"
     },
+    "locked": {
+      "signature": "(connection: 'sa.Connection', key: 'int') -> 'bool'"
+    },
     "unlocked": {
       "signature": "(connection: 'sa.Connection', key: 'int') -> 'None'"
     }

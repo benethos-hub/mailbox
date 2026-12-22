@@ -312,6 +312,11 @@ services:
       MAILBOX_MCP_AUTHORIZATION_SERVER: https://${MAILBOX_DOMAIN}
       # The public host, as Caddy passes it on.
       MAILBOX_MCP_ALLOWED_HOSTS: ${MAILBOX_DOMAIN}
+      # How long a caller's rights count before they are asked again.
+      MAILBOX_MCP_RIGHTS_SECONDS: ${MAILBOX_MCP_RIGHTS_SECONDS:-60}
+    # Neither has a way out, so it fetches no file to attach from a URL
+    # of another host. README.md, "Files an assistant attaches", shows
+    # the network to add for that.
     networks:
       - routes
       - inside

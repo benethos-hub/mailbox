@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import re
 
-from .repository_helpers import ROOT, WORKFLOWS
+from .repository_helpers import ROOT, workflow_files
 
 CLAUDE = (ROOT / "CLAUDE.md").read_text("utf-8")
 # The block of the layout, between its fences.
@@ -59,6 +59,11 @@ def test_every_document_and_test_of_the_repository_is_named() -> None:
             for p in (ROOT / "tests").glob("*.py")
             if not p.stem.endswith("_helpers") and p.stem != "__init__"
         ),
+        *(
+            f"tests/{p.name}/"
+            for p in (ROOT / "tests").iterdir()
+            if p.is_dir() and p.name != "__pycache__"
+        ),
     ]
     unnamed = sorted(path for path in on_disk if path not in named)
     assert not unnamed, "not in CLAUDE.md's layout:\n  " + "\n  ".join(unnamed)
@@ -66,9 +71,7 @@ def test_every_document_and_test_of_the_repository_is_named() -> None:
 
 def test_every_workflow_is_described() -> None:
     block = _block()
-    unnamed = sorted(
-        p.name for p in WORKFLOWS.glob("*.yml") if f"{p.name}:" not in block
-    )
+    unnamed = sorted(p.name for p in workflow_files() if f"{p.name}:" not in block)
     assert not unnamed, "workflows CLAUDE.md does not describe: " + ", ".join(unnamed)
 
 
