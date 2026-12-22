@@ -8,7 +8,7 @@
 <form method="post" action="/ui/webhooks">
   {{ csrf_field() }}
   {% call card("Webhook", meta="Each post is signed with a secret, shown once after creating.") %}
-    {{ webhook_fields(typed, events, accounts, focus=True) }}
+    {{ webhook_fields(typed, events, accounts, focus=True, marked=err_field, error=err) }}
   {% endcall %}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Create</button>

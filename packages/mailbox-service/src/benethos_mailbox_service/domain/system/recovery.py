@@ -12,7 +12,7 @@ from __future__ import annotations
 from ...data.secrets import CredentialVault, encode_recovery
 from ..activity import Actor
 from ..activity import system as said
-from ..auth import Answer, AuthService
+from ..auth import Answer, AuthService, Proof
 from ..rights import Access
 
 
@@ -34,7 +34,7 @@ class RecoveryKey:
         answer: Answer | None = None,
     ) -> str:
         access.require("show_recovery_key")
-        await self._auth.reconfirm(access, password, code, answer)
+        await self._auth.reconfirm(access, Proof(password, code, answer))
         recovery = encode_recovery(self._vault.master_key())
         self._auth.activity.record(said.RecoveryKeyShown(by=Actor.of(access)))
         return recovery

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, breadcrumb, copy_button, csrf_field, dialog_button, dialog_buttons, folder_options, form_dialog, icon, link_button, sender_check with context %}
+{% from "components/ui.html" import action, breadcrumb, copy_button, csrf_field, dialog_button, dialog_buttons, field_error, folder_options, form_dialog, icon, invalid, link_button, sender_check with context %}
 {% block title %}{{ message.subject | or_missing }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ message.subject | or_missing }}{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
@@ -63,8 +63,10 @@
         <form class="inline toolbar" method="post" action="{{ url }}/keywords">
           {{ csrf_field() }}
           {% if listed %}<input type="hidden" name="list" value="{{ listed }}" />{% endif %}
-          <input name="add" aria-label="New keyword" placeholder="New keyword" maxlength="100" />
+          {% set bad_keyword = err if err_field == "add_keywords" else none %}
+          <input name="add" value="{{ left_typed.keyword if bad_keyword and 'keyword' in left_typed else '' }}" aria-label="New keyword" placeholder="New keyword" maxlength="100"{{ invalid("keyword", bad_keyword) }} />
           <button type="submit">{{ icon("plus-lg") }} Add</button>
+          {{ field_error("keyword", bad_keyword) }}
         </form>
         {% endif %}
       </dd>

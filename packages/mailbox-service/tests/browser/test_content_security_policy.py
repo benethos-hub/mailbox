@@ -5,7 +5,7 @@ A page that breaks the policy works in no browser as written."""
 from __future__ import annotations
 
 from collections import deque
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from playwright.sync_api import Browser, Error, Page, Response
 
@@ -17,8 +17,10 @@ from ..conftest import browser_admin, create_account
 from .conftest import apart, served, sign_in, violations
 
 # Enough to reach every kind of page from the overview. Links that differ
-# in their query alone count once.
+# in their query alone count once, but for the parameters that choose
+# another half of a page: its tab, and mail by threads.
 MAX_PAGES = 120
+HALVES = ("tab", "view")
 # Sign-out ends the session, an OAuth start leaves for the provider.
 SKIPPED = ("/ui/logout", "/ui/oauth/")
 # WebKit reports style-src-attr at each <select>, from a style of its own:
@@ -68,6 +70,8 @@ def test_no_page_breaks_the_policy(
     missing.extend(f"{why} {url}" for why, url in failed if url not in found)
     assert f"/ui/accounts/{account_id}" in seen, sorted(seen)
     assert len(seen) >= 15, sorted(seen)
+    for tab in ("settings", "rights", "access", "activity"):
+        assert any(path.endswith(f"?tab={tab}") for path in seen), sorted(seen)
     assert broken == {}, broken
     assert missing == []
 
@@ -80,7 +84,9 @@ def _crawl(page: Page, base: str, engine: str) -> tuple[set[str], dict[str, list
     queue = deque(["/ui"])
     while queue and len(seen) < MAX_PAGES:
         href = queue.popleft()
-        path = urlsplit(href).path
+        parts = urlsplit(href)
+        halves = [(k, v) for k, v in parse_qsl(parts.query) if k in HALVES]
+        path = parts.path + (f"?{urlencode(halves)}" if halves else "")
         if path in seen or path.startswith(SKIPPED):
             continue
         seen.add(path)

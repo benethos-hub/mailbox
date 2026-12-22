@@ -10,14 +10,16 @@
   {{ enter_button("Create") }}
   {% call card("User", meta="A user acts with its roles, service rights and grants. It signs in to the UI with a password, and to the API with a token.") %}
     <div class="form-grid">
-      <div class="field">
+      {% set bad_name = err if err_field == "name" else none %}
+      <div class="field{{ ' invalid' if bad_name }}">
         <label for="f-name">Name</label>
-        <input id="f-name" name="name" value="{{ typed.name if typed else '' }}" required{% if not rows | selectattr("fresh") | list %} autofocus{% endif %} placeholder="e.g. claude-desktop" />
+        <input id="f-name" name="name" value="{{ typed.name if typed else '' }}" required{% if not err_field and not rows | selectattr("fresh") | list %} autofocus{% endif %} placeholder="e.g. claude-desktop"{{ invalid("name", bad_name) }} />
+        {{ field_error("name", bad_name) }}
       </div>
       {% set bad_text = err if err_field == "description" else none %}
       <div class="field{{ ' invalid' if bad_text }}">
         <label for="f-description">Description</label>
-        <input id="f-description" name="description" value="{{ typed.description if typed else '' }}" maxlength="{{ MAX_DESCRIPTION }}" aria-describedby="h-description"{{ invalid("description", bad_text) }} />
+        <input id="f-description" name="description" value="{{ typed.description if typed else '' }}" maxlength="{{ MAX_DESCRIPTION }}"{{ invalid("description", bad_text, "h-description") }} />
         {{ field_error("description", bad_text) }}
         <span class="hint" id="h-description">Optional. What this user is or is for.</span>
       </div>

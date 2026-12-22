@@ -70,9 +70,23 @@ class Read:
 
 class SettingsRefusedError(BadRequestError):
     """Settings the checks of the start refuse. ``names``: the settings
-    the refusal is about."""
+    the refusal is about. ``rules``: by setting, the rule its value breaks
+    whatever the others hold. ``together``: the rule several of them break
+    together, None without one."""
 
-    names: frozenset[str] = frozenset()
+    def __init__(self, exc: ValidationError) -> None:
+        found = files.problems(Settings, exc)
+        super().__init__(f"wrong settings: {'; '.join(found)}")
+        self.names = _names_in(exc)
+        self.rules: dict[str, str] = {}
+        self.together: str | None = None
+        for error in exc.errors(include_input=False, include_url=False):
+            said = str(error["msg"]).removeprefix("Value error, ")
+            if error["loc"]:
+                name = str(error["loc"][0])
+                self.rules.setdefault(name, rule_alone(name, said))
+            else:
+                self.together = said
 
 
 def applying(
@@ -221,10 +235,16 @@ def checked(settings: Settings, values: dict[str, Any]) -> Settings:
     try:
         return Settings.held({**settings.model_dump(), **values})
     except ValidationError as exc:
-        found = files.problems(Settings, exc)
-        refused = SettingsRefusedError(f"wrong settings: {'; '.join(found)}")
-        refused.names = _names_in(exc)
-        raise refused from None
+        raise SettingsRefusedError(exc) from None
+
+
+def rule_alone(name: str, said: str) -> str:
+    """What a check says of ``name``, for a reader who sees at which
+    setting it stands."""
+    for front in (f"{name} holds a value that breaks a rule: ", f"{name}: "):
+        if said.startswith(front):
+            return said[len(front) :]
+    return re.sub(rf"^{re.escape(name)}\b", "it", said)
 
 
 def _names_in(exc: ValidationError) -> frozenset[str]:

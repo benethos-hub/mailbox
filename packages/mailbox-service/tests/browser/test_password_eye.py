@@ -38,9 +38,13 @@ def test_the_eye_shows_and_hides_and_the_fields_stand_alike(
         eye.click()
         expect(field).to_have_attribute("type", "text")
         expect(eye).to_have_attribute("aria-pressed", "true")
+        # The tooltip says what a click does now, the name stays.
+        expect(eye).to_have_attribute("title", "Hide the new password")
+        expect(eye).to_have_attribute("aria-label", "Show the new password")
         assert eye.evaluate(DRAWN) == 1
         eye.click()
         expect(field).to_have_attribute("type", "password")
+        expect(eye).to_have_attribute("title", "Show the new password")
         assert eye.evaluate(DRAWN) == 0
         height = field.bounding_box()
         button = eye.bounding_box()

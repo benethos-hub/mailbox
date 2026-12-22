@@ -11,6 +11,8 @@ from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, Response
 
+from benethos_mailbox_common.values import text
+
 from ....domain.rights import Access
 from ....domain.settings import GROUP_OF, STEPS, TRIED_SAID, Review, SettingsView
 from ....domain.system import LEVELS
@@ -128,8 +130,8 @@ async def save_settings(
     if not review.holds:
         count = len(review.refused)
         err = review.whole or (
-            f"Nothing saved: {count} value{'s are' if count != 1 else ' is'}"
-            " refused, marked below."
+            f"Nothing saved: {text.plural(count, 'value')}"
+            f" {'is' if count == 1 else 'are'} refused, marked below."
         )
         return _settings_page(request, caller, settings, form, review, REFUSED, err=err)
     if not review.changes:
@@ -143,11 +145,11 @@ async def save_settings(
         )
 
     with failing(SETTINGS_PAGE, again=again, first=confirmed.first):
-        count = await settings.save(caller, edits, confirmed.proven())
+        count = await settings.save(caller, edits, confirmed.proof())
     groups = {GROUP_OF.get(change.name) for change in review.changes}
     [group] = groups if len(groups) == 1 else [None]
-    where = f"{SETTINGS_PAGE}?open={group}" if group else SETTINGS_PAGE
-    return back(request, where, f"{count} setting{'s' if count != 1 else ''} changed.")
+    said = f"{text.plural(count, 'setting')} changed."
+    return back(request, _at_group(group), said)
 
 
 def _settings_page(
@@ -177,10 +179,10 @@ def _settings_page(
         ),
         search=Field("q", "Search the settings"),
     )
-    text = bar.value("q")
+    words = bar.value("q")
     moved = bool(bar.value("moved"))
-    shown = narrowed(matching(every_group, text), bar.value("group"), moved)
-    filtered = bool(text or bar.value("group") or moved)
+    shown = narrowed(matching(every_group, words), bar.value("group"), moved)
+    filtered = bool(words or bar.value("group") or moved)
     asked = request.query_params.get("open", "")
     every = filtered or asked == "all"
     changing = settings.changing(caller)
@@ -203,7 +205,7 @@ def _settings_page(
             for g in shown.groups
             if every or g.name == asked or changed_in[g.name]
         },
-        searched=bool(text),
+        searched=bool(words),
         filtered=filtered,
         # What the search in the browser looks in: the words of ?q=.
         group_words={g.name: group_words(g) for g in shown.groups},
@@ -245,9 +247,10 @@ async def import_settings(
 ) -> Response:
     """The changeable settings taken into the database, which is their
     source from then on."""
-    with failing(SETTINGS_PAGE, dialog="import", first=confirmed.first):
+    typed = {"overwrite": overwrite}
+    with failing(SETTINGS_PAGE, dialog="import", first=confirmed.first, typed=typed):
         await settings.import_settings(
-            caller, confirmed.proven(), overwrite=bool(overwrite)
+            caller, confirmed.proof(), overwrite=bool(overwrite)
         )
     return back(request, SETTINGS_PAGE, "Taken. They change here now.")
 
@@ -265,9 +268,10 @@ async def set_app(
 ) -> Response:
     """The app of a provider changed as a whole. An empty secret keeps the
     one set for the same app. A new one is tried first."""
-    with failing(APPS_OPEN, dialog=_app_dialog("app", step), first=confirmed.first):
+    typed = {"client_id": client_id, "tenant": tenant or ""}
+    with failing(APPS_OPEN, dialog=f"app-{step}", first=confirmed.first, typed=typed):
         changed = await settings.set_app(
-            caller, step, client_id, secret, tenant, confirmed.proven()
+            caller, step, client_id, secret, tenant, confirmed.proof()
         )
     return back(request, APPS_OPEN, "App changed." + TRIED_SAID[changed.tried])
 
@@ -280,10 +284,8 @@ async def remove_app(
     confirmed: Confirmed,
     settings: SettingsShown,
 ) -> Response:
-    with failing(
-        APPS_OPEN, dialog=_app_dialog("remove-app", step), first=confirmed.first
-    ):
-        await settings.remove_app(caller, step, confirmed.proven())
+    with failing(APPS_OPEN, dialog=f"remove-app-{step}", first=confirmed.first):
+        await settings.remove_app(caller, step, confirmed.proof())
     return back(request, APPS_OPEN, "App removed.")
 
 
@@ -295,10 +297,8 @@ async def take_app(
     confirmed: Confirmed,
     settings: SettingsShown,
 ) -> Response:
-    with failing(
-        APPS_OPEN, dialog=_app_dialog("take-app", step), first=confirmed.first
-    ):
-        taken = await settings.take_app(caller, step, confirmed.proven())
+    with failing(APPS_OPEN, dialog=f"take-app-{step}", first=confirmed.first):
+        taken = await settings.take_app(caller, step, confirmed.proof())
     said = "Taken from the configuration."
     if taken.outside:
         said += (
@@ -316,20 +316,17 @@ async def take_setting(
     settings: SettingsShown,
 ) -> Response:
     with failing(_open(name), dialog=f"take-{name}", first=confirmed.first):
-        await settings.take(caller, name, confirmed.proven())
+        await settings.take(caller, name, confirmed.proof())
     return back(request, _open(name), "Taken from the configuration.")
 
 
 def _open(name: str) -> str:
     """The page Settings with the group of setting ``name`` open."""
-    group = GROUP_OF.get(name)
+    return _at_group(GROUP_OF.get(name))
+
+
+def _at_group(group: str | None) -> str:
     return f"{SETTINGS_PAGE}?open={group}" if group else SETTINGS_PAGE
-
-
-def _app_dialog(kind: str, step: str) -> str | None:
-    """The dialog of an app the page has, None for another: its message
-    is shown on the page then."""
-    return f"{kind}-{step}" if step in STEPS else None
 
 
 @router.get("/recovery-key")
@@ -358,7 +355,7 @@ async def show_recovery_key(
     a second factor. Kept for the next page only, never in the URL."""
     with failing(RECOVERY_PAGE, dialog="show-key", first=confirmed.first):
         key = await recovery.show(
-            caller, confirmed.password, confirmed.code, confirmed.proof
+            caller, confirmed.password, confirmed.code, confirmed.answer
         )
     show_once(request, "recovery_key", key)
     return back(request, RECOVERY_PAGE)

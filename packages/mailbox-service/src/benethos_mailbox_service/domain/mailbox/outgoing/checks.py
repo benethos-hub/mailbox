@@ -58,7 +58,7 @@ def addressed(recipients: list[str]) -> list[str]:
     """A message to send needs at least one recipient. A reply finds them
     in the original, a forward or a plain message brings its own."""
     if not recipients:
-        raise BadRequestError("a message needs at least one recipient")
+        raise BadRequestError("a message needs at least one recipient", "to")
     return limited(recipients)
 
 

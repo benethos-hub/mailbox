@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import tzinfo
+from datetime import UTC, datetime, tzinfo
 from typing import Any
 
 from pydantic import ValidationError
@@ -99,6 +99,9 @@ _FIELD_OF = {
     "expires_at": "expires",
 }
 
+# What a row says that holds limits and nothing they apply to.
+_LIMITS_ALONE = "it holds limits alone. Choose its accounts and rights, or empty it"
+
 # Rows one editor may hold. The count comes from the form, so it is
 # checked before anything loops over it.
 MAX_ROWS = 100
@@ -125,6 +128,8 @@ class GrantRow:
     max_per_day: str
     # As the field shows it, local time to the minute, empty for never.
     expires: str = ""
+    # The end as it is stored, to the second: kept while the field shows it.
+    ends: str = ""
     # One folder per line, empty for every folder.
     folders: str = ""
     # The role a load brought it from, empty for none.
@@ -134,6 +139,16 @@ class GrantRow:
     nobody: bool = False
     # The first row of the import just made: it takes the cursor.
     fresh: bool = False
+
+    @property
+    def gives(self) -> bool:
+        """Whether it names an account or a right."""
+        return bool(self.accounts or self.groups or self.more)
+
+    @property
+    def limits(self) -> bool:
+        """Whether a limit is typed."""
+        return bool(self.recipients or self.max_per_day or self.expires or self.folders)
 
 
 EMPTY_ROW = GrantRow([], [], "", "", "")
@@ -225,7 +240,7 @@ def service_of(names: list[str]) -> ServiceRow:
 def read_service(form: FormData) -> list[str]:
     """The service rights a submitted editor holds."""
     names = texts_of(form, "service")
-    names += [v for v in _SPLIT.split(str(form.get("service_more") or "")) if v]
+    names += _words(text_of(form, "service_more"))
     return list(dict.fromkeys(names))
 
 
@@ -237,28 +252,30 @@ def typed_service(form: FormData) -> ServiceRow:
 def rows_of(grants: list[Grant], zone: tzinfo) -> list[GrantRow]:
     """The editor's rows for ``grants``, their end in ``zone``, and an
     empty one to add a grant."""
-    rows = [
-        GrantRow(
-            accounts=list(grant.accounts),
-            groups=[name for name in grant.allow if name in GROUP_NAMES],
-            more=" ".join(name for name in grant.allow if name not in GROUP_NAMES),
-            recipients="\n".join(grant.recipients or []),
-            max_per_day=(
-                str(grant.max_sends_per_day)
-                if grant.max_sends_per_day is not None
-                else ""
-            ),
-            expires=(
-                typed.to_field(grant.expires_at, zone)
-                if grant.expires_at is not None
-                else ""
-            ),
-            folders="\n".join(grant.folders or []),
-            nobody=grant.recipients == [],
-        )
-        for grant in grants
-    ]
-    return [*rows, EMPTY_ROW]
+    return [*(_row_of(grant, zone) for grant in grants), EMPTY_ROW]
+
+
+def _row_of(grant: Grant, zone: tzinfo) -> GrantRow:
+    """The row that shows ``grant``."""
+    ends = grant.expires_at
+    return GrantRow(
+        accounts=list(grant.accounts),
+        groups=[name for name in grant.allow if name in GROUP_NAMES],
+        more=" ".join(name for name in grant.allow if name not in GROUP_NAMES),
+        recipients="\n".join(grant.recipients or []),
+        max_per_day=(
+            str(grant.max_sends_per_day) if grant.max_sends_per_day is not None else ""
+        ),
+        expires=typed.to_field(ends, zone) if ends is not None else "",
+        ends=ends.isoformat() if ends is not None else "",
+        folders="\n".join(grant.folders or []),
+        nobody=grant.recipients == [],
+    )
+
+
+def _words(value: str) -> list[str]:
+    """The names a field holds, between blanks, commas and lines."""
+    return [name for name in _SPLIT.split(value) if name]
 
 
 def typed_rows(form: FormData) -> list[GrantRow]:
@@ -269,32 +286,27 @@ def typed_rows(form: FormData) -> list[GrantRow]:
 
 def _typed(form: FormData) -> Iterator[tuple[int, GrantRow]]:
     """Each row of the form as typed, with its index in the form, up to
-    ``MAX_ROWS``. Removed rows, and those with no account and no right,
-    are left out."""
+    ``MAX_ROWS``. Removed rows and those that hold nothing are left
+    out."""
     for index in range(min(_count(form), MAX_ROWS)):
         prefix = f"g{index}_"
         if form.get(prefix + "remove"):
             continue
-        accounts = texts_of(form, prefix + "accounts")
-        groups = texts_of(form, prefix + "allow")
-        more = text_of(form, prefix + "more")
-        if not accounts and not groups and not more:
-            continue
-        yield (
-            index,
-            GrantRow(
-                accounts=accounts,
-                groups=groups,
-                more=more,
-                recipients=_entries(form, prefix + "recipients"),
-                max_per_day=text_of(form, prefix + "max"),
-                expires=text_of(form, prefix + "expires"),
-                folders=_entries(form, prefix + "folders"),
-                loaded=text_of(form, prefix + "loaded"),
-                nobody=bool(form.get(prefix + "nobody")),
-                fresh=bool(form.get(prefix + "fresh")),
-            ),
+        row = GrantRow(
+            accounts=texts_of(form, prefix + "accounts"),
+            groups=texts_of(form, prefix + "allow"),
+            more=text_of(form, prefix + "more"),
+            recipients=_entries(form, prefix + "recipients"),
+            max_per_day=text_of(form, prefix + "max"),
+            expires=text_of(form, prefix + "expires"),
+            ends=text_of(form, prefix + "ends"),
+            folders=_entries(form, prefix + "folders"),
+            loaded=text_of(form, prefix + "loaded"),
+            nobody=bool(form.get(prefix + "nobody")),
+            fresh=bool(form.get(prefix + "fresh")),
         )
+        if row.gives or row.limits:
+            yield index, row
 
 
 def _entries(form: FormData, key: str) -> str:
@@ -334,11 +346,13 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
     # The rows are counted as the editor shows them again: removed and
     # empty ones are left out there too.
     for shown, (_, row) in enumerate(_typed(form)):
+        if not row.gives:
+            # Limits alone: dropped, the page would say "Saved." and the
+            # limits would be gone (decided 2026-12-22).
+            raise GrantFormError(shown, "accounts", _LIMITS_ALONE)
         accounts = row.accounts
-        allow = row.groups + [v for v in _SPLIT.split(row.more) if v]
-        if not accounts and not allow:
-            continue
-        recipients = [v for v in _SPLIT.split(row.recipients) if v]
+        allow = row.groups + _words(row.more)
+        recipients = _words(row.recipients)
         # A grant a load brought names whom it sends to (PERMISSIONS.md 8.7).
         if row.loaded and _sends(allow) and not recipients:
             raise GrantFormError(shown, "recipients", _NO_RECIPIENTS, " ")
@@ -349,7 +363,7 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
         # A folder's name may hold spaces: one per line.
         folders = [line.strip() for line in row.folders.splitlines() if line.strip()]
         try:
-            expires_at = typed.typed_time(row.expires, zone)
+            expires_at = _end_of(row, zone)
         except typed.NotATimeError:
             raise GrantFormError(
                 shown, "expires", "valid until must be a date and a time"
@@ -379,6 +393,20 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
     return grants
 
 
+def _end_of(row: GrantRow, zone: tzinfo) -> datetime | None:
+    """The end of a row: the one stored while the field still shows it,
+    else the one typed. The field shows no seconds, and an hour a zone
+    passes twice reads alike both times."""
+    try:
+        stored = datetime.fromisoformat(row.ends) if row.ends else None
+    except ValueError:
+        stored = None
+    if stored is not None and stored.utcoffset() is not None:
+        if typed.to_field(stored, zone) == row.expires:
+            return stored
+    return typed.typed_time(row.expires, zone)
+
+
 def with_role(form: FormData, role: Role, template: bool = False) -> FormData:
     """``form`` with the grants of ``role`` added as further rows, each
     marked with the role, without its accounts and without an end, and
@@ -396,14 +424,13 @@ def with_role(form: FormData, role: Role, template: bool = False) -> FormData:
         if not grant.allow:
             continue
         prefix = f"g{index}_"
+        row = _row_of(grant, UTC)
+        pairs += [(prefix + "allow", name) for name in row.groups]
         pairs += [
-            (prefix + "allow", name) for name in grant.allow if name in GROUP_NAMES
-        ]
-        pairs += [
-            (prefix + "more", " ".join(n for n in grant.allow if n not in GROUP_NAMES)),
-            (prefix + "recipients", "\n".join(grant.recipients or [])),
-            (prefix + "max", _number(grant.max_sends_per_day)),
-            (prefix + "folders", "\n".join(grant.folders or [])),
+            (prefix + "more", row.more),
+            (prefix + "recipients", row.recipients),
+            (prefix + "max", row.max_per_day),
+            (prefix + "folders", row.folders),
         ]
         if template:
             pairs += [(prefix + "accounts", account) for account in grant.accounts]
@@ -413,7 +440,7 @@ def with_role(form: FormData, role: Role, template: bool = False) -> FormData:
             pairs.append((prefix + "fresh", "1"))
         index += 1
     ticked = texts_of(form, "service")
-    more = [v for v in _SPLIT.split(text_of(form, "service_more")) if v]
+    more = _words(text_of(form, "service_more"))
     for name in role.service:
         if name in SERVICE_NAMES and name not in ticked:
             pairs.append(("service", name))
@@ -443,7 +470,3 @@ def with_template(form: FormData, template: RoleTemplate) -> FormData:
     named = text_of(form, "id") or template.id
     pairs = [(k, v) for k, v in added if k not in ("template", "id")]
     return FormData([*pairs, ("id", named), ("template", keep.id)])
-
-
-def _number(value: int | None) -> str:
-    return str(value) if value is not None else ""

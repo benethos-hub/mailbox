@@ -12,6 +12,7 @@
   <form method="post" action="/ui/oauth/{{ provider }}/device/{{ sign_in.id }}" hx-post="/ui/oauth/{{ provider }}/device/{{ sign_in.id }}" hx-trigger="every {{ sign_in.interval }}s" hx-swap="none">
     {{ csrf_field() }}
     <input type="hidden" name="back" value="{{ here }}" />
+    {% if sign_in.login_hint %}<input type="hidden" name="login_hint" value="{{ sign_in.login_hint }}" />{% endif %}
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Check now</button><a class="btn" href="{{ here }}">Cancel</a></div>
   </form>
 {% endcall %}

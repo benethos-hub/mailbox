@@ -16,7 +16,7 @@ from ....errors import ForbiddenError
 from ...services import Status, Tokens, Users
 from ..deps import Viewer
 from ..effective import AccountRow, view_of
-from ..navigation import mail_url, outboxes
+from ..navigation import mail_url, opens_mail, outboxes
 from ..session import is_reload, session_of
 from ..templates import render, render_part
 
@@ -57,11 +57,7 @@ async def home(
                 if caller.allows("get_account", account.id)
                 else None
             ),
-            mail=(
-                mail_url(account.id)
-                if caller.allows("list_messages", account.id)
-                else None
-            ),
+            mail=(mail_url(account.id) if opens_mail(caller, account.id) else None),
         )
         for account, row in zip(rights.accounts, view.accounts, strict=True)
     ]

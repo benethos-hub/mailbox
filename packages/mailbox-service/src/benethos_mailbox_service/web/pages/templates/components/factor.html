@@ -54,8 +54,8 @@
     the proof again. ``ways``: the methods of that step, handed in and
     never read from the page, which may hold two of them. ``label`` names
     the password asked, ``name`` the field it is sent as, ``hint`` a line
-    under it. #}
-{% macro confirm_fields(id, ways, step=True, focus=False, label="Your password", name="password", hint=none) %}
+    under it. ``first`` as above, where no dialog opened again names it. #}
+{% macro confirm_fields(id, ways, step=True, focus=False, label="Your password", name="password", hint=none, first=none) %}
   <p class="muted">{{ "Your password and a second step confirm it is you." if step else "Your password confirms it is you." }}</p>
   <input type="hidden" name="username" value="{{ me.name }}" autocomplete="username" />
   <div class="form-grid">
@@ -68,6 +68,6 @@
       </div>
       {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
     </div>
-    {% if step %}{{ second_step(id, ways) }}{% endif %}
+    {% if step %}{{ second_step(id, ways, first=first) }}{% endif %}
   </div>
 {% endmacro %}

@@ -56,7 +56,12 @@ def test_the_lists_of_a_grant_have_a_length() -> None:
             Grant.model_validate(lists)
 
 
-@pytest.mark.parametrize("mark", ["\u202e", "\u2066", "\u200f", "\u200b"])
+# Marks of direction, and characters nobody sees.
+MARKS = ["\u202e", "\u2066", "\u200f"]
+UNSEEN = ["\u200b", "\u2060", "\ufeff", "\u00ad", "\U000e0061"]
+
+
+@pytest.mark.parametrize("mark", MARKS + UNSEEN)
 def test_a_name_and_a_description_hold_no_invisible_mark(
     services: Services, mark: str
 ) -> None:
@@ -70,3 +75,24 @@ def test_the_joiners_of_an_emoji_stay(services: Services) -> None:
     family = "\U0001f468\u200d\U0001f469\u200d\U0001f467"
     user = services.users.create_user(ADMIN, family, [], [], description=family)
     assert (user.name, user.description) == (family, family)
+
+
+def test_what_an_earlier_rule_took_stays_and_works(services: Services) -> None:
+    """A role and a folder stored with a soft hyphen: the user that holds
+    them can still be changed, and none is given anew."""
+    hidden = "re\u00adader"
+    services.repositories.roles.save(Role(id=hidden))
+    stored = Grant(accounts=["*"], allow=["mail.read"], folders=["in\u00adbox"])
+    user = services.users.create_user(ADMIN, "bot", [], [])
+    kept = user.model_copy(update={"roles": [hidden], "grants": [stored]})
+    services.repositories.users.save(kept)
+    changed = services.users.update_user(
+        ADMIN, user.id, name="robot", roles=[hidden], grants=[stored]
+    )
+    assert (changed.name, changed.roles, changed.grants) == (
+        "robot",
+        [hidden],
+        [stored],
+    )
+    with pytest.raises(BadRequestError, match="folder of a grant"):
+        services.users.create_user(ADMIN, "other", [], [stored])

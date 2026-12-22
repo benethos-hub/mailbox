@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import ago, card, copy_button, csrf_field, dialog_button, dialog_buttons, empty, form_dialog, icon, related, row_form, tick, tick_all, toggle with context %}
-{% from "components/factor.html" import confirm_fields, second_step with context %}
+{% from "components/ui.html" import ago, card, copy_button, csrf_field, dialog_button, dialog_buttons, empty, form_dialog, icon, related, row_form, toggle with context %}
+{% from "components/factor.html" import confirm_fields with context %}
 {% block title %}Second factor · {{ APP_NAME }}{% endblock %}
 {% block heading %}Second factor{% endblock %}
 {% block subheading %}<div class="sub">{% if factor.totp or factor.passkeys %}<span class="tag ok">on</span> Signing in to this UI asks for your password and a second step.{% else %}<span class="tag warn">off</span> Your password alone signs you in to this UI. Add a device or a passkey to turn it on.{% endif %}</div>{% endblock %}
@@ -141,7 +141,7 @@
     {% call confirm_fields("add", ways, step=on, focus=again) %}
     <div class="field">
       <label for="f-name">Name</label>
-      <input id="f-name" name="name" maxlength="{{ max_name }}" required value="{{ kept_name if again and kept_name else '' }}" placeholder="e.g. Phone" />
+      <input id="f-name" name="name" maxlength="{{ max_name }}" required value="{{ left_typed.name if again and 'name' in left_typed else '' }}" placeholder="e.g. Phone" />
     </div>
     {% endcall %}
     {{ dialog_buttons("Next", icon="check-lg", danger=False) }}
@@ -156,7 +156,7 @@
     {% call confirm_fields("passkey", ways, step=on, focus=again) %}
     <div class="field">
       <label for="f-passkey-name">Name</label>
-      <input id="f-passkey-name" name="name" maxlength="{{ max_name }}" required value="{{ kept_name if again and kept_name else '' }}" placeholder="e.g. Laptop" />
+      <input id="f-passkey-name" name="name" maxlength="{{ max_name }}" required value="{{ left_typed.name if again and 'name' in left_typed else '' }}" placeholder="e.g. Laptop" />
     </div>
     {% endcall %}
     {{ dialog_buttons("Next", icon="check-lg", danger=False) }}

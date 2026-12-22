@@ -74,3 +74,11 @@ then run on PostgreSQL as well, and `tests/postgres/` is collected.
 Each test gets a schema of its own. The default run leaves it out,
 CI's postgres job runs it.
 Run it after a change under `data/storage/`.
+
+## A test with many requests
+
+A `TestClient` used without `with` makes an event loop for each request,
+and on Windows each loop a pair of sockets of its own. A test that sends
+some hundred holds one open, `with TestClient(app) as client`, which also
+starts and ends what runs beside the requests. Without it a run hung on
+Windows with Python 3.15 while it made one, using no CPU (2026-12-22).

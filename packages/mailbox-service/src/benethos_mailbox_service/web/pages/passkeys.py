@@ -129,12 +129,12 @@ class Proven:
 
     password: str
     code: str
-    proof: Answer | None
+    answer: Answer | None
     first: str | None
 
-    def proven(self) -> Proof:
+    def proof(self) -> Proof:
         """The proof as the domain takes it."""
-        return Proof(self.password, self.code, self.proof)
+        return Proof(self.password, self.code, self.answer)
 
 
 def proven(

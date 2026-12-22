@@ -11,6 +11,7 @@ from playwright.sync_api import Browser
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
 
+from ..conftest import ADMIN, memory_of
 from .phone_helpers import opened
 
 # Every control the person uses, outside a table that scrolls, whose
@@ -71,3 +72,31 @@ def test_no_control_is_cut_by_its_card_in_a_narrow_window(
             if wider or found:
                 cut[path] = found or ["the page is wider than the window"]
         assert cut == {}
+
+
+@pytest.mark.parametrize("width", [390, 1280])
+def test_one_long_word_keeps_the_page_as_wide_as_the_window(
+    browser: Browser, settings: Settings, services: Services, width: int
+) -> None:
+    """The sender writes the subject, and a name may be as long."""
+    word = "x" * 180
+    viewport = {"width": width, "height": 844}
+    with opened(browser, settings, services, viewport) as (page, base, account):
+        for message in memory_of(services, account).messages:
+            message.subject = word
+        user = services.users.create_user(ADMIN, word, [], [], description=word)
+        services.roles.create_role(ADMIN, word, [], [])
+        wide = {}
+        for path in (
+            f"/ui/accounts/{account}/mail/m1",
+            f"/ui/accounts/{account}/mail",
+            f"/ui/users/{user.id}?tab=rights",
+            f"/ui/roles/{word}",
+            "/ui/users",
+        ):
+            answer = page.goto(f"{base}{path}")
+            assert answer is not None and answer.ok, path
+            found = page.evaluate("document.documentElement.scrollWidth")
+            if found > width:
+                wide[path] = found
+        assert wide == {}

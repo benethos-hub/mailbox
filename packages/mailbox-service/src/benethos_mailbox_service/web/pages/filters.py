@@ -81,8 +81,11 @@ def filter_bar(
     *,
     search: Field | None = None,
     keep: Sequence[tuple[str, str]] = (),
+    path: str | None = None,
 ) -> FilterBar:
-    """The bar for this request: what is set, and a chip per value."""
+    """The bar for this request: what is set, and a chip per value.
+    ``path``: the page of the list, where a form's answer shows it at an
+    address of its own."""
     fields = list(fields)
     known = {f.name: f for f in fields}
     if search is not None:
@@ -97,7 +100,7 @@ def filter_bar(
     for name, value in query:
         if name in known and name not in kept:
             values.setdefault(name, []).append(value)
-    path = request.url.path
+    path = path or request.url.path
     chips = []
     for name, value in query:
         filter_field = known.get(name)

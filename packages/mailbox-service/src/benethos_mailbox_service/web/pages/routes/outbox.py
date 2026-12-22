@@ -96,6 +96,7 @@ async def outbox(
         can_cancel_any=caller.allows("update_account", account_id),
         can_cancel_own=caller.allows("cancel_send", account_id),
         me_id=caller.user_id,
+        retry_hours=mailbox.outgoing.outbox.retry_hours,
         # The outbox keeps each send as a draft: none without drafts.
         keeps_drafts=keeps_drafts,
         can=mail_rights(account),

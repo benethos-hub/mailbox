@@ -103,13 +103,15 @@ class ApiTokens:
         """A new token for a user. The plain token is returned once only."""
         self._users.get(user_id)
         if expires_at is not None and expires_at.utcoffset() is None:
-            raise BadRequestError("expires_at needs a time zone")
+            raise BadRequestError("expires_at needs a time zone", "expires_at")
         if expires_at is not None and expires_at <= self._clock():
-            raise BadRequestError("the token would be expired already")
+            raise BadRequestError("the token would be expired already", "expires_at")
         if expires_at is not None and expires_at > self._clock() + timedelta(
             days=MAX_TOKEN_DAYS
         ):
-            raise BadRequestError(f"a token lasts at most {MAX_TOKEN_DAYS} days")
+            raise BadRequestError(
+                f"a token lasts at most {MAX_TOKEN_DAYS} days", "expires_at"
+            )
         plain = new_token()
         token = ApiToken(
             id=secret.new_id("tok"),

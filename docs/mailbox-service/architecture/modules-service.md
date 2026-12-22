@@ -141,7 +141,8 @@ packages/mailbox-service/
                         #   user_names and records_filter for the lists
                         #   of records
         session.py      # sign-in with a password, server-side sessions,
-                        #   the pending sign-in before the code
+                        #   the pending sign-in before the code, what a
+                        #   form leaves for the page that follows (Left)
         qr.py           # QR codes as SVG data URIs (segno)
         passkeys.py     # the second step of a page: the ways it offers
                         #   (Ways, ways, offered, first_way), a
@@ -159,9 +160,12 @@ packages/mailbox-service/
         mailform.py     # the mail form: fields to a message, shown again
         forms.py        # form errors, failing: back with the message,
                         #   model_of and text_of: what a form holds
+        files.py        # the files the pages load, from a folder
         settings_form.py  # the form of the page Settings: what it
                         #   changes, what each field shows
         settings_search.py  # the search and the filters of that page
+        settings_words.py  # what that page says a change of each setting
+                        #   ends, or when it applies
         rights.py       # what the mail pages offer, by the rights on an account
         sender.py       # the tag of a message's sender check, in words
         effective.py    # a user's effective rights, grouped for reading

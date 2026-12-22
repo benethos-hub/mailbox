@@ -7,10 +7,12 @@ from __future__ import annotations
 import re
 from datetime import UTC, datetime, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.domain.activity import HOST
 
 from ...conftest import browser_user, memory_of
 from ...ui_helpers import post, queue_mail, sign_in
@@ -266,3 +268,14 @@ def test_send_later_folds_away_unless_it_holds_a_time(
     )
     assert refused.status_code == 400
     assert [m.group(1) for m in SEND_LATER.finditer(refused.text)] == [" open"]
+
+
+@pytest.mark.parametrize(("hours", "says"), [(48, "48 hours"), (1, "1 hour ")])
+def test_the_outbox_names_the_hours_that_hold(
+    ui: TestClient, services: Services, account_id: str, hours: int, says: str
+) -> None:
+    services.settings.live.take_once()
+    services.settings.live.save({"outbox_retry_hours": hours}, (), HOST)
+    page = ui.get(f"/ui/accounts/{account_id}/outbox").text
+    assert f"tried again for {says}" in page
+    assert "A send comes here with Put in outbox in the mail form" in page

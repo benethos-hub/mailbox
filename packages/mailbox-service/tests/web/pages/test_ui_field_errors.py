@@ -28,7 +28,11 @@ def _control(page: str, name: str) -> str:
 
 def _marked(page: str) -> list[str]:
     """The ids of the fields the page marks."""
-    return re.findall(r'aria-invalid="true" aria-describedby="e-([\w.-]+)"', page)
+    return re.findall(r'aria-invalid="true" aria-describedby="e-([\w.-]+)[ "]', page)
+
+
+def _notices(page: str) -> list[str]:
+    return re.findall(r'<div class="notice err" role="alert">(.*?)</div>', page)
 
 
 def _said_at(page: str, where: str) -> str:
@@ -48,19 +52,16 @@ def _password(ui: TestClient, current: str, new: str, repeat: str) -> str:
     return post(ui, "/ui/password", fields).text
 
 
-def test_a_wrong_password_opens_the_dialog_again(ui: TestClient) -> None:
-    """The proof of Change password is asked in a dialog: a wrong one
-    opens it again with the message, the cursor in its password, and
-    marks no field of the card."""
+def test_a_wrong_password_starts_at_the_new_one_again(ui: TestClient) -> None:
+    """The new password is never sent back, so the dialog of the proof
+    would stand over two empty fields: it stays closed, the refusal
+    stands at the top and the cursor in New password."""
     page = _password(ui, "not the one", LONG, LONG)
-    assert re.search(r'<dialog [^>]*id="change-password"[^>]* data-open', page)
-    dialog = page.split('id="change-password"', 1)[1]
-    assert (
-        '<div class="notice err" role="alert">Your password is not right.</div>'
-        in dialog
-    )
-    assert "autofocus" in _control(page, "current_password")
-    assert "autofocus" not in _control(page, "new_password")
+    assert "data-open" not in page
+    [notice] = _notices(page)
+    assert notice == "Your password is not right."
+    assert "autofocus" in _control(page, "new_password")
+    assert "autofocus" not in _control(page, "current_password")
     assert _marked(page) == []
     assert "The field is marked below." not in page
 

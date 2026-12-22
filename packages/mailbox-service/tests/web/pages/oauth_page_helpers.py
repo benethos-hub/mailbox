@@ -42,7 +42,9 @@ def build(
         **({"clock": clock} if clock is not None else {}),
     )
     services.vault.initialize()
-    return TestClient(create_app(config, services)), services
+    # Where the service is opened: its cookies go over https alone there.
+    at = config.public_url or "http://testserver"
+    return TestClient(create_app(config, services), base_url=at), services
 
 
 def start_sign_in(client: TestClient, **fields: str) -> httpx.Response:

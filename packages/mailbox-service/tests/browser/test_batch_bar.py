@@ -116,3 +116,42 @@ def test_the_bar_on_a_folder_counts_and_asks_red_for_delete(
         page.select_option("#f-batch-action", "move")
         expect(apply).to_be_disabled()
         assert violations(page) == []
+
+
+def _chosen_with_the_keyboard(page: Page, wanted: str) -> None:
+    """The action chosen as a person does with the arrow keys: a change of
+    the browser's own, after each listener of which it runs what was put
+    off. One made from a script waits for them all."""
+    choice = page.locator("#f-batch-action")
+    choice.focus()
+    down = [o for o in choice.locator("option").all_inner_texts()]
+    for key in ["ArrowUp"] * len(down) + ["ArrowDown"] * len(down):
+        if choice.input_value() == wanted:
+            return
+        choice.press(key)
+    assert choice.input_value() == wanted
+
+
+def test_the_bar_waits_for_the_folder_chosen_with_the_keyboard(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    account = apart(
+        create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
+    )
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/accounts/{account.id}/mail")
+        bar = page.locator("#batch")
+        apply = bar.locator('button[type="submit"]')
+        folder = bar.locator('select[name="folder"]')
+        page.locator('input[name="ids"]').first.check()
+        _chosen_with_the_keyboard(page, "move")
+        expect(folder).to_be_visible()
+        expect(apply).to_be_disabled()
+        folder.select_option(index=1)
+        expect(apply).to_be_enabled()
+        folder.select_option("")
+        _chosen_with_the_keyboard(page, "read")
+        expect(folder).to_be_hidden()
+        expect(apply).to_be_enabled()
+        assert violations(page) == []

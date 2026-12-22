@@ -10,9 +10,14 @@ from playwright.sync_api import Dialog, Page, Request, Route, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.data.models import Folder, FolderRole, ProviderType
+from benethos_mailbox_service.data.models import (
+    Folder,
+    FolderRole,
+    Grant,
+    ProviderType,
+)
 
-from ..conftest import browser_admin, create_account, memory_of, relearn
+from ..conftest import ADMIN, browser_admin, create_account, memory_of, relearn
 from .conftest import apart, served, sign_in, violations
 
 
@@ -118,8 +123,6 @@ def test_a_form_that_takes_long_locks_and_posts_once(
         expect(button).to_be_disabled()
         expect(button).to_have_class(re.compile(r"\bbusy\b"))
         page.evaluate("document.querySelector('form[data-busy]').requestSubmit()")
-        page.wait_for_timeout(300)
-        assert len(posts) == 1
         # Shown again from the history, the form is as it was.
         page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow'))")
         expect(button).to_be_enabled()
@@ -128,6 +131,8 @@ def test_a_form_that_takes_long_locks_and_posts_once(
         page.unroute("**/ui/login")
         button.click()
         page.wait_for_url(f"{base}/ui")
+        # By now a second post would have come.
+        assert len(posts) == 1
         assert violations(page) == []
 
 
@@ -200,9 +205,52 @@ def test_the_password_page_shows_and_checks_the_new_one(
         repeat.fill("a long new passphrase!")
         assert repeat.evaluate("field => field.validationMessage") != ""
         page.get_by_role("button", name="Change password").click()
-        page.wait_for_timeout(300)
-        assert page.url == f"{base}/ui/password"
-        expect(page.locator(".notice.err")).to_have_count(0)
+        # The browser refuses the field, which takes the cursor: the dialog
+        # that would ask the proof stays closed.
+        expect(repeat).to_be_focused()
+        expect(page.locator("dialog#change-password")).to_be_hidden()
         repeat.fill("a long new passphrase")
         assert repeat.evaluate("field => field.validationMessage") == ""
         assert violations(page) == []
+
+
+def test_an_entry_taken_out_of_a_grant_asks_before_the_page_is_left(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """The bin leaves no field that differs, and the grant would reach
+    every folder once saved."""
+    grant = Grant(accounts=["*"], allow=["mail.read"], folders=["inbox"])
+    services.roles.create_role(ADMIN, "reader", [grant])
+    asked = _asked(page)
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        for removes in (False, True):
+            page.goto(f"{base}/ui/roles/reader")
+            page.eval_on_selector_all(
+                "main details", "all => all.map(d => d.open = true)"
+            )
+            page.click('button[data-toggle="grant-0"]')
+            if removes:
+                page.get_by_role("button", name="Remove inbox").click()
+            page.click('a[href="/ui/log"]')
+            page.wait_for_url(f"{base}/ui/log")
+            assert asked == (["beforeunload"] if removes else [])
+
+
+def test_a_double_click_makes_one_token(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    user = services.users.create_user(ADMIN, "bot", [], [])
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        posts: list[str] = []
+        page.on(
+            "request", lambda r: posts.append(r.url) if r.method == "POST" else None
+        )
+        page.goto(f"{base}/ui/users/{user.id}?tab=access")
+        page.fill("#f-token-name", "laptop")
+        page.locator("#new-token button.primary").dblclick()
+        expect(page.locator("code.secret")).to_be_visible()
+        assert len(posts) == 1
+        assert violations(page) == []
+    assert len(services.tokens.list_tokens(ADMIN, user.id)) == 1

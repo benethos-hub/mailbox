@@ -4,7 +4,7 @@ password."""
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Any
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Form, Request
@@ -15,16 +15,15 @@ from benethos_mailbox_common.values import secret
 from ....domain.auth import SignedIn
 from ....errors import (
     CodeWaitError,
-    MailboxServiceError,
     RateLimitedError,
     SetupRequiredError,
     SignInOverError,
     UnauthorizedError,
 )
 from ...services import Passwords, Status, get_auth
-from ...urls import client_address
+from ...urls import client_address, public_base
 from ..deps import Actor, Viewer
-from ..forms import FormError, failing
+from ..forms import failing
 from ..navigation import settings_tab
 from ..passkeys import answer, answered, challenge, first_way, offered, ways
 from ..refusals import sentence
@@ -33,6 +32,7 @@ from ..session import (
     NOTICE_ENDED,
     PASSWORD_PAGE,
     PATH,
+    Left,
     SessionStore,
     SignInRequiredError,
     current,
@@ -117,17 +117,17 @@ async def login(
 ) -> Response:
     expected = request.cookies.get(LOGIN_COOKIE) or ""
     if not expected or not secret.same(nonce, expected):
-        return _to_login("expired")
+        return _to_login("expired", next)
     try:
         signed = await get_auth(request).sign_in(
             name, password, source=client_address(request)
         )
     except RateLimitedError as exc:
-        return _throttled(exc)
+        return _throttled(exc, next)
     except SetupRequiredError:
-        return _to_login("setup")
+        return _to_login("setup", next)
     except UnauthorizedError:
-        return _to_login("invalid")
+        return _to_login("invalid", next)
     store = store_of(request)
     # A session the browser held before is ended, never taken over.
     store.drop(request.cookies.get(COOKIE))
@@ -191,6 +191,7 @@ async def code_page(
         else (WRONG_CODE if wrong else None),
         ways=ways(request, pending.user_id, begun.options if begun else None),
         first=_FIRST.get(code),
+        cancel=_login_url(pending.next, {}),
     )
 
 
@@ -206,8 +207,10 @@ async def sign_in_with_code(
     store = store_of(request)
     pending_id = request.cookies.get(PENDING_COOKIE) or ""
     pending = store.pending(pending_id)
-    if pending is None or not secret.same(nonce, pending.csrf):
+    if pending is None:
         return _to_login("code_expired")
+    if not secret.same(nonce, pending.csrf):
+        return _to_login("code_expired", pending.next)
     kept, pending.challenge = pending.challenge, None
     try:
         signed = get_auth(request).sign_in_with_code(
@@ -224,21 +227,21 @@ async def sign_in_with_code(
         return RedirectResponse(where, status_code=303)
     except RateLimitedError as exc:
         store.drop_pending(pending_id)
-        return _throttled(exc)
+        return _throttled(exc, pending.next)
     except SignInOverError:
         store.drop_pending(pending_id)
-        return _to_login("password_changed")
+        return _to_login("password_changed", pending.next)
     except UnauthorizedError:
         if store.missed(pending_id):
             return RedirectResponse(_wrong(code, passkey), status_code=303)
-        return _to_login("code_tries")
+        return _to_login("code_tries", pending.next)
     store.drop_pending(pending_id)
     return _session(request, store, signed, pending.next)
 
 
-def _throttled(exc: RateLimitedError) -> Response:
+def _throttled(exc: RateLimitedError, next: str) -> Response:
     """Back to the sign-in, with the whole minutes to wait, at least one."""
-    return _to_login("throttled", minutes=max(1, -(-exc.retry_after // 60)))
+    return _to_login("throttled", next, minutes=max(1, -(-exc.retry_after // 60)))
 
 
 # The method a wrong code came by, shown first again on the code page,
@@ -256,21 +259,32 @@ def _wrong(code: str, passkey: str) -> str:
     return f"{CODE_PAGE}?wrong=1&code={kind}"
 
 
-def _to_login(notice: str, **values: int) -> Response:
-    query = urlencode({"notice": notice, **values})
-    return RedirectResponse(f"{PATH}/login?{query}", status_code=303)
+def _to_login(notice: str, next: str = PATH, **values: int) -> Response:
+    query = {"notice": notice, **values}
+    return RedirectResponse(_login_url(next, query), status_code=303)
+
+
+def _login_url(next: str, query: dict[str, Any]) -> str:
+    """The sign-in, which goes on to ``next`` after it, unless that is the
+    start anyway."""
+    page = local_path(next, PATH)
+    asked = urlencode({**query, **({"next": page} if page != PATH else {})})
+    return f"{PATH}/login" + (f"?{asked}" if asked else "")
 
 
 def _set(response: Response, request: Request, name: str, value: str) -> None:
     """A cookie of the UI: scripts cannot read it, other sites cannot send
-    it, and over HTTPS it stays there."""
+    it, and it goes over HTTPS alone where the request came so or the
+    public address is https (decided 2026-12-22): a proxy the service does
+    not name hides the first."""
+    at_home = public_base(request).startswith("https://")
     response.set_cookie(
         name,
         value,
         httponly=True,
         samesite="strict",
         path=PATH,
-        secure=request.url.scheme == "https",
+        secure=at_home or request.url.scheme == "https",
     )
 
 
@@ -284,26 +298,6 @@ async def logout(request: Request, caller: Actor) -> Response:
 
 
 # --- the own password -------------------------------------------------------------
-
-
-def _password_field(exc: MailboxServiceError | FormError) -> str | None:
-    """The field of the Password page a refusal belongs to: the current
-    password, the new one, or none, for a code."""
-    message = exc.message
-    if "current password" in message:
-        return "current_password"
-    return "new_password" if "password" in message else None
-
-
-# The dialog of Change password, which asks the proof
-# (components/password.html).
-PROOF_DIALOG = "change-password"
-
-
-def _password_dialog(exc: MailboxServiceError | FormError) -> str | None:
-    """The dialog a refusal opens again: the one of the proof, but for a
-    refused new password, which the card marks."""
-    return None if _password_field(exc) == "new_password" else PROOF_DIALOG
 
 
 @router.get("/password")
@@ -338,10 +332,12 @@ async def change_password(
     here = settings_tab(caller.user_id) if back_to == "settings" else PASSWORD_PAGE
     if new_password != repeat_password:
         differ = "The two new passwords differ."
-        return back(request, here, error=differ, field="repeat_password")
+        return back(request, here, left=Left(error=differ, field="repeat_password"))
     proof = answered(request, passkey)
+    # A refused proof opens no dialog again (decided 2026-12-22): the new
+    # password is never sent back, so it is typed anew first.
     first = first_way(code, passkey)
-    with failing(here, first=first, field=_password_field, dialog=_password_dialog):
+    with failing(here, first=first, field="current_password"):
         stamp = await passwords.change_password(
             caller, current_password, new_password, code, proof
         )

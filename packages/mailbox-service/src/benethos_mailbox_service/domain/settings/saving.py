@@ -27,6 +27,8 @@ from ..rights import Access
 from .changes import ADDS, Offered, asks_proof
 from .kinds import bounds_of, rule_words, setting_kind, within
 from .live import LiveSettings
+from .register import ENTRIES
+from .values import SettingsRefusedError, rule_alone
 
 T = TypeVar("T")
 # A number as the checks of the start read it from a text.
@@ -111,7 +113,7 @@ class Saving:
         try:
             _, after, _ = self._live.planned(values, resets)
         except BadRequestError as exc:
-            return Review(whole=exc.message, touched=touched)
+            return _refusal(exc, touched)
         before = self._live.newest()
         changes = tuple(
             Change(name, getattr(before, name), getattr(after, name), name in resets)
@@ -132,7 +134,7 @@ class Saving:
         if not review.changes:
             return 0
         if review.asks:
-            await self._auth.reconfirm(access, proof.password, proof.code, proof.answer)
+            await self._auth.reconfirm(access, proof)
         self._live.save(review.values, review.resets, Actor.of(access))
         return len(review.changes)
 
@@ -140,6 +142,24 @@ class Saving:
         """The entries the configuration names for a setting that adds to
         them: they always apply and are not sent."""
         return tuple(getattr(self._live.start, name)) if name in ADDS else ()
+
+
+def _refusal(exc: BadRequestError, touched: tuple[str, ...]) -> Review:
+    """What the checks of the start refuse of a save: a rule at its
+    setting where its value breaks one alone, else as a whole, with each
+    setting by its label."""
+    if isinstance(exc, SettingsRefusedError):
+        at = {name: rule for name, rule in exc.rules.items() if name in touched}
+        if at:
+            return Review(refused=at, touched=touched)
+        said = exc.together or exc.message
+        for name in sorted(exc.names, key=len, reverse=True):
+            said = said.replace(name, f'"{ENTRIES[name].label}"')
+        return Review(whole=said, touched=touched)
+    if exc.field is not None and exc.field in touched:
+        rule = rule_alone(exc.field, exc.message)
+        return Review(refused={exc.field: rule}, touched=touched)
+    return Review(whole=exc.message, touched=touched)
 
 
 def _value(name: str, offer: Offered, given: Any, fixed: tuple[str, ...]) -> Any:

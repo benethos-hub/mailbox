@@ -11,7 +11,7 @@
 <ul class="lines">
   {% for health in service.attention %}
   <li>
-    <a href="/ui/accounts/{{ health.account.id }}">{{ health.account.email }}</a>
+    {% if me.allows("get_account", health.account.id) %}<a href="/ui/accounts/{{ health.account.id }}">{{ health.account.email }}</a>{% else %}{{ health.account.email }}{% endif %}
     {% set account = health.account %}{% include "partials/account_status.html" %}
     {% if health.sync.last_error %}<span class="muted">sync failed {{ health.sync.last_error_at | when }}: {{ health.sync.last_error }}</span>{% endif %}
     {% set outbox = "/ui/accounts/" ~ health.account.id ~ "/outbox" if health.account.id in outboxes else none %}
@@ -22,7 +22,7 @@
   <li>The authorization server of connected apps <span class="tag bad">does not answer</span> <span class="muted">Apps cannot connect, and their calls answer 503 until it is back.</span></li>
   {% endif %}
   {% for webhook in service.failing %}
-  <li><a class="mono" href="/ui/webhooks/{{ webhook.id }}">{{ webhook.url }}</a> <span class="tag bad">failing</span> <span class="muted">{{ webhook.last_error }}</span></li>
+  <li>{% if me.allows("get_webhook") %}<a class="mono" href="/ui/webhooks/{{ webhook.id }}">{{ webhook.url }}</a>{% else %}<span class="mono">{{ webhook.url }}</span>{% endif %} <span class="tag bad">failing</span> <span class="muted">{{ webhook.last_error }}</span></li>
   {% endfor %}
 </ul>
 {% endif %}

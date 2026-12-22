@@ -29,7 +29,7 @@ from .address_lists import DIALOG
 from .deps import account_names, if_allowed
 from .editor import editor
 from .effective import view_of
-from .forms import REFUSED, text_of
+from .forms import REFUSED, text_of, texts_of
 from .navigation import user_tab
 from .session import take_once
 from .templates import render
@@ -100,7 +100,7 @@ class UserForm:
         return cls(
             name=text_of(form, "name"),
             description=text_of(form, "description"),
-            roles=[str(role) for role in form.getlist("roles")],
+            roles=texts_of(form, "roles"),
             signs_in_to=str(form.get("signs_in_to") or "api"),
             one_time="one_time" in form,
             ui_sign_in=form.get("signs_in_to") == "ui",

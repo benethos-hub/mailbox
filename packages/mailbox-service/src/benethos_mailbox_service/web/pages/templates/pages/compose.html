@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import breadcrumb, csrf_field, icon with context %}
+{% from "components/ui.html" import breadcrumb, csrf_field, field_error, icon, invalid with context %}
 
 {% block title %}{{ title }} · {{ account.email }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ title }}{% endblock %}
 {% block subheading %}{{ breadcrumb(trail + [(title, None)]) }}{% endblock %}
 {% block content %}
-{% if error %}<div class="notice err" role="alert">{{ error }}</div>{% endif %}
-
+{# The field a refusal belongs to, marked with it. #}
+{% set bad = {err_field: err} if refused and err_field else {} %}
 {% if original is not none %}
 <section class="card">
   <header><h2>{{ action_name }}: {{ original.subject | or_missing }}</h2><span class="meta">{{ original.sender | address }}, {{ original.date | when }}</span></header>
@@ -37,7 +37,7 @@
 <div class="notice warn">You may neither send nor save drafts from this account.</div>
 {% endif %}
 
-<form method="post" enctype="multipart/form-data" data-busy data-unsaved{% if error %} data-typed{% endif %} action="{{ '/ui/accounts/' ~ account.id ~ ('/drafts/' ~ draft_id if draft_id else '/compose') }}">
+<form method="post" enctype="multipart/form-data" data-busy data-unsaved{% if refused %} data-typed{% endif %} action="{{ '/ui/accounts/' ~ account.id ~ ('/drafts/' ~ draft_id if draft_id else '/compose') }}">
   {{ csrf_field() }}
   <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}" />
   {% if values.get("original") %}
@@ -52,25 +52,29 @@
           <span class="label">From</span>
           <span class="mono" id="f-from">{{ account.email }}</span>
         </div>
-        <div class="field wide">
+        <div class="field wide{{ ' invalid' if bad.get("to") }}">
           <label for="f-to">To</label>
-          <input id="f-to" name="to" value="{{ values.get('to', '') }}" placeholder="{{ 'Empty: as the original' if values.get('action') in ('reply', 'reply_all') else 'name@example.org, Name <other@example.org>' }}" />
+          <input id="f-to" name="to" value="{{ values.get('to', '') }}" placeholder="{{ 'Empty: as the original' if values.get('action') in ('reply', 'reply_all') else 'name@example.org, Name <other@example.org>' }}"{{ invalid("to", bad.get("to")) }} />
+          {{ field_error("to", bad.get("to")) }}
         </div>
         {# Cc and Bcc share one row of the form's width. #}
         <div class="wide pair">
-          <div class="field">
+          <div class="field{{ ' invalid' if bad.get("cc") }}">
             <label for="f-cc">Cc</label>
-            <input id="f-cc" name="cc" value="{{ values.get('cc', '') }}" />
+            <input id="f-cc" name="cc" value="{{ values.get('cc', '') }}"{{ invalid("cc", bad.get("cc")) }} />
+            {{ field_error("cc", bad.get("cc")) }}
           </div>
-          <div class="field">
+          <div class="field{{ ' invalid' if bad.get("bcc") }}">
             <label for="f-bcc">Bcc</label>
-            <input id="f-bcc" name="bcc" value="{{ values.get('bcc', '') }}" />
-            <span class="hint">Receive it, but appear in no header.</span>
+            <input id="f-bcc" name="bcc" value="{{ values.get('bcc', '') }}"{{ invalid("bcc", bad.get("bcc"), "h-bcc") }} />
+            {{ field_error("bcc", bad.get("bcc")) }}
+            <span class="hint" id="h-bcc">Receive it, but appear in no header.</span>
           </div>
         </div>
-        <div class="field wide">
+        <div class="field wide{{ ' invalid' if bad.get("subject") }}">
           <label for="f-subject">Subject</label>
-          <input id="f-subject" name="subject" value="{{ values.get('subject', '') }}" />
+          <input id="f-subject" name="subject" value="{{ values.get('subject', '') }}"{{ invalid("subject", bad.get("subject")) }} />
+          {{ field_error("subject", bad.get("subject")) }}
         </div>
         <div class="field wide">
           <label for="f-text">Text</label>
@@ -97,7 +101,7 @@
         <span class="label" id="l-attached">Attached</span>
         <div class="checks">
           {% for a in stored.attachments %}
-          <span class="check">{{ a.filename | or_missing }} ({{ a.size | size }}) <label class="check"><input type="checkbox" name="drop" value="{{ a.id }}" /> remove</label></span>
+          <span class="check">{{ a.filename | or_missing }} ({{ a.size | size }}) <label class="check"><input type="checkbox" name="drop" value="{{ a.id }}"{% if a.id in dropped %} checked{% endif %} /> remove</label></span>
           {% endfor %}
         </div>
       </div>
@@ -105,15 +109,16 @@
       <div class="field">
         <label for="f-attachments">Attach files</label>
         <input id="f-attachments" name="attachments" type="file" multiple />
-        <span class="hint">Up to 25 MB together.{% if error %} Files chosen before must be chosen again.{% endif %}</span>
+        <span class="hint">Up to 25 MB together.{% if refused and not saved %} Files chosen before must be chosen again.{% endif %}</span>
       </div>
       {% if can_queue %}
       <details class="fold"{% if values.get('send_at') %} open{% endif %}>
         <summary>Send later</summary>
-        <div class="field">
+        <div class="field{{ ' invalid' if bad.get("send_at") }}">
           <label for="f-send_at">Send at</label>
-          <input id="f-send_at" name="send_at" type="datetime-local" value="{{ values.get('send_at', '') }}" />
-          <span class="hint">In {{ time_zone() }}, at most 30 days ahead. For <strong>Put in outbox</strong>: empty sends it as soon as it can.</span>
+          <input id="f-send_at" name="send_at" type="datetime-local" value="{{ values.get('send_at', '') }}"{{ invalid("send_at", bad.get("send_at"), "h-send_at") }} />
+          {{ field_error("send_at", bad.get("send_at")) }}
+          <span class="hint" id="h-send_at">In {{ time_zone() }}, at most 30 days ahead. For <strong>Put in outbox</strong>: empty sends it as soon as it can.</span>
         </div>
       </details>
       {% endif %}

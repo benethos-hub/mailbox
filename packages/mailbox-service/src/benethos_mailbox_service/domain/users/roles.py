@@ -44,11 +44,11 @@ class RoleService:
         service: list[str] | None = None,
     ) -> Role:
         access.require("create_role")
-        role_id = named("a role", role_id)
+        role_id = named("a role", role_id, "id")
         if "/" in role_id or role_id in UNREACHABLE_IDS:
             raise BadRequestError("a role's id cannot hold a / or be ., .. or new")
         if role_id in {role.id for role in self._roles.list()}:
-            raise ConflictError(f"role {role_id} exists")
+            raise ConflictError(f"role {role_id} exists", "id")
         with self._activity.atomic():
             role = self._save(
                 access, Role(id=role_id, service=service or [], grants=grants)

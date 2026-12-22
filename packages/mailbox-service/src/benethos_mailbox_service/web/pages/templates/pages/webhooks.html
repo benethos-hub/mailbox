@@ -16,7 +16,7 @@
     <tbody>
       {% for hook in webhooks %}
       <tr>
-        <td class="name" data-narrow-text><a class="mono" href="/ui/webhooks/{{ hook.id }}">{{ hook.url }}</a></td>
+        <td class="name" data-narrow-text>{% if me.allows("get_webhook") %}<a class="mono" href="/ui/webhooks/{{ hook.id }}">{{ hook.url }}</a>{% else %}<span class="mono">{{ hook.url }}</span>{% endif %}</td>
         <td>{% for event in hook.events %}<span class="tag">{{ event }}</span> {% endfor %}</td>
         <td>{% if hook.accounts is none %}every account you may read{% else %}{% for account in hook.accounts %}{{ names.get(account, account) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</td>
         <td>{{ ago(hook.last_delivery_at) }}</td>

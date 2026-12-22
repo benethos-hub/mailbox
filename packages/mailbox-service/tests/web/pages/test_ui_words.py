@@ -13,6 +13,7 @@ from benethos_mailbox_service.data.models import AccountStatus, ProviderType
 from benethos_mailbox_service.web.pages.words import WORDS, provider_word
 
 from ...ui_helpers import csrf_of
+from .page_walk_helpers import walked_from
 
 pytestmark = pytest.mark.usefixtures("master_key")
 OPTION = re.compile(r'<option value="([^"]+)"[^>]*>([^<]*)</option>')
@@ -88,13 +89,35 @@ def test_writing_a_mail_has_one_word(ui: TestClient, account_id: str) -> None:
     assert "<h1>New message</h1>" in ui.get(f"/ui/accounts/{account_id}/compose").text
 
 
+# The choices that name records of the installation by their own names, and
+# the activities, which are named as the API names them.
+_RECORDS = {
+    "activity",
+    "folder",
+    "parent",
+    "account",
+    "account_id",
+    "role",
+    "load",
+    "user",
+}
+SELECT = re.compile(r'<select[^>]*name="([^"]+)"[^>]*>(.*?)</select>', re.S)
+
+
 def test_no_option_shows_a_stored_value(ui: TestClient, account_id: str) -> None:
     words = {v: w for table in WORDS.values() for v, w in table.items()}
     words |= {p.value: provider_word(p) for p in ProviderType}
-    for path in ("/ui/accounts", "/ui/sends", f"/ui/accounts/{account_id}/outbox"):
-        page = ui.get(path).text
-        for value, label in OPTION.findall(page):
-            label = html.unescape(label).strip()
-            assert "_" not in label, (path, value, label)
-            if value in words:
-                assert label == words[value], (path, value, label)
+    outbox = f"/ui/accounts/{account_id}/outbox"
+    walk = walked_from(ui, "/ui", outbox)
+    met = set()
+    for path, page in walk.pages.items():
+        for name, options in SELECT.findall(page):
+            if name in _RECORDS:
+                continue
+            for value, label in OPTION.findall(options):
+                met.add(path)
+                label = html.unescape(label).strip()
+                assert "_" not in label, (path, value, label)
+                if value in words:
+                    assert label == words[value], (path, value, label)
+    assert {"/ui/accounts", "/ui/sends", outbox} <= met

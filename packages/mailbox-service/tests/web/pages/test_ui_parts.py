@@ -17,6 +17,7 @@ from benethos_mailbox_service.web.pages.templates import (
     STATIC_DIR,
     TEMPLATE_DIR,
     ago,
+    replied,
     when,
 )
 
@@ -37,7 +38,9 @@ def _held() -> set[str]:
 def test_every_mark_has_an_icon_in_the_sprite() -> None:
     """The UI picks the icon of each mark of ``mailbox-common``, which
     names none (review 2026-11-17, finding 27)."""
-    assert set(MARK_ICONS) == {mark.keyword for mark in marks.MARKS}
+    # A list draws the two that say a message was answered or forwarded.
+    drawn = replied([mark.keyword for mark in marks.MARKS])
+    assert set(MARK_ICONS) == {mark.keyword for mark in drawn}
     assert set(MARK_ICONS.values()) <= _held()
 
 

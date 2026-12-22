@@ -11,7 +11,7 @@
   {{ second_step("login", ways, focus=True, legend=False, first=first) }}
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Sign in</button>
-    <a class="btn" href="/ui/login">Cancel</a>
+    <a class="btn" href="{{ cancel }}">Cancel</a>
   </div>
   <p class="hint">None of them left? An administrator can remove your second factor.</p>
 </form>

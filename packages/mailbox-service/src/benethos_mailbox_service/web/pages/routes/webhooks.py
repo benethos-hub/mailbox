@@ -16,7 +16,7 @@ from ....domain.webhooks import WebhookService
 from ...services import Webhooks
 from ..deps import Actor, Viewer, account_names, accounts_for
 from ..filters import Field, filter_bar
-from ..forms import REFUSED, FormError, failing, model_of, text_of
+from ..forms import REFUSED, FormError, failing, model_of, text_of, texts_of
 from ..session import show_once, take_once
 from ..templates import back, render
 
@@ -90,9 +90,9 @@ class WebhookForm:
     def of(cls, form: FormData) -> WebhookForm:
         return cls(
             url=text_of(form, "url"),
-            events=[str(e) for e in form.getlist("events")],
+            events=texts_of(form, "events"),
             every=form.get("every") == "1",
-            accounts=[str(a) for a in form.getlist("accounts")],
+            accounts=texts_of(form, "accounts"),
         )
 
     @classmethod
@@ -110,13 +110,14 @@ def _fields_of(form: FormData) -> dict[str, Any]:
     shapes. Every account is ``accounts`` None."""
     typed = WebhookForm.of(form)
     if not typed.every and not typed.accounts:
-        raise FormError("Choose the accounts, or every account.")
+        raise FormError("Choose the accounts, or every account.", "accounts")
     if typed.every and typed.accounts:
         raise FormError(
-            "Choose every account or only the ticked ones: both were chosen."
+            "Choose every account or only the ticked ones: both were chosen.",
+            "accounts",
         )
     if not typed.events:
-        raise FormError("Choose at least one event.")
+        raise FormError("Choose at least one event.", "events")
     return {
         "url": typed.url,
         "events": typed.events,

@@ -50,7 +50,7 @@
 <form method="post" action="/ui/webhooks/{{ webhook.id }}">
   {{ csrf_field() }}
   {% call card("Change", meta="Its deliveries and where its posts stand stay, its secret too.") %}
-    {{ webhook_fields(typed, events, accounts) }}
+    {{ webhook_fields(typed, events, accounts, marked=err_field, error=err) }}
     <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
   {% endcall %}
 </form>

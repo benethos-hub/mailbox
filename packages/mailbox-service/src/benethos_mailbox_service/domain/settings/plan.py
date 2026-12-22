@@ -45,7 +45,9 @@ def planned(
         added = entries(value)
         named = [entry for entry in added if entry in fixed]
         if named:
-            raise BadRequestError(f"{name}: the configuration names {named[0]} already")
+            raise BadRequestError(
+                f"{name}: the configuration names {named[0]} already", name
+            )
         whole[name] = fixed + added
         stored[name] = json.dumps(list(dict.fromkeys(added)))
     for name in resets:
@@ -55,7 +57,7 @@ def planned(
     for name in values:
         kept = getattr(held, name)
         if isinstance(kept, list) and len(kept) < len(whole[name]):
-            raise BadRequestError(f"{name} names an entry twice")
+            raise BadRequestError(f"{name} names an entry twice", name)
     rows = [
         row(
             name,

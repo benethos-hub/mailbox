@@ -171,7 +171,7 @@ class WebhookService:
         given = request.model_fields_set
         for name in ("url", "events"):
             if name in given and getattr(request, name) is None:
-                raise BadRequestError(f"the webhook's {name} cannot be null")
+                raise BadRequestError(f"the webhook's {name} cannot be null", name)
         url = request.url if request.url is not None else hook.url
         events = list(dict.fromkeys(request.events or hook.events))
         accounts = hook.accounts
@@ -294,10 +294,12 @@ def _check_url(url: str) -> None:
         parts = urlsplit(url)
         port = parts.port
     except ValueError:
-        raise BadRequestError("the webhook url is not a url") from None
+        raise BadRequestError("the webhook url is not a url", "url") from None
     if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise BadRequestError("the webhook url must be http or https, with a host")
+        raise BadRequestError(
+            "the webhook url must be http or https, with a host", "url"
+        )
     if parts.username is not None or parts.password is not None:
-        raise BadRequestError("the webhook url must not carry credentials")
+        raise BadRequestError("the webhook url must not carry credentials", "url")
     if port == 0:
-        raise BadRequestError("the webhook url has no valid port")
+        raise BadRequestError("the webhook url has no valid port", "url")

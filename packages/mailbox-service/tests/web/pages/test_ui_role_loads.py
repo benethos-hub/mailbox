@@ -180,8 +180,14 @@ def test_a_load_asks_to_read_the_role(
     page = post(app_client, "/ui/users/new/load", {"name": "x", "load": "tpl"})
     assert "It needs the right to get role." in page.text
     assert LOADED.format("tpl") not in page.text
+    # A token of the API opens no page: without a session to the sign-in.
     headers = bearer_for(services, service=["admin"])
-    assert app_client.post("/ui/users/new/load", headers=headers).status_code != 200
+    app_client.cookies.clear()
+    answer = app_client.post(
+        "/ui/users/new/load", headers=headers, follow_redirects=False
+    )
+    assert answer.status_code == 303
+    assert answer.headers["location"].startswith("/ui/login")
 
 
 # --- New role starts from a role -------------------------------------------------

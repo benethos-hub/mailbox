@@ -39,6 +39,33 @@ def test_a_name_holds_no_control_character_of_either_block(value: str) -> None:
     assert has_control(f"a{value}b")
 
 
+# What nobody sees: the space and the joiner of no width, the byte order
+# mark, the soft hyphen, and the tags at both ends of their block.
+UNSEEN = ["\u200b", "\u2060", "\ufeff", "\u00ad", "\U000e0000", "\U000e007f"]
+
+
+@pytest.mark.parametrize("value", UNSEEN)
+def test_a_name_holds_nothing_nobody_sees(value: str) -> None:
+    assert has_control(f"a{value}b")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "\u200c",
+        "\u200d",
+        "\ufe0e",
+        "\ufe0f",
+        "\U000e0100",
+        # A family, joined, and a heart in colour.
+        "\U0001f468\u200d\U0001f469\u200d\U0001f467",
+        "\u2764\ufe0f",
+    ],
+)
+def test_a_name_may_hold_what_an_emoji_and_a_script_need(value: str) -> None:
+    assert not has_control(f"a{value}b")
+
+
 @pytest.mark.parametrize("value", ["a b", "é", "ümlaut", "\xa0", "名前"])
 def test_a_name_may_hold_spaces_and_letters_beyond_ascii(value: str) -> None:
     assert not has_control(value)

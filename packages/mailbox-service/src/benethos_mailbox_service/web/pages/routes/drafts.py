@@ -129,6 +129,7 @@ async def _submit(
     # The draft's id from here on: a provider may store a replaced draft
     # under a new one (Microsoft, JMAP).
     current = draft_id
+    kept = False
     try:
         if doing == "delete":
             await mailbox.outgoing.delete_draft(caller, account_id, draft_id)
@@ -146,7 +147,7 @@ async def _submit(
             build(DraftMessage, fields),
             keep_attachments=_kept(stored, form),
         )
-        current = saved.id
+        current, kept = saved.id, True
         if doing == "queue":
             job = await mailbox.outgoing.queue_draft(
                 caller,
@@ -169,10 +170,18 @@ async def _submit(
             text_of(form, "idempotency_key", strip=False) or None,
         )
     except (ComposeError, MailboxServiceError) as exc:
-        if current != draft_id:
-            # Saved under its new id, then not sent: the form goes on with it.
+        if kept:
+            # Saved, then not sent: the form goes on with the draft as it is
+            # now, its files among it.
             stored = await message_if_readable(request, caller, account_id, current)
         return await show_again(
-            request, caller, account, form, exc, draft_id=current, stored=stored
+            request,
+            caller,
+            account,
+            form,
+            exc,
+            draft_id=current,
+            stored=stored,
+            saved=kept,
         )
     return back(request, mail_url(account_id), sent_text(result))

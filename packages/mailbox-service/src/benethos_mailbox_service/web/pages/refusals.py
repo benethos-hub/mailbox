@@ -48,7 +48,7 @@ _STARTS = frozenset(
     "unknown invalid "
     "some more too at choose tick name enter give grant message account "
     "user role webhook folder token setting password code search send "
-    "sending draft key app connection device passkey".split()
+    "sending draft key app connection device passkey you".split()
 )
 _FIRST = re.compile(r"[a-z]+(?=[\s:,]|$)")
 

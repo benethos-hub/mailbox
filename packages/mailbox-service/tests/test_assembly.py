@@ -39,8 +39,9 @@ PART_LINES = {
 
 def test_nothing_below_reaches_the_assembly_or_the_command_line() -> None:
     """The layers and what they share are built by the assembly. Were one
-    of them to import it, the assembly could no longer pick its parts."""
-    above = {"assembly", "cli", "__main__"}
+    of them to import it, the assembly could no longer pick its parts.
+    The logging is set up above them as well (``logs``)."""
+    above = {"assembly", "cli", "__main__", "logs"}
     violations = [
         f"{name}:{line} imports {imported}"
         for name, path in modules()

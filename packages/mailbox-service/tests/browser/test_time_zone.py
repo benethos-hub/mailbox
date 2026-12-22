@@ -6,13 +6,20 @@ from __future__ import annotations
 
 import re
 
-from playwright.sync_api import Browser, expect
+from playwright.sync_api import Browser, Page, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
 
 from ..conftest import browser_admin
 from .conftest import apart, recording, served, sign_in, violations
+
+
+def _shown(page: Page) -> str:
+    """What a person reads on the page. Its source holds random values as
+    well, such as the token of its forms, and one in some thousands of
+    those holds any three letters."""
+    return page.locator("body").inner_text()
 
 
 def test_times_follow_the_browser_and_then_the_choice(
@@ -26,7 +33,7 @@ def test_times_follow_the_browser_and_then_the_choice(
             own = page.locator('a.item:has-text("Your page")').get_attribute("href")
             page.goto(f"{base}{own}?tab=access")
             expect(page.locator("footer")).to_contain_text("Times in Asia/Tokyo")
-            assert re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d JST", page.content())
+            assert re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d JST", _shown(page))
 
             page.goto(f"{base}{own}?tab=settings")
             zone = page.locator("#f-zone")
@@ -49,7 +56,7 @@ def test_times_follow_the_browser_and_then_the_choice(
 
             page.goto(f"{base}{own}?tab=access")
             expect(page.locator("footer")).to_contain_text("Times in America/St_Johns")
-            assert re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d N[SD]T", page.content())
-            assert "JST" not in page.content()
+            assert re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d N[SD]T", _shown(page))
+            assert "JST" not in _shown(page)
     finally:
         context.close()

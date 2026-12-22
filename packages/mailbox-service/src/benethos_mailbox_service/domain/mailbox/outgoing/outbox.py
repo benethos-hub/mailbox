@@ -69,6 +69,11 @@ class Outbox:
     def jobs(self) -> OutboxRepository:
         return self._jobs
 
+    @property
+    def retry_hours(self) -> int:
+        """How long a job put now is tried."""
+        return value_now(self._retry_hours)
+
     async def queue_message(
         self,
         access: Access,
@@ -188,7 +193,7 @@ class Outbox:
             recipients=recipients,
             state="queued",
             due_at=due,
-            expires_at=due + timedelta(hours=value_now(self._retry_hours)),
+            expires_at=due + timedelta(hours=self.retry_hours),
             send_at=send_at,
             created_at=now,
         )

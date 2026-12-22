@@ -18,11 +18,11 @@ from __future__ import annotations
 from datetime import timedelta
 
 from fastapi import FastAPI, Request
-from fastapi.staticfiles import StaticFiles
 
 from ..state import app_services
 from . import handlers
 from .deps import CsrfRefusedError
+from .files import Files
 from .forms import FormFailedError
 from .routes import (
     accounts,
@@ -128,7 +128,7 @@ def install(app: FastAPI) -> None:
         per_user=lambda: live.current().sessions_per_user,
         shown_once=lambda: timedelta(minutes=live.current().shown_once_minutes),
     )
-    app.mount(STATIC, StaticFiles(directory=STATIC_DIR), name="ui-static")
+    app.mount(STATIC, Files(directory=STATIC_DIR), name="ui-static")
     for area in AREAS:
         app.include_router(area.router, prefix=PATH, include_in_schema=False)
     if app_services(app).connect is not None:

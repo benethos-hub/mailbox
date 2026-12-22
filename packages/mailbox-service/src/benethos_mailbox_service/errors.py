@@ -15,9 +15,12 @@ class MailboxServiceError(Exception):
 
     code = "internal_error"
 
-    def __init__(self, message: str) -> None:
+    def __init__(self, message: str, field: str | None = None) -> None:
         super().__init__(message)
         self.message = message
+        # What was given and refused, by its name in the API. A page marks
+        # that field. The API answers without it.
+        self.field = field
 
     def noting(self, note: str) -> MailboxServiceError:
         """The same failure, with what is so now added to its message, as

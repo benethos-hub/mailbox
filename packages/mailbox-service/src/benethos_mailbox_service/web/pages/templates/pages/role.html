@@ -10,10 +10,10 @@
   {% call fact("Service rights") %}{{ service_of(role.service) }}{% endcall %}
   {% call fact("Grants") %}{{ grants_of(role.grants, names) }}{% endcall %}
   {% if holders is not none %}
-  {% call fact("Users") %}{% for user in holders %}<a class="tag" href="/ui/users/{{ user.id }}"{% if user.description %} title="{{ user.description }}"{% endif %}>{{ user.name }}</a> {% else %}—{% endfor %}{% endcall %}
+  {% call fact("Users") %}{% for user in holders %}{% if user.id == me.user_id or me.allows("get_user") %}<a class="tag" href="/ui/users/{{ user.id }}"{% if user.description %} title="{{ user.description }}"{% endif %}>{{ user.name }}</a>{% else %}<span class="tag"{% if user.description %} title="{{ user.description }}"{% endif %}>{{ user.name }}</span>{% endif %} {% else %}—{% endfor %}{% endcall %}
   {% endif %}
   {% if role_template %}
-  {% call fact("Template") %}Its grants name no account, so it gives nothing and is not given. It is loaded into the rights of a user, under Start from on the user's page, and the accounts are chosen there.{% if holders %} A user who held it before stays with it until it is taken away.{% endif %}{% endcall %}
+  {% call fact("Template") %}Its grants name no account, so it gives nothing and is not given. It is loaded into the rights of a user, under From a role on the user's page, and the accounts are chosen there.{% if holders %} A user who held it before stays with it until it is taken away.{% endif %}{% endcall %}
   {% endif %}
 {% endcall %}
 

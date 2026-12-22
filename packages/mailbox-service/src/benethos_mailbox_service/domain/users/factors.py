@@ -14,7 +14,7 @@ from ...data.storage import UserRepository
 from ...errors import ConflictError, NotFoundError
 from ..activity import HOST, ActivityLog, Actor
 from ..activity import users as said
-from ..auth import Answer, AuthService, SecondFactors
+from ..auth import Answer, AuthService, Proof, SecondFactors
 from ..rights import Access
 from .rules import UserRules
 
@@ -67,7 +67,7 @@ class SecondFactorService:
         user = self._users.get(access.user_id)
         if not self._factors.has(user.id):
             raise ConflictError("you have no second factor")
-        await self._auth.reconfirm(access, password, code, answer)
+        await self._auth.reconfirm(access, Proof(password, code, answer))
         with self._activity.atomic():
             codes = self._factors.renew_codes(user.id)
             self._activity.record(said.RecoveryCodesRenewed(by=Actor.of(access)))

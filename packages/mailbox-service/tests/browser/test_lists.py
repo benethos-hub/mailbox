@@ -18,6 +18,32 @@ SHARED = "https://files.example.org/shared/"
 LOCAL = "http://127.0.0.1:8080/v1/links/"
 
 
+def test_after_cancel_save_asks_again_with_what_was_added(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """The dialog that came back stays in the form, closed, and with it a
+    password field that must be filled: it does not hold up the Save."""
+    name, password = apart(lambda: browser_user(services, service=["attach.own"]))
+    user = services.auth.user_named(name)
+    assert user is not None
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/users/{user.id}?tab=settings")
+        save = page.locator('button[name="step"][value="review"]')
+        dialog = page.locator("dialog#save-urls")
+        page.fill("#f-urls-new", LOCAL)
+        save.click()
+        expect(dialog).to_contain_text(f"Adds {LOCAL}")
+        dialog.get_by_role("button", name="Cancel").click()
+        expect(dialog).to_be_hidden()
+        page.fill("#f-urls-new", SHARED)
+        save.click()
+        expect(dialog).to_contain_text("Save 2 changes?")
+        page.fill("#f-save-urls-password", password)
+        dialog.get_by_role("button", name="Save").click()
+        expect(page.get_by_text("Saved. 2 kept.")).to_be_visible()
+
+
 def test_the_own_addresses_change_in_the_page_and_save_once(
     page: Page, settings: Settings, services: Services
 ) -> None:

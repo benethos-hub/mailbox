@@ -36,10 +36,10 @@ async def begin(
     party = passkey_party(request)
     if not passkeys_work(party):
         return back(request, FACTOR_PAGE, error=ELSEWHERE)
-    kept = name[:MAX_DEVICE_NAME]
-    with failing(FACTOR_PAGE, dialog="add-passkey", first=confirmed.first, name=kept):
+    kept = {"name": name[:MAX_DEVICE_NAME]}
+    with failing(FACTOR_PAGE, dialog="add-passkey", first=confirmed.first, typed=kept):
         begun = await passkeys.begin(
-            caller, name, confirmed.password, party, confirmed.code, confirmed.proof
+            caller, name, confirmed.password, party, confirmed.code, confirmed.answer
         )
     session_of(request).passkey = PendingPasskey(
         begun.name, begun.begun.options, begun.begun.challenge, utc_now() + SETUP
@@ -98,7 +98,7 @@ async def remove_own(
     dialog = f"remove-{device[0]}" if device and len(device) == 1 else None
     with failing(FACTOR_PAGE, dialog=dialog, first=confirmed.first):
         stamp = await passkeys.remove_own(
-            caller, device or [], confirmed.password, confirmed.code, confirmed.proof
+            caller, device or [], confirmed.password, confirmed.code, confirmed.answer
         )
     return devices_removed(request, stamp, "Passkey removed.")
 

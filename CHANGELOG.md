@@ -785,8 +785,17 @@ adheres to [Semantic Versioning](https://semver.org/).
   most 1,000 accounts and 200 rights.
 - `benethos-mailbox-service`, `benethos-mailbox-common`: a name and a
   description hold no mark that turns the direction of the text and no
-  space of no width, `values.text.has_control` finds both. The joiners of
-  an emoji stay. A name stored before keeps them until it is changed.
+  character nobody sees: the space and the joiner of no width (U+200B,
+  U+2060), the byte order mark, the soft hyphen and the tags of U+E0000 to
+  U+E007F, which the flags of England, Scotland and Wales are made of.
+  `values.text.has_control` finds them. U+200C, U+200D and the variation
+  selectors stay, and with them the other emoji. A name stored before
+  keeps them until it is changed.
+- `benethos-mailbox-service`: the cookies of the UI are `Secure` also where
+  `MAILBOX_SERVICE_PUBLIC_URL` is https and the proxy is not named in
+  `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an installation is opened at
+  its public address: at a plain http address beside it, other than
+  localhost, a browser no longer keeps the sign-in.
 
 ### Fixed
 - The production folders: a first run of `setup.sh` cut off half way is
@@ -1123,6 +1132,77 @@ adheres to [Semantic Versioning](https://semver.org/).
   text.
 - `benethos-mailbox-service`: a batch on the page Users says how many of
   the ticked users are gone, in place of their ids.
+- `benethos-mailbox-service`: a refusal of a form in the UI is always
+  seen. One whose dialog is gone from the page, since someone else did
+  the step meanwhile, was shown nowhere. After Cancel in the dialog of
+  the addresses Save sent nothing, and with a passkey Save on Settings
+  asked for it, or did nothing. Change password with a wrong password
+  opened its dialog over two empty fields, and the right one then sent
+  nothing: the page now starts at the new password.
+- `benethos-mailbox-service`: an error in the UI stands at its field on
+  New user, New role, New token, a webhook, the mail form, New keyword,
+  the password set for a user, the addresses and the lists of Settings.
+  A user's name that holds the word "description" was marked at the
+  description. A screen reader reads the error where the field has a
+  hint as well.
+- `benethos-mailbox-service`: what was typed for a provider's app, a
+  keyword, an address to look up and a time zone is still there after a
+  refusal.
+- `benethos-mailbox-service`: the page asked for is kept through a wrong
+  password and too many wrong codes at the sign-in.
+- `benethos-mailbox-service`: a link to the way back from a provider no
+  longer writes its own words into a page, and is `404` for a provider
+  that does not exist.
+- `benethos-mailbox-service`: a file sent under the name of a text field
+  in the UI counts as nothing typed.
+- `benethos-mailbox-service`: a draft whose send is refused keeps the tick
+  that removes a file. It was gone, and the file the person had taken out
+  went along with the next send. A send refused after the draft was saved
+  shows the draft as it is now, so a file chosen once is not asked for and
+  kept a second time.
+- `benethos-mailbox-service`: after a refused folder form the folders, the
+  search and the pager of the page lead to the mail again, no longer to a
+  page that does not exist.
+- `benethos-mailbox-service`: the batch bar of a mail list says what it
+  could not do in the page's words, without ids, and names no success
+  where there was none. One message is "1 message".
+- `benethos-mailbox-service`, `benethos-mailbox-agents`: a subject or a
+  name of one long word no longer widens a page.
+- `benethos-mailbox-service`: a part of a page that asks for its state by
+  itself stays as it is when the answer is an error, and asks again. The
+  page of the error took its place for good.
+- `benethos-mailbox-service`: back on a page whose fields the browser
+  fills again, Settings counts and saves the changes, the bar of ticked
+  rows counts the ticks, and New user shows the box of the one-time
+  password.
+- `benethos-mailbox-service`: Apply above a mail list waits for the folder
+  when "move to …" is chosen with the keyboard or the mouse, and is free
+  again for another action.
+- `benethos-mailbox-service`: an editor asks before it is left when an
+  entry was taken out of a list of a grant.
+- `benethos-mailbox-service`: a double click on a button of the UI sends
+  its form once. It made two tokens, one of them never shown.
+- `benethos-mailbox-service`: saving a user or a role in the UI keeps the
+  end of a grant nobody touched to the second. It lost its seconds, and an
+  end in the hour a zone passes twice came back an hour earlier.
+- `benethos-mailbox-service`: a grant that holds limits alone, without an
+  account and a right, is refused in the UI. It was dropped, and the page
+  said that the user was saved.
+- `benethos-mailbox-service`: the UI links to a role, a user, a webhook, an
+  account and its mail only where the reader may open it, and in the audit
+  to a user only while it exists.
+- `benethos-mailbox-service`: the page Settings no longer says that 0 days
+  keep every change of the change feed, which it refuses. The page Outbox
+  names the hours a send is tried as they are set, not always 48.
+- `benethos-mailbox-service`: a sign-in with a code that fails leaves the
+  address in the field of the connect page.
+- `benethos-mailbox-service`: small words of the UI: an empty Outbox and
+  empty Sends say where an entry comes from, the search field names its
+  key `/`, the eye of a password says "Hide" while it shows, and the time
+  zone is as wide as the other fields of its page.
+- `benethos-mailbox-service`: a file of the UI asked for by a name of
+  thousands of characters is `404` on Windows, no longer `500` with a
+  traceback in the log.
 
 ## [0.19.0] - 2026-12-20
 

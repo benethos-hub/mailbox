@@ -4,8 +4,7 @@ they share in ``rules``, what a user may do in effect in ``effective``,
 the time zone a user chose for the UI in ``zones``, the apps a user
 connected in ``connections``, the grants that follow an account in
 ``account_grants``, a user's own addresses to fetch a file
-from in ``attach_urls``, the rule of a user's description in
-``rules``.
+from in ``attach_urls``.
 """
 
 from __future__ import annotations

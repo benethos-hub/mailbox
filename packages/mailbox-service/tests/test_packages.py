@@ -7,8 +7,10 @@ imported through its ``__init__.py`` as well."""
 from __future__ import annotations
 
 import ast
+import graphlib
 import re
 import textwrap
+from pathlib import Path
 
 import pytest
 
@@ -287,3 +289,52 @@ def test_only_the_storage_builds_a_database() -> None:
         in STORAGE_INSIDE
     ]
     assert not violations, "the storage built outside it:\n  " + "\n  ".join(violations)
+
+
+def _for_types_alone(path: Path) -> set[int]:
+    """The lines under ``if TYPE_CHECKING``, which no program runs."""
+    return {
+        line
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(node, ast.If) and ast.unparse(node.test) == "TYPE_CHECKING"
+        for line in range(node.lineno, (node.end_lineno or node.lineno) + 1)
+    }
+
+
+def _beside_each_other() -> dict[str, set[str]]:
+    """Which module of a package imports which module beside it."""
+    found = dict(modules())
+    graph: dict[str, set[str]] = {}
+    for name, path in found.items():
+        typed = _for_types_alone(path)
+        graph[name] = {
+            imported
+            for imported, line in imports(path)
+            if imported in found
+            and imported != name
+            and imported.rpartition(".")[0] == name.rpartition(".")[0]
+            and line not in typed
+        }
+    return graph
+
+
+def _circle(graph: dict[str, set[str]]) -> list[str]:
+    """The modules of one circle, none where there is no circle."""
+    try:
+        graphlib.TopologicalSorter(graph).prepare()
+    except graphlib.CycleError as found:
+        return [str(name) for name in found.args[1]]
+    return []
+
+
+def test_no_two_modules_of_a_package_import_each_other() -> None:
+    """Neither directly nor through others beside them, so each can be
+    read, moved and tested without the rest. An import for a type alone is
+    left out."""
+    graph = _beside_each_other()
+    assert sum(map(len, graph.values())) > 300
+    assert _circle(graph) == []
+
+
+def test_a_circle_of_modules_is_found() -> None:
+    assert set(_circle({"a": {"b"}, "b": {"c"}, "c": {"a"}, "d": {"a"}})) == set("abc")

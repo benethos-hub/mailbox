@@ -40,7 +40,7 @@ async def create_token(
     ):
         number = whole_number(days) if days else None
         if days and number is None:
-            raise FormError("Days valid must be a whole number.")
+            raise FormError("Days valid must be a whole number.", "expires_at")
         expires_at = _after(number) if number is not None else None
         plain = tokens.create_token(caller, user_id, name, expires_at).plain
     # Shown on the next page, once, and never in the URL.

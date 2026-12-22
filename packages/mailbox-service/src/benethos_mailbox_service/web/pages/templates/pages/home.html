@@ -7,7 +7,7 @@
 {% block content %}
 {% call facts("You") %}
   {% call fact("Name") %}{{ rights.name }}{{ sub_line(rights.description) }}{% endcall %}
-  {% call fact("Roles") %}{{ role_tags(rights.roles) }}{% endcall %}
+  {% call fact("Roles") %}{{ role_tags(rights.roles, me.allows("get_role")) }}{% endcall %}
   {% call fact("Accounts") %}{{ rows | length }} you may use{% endcall %}
   {% if view.groups or view.operations %}
   {% call fact("Service rights") %}{{ rights_tags(view.groups, view.operations, service=True) }}{% endcall %}

@@ -32,8 +32,8 @@ from ...services import Accounts, Discoverer, Status, get_accounts, get_oauth
 from ...urls import oauth_callback
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
-from ..forms import REFUSED, FormError, failing, text_of, whole_number
-from ..navigation import outboxes
+from ..forms import REFUSED, failing, text_of, whole_number
+from ..navigation import opens_mail, outboxes
 from ..refusals import in_page_words
 from ..session import is_reload, take_once
 from ..templates import PAGE_SIZE, back, page_links, render, render_part
@@ -48,9 +48,9 @@ _FIELDS = {f.name: f for c in connections() for f in c.fields}
 SETTING_FIELDS = tuple(_FIELDS)
 NUMBERS = {name for name, field in _FIELDS.items() if field.number}
 
-# What an account can do, in a person's words, in the order shown: why a
-# button is missing on its mail pages. The rest is not for a person.
-# What an account can do: its word, and the tooltip that says it.
+# What an account can do, in the order shown: its word for a person and
+# the tooltip that says it. It tells why a button is missing on its mail
+# pages. The rest is not for a person.
 CAN = {
     Capability.SEARCH: ("search", "Lists filter by text, sender, date and more"),
     Capability.THREADS: ("conversations", "Mail is grouped by its conversation"),
@@ -164,7 +164,7 @@ async def list_accounts(
         "accounts": found.items,
         "healths": service.healths(caller, found.items),
         # The account page's links in each row, where the caller may.
-        "readable": {a.id for a in found.items if caller.allows("list_messages", a.id)},
+        "readable": {a.id for a in found.items if opens_mail(caller, a.id)},
         "auditable": {a.id for a in found.items if caller.allows("list_sends", a.id)},
         "outboxes": outboxes(caller, (a.id for a in found.items)),
         "pages": page_links(request, found.next_cursor),
@@ -240,7 +240,10 @@ async def discover(request: Request, caller: Actor, discovery: Discoverer) -> Re
     access logs, answered with the page itself: a lookup changes nothing."""
     form = await request.form()
     email = text_of(form, "email")
-    with failing("/ui/accounts/new"):
+    with failing(
+        "/ui/accounts/new",
+        again=lambda err: _connect_page(request, email, REFUSED),
+    ):
         found = await discovery.discover(caller, email)
     return _connect_page(
         request,
@@ -343,7 +346,7 @@ def _account_page(
         err=err,
         typed=AccountForm.of(form) if form is not None else None,
         account=found,
-        can_read=caller.allows("list_messages", account_id),
+        can_read=opens_mail(caller, account_id),
         can_audit=caller.allows("list_sends", account_id),
         can_update=caller.allows("update_account", account_id),
         can_verify=caller.allows("verify_account", account_id),
@@ -376,25 +379,24 @@ async def update_account(
         rename = Rename(AccountForm.of(form).display_name or None)
     typed_secret = bool(_credentials(form))
 
-    def field(exc: MailboxServiceError | FormError) -> str | None:
-        # The provider refused the secret just typed: its field says so.
-        refused = isinstance(exc, ProviderAuthError) and typed_secret
-        return "password" if refused else None
-
     with failing(
         here,
         again=lambda err: _account_page(
             request, caller, account_id, accounts, status, form, err
         ),
-        field=field,
     ):
-        await accounts.update(
-            caller,
-            account_id,
-            settings=_submitted(form),
-            credentials=_credentials(form),
-            rename=rename,
-        )
+        try:
+            await accounts.update(
+                caller,
+                account_id,
+                settings=_submitted(form),
+                credentials=_credentials(form),
+                rename=rename,
+            )
+        except ProviderAuthError as exc:
+            # The provider refused the secret just typed: its field says so.
+            exc.field = "password" if typed_secret else None
+            raise
     return back(request, here, "Saved.")
 
 

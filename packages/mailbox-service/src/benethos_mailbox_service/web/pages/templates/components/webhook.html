@@ -1,31 +1,39 @@
 {# The fields of a webhook, for New webhook and its Change card alike:
    the URL, the events, the accounts. ``typed``: what the form holds,
    none for an empty one. ``events``: every event, ``accounts``: the
-   accounts a webhook of the caller can hear of. #}
-{% macro webhook_fields(typed, events, accounts, focus=False) %}
+   accounts a webhook of the caller can hear of. ``marked``: the field
+   the ``error`` of a refusal belongs to. #}
+{% from "components/ui.html" import field_error, invalid %}
+{% macro webhook_fields(typed, events, accounts, focus=False, marked=none, error=none) %}
+{% set bad_url = error if marked == "url" else none %}
+{% set bad_events = error if marked == "events" else none %}
+{% set bad_accounts = error if marked == "accounts" else none %}
 <div class="form-grid">
-  <div class="field wide">
+  <div class="field wide{{ ' invalid' if bad_url }}">
     <label for="f-url">URL</label>
-    <input id="f-url" name="url" type="url" value="{{ typed.url if typed else '' }}" required{% if focus %} autofocus{% endif %} placeholder="https://receiver.example.org/mail" />
-    <span class="hint">http or https. A host in the local network is allowed.</span>
+    <input id="f-url" name="url" type="url" value="{{ typed.url if typed else '' }}" required{% if focus and not (error and marked) %} autofocus{% endif %} placeholder="https://receiver.example.org/mail"{{ invalid("url", bad_url, "h-url") }} />
+    {{ field_error("url", bad_url) }}
+    <span class="hint" id="h-url">http or https. A host in the local network is allowed.</span>
   </div>
 </div>
-<div class="field" role="group" aria-labelledby="l-events">
+<div class="field{{ ' invalid' if bad_events }}" role="group" aria-labelledby="l-events">
   <span class="label" id="l-events">Events</span>
   <div class="checks rights">
-    {% for event in events %}<label class="check"><input type="checkbox" name="events" value="{{ event }}"{% if not typed or event in typed.events %} checked{% endif %} /> <span class="mono">{{ event }}</span> <span class="right-words">{{ word("webhook_event", event) }}</span></label>{% endfor %}
+    {% for event in events %}<label class="check"><input type="checkbox" name="events" value="{{ event }}"{% if not typed or event in typed.events %} checked{% endif %}{% if loop.first %}{{ invalid("events", bad_events) }}{% endif %} /> <span class="mono">{{ event }}</span> <span class="right-words">{{ word("webhook_event", event) }}</span></label>{% endfor %}
   </div>
+  {{ field_error("events", bad_events) }}
 </div>
 {% set every = not typed or typed.every %}
-<div class="field" role="group" aria-labelledby="l-accounts" data-every-or-these>
+<div class="field{{ ' invalid' if bad_accounts }}" role="group" aria-labelledby="l-accounts" data-every-or-these>
   <span class="label" id="l-accounts">Accounts</span>
   <div class="checks rights">
-    <label class="check"><input type="radio" name="every" value="1" data-every="1"{% if every %} checked{% endif %} /> Every account you may read, also later ones</label>
+    <label class="check"><input type="radio" name="every" value="1" data-every="1"{% if every %} checked{% endif %}{{ invalid("accounts", bad_accounts) }} /> Every account you may read, also later ones</label>
     <label class="check"><input type="radio" name="every" value="0" data-every="0"{% if not every %} checked{% endif %} /> Only these</label>
   </div>
   <div class="checks only-these">
     {% for account in accounts %}<label class="check"><input type="checkbox" name="accounts" value="{{ account.id }}"{% if typed and account.id in typed.accounts %} checked{% endif %} /> {{ account.email }}</label>{% endfor %}
   </div>
+  {{ field_error("accounts", bad_accounts) }}
   <span class="hint">Only these: tick the accounts the webhook hears of.</span>
 </div>
 {% endmacro %}

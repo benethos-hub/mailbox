@@ -20,9 +20,10 @@ pytestmark = pytest.mark.usefixtures("master_key")
 
 
 def _refusal(page: str) -> str:
-    """The text of the page's one refusal."""
+    """The text of the page's one refusal, without the pointer to a field
+    marked below."""
     [said] = re.findall(r'class="notice err"[^>]*>(.*?)</div>', page, re.S)
-    return html.unescape(said).strip()
+    return html.unescape(said).strip().removesuffix(" The field is marked below.")
 
 
 def _back_with(client: TestClient, path: str, fields: dict[str, str]) -> str:
@@ -39,6 +40,7 @@ def _back_with(client: TestClient, path: str, fields: dict[str, str]) -> str:
     [
         ("a user needs a name", "A user needs a name."),
         ("tick at least one user.", "Tick at least one user."),
+        ("you have no second factor", "You have no second factor."),
         ("Grant 1: valid until is past", "Grant 1: valid until is past."),
         # What was typed keeps its own case.
         ("abc is no number", "abc is no number."),
@@ -141,7 +143,6 @@ def test_a_loaded_grant_that_sends_names_the_field_of_its_addresses(
     page = post(ui, "/ui/users", fields)
     assert (
         _refusal(page.text) == "Grant 1 may send: name the addresses in Send only to."
-        " The field is marked below."
     )
 
 

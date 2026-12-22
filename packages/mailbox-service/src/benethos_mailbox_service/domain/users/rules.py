@@ -130,13 +130,15 @@ class UserRules:
         """The grants and the service rights of the roles together."""
         grants: list[Grant] = []
         service: list[str] = []
+        # By the stored ids: one an earlier rule took stays what it is, and
+        # one no store can write is asked of none.
+        known = {role.id: role for role in self._roles.list()}
         for role_id in role_ids:
-            if text.has_control(role_id):
-                raise BadRequestError("a role id holds a control character")
-            try:
-                role = self._roles.get(role_id)
-            except NotFoundError:
-                raise BadRequestError(f"unknown role: {role_id}") from None
+            role = known.get(role_id)
+            if role is None:
+                if text.has_control(role_id):
+                    raise BadRequestError("a role id holds a control character")
+                raise BadRequestError(f"unknown role: {role_id}")
             grants.extend(role.grants)
             service.extend(role.service)
         return grants, service
@@ -178,18 +180,22 @@ def require_covers(
         raise ForbiddenError("cannot grant or manage rights the caller lacks")
 
 
-def named(what: str, name: str) -> str:
+def named(what: str, name: str, field: str = "name") -> str:
     """The name as it is kept: without the spaces around it, on one line.
-    A name stored before keeps its characters until it is changed."""
+    A name stored before keeps its characters until it is changed. A
+    refusal names the ``field`` it was given as."""
     name = name.strip()
     if not name:
-        raise BadRequestError(f"{what} needs a name")
+        raise BadRequestError(f"{what} needs a name", field)
     if len(name) > MAX_NAME:
-        raise BadRequestError(f"the name of {what} has {MAX_NAME} characters at most")
+        raise BadRequestError(
+            f"the name of {what} has {MAX_NAME} characters at most", field
+        )
     if text.has_control(name):
         raise BadRequestError(
             f"the name of {what} must not hold a line break, a control "
-            "character or an invisible mark"
+            "character or an invisible mark",
+            field,
         )
     return name
 
@@ -208,12 +214,14 @@ def described(description: str) -> str | None:
         return None
     if len(description) > MAX_DESCRIPTION:
         raise BadRequestError(
-            f"the description of a user has {MAX_DESCRIPTION} characters at most"
+            f"the description of a user has {MAX_DESCRIPTION} characters at most",
+            "description",
         )
     if text.has_control(description):
         raise BadRequestError(
             "the description of a user must not hold a line break, a "
-            "control character or an invisible mark"
+            "control character or an invisible mark",
+            "description",
         )
     return description
 
@@ -228,7 +236,7 @@ def fetch_addresses(values: Iterable[str]) -> list[str]:
         try:
             each = allowed_fetch_address(value.strip())
         except ValueError as exc:
-            raise BadRequestError(f"attach_urls: {exc}") from None
+            raise BadRequestError(f"attach_urls: {exc}", "attach_urls") from None
         if each not in kept:
             kept.append(each)
     return kept
@@ -246,17 +254,18 @@ def validate(
     grant of a user names an account or ``*``. One of a ``role`` may name
     none: it gives nothing then, and the role is loaded as a template
     (PERMISSIONS.md 2). ``held``: the grants stored now. One of them that
-    sends to nobody stays as it is, none is given (decided
-    2026-12-22)."""
+    sends to nobody, or names a folder an earlier rule took, stays as it
+    is, none is given (decided 2026-12-22)."""
     permissions.check_service(service)
     for grant in grants:
         if not grant.accounts and not role:
             raise BadRequestError("a grant needs at least one account or '*'")
-        if any(text.has_control(account) for account in grant.accounts):
+        kept = grant in held
+        if not kept and any(text.has_control(account) for account in grant.accounts):
             raise BadRequestError("an account id holds a control character")
-        if any(text.has_control(folder) for folder in grant.folders or []):
+        if not kept and any(text.has_control(folder) for folder in grant.folders or []):
             raise BadRequestError("a folder of a grant holds a control character")
-        if grant.recipients == [] and grant not in held:
+        if not kept and grant.recipients == []:
             raise BadRequestError(
                 "recipients is empty, which sends to nobody: name an address, "
                 "*@domain or *, or leave it out to send to anyone"

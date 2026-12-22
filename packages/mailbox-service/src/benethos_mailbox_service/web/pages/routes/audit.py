@@ -67,6 +67,5 @@ async def audit_page(
         narrowed=bar.value("record"),
         days=audit.days,
         outcomes=OUTCOMES,
-        user_pages=caller.allows("get_user"),
         pages=page_links(request, page.next_cursor),
     )

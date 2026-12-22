@@ -9,7 +9,6 @@ frame they belong to is ``factors``, who may add or remove one
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import datetime
 
 # Named apart from a secret of its own.
@@ -21,27 +20,7 @@ from ...data.secrets import Begun, Party, PasskeyError, passkeys
 from ...data.storage import PasskeyRepository, StoredPasskey
 from ...errors import BadRequestError
 from .devices import checked_name
-
-
-@dataclass(frozen=True, slots=True)
-class Answer:
-    """What the browser answered to a challenge the server kept: the party
-    it answered, the challenge and the answer as JSON."""
-
-    party: Party
-    challenge: str
-    answer: str
-
-
-@dataclass(frozen=True, slots=True)
-class Proof:
-    """The password once more, and a code or the browser's answer to a
-    passkey challenge where the user has a second factor: what confirms a
-    step that changes much (``AuthService.reconfirm``)."""
-
-    password: str = ""
-    code: str = ""
-    answer: Answer | None = None
+from .proof import Answer
 
 
 class Passkeys:

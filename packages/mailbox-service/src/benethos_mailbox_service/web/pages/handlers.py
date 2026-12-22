@@ -22,6 +22,7 @@ from .session import (
     PasswordChangeRequiredError,
     SignInRequiredError,
     is_reload,
+    leave_here,
 )
 from .templates import back, redirect_to
 
@@ -63,23 +64,14 @@ async def password_change_required(
 
 
 async def form_failed(request: Request, exc: FormFailedError) -> Response:
-    # A page shown again marks the field the error belongs to.
-    request.state.err_field = exc.field
     if exc.again is not None:
+        leave_here(request, exc.left)
         try:
             page = exc.again(exc.error)
             return await page if inspect.isawaitable(page) else page
         except MailboxServiceError:
             pass  # the page itself is gone: back with the message
-    return back(
-        request,
-        exc.path,
-        error=exc.error,
-        dialog=exc.dialog,
-        first=exc.first,
-        field=exc.field,
-        name=exc.name,
-    )
+    return back(request, exc.path, left=exc.left)
 
 
 async def csrf_refused(request: Request, _: CsrfRefusedError) -> HTMLResponse:

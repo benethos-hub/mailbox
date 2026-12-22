@@ -32,7 +32,7 @@ class DeviceSignIn:
     """A sign-in with a code: the person enters ``user_code`` at
     ``verification_uri``, then ``poll_device`` with ``id`` connects the
     account. ``interval`` is the seconds between two polls that are worth
-    it."""
+    it. ``login_hint``: the address typed for a new account, if any."""
 
     id: str
     provider: ProviderType
@@ -40,6 +40,7 @@ class DeviceSignIn:
     verification_uri: str
     expires_at: datetime
     interval: int
+    login_hint: str | None = None
 
 
 @dataclass
@@ -78,6 +79,7 @@ class DeviceSignIns:
         client: OAuthClient,
         account_id: str | None,
         account: Account | None,
+        login_hint: str | None = None,
     ) -> DeviceSignIn:
         """A code from the provider, for a caller already checked:
         ``account`` to sign in again, None to connect a new one."""
@@ -93,6 +95,7 @@ class DeviceSignIns:
             verification_uri=code.verification_uri,
             expires_at=expires_at,
             interval=code.interval,
+            login_hint=login_hint,
         )
         self._devices[sign_in_id] = _Device(
             provider=provider,

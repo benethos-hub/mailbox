@@ -332,7 +332,8 @@ page shown, and swap themselves alone. While the tab is hidden they do
 not ask, and they ask at once when it shows again. They keep the place
 of the person: they do not dim while they ask, do not ask while the
 focus is inside them, and a table scrolled sideways stands where it
-stood after the swap (2026-12-22). Such a reload asks
+stood after the swap (2026-12-22). A reload that fails leaves what the
+page shows, and asks again. Such a reload asks
 nothing of a provider, only the authorization server whether it
 answers, and does not count as use of the session
 ([AUTHENTICATION.md](../AUTHENTICATION.md)). The worker keeps its last
@@ -445,8 +446,9 @@ the provider: the form goes on with the id the answer brings (U4). Each
 time the form is shown it carries a new idempotency key, so a second
 click on Send answers the first result, or that the first may have gone
 out, and never sends twice. A refused form comes back with
-what was typed, its files to be chosen again: a browser cannot be handed
-files.
+what was typed and ticked, its files to be chosen again: a browser cannot
+be handed files. A draft that was saved before its send was refused holds
+them already and shows them (2026-12-22).
 
 **Put in outbox** asks first and puts the message, or the draft, into
 the account's outbox: it is kept as a draft and goes out in the

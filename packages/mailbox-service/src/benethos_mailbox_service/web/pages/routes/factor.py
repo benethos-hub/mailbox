@@ -101,7 +101,7 @@ async def renew_codes(
 ) -> Response:
     with failing(FACTOR_PAGE, dialog="new-codes", first=confirmed.first):
         codes = await factors.renew_codes(
-            caller, confirmed.password, confirmed.code, confirmed.proof
+            caller, confirmed.password, confirmed.code, confirmed.answer
         )
     show_once(request, CODES, "\n".join(codes))
     return back(request, FACTOR_PAGE, "New recovery codes. The old ones stop working.")
