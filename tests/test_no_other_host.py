@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator, Sequence
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_agents.cockpit import templates as cockpit
@@ -32,10 +34,57 @@ except ImportError:  # An older FastAPI lists every route flat, with its path.
         return iter(routes)
 
 
-# What a page loads: an element's src, srcset or href, and in a
-# stylesheet an @import or a url(), each to another host.
-LOADED = re.compile(r"\b(?:src|href|srcset)=[\"'](?:https?:)?//", re.I)
-IMPORTED = re.compile(r"@import|url\(\s*[\"']?(?:https?:)?//", re.I)
+# An address on another host, at the start of a value.
+ELSEWHERE = re.compile(r"\s*(?:https?:)?//", re.I)
+# In a stylesheet an @import, or an address in url(), image-set() or
+# another function.
+IMPORTED = re.compile(r"@import|\(\s*[\"']?(?:https?:)?//", re.I)
+# What an element loads by, and links alone where a person follows them.
+LOADING = frozenset(
+    {"src", "srcset", "imagesrcset", "href", "xlink:href", "data", "poster"}
+    | {"background", "manifest", "action", "formaction"}
+)
+FOLLOWED = frozenset({"a", "area"})
+
+
+class _Loads(HTMLParser):
+    """What a page loads from another host, each as element and address."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.found: list[str] = []
+        self._style = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._style = tag == "style"
+        given = {name: value or "" for name, value in attrs}
+        for name, value in given.items():
+            loads = name in LOADING and not (name == "href" and tag in FOLLOWED)
+            several = value.split(",") if name.endswith("srcset") else [value]
+            if loads and any(ELSEWHERE.match(one) for one in several):
+                self.found.append(f"{tag} {name}")
+            if name == "style" and IMPORTED.search(value):
+                self.found.append(f"{tag} style")
+        if tag == "meta" and given.get("http-equiv", "").lower() == "refresh":
+            _, _, address = given.get("content", "").partition("=")
+            if ELSEWHERE.match(address.strip("\"' ")):
+                self.found.append("meta refresh")
+
+    handle_startendtag = handle_starttag
+
+    def handle_endtag(self, tag: str) -> None:
+        self._style = False
+
+    def handle_data(self, data: str) -> None:
+        if self._style and IMPORTED.search(data):
+            self.found.append("style")
+
+
+def loaded(html: str) -> list[str]:
+    parser = _Loads()
+    parser.feed(html)
+    parser.close()
+    return parser.found
 
 
 def _open_pages() -> dict[str, str]:
@@ -75,7 +124,7 @@ def test_no_open_page_of_the_service_loads_from_another_host() -> None:
     # address at all (test_ui_docs.py).
     assert "/ui/login" in pages
     assert "/ui/docs" not in pages
-    assert [path for path, html in pages.items() if LOADED.search(html)] == []
+    assert [path for path, html in pages.items() if loaded(html)] == []
 
 
 def test_no_stylesheet_of_the_service_imports_from_another_host() -> None:
@@ -88,7 +137,7 @@ def test_no_page_of_the_cockpit_loads_from_another_host() -> None:
     found = [
         page.name
         for page in cockpit.TEMPLATE_DIR.rglob("*.html")
-        if LOADED.search(page.read_text("utf-8"))
+        if loaded(page.read_text("utf-8"))
     ]
     found += [
         name
@@ -98,9 +147,46 @@ def test_no_page_of_the_cockpit_loads_from_another_host() -> None:
     assert found == []
 
 
-def test_the_rule_sees_a_page_and_a_stylesheet_of_a_cdn() -> None:
-    assert LOADED.search('<script src="https://cdn.example.org/x.js"></script>')
-    assert LOADED.search("<link rel='icon' href='//cdn.example.org/i.png'>")
-    assert not LOADED.search('<script src="/docs/static/docs.js"></script>')
+def test_no_script_of_ours_names_another_host() -> None:
+    """A script may fetch or import. The bundle of Swagger UI is left out:
+    it names the addresses of the standards it follows."""
+    scripts = [
+        path
+        for path in [*ui.STATIC_DIR.rglob("*.js"), *docs.FILES_DIR.rglob("*.js")]
+        if path.name != "swagger-ui-bundle.js"
+    ]
+    assert len(scripts) > 5
+    address = re.compile(r"https?://|[\"'`]//[A-Za-z0-9]", re.I)
+    assert [p.name for p in scripts if address.search(p.read_text("utf-8"))] == []
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        '<script src="https://cdn.example.org/x.js"></script>',
+        "<link rel='icon' href='//cdn.example.org/i.png'>",
+        "<script src=https://cdn.example.org/x.js></script>",
+        '<img src = " HTTPS://cdn.example.org/x.png">',
+        '<img srcset="/a.png 1x, https://cdn.example.org/a.png 2x">',
+        "<style>@import '/x.css'; a { color: red }</style>",
+        '<p style="background: url(//cdn.example.org/a.png)">',
+        '<object data="https://cdn.example.org/x.svg"></object>',
+        '<video poster="https://cdn.example.org/x.png"></video>',
+        '<svg><image href="https://cdn.example.org/x.png"/></svg>',
+        '<meta http-equiv="refresh" content="0; url=https://cdn.example.org/">',
+    ],
+)
+def test_the_rule_sees_a_load_however_it_is_written(page: str) -> None:
+    assert loaded(page)
+
+
+def test_the_rule_leaves_a_link_and_a_value_alone() -> None:
+    assert not loaded('<script src="/docs/static/docs.js"></script>')
+    assert not loaded('<a href="https://example.org/">to read</a>')
+    assert not loaded('<input value="https://example.org/" placeholder="https://x">')
+
+
+def test_the_rule_sees_a_stylesheet_of_a_cdn() -> None:
     assert IMPORTED.search("a { background: url(https://cdn.example.org/a.png) }")
+    assert IMPORTED.search('a { background: image-set("//cdn.example.org/a.png" 1x) }')
     assert not IMPORTED.search('a { background: url("data:image/svg+xml,x") }')

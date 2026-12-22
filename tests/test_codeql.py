@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .repository_helpers import ORG, ROOT, WORKFLOWS, job_of, read
+from .repository_helpers import ORG, ROOT, WORKFLOWS, job_of, read, workflow_files
 
 CI = read("ci.yml")
 WEEKLY = read("codeql.yml")
@@ -68,7 +68,7 @@ def test_the_two_runs_share_the_default_category() -> None:
 
 def test_every_action_that_is_not_the_organisations_is_pinned_to_a_commit() -> None:
     """The organisation's own are followed at main."""
-    for path in sorted(WORKFLOWS.glob("*.yml")):
+    for path in workflow_files():
         for line in path.read_text("utf-8").splitlines():
             uses = re.search(r"uses: (\S+)", line)
             if uses is None or uses.group(1).startswith(ORG):
@@ -83,7 +83,7 @@ def kept_tokens(folder: Path) -> list[str]:
     as ``file:line``. A step may start with ``uses:`` or carry it below
     its ``- name:``."""
     found = []
-    for path in sorted(folder.glob("*.yml")):
+    for path in workflow_files(folder):
         lines = path.read_text("utf-8").splitlines()
         for at, line in enumerate(lines):
             uses = re.match(r"(\s*)(- )?uses: actions/checkout@", line)

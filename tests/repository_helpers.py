@@ -61,6 +61,11 @@ def text_of(path: Path) -> str:
     return data.decode("utf-8", errors="replace").replace("\0", "")
 
 
+def workflow_files(folder: Path = WORKFLOWS) -> list[Path]:
+    """The workflows in ``folder``, by both endings GitHub runs."""
+    return sorted(p for p in folder.iterdir() if p.suffix in {".yml", ".yaml"})
+
+
 def read(name: str) -> str:
     """The text of the workflow file ``name``, such as ``ci.yml``."""
     return (WORKFLOWS / name).read_text("utf-8")

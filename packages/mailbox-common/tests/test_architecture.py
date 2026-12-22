@@ -75,14 +75,21 @@ def test_only_the_standard_library_and_the_named_libraries() -> None:
     assert not violations, "outside the allowed:\n  " + "\n  ".join(violations)
 
 
-def test_no_module_is_long() -> None:
-    """The limit of the other packages (docs/mailbox-service/ARCHITECTURE.md 15)."""
-    long = [
-        f"{path.name}: {n}"
-        for path in sorted(ROOT.rglob("*.py"))
-        if (n := len(path.read_text("utf-8").splitlines())) > 500
-    ]
-    assert not long
+def test_modules_and_classes_stay_small() -> None:
+    """The limits of the other packages (docs/mailbox-service/ARCHITECTURE.md
+    15), for the package and for its tests."""
+    large = []
+    for path in sorted([*ROOT.rglob("*.py"), *Path(__file__).parent.rglob("*.py")]):
+        text = path.read_text("utf-8")
+        if (lines := len(text.splitlines())) > 500:
+            large.append(f"{path.name}: {lines} lines")
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.ClassDef):
+                functions = ast.FunctionDef | ast.AsyncFunctionDef
+                methods = sum(isinstance(n, functions) for n in node.body)
+                if methods > 30:
+                    large.append(f"{path.name}: {node.name} has {methods} methods")
+    assert not large
 
 
 def _groups() -> list[Path]:
@@ -126,20 +133,51 @@ def _crossings(group: Path) -> list[tuple[str, int]]:
     """The imports of the group's modules from another group: the module
     named, and the line."""
     found = []
-    for path in sorted(group.glob("*.py")):
+    for path in sorted(group.rglob("*.py")):
+        # A module in a folder of the group stays inside with a level more.
+        inside = len(path.relative_to(group).parts)
         for node in ast.walk(ast.parse(path.read_text("utf-8"))):
-            if not isinstance(node, ast.ImportFrom):
+            if isinstance(node, ast.Import):
+                named = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                named = [node.module or ""]
+            elif isinstance(node, ast.ImportFrom) and node.level > inside:
+                named = []
+                outside = "." * node.level + (node.module or "")
+                found.append((f"{path.name}: {outside}", node.lineno))
+            else:
                 continue
-            module = node.module or ""
-            if node.level > 1:
-                found.append((f"{path.name}: {'.' * node.level}{module}", node.lineno))
-            elif (
-                not node.level
-                and module.startswith(PACKAGE)
-                and not module.startswith(f"{PACKAGE}.{group.name}")
-            ):
-                found.append((f"{path.name}: {module}", node.lineno))
+            found += [
+                (f"{path.name}: {module}", node.lineno)
+                for module in named
+                if f"{module}.".startswith(f"{PACKAGE}.")
+                and not f"{module}.".startswith(f"{PACKAGE}.{group.name}.")
+            ]
     return found
+
+
+def test_an_import_across_groups_is_seen_however_it_is_written(
+    tmp_path: Path,
+) -> None:
+    group = tmp_path / "values"
+    (group / "deep").mkdir(parents=True)
+    lines = [
+        f"import {PACKAGE}.storage.names",
+        f"from {PACKAGE}.values_of_another import x",
+        "from ..storage import names",
+        f"from {PACKAGE}.values import text",
+        "from . import text",
+    ]
+    (group / "one.py").write_text("\n".join(lines), encoding="utf-8")
+    deep = "from ..text import plural\nfrom ...storage import names\n"
+    (group / "deep" / "two.py").write_text(deep, encoding="utf-8")
+
+    assert [(name.split(":")[0], line) for name, line in _crossings(group)] == [
+        ("two.py", 2),
+        ("one.py", 1),
+        ("one.py", 2),
+        ("one.py", 3),
+    ]
 
 
 def _from_base(imported: str) -> bool:

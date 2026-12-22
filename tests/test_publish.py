@@ -19,7 +19,7 @@ from .publish_helpers import (
     workflow_job,
     workspace_needs,
 )
-from .repository_helpers import WORKFLOWS
+from .repository_helpers import workflow_files
 
 
 def _wheel_contains(module: str) -> str:
@@ -89,7 +89,7 @@ def test_a_job_with_rights_of_its_own_still_reads_the_repository() -> None:
     """The permissions of a job replace the workflow's. Each job that
     names its own keeps ``contents: read``, which its checkout needs once
     the repository is private, or ``contents: write``, which reads too."""
-    for workflow in WORKFLOWS.glob("*.yml"):
+    for workflow in workflow_files():
         text = workflow.read_text("utf-8")
         blocks = re.findall(r"^    permissions:\n((?:      .*\n)+)", text, re.M)
         for block in blocks:

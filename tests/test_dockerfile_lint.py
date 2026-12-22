@@ -12,7 +12,7 @@ import re
 from fnmatch import fnmatch
 from pathlib import Path
 
-from .repository_helpers import ROOT, job_of, read
+from .repository_helpers import ROOT, job_of, read, repository_files
 
 JOB = job_of(read("ci.yml"), "dockerfile-lint")
 
@@ -26,8 +26,8 @@ def _input(name: str) -> str:
 def _dockerfiles() -> list[Path]:
     files = [
         path
-        for path in ROOT.rglob("Dockerfile*")
-        if ".venv" not in path.parts and ".git" not in path.parts
+        for path in repository_files()
+        if "Dockerfile" in path.name or path.name.startswith("Containerfile")
     ]
     assert files, "no Dockerfile in the repository"
     return files
@@ -53,7 +53,8 @@ def test_every_registry_a_from_line_pulls_from_is_trusted() -> None:
         for line in path.read_text("utf-8").splitlines():
             if not line.startswith("FROM "):
                 continue
-            image = line.split()[1]
+            # An option such as --platform stands before the image.
+            image = next(w for w in line.split()[1:] if not w.startswith("--"))
             # A registry is the first path component, and only when there is
             # one and it looks like a host: python:3.15-slim is Docker Hub.
             first, slash, _ = image.partition("/")

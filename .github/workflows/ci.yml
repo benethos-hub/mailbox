@@ -592,6 +592,18 @@ jobs:
       - name: Smoke test (the MCP server image starts)
         run: docker run --rm benethos-mailbox-mcp:ci --version
 
+      # The two programs the folders of containers/ start the image with,
+      # each held to the record of its tools. No service is asked.
+      - name: Smoke test (the MCP server image has its other two programs)
+        run: |
+          for program in passthrough oauth; do
+            record="docs/mailbox-mcp/mcp-tools-$program.json"
+            listed=$(docker run --rm benethos-mailbox-mcp:ci "$program" --list-tools | jq length)
+            expected=$(jq length "$record")
+            echo "$program lists $listed tools, $record names $expected"
+            [ "$listed" = "$expected" ] || { echo "::error::$program lists $listed tools, not $expected"; exit 1; }
+          done
+
       # What a directory such as Glama sees: the image in a sandbox, no
       # service, no token, the tool list read over stdio. It must hold
       # every tool of docs/mailbox-mcp/mcp-tools-token.json, the tools as a client lists them.

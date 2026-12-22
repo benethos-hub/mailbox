@@ -21,9 +21,14 @@ from .repository_helpers import ROOT
 MAX_LINES = 500
 MAX_METHODS = 30
 # Where they are held here: the tests of the repository, the live checks,
-# the scripts of scripts/ and those of the containers. What a folder
+# the scripts of scripts/, of the containers and of assets/. What a folder
 # secrets/ or reports/ holds is kept local and not read.
-SIZED = (ROOT / "tests", ROOT / "live", ROOT / "scripts", ROOT / "containers")
+SIZED = tuple(
+    ROOT / name for name in ("tests", "live", "scripts", "containers", "assets")
+)
+# One subject in one file, beyond the limit on purpose: every image the
+# repository makes of its two sources.
+LONG = frozenset({"assets/build.py"})
 LOCAL = frozenset({"secrets", "reports"})
 
 
@@ -38,7 +43,7 @@ def test_modules_and_classes_stay_small() -> None:
         text = path.read_text("utf-8")
         name = path.relative_to(ROOT).as_posix()
         lines = len(text.splitlines())
-        if lines > MAX_LINES:
+        if lines > MAX_LINES and name not in LONG:
             violations.append(f"{name}: {lines} lines")
         for node in ast.walk(ast.parse(text)):
             if isinstance(node, ast.ClassDef):
@@ -278,7 +283,10 @@ def _fixtures(path: Path) -> set[str]:
             continue
         for decorator in node.decorator_list:
             target = decorator.func if isinstance(decorator, ast.Call) else decorator
-            if isinstance(target, ast.Attribute) and target.attr == "fixture":
+            name = target.attr if isinstance(target, ast.Attribute) else None
+            if isinstance(target, ast.Name):
+                name = target.id
+            if name == "fixture":
                 found.add(node.name)
     return found
 
