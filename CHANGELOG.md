@@ -805,6 +805,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   longer reads as empty, nor does what follows a hidden paragraph, item
   or cell without its end tag. The text of `<noscript>` is shown, as in
   a mail program.
+- `benethos-mailbox-common`: the text of an HTML mail reads tags closed
+  in the wrong order as a browser does. An element that hides its text
+  hides it until a browser would close it, and what follows it is shown.
 - `benethos-mailbox-common`: the text of an HTML mail names where a link
   leads also for `HTTPS://`, an address with a blank before it, one
   without its scheme, a link never closed and a second `href`.
