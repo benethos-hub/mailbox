@@ -82,7 +82,7 @@ The groups as `domain/rights/permissions.py` holds them:
 | `settings.manage` | `get_settings`: the settings the service runs with and where each comes from, never a secret. `change_settings`: a setting of connected apps changed on the page Settings, with no route of the API ([CONCEPT 7.10](concept/settings.md#710-the-settings-that-apply)) | the service |
 | `attach.own` | `set_own_attach_urls`: the caller's own addresses the MCP server may fetch a file to attach from, read and changed on its page of the UI alone, after the password once more and a code or a passkey with a second factor, with no route of the API. Its holder decides where the machine that fetches reaches | the service |
 | `users.read` | `list_users`, `get_user`, `list_tokens`, `list_connections`, `get_second_factor`, `list_roles`, `get_role` | the service |
-| `users.manage` | `users.read` and changes to users, tokens, connected apps, passwords, second factors and roles: twenty rights | the service |
+| `users.manage` | `users.read` and changes to users, their names and descriptions among them, tokens, connected apps, passwords, second factors and roles: twenty rights | the service |
 | `admin` | everything, and `show_recovery_key` and `read_service_log`, which nothing else gives | the service |
 
 Two kinds of right, kept in two lists of a user or a role (8.1):

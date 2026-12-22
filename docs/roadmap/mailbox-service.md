@@ -237,6 +237,12 @@ the items name.
   the pages, given to nobody, and loaded into the form of a user or of
   a new role as a copy with its accounts left empty. The four templates
   of New role stay. Stored roles to start from are set aside for now
+- **A description of a user
+  ([concept/users.md](../mailbox-service/concept/users.md))**, decided
+  2026-12-22, done: one line of what a user is or is for, in the API
+  and the client (schema 33), changed with the name at the top of the
+  tab Settings of the user's page, shown under the name in the list
+  Users and the Overview, found by the search of the list
 
 ## Open
 
