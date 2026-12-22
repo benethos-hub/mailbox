@@ -5,6 +5,7 @@ Message-ID comes from the caller.
 
 from __future__ import annotations
 
+import base64
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -23,6 +24,7 @@ from pydantic import ValidationError
 from benethos_mailbox_common.mail import addresses, plaintext
 from benethos_mailbox_common.values import text
 
+from ...errors import BadRequestError
 from ..models import (
     Address,
     DraftMessage,
@@ -34,6 +36,7 @@ from ..models import (
 from .fields import ThreadHeaders, ascii_domain, wire_address
 from .fields import message_id as one_message_id
 from .parse import ParsedMessage
+from .parts import content
 
 # Where a draft keeps what it answers, e.g. ``reply msg_...``, until it is sent.
 REFERENCE_HEADER = "X-Mailbox-Service-Reference"
@@ -184,6 +187,9 @@ def _container(mail: EmailMessage, file: OutgoingAttachment) -> None:
         _attach_bytes(mail, file.data, name)
 
 
+# Why a mail the library cannot write anew does not go out.
+UNSENDABLE = "this draft cannot be sent as it is stored"
+
 # What the standard library raises on a mail it cannot write anew.
 _UNWRITABLE = (
     MessageError,
@@ -235,7 +241,15 @@ class Outgoing:
 def outgoing(draft: bytes, date: datetime, message_id: str) -> Outgoing:
     """``draft`` dated ``date``, without its Bcc and reference headers.
     ``message_id`` is used where the draft has none, as one another mail
-    client made may lack it."""
+    client made may lack it. A draft that cannot be written anew is
+    refused, never a failure of the service."""
+    try:
+        return _made_ready(draft, date, message_id)
+    except _UNWRITABLE:
+        raise BadRequestError(UNSENDABLE) from None
+
+
+def _made_ready(draft: bytes, date: datetime, message_id: str) -> Outgoing:
     mail = BytesParser(policy=SMTP).parsebytes(draft)
     recipients = list(dict.fromkeys(_addressed(mail)))
     reference = mail.get(REFERENCE_HEADER)
@@ -245,6 +259,8 @@ def outgoing(draft: bytes, date: datetime, message_id: str) -> Outgoing:
     mail["Date"] = _dated(date)
     kept = one_message_id(mail.get("Message-ID"))
     if kept is None:
+        # One without an id in it, or with several, may be there.
+        del mail["Message-ID"]
         mail["Message-ID"] = message_id
     return Outgoing(
         mail.as_bytes(),
@@ -388,7 +404,15 @@ def without_attachments(raw: bytes) -> Detached:
     provider that takes a large message's attachments one by one. The
     headers and the body stay as they are. A body left alone in its
     ``multipart/mixed`` takes the container's place, as a message
-    without attachments has it."""
+    without attachments has it. A mail that cannot be written anew is
+    refused."""
+    try:
+        return _taken_apart(raw)
+    except _UNWRITABLE:
+        raise BadRequestError(UNSENDABLE) from None
+
+
+def _taken_apart(raw: bytes) -> Detached:
     mail = message_from_bytes(raw, policy=SMTP)
     if not mail.is_multipart():
         return Detached(raw)
@@ -407,13 +431,19 @@ def without_attachments(raw: bytes) -> Detached:
 
 def _take_place(mail: EmailMessage, body: MimePart) -> None:
     """``body`` as the whole of ``mail``: its content headers and payload
-    in place of the container's."""
+    in place of the container's. A text of 8 bits a character goes in
+    base64: read out of its part it is no longer what was written."""
     for name in {n for n in mail.keys() if n.lower().startswith("content-")}:
         del mail[name]
     for name, value in body.items():
         if name.lower().startswith("content-"):
             mail[name] = value
-    mail.set_payload(body.get_payload())
+    payload = body.get_payload()
+    if isinstance(payload, str) and not payload.isascii():
+        del mail["Content-Transfer-Encoding"]
+        mail["Content-Transfer-Encoding"] = "base64"
+        payload = base64.encodebytes(content(body)).decode("ascii")
+    mail.set_payload(payload)
 
 
 def _attached(part: EmailMessage) -> Attached:

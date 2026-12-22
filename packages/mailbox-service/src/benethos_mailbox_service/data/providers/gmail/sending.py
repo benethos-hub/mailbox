@@ -39,9 +39,10 @@ async def send(
     """Gmail takes the recipients from the headers. Those the headers do
     not name are the Bcc ones: they go in a Bcc header, which Gmail takes
     out before delivery and keeps in the copy."""
-    body = await _in_thread(
-        api, raw, {"raw": to_base64(compose.with_bcc(raw, recipients))}
-    )
+    with rules.before_the_send():
+        body = await _in_thread(
+            api, raw, {"raw": to_base64(compose.with_bcc(raw, recipients))}
+        )
     sent = await api.read(
         GmailMessage, "POST", "/messages/send", json_body=body, sends=True
     )

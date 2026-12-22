@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Awaitable, Callable, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import TypeVar
@@ -29,6 +30,7 @@ from ...errors import (
     MailboxServiceError,
     NotFoundError,
     NotSupportedError,
+    OutcomeUnknownError,
     ProviderAuthError,
     ProviderError,
     ProviderUnavailableError,
@@ -43,6 +45,17 @@ from ..models import (
 )
 
 R = TypeVar("R")
+
+
+@contextmanager
+def before_the_send() -> Iterator[None]:
+    """The steps of a send before the request that hands the mail over: a
+    server that did not answer one of them leaves nothing open, the mail
+    went to nobody."""
+    try:
+        yield
+    except OutcomeUnknownError as exc:
+        raise ProviderUnavailableError(exc.message) from None
 
 
 async def at_once(

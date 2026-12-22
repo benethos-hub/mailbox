@@ -29,19 +29,20 @@ async def send(
 ) -> SentMessage:
     """The recipients go in the envelope, Bcc among them: the source
     names none of those."""
-    session = await account.client.session()
-    if not session.offers(jmap.SUBMISSION):
-        raise NotSupportedError("the JMAP server offers no sending for this login")
-    folders = await account.folders()
-    drafts = rules.role_folder(folders, FolderRole.DRAFTS)
-    sent = rules.role_folder(folders, FolderRole.SENT)
-    holder = drafts or sent
-    if holder is None:
-        raise ConflictError("the account has no drafts or sent folder to send from")
-    identity = await _identity(account, sender)
-    blob = await account.upload(raw)
+    with rules.before_the_send():
+        session = await account.client.session()
+        if not session.offers(jmap.SUBMISSION):
+            raise NotSupportedError("the JMAP server offers no sending for this login")
+        folders = await account.folders()
+        drafts = rules.role_folder(folders, FolderRole.DRAFTS)
+        sent = rules.role_folder(folders, FolderRole.SENT)
+        holder = drafts or sent
+        if holder is None:
+            raise ConflictError("the account has no drafts or sent folder to send from")
+        identity = await _identity(account, sender)
+        blob = await account.upload(raw)
     answers = await account.call(
-        _imported(session.account_id, blob, holder, draft=holder is drafts),
+        _imported(session.account_id, blob, holder),
         (
             "EmailSubmission/set",
             _submission(session.account_id, identity, sender, recipients, holder, sent),
@@ -63,7 +64,8 @@ async def send(
 
 async def find_sent(account: JmapAccount, message_id_header: str) -> bool:
     """Whether the sent folder holds a message with this Message-ID. A
-    message the server holds to send waits in the drafts folder. Without a
+    message the server holds to send is a draft, in the drafts folder or,
+    where the account has none, in the sent folder. Without a
     sent folder there is no place to look: neither yes nor no would be
     true."""
     sent = rules.role_folder(await account.folders(), FolderRole.SENT)
@@ -75,6 +77,7 @@ async def find_sent(account: JmapAccount, message_id_header: str) -> bool:
             "filter": {
                 "inMailbox": sent.id,
                 "header": ["Message-ID", message_id_header],
+                "notKeyword": mappers.DRAFT,
             },
             "limit": 1,
         },
@@ -83,12 +86,11 @@ async def find_sent(account: JmapAccount, message_id_header: str) -> bool:
     return bool(found.ids)
 
 
-def _imported(owner: str, blob: str, holder: Folder, draft: bool) -> jmap.Invocation:
+def _imported(owner: str, blob: str, holder: Folder) -> jmap.Invocation:
     """The ``Email/import`` of the message to send, as ``#m``, into the
-    folder that holds it until it is sent."""
-    keywords = {mappers.SEEN: True}
-    if draft:
-        keywords[mappers.DRAFT] = True
+    folder that holds it until it is sent: a draft until then, in the sent
+    folder as well."""
+    keywords = {mappers.SEEN: True, mappers.DRAFT: True}
     email = {"blobId": blob, "mailboxIds": {holder.id: True}, "keywords": keywords}
     return ("Email/import", {"accountId": owner, "emails": {"m": email}}, "i")
 
@@ -129,7 +131,8 @@ def _submission(
     sent: Folder | None,
 ) -> dict[str, Any]:
     """The ``EmailSubmission/set`` of the message imported as ``#m``: it
-    goes to the sent folder once sent, or away without one."""
+    goes to the sent folder once sent and is no draft any more, or away
+    without one."""
     submission: dict[str, Any] = {
         "accountId": owner,
         "create": {
@@ -145,14 +148,12 @@ def _submission(
     }
     if sent is None:
         submission["onSuccessDestroyEmail"] = ["#s"]
-    elif holder is not sent:
-        submission["onSuccessUpdateEmail"] = {
-            "#s": {
-                f"mailboxIds/{holder.id}": None,
-                f"mailboxIds/{sent.id}": True,
-                f"keywords/{mappers.DRAFT}": None,
-            }
-        }
+    else:
+        update: dict[str, Any] = {f"keywords/{mappers.DRAFT}": None}
+        if holder is not sent:
+            update[f"mailboxIds/{holder.id}"] = None
+            update[f"mailboxIds/{sent.id}"] = True
+        submission["onSuccessUpdateEmail"] = {"#s": update}
     return submission
 
 
@@ -184,10 +185,15 @@ async def _destroy_unsent(account: JmapAccount, email_id: str) -> None:
 
 
 def _submission_failure(answers: list[jmap.Invocation]) -> MailboxServiceError | None:
-    """Why the server did not take the message, None when it did."""
+    """Why the server did not take the message, None when it did. An error
+    of the method says that nothing was done (RFC 8620 3.6.2), but for
+    ``serverPartialFail``. That and an answer nobody can read leave it
+    open."""
     try:
         submitted = jmap.read(answers, "s", jmap.SetResult)
     except MailboxServiceError as exc:
+        if jmap.error_type(answers, "s") in (None, "serverPartialFail"):
+            return OutcomeUnknownError(exc.message)
         return exc
     refused = submitted.not_created.get("s")
     if refused is not None:

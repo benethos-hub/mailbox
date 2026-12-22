@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -17,7 +17,12 @@ from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ProviderType
 from benethos_mailbox_service.data.providers import Reads
+from benethos_mailbox_service.data.providers.base import (
+    ChangedMessage,
+    FolderChanges,
+)
 from benethos_mailbox_service.data.providers.imap import mappers
+from benethos_mailbox_service.domain.sync.passes import DeltaPass, DeltaState
 
 from ...clocks import Clock
 from ...conftest import CHEAP, create_account
@@ -98,8 +103,81 @@ async def test_gmail_a_mail_archived_during_the_pass_is_changed() -> None:
     gmail.act = lambda: gmail._modify(archived, [], ["INBOX"])
     clock.tick(minutes=5)
     await services.sync.sync_account(account)
-    kinds = {kind for kind, message, _ in recorded(services, account)}
-    assert "message.deleted" not in kinds
+    told = {(kind, message) for kind, message, _ in recorded(services, account)}
+    assert told == {("message.updated", archived)}
+
+
+@pytest.mark.parametrize("change", ["nothing", "read", "label", "moved", "trash"])
+async def test_gmail_a_new_mail_is_new_whatever_was_done_to_it(change: str) -> None:
+    gmail = Gmail()
+    services, account, clock = await asyncio.to_thread(
+        _world, lambda: gmail_adapter.adapter(gmail)
+    )
+    label = gmail.new_label("Work")
+    gmail.add_message()
+    await services.sync.sync_account(account)
+    clock.tick(minutes=2)
+    new = gmail.add_message()
+    put_on, taken_off = {
+        "nothing": ([], []),
+        "read": ([], ["UNREAD"]),
+        "label": ([label], []),
+        "moved": ([label], ["INBOX"]),
+        "trash": (["TRASH"], ["INBOX"]),
+    }[change]
+    gmail._modify(new, put_on, taken_off)
+    clock.tick(minutes=3)
+    await services.sync.sync_account(account)
+    told = [(kind, message) for kind, message, _ in recorded(services, account)]
+    assert told == [("message.created", new)]
+
+
+@pytest.mark.parametrize("deleted", [True, False])
+async def test_graph_a_new_mail_read_during_the_pass_is_new(deleted: bool) -> None:
+    """A deletion in the pass makes it read the folders twice."""
+    graph = Graph()
+    services, account, clock = await asyncio.to_thread(
+        _world, lambda: microsoft_adapter.adapter(graph)
+    )
+    old = graph.add_message(createdDateTime="2026-09-20T10:00:00Z")
+    await services.sync.sync_account(account)
+    clock.now = datetime(2026, 9, 26, 12, 0, tzinfo=UTC)
+    await services.sync.sync_account(account)
+    new = graph.add_message(createdDateTime="2026-09-26T12:01:00Z")
+    if deleted:
+        del graph.messages[old]
+    clock.tick(minutes=5)
+    inbox = graph.well_known["inbox"]
+    graph.when = lambda r: inbox in r.url.path and "delta" in r.url.path
+    graph.act = lambda: graph.other_client_changes(new, isRead=True)
+    await services.sync.sync_account(account)
+    told = [(kind, message) for kind, message, _ in recorded(services, account)]
+    gone = [("message.deleted", old)] if deleted else []
+    assert told == [("message.created", new), *gone]
+
+
+def test_what_a_folder_read_later_says_takes_no_arrival_back() -> None:
+    """One names no time, one is read a second time in the pass."""
+    began = datetime(2026, 9, 26, 12, 0, tzinfo=UTC)
+    arrived = began + timedelta(minutes=1)
+    now = began + timedelta(minutes=5)
+    later = now + timedelta(seconds=1)
+    for second in (
+        (FolderChanges("2", [ChangedMessage("m", None)], []), DeltaState("1", began)),
+        (FolderChanges("2", [ChangedMessage("m", arrived)], []), DeltaState("2", now)),
+        (FolderChanges("2", [], ["m"]), DeltaState("1", began)),
+    ):
+        found = DeltaPass()
+        first = FolderChanges("1", [ChangedMessage("m", arrived)], [])
+        found.add("inbox", first, DeltaState("0", began), None)
+        found.add("label", *second, None)
+        assert found.outcome() == (["m"], [], [])
+    # An old mail that is moved stays one that changed.
+    found = DeltaPass()
+    old = ChangedMessage("m", began - timedelta(days=3))
+    found.add("inbox", FolderChanges("1", [], ["m"]), DeltaState("0", began), None)
+    found.add("label", FolderChanges("1", [old], []), DeltaState("0", later), None)
+    assert found.outcome() == ([], ["m"], [])
 
 
 async def test_imap_a_mail_moved_during_the_pass_keeps_its_id(

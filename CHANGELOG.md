@@ -1271,6 +1271,25 @@ adheres to [Semantic Versioning](https://semver.org/).
   which waited for it.
 - `benethos-mailbox-service`: a header that mixes text beyond ASCII with
   encoded words is read whole.
+- `benethos-mailbox-service`: a mail that is new since the last pass is
+  told as `message.created` also when it was labelled, moved or changed
+  before the pass read it, on Gmail and Microsoft. It was told as
+  `message.updated` alone, so a webhook or an agent never heard of it.
+- `benethos-mailbox-service`: a draft that waits in the outbox and is sent
+  by hand is not sent a second time when the answer of the server was
+  lost: its job looks into the sent folder first.
+- `benethos-mailbox-service`: a draft with an empty `Message-ID` of
+  another mail client is sent. One that cannot be written anew answers
+  `400`, and a queued one changed into such a draft is cancelled. On
+  Microsoft a large draft with a text in 8 bits goes out as it was
+  written.
+- `benethos-mailbox-service`: on a JMAP account without a drafts folder a
+  mail stored and not submitted is no longer taken for one that was sent.
+- `benethos-mailbox-service`: a send whose answer nobody can read ends as
+  unknown and not as failed. A server that did not answer a step before
+  the send leaves the send failed, and its `Idempotency-Key` free.
+- `benethos-mailbox-service`: a copy for the sent folder that is still
+  owed ends when its draft was deleted. It was tried for two days.
 
 ## [0.19.0] - 2026-12-20
 

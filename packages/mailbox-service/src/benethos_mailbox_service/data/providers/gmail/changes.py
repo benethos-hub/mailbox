@@ -96,7 +96,8 @@ def _in_folder(
     folder_id: str, records: list[History], now: datetime
 ) -> tuple[list[ChangedMessage], list[str]]:
     """What ``records`` changed in one folder, in their order: the last
-    word on a message counts."""
+    word on a message counts. One that arrived in them is new wherever it
+    arrived: a label put on it since is no reason to call it old."""
     last: dict[str, bool] = {}  # id -> in the folder after the change
     added: set[str] = set()
 
@@ -105,9 +106,9 @@ def _in_folder(
 
     for record in records:
         for item in record.messages_added:
+            added.add(item.message.id)
             if inside(set(item.message.label_ids)):
                 last[item.message.id] = True
-                added.add(item.message.id)
         for item in record.messages_deleted:
             last[item.message.id] = False
         for change, put_on in (

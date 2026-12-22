@@ -65,6 +65,22 @@ def test_a_body_left_alone_is_the_whole_message() -> None:
     assert pdf.filename == "offer.pdf"
 
 
+def test_a_body_of_eight_bits_left_alone_is_kept() -> None:
+    """As another mail client writes it."""
+    head = b"Subject: Plan\r\nMIME-Version: 1.0\r\n"
+    raw = (
+        head + b'Content-Type: multipart/mixed; boundary="b"\r\n\r\n--b\r\n'
+        b"Content-Type: text/plain; charset=utf-8\r\n"
+        b"Content-Transfer-Encoding: 8bit\r\n\r\n" + "Grüße\r\n".encode() + b"--b\r\n"
+        b'Content-Disposition: attachment; filename="a.pdf"\r\n\r\n%PDF\r\n--b--\r\n'
+    )
+    detached = compose.without_attachments(raw)
+    left = message_from_bytes(detached.message, policy=default)
+    assert left.get_content_type() == "text/plain"
+    assert left.get_content().strip() == "Grüße"
+    assert [file.filename for file in detached.attachments] == ["a.pdf"]
+
+
 def test_a_message_without_files_stays_as_it_is() -> None:
     raw = b"Subject: Plan\r\nContent-Type: text/plain\r\n\r\nHello\r\n"
     assert compose.without_attachments(raw) == compose.Detached(raw)

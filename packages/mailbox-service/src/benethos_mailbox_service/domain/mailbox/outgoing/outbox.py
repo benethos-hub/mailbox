@@ -29,6 +29,9 @@ from .sending import Operation, SendControl
 FURTHEST = timedelta(days=30)
 # How far in the past a time asked for still counts as now: clocks differ.
 SLACK = timedelta(minutes=1)
+# How long an unclear attempt waits before the sent folder is looked into
+# again: a provider files its copy a while after it took the message.
+UNCLEAR = timedelta(minutes=15)
 # How long attempts go on, unless the settings say otherwise.
 RETRY_HOURS = 48
 
@@ -148,15 +151,35 @@ class Outbox:
                 place,
             )
 
-    def refuse_taken(self, account_id: str, draft_id: str) -> None:
-        """Refuse to send a draft whose job handed it to the mail server
-        already, or may have. One that only waits may be sent at once: its
-        job then finds no draft and ends."""
+    def waiting(self, account_id: str, draft_id: str) -> OutboxJob | None:
+        """The job a draft about to be sent at once only waits with, None
+        without one: it then finds no draft and ends. Refused for a draft
+        whose job handed it to the mail server already, or may have."""
+        found = None
         for job in self._jobs.open():
             if (job.account_id, job.draft_id) != (account_id, draft_id):
                 continue
             if job.state != "queued" or job.unclear_since is not None:
                 raise ConflictError("the outbox sends this draft already")
+            found = job
+        return found
+
+    def may_be_out(self, job: OutboxJob, code: str) -> None:
+        """The draft of a waiting job was sent at once, and whether it went
+        out is not known: the job looks into the sent folder before it
+        sends, as after an attempt of its own, so it does not go out
+        twice."""
+        now = self._clock()
+        self._jobs.update(
+            job.model_copy(
+                update={
+                    "unclear_since": now,
+                    "due_at": max(job.due_at, now + UNCLEAR),
+                    "last_error": code,
+                }
+            ),
+            was="queued",
+        )
 
     async def stored(self, account_id: str, draft_id: str) -> bytes:
         """The draft as the provider holds it now."""

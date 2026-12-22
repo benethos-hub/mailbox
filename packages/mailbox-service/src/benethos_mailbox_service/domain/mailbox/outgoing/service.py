@@ -28,7 +28,7 @@ from ....data.models import (
     SendResult,
 )
 from ....data.storage import OutboxRepository
-from ....errors import ConflictError, NotFoundError
+from ....errors import ConflictError, NotFoundError, OutcomeUnknownError
 from ...accounts import NEEDS, drafts
 from ...activity import ActivityLog
 from ...rights import Access
@@ -312,18 +312,33 @@ class Outgoing:
         if hold.locked():
             raise ConflictError("this draft is being sent already")
         async with hold:
-            self.outbox.refuse_taken(account_id, draft_id)
-            return await self._send_draft(access, account_id, draft_id, keep)
+            job = self.outbox.waiting(account_id, draft_id)
+            try:
+                return await self._send_draft(access, account_id, draft_id, keep, job)
+            except OutcomeUnknownError as exc:
+                if job is not None:
+                    self.outbox.may_be_out(job, exc.code)
+                raise
 
     async def _send_draft(
-        self, access: Access, account_id: str, draft_id: str, keep: Keep | None
+        self,
+        access: Access,
+        account_id: str,
+        draft_id: str,
+        keep: Keep | None,
+        job: OutboxJob | None,
     ) -> SendResult:
+        """``job``: the one the draft waits with. The mail goes out under
+        its Message-ID, by which the job finds it."""
         account = self._calls.record(account_id)
         stored = await self._calls.on_message(
             account_id, draft_id, lambda p, native: drafts(p).get_draft(native)
         )
+        message_id = job.message_id_header if job is not None else None
         out = compose.outgoing(
-            stored, self._composer.date(), compose.new_message_id(account.email)
+            stored,
+            self._composer.date(),
+            message_id or compose.new_message_id(account.email),
         )
         recipients = checks.addressed(out.recipients)
         result = await self._delivery.deliver(
