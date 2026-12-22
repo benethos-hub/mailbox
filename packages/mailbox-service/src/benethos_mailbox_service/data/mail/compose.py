@@ -407,12 +407,12 @@ def without_attachments(raw: bytes) -> Detached:
     without attachments has it. A mail that cannot be written anew is
     refused."""
     try:
-        return _taken_apart(raw)
+        return _files_apart(raw)
     except _UNWRITABLE:
         raise BadRequestError(UNSENDABLE) from None
 
 
-def _taken_apart(raw: bytes) -> Detached:
+def _files_apart(raw: bytes) -> Detached:
     mail = message_from_bytes(raw, policy=SMTP)
     if not mail.is_multipart():
         return Detached(raw)

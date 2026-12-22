@@ -76,13 +76,19 @@ def test_a_file_among_the_addresses_is_no_address(
     assert answer.status_code == 303
 
 
+def _refused(error: BadRequestError | None) -> None:
+    """The domain, which refuses with ``error``."""
+    if error is not None:
+        raise error
+
+
 def test_a_refusal_loses_the_name_of_its_field_alone() -> None:
     for error, said in (
         (BadRequestError("name: fill it in", "name"), "fill it in."),
         (BadRequestError("None: of these is right"), "None: of these is right."),
     ):
         with pytest.raises(FormFailedError) as failed, failing("/ui"):
-            raise error
+            _refused(error)
         assert failed.value.left.error == said
 
 
