@@ -275,6 +275,17 @@ def _password_field(exc: MailboxServiceError | FormError) -> str | None:
     return "new_password" if "password" in message else None
 
 
+# The dialog of Change password, which asks the proof
+# (components/password.html).
+PROOF_DIALOG = "change-password"
+
+
+def _password_dialog(exc: MailboxServiceError | FormError) -> str | None:
+    """The dialog a refusal opens again: the one of the proof, but for a
+    refused new password, which the card marks."""
+    return None if _password_field(exc) == "new_password" else PROOF_DIALOG
+
+
 @router.get("/password")
 async def password_page(
     request: Request, caller: Viewer, passwords: Passwords
@@ -310,7 +321,7 @@ async def change_password(
         return back(request, here, error=differ, field="repeat_password")
     proof = answered(request, passkey)
     first = first_way(code, passkey)
-    with failing(here, first=first, field=_password_field):
+    with failing(here, first=first, field=_password_field, dialog=_password_dialog):
         stamp = await passwords.change_password(
             caller, current_password, new_password, code, proof
         )

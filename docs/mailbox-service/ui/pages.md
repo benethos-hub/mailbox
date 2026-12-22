@@ -36,8 +36,9 @@ none (5).
 also without `users.read`: it shows the user and its rights, and no
 other user (2026-12-21). Its tab **Settings**, the first of a user's
 page and the one the own page opens on (2026-12-22), holds what the
-person sets for themself. **Change your password** asks the current password
-and the new one twice, and with a second factor that factor too. The
+person sets for themself. **Change your password** holds the new
+password twice, and its button asks the current password in the
+page's dialog, with a second factor that factor too (4.7). The
 **Time zone** shows the zone that holds. The **Addresses to fetch
 files from** are the person's own addresses the MCP server may fetch a
 file to attach from. Whoever holds `set_own_attach_urls` edits them as
@@ -132,7 +133,7 @@ The click budget, counted from the overview after signing in:
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
 | Change the app of Microsoft or the client of Google | 4 | Settings, Connecting accounts, Change the Microsoft app or Change the Google client, Change in the dialog |
 | Show the times in another zone | 4 | the account menu, Your page, Settings, Save |
-| Change one's own password | 4 | the account menu, Your page, Settings, Change password |
+| Change one's own password | 5 | the account menu, Your page, Settings, Change password, Change password in the dialog |
 | Change one's own addresses to fetch files from | 5 | the account menu, Your page, Settings, Add or Remove beside each, Save |
 | Change a user's addresses to fetch files from | 4 | Users, the user, Settings, Add or Remove beside each, Save |
 | See who changed a user | 1 | Audit, or 4: Users, the user, Activity, What was done to it |
@@ -490,7 +491,8 @@ framed red, the reason stands under it, the control carries
 `aria-invalid` and `aria-describedby` and takes the cursor. The notice
 at the top adds "The field is marked below." The form names the field
 through `failing(..., field=)`, a name or a function of the error. The
-Password page marks the current password, the new one or the repeat,
+Password page marks the new password or the repeat, a wrong current
+password opens its dialog again,
 Connect and an account's page the password a provider refused, the page
 Settings each value it refused. An editor of rights names a refused
 grant by the number it shows, removed rows not counted, unfolds that
@@ -512,8 +514,9 @@ neither corrected nor capitalised.
 
 Every step that asks the proof, the password once more and a second
 step with a second factor, asks it in the page's dialog, opened by the
-step's button: Second factor, Recovery key, Settings and the two lists
-of addresses. `confirm_fields` writes the one sentence that says what
+step's button: Second factor, Recovery key, Settings, the two lists
+of addresses and Change password, on the page Password and on the tab
+Settings of the own page (2026-12-22). `confirm_fields` writes the one sentence that says what
 is asked, "Your password confirms it is you." or "Your password and a
 second step confirm it is you.", and the dialog's text says what the
 step does, never the proof again. The dialog's button repeats the word
@@ -533,8 +536,12 @@ history, all of it is undone. Without the script the form posts as
 always.
 
 The Password page names a password someone else set for what it is:
-the field reads "One-time password", "The one you signed in with."
-under it. While it must be changed, a page asked for in its place says
+the field of its dialog reads "One-time password", "The one you signed
+in with." under it. The card holds the new password and the new
+password again, and Change password, or Enter in one of them, checks
+both in the browser before the dialog opens. A refused proof opens the
+dialog again, the new password typed once more: a password is never
+sent back in a page. While it must be changed, a page asked for in its place says
 "Choose a password of your own first." on the Password page, a part
 that reloads itself goes there without a word. The rule "At least 15
 characters." stands under the new password. The fields of the card

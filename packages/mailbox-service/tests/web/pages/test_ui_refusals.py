@@ -152,9 +152,7 @@ def test_a_wrong_password_says_whose(ui: TestClient) -> None:
         "repeat_password": "a long new passphrase",
     }
     page = post(ui, "/ui/password", fields)
-    assert _refusal(page.text) == (
-        "Your password is not right. The field is marked below."
-    )
+    assert _refusal(page.text) == "Your password is not right."
 
 
 def test_a_batch_without_ticks_is_a_sentence(ui: TestClient) -> None:

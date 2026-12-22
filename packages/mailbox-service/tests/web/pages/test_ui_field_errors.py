@@ -48,14 +48,21 @@ def _password(ui: TestClient, current: str, new: str, repeat: str) -> str:
     return post(ui, "/ui/password", fields).text
 
 
-def test_a_wrong_password_marks_its_field(ui: TestClient) -> None:
+def test_a_wrong_password_opens_the_dialog_again(ui: TestClient) -> None:
+    """The proof of Change password is asked in a dialog: a wrong one
+    opens it again with the message, the cursor in its password, and
+    marks no field of the card."""
     page = _password(ui, "not the one", LONG, LONG)
-    assert _marked(page) == ["current"]
+    assert re.search(r'<dialog [^>]*id="change-password"[^>]* data-open', page)
+    dialog = page.split('id="change-password"', 1)[1]
+    assert (
+        '<div class="notice err" role="alert">Your password is not right.</div>'
+        in dialog
+    )
     assert "autofocus" in _control(page, "current_password")
     assert "autofocus" not in _control(page, "new_password")
-    assert _said_at(page, "current") == "Your password is not right."
-    assert 'class="field invalid"' in page
-    assert "The field is marked below." in page
+    assert _marked(page) == []
+    assert "The field is marked below." not in page
 
 
 def test_two_new_passwords_that_differ_mark_the_repeat(ui: TestClient) -> None:
@@ -63,13 +70,15 @@ def test_two_new_passwords_that_differ_mark_the_repeat(ui: TestClient) -> None:
     assert _marked(page) == ["repeat"]
     assert "autofocus" in _control(page, "repeat_password")
     assert "autofocus" not in _control(page, "current_password")
+    assert "data-open" not in page
 
 
 def test_a_page_without_an_error_marks_nothing(ui: TestClient) -> None:
     page = ui.get("/ui/password").text
     assert _marked(page) == []
     assert "field-error" not in page
-    assert "autofocus" in _control(page, "current_password")
+    assert "autofocus" in _control(page, "new_password")
+    assert "autofocus" not in _control(page, "current_password")
     assert "The field is marked below." not in page
 
 

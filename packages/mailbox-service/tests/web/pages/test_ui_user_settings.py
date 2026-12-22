@@ -4,6 +4,8 @@ account menu. On another's page the zone is read and not chosen."""
 
 from __future__ import annotations
 
+import re
+
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, create_app
@@ -32,7 +34,10 @@ def test_every_user_opens_its_own_page_and_its_settings(services: Services) -> N
     text = page.text
     assert 'aria-current="page">' in text and "Settings</a>" in text
     # The own password, with the way back to this tab.
-    assert '<form method="post" action="/ui/password">' in text
+    assert (
+        '<form method="post" action="/ui/password" data-proof="change-password">'
+        in text
+    )
     assert '<input type="hidden" name="back" value="settings" />' in text
     # The zone to choose, the second factor linked. No addresses to fetch
     # files from: the user may neither draft nor send and keeps none.
@@ -72,7 +77,8 @@ def test_the_password_and_the_zone_return_to_the_tab(services: Services) -> None
         },
     )
     assert str(refused.url).endswith(tab)
-    assert 'id="f-current"' in refused.text and 'aria-invalid="true"' in refused.text
+    assert re.search(r'<dialog [^>]*id="change-password"[^>]* data-open', refused.text)
+    assert "Your password is not right." in refused.text
     fresh = "a few words in a row"
     changed = post(
         client,

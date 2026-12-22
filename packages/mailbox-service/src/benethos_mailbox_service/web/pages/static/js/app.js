@@ -480,11 +480,7 @@ if (document.readyState === "loading") {
 document.addEventListener("click", (event) => {
   const opener = event.target.closest?.("[data-dialog]");
   if (opener) {
-    const dialog = document.getElementById(opener.dataset.dialog);
-    if (dialog instanceof HTMLDialogElement && dialog.showModal) {
-      dialog.showModal();
-      dialog.querySelector("input:not([type=hidden])")?.focus();
-    }
+    askIn(document.getElementById(opener.dataset.dialog), opener.closest("form"));
     return;
   }
   const closer = event.target.closest?.("[data-close]");
@@ -496,6 +492,34 @@ document.addEventListener("click", (event) => {
   }
   const row = closer.closest(".row-form");
   if (row) closeRow(row);
+});
+
+// Opens ``dialog``. When it lies in the form ``form``, whose button it
+// holds, as the proof of Change password does, the fields of the form
+// outside it are checked first: a slip there shows before the proof is
+// asked.
+function askIn(dialog, form) {
+  if (!(dialog instanceof HTMLDialogElement) || !dialog.showModal) return;
+  if (form?.contains(dialog)) {
+    for (const field of form.elements) {
+      if (dialog.contains(field) || !field.willValidate) continue;
+      if (!field.reportValidity()) return;
+    }
+  }
+  dialog.showModal();
+  dialog.querySelector("input:not([type=hidden]):not([disabled])")?.focus();
+}
+
+// Enter in a field of a form that asks its proof in a dialog of its own
+// (<form data-proof="id">) opens that dialog, as its button does. In the
+// dialog Enter sends the form.
+document.addEventListener("keydown", (event) => {
+  const field = event.target;
+  if (event.key !== "Enter" || !(field instanceof HTMLInputElement)) return;
+  const form = field.form;
+  if (!form?.dataset.proof || field.closest("dialog")) return;
+  event.preventDefault();
+  askIn(document.getElementById(form.dataset.proof), form);
 });
 
 // Closes the form at a row and gives the focus back to the button that

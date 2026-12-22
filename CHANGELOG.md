@@ -629,6 +629,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   and the secret of a provider's app. It was a word Show beside the two
   new passwords alone. The fields of Change your password stand one
   under another, each as wide.
+- `benethos-mailbox-service`: Change password asks its proof as every
+  other step does. The card holds the new password and the new password
+  again, and Change password opens a dialog that asks the current
+  password, or the one-time password, and the second step with a second
+  factor. A wrong proof opens the dialog again.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

@@ -51,18 +51,20 @@
     is asked, the name for a password manager, the password once more,
     and the second step where ``step``. What a ``call`` block holds
     comes first. The dialog's own text says what the step does, never
-    the proof again. #}
-{% macro confirm_fields(id, step=True, focus=False) %}
+    the proof again. ``label`` names the password asked, ``name`` the
+    field it is sent as, ``hint`` a line under it. #}
+{% macro confirm_fields(id, step=True, focus=False, label="Your password", name="password", hint=none) %}
   <p class="muted">{{ "Your password and a second step confirm it is you." if step else "Your password confirms it is you." }}</p>
   <input type="hidden" name="username" value="{{ me.name }}" autocomplete="username" />
   <div class="form-grid">
     {% if caller is defined %}{{ caller() }}{% endif %}
     <div class="field">
-      <label for="f-{{ id }}-password">Your password</label>
+      <label for="f-{{ id }}-password">{{ label }}</label>
       <div class="with-button">
-        <input id="f-{{ id }}-password" name="password" type="password" autocomplete="current-password" required{% if focus %} autofocus{% endif %} />
+        <input id="f-{{ id }}-password" name="{{ name }}" type="password" autocomplete="current-password" required{% if focus %} autofocus{% endif %} />
         {{ show_button("f-" ~ id ~ "-password", "Show your password") }}
       </div>
+      {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
     </div>
     {% if step %}{{ second_step(id, ways) }}{% endif %}
   </div>

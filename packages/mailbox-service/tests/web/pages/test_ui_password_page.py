@@ -45,7 +45,7 @@ def test_a_password_set_by_someone_else_is_named_so(
 ) -> None:
     _owes_a_change(app_client, services)
     page = app_client.get("/ui/password").text
-    assert _label(page, "f-current") == "One-time password"
+    assert _label(page, PROOF) == "One-time password"
     assert "The one you signed in with." in page
 
 
@@ -68,16 +68,29 @@ def test_the_page_of_a_password_of_ones_own(
 ) -> None:
     sign_in(app_client, *browser_user(services, service=["users.read"]))
     page = app_client.get("/ui/password").text
-    assert _label(page, "f-current") == "Current password"
+    assert _label(page, PROOF) == "Your password"
     assert "The one you signed in with." not in page
     assert '<span class="hint" id="h-new">At least 15 characters.</span>' in page
     assert re.search(r'id="f-repeat"[^>]*data-same-as="f-new"', page)
     shows = re.findall(r'<button class="icon-btn"[^>]*data-reveal="([\w-]+)"', page)
-    assert shows == ["f-current", "f-new", "f-repeat"]
+    assert shows == ["f-new", "f-repeat", PROOF]
     assert OWN_PASSWORD_FIRST not in page
+    # The card holds the new password twice, its button opens the dialog,
+    # which asks the proof and sends the form with a button of the same word.
+    card, dialog = page.split('<dialog class="ask form-dialog" id="change-password"')
+    assert 'name="current_password"' not in card
+    opener = r'<button class="primary" type="button" data-dialog="change-password">'
+    assert re.search(opener + r".*Change password</button>", card)
+    assert "Your password confirms it is you." in dialog
+    assert f'id="{PROOF}" name="current_password"' in dialog
+    assert re.search(
+        r'<button class="primary" type="submit">.*Change password</button>', dialog
+    )
 
 
 NEW_PASSWORD = "a passphrase of my very own"
+# The field of the proof in the dialog of Change password.
+PROOF = "f-change-password-password"
 
 
 def _change(app_client: TestClient) -> str:

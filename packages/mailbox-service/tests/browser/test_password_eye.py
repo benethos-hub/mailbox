@@ -12,7 +12,7 @@ from benethos_mailbox_service.config import Settings
 from ..conftest import browser_admin
 from .conftest import apart, served, sign_in
 
-FIELDS = ("#f-current", "#f-new", "#f-repeat")
+FIELDS = ("#f-new", "#f-repeat")
 # Which of the two icons of an eye is drawn: 0 the open one, 1 the struck.
 DRAWN = """button => [...button.querySelectorAll("svg")]
     .findIndex(svg => getComputedStyle(svg).display !== "none")"""
@@ -30,7 +30,7 @@ def test_the_eye_shows_and_hides_and_the_fields_stand_alike(
         widths = {round(box["width"], 1) for box in boxes if box}
         tops = [box["y"] for box in boxes if box]
         assert len(lefts) == 1 and len(widths) == 1, (lefts, widths)
-        assert tops == sorted(tops) and len(set(tops)) == 3
+        assert tops == sorted(tops) and len(set(tops)) == len(FIELDS)
         field = page.locator("#f-new")
         eye = page.locator('[data-reveal="f-new"]')
         field.fill("typed here")
