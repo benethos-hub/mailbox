@@ -123,3 +123,14 @@ def test_the_tick_of_a_mail_row_stands_before_its_sender_on_a_phone(
         tick = box_of(page, ".mail-table tbody tr td.tick input")
         who = box_of(page, ".mail-table tbody tr td.who")
         assert tick["x"] + tick["width"] <= who["x"]
+
+
+def test_a_label_stands_above_its_value_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}")
+        label = box_of(page, "main dl.facts > dt")
+        value = box_of(page, "main dl.facts > dt + dd")
+        assert abs(value["x"] - label["x"]) < 1
+        assert value["y"] >= label["y"] + label["height"] - 1

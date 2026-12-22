@@ -61,7 +61,8 @@ Part of [UI.md](../UI.md): section 7.
   trail and the actions each on a line of their own, the trail cut at
   its end, and a row of a mail list is a block: the sender and the date
   on a line, the subject and its snippet, then the rest (2026-12-12),
-  its tick box before the sender.
+  its tick box before the sender. A label stands above its value, in
+  the facts of a page as on Settings.
   Other tables keep their columns. Under 860 px the actions of a row
   stay at the right edge of a table wider than its card, with a
   shadow while more of it lies beyond, and the column Credentials of

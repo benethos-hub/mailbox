@@ -934,8 +934,10 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .mail-table td.date { flex: 0 0 auto; order: 2; }
   .mail-table td.name { order: 3; min-width: 0; }
   .mail-table td.who .line { max-width: 100%; }
-  /* A setting's label stands above its value. */
-  dl.facts.settings { grid-template-columns: minmax(0, 1fr); }
+  /* A label stands above its value, a setting's and every other. */
+  dl.facts, dl.facts.settings, dl.facts.app-facts { grid-template-columns: minmax(0, 1fr); }
+  dl.facts:not(.settings) { row-gap: 2px; }
+  dl.facts:not(.settings) > dd + dt { margin-top: 8px; }
   dl.facts.settings > dd { border-top: 0; padding-top: 0; }
 }
 
