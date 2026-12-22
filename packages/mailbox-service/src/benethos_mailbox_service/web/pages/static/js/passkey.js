@@ -7,8 +7,9 @@
 // first that works, with its fields on and the others' off. "Try
 // another way" (data-ways-other) lists them (data-way-pick). Where the
 // passkey shows, sending the form first signs the challenge of its
-// data-passkey-options with one of the person's passkeys and puts the
-// answer in its hidden field "passkey". data-ways-focus puts the cursor
+// data-passkey-options with one of the person's passkeys, puts the
+// answer in its hidden field "passkey" and sends the form again with the
+// button that sent it, or in a dialog with the dialog's own. data-ways-focus puts the cursor
 // in the step when the page opens, data-ways-first names the method shown
 // first when the user has it, on the step or on a dialog opened again.
 // A <button data-passkey-create="options"> makes a new passkey and sends
@@ -147,7 +148,27 @@ function start(step) {
   if ("waysFocus" in step.dataset) focus(step);
 }
 
-async function sign(form, way) {
+// The submit button a step means where none was pressed: in a dialog its
+// own last one, as Enter there means it (app.js), else the form's first.
+function meant(form, step) {
+  const dialog = step.closest("dialog");
+  const own = [...form.elements].filter(
+    (one) => one.type === "submit" && dialog?.contains(one),
+  );
+  return own[own.length - 1] || null;
+}
+
+// Sends the form again once the passkey answered, with the button that
+// sent it first: its name and value, such as step=save, go along.
+function resend(form, sender) {
+  if (sender?.form === form && sender.isConnected) {
+    form.requestSubmit(sender);
+  } else {
+    form.requestSubmit();
+  }
+}
+
+async function sign(form, way, sender) {
   const buttons = form.querySelectorAll("[type=submit]");
   waiting(form, buttons, true);
   try {
@@ -157,7 +178,7 @@ async function sign(form, way) {
   } finally {
     waiting(form, buttons, false);
   }
-  form.requestSubmit();
+  resend(form, sender || meant(form, way));
 }
 
 async function create(button) {
@@ -220,7 +241,7 @@ window.addEventListener(
     event.preventDefault();
     event.stopImmediatePropagation();
     if ("passkeyBusy" in form.dataset) return;
-    sign(form, way).catch((error) => failed(form, error, false));
+    sign(form, way, event.submitter).catch((error) => failed(form, error, false));
   },
   true,
 );
@@ -238,7 +259,7 @@ document.addEventListener("click", (event) => {
     const form = step.closest("form");
     // A passkey picked asks for it at once, when nothing else is missing.
     if (pick.dataset.wayPick === "passkey" && form?.checkValidity()) {
-      form.requestSubmit();
+      resend(form, meant(form, step));
     } else {
       focus(step);
     }

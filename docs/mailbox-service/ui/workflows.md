@@ -252,7 +252,12 @@ their text in the monospace font. **Try another way** lists the methods
 of the user, each a button with a line that says what it is, and a pick
 shows its field. A passkey picked there asks the browser at once when
 the form lacks nothing else. Where the passkey shows, the form's own
-button asks the browser for it, then sends the form. While the browser
+button asks the browser for it, then sends the form with the button
+that sent it, its name and value along, such as `step=save` of the
+Save of Settings (2026-12-22). A passkey picked under Try another way,
+where no button was pressed, sends with the dialog's own button, as
+Enter there does. A page offers one challenge for all its steps: the
+session keeps the last one offered. While the browser
 asks, the buttons are locked and a notice says it waits. A passkey not
 used says so in that notice. While the list shows, the form's buttons
 are locked until a pick. Nothing stores the method used. After a wrong

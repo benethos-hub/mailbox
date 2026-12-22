@@ -631,6 +631,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   close a chosen file also when they refuse the form before reading
   it, such as a send with a time in Send at. Its temporary file stayed
   open until the request was collected.
+- `benethos-mailbox-service`: a form confirmed with a passkey is sent
+  with the button that sent it, so the Save of the page Settings saves
+  with a passkey as the second step and no longer shows its dialog
+  again with an empty password. A passkey picked under Try another way
+  sends with the dialog's own button.
 
 ## [0.19.0] - 2026-12-20
 
