@@ -5,6 +5,8 @@ however often two states ask in turn."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import anyio
 import pytest
 from pydantic import SecretStr
@@ -124,3 +126,19 @@ def test_two_states_in_turn_keep_one_client_each(
     state.settings = Settings(storage="memory", oauth_microsoft_tenant="common")
     assert clients[MICROSOFT] is before
     assert built == [before, after]
+
+
+def test_an_app_that_cannot_be_built_fails_for_its_own_accounts_alone(
+    tmp_path: Path,
+) -> None:
+    state = _State(_google("one", "first"))
+    clients = OAuthClients(state)
+    state.settings = Settings(
+        storage="memory",
+        oauth_google_client_id="one",
+        oauth_google_client_secret_file=tmp_path / "gone",
+    )
+    assert set(clients) == {MICROSOFT}
+    assert clients[MICROSOFT].app.client_id
+    with pytest.raises(OSError, match="gone"):
+        clients[GMAIL]

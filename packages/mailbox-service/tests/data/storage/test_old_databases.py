@@ -32,7 +32,14 @@ SEEDED = {
     22: "0.5.0",
     24: "0.8.0 to 0.11.1",
     25: "the outbox",
+    26: "0.12.0 to 0.15.2",
+    27: "0.16.0 to 0.17.2",
+    28: "0.18.0 and 0.18.1",
+    29: "0.19.0",
 }
+# The last schema the old steps of a file make. The revisions make those
+# after it.
+LAST_STEP = 25
 
 # What a migration removes from a seed on purpose: by schema of the seed,
 # the table and the keys of its rows, with the migration that removes them.
@@ -48,7 +55,13 @@ Rows = dict[str, dict[tuple[Any, ...], dict[str, Any]]]
 def _seeded(path: Path, schema: int) -> tuple[Rows, dict[str, list[str]]]:
     """The seed of ``schema`` in a new database at ``path``: its rows by
     table and key, and the key columns of each table."""
-    raw = at_schema(path, schema)
+    if schema <= LAST_STEP:
+        raw = at_schema(path, schema)
+    else:
+        Database(path, schema=schema).close()
+        raw = sqlite3.connect(path, isolation_level=None)
+        raw.row_factory = sqlite3.Row
+        raw.execute("PRAGMA foreign_keys = ON")
     raw.executescript((SEEDS / f"schema_{schema}.sql").read_text(encoding="utf-8"))
     keys = {
         table: [
@@ -70,7 +83,8 @@ def _tables(conn: sqlite3.Connection) -> list[str]:
         r[0]
         for r in conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
-            " AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            " AND name NOT LIKE 'sqlite_%' AND name <> 'alembic_version'"
+            " ORDER BY name"
         )
     ]
 

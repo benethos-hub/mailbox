@@ -11,7 +11,7 @@ from benethos_mailbox_common.times import stamps
 
 from ..common.clock import parse_iso
 from ..config import load_settings
-from .common import Commands, UsageError, master_key, read_recovery_key, say
+from .common import Commands, UsageError, master_key, read_recovery_key, say, stored
 
 
 def add(commands: Commands, option: argparse.ArgumentParser) -> None:
@@ -37,13 +37,13 @@ def add(commands: Commands, option: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-    from ..assembly import key_provider, opened, server_of
+    from ..assembly import key_provider, opened_vault, server_of
     from ..data.backup import restore_backup, restore_on_server
     from ..domain.activity import HOST, ActivityLog, system
 
     if args.replace_master_key and not args.recovery_key:
         raise UsageError("--replace-master-key goes with --recovery-key")
-    settings = load_settings(args.env_file)
+    settings = stored(load_settings(args.env_file), "restores")
     master = read_recovery_key() if args.recovery_key else master_key(settings)
     provider = key_provider(settings)
     held = provider.load() if args.recovery_key else master
@@ -63,8 +63,8 @@ def run(args: argparse.Namespace) -> None:
         manifest = restore_backup(args.source, master, settings.database_path)
         kept = "The previous database was kept beside it."
     if held != master:
-        with opened(settings) as services:
-            services.vault.import_master_key(master, replace=args.replace_master_key)
+        with opened_vault(settings) as (vault, _):
+            vault.import_master_key(master, replace=args.replace_master_key)
     ActivityLog().record(
         system.BackupRestored(
             by=HOST,

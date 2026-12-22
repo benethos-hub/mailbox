@@ -14,7 +14,11 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
 
+from ...errors import ConflictError
 from .webhooks import Sealed
+
+# Why a write is refused that was worked out from older settings.
+MOVED = "the settings were changed meanwhile: look at them and try again"
 
 # Where the changeable settings come from: the database, or the
 # environment and the settings file, one word for both.
@@ -55,11 +59,16 @@ class SettingsRepository(Protocol):
         ...
 
     def write(
-        self, rows: Sequence[StoredSetting], *, source: Source | None = None
+        self,
+        rows: Sequence[StoredSetting],
+        *,
+        source: Source | None = None,
+        at: int | None = None,
     ) -> None:
         """The rows, each in place of one of its name, a sealed value with
         it or none, and ``source`` when given, with the counter raised, in
-        one transaction."""
+        one transaction. ``at``: the counter the rows were worked out at,
+        ConflictError when another write raised it since."""
         ...
 
 
@@ -79,8 +88,14 @@ class InMemorySettingsRepository:
         return self._counter
 
     def write(
-        self, rows: Sequence[StoredSetting], *, source: Source | None = None
+        self,
+        rows: Sequence[StoredSetting],
+        *,
+        source: Source | None = None,
+        at: int | None = None,
     ) -> None:
+        if at is not None and at != self._counter:
+            raise ConflictError(MOVED)
         for row in rows:
             self._rows[row.name] = row
         if source is not None:

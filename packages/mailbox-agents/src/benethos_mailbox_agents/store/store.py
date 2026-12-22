@@ -166,7 +166,7 @@ class Store(
         lock = _lock(path)
         try:
             with _named(path.name):
-                db = database.Database(SHAPE, path)
+                db = database.Database(SHAPE, path, locked=True)
         except BaseException:
             _unlock(lock)
             raise

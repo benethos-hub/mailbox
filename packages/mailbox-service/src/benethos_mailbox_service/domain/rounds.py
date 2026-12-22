@@ -37,6 +37,14 @@ def each_round_in(
         _ROUND.reset(token)
 
 
+def a_round() -> AbstractContextManager[object]:
+    """What a round runs in, for work that outlives the round that started
+    it and begins one of its own, such as a sync after a server reported a
+    change."""
+    opener = _ROUND.get()
+    return opener() if opener is not None else nullcontext()
+
+
 async def rounds(
     one: Callable[[], Awaitable[None]],
     *,
@@ -52,8 +60,7 @@ async def rounds(
     is tried again. A ``pause`` that is a callable is asked when a round
     begins: a round ends with the pause it began with."""
     while True:
-        opener = _ROUND.get()
-        with opener() if opener is not None else nullcontext():
+        with a_round():
             wait = value_now(pause)
             try:
                 await one()

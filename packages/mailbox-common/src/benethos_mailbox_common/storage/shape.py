@@ -18,7 +18,7 @@ from typing import Protocol
 
 import sqlalchemy as sa
 
-from .errors import OWN, Errors
+from .errors import OWN, Errors, StorageInUseError
 from .migrated import Migrated
 
 
@@ -89,3 +89,12 @@ class Shape:
         """The table ``meta``: the schema of the database, and what keeps
         account of it."""
         return self.metadata.tables["meta"]
+
+    def still_used(self, held: int, upto: int) -> StorageInUseError:
+        """Why a database of schema ``held`` is not migrated to ``upto``
+        while a program runs on it: one of an older version could not
+        start on it again."""
+        return self.errors.in_use(
+            f"another {self.noun} runs on this database, which is of schema"
+            f" {held}: stop it before this version migrates it to {upto}"
+        )

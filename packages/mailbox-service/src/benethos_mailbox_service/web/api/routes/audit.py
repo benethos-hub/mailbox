@@ -42,7 +42,8 @@ async def list_activity(
     cursor: str | None = None,
 ) -> Page[ActivityRecord]:
     """The audit of administration, newest first: sign-ins, and who
-    changed users, tokens, roles, accounts and webhooks, kept for
+    changed users, tokens, roles, accounts, webhooks, connected apps and
+    settings, a setting with its value before and after, kept for
     `MAILBOX_SERVICE_AUDIT_DAYS` days. Never a secret, never mail content.
     Needs `audit` in `service`."""
     wanted = {

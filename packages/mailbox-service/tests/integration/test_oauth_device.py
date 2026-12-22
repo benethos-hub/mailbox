@@ -339,13 +339,11 @@ def test_the_kinds_a_deployment_offers() -> None:
     assert offered_providers(
         Settings(storage="memory", providers=["IMAP", " jmap"])
     ) == {ProviderType.IMAP, ProviderType.JMAP}
-    with pytest.raises(BadRequestError, match="'carrier pigeon', not a kind"):
-        offered_providers(Settings(storage="memory", providers=["carrier pigeon"]))
 
 
-def test_a_kind_not_known_stops_the_service() -> None:
-    with pytest.raises(BadRequestError, match="not a kind of account"):
-        build_services(Settings(storage="memory", providers=["imap", "fax"]))
+def test_a_kind_not_known_stops_the_service_before_anything_is_stored() -> None:
+    with pytest.raises(ValidationError, match="'fax', not a kind of account"):
+        Settings(storage="memory", providers=["imap", "fax"])
 
 
 # --- the project's app ----------------------------------------------------------------

@@ -86,3 +86,25 @@ def links_at_29(conn: sa.Connection) -> list[tuple[object, ...]]:
             )
         ]
     return found
+
+
+# What ``users_kept_from_28`` reads on every storage: the user with an
+# empty list and no description, the token, and where the settings of an
+# installation in use come from.
+USERS_KEPT = (("usr", "u", "[]", None), "tok", "configuration")
+
+
+def users_kept_from_28(conn: sa.Connection) -> tuple[object, ...]:
+    """A database at schema 28 with a user and its token, brought to the
+    newest schema."""
+    links_at_28(conn)
+    revisions.REVISIONS.upgrade(conn, revisions.SCHEMA_VERSION)
+    with conn.begin():
+        [user] = conn.exec_driver_sql(
+            "SELECT id, name, attach_urls, description FROM users"
+        ).all()
+        token = conn.exec_driver_sql("SELECT id FROM tokens").scalar()
+        source = conn.exec_driver_sql(
+            "SELECT value FROM meta WHERE key = 'settings_source'"
+        ).scalar()
+    return tuple(user), token, source

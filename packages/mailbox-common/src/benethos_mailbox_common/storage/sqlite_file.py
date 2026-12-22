@@ -51,14 +51,21 @@ class OpenedFile:
 
 
 def open_file(
-    path: Path | None, shape: Shape, *, keep_copy: bool, schema: int, newest: int
+    path: Path | None,
+    shape: Shape,
+    *,
+    keep_copy: bool,
+    schema: int,
+    newest: int,
+    locked: bool = False,
 ) -> OpenedFile:
     """The connection to the database of ``shape`` at ``path``, readable
     by its owner alone, in memory without a path, its schema brought by
     the steps of its file to ``schema``, or to their last when ``schema``
     lies beyond. A new database for such a schema stays empty.
     ``keep_copy``: a copy of the file before a step that rebuilds tables.
-    ``newest``: the schema of this version, a file beyond it is refused."""
+    ``newest``: the schema of this version, a file beyond it is refused.
+    ``locked``: the lock of a running program is held by the caller."""
     if path is not None:
         path.parent.mkdir(parents=True, exist_ok=True)
         _owner_only(path)
@@ -72,17 +79,36 @@ def open_file(
     # Freed pages are overwritten, so deleted secrets do not linger.
     connection.execute("PRAGMA secure_delete = ON")
     try:
-        rewritten = _shrinkable(connection, shape.errors)
-        if shape.file_steps is not None:
-            migrated = shape.file_steps.run(
-                connection, path, schema, newest, keep_copy, rewritten
-            )
-        else:
-            migrated = _no_steps(connection, shape, schema, newest, rewritten)
+        with _held_alone(connection, None if locked else path, shape, schema):
+            rewritten = _shrinkable(connection, shape.errors)
+            if shape.file_steps is not None:
+                migrated = shape.file_steps.run(
+                    connection, path, schema, newest, keep_copy, rewritten
+                )
+            else:
+                migrated = _no_steps(connection, shape, schema, newest, rewritten)
     except BaseException:
         connection.close()
         raise
     return OpenedFile(connection, migrated)
+
+
+@contextmanager
+def _held_alone(
+    connection: sqlite3.Connection, path: Path | None, shape: Shape, schema: int
+) -> Iterator[None]:
+    """The lock of a running program held while the steps of a file bring
+    it towards ``schema``. Refused while a program runs on it. A file at
+    ``schema``, a new one and one beyond need no lock, nor does one
+    without a ``path``."""
+    held = schema_version(connection, shape.errors)
+    if not 0 < held < schema:
+        yield
+        return
+    with file_serving(path) as alone:
+        if not alone:
+            raise shape.still_used(held, schema)
+        yield
 
 
 def _no_steps(

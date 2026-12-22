@@ -97,10 +97,11 @@ def test_the_connect_settings_are_read() -> None:
     ]
 
 
-def test_without_a_connect_server_its_settings_play_no_part() -> None:
+def test_without_a_connect_server_its_address_plays_no_part() -> None:
+    """The MCP servers are checked all the same: one named later would
+    not start on them."""
     found = Settings(
         _env_file=None,  # type: ignore[call-arg]
         connect_admin_url="ftp://anything",
-        connect_resources=["not an address"],
     )
     assert found.connect_server is None

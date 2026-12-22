@@ -18,8 +18,9 @@ from ..domain.changes import ChangeFeed
 from ..domain.connect import ConnectService, UnusedApps
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import AttachmentLinks, MailboxService, OutboxRunner
+from ..domain.settings import SettingsView
 from ..domain.sync import SyncService, SyncWorker
-from ..domain.system import RecoveryKey, ServiceLog, SettingsView, StatusService
+from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
     AttachUrlService,
     ConnectionService,

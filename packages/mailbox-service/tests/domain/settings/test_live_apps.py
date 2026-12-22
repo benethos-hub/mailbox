@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from pydantic import SecretStr
 
+from benethos_mailbox_common.settings import files
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.storage import (
     InMemoryAuditRepository,
@@ -22,8 +23,8 @@ from benethos_mailbox_service.data.storage import (
 )
 from benethos_mailbox_service.domain.activity import HOST, ActivityLog
 from benethos_mailbox_service.domain.activity.audit import Audit
-from benethos_mailbox_service.domain.system import LiveSettings
-from benethos_mailbox_service.domain.system.live import EVERY
+from benethos_mailbox_service.domain.settings import LiveSettings
+from benethos_mailbox_service.domain.settings.state import EVERY
 from benethos_mailbox_service.errors import (
     BadRequestError,
     ConflictError,
@@ -194,6 +195,39 @@ def test_a_reset_removes_the_app() -> None:
     assert settings.oauth_microsoft_tenant == "common"
 
 
+def test_what_changes_alone_goes_back_alone() -> None:
+    live = Built().live
+    live.set_app(
+        "microsoft",
+        {
+            "oauth_microsoft_client_id": "app-1",
+            MICROSOFT: HIDDEN,
+            "oauth_microsoft_tenant": "organizations",
+        },
+        HOST,
+    )
+    live.reset("oauth_microsoft_tenant", HOST)
+    settings = live.latest().settings
+    assert settings.oauth_microsoft_tenant == "common"
+    assert settings.oauth_microsoft_client_id == "app-1"
+    assert _secret(settings, MICROSOFT) == HIDDEN
+    live.reset(MICROSOFT, HOST)
+    settings = live.latest().settings
+    assert settings.oauth_microsoft_client_id == "app-1"
+    assert _secret(settings, MICROSOFT) is None
+
+
+def test_an_app_the_configuration_does_not_name_is_not_taken() -> None:
+    built = Built()
+    built.live.set_app(
+        "google", {"oauth_google_client_id": "c-1", GOOGLE: HIDDEN}, HOST
+    )
+    before = built.store.state()
+    with pytest.raises(ConflictError, match="names no app google"):
+        built.live.take_app("google", HOST)
+    assert built.store.state() == before
+
+
 def test_the_app_the_configuration_names_is_taken_with_its_secret(
     tmp_path: Path,
 ) -> None:
@@ -282,3 +316,67 @@ def test_a_secret_is_recorded_as_set_never_as_its_text(
     for text in (HIDDEN, OTHER_HIDDEN):
         assert text not in kept
         assert text not in caplog.text
+
+
+def test_an_app_that_lacks_a_setting_keeps_the_others() -> None:
+    """As after a version that adds one to the step: the app and its
+    secret stay, the new setting is added at its default."""
+    built = Built()
+    built.live.set_app(
+        "microsoft", {"oauth_microsoft_client_id": "app-1", MICROSOFT: HIDDEN}, HOST
+    )
+    rows = built.store.state().rows
+    del rows["oauth_microsoft_tenant"]
+    store = InMemorySettingsRepository()
+    store.write(list(rows.values()))
+    # The configuration names another app: nothing of it is mixed in.
+    again = Built(
+        store, oauth_microsoft_client_id="other", oauth_microsoft_tenant="consumers"
+    )
+    settings = again.live.latest().settings
+    assert settings.oauth_microsoft_client_id == "app-1"
+    assert _secret(settings, MICROSOFT) == HIDDEN
+    assert settings.oauth_microsoft_tenant == "common"
+    assert store.state().rows["oauth_microsoft_tenant"].origin == "default"
+
+
+def test_an_import_after_use_file_names_a_stored_app_that_differs() -> None:
+    built = Built()
+    built.live.set_app(
+        "microsoft", {"oauth_microsoft_client_id": "app-1", MICROSOFT: HIDDEN}, HOST
+    )
+    built.live.use_file(HOST)
+    again = Built(built.store, oauth_microsoft_client_id="app-of-the-file")
+    before = built.store.state()
+    named = ("oauth_microsoft_client_id", MICROSOFT)
+    assert set(again.live.import_others()) == set(named)
+    with pytest.raises(ConflictError, match="oauth_microsoft_client_id"):
+        again.live.import_settings(HOST)
+    assert built.store.state() == before
+    done = again.live.import_settings(HOST, overwrite=True)
+    assert set(done.overwritten) == set(named)
+    settings = again.live.latest().settings
+    assert settings.oauth_microsoft_client_id == "app-of-the-file"
+    assert _secret(settings, MICROSOFT) is None
+
+
+def test_a_client_id_alone_is_held_to_the_rule_of_the_app() -> None:
+    live = Built().live
+    with pytest.raises(BadRequestError, match="both its id"):
+        live.app_after("google", {"oauth_google_client_id": "client-1"})
+    with pytest.raises(BadRequestError, match="both its id"):
+        live.set_app("google", {"oauth_google_client_id": "client-1"}, HOST)
+
+
+def test_every_line_of_the_way_back_is_loaded_again(tmp_path: Path) -> None:
+    built = Built(providers=["imap"], audit_days=30, link_seconds=60)
+    for name in ("providers", "audit_days"):
+        built.live.reset(name, HOST)
+    built.live.set("attach_urls", ["https://files.example.org/a"], HOST)
+    lines = built.live.use_file(HOST)
+    assert "MAILBOX_SERVICE_PROVIDERS=[]" in lines
+    named = tmp_path / "service.env"
+    named.write_text("\n".join(lines), encoding="utf-8")
+    again = files.load(Settings, named)
+    assert (again.providers, again.audit_days) == ([], 90)
+    assert again.attach_urls == ["https://files.example.org/a"]

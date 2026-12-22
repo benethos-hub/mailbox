@@ -121,7 +121,7 @@ The three layers and what each may import:
 
   ```
    system
-   mailbox · users · webhooks
+   mailbox · settings · users · webhooks
    sync
    accounts · connect
    auth · discovery · changes · rounds

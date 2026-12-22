@@ -47,8 +47,8 @@ Each setting names:
 - `label` and `help`: what it sets, in a few words and in a line.
 - `type`: `integer`, `number`, `boolean`, `text`, `list` or `secret`.
 - `value`: the value that applies.
-- `set`: whether it has a value. For a secret, whether the secret or
-  the file it is read from is given.
+- `set`: for a secret, whether the secret or the file it is read from
+  is given. True for every other setting.
 - `origin`: `default`, `outside` when the environment or the settings
   file names it, or `changed` when it was changed while the service
   runs. The command line tells the environment and the file apart and
@@ -113,21 +113,29 @@ The model, set on 2026-12-20:
    alone.
 7. **The import** makes the database the source and takes every
    changeable setting the configuration names. Where a row holds
-   another value it names the setting and changes nothing without the
-   word to overwrite. It never writes a file.
+   another value, or one this version cannot read, it names the setting
+   and changes nothing without the word to overwrite. It never writes a
+   file. What the start takes and what the import takes is held to the
+   checks together with the rows that stay, before anything is written.
 8. **The way back** makes the configuration the source again. The rows
    stay. It prints the line a settings file needs for every setting
    whose value changes by it.
 9. **Back to the default** keeps the row as "the default applies", so a
    default a later version changes arrives. For the MCP instances it
    removes every added entry.
-10. **The same checks** as at the start, with the same messages.
+10. **The same checks** as at the start, with the same messages. A
+    change is worked out from the newest state and refused where another
+    one was written meanwhile, so two at once never store values that
+    contradict each other.
 11. **At once.** A change through the running service applies to the
     next request. A change from the command line beside it is seen
     within 5 seconds. A row this version cannot read, or a database
     away, keeps the state that applied, and the log names the setting.
     The service never falls back to the defaults or to the
     configuration by itself. A start on such a row stops and names it.
+    A command goes on without the row, so `settings unset NAME` or
+    `settings set NAME VALUE` mends it, and `settings list` marks it.
+    Of two values that contradict each other neither is read.
 12. **The audit** keeps who changed which setting, with the value
     before and after. The log line names the setting alone.
 
@@ -155,6 +163,14 @@ may sign in.
 - **A sealed secret the keys cannot open** is a row this version
   cannot read, as in point 11. A start on it stops and names it. It is
   never read as no secret.
+- **Every number has a largest value** (2026-12-22): 36,500 days,
+  87,600 hours, 525,600 minutes, 31,536,000 seconds, 1,000,000 for what
+  is counted and for a rate. A larger one overflowed where a time was
+  made of it. The page and the API name it with the rule of the setting.
+  One stored before is a row this version cannot read.
+- **A list names an entry once.** A change that names one twice is
+  refused, on the page and on the host. In the configuration it counts
+  once.
 - **A number that is not finite**, inf, nan or one too large to hold,
   is refused from every source, the environment, the settings file,
   `settings import` and the page (2026-12-22). One stored before this
@@ -176,7 +192,9 @@ may sign in.
 
 A run sees one state, and a change reaches the next run. A run is a
 request of the API or of the UI, a round of a background loop with the
-pause after it, or a command on the host. It takes the newest state of
+pause after it, or a command on the host. A watcher that waits for a
+server to report a change outlives the round that started it: each of
+its waits and each sync after one is a run of its own. A run takes the newest state of
 the settings when it starts and holds it to its end, whatever is
 changed meanwhile, so nothing that runs gets another setting in the
 middle. Each change is one transaction, the import as well, so no run

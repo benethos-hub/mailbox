@@ -87,6 +87,16 @@ def _released(path: str) -> set[int]:
     raise AssertionError(f"{path} assigns no RELEASED_REVISIONS")
 
 
+SEEDS = "packages/mailbox-service/tests/data/storage/seeds"
+
+
+def test_the_newest_released_schema_has_a_seed() -> None:
+    released = _released(
+        "packages/mailbox-service/tests/data/storage/test_sql_revisions.py"
+    )
+    assert (ROOT / SEEDS / f"schema_{max(released)}.sql").is_file()
+
+
 def _unfrozen(changelog: str, released: dict[str, set[int]]) -> list[str]:
     """The revision files no RELEASED_REVISIONS holds, when ``[Unreleased]``
     of ``changelog`` names nothing, as right after a release. Before

@@ -23,8 +23,15 @@ from benethos_mailbox_service.data.storage.sql import revisions
 from benethos_mailbox_service.data.storage.sqlite.migrations import MIGRATIONS
 from benethos_mailbox_service.errors import StorageError
 
-from ...revision_rows_helpers import keys_at_27, keys_at_28, links_at_28, links_at_29
-from ...schema_helpers import at_schema, run, select, value
+from ...revision_rows_helpers import (
+    USERS_KEPT,
+    keys_at_27,
+    keys_at_28,
+    links_at_28,
+    links_at_29,
+    users_kept_from_28,
+)
+from ...schema_helpers import at_schema, driver_of, run, select, value
 
 
 @pytest.fixture
@@ -178,6 +185,17 @@ def test_schema_33_gives_every_user_no_description(conn: sa.Connection) -> None:
     assert [tuple(row) for row in kept] == [
         ("usr", "u", '["https://files.example.org/"]', None)
     ]
+
+
+def test_the_schemas_after_28_keep_a_user_and_what_refers_to_it(
+    conn: sa.Connection,
+) -> None:
+    """With the references held, as the service holds them."""
+    driver: sqlite3.Connection = driver_of(conn)
+    # Before any transaction: inside one the pragma does nothing.
+    driver.execute("PRAGMA foreign_keys = ON")
+    assert driver.execute("PRAGMA foreign_keys").fetchone() == (1,)
+    assert users_kept_from_28(conn) == USERS_KEPT
 
 
 def test_a_new_database_is_made_by_the_revisions(tmp_path: Path) -> None:

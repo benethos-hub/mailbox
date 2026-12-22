@@ -17,6 +17,7 @@ from typing import Any
 import sqlalchemy as sa
 
 from benethos_mailbox_common.storage import export, sqlite_file
+from benethos_mailbox_service.data.models import User
 from benethos_mailbox_service.data.storage import (
     Database,
     Records,
@@ -49,7 +50,7 @@ def seed_25(path: Path, *, fitting: bool = False) -> Database:
             " credential = CAST(credential AS BLOB)"
         )
     raw.close()
-    return with_a_setting(Database(path))
+    return with_a_described_user(with_a_setting(Database(path)))
 
 
 def with_a_setting(db: Database) -> Database:
@@ -64,6 +65,20 @@ def with_a_setting(db: Database) -> Database:
                 "oauth_google_client_secret", None, "changed", SETTING_AT, sealed
             ),
         ]
+    )
+    return db
+
+
+def with_a_described_user(db: Database) -> Database:
+    """``db`` with a user whose newer columns hold a value: a description
+    beyond ASCII and two addresses of their own."""
+    repositories_on(db).users.save(
+        User(
+            id="usr_described",
+            name="described",
+            description="Büro und Lager",
+            attach_urls=["https://files.example.org/a/", "http://127.0.0.1:9000/b/"],
+        )
     )
     return db
 

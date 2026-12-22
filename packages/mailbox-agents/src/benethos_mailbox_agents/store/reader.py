@@ -112,6 +112,10 @@ class ReadPlace:
     def serving(self) -> AbstractContextManager[bool]:
         return nullcontext(False)
 
+    def exclusive(self) -> AbstractContextManager[bool]:
+        """A reader changes no schema."""
+        return nullcontext(False)
+
     def snapshot_file(self, lock: threading.RLock) -> AbstractContextManager[Path]:
         raise STATE_ERRORS.failed("a reader of the state file makes no snapshot")
 

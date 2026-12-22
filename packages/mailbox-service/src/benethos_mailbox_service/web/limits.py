@@ -40,7 +40,7 @@ from ..common.settable import Settable, value_now
 from ..domain.activity import ActivityLog, Actor, someone
 from ..domain.activity import http as said
 from ..domain.rights import Access
-from ..domain.system import LiveSettings
+from ..domain.settings import LiveSettings
 from ..errors import RateLimitedError
 from .state import app_limits, app_services
 from .urls import client_address, logged_path

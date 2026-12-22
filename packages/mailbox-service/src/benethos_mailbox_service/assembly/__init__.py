@@ -18,7 +18,7 @@ per part:
 from __future__ import annotations
 
 from .domain import build_services
-from .lifecycle import opened
+from .lifecycle import opened, opened_vault
 from .providers import build_oauth, offered_providers
 from .secrets import key_provider
 from .services import Services
@@ -35,6 +35,7 @@ __all__ = [
     "offered_providers",
     "openapi_json",
     "opened",
+    "opened_vault",
     "database_server",
     "server_of",
 ]

@@ -30,6 +30,15 @@ class Purged:
     before: datetime
 
 
+def _before(now: datetime, days: int) -> datetime:
+    """``days`` before ``now``, the first date there is where they reach
+    past it: then every record is kept."""
+    try:
+        return now - timedelta(days=days)
+    except OverflowError:
+        return datetime.min.replace(tzinfo=now.tzinfo)
+
+
 class Retention:
     def __init__(self, days: Settable[int], every: timedelta = PURGE_EVERY) -> None:
         """``days`` is how long a record is kept, 0 for ever."""
@@ -50,7 +59,7 @@ class Retention:
 
     def cutoff(self, now: datetime) -> datetime:
         """Records older than this go."""
-        return now - timedelta(days=self.days)
+        return _before(now, self.days)
 
     def done(self, now: datetime) -> None:
         """The old records went at ``now``."""
@@ -62,7 +71,7 @@ class Retention:
         days = self.days
         if not days:
             return None
-        before = now - timedelta(days=days)
+        before = _before(now, days)
         count = remove(before)
         self.done(now)
         return Purged(count, before) if count else None

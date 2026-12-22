@@ -1,7 +1,11 @@
 """The form of the page Settings (docs/mailbox-service/ui/pages.md 4.2):
-what it sends read into what the domain takes, and what each field
-shows, as the page first made it or as it was typed before a save that
-came back.
+what it sends read into the changes the domain takes, and what each
+field shows, as the page first made it or as it was typed before a save
+that came back.
+
+A change is what the form holds against what the page showed when it
+was made. So a field nobody touched never writes, also after another
+change moved the stored value.
 
 The form names each setting it holds (``held``), the field as the page
 made it (``was.<name>``), its value or values (``s.<name>``) and a tick
@@ -17,7 +21,8 @@ from typing import Any
 
 from fastapi import Request
 
-from ...domain.system import Offered, Review, ShownGroup, Typed
+from ...domain.settings import Edits, Offered, Review, ShownGroup
+from ...errors import BadRequestError
 from .words import provider_options
 
 HELD = "held"
@@ -26,6 +31,26 @@ SAVE = "save"
 
 # A list whose entries the service knows: a tick for each, with its word.
 TICKED = {"providers": provider_options(())}
+
+
+@dataclass(frozen=True, slots=True)
+class Typed:
+    """One setting as the form sends it. ``values``: its field, or its
+    fields for a list, a tick sent as ``1``. ``was``: the field as the
+    page made it, a list as JSON. ``reset``: back to its default."""
+
+    values: tuple[str, ...]
+    was: str
+    reset: bool = False
+
+    @property
+    def text(self) -> str:
+        return self.values[0].strip() if self.values else ""
+
+    @property
+    def entries(self) -> tuple[str, ...]:
+        """The entries of a list, an empty field left out."""
+        return tuple(value.strip() for value in self.values if value.strip())
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +100,49 @@ async def sent(request: Request) -> Sent:
     return Sent(typed, form.get(STEP) == SAVE)
 
 
+def edits_of(typed: dict[str, Typed], offered: dict[str, Offered]) -> Edits:
+    """What the form changes: each setting it holds otherwise than the
+    page showed it. One the page does not offer is handed on, for the
+    domain to refuse."""
+    values: dict[str, Any] = {}
+    resets: list[str] = []
+    for name, each in typed.items():
+        offer = offered.get(name)
+        if each.reset:
+            resets.append(name)
+        elif offer is None:
+            values[name] = each.text
+        elif offer.switch:
+            on = "1" in each.values
+            if on != (each.was == "1"):
+                values[name] = on
+        elif offer.listed:
+            if list(each.entries) != _shown_entries(name, each.was):
+                values[name] = list(each.entries)
+        elif not _unchanged(each.text, each.was.strip(), offer):
+            values[name] = each.text
+    return Edits(values, tuple(resets))
+
+
+def _unchanged(text: str, was: str, offer: Offered) -> bool:
+    """Whether a field holds what the page showed. 8 and 8.0 are one
+    number."""
+    if text == was or not offer.number:
+        return text == was
+    try:
+        return float(text) == float(was)
+    except ValueError:
+        return False
+
+
+def _shown_entries(name: str, was: str) -> list[str]:
+    try:
+        entries: list[str] = json.loads(was or "[]")
+    except ValueError:
+        raise BadRequestError(f"{name}: the page sent no list it showed") from None
+    return entries
+
+
 def field_states(
     groups: tuple[ShownGroup, ...],
     offered: dict[str, Offered],
@@ -97,11 +165,8 @@ def field_states(
             if typed is None:
                 shown[setting.name] = FieldState(values, was, default)
                 continue
-            entries = typed.values
-            if offer.listed:
-                entries = tuple(value.strip() for value in entries if value.strip())
             shown[setting.name] = FieldState(
-                entries,
+                typed.entries if offer.listed else typed.values,
                 typed.was,
                 default,
                 typed.reset,

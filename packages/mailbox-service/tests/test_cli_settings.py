@@ -8,8 +8,11 @@ from pathlib import Path
 
 import pytest
 
+from benethos_mailbox_service.assembly import opened
 from benethos_mailbox_service.cli import main
-from benethos_mailbox_service.domain.system import SecretProbe
+from benethos_mailbox_service.config import load_settings
+from benethos_mailbox_service.data.storage import SettingsState
+from benethos_mailbox_service.domain.settings import SecretProbe
 from benethos_mailbox_service.errors import BadRequestError
 
 from .conftest import PipedStdin
@@ -97,6 +100,12 @@ def _stored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *lines: str) -> str
     return str(named)
 
 
+def _state(named: str) -> SettingsState:
+    """What the database of the settings file ``named`` holds."""
+    with opened(load_settings(Path(named))) as services:
+        return services.repositories.settings.state()
+
+
 def test_a_setting_set_and_unset_on_the_host(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -136,6 +145,9 @@ def test_a_refused_change_names_the_rule(
     app = ["settings", "set", "oauth_microsoft_client_id", "other"]
     assert main([*app, "--env-file", named]) != 0
     assert "changes with the app" in capsys.readouterr().err
+    tenant = ["settings", "app", "google", "--tenant", "contoso.example"]
+    assert main([*tenant, "--env-file", named]) != 0
+    assert "the app google has no tenant" in capsys.readouterr().err
 
 
 def test_the_way_back_and_the_import(
@@ -227,12 +239,16 @@ def test_a_secret_the_provider_refuses_is_not_written_on_the_host(
 
     monkeypatch.setattr(SecretProbe, "tried", refused)
     capsys.readouterr()
+    before = _state(named)
+    assert before.rows["oauth_google_client_secret"].sealed is not None
     monkeypatch.setattr("sys.stdin", PipedStdin("another-value-never-printed\n"))
     assert main([*app, "--secret-asked"]) != 0
     assert "google refused this secret" in capsys.readouterr().err
     assert main(["settings", "list", "--env-file", named]) == 0
     google = _line(capsys.readouterr().out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
     assert " c-1 " in google
+    # The secret as well: the sealed value is the one stored before.
+    assert _state(named) == before
 
 
 def test_the_addresses_to_fetch_from_change_on_the_host(

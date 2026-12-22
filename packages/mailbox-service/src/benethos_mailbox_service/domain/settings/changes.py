@@ -32,9 +32,10 @@ from .apps import (
     tenant_of,
 )
 from .kinds import choices_of, setting_kind
-from .live import Imported, LiveSettings
+from .live import LiveSettings
 from .probe import SecretProbe, Tried
 from .register import CHANGEABLE, ENTRIES, NOT_SHOWN
+from .source import Imported
 from .values import IN_STEP, default_of, taken
 
 # The name ``asks_proof`` knows the import by.

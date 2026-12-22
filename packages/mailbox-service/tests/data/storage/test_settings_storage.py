@@ -5,12 +5,15 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
+
 from benethos_mailbox_service.data.storage import (
     Repositories,
     Sealed,
     StoredSetting,
     WrappedKey,
 )
+from benethos_mailbox_service.errors import ConflictError
 
 NOW = datetime(2026, 12, 20, 22, 0, tzinfo=UTC)
 LOOPBACK = StoredSetting("connect_loopback", "true", "changed", NOW)
@@ -67,3 +70,17 @@ def test_a_secret_is_kept_sealed_beside_its_row(repositories: Repositories) -> N
     # Written without one, the sealed value is gone.
     store.write([StoredSetting(SECRET, None, "default", NOW)])
     assert store.state().rows[SECRET].sealed is None
+
+
+def test_a_write_worked_out_at_an_older_counter_is_refused(
+    repositories: Repositories,
+) -> None:
+    store = repositories.settings
+    # A new store has no counter yet: it counts from none.
+    store.write([LOOPBACK], at=0)
+    with pytest.raises(ConflictError, match="changed meanwhile"):
+        store.write([HOSTS], at=0)
+    state = store.state()
+    assert (list(state.rows), state.counter) == (["connect_loopback"], 1)
+    store.write([HOSTS], at=1)
+    assert store.counter() == 2

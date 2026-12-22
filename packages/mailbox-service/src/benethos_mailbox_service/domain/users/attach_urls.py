@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from ...common.urls import allowed_fetch_address
 from ...data.models import User
 from ...data.storage import UserRepository
 from ...errors import NotFoundError
@@ -72,12 +73,14 @@ class AttachUrlService:
     def of_caller(self, access: Access) -> list[str]:
         """Where the caller may have a file fetched from: the setting
         ``attach_urls`` as it applies now first, then the user's own list,
-        each address once. For every kind of caller, no right needed."""
+        each address once. For every kind of caller, no right needed. An
+        address kept by an earlier version that breaks a rule of this one
+        is left out: the page of the list still shows it."""
         try:
             own = self._users.get(access.user_id).attach_urls
         except NotFoundError:
             own = []
-        return list(dict.fromkeys([*self.installation(), *own]))
+        return list(dict.fromkeys([*self.installation(), *filter(_holds, own)]))
 
     def needs_code(self, access: Access) -> bool:
         """Whether the caller confirms a change with a code or a passkey
@@ -135,6 +138,15 @@ class AttachUrlService:
                 )
             )
         return SavedAddresses(kept, changed=True)
+
+
+def _holds(url: str) -> bool:
+    """Whether ``url`` follows the rules of an address to fetch from."""
+    try:
+        allowed_fetch_address(url)
+    except ValueError:
+        return False
+    return True
 
 
 def _review(user: User, urls: list[str]) -> AddressReview:

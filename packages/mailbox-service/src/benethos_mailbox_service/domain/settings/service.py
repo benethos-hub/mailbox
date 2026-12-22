@@ -24,10 +24,12 @@ from ..auth import AuthService
 from ..rights import Access
 from .changes import AppChanged, AppTaken, Changes, Changing, Proof
 from .kinds import Kind, bounds_of, choices_of, rule_words, setting_kind
-from .live import Applied, Imported, LiveSettings
+from .live import LiveSettings
 from .probe import SecretProbe, Tried
 from .register import GROUPS, Entry, variable
-from .saving import Review, Saving, Typed
+from .saving import Edits, Review, Saving
+from .source import Imported
+from .state import Applied
 from .values import taken
 
 # What a value is, as an answer names it.
@@ -45,9 +47,10 @@ class Shown:
     ``set`` says whether it is given. ``changeable``: it can be changed
     now. ``at_start``: it is read at the start alone. ``configured``: the
     value the configuration names when another one applies, None
-    otherwise. ``fixed``: for a setting that adds to the configuration,
-    the entries the configuration names, which always apply. ``rule``: the
-    rule of a number in words."""
+    otherwise. ``unread``: the database holds a value this version cannot
+    read, so another one applies. ``fixed``: for a setting that adds to
+    the configuration, the entries the configuration names, which always
+    apply. ``rule``: the rule of a number in words."""
 
     name: str
     variable: str
@@ -66,6 +69,7 @@ class Shown:
     at_start: bool = False
     configured: Value = None
     fixed: tuple[str, ...] | None = None
+    unread: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,15 +132,15 @@ class SettingsView:
             return None
         return self._changes.changing(access)
 
-    def review(self, access: Access, typed: dict[str, Typed]) -> Review:
-        """What saving ``typed`` would change, and what it refuses."""
+    def review(self, access: Access, edits: Edits) -> Review:
+        """What saving ``edits`` would change, and what it refuses."""
         _allowed(access, "change_settings")
-        return self._saving.review(typed)
+        return self._saving.review(edits)
 
-    async def save(self, access: Access, typed: dict[str, Typed], proof: Proof) -> int:
-        """``typed`` saved with one proof: ``Saving.save``."""
+    async def save(self, access: Access, edits: Edits, proof: Proof) -> int:
+        """``edits`` saved with one proof: ``Saving.save``."""
         _allowed(access, "change_settings")
-        return await self._saving.save(access, typed, proof)
+        return await self._saving.save(access, edits, proof)
 
     async def take(self, access: Access, name: str, proof: Proof) -> None:
         _allowed(access, "change_settings")
@@ -227,6 +231,7 @@ def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
             set=given,
             origin=_origin(applied, entry.name, ruled, outside),
             changeable=ruled,
+            unread=entry.name in applied.unread,
         )
     field = Settings.model_fields[entry.name]
     bounds = bounds_of(field.metadata)
@@ -255,6 +260,7 @@ def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
             else None
         ),
         fixed=tuple(getattr(start, entry.name)) if entry.adds else None,
+        unread=entry.name in applied.unread,
     )
 
 

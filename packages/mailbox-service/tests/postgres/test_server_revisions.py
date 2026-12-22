@@ -22,7 +22,14 @@ from benethos_mailbox_service.data.storage.sql.database import SHAPE
 from benethos_mailbox_service.errors import StorageError
 
 from ..postgres_helpers import admin, connect, database, schema, server
-from ..revision_rows_helpers import keys_at_27, keys_at_28, links_at_28, links_at_29
+from ..revision_rows_helpers import (
+    USERS_KEPT,
+    keys_at_27,
+    keys_at_28,
+    links_at_28,
+    links_at_29,
+    users_kept_from_28,
+)
 from .revision_helpers import second, steps_in
 
 
@@ -75,6 +82,12 @@ def test_schema_29_lets_a_connection_own_a_link(bare: sa.Connection) -> None:
         bare.exec_driver_sql("DELETE FROM users WHERE id = 'usr'")
         left = bare.exec_driver_sql("SELECT id FROM attachment_links").all()
     assert left == []
+
+
+def test_the_schemas_after_28_keep_a_user_and_what_refers_to_it(
+    bare: sa.Connection,
+) -> None:
+    assert users_kept_from_28(bare) == USERS_KEPT
 
 
 def test_a_refused_step_leaves_nothing(bare: sa.Connection, tmp_path: Path) -> None:

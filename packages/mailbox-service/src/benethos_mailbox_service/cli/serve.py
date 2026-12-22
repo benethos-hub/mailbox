@@ -82,7 +82,8 @@ def run(args: argparse.Namespace) -> None:
     services = waited(lambda: assembly.build_services(settings, logbook=book), settings)
     # The level the database holds, and each change of it while running.
     live = services.settings.live
-    set_level(live.current().log_level)
+    level = live.current().log_level
+    set_level(level)
     live.follow(lambda now: set_level(now.log_level))
     with contextlib.ExitStack() as running:
         # Closed at the end also when the server never ran the end of
@@ -112,10 +113,12 @@ def run(args: argparse.Namespace) -> None:
                 host=args.host or settings.host,
                 port=args.port or settings.port,
                 log_config=config,
-                log_level=settings.log_level,
+                log_level=level,
                 forwarded_allow_ips=settings.forwarded_allow_ips,
             )
         )
+        # uvicorn set up the log anew, at the level of the configuration.
+        set_level(live.current().log_level)
         stop.server = server
         # Ctrl-C at a terminal ends serve as it ended uvicorn.run, without
         # a traceback. The server has shut down by then.

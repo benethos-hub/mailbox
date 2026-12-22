@@ -13,17 +13,19 @@ from benethos_mailbox_service.data.storage import InMemorySettingsRepository
 from benethos_mailbox_service.domain.activity import ActivityLog
 from benethos_mailbox_service.domain.auth import AuthService
 from benethos_mailbox_service.domain.rights import Access
-from benethos_mailbox_service.domain.system import (
+from benethos_mailbox_service.domain.settings import (
     LiveSettings,
     SettingsView,
     ShownSettings,
+)
+from benethos_mailbox_service.web.pages import settings_search as search
+from benethos_mailbox_service.web.pages.settings_search import (
+    LONGEST,
     group_words,
     matching,
     narrowed,
-    search,
     setting_words,
 )
-from benethos_mailbox_service.domain.system.search import LONGEST
 
 ADMIN = Access("usr_a", "admin", [], service=["admin"])
 NEVER_SHOWN = "a-secret-never-searched"
