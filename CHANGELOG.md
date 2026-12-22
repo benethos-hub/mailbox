@@ -551,6 +551,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   the page of its user, account, webhook or role while it exists and
   the reader may open it. Everything about this record is an icon at
   the row's end, left out on the list narrowed to that record.
+- `benethos-mailbox-service`: the form of a webhook chooses Every
+  account or Only these, with the accounts under the second, and
+  refuses both at once, where an account ticked beside every account
+  was dropped without a word. Each event says in a short line what it
+  tells the receiver.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

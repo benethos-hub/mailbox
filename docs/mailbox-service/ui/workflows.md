@@ -287,8 +287,11 @@ passkeys beside its devices, with **Remove** to a user with
 
 The list shows the URL, the events, the accounts, the last delivery and
 the last error as a red tag with the reason. New webhook from the list:
-URL, events as tick boxes, accounts as tick boxes or "every account I may
-read". The secret is shown once on the detail page after creating, as a
+URL, events as tick boxes, each with a short line on what it tells the
+receiver, and the accounts as two choices, **Every account you may
+read, also later ones** and **Only these** with the tick boxes of the
+accounts under it (2026-12-22). A form that sends both, as a page
+without the script can, is refused and keeps what was ticked. The secret is shown once on the detail page after creating, as a
 token is. The detail page has the facts, the last deliveries, the Change
 card, the card **Signing secret** and Remove. The service keeps the last
 20 attempts of each webhook: when, the events, the receiver's status

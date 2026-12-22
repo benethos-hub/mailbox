@@ -9,8 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
-from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.data.models import CHANGE_KINDS, Grant
 from benethos_mailbox_service.data.storage import Attempt
+from benethos_mailbox_service.web.pages.words import WEBHOOK_EVENT
 
 from ...conftest import browser_user
 from ...ui_helpers import post, sign_in
@@ -200,3 +201,34 @@ def _admin(services: Services) -> str:
     user = services.auth.user_named("admin")
     assert user is not None
     return user.id
+
+
+def test_the_form_chooses_every_account_or_only_these(
+    ready: TestClient, account_id: str
+) -> None:
+    """Two choices, the boxes under the second. Both at once, as a page
+    without the script can send them, are refused and keep the boxes."""
+    page = ready.get("/ui/webhooks/new").text
+    assert 'type="radio" name="every" value="1" checked' in page
+    assert 'type="radio" name="every" value="0" />' in page
+    assert "Only these" in page
+    both = post(
+        ready,
+        "/ui/webhooks",
+        {"url": URL, "events": "message.created", "every": "1", "accounts": account_id},
+    )
+    assert both.status_code == 400
+    assert "Choose every account or only the ticked ones" in both.text
+    assert f'value="{account_id}" checked' in both.text
+    only = create(ready, every="0", accounts=account_id)
+    assert 'type="radio" name="every" value="0" checked' in ready.get(only).text
+
+
+def test_each_event_says_what_it_tells(ready: TestClient) -> None:
+    page = ready.get("/ui/webhooks/new").text
+    assert (
+        '<span class="mono">message.send_unknown</span> <span class="right-words">'
+        "a send from the outbox may or may not have gone out</span>" in page
+    )
+    assert page.count('<span class="right-words">') == len(CHANGE_KINDS)
+    assert set(WEBHOOK_EVENT) == set(CHANGE_KINDS)

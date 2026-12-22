@@ -713,6 +713,8 @@ input.code { font-family: var(--mono); letter-spacing: .08em; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
 /* Rights: a tick on a line of its own, what it gives beside its name. */
 .checks.rights { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+/* The boxes of a choice "Only these", under it and set in. */
+.checks.only-these { flex-direction: column; flex-wrap: nowrap; gap: 4px; margin: 4px 0 0 22px; }
 .right-words { margin-left: 6px; color: var(--text-muted); font-size: 13px; }
 
 /* A grant: one line to read, and one block of the editor. */

@@ -12,16 +12,20 @@
 </div>
 <div class="field">
   <span class="label">Events</span>
-  <div class="checks">
-    {% for event in events %}<label class="check"><input type="checkbox" name="events" value="{{ event }}"{% if not typed or event in typed.events %} checked{% endif %} /> {{ event }}</label>{% endfor %}
+  <div class="checks rights">
+    {% for event in events %}<label class="check"><input type="checkbox" name="events" value="{{ event }}"{% if not typed or event in typed.events %} checked{% endif %} /> <span class="mono">{{ event }}</span> <span class="right-words">{{ word("webhook_event", event) }}</span></label>{% endfor %}
   </div>
 </div>
-<div class="field">
-  <span class="label">Accounts</span>
-  <div class="checks">
-    <label class="check"><input type="checkbox" name="every" value="1"{% if not typed or typed.every %} checked{% endif %} /> every account you may read, also later ones</label>
+{% set every = not typed or typed.every %}
+<div class="field" role="group" aria-labelledby="l-accounts">
+  <span class="label" id="l-accounts">Accounts</span>
+  <div class="checks rights">
+    <label class="check"><input type="radio" name="every" value="1"{% if every %} checked{% endif %} /> Every account you may read, also later ones</label>
+    <label class="check"><input type="radio" name="every" value="0"{% if not every %} checked{% endif %} /> Only these</label>
+  </div>
+  <div class="checks only-these">
     {% for account in accounts %}<label class="check"><input type="checkbox" name="accounts" value="{{ account.id }}"{% if typed and account.id in typed.accounts %} checked{% endif %} /> {{ account.email }}</label>{% endfor %}
   </div>
-  <span class="hint">Untick every account to choose some.</span>
+  <span class="hint">Only these: tick the accounts the webhook hears of.</span>
 </div>
 {% endmacro %}
