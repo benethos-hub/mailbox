@@ -560,6 +560,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   "not tried yet" instead of "ok", its secret after creating stands in
   "Your new signing secret", and the id of a delivery can be copied
   whole.
+- `benethos-mailbox-service`: the API documentation has a bar above
+  Swagger UI that leads back to the UI and says that calls need a token,
+  with a link to the tokens.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

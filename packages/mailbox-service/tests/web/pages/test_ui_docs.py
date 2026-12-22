@@ -121,8 +121,9 @@ def test_the_page_allows_script_from_the_service_alone(ui: TestClient) -> None:
 
 def test_every_file_the_page_names_is_served(ui: TestClient) -> None:
     page = ui.get(PAGE).text
-    named = re.findall(r'(?:src|href)="(/[^"]+)"', page)
-    assert len(named) == 4
+    # What the page loads: its scripts, stylesheets and images, not its links.
+    named = re.findall(r'<(?:script|link|img)[^>]* (?:src|href)="(/[^"]+)"', page)
+    assert len(named) == 6
     assert all(ui.get(path).status_code == 200 for path in named), named
 
 
@@ -149,3 +150,18 @@ def test_the_copy_lies_beside_its_licence() -> None:
         "swagger-ui-bundle.js.LICENSE.txt",
         "swagger-ui.css",
     }
+
+
+def test_the_page_has_a_way_back_and_names_the_token(
+    anyone: TestClient, services: Services
+) -> None:
+    name, password = browser_user(services)
+    sign_in(anyone, name, password)
+    user = services.auth.user_named(name)
+    assert user is not None
+    page = anyone.get(PAGE).text
+    assert '<a class="docs-home" href="/ui">' in page
+    assert "Calls need a token." in page
+    assert f'href="/ui/users/{user.id}?tab=access"' in page
+    assert '<link rel="stylesheet" href="/ui/docs/static/docs.css">' in page
+    assert anyone.get("/ui/docs/static/docs.css").status_code == 200

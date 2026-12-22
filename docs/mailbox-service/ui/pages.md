@@ -21,7 +21,10 @@ initial in a circle, the name and the roles. It opens a menu upwards:
 "Signed in as" the name, then Your page, Second factor with its state
 (on or off), API documentation (the page `/ui/docs`, Swagger UI over
 the OpenAPI document, which needs a sign-in like every page of the UI,
-and where `/docs` leads), and Sign out in red, still a form that posts.
+and where `/docs` leads; a slim bar of its own above Swagger UI, with
+its own stylesheet, has the icon and the name leading back to `/ui` and
+"Calls need a token" with a link to the tokens on the user's page,
+2026-12-22), and Sign out in red, still a form that posts.
 The entry of the page shown is marked, as the sidebar's entries are. A
 click elsewhere or Escape closes it. It is the one place for what is
 the person's own: the overview repeats only the two next steps of a

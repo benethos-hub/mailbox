@@ -174,8 +174,9 @@ packages/mailbox-service/
                         #   documentation: Swagger UI over the
                         #   document, its files, its own policy, all
                         #   behind the session
-        docs/           # docs.js (starts Swagger UI), vendored
-                        #   swagger-ui-dist with its licence
+        docs/           # docs.js (starts Swagger UI), docs.css (the
+                        #   bar above it), vendored swagger-ui-dist
+                        #   with its licence
         templates/      # base and bare, partials, components (macros), pages
         static/         # app.css, app.js, early.js (read before the page
                         #   is drawn), busy.js (a form at work),

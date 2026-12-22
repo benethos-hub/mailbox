@@ -1,0 +1,22 @@
+/* The bar of our own above Swagger UI: the way back to the UI and where
+   to make a token. Swagger UI's own stylesheet styles the rest. */
+.docs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 10px 20px;
+  border-bottom: 1px solid #d9dde3;
+  background: #f6f7f9;
+  color: #1f2328;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.docs-bar a { color: #1f5fbf; }
+.docs-bar .docs-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
