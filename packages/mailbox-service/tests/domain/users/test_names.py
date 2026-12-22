@@ -77,7 +77,7 @@ def test_an_account_id_or_a_role_with_a_lone_surrogate_is_refused(
             "/v1/accounts",
             f'{{"provider": "memory", "email": "a{surrogate}@example.org"}}',
         ),
-    ] == [400] * 6
+    ] == [422, 422, 422, 400, 400, 400]
     assert client.get("/v1/users").status_code == 200
     assert client.get("/v1/roles").status_code == 200
     assert client.get(f"/v1/users/{user['id']}").status_code == 200
