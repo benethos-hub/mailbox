@@ -14,7 +14,7 @@ configuration by itself.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -24,19 +24,13 @@ from ...data.storage import SettingsRepository, Source, StoredSetting
 from ...errors import BadRequestError, ConflictError, StorageUnavailableError
 from ..activity import SERVICE, ActivityLog
 from ..activity import system as told
-from .apps import Apps
+from .apps import Apps, step_of
 from .register import ENTRIES
 from .values import Read, Seals, applying, as_json, is_secret
 
 # How long the settings read are taken as they are before the counter of
 # the store is asked again.
 EVERY = timedelta(seconds=5)
-
-# Why a service cannot start on rows it cannot read.
-UNREAD = (
-    "the database holds {} in a form this version cannot read: set them "
-    "anew with settings set, or back to the default with settings unset"
-)
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +45,28 @@ class Applied:
     rows: dict[str, StoredSetting] = field(default_factory=dict)
     counter: int = 0
     unread: tuple[str, ...] = ()
+
+
+def unread_said(names: Iterable[str]) -> str:
+    """That the rows ``names`` cannot be read, and the way out: a setting
+    is mended alone, the app of a provider as a whole."""
+    named = tuple(names)
+    ways = []
+    if any(step_of(name) is None for name in named):
+        ways.append(
+            "set them anew with settings set, or back to the default "
+            "with settings unset"
+        )
+    for step in dict.fromkeys(filter(None, map(step_of, named))):
+        ways.append(
+            f"name every setting of the app {step} in one change with settings "
+            f"app {step}, or remove it with settings app {step} --remove"
+        )
+    held = ", ".join(named)
+    return (
+        f"the database holds {held} in a form this version cannot read: "
+        f"{', and '.join(ways)}"
+    )
 
 
 class StoredState:
@@ -117,7 +133,7 @@ class StoredState:
             self.activity.record(told.SettingsUnread(by=SERVICE, settings=names))
             if not self._lenient:
                 if before is None:
-                    raise ConflictError(UNREAD.format(", ".join(names)))
+                    raise ConflictError(unread_said(names))
                 return before
         self._applied = newest
         if self._follow is not None and before is not None:
@@ -146,7 +162,7 @@ class StoredState:
         after = self.stored({**applied.rows, **{row.name: row for row in rows}})
         if after.unread:
             raise BadRequestError(
-                "; ".join(after.problems) or UNREAD.format(", ".join(after.unread))
+                "; ".join(after.problems) or unread_said(after.unread)
             )
 
     def moved(self) -> None:

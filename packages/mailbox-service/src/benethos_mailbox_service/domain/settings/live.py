@@ -36,8 +36,8 @@ from ..activity import system as told
 from .apps import ALONE, differing, names_of, step_of, with_files
 from .plan import planned
 from .register import CHANGEABLE, ENTRIES
-from .source import Imported, SettingsSource
-from .state import Applied, StoredState
+from .source import Imported, SettingsSource, UsedFile
+from .state import Applied, StoredState, unread_said
 from .values import Seals, checked, default_of, said
 
 
@@ -110,6 +110,14 @@ class LiveSettings:
     def current(self) -> Settings:
         return self.now().settings
 
+    def days(self, name: str) -> int:
+        """The days ``name`` says records are kept. 0, every record, while
+        its row cannot be read: the value that stands in for it never
+        decides what is removed for good."""
+        applied = self.now()
+        kept: int = getattr(applied.settings, name)
+        return 0 if name in applied.unread else kept
+
     def newest(self) -> Settings:
         """The settings the newest rows hold, the base of a change."""
         return self._state.base().settings
@@ -130,7 +138,7 @@ class LiveSettings:
         """The database made the source: ``SettingsSource``."""
         return self._source.import_settings(by, overwrite=overwrite)
 
-    def use_file(self, by: Actor) -> list[str]:
+    def use_file(self, by: Actor) -> UsedFile:
         """The configuration made the source again: ``SettingsSource``."""
         return self._source.use_file(by)
 
@@ -169,7 +177,8 @@ class LiveSettings:
         """The app of a provider, the settings of ``step``, changed in one
         step and held to the checks as a whole. A setting not named stays.
         The rules of a change: ``Apps.changed``."""
-        applied, values, _ = self._app(step, partial(self._changed, step, changes))
+        make = partial(self._changed, step, changes)
+        applied, values, _ = self._app(step, make, changes)
         moved = differing(applied.settings, values)
         recorded = [name for name in values if name in changes or name in moved]
         rows = self._state.apps.rows(names_of(step), values, "changed")
@@ -177,14 +186,14 @@ class LiveSettings:
 
     def app_after(self, step: str, changes: dict[str, Any]) -> Settings:
         """The settings ``set_app`` would make, checked, nothing written."""
-        return self._app(step, partial(self._changed, step, changes))[2]
+        return self._app(step, partial(self._changed, step, changes), changes)[2]
 
     def reset_app(self, step: str, by: Actor) -> None:
         """The app of a provider removed: each setting of ``step`` back to
         its default."""
         names = names_of(step)
         applied, values, _ = self._app(
-            step, lambda settings: {name: default_of(name) for name in names}
+            step, lambda settings: {name: default_of(name) for name in names}, names
         )
         rows = self._state.apps.rows(names, values, "default")
         self._write(applied, rows, "reset", by)
@@ -202,7 +211,7 @@ class LiveSettings:
                 raise ConflictError(f"the configuration names no app {step}")
             return values
 
-        applied, values, _ = self._app(step, configured)
+        applied, values, _ = self._app(step, configured, names)
         rows = self._state.apps.rows(names, values, "outside")
         self._write(applied, rows, "taken", by)
         return tuple(self._state.apps.outside(names, values))
@@ -213,12 +222,20 @@ class LiveSettings:
         return self._state.apps.changed(names_of(step), changes, settings)
 
     def _app(
-        self, step: str, make: Callable[[Settings], dict[str, Any]]
+        self,
+        step: str,
+        make: Callable[[Settings], dict[str, Any]],
+        given: Collection[str],
     ) -> tuple[Applied, dict[str, Any], Settings]:
         """The one way to a changed app: the state it starts from, the
         settings of ``step`` as ``make`` sets them, and what comes out,
-        held to the checks. Nothing is written."""
-        applied = self._changeable(names_of(step)[0])
+        held to the checks. Nothing is written. Of an app that cannot be
+        read, ``given`` names every setting: one that is not would be
+        written over with the value that stands in for it."""
+        names = names_of(step)
+        applied = self._changeable(names[0])
+        if set(names) & set(applied.unread) and set(names) - set(given):
+            raise BadRequestError(unread_said(names))
         values = make(applied.settings)
         return applied, values, checked(applied.settings, with_files(values))
 

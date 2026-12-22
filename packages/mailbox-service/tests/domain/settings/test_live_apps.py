@@ -262,7 +262,7 @@ def test_the_import_takes_the_apps_and_names_where_a_secret_stays() -> None:
     assert _secret(built.live.latest().settings, GOOGLE) == HIDDEN
     # Back to the file: the secret is named, never written.
     built.live.set(GOOGLE, OTHER_HIDDEN, HOST)
-    lines = built.live.use_file(HOST)
+    lines = built.live.use_file(HOST).lines
     assert not any(OTHER_HIDDEN in line or HIDDEN in line for line in lines)
     assert any(
         line.startswith("# MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_SECRET:")
@@ -373,7 +373,7 @@ def test_every_line_of_the_way_back_is_loaded_again(tmp_path: Path) -> None:
     for name in ("providers", "audit_days"):
         built.live.reset(name, HOST)
     built.live.set("attach_urls", ["https://files.example.org/a"], HOST)
-    lines = built.live.use_file(HOST)
+    lines = built.live.use_file(HOST).lines
     assert "MAILBOX_SERVICE_PROVIDERS=[]" in lines
     named = tmp_path / "service.env"
     named.write_text("\n".join(lines), encoding="utf-8")

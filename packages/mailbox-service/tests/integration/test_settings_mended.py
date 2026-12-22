@@ -7,6 +7,7 @@ it."""
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +16,9 @@ import uvicorn
 
 from benethos_mailbox_service.assembly import build_services
 from benethos_mailbox_service.cli import main
+from benethos_mailbox_service.common.clock import utc_now
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.models import ActivityRecord
 from benethos_mailbox_service.data.storage import StoredSetting
 from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.errors import ConflictError
@@ -86,6 +89,48 @@ def test_a_row_it_cannot_read_stops_the_service_and_no_command(
     _store(kept, name, value)
     assert main(["settings", "unset", name]) == 0
     build_services(kept).close()
+
+
+def _old_records(settings: Settings) -> list[str]:
+    """The records of the audit older than the days of the default."""
+    services = build_services(settings, take=False)
+    found = services.repositories.audit.list(limit=50, before=None)
+    services.close()
+    return [record.id for record in found if record.id.startswith("evt_old")]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["settings", "set", "audit_days", "36500"],
+        ["settings", "unset", "link_seconds"],
+        ["settings", "unset", "audit_days"],
+        ["users", "create-admin"],
+    ],
+)
+def test_no_command_removes_a_record_while_the_days_to_keep_are_unread(
+    kept: Settings, command: list[str]
+) -> None:
+    services = build_services(kept)
+    for number in range(3):
+        services.repositories.audit.add(
+            ActivityRecord(
+                id=f"evt_old{number}",
+                at=utc_now() - timedelta(days=400 + number),
+                activity="system.setting_changed",
+                user_id=None,
+                user_name="the host",
+                credential=None,
+                record=None,
+                source=None,
+                outcome="done",
+                detail="changed",
+            )
+        )
+    services.close()
+    _store(kept, "audit_days", "999999")
+    assert main(command) == 0
+    assert len(_old_records(kept)) == 3
 
 
 @pytest.mark.parametrize("format", ["2", "3"])

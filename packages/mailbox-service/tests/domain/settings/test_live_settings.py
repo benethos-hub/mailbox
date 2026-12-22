@@ -254,7 +254,9 @@ def test_the_way_back_names_the_lines_a_settings_file_needs() -> None:
     built = _built()
     built.live.take_once()
     built.live.set("connect_loopback", True, HOST)
-    assert built.live.use_file(HOST) == ["MAILBOX_SERVICE_CONNECT_LOOPBACK=true"]
+    done = built.live.use_file(HOST)
+    assert done.lines == ("MAILBOX_SERVICE_CONNECT_LOOPBACK=true",)
+    assert done.unread == ()
     assert built.store.state().source == "configuration"
     assert built.live.current().connect_loopback is False
     with pytest.raises(ConflictError, match="already"):

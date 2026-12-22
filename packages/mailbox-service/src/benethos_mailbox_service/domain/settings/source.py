@@ -28,6 +28,17 @@ class Imported:
     outside: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class UsedFile:
+    """What the way back to the configuration leaves to do. ``lines``: the
+    line a settings file needs for each setting whose value changes by it.
+    ``unread``: the settings whose row this version cannot read, so no
+    line says what it held."""
+
+    lines: tuple[str, ...]
+    unread: tuple[str, ...] = ()
+
+
 class SettingsSource:
     """The source of the settings of ``state``, and its change."""
 
@@ -132,10 +143,8 @@ class SettingsSource:
         self._state.moved()
         return done
 
-    def use_file(self, by: Actor) -> list[str]:
-        """The configuration made the source again. The rows stay. Answers
-        the line a settings file needs for each setting whose value would
-        change by it."""
+    def use_file(self, by: Actor) -> UsedFile:
+        """The configuration made the source again. The rows stay."""
         applied = self._state.base()
         if applied.source != "database":
             raise ConflictError("the settings come from the configuration already")
@@ -150,4 +159,4 @@ class SettingsSource:
             self._state.store.write([], source="configuration", at=applied.counter)
             self._state.activity.record(told.SettingsSourceChanged(by=by))
         self._state.moved()
-        return lines
+        return UsedFile(tuple(lines), applied.unread)

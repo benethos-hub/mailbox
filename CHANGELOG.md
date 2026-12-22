@@ -1219,6 +1219,19 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-common`, and with it the MCP server and the agents: a
   hidden entry of a list leaves no empty bullet in the text of an HTML
   mail.
+- `benethos-mailbox-service`: a command on the host removes no record of
+  the audit while the stored `audit_days` cannot be read. It purged by
+  the default, also the command that mends the setting.
+- `benethos-mailbox-service`: of an app of a provider with one stored
+  setting that cannot be read, a change of a part is refused, on the
+  host and on the page. It replaced the stored client id and secret. The
+  message names `settings app` as the way out.
+- `benethos-mailbox-service`: `settings use-file` names a stored setting
+  it cannot read. It said that every value stays.
+- `benethos-mailbox-service`: with `MAILBOX_SERVICE_STORAGE=postgres` the
+  file of the database password is read at the start alone. While it was
+  empty for a moment, every change of a setting was refused and the log
+  named every setting as unreadable.
 
 ## [0.19.0] - 2026-12-20
 
