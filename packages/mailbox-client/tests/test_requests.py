@@ -33,6 +33,8 @@ SENDS = {
     "queue_message": "send_message",
     "queue_draft": "send_draft",
 }
+# Read with a POST: nothing is changed by them.
+READ_BY_POST = {"discover_account", "get_message_summaries"}
 # Takes any method and path: it covers no operation of its own.
 GENERIC = {"request"}
 # A sample per annotation, by its first type.
@@ -170,3 +172,14 @@ def test_a_request_is_one_its_operation_takes(name: str) -> None:
     assert "application/json" in content, f"{name} sends a body {route} takes not"
     schema = content["application/json"]["schema"]
     assert _unknown(made.json, schema, "body") == []
+
+
+@pytest.mark.parametrize("name", ENDPOINTS)
+def test_a_call_reads_where_it_changes_nothing(name: str) -> None:
+    """It waits as long as a call that reads, and nobody is told that it
+    may have been done."""
+    call = _made(name)
+    reads = call.method == "GET" or name in READ_BY_POST
+    assert call.reads == reads
+    if call.timeout is None:
+        assert call.seconds == (30 if reads else 120)

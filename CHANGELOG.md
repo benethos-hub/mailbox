@@ -1047,8 +1047,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   seconds for its answer instead of 30, and one not answered in time says
   that it may have been done and to repeat a send with the same
   arguments, not to try a narrower request, which made a second mail of
-  it. `ServiceTimeoutError.may_be_done` tells the two apart, and the
-  model of the MCP server reads the same.
+  it. The same is said where the connection breaks after the request went
+  out, a gateway answers `502` or `504`, or the answer cannot be read.
+  `may_be_done` of every `MailboxError` tells, and the model of the MCP
+  server reads the same.
+- `benethos-mailbox-client`: `get_message_summaries` and
+  `discover_account` read, so they wait 30 seconds, and nobody is told
+  that they may have been done.
+- `benethos-mailbox-client`: an answer of JSON nested deeper than the
+  parser reads is an `ApiError` (`unexpected_response`) and no
+  `RecursionError`.
 - `benethos-mailbox-client`: a redirect of a gateway in front of the
   service is an `ApiError`, no longer the content of an attachment, a
   raw message or the metrics.
