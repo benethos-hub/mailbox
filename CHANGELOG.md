@@ -815,6 +815,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   day after its last use, the last 50 of a user and 1,000 of all. A cursor
   dropped or from before a restart answers `400`, "invalid cursor", as
   one made up does. The UI then says to open the list again.
+- `benethos-mailbox-mcp`: the patch window of pypdfium2 moves to 5.16,
+  whose PDFium 8216 draws the pages of a PDF. The image installs 5.16.0.
+- The images of the service and of the agents install fastapi 0.168.4 from
+  the lockfile, the image of the service publicsuffixlist
+  1.1.2.20261222.
 
 ### Fixed
 - `benethos-mailbox-agents`: after an expired feed, a mail that cannot be
