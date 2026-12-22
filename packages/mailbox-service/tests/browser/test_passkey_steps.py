@@ -108,3 +108,43 @@ def test_a_dialog_closed_with_cancel_asks_for_no_passkey(
         page.fill("#f-save-settings-password", password)
         dialog.get_by_role("button", name="Save").click()
         expect(page.get_by_text("1 setting changed.")).to_be_visible()
+
+
+def test_a_dialog_closed_while_the_browser_asks_starts_anew(
+    master_key: None, chromium: Chromium, settings: Settings, services: Services
+) -> None:
+    """The browser's question goes with the dialog: opened again, it says
+    nothing of it and its button asks once more."""
+    page = chromium.page
+    services.vault.initialize()
+    name, password = apart(browser_admin, services)
+    posts: list[str] = []
+    with served(settings, services) as served_at:
+        base = served_at.replace("127.0.0.1", "localhost")
+        sign_in(page, base, name, password)
+        add_passkey(page, base, password)
+        page.goto(f"{base}/ui/second-factor")
+        page.on(
+            "request", lambda r: posts.append(r.url) if r.method == "POST" else None
+        )
+        opens = page.locator('button[data-dialog="new-codes"]')
+        dialog = page.locator("dialog#new-codes")
+        send = dialog.locator("button[type=submit]").last
+        chromium.touched(False)
+        opens.click()
+        dialog.locator('input[type="password"]').fill(password)
+        send.click()
+        expect(dialog).to_contain_text("Waiting for your browser")
+        dialog.get_by_role("button", name="Cancel").click()
+        expect(dialog).to_be_hidden()
+        opens.click()
+        expect(dialog).not_to_contain_text("Waiting for your browser")
+        expect(dialog).not_to_contain_text("passkey was not used")
+        expect(dialog).not_to_contain_text("used no passkey")
+        assert posts == []
+        chromium.touched(True)
+        dialog.locator('input[type="password"]').fill(password)
+        send.click()
+        expect(page.get_by_text("Your new recovery codes")).to_be_visible()
+        assert len(posts) == 1
+        assert violations(page) == []

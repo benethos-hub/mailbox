@@ -1290,6 +1290,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   the send leaves the send failed, and its `Idempotency-Key` free.
 - `benethos-mailbox-service`: a copy for the sent folder that is still
   owed ends when its draft was deleted. It was tried for two days.
+- `benethos-mailbox-service`: whoever chooses to stay when the browser asks
+  before an editor is left can go on: the button pressed, such as Sign
+  out or Delete, stayed locked until the page was opened again.
+- `benethos-mailbox-service`: a dialog closed while the browser asks for a
+  passkey takes the question back, and works when it is opened again.
+- `benethos-mailbox-service`: a grant added in the editor reads an account
+  whose address holds `__i__` as it is called.
 
 ## [0.19.0] - 2026-12-20
 

@@ -43,7 +43,8 @@ document.addEventListener("click", (event) => {
   link.classList.add("busy");
 });
 
-window.addEventListener("pageshow", () => {
+// Every form and link of the page usable again.
+function free() {
   for (const busy of document.querySelectorAll('form[aria-busy="true"], a[aria-busy="true"]')) {
     busy.removeAttribute("aria-busy");
     if (busy instanceof HTMLAnchorElement) busy.removeAttribute("aria-disabled");
@@ -55,4 +56,13 @@ window.addEventListener("pageshow", () => {
   for (const spinning of document.querySelectorAll(".busy")) {
     spinning.classList.remove("busy");
   }
+}
+
+window.addEventListener("pageshow", free);
+
+// The browser asks before it leaves an editor with something typed
+// (app.js, whose listener comes first) once the form was sent, and so
+// locked. No timer runs while it asks: this one runs after "Stay".
+window.addEventListener("beforeunload", (event) => {
+  if (event.defaultPrevented) setTimeout(free);
 });

@@ -112,6 +112,11 @@ program needs it. The answer is always a download, with
 The UI answers the same attachment as `application/octet-stream`, on
 purpose ([UI, the reader](../ui/pages.md#44-reader)).
 
+**Decided 2026-12-22, mails in mails:** a mail attached to a mail is an
+attachment, and so is each file inside it, down to 20 mails in one
+another. The one below is listed and not opened: its files show in no
+list. One that cannot be read answers `400`.
+
 **Decided 2026-09-24, changing messages:**
 
 - `PATCH` answers the changed message as a summary, with the same id.

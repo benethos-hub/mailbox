@@ -267,7 +267,9 @@ packages/mailbox-service/
                         #   and their roles (folders), the folders a grant
                         #   reaches (reach), the checks of a message's
                         #   folders against them (guards),
-                        #   lists across accounts (across, merge),
+                        #   lists across accounts (across, merge), the
+                        #   place of such a list between two pages, the
+                        #   cursor a short name for it (places),
                         #   the threads of one account and a folder
                         #   by threads (threads),
                         #   the fingerprint of a request

@@ -98,6 +98,12 @@ def texts_of(form: FormData, key: str) -> list[str]:
     return [v for v in form.getlist(key) if isinstance(v, str) and v]
 
 
+def entries_of(form: FormData, key: str) -> list[str]:
+    """Every entry of a list as the form sends it, the empty field of a
+    new one among them, without a file sent under the field's name."""
+    return [v for v in form.getlist(key) if isinstance(v, str)]
+
+
 def _field_of(exc: ValidationError) -> str | None:
     """The field the first problem of a model lies in."""
     loc = exc.errors()[0]["loc"]
@@ -170,7 +176,9 @@ def failing(
         yield
     except (MailboxServiceError, FormError) as exc:
         # The API names the field in front, a page shows where it stands.
-        said = exc.message.removeprefix(f"{exc.field}: ")
+        said = exc.message
+        if exc.field is not None:
+            said = said.removeprefix(f"{exc.field}: ")
         left = Left(
             error=redact.redact(f"{prefix}{in_page_words(said)}"),
             dialog=dialog,
