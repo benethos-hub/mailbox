@@ -15,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
+from ....common.numbers import whole
 from ....errors import ChangesExpiredError, NotFoundError, ProviderError
 from ...mail import ThreadHeaders
 from ..base import ChangedMessage, FolderChanges
@@ -60,7 +61,7 @@ class Changes:
             return FolderChanges(
                 start, [ChangedMessage(i, now if i in new else None) for i in found]
             )
-        if not token.isdigit():
+        if whole(token) is None:
             raise ChangesExpiredError("not a gmail history id")
         records, latest = await self._history(token)
         changed, removed = _in_folder(folder_id, records, self._now())

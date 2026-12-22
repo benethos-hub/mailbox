@@ -67,7 +67,7 @@ DRAFT = "$draft"
 
 def is_id(value: str | None) -> bool:
     """Whether ``value`` can be a JMAP id. Anything else is not found."""
-    return value is not None and bool(_ID.match(value))
+    return value is not None and bool(_ID.fullmatch(value))
 
 
 # --- mailboxes --------------------------------------------------------------------

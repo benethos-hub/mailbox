@@ -19,7 +19,7 @@ import httpx
 
 from ....common.settable import Settable, value_now
 from ....errors import ProviderError, ProviderUnavailableError
-from .base import new_client, parse_url, pinned_request, unreachable, wire_host
+from .base import FAILED, new_client, parse_url, pinned_request, unreachable, wire_host
 from .safe import Resolve, host_addresses, unwrapped
 
 TIMEOUT = 10.0
@@ -83,7 +83,7 @@ class WebhookPoster:
             )
             try:
                 response = await client.send(request, stream=True)
-            except httpx.HTTPError as exc:
+            except FAILED as exc:
                 raise unreachable(exc, host) from None
             await response.aclose()
             return response.status_code

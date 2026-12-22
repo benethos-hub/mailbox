@@ -123,7 +123,7 @@ _ATOM = re.compile(r"^[!#$&'+\-.0-9A-Z^_a-z|~]{1,100}$")
 def atoms_only(changes: MessageUpdate) -> None:
     """Refuse a keyword that is no atom, such as an Outlook category with a
     space, before anything changes."""
-    odd = [k for k in changes.new_keywords() if not _ATOM.match(k)]
+    odd = [k for k in changes.new_keywords() if not _ATOM.fullmatch(k)]
     if odd:
         raise BadRequestError(
             "this account keeps keywords without spaces, brackets or quotes: "

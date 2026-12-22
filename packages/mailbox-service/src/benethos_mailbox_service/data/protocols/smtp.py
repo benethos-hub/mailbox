@@ -89,6 +89,14 @@ class SmtpSession:
                     f"{address!r} is no address the mail server can take"
                 )
         envelope = [fields.wire_address(a) for a in (sender, *recipients)]
+        for address in envelope:
+            # smtplib takes an address apart once more, and for some forms,
+            # such as "a(b)@c", writes another one than the grant was held
+            # to and the audit keeps.
+            if smtplib.quoteaddr(address) != f"<{address}>":
+                raise BadRequestError(
+                    f"{address!r} is no address the mail server can take"
+                )
         options = ["SMTPUTF8"] if any(not a.isascii() for a in envelope) else []
         with self._connected(login) as connection, translated():
             if options:

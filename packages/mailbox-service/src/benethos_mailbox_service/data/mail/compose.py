@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email import message_from_bytes
+from email.errors import MessageError
 from email.headerregistry import Address as HeaderAddress
 from email.message import EmailMessage
 from email.message import Message as MimePart
@@ -156,6 +157,9 @@ def _parts(mail: EmailMessage, message: DraftMessage, extras: Extras) -> None:
         mail.add_alternative(message.html, subtype="html")
     for file in [*extras.attachments, *message.attachments]:
         maintype, _, subtype = text.joined(file.content_type).partition("/")
+        if maintype.lower() in ("message", "multipart"):
+            _container(mail, file)
+            continue
         mail.add_attachment(
             file.data,
             maintype=maintype,
@@ -165,8 +169,49 @@ def _parts(mail: EmailMessage, message: DraftMessage, extras: Extras) -> None:
     if extras.attached_message is not None:
         # The original without its NULs, as a quoted one (``_without_nul``).
         attached = extras.attached_message.replace(b"\x00", b"")
-        original = message_from_bytes(attached, policy=default)
-        mail.add_attachment(original, filename="forwarded.eml")
+        _attach_mail(mail, attached, "forwarded.eml")
+
+
+def _container(mail: EmailMessage, file: OutgoingAttachment) -> None:
+    """A file of a type that holds other parts. A mail goes as a mail,
+    since base64 is not allowed for one (RFC 2046 5.2.1). Any other goes
+    as plain bytes: under its own type the reader of the mail would take
+    it for a part of this one."""
+    name = text.joined(file.filename)
+    if file.content_type.lower() == "message/rfc822":
+        _attach_mail(mail, file.data.replace(b"\x00", b""), name)
+    else:
+        _attach_bytes(mail, file.data, name)
+
+
+# What the standard library raises on a mail it cannot write anew.
+_UNWRITABLE = (
+    MessageError,
+    ValueError,
+    LookupError,
+    AttributeError,
+    TypeError,
+    RecursionError,
+)
+
+
+def _attach_mail(mail: EmailMessage, source: bytes, filename: str) -> None:
+    """``source`` attached as a mail, or as a file where it cannot be
+    written in 7 bits, such as a body beyond ASCII that names no charset
+    (decided 2026-12-22)."""
+    try:
+        original = message_from_bytes(source, policy=default)
+        original.as_bytes(policy=mail.policy)
+    except _UNWRITABLE:
+        _attach_bytes(mail, source, filename)
+        return
+    mail.add_attachment(original, filename=filename)
+
+
+def _attach_bytes(mail: EmailMessage, data: bytes, filename: str) -> None:
+    mail.add_attachment(
+        data, maintype="application", subtype="octet-stream", filename=filename
+    )
 
 
 def body_text(message: DraftMessage) -> str:
@@ -298,11 +343,20 @@ def with_bcc(raw: bytes, recipients: list[str]) -> bytes:
     provider that reads the recipients from the message itself."""
     head, separator, body = raw.partition(b"\r\n\r\n")
     headers = BytesHeaderParser(policy=default).parsebytes(head + separator)
-    named = {address.lower() for address in _addressed(headers)}
-    hidden = [ascii_domain(r) for r in recipients if r.lower() not in named]
+    named = {_compared(address) for address in _addressed(headers)}
+    hidden = [ascii_domain(r) for r in recipients if _compared(r) not in named]
     if not hidden:
         return raw
     return head + b"\r\nBcc: " + ", ".join(hidden).encode() + separator + body
+
+
+def _compared(address: str) -> str:
+    """``address`` as a header and the envelope compare: the domain in
+    ASCII, the local part without the quotes a header may need."""
+    local, _, domain = ascii_domain(address).rpartition("@")
+    if len(local) > 1 and local[0] == local[-1] == '"':
+        local = re.sub(r"\\(.)", r"\1", local[1:-1])
+    return f"{local}@{domain}".lower()
 
 
 @dataclass(frozen=True, slots=True)

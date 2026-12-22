@@ -27,7 +27,8 @@ Part of the [concept](../CONCEPT.md): sections 6.4 to 6.8.
 - `reference.forward_as` chooses how a forward carries the original:
   `inline` (the default, as in common mail clients: quoted with its
   headers, its attachments attached) or `attachment` (the unchanged
-  original as `message/rfc822`). Ignored for replies.
+  original as `message/rfc822`, or as the file `forwarded.eml` where it
+  cannot be written in 7 bits, 2026-12-22). Ignored for replies.
 
 Rules of the implementation (phase 2): a reply without recipients goes to
 the original's `Reply-To`, else its sender. `reply_all` adds everyone in

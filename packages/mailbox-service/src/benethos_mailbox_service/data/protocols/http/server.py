@@ -25,6 +25,7 @@ from ....errors import ProviderError
 from ..transport import Pick
 from .api import MAX_BYTES, TIMEOUT, Answer
 from .base import (
+    FAILED,
     new_client,
     parse_url,
     pinned_request,
@@ -72,7 +73,7 @@ class ServerClient:
                 body = await read_capped(response, host, self._max_bytes)
             finally:
                 await response.aclose()
-        except httpx.HTTPError as exc:
+        except FAILED as exc:
             raise unreachable(exc, host) from None
         return Answer(response.status_code, body, dict(response.headers))
 
@@ -90,7 +91,7 @@ class ServerClient:
         ).as_dict()
         try:
             response = await self._client.send(request, stream=True)
-        except httpx.HTTPError as exc:
+        except FAILED as exc:
             raise unreachable(exc, host) from None
         try:
             if response.status_code != 200:
@@ -102,7 +103,7 @@ class ServerClient:
                 return
             answer = Answer(response.status_code, b"", dict(response.headers))
             yield answer, _lines(response, host)
-        except httpx.HTTPError as exc:
+        except FAILED as exc:
             raise unreachable(exc, host) from None
         finally:
             with anyio.CancelScope(shield=True):

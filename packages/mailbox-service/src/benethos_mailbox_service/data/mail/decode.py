@@ -1,0 +1,50 @@
+"""Text out of the bytes of a mail, whatever they claim to be.
+
+A sender names the charset of each header word, file name and body, and
+Python knows codecs that are no charset of a text: some raise, some hand
+back half of a surrogate pair, which no answer and no database can be
+written with. Every function here answers a string that encodes to UTF-8.
+"""
+
+from __future__ import annotations
+
+import re
+from email.errors import MessageError
+from email.header import Header, decode_header
+
+# Half of a surrogate pair on its own, but for those that stand for a raw
+# byte of a header (PEP 383), which ``writable`` reads as that byte.
+_HALF = re.compile("[\ud800-\udc7f\udd00-\udfff]")
+_ANY_HALF = re.compile("[\ud800-\udfff]")
+
+
+def writable(value: str) -> str:
+    """``value`` with nothing in it that cannot be written. Raw bytes of a
+    header read as UTF-8 (RFC 6532), what is none as U+FFFD."""
+    if not _ANY_HALF.search(value):
+        return value
+    raw = _HALF.sub("\ufffd", value).encode("utf-8", "surrogateescape")
+    return raw.decode("utf-8", "replace")
+
+
+def decoded(value: bytes | str, charset: str | None) -> str:
+    """``value`` in ``charset``, else in UTF-8: where the charset is not
+    known, and where what it names decodes no text, as ``idna`` does."""
+    if isinstance(value, str):
+        return writable(value)
+    try:
+        return writable(value.decode((charset or "utf-8").lower(), "ignore"))
+    except LookupError:
+        return value.decode("utf-8", "ignore")
+    except ValueError:
+        return value.decode("utf-8", "replace")
+
+
+def header_text(raw: str | Header) -> str:
+    """The text of a header, its encoded words decoded. As it is written
+    where one of them cannot be read: a person then sees what came."""
+    try:
+        words = decode_header(raw)
+    except (MessageError, ValueError):
+        return writable(str(raw))
+    return "".join(decoded(word, charset) for word, charset in words)

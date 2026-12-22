@@ -20,6 +20,7 @@ from urllib.parse import quote, urlsplit
 import httpx
 
 from ....common import mail_sizes
+from ....common.numbers import whole
 from ....errors import (
     BadRequestError,
     ConflictError,
@@ -29,7 +30,7 @@ from ....errors import (
     ProviderError,
     ProviderUnavailableError,
 )
-from .base import new_client, parse_url, read_capped, unreachable
+from .base import FAILED, new_client, parse_url, read_capped, unreachable
 
 TIMEOUT = 30.0
 # An answer that carries a whole message.
@@ -59,8 +60,8 @@ class Answer:
     @property
     def retry_after(self) -> float:
         """The seconds the server asks to wait, 0 when it asks nothing."""
-        value = self.headers.get("retry-after", "")
-        return float(value) if value.isdigit() else 0.0
+        # Nine digits are thirty years: more is no time to wait.
+        return float(whole(self.headers.get("retry-after"), digits=9) or 0)
 
     def json(self) -> Any:
         """The body as JSON, or ``ProviderError`` when it is none."""
@@ -162,7 +163,7 @@ class ApiClient:
                 body = await read_capped(response, target.host, self._max_bytes)
             finally:
                 await response.aclose()
-        except httpx.HTTPError as exc:
+        except FAILED as exc:
             raise unreachable(exc, target.host) from None
         return Answer(response.status_code, body, dict(response.headers))
 

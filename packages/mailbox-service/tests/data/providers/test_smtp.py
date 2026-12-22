@@ -172,3 +172,15 @@ async def test_starttls_on_587_and_an_own_login() -> None:
     await provider.verify()
     assert ("connect", "smtp.example.com", 587, "starttls") in smtp.calls
     assert ("login", "sender") in smtp.calls
+
+
+@pytest.mark.parametrize("odd", ["boss(x)@partner.example", "a:b@partner.example"])
+def test_an_address_smtplib_would_read_otherwise_is_not_sent_to(odd: str) -> None:
+    """The envelope is what the grant was held to and the audit keeps."""
+    fake = FakeSmtpServer()
+    for envelope in (("me@example.com", [odd]), (odd, ["you@example.com"])):
+        with pytest.raises(BadRequestError, match="no address"):
+            session(fake).send(LOGIN, *envelope, b"Subject: x\r\n\r\nhi\r\n")
+    assert fake.calls == []
+    for plain in ("o'brien+x@partner.example", "a.b_c-d@partner.example"):
+        session(fake).send(LOGIN, "me@example.com", [plain], b"Subject: x\r\n\r\n")

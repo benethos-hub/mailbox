@@ -740,6 +740,32 @@ adheres to [Semantic Versioning](https://semver.org/).
   set with `settings app`.
 
 ### Fixed
+- `benethos-mailbox-service`: a mail nobody can decode no longer makes
+  its folder unreadable. A subject, a name, a file name or a body in a
+  charset that is none, or in a broken encoded word, ended every list
+  that showed the mail in `500`. It now reads as it was written. A raw
+  byte in a `Message-ID` no longer stops the sync of a POP3 account.
+- `benethos-mailbox-service`: a mail nested in mails is opened 20 levels
+  deep. The one below is listed as an attachment, and what it holds is
+  not. Such a mail could take many times its size in memory.
+- `benethos-mailbox-service`: a forward as an attachment of a mail that
+  cannot be written in 7 bits sends it as the file `forwarded.eml` in
+  place of `500`. An attachment of type `message/rfc822` goes out as a
+  mail, any other of a type that holds parts, such as
+  `message/delivery-status` or `multipart/mixed`, as
+  `application/octet-stream`: they ended in `500` or arrived nowhere.
+- `benethos-mailbox-service`: a reply to a mail whose sender has a name
+  of more than 200 characters is sent, with the name cut. One to an
+  address no mail can be sent to answers `400` and asks for the
+  recipients, in place of `500`.
+- `benethos-mailbox-service`: a recipient on an internationalised domain
+  no longer stands in `Bcc` as well, with Gmail and Microsoft.
+- `benethos-mailbox-service`: an address the mail server would be told
+  otherwise than it was checked, such as `boss(x)@example.org`, is
+  refused before anything is sent.
+- `benethos-mailbox-service`: the autodiscovery keeps what the other
+  sources found when one answers with an unknown encoding, an odd port
+  or a redirect to no address. It ended in `500`.
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
   attempts had failed as the state held rows. A moved state now counts

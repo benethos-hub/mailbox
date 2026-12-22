@@ -38,7 +38,7 @@ def _part(part: Message) -> tuple[Any, ...]:
         inner = [_part(p) for p in part.get_payload()]
         return (inner, part.get_content_subtype().upper().encode())
     params = _flat(part.get_params(header="content-type")[1:] or [])
-    payload = part.get_payload(decode=False)
+    payload = part._payload  # as it came: ``get_payload`` decodes by its charset
     size = len(payload) if isinstance(payload, str) else 0
     cid = part.get("Content-ID")
     basic = (

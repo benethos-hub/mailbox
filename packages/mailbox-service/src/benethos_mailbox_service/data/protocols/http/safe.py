@@ -26,6 +26,7 @@ import httpx
 from ....common.hosts import ascii_host
 from ....errors import ProviderError, ProviderUnavailableError
 from .base import (
+    FAILED,
     new_client,
     parse_url,
     pinned_request,
@@ -166,7 +167,7 @@ class SafeFetcher:
                     return None
                 try:
                     response = await self._send(client, target, host, address)
-                except httpx.HTTPError as exc:
+                except FAILED as exc:
                     raise unreachable(exc, host) from None
                 if isinstance(response, str):
                     target = target.join(response)

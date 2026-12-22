@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from ...common.numbers import whole
 from ...errors import missing
 from ..models import Address, Attachment, AttachmentContent, MessageReference
 from . import authentication
@@ -114,10 +115,9 @@ def attachment_id(index: int) -> str:
 
 def attachment(msg: ParsedMessage, attachment_id: str) -> AttachmentContent:
     """One attachment with its bytes, by the id ``message_fields`` gave it."""
-    if not attachment_id.startswith("att_") or not attachment_id[4:].isdigit():
-        raise missing("attachment", attachment_id)
-    index = int(attachment_id[4:])
-    if index >= len(msg.attachments):
+    prefix, _, number = attachment_id.partition("_")
+    index = whole(number) if prefix == "att" else None
+    if index is None or index >= len(msg.attachments):
         raise missing("attachment", attachment_id)
     part = msg.attachments[index]
     return AttachmentContent(
