@@ -80,15 +80,14 @@ class _Messages(_Rows):
             row = conn.execute(_select().where(*_of(ref))).first()
         return _message_row(row) if row else None
 
-    def due(self, now: datetime, limit: int, *, after: int = 0) -> list[MessageRow]:
+    def due(self, now: datetime, limit: int) -> list[MessageRow]:
         """The ``pending`` messages whose next attempt has come, oldest
-        first, without the first ``after`` of them."""
+        first."""
         query = (
             _select()
             .where(_m.state == "pending", _m.next_attempt <= _text(now))
             .order_by(_m.created)
             .limit(limit)
-            .offset(after)
         )
         with self._conn() as conn:
             return [_message_row(row) for row in conn.execute(query)]

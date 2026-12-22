@@ -77,6 +77,9 @@ MAX_ADDRESS = 320
 MAX_NAME = 300
 MAX_SUBJECT = 300
 MAX_TEXT = 8000
+# And as files, those the prompts name at most, each with its name cut.
+MAX_FILES = 20
+MAX_FILE_NAME = 300
 
 
 class Caller(Protocol):
@@ -98,14 +101,15 @@ class ResultsReader(Protocol):
 @dataclass(frozen=True, slots=True)
 class Handing:
     """What the executor needs to hand a message on: the gateway, the
-    results of the other agents, how often a call without an answer is
-    made, and the gateway as found away in this pass, which the worker
-    sets."""
+    results of the other agents, and how often a call without an answer is
+    made. The worker sets the other two: the gateway as found away in this
+    pass, and whom to tell that it answered."""
 
     caller: Caller
     results: ResultsReader
     attempts: int
     away: Callable[[], GatewayUnavailableError | None] = lambda: None
+    answered: Callable[[], None] = lambda: None
 
 
 class NotHandedError(Exception):
@@ -212,19 +216,25 @@ async def parts(
     part with the sender, the subject and the text of the mail, each cut
     to its length. ``attachments`` adds a file part with a one-time
     link for each attachment that is not inline, made now, as the service
-    lets it be fetched once and only for a short while."""
+    lets it be fetched once and only for a short while. The first
+    :data:`MAX_FILES` go along, and a text part says how many do not."""
     found: list[dict[str, Any]] = [{"data": told(request, results)}]
     if "text" in request.include:
         found.append({"text": _text(message), "mediaType": "text/plain"})
     if "attachments" in request.include:
-        for attachment in message.attachments:
-            if attachment.inline or not attachment.id:
-                continue
-            link = await mailbox.share(request.ref, attachment.id)
+        files = [a.id for a in message.attachments if a.id and not a.inline]
+        for attachment_id in files[:MAX_FILES]:
+            link = await mailbox.share(request.ref, attachment_id)
             part: dict[str, Any] = {"url": link.url, "mediaType": link.content_type}
             if link.filename:
-                part["filename"] = link.filename
+                part["filename"] = link.filename[:MAX_FILE_NAME]
             found.append(part)
+        if len(files) > MAX_FILES:
+            left = (
+                f"The mail has {len(files)} attachments, the first {MAX_FILES} "
+                f"go along, {len(files) - MAX_FILES} do not."
+            )
+            found.append({"text": left, "mediaType": "text/plain"})
     return found
 
 
@@ -307,6 +317,9 @@ async def take(
             )
         )
         raise
+    # Accepted or refused, the gateway is there: another target that does
+    # not answer fails for itself.
+    handing.answered()
     if handed.accepted:
         store.mark_action_executed(recorded, handed.made)
         return Outcome.DONE

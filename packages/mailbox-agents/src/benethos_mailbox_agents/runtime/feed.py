@@ -75,6 +75,10 @@ class Upstream(Reader, Writer, Protocol):
     async def accounts(self) -> tuple[str, ...]:
         """The ids of the accounts the user is granted."""
 
+    async def reaches(self, account_id: str) -> None:
+        """Ask the provider of the account for something small, so one that
+        is away raises."""
+
     async def ensure_matching(self) -> str:
         """The version of the service, once it matches the agents'."""
 
@@ -143,6 +147,10 @@ class Feed:
         # account answered.
         self._failed: Counter[MessageRef] = Counter()
         self._gap: _Gap | None = None
+        # Of the command ``backfill``: it is one pass with no later one, so
+        # a mail that cannot be read is left at once, and counted.
+        self._at_once = False
+        self.left_out = 0
 
     @property
     def accounts(self) -> list[str] | None:
@@ -212,13 +220,22 @@ class Feed:
         return await self._beyond(self._gap)
 
     def _read_from(self, state: str) -> None:
-        """What was done since another place says nothing of this one."""
+        """What was done since another place says nothing of this one. What
+        the catch-up of an account counted and found does: it goes on
+        while the feed moves."""
         if state == self._cursor:
             return
         self._cursor, self._logged = state, 0
         self._observed.clear()
-        self._failed.clear()
-        self._found.clear()
+        owed = self._gap.owed if self._gap is not None else set()
+        self._forget(lambda ref: ref.account_id not in owed)
+
+    def _forget(self, which: Callable[[MessageRef], bool]) -> None:
+        """The tries counted and the findings of the messages of ``which``."""
+        for ref in [ref for ref in self._failed if which(ref)]:
+            del self._failed[ref]
+        for ref in [ref for ref in self._found if which(ref)]:
+            del self._found[ref]
 
     async def _expired(self, stored: str) -> _Gap:
         """The feed starts anew, and every account is owed its mail of the
@@ -311,6 +328,7 @@ class Feed:
         try:
             message = await self._mailbox.message(ref)
             self._watched.answered(ref.account_id)
+            self._watched.cleared(ref)
             await self._executor(await self.agent.observe(message, self._context()))
             if self.agent.decide_again(message):
                 self._store.enqueue(message.ref, self._now(), again=True)
@@ -330,9 +348,15 @@ class Feed:
 
     async def backfill(self, days: int, *, again: bool = False) -> int:
         """The messages of the last ``days`` of every account, as the
-        command ``backfill`` asks for them. Answers how many were new."""
+        command ``backfill`` asks for them. Answers how many were new. One
+        that cannot be read while its account answers is left, logged and
+        counted in ``left_out``."""
         accounts = await accounts_of(self.settings, self._mailbox)
-        added = await self._take_up(accounts, days, again=again)
+        self._at_once, self.left_out = True, 0
+        try:
+            added = await self._take_up(accounts, days, again=again)
+        finally:
+            self._at_once = False
         self._told(added, days)
         return added
 
@@ -360,8 +384,7 @@ class Feed:
                 added += self._store.enqueue(
                     ref, now, again=again, again_skipped=skipped
                 )
-        for ref in [ref for ref in self._found if ref.account_id in accounts]:
-            del self._found[ref]
+        self._forget(lambda ref: ref.account_id in accounts)
         return added
 
     async def _waited_for(self, ref: MessageRef) -> bool:
@@ -382,14 +405,23 @@ class Feed:
         except AccountUnavailableError as exc:
             # Its account answered for the list. Asked again in a later pass,
             # as many times as any message, and then left.
-            self._failed[ref] += 1
-            if self._failed[ref] < self.settings.max_attempts:
-                raise
-            del self._failed[ref]
+            if self._at_once:
+                await self._mailbox.reaches(ref.account_id)
+                self.left_out += 1
+            else:
+                self._failed[ref] += 1
+                if self._failed[ref] < self.settings.max_attempts:
+                    raise
+                del self._failed[ref]
             self._runner.failed(ref, "observe", exc)
-        except (MailboxUnavailableError, MailboxRefusedError) as exc:
-            if isinstance(exc, MailboxUnavailableError) and not self._stuck.at(ref):
+        except MailboxUnavailableError as exc:
+            if self._at_once:
+                await self._mailbox.ensure_matching()
+                self.left_out += 1
+            elif not self._stuck.at(ref):
                 raise
+            self._runner.failed(ref, "observe", exc)
+        except MailboxRefusedError as exc:
             self._runner.failed(ref, "observe", exc)
         self._found[ref] = found
         self._store.set_progress(self._now())

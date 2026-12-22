@@ -88,7 +88,11 @@ class Worker:
             agent.name, agent.version, agent.settings.stage, agent.instance or ""
         )
         if handing is not None:
-            handing = replace(handing, away=lambda: self.runner.gateway_away)
+            handing = replace(
+                handing,
+                away=lambda: self.runner.gateway_away,
+                answered=lambda: self.runner.watch.answered(),
+            )
         self.executor = Executor(
             agent=agent,
             store=store,
@@ -240,7 +244,9 @@ class Worker:
         tried: dict[MessageRef, int] = {}
         try:
             while taken < BATCH and not self._stopping():
-                page = self.store.due(now, BATCH, after=len(self._waiting))
+                # Those that wait may lie anywhere among the due, so they
+                # are left out by name.
+                page = self.store.due(now, len(self._waiting) + BATCH)
                 rows = [row for row in page if row.ref not in self._waiting]
                 if not rows:
                     break
@@ -288,6 +294,7 @@ class Worker:
             else:
                 self._held.discard(ref)
                 self.runner.watch.cleared(ref)
+                self.accounts.cleared(ref)
             # What the part ahead met was told when it was met.
             if outcome is None or (error is not None and error is not outcome.error):
                 self._met(ref, error)
@@ -296,11 +303,11 @@ class Worker:
 
     async def _ask_the_unsure(self) -> None:
         """Ask an account at which one message failed, and no other was
-        asked, for its folders: a quiet account may have no other mail to
-        tell the two apart by."""
+        asked, for something else: a quiet account may have no other mail
+        to tell the two apart by."""
         for account_id in self.accounts.unsure():
             with contextlib.suppress(AccountUnavailableError, MailboxRefusedError):
-                await self._mailbox.folders(account_id, fresh=True)
+                await self._mailbox.reaches(account_id)
                 self.accounts.answered(account_id)
 
     def _suspects(self, ref: MessageRef) -> bool:

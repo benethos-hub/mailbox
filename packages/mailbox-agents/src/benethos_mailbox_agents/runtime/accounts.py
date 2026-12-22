@@ -83,6 +83,11 @@ class Accounts:
     def failed(self, ref: MessageRef, error: AccountUnavailableError) -> None:
         self._watches[ref.account_id].failed(ref, error)
 
+    def cleared(self, ref: MessageRef) -> None:
+        """``ref`` went through: nothing is held against it when its
+        account is away the next time."""
+        self._watches[ref.account_id].cleared(ref)
+
     def gone(self, account_id: str, error: AccountUnavailableError) -> None:
         """The account was asked for itself, not for a message, and is
         away."""
