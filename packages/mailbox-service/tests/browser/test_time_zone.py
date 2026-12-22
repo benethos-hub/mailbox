@@ -38,6 +38,9 @@ def test_times_follow_the_browser_and_then_the_choice(
                 page.locator('#zone-names option[value="America/St_Johns"]')
             ).to_have_count(1)
             zone.fill("America/St_Johns")
+            # The suggestions of the field may cover its Save, the last row
+            # of the card right under it: closed as after a choice.
+            zone.press("Escape")
             page.click('form[action="/ui/time-zone"] button[type="submit"]')
             expect(
                 page.get_by_text("Times are now in America/St_Johns.")
