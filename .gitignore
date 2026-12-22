@@ -15,7 +15,7 @@ dist/
 .mypy_cache/
 .ruff_cache/
 .cache/
-*.sqlite
+*.sqlite*
 .coverage
 .coverage.*
 htmlcov/
@@ -27,8 +27,16 @@ coverage.xml
 .DS_Store
 Thumbs.db
 
-# Local configuration and secrets
+# Local configuration and secrets, as .githooks/pre-commit refuses them
 .env
+*.env
+.envrc
+.netrc
+.pgpass
+client_secret*.json
+id_rsa
+id_ed25519
+*.jks
 # config/: per package, only the templates are versioned
 config/**
 !config/**/
@@ -63,9 +71,8 @@ containers/live/mailbox-agents/prometheus/targets/
 data/**
 !data/**/
 *.db
-*.db-journal
-*.db-wal
-*.db-shm
+*.db-*
+*.db.*
 *.mbx
 *.dump
 **/backups/**
@@ -73,6 +80,7 @@ data/**
 
 # Live checks: test server address and test accounts stay local
 live/.env
+live/**/secrets/
 
 # .gitkeep holds an empty folder and is kept wherever it is. Only works
 # below folders ignored file by file (as above), not below an ignored folder.

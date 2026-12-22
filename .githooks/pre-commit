@@ -1,6 +1,7 @@
 #!/bin/sh
 # Refuse commits that would put credentials, keys, settings or state
-# files, or an address on a domain not reserved for examples, into the
+# files, an address on a domain not reserved for examples, a path of a
+# machine, an id of a real record or a character nobody sees into the
 # history.
 #
 # Enable once per clone:  git config core.hooksPath .githooks
@@ -46,12 +47,22 @@ forbidden=$(
             containers/*/reports/*) printf '%s\n' "$file" ;;
             containers/production/*/compose.override.yaml) printf '%s\n' "$file" ;;
             containers/production/*/caddy.d/*.caddy) printf '%s\n' "$file" ;;
-            # A backup of the service and a dump of a database.
-            *.mbx | *.dump) printf '%s\n' "$file" ;;
-            *.db | *.db-journal | *.db-wal | *.db-shm | *.sqlite | *.sqlite3)
-                printf '%s\n' "$file" ;;
-            *.token.json | *.pem | *.key | *.p12 | *.pfx)
-                printf '%s\n' "$file" ;;
+            live/secrets/* | live/*/secrets/*) printf '%s\n' "$file" ;;
+            # The rest by its name alone, in any case.
+            *)
+                case "$(printf '%s' "${file##*/}" | tr '[:upper:]' '[:lower:]')" in
+                    *.env.example) ;;
+                    *.env | .env.* | .envrc | .netrc | .pgpass)
+                        printf '%s\n' "$file" ;;
+                    # A database, a dump of one and a backup of the service.
+                    *.db | *.db-* | *.db.* | *.sqlite* | *.mbx | *.dump | *dump*.sql)
+                        printf '%s\n' "$file" ;;
+                    *.token.json | client_secret*.json) printf '%s\n' "$file" ;;
+                    *.pem | *.key | *.p12 | *.pfx | *.jks | *.keystore)
+                        printf '%s\n' "$file" ;;
+                    id_rsa | id_ed25519 | id_ecdsa | id_dsa) printf '%s\n' "$file" ;;
+                esac
+                ;;
         esac
     done
 )
@@ -87,7 +98,12 @@ credential="$credential|BEGIN (RSA |OPENSSH |EC |DSA |PGP |ENCRYPTED )?PRIVATE K
 credential="$credential|([A-Z2-7]{4}-){12}[A-Z2-7]{4}"
 credential="$credential|Basic [A-Za-z0-9+/=]{16,}"
 credential="$credential|otpauth://[a-z]+/[^[:space:]\"']*secret=[A-Z2-7]{16,}"
-credential="$credential|[a-z][a-z0-9+.-]*://[^[:space:]/:@\"']+:[^[:space:]/@\"']{8,}@"
+credential="$credential|[a-z][a-z0-9+.-]*://[^[:space:]/:@\"']*:[^[:space:]/@\"']{8,}@"
+# A JSON web token, a token given to an API in another scheme, and the
+# user of curl.
+credential="$credential|eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}"
+credential="$credential|Authorization: (Token|ApiKey) [A-Za-z0-9._-]{8,}"
+credential="$credential|curl .*-u [\"']?[^[:space:]:\$\"'<>]+:[^[:space:]\$\"'<>]{8,}"
 # A name that ends in TOKEN, SECRET, PASSWORD or _KEY, maybe with more
 # parts such as _ENV, then = or :, maybe a quote, then the value.
 # _KEYWORD is no such name. A value that starts with / is a path.
@@ -99,6 +115,33 @@ credential="$credential|(TOKEN|SECRET|PASSWORD|_KEY)(_[A-Z]+)*[[:space:]]*[:=][[
 named="(^|[^a-z0-9])[\"']?[a-z0-9_]*(token|secret|password|passwd|_key)[\"']?"
 named="$named[[:space:]]*[:=][[:space:]]*"
 named="$named([\"'][A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}|[A-Za-z0-9+_-][A-Za-z0-9+/_-]{11,}([[:space:]]|\$))"
+# A shorter value, or one with other characters such as a password holds:
+# in quotes, given to more names, also behind the type of a variable or
+# an index, a bare one behind an environment variable or an option of a
+# command, and one YAML ends a line with. mixed holds each to a digit and
+# a letter, which a word of the code seldom has both of.
+value="[^[:space:]\"'\\{}\$<>]{8,}"
+bare="[^][[:space:]\"'\\{}\$<>(),;\`]{8,}"
+names='(token|secret|password|passwd|passphrase|pwd|api-?key|[_-]key|_pass)'
+wide_named="$names[\"']?\\]?([[:space:]]*:[[:space:]]*[a-z][][a-z0-9_.| ]*)?"
+wide_named="$wide_named[[:space:]]*[:=][[:space:]]*[\"']$value[\"']"
+wide_named="$wide_named|--[a-z-]*(token|secret|password|passphrase|api-?key)[ =][\"']?$bare"
+wide_named="$wide_named|$names:[[:space:]]+$bare[[:space:]]*\$"
+wide_env='(TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|PWD|_KEY|_PASS)'
+wide_env="$wide_env([\"'][[:space:]]*,[[:space:]]*[\"']$value[\"']|=$bare([[:space:]]|\$))"
+# The value in quotes is what is between the last two, else what follows
+# the name and its = or blank.
+mixed() {
+    awk '{
+        sub(/[[:space:]]+$/, "")
+        v = $0
+        if (v ~ /["\047]$/) {
+            v = substr(v, 1, length(v) - 1)
+            sub(/^.*["\047]/, "", v)
+        } else sub(/^[^=[:space:]]*[=[:space:]]+/, "", v)
+        if (v ~ /[0-9]/ && v ~ /[A-Za-z]/) print
+    }'
+}
 # What such a name is given in code without being a value: the path of
 # a *_FILE setting, a constant or the name of an environment variable
 # (SECRET_PREFIX), the name of a field in quotes ("refresh_token"), a
@@ -113,11 +156,18 @@ reference="$reference|[:=][[:space:]]*[a-z_]+(\\.[a-z_]+)+\$"
 # that begins with @, such as a decorator, stays what it is. The headers
 # of a file, from diff --git to the first @@, are left out, and an added
 # line whose text begins with ++ b/ is no header.
+#
+# Every file is read as text, whatever git takes it for, but the kinds
+# that are none (BINARY in tests/repository_helpers.py). A NUL is dropped:
+# Windows PowerShell writes UTF-16, which is a NUL beside each letter.
+every_line_in() {
+    git diff --cached --text --no-color --no-ext-diff --no-textconv -U0 -- "$@" \
+        ':(exclude,icase)*.png' ':(exclude,icase)*.jpg' ':(exclude,icase)*.ico' \
+        | tr -d '\000' \
+        | awk '/^diff --git /{h=1;next} /^@@/{h=0;next} !h && /^\+/{print substr($0,2)}'
+}
 added_in() {
-    git diff --cached --no-color --no-ext-diff --no-textconv -U0 -- "$@" \
-        | awk '/^diff --git /{h=1;next} /^@@/{h=0;next} !h && /^\+/{print substr($0,2)}' \
-        | grep -v 'pragma: allowlist secret' \
-        || true
+    every_line_in "$@" | grep -av 'pragma: allowlist secret' || true
 }
 added=$(added_in .)
 # Licence notices of a third party, kept as their package publishes them
@@ -128,18 +178,22 @@ notices='packages/mailbox-service/src/benethos_mailbox_service/web/pages/docs/ve
 added_but_notices=$(added_in . ":(exclude)$notices")
 hits=$(
     {
-        printf '%s\n' "$added" | grep -oE "$credential" || true
-        printf '%s\n' "$added" | grep -oiE "$named" || true
+        printf '%s\n' "$added" | grep -aoE "$credential" || true
+        printf '%s\n' "$added" | grep -aoiE "$named" || true
+        printf '%s\n' "$added" | grep -aoiE "$wide_named" | mixed || true
+        printf '%s\n' "$added" | grep -aoE "$wide_env" | mixed || true
     } \
         | sed 's/[[:space:]]*$//' \
-        | grep -vE "$reference" \
+        | grep -avE "$reference" \
         | awk '!seen[$0]++' \
         || true
 )
 if [ -n "$hits" ]; then
     # Only the start of each: the terminal is no place for the rest.
     note "staged lines look like a credential, each begins with:"
-    printf '%s\n' "$hits" | cut -c 1-12 | sed 's/^/  /' >&2
+    # What is no character of ASCII stays out, such as the mark of UTF-16.
+    printf '%s\n' "$hits" | LC_ALL=C tr -cd '\n\040-\176' | cut -c 1-12 \
+        | sed 's/^/  /' >&2
 fi
 
 # 3. Addresses on a domain of someone, as a person's or a supplier's
@@ -157,7 +211,7 @@ address="[A-Za-z0-9._%+*-]+@($label+\\.)+$last$last+"
 # 6761) with its subdomains, a placeholder such as *@*.de, the address
 # of a commit trailer and GitHub's private commit addresses.
 found=$(
-    printf '%s\n' "$added_but_notices" | grep -oE "$address" | awk '
+    printf '%s\n' "$added_but_notices" | grep -aoE "$address" | awk '
         {
             a = tolower($0)
             d = substr(a, index(a, "@") + 1)
@@ -175,6 +229,44 @@ found=$(
 if [ -n "$found" ]; then
     note "staged lines name an address on a domain that is not reserved for examples:"
     printf '%s\n' "$found" | sed 's/^/  /' >&2
+fi
+
+# 4. A path of a machine or of a user, and an id as the service gives it
+# to a real record. Something before a path is no part of a name, so a
+# folder of the project passes. tests/content_helpers.py holds the same
+# rules for every tracked file. A change to one changes the other.
+start='(^|[^A-Za-z0-9_.])'
+place='[A-Za-z]:[\\/]+Users[\\/]'
+place="$place|$start/(Users|home)/[A-Za-z0-9_]|$start/mnt/[a-z]/|$start/root/[A-Za-z0-9_.]"
+place="$place|\\\\wsl(\\.localhost|\\\$)\\\\"
+place="$place|$start/[A-Za-z]/(Users|home|projects)/[A-Za-z0-9_]"
+# Any drive but the folders of programs, which a script may name.
+drive='(^|[^A-Za-z0-9_.\\])[A-Za-z]:[\\/]+[A-Za-z0-9_]+( Files)?'
+found=$(
+    {
+        printf '%s\n' "$added" | grep -aoE "$place" || true
+        printf '%s\n' "$added" | grep -aoE "$drive" \
+            | grep -avE '[\\/](Program Files|Windows)$' || true
+    } | sort -u
+)
+if [ -n "$found" ]; then
+    note "staged lines name a path of a machine:"
+    printf '%s\n' "$found" | sed 's/^/  /' >&2
+fi
+if printf '%s\n' "$added" | grep -aqE '(^|[^A-Za-z0-9_])[a-z]{3}_[0-9a-f]{32,}'; then
+    note "staged lines hold an id of a real record of the service"
+fi
+
+# 5. A character nobody sees, by its bytes in UTF-8: the soft hyphen, the
+# marks of direction, the zero-width characters, the separators of lines
+# and paragraphs, the word joiner and its kin, the byte order mark. A
+# source writes its escape. UNSEEN in tests/content_helpers.py is the
+# same set, and UNSEEN_KEPT names the same file.
+kept='packages/mailbox-service/src/benethos_mailbox_service/web/pages/docs/vendor/swagger-ui/swagger-ui-bundle.js'
+unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\251]|\357\273\277')
+if every_line_in . ":(exclude)$kept" | grep -av 'pragma: allowlist unseen' \
+    | LC_ALL=C grep -aqE "$unseen"; then
+    note "staged lines hold a character nobody sees: write it as its escape"
 fi
 
 if [ "$fail" -ne 0 ]; then
