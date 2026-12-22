@@ -6,13 +6,43 @@
 {% block subheading %}{{ breadcrumb([("Accounts", "/ui/accounts"), (account.email, None)]) }}{% endblock %}
 {% block actions %}
 {% if can_audit %}{{ link_button("/ui/sends?account=" ~ account.id, "Sends", "send-check", cls="") }}{% endif %}
-{% if can_verify %}{{ action("/ui/accounts/" ~ account.id ~ "/verify", "Verify", cls="", icon="arrow-repeat", busy=True) }}{% endif %}
+{% set verify_tip = "Signs in to the provider now with what is stored, and sets the status by the answer" %}
+{% if can_verify %}{{ action("/ui/accounts/" ~ account.id ~ "/verify", "Verify", cls="", icon="arrow-repeat", busy=True, tip=verify_tip) }}{% endif %}
 {% if can_read %}{{ link_button("/ui/accounts/" ~ account.id ~ "/mail", "Mail", "envelope", cls="primary") }}{% endif %}
 {% endblock %}
 {% block content %}
+{# Signing an account in again at its provider: in this browser, and with
+   a code on any device, where each is offered. ``primary`` marks the
+   first that is. #}
+{% macro sign_in_again(primary) %}
+{% set browser = account.provider.value in in_browser %}
+{% if browser %}
+<form class="inline" method="post" action="/ui/oauth/{{ account.provider.value }}/start">
+  {{ csrf_field() }}
+  <input type="hidden" name="account_id" value="{{ account.id }}" />
+  <button class="{{ 'primary' if primary else '' }}" type="submit">{{ icon("check-lg") }} Sign in again</button>
+</form>
+{% endif %}
+{% if account.provider.value in with_code %}
+<form class="inline" method="post" action="/ui/oauth/{{ account.provider.value }}/device">
+  {{ csrf_field() }}
+  <input type="hidden" name="account_id" value="{{ account.id }}" />
+  <button class="{{ 'primary' if primary and not browser else '' }}" type="submit">{{ icon("check-lg") }} Sign in again with a code</button>
+</form>
+{% endif %}
+{% endmacro %}
+{# A set of the block actions is not seen here. #}
+{% set verify_tip = "Signs in to the provider now with what is stored, and sets the status by the answer" %}
 {% set secret_name = "API token" if account.settings.get("auth") == "token" else "password" %}
-{% if account.status.value == "needs_reauth" %}
-<div class="notice err" role="alert">{% if signs_in_with_oauth %}{{ account.provider.value | signs_in_at }} no longer accepts this service's token: sign in again below.{% else %}The provider refused the stored {{ secret_name }}: enter the new one below.{% endif %}</div>
+{% set needs_sign_in = account.status.value == "needs_reauth" %}
+{% if needs_sign_in %}
+{% if signs_in_with_oauth %}
+<div class="notice err toolbar" role="alert"><span class="grow">{{ account.provider.value | signs_in_at }} no longer accepts this service's token. Sign in again to go on.</span>{{ sign_in_again(True) }}</div>
+{% else %}
+<div class="notice err" role="alert">The provider refused the stored {{ secret_name }}: enter the new one below.</div>
+{% endif %}
+{% elif account.status.value == "unreachable" %}
+<div class="notice warn toolbar" role="status"><span class="grow">The provider could not be reached at the last try. The service tries again by itself{% if can_verify %}, Verify tries now{% endif %}.</span>{% if can_verify %}{{ action("/ui/accounts/" ~ account.id ~ "/verify", "Verify", cls="", icon="arrow-repeat", busy=True, tip=verify_tip) }}{% endif %}</div>
 {% endif %}
 
 {% set status_tag %}{% include "partials/account_status.html" %}{% endset %}
@@ -86,21 +116,7 @@
 {% if signs_in_with_oauth %}
 <div class="fold toolbar">
   <span class="muted grow">Signed in with {{ account.provider.value | signs_in_at }}. Sign in again after a password change or when access was revoked.</span>
-  {% set browser = account.provider.value in in_browser %}
-  {% if browser %}
-  <form class="inline" method="post" action="/ui/oauth/{{ account.provider.value }}/start">
-    {{ csrf_field() }}
-    <input type="hidden" name="account_id" value="{{ account.id }}" />
-    <button class="{{ 'primary' if account.status.value == 'needs_reauth' else '' }}" type="submit">{{ icon("check-lg") }} Sign in again</button>
-  </form>
-  {% endif %}
-  {% if account.provider.value in with_code %}
-  <form class="inline" method="post" action="/ui/oauth/{{ account.provider.value }}/device">
-    {{ csrf_field() }}
-    <input type="hidden" name="account_id" value="{{ account.id }}" />
-    <button class="{{ 'primary' if account.status.value == 'needs_reauth' and not browser else '' }}" type="submit">{{ icon("check-lg") }} Sign in again with a code</button>
-  </form>
-  {% endif %}
+  {{ sign_in_again(False) }}
 </div>
 {% endif %}
 {% endcall %}

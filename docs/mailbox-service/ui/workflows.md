@@ -22,9 +22,20 @@ next step appears under the last one:
      person signed in. **Check now** asks without script. Where the
      provider cannot send the browser back, as with the project's app
      away from localhost, only the code is offered. Google offers no
-     code for Gmail: **Sign in with Google** stands alone
-   - a provider found with servers: the password field, the servers
-     folded under **Servers**, with the source and whether it is trusted
+     code for Gmail: **Sign in with Google** stands alone. A sign-in
+     at the provider that fails goes back where it began (2026-12-22): the
+     connect page with the address in its field, the account's page
+     for one signed in again. The messages name the provider as its
+     button does, Google for Gmail, and a sign-in that is done says
+     **connected**, or **signed in again** for an account that was
+     connected before
+   - a provider found with servers: the password field, then
+     **Display name**, optional, a name for the account in the lists
+     here, the servers folded under **Servers**, and whether the source
+     is trusted. The cursor stands in the password of the first such
+     card (2026-12-22), and in that of the first card set up by hand
+     where nothing was found. Which source found a way stands under
+     **What the sources answered**, not in the head of its card
    - nothing found: the first card to set up by hand open at once, with
      the server fields
    One card per kind set up by hand is always there: **Set up IMAP by
@@ -44,7 +55,11 @@ next step appears under the last one:
 3. **Connect.** The domain tries the servers before storing anything.
    Success lands on the account page with **connected**. A refusal comes
    back to this page with the fields kept and the reason under the
-   password.
+   password, in the card **2. Try again** (2026-12-22). Its fold
+   **Servers** stays closed where the provider refused the sign-in, the
+   servers were right, and opens where they could not be reached or
+   were refused here. Under the card **Other ways to connect** looks
+   the address up again.
 
 After connecting, the account page's **Change** card edits the servers,
 the display name, the password and the name of the receiving server,
@@ -59,7 +74,13 @@ receiving server's name. It shows for whoever holds
 The page reads nothing from the mailbox without it.
 OAuth accounts have
 **Sign in again** and, where the provider offers codes, **Sign in again
-with a code** instead of a password. **Look in the
+with a code** instead of a password.
+An account that needs attention carries its fix in its notice at the
+top (2026-12-22): **Sign in again** where the provider no longer
+accepts the token, **Verify** where it could not be reached. **Verify**
+says in its tooltip what it does, and a refusal stands in the
+provider's words, without a prefix that called every refusal
+unreachable. **Look in the
 mailbox** reads through `server_names`, as
 `GET /v1/accounts/{account_id}/server-names` does.
 
@@ -231,7 +252,12 @@ their text in the monospace font. **Try another way** lists the methods
 of the user, each a button with a line that says what it is, and a pick
 shows its field. A passkey picked there asks the browser at once when
 the form lacks nothing else. Where the passkey shows, the form's own
-button asks the browser for it, then sends the form. While the browser
+button asks the browser for it, then sends the form with the button
+that sent it, its name and value along, such as `step=save` of the
+Save of Settings (2026-12-22). A passkey picked under Try another way,
+where no button was pressed, sends with the dialog's own button, as
+Enter there does. A page offers one challenge for all its steps: the
+session keeps the last one offered. While the browser
 asks, the buttons are locked and a notice says it waits. A passkey not
 used says so in that notice. While the list shows, the form's buttons
 are locked until a pick. Nothing stores the method used. After a wrong
@@ -447,6 +473,8 @@ does:
    signed in. What the app will be able to do: every account the person
    may use with its rights, and the service rights. **Allow** and
    **Deny**. An app the person allowed before is not asked again.
+   Under them a line for someone else signed in on this browser: "Not
+   you? Sign out and start connecting in the app again." (2026-12-22)
 4. **The way on.** Either answer goes on to the server through a page
    of its own, so no form leaves the UI: the content security policy
    lets a form go to this site alone. The app learns there whether it

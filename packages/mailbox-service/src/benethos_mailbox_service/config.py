@@ -50,6 +50,9 @@ class Settings(files.FileSettings):
         "env_prefix": "MAILBOX_SERVICE_",
         "env_file": ENV_FILE,
         "populate_by_name": True,
+        # A number that is not finite (inf, nan, or one too large) is
+        # refused from every source, as the page Settings refuses it.
+        "allow_inf_nan": False,
     }
 
     host: str = "127.0.0.1"

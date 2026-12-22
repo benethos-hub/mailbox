@@ -24,7 +24,9 @@ the OpenAPI document, which needs a sign-in like every page of the UI,
 and where `/docs` leads), and Sign out in red, still a form that posts.
 The entry of the page shown is marked, as the sidebar's entries are. A
 click elsewhere or Escape closes it. It is the one place for what is
-the person's own: the overview does not repeat its links.
+the person's own: the overview repeats only the two next steps of a
+new user, the second factor while it is off and a token while there is
+none (5).
 
 **Your page** is the person's own user page, which every user opens,
 also without `users.read`: it shows the user and its rights, and no
@@ -583,7 +585,12 @@ cannot be read, such as `//[`.
 The first page after signing in. Its cards, in order:
 
 1. **You**: name, roles, what the rights add up to, the last sign-in
-   (stored with the password). The account menu has the links. The
+   (stored with the password), and the second factor, on or off with a
+   link to set one up. Without an active token it says that the API and
+   the MCP server need one, with a link to the tab Access of the
+   person's page where they may make one, else that an administrator
+   makes it, and nothing to whom may not see its tokens (2026-12-22).
+   The account menu has the other links. The
    card says at a glance whether this user may read mail and send it
    anywhere, the warning the API and the MCP server also give.
 2. **Your accounts**: one row per account with its address, status
@@ -591,6 +598,9 @@ The first page after signing in. Its cards, in order:
    the address opens the account. When every account holds the same
    rights, they stand once above the table and the column is left out
    (2026-12-12). The warning tag stays with each account it applies to.
+   Without an account the card says so: with Connect an account for
+   whoever may connect one, else that an administrator gives rights on
+   one (2026-12-22).
 3. **Service**: only for those with `accounts.read`: accounts that need
    attention (needs new credentials, unreachable, sync failing, a send of the
    last day failed or of unknown outcome), webhooks failing.

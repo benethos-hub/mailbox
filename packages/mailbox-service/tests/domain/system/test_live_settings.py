@@ -352,3 +352,13 @@ def test_a_start_on_a_row_it_cannot_read_names_it_and_the_way_out() -> None:
     # Set back to its default from the host, the service starts again.
     again.live.reset("connect_loopback", HOST)
     _built(store).live.take_once()
+
+
+def test_a_stored_number_that_is_not_finite_is_a_row_it_cannot_read() -> None:
+    """Stored before the checks refused it: the start names the setting
+    and the way out, as for any row it cannot read."""
+    store = InMemorySettingsRepository()
+    _built(store).live.take_once()
+    store.write([StoredSetting("webhook_timeout", "Infinity", "changed", NOW)])
+    with pytest.raises(ConflictError, match="webhook_timeout.*settings unset"):
+        _built(store).live.take_once()

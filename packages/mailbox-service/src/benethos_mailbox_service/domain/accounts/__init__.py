@@ -26,7 +26,7 @@ from .abilities import (
 from .adapters import Adapters
 from .connections import connection_of, connections, takes_server_name
 from .device import DeviceSignIn
-from .oauth import OAuthService
+from .oauth import OAuthService, SignInStart
 from .service import AccountHooks, AccountService, Rename, SeenName, SeenNames
 
 __all__ = [
@@ -40,6 +40,7 @@ __all__ = [
     "DeviceSignIn",
     "Needs",
     "OAuthService",
+    "SignInStart",
     "deletes",
     "deltas",
     "drafts",

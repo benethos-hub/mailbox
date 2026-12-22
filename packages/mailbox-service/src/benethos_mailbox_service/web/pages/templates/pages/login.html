@@ -1,9 +1,11 @@
 {% extends "bare.html" %}
-{% from "components/ui.html" import icon %}
+{% from "components/ui.html" import copy_button, icon %}
+{% block head %}{% if setup %}<script src="/ui/static/js/app.js" defer></script>{% endif %}{% endblock %}
 {% block title %}Sign in · {{ APP_NAME }}{% endblock %}
 {% block heading %}Sign in{% endblock %}
 {% block content %}
 {% include "partials/flash.html" %}
+{% if setup %}<div class="notice err" role="alert">No user exists yet. Run this on the host:<div class="secret-line"><code class="secret" id="setup-command">benethos-mailbox-service users create-admin</code>{{ copy_button("setup-command") }}</div></div>{% endif %}
 <form method="post" action="/ui/login" data-busy>
   <input type="hidden" name="nonce" value="{{ nonce }}" />
   <input type="hidden" name="next" value="{{ next }}" />
@@ -18,5 +20,6 @@
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Sign in</button>
   </div>
+  <p class="hint">Forgot the password? An administrator can make a one-time password.</p>
 </form>
 {% endblock %}

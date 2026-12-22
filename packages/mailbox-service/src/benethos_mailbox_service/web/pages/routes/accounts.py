@@ -35,9 +35,10 @@ from ..filters import Field, filter_bar
 from ..forms import REFUSED, FormError, failing, text_of, whole_number
 from ..navigation import outboxes
 from ..refusals import in_page_words
-from ..session import is_reload
+from ..session import is_reload, take_once
 from ..templates import PAGE_SIZE, back, page_links, render, render_part
 from ..words import options, provider_options, word
+from .oauth import CONNECT_ADDRESS
 
 router = APIRouter()
 
@@ -180,7 +181,8 @@ async def list_accounts(
 @router.get("/accounts/new")
 async def new_account(request: Request, caller: Viewer) -> HTMLResponse:
     caller.require("create_account")
-    return _connect_page(request, "")
+    # The address of a sign-in at a provider that failed, kept for the field.
+    return _connect_page(request, take_once(request, CONNECT_ADDRESS) or "")
 
 
 def _connect_page(
@@ -275,6 +277,9 @@ async def create_account(
             "settings": settings,
             "display_name": display_name,
             "error": redact.redact(in_page_words(exc.message)),
+            # Refused at the provider, the servers were right: their fold
+            # stays closed. Not reached, or refused here, they are opened.
+            "servers_open": not isinstance(exc, ProviderAuthError),
         }
         return _connect_page(request, email, status_of(exc), retry=retry)
     return back(request, f"/ui/accounts/{account.id}", f"{account.email} connected.")
@@ -394,7 +399,7 @@ async def verify_account(
     request: Request, caller: Actor, account_id: str, accounts: Accounts
 ) -> Response:
     here = f"/ui/accounts/{account_id}"
-    with failing(here, "Not reachable: "):
+    with failing(here):
         checked = await accounts.verify(caller, account_id)
     return back(
         request,

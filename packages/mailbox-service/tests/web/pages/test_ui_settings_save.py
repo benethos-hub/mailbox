@@ -356,13 +356,3 @@ def test_without_the_right_to_change_the_save_is_refused(
     refused = post(client, "/ui/settings", {**data, "step": "save", "password": "x"})
     assert refused.status_code == 403
     assert services.settings.live.current().connect_loopback is True
-
-
-def test_a_change_from_a_number_that_is_not_finite_is_listed() -> None:
-    settings = Settings(storage="memory", webhook_timeout=float("inf"))
-    services = build_services(settings, password_hasher=CHEAP)
-    with TestClient(create_app(settings, services)) as client:
-        sign_in(client, *browser_admin(services))
-        review = _send(client, {"webhook_timeout": ["10"]})
-    assert review.status_code == 200
-    assert "</strong>: inf to 10." in review.text

@@ -101,6 +101,19 @@ async def test_a_sign_in_belongs_to_who_started_it() -> None:
     assert len(services.adapters.ids()) == 1
 
 
+def test_where_a_sign_in_began_is_told_only_to_its_starter() -> None:
+    services = services_with(TokenEndpoint(granted(id_token=id_token(email="a@b.c"))))
+    url = services.oauth.start(
+        ADMIN, ProviderType.MICROSOFT, REDIRECT, login_hint="a@b.c"
+    )
+    began = services.oauth.began(ADMIN, state_of(url))
+    assert began is not None
+    assert (began.account_id, began.address) == (None, "a@b.c")
+    other = admin_access("usr_other", "other admin")
+    assert services.oauth.began(other, state_of(url)) is None
+    assert services.oauth.began(ADMIN, "made-up") is None
+
+
 def test_connecting_needs_the_right() -> None:
     services = services_with(TokenEndpoint())
     reader = Access("usr_r", "reader", [Grant(accounts=["*"], allow=["mail.read"])])

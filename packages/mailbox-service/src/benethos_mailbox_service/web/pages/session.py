@@ -114,6 +114,9 @@ class UiSession:
     # Shown on the next page only, e.g. a new token: kept here, never in a
     # URL, and gone once shown or once its time ran out.
     once: dict[str, Kept] = field(default_factory=dict)
+    # The page asked for at the sign-in, kept while a password set by
+    # someone else is changed first, and gone once it is.
+    after_change: str | None = None
 
 
 @dataclass
@@ -184,7 +187,7 @@ class SessionStore:
         """How many sessions a user holds at most."""
         return value_now(self._per_user)
 
-    def create(self, signed: SignedIn) -> Opened:
+    def create(self, signed: SignedIn, after_change: str | None = None) -> Opened:
         """A new session, with an id of its own: one the browser held
         before signing in is never taken over. The user's oldest sessions
         end, so it holds no more than its limit."""
@@ -214,6 +217,7 @@ class SessionStore:
             created=now,
             previous_sign_in=signed.previous,
             factor=signed.factor,
+            after_change=after_change,
         )
         return Opened(session_id, len(ended))
 

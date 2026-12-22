@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Any, TypeVar
 
 import pytest
@@ -21,6 +22,7 @@ import uvicorn
 from playwright.sync_api import (
     Browser,
     BrowserContext,
+    CDPSession,
     Page,
     Playwright,
     sync_playwright,
@@ -124,3 +126,61 @@ def sign_in(page: Page, base: str, name: str, password: str) -> None:
     page.fill("#f-password", password)
     page.click('form[action="/ui/login"] button[type="submit"]')
     page.wait_for_url(f"{base}/ui")
+
+
+@dataclass(frozen=True)
+class Chromium:
+    """A page of Chromium and its virtual authenticator."""
+
+    page: Page
+    devtools: CDPSession
+    authenticator: str
+
+    def verifies(self, on: bool) -> None:
+        """Whether the authenticator confirms its user: off, the browser
+        answers as when the person cancels."""
+        self.devtools.send(
+            "WebAuthn.setUserVerified",
+            {"authenticatorId": self.authenticator, "isUserVerified": on},
+        )
+
+
+@pytest.fixture
+def chromium(playwright: Playwright) -> Iterator[Chromium]:
+    """A page of Chromium with a virtual authenticator that holds
+    passkeys, verifies its user and needs no touch. Only Chromium offers
+    one, through its DevTools protocol, so a test with it runs in
+    Chromium alone."""
+    browser = playwright.chromium.launch()
+    context = browser.new_context()
+    context.add_init_script(_RECORD)
+    page = context.new_page()
+    devtools = context.new_cdp_session(page)
+    devtools.send("WebAuthn.enable")
+    added = devtools.send(
+        "WebAuthn.addVirtualAuthenticator",
+        {
+            "options": {
+                "protocol": "ctap2",
+                "transport": "internal",
+                "hasResidentKey": True,
+                "hasUserVerification": True,
+                "isUserVerified": True,
+                "automaticPresenceSimulation": True,
+            }
+        },
+    )
+    yield Chromium(page, devtools, added["authenticatorId"])
+    browser.close()
+
+
+def add_passkey(page: Page, base: str, password: str) -> None:
+    """A passkey made on the page of the second factor, by the user
+    signed in on ``page``, with its password."""
+    page.goto(f"{base}/ui/second-factor")
+    page.click('button[data-dialog="add-passkey"]')
+    page.fill("#f-passkey-name", "Laptop")
+    page.fill("#f-passkey-password", password)
+    page.click('form[action="/ui/second-factor/passkeys/begin"] button.primary')
+    page.locator("button[data-passkey-create]").click()
+    page.get_by_text("Second factor on.").wait_for()

@@ -8,11 +8,7 @@ at localhost: browsers make no passkey for an address."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from dataclasses import dataclass
-
-import pytest
-from playwright.sync_api import CDPSession, Page, Playwright, expect
+from playwright.sync_api import Page, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
@@ -20,53 +16,9 @@ from benethos_mailbox_service.data.models import ActivityFilter, Grant
 from benethos_mailbox_service.domain.activity import HOST
 
 from ..conftest import ADMIN, browser_user
-from .conftest import _RECORD, apart, served, violations
+from .conftest import Chromium, apart, served, violations
 
 READER = Grant(accounts=["*"], allow=["mail.read"])
-
-
-@dataclass(frozen=True)
-class Chromium:
-    """A page of Chromium and its virtual authenticator."""
-
-    page: Page
-    devtools: CDPSession
-    authenticator: str
-
-    def verifies(self, on: bool) -> None:
-        """Whether the authenticator confirms its user: off, the browser
-        answers as when the person cancels."""
-        self.devtools.send(
-            "WebAuthn.setUserVerified",
-            {"authenticatorId": self.authenticator, "isUserVerified": on},
-        )
-
-
-@pytest.fixture
-def chromium(playwright: Playwright) -> Iterator[Chromium]:
-    """A page of Chromium with a virtual authenticator that holds
-    passkeys, verifies its user and needs no touch."""
-    browser = playwright.chromium.launch()
-    context = browser.new_context()
-    context.add_init_script(_RECORD)
-    page = context.new_page()
-    devtools = context.new_cdp_session(page)
-    devtools.send("WebAuthn.enable")
-    added = devtools.send(
-        "WebAuthn.addVirtualAuthenticator",
-        {
-            "options": {
-                "protocol": "ctap2",
-                "transport": "internal",
-                "hasResidentKey": True,
-                "hasUserVerification": True,
-                "isUserVerified": True,
-                "automaticPresenceSimulation": True,
-            }
-        },
-    )
-    yield Chromium(page, devtools, added["authenticatorId"])
-    browser.close()
 
 
 def _password(page: Page, base: str, name: str, password: str) -> None:

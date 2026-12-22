@@ -334,3 +334,26 @@ def test_a_refused_dialog_keeps_the_name_and_never_the_password(
     assert wrong not in refused.text
     # Only the next page shows it.
     assert 'value="Tablet"' not in at_https.get("/ui/second-factor").text
+
+
+def test_the_own_page_offers_one_challenge_to_both_its_forms(
+    at_https: TestClient, services: Services
+) -> None:
+    """The tab Settings of the own page asks a second step for the
+    password and for the addresses. The session keeps one challenge, so
+    both carry it, and a passkey saves the addresses."""
+    name, password = browser_user(services, READER, service=["attach.own"])
+    sign_in(at_https, name, password)
+    laptop = Authenticator(origin=ORIGIN)
+    make(at_https, laptop, "Laptop")
+    urls = {"attach_urls": ["https://files.example.org/shared/"]}
+    reviewed = post(at_https, "/ui/attach-urls", {**urls, "step": "review"}).text
+    assert len(set(re.findall(r'data-passkey-options="([^"]+)"', reviewed))) == 1
+    assert 'data-way="passkey"' in _dialog(reviewed, "save-urls")
+    answer = laptop.get(options(_dialog(reviewed, "save-urls")))
+    saved = post(
+        at_https,
+        "/ui/attach-urls",
+        {**urls, "password": UI_PASSWORD, "passkey": answer},
+    )
+    assert "Saved. 1 kept." in saved.text

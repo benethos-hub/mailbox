@@ -65,7 +65,7 @@
    value in one selectable piece, and the caller says what to do with it. #}
 {# A button beside a password field that shows what was typed, and hides
    it again. Needs app.js: without it, it is not shown. #}
-{% macro show_button(target, name) %}<button class="small" type="button" data-reveal="{{ target }}" aria-pressed="false" aria-controls="{{ target }}" aria-label="{{ name }}">Show</button>{% endmacro %}
+{% macro show_button(target, name) %}<button type="button" data-reveal="{{ target }}" aria-pressed="false" aria-controls="{{ target }}" aria-label="{{ name }}">Show</button>{% endmacro %}
 
 {# An error at its field (UI.md 4.7): ``invalid`` goes on the control,
    ``field_error`` under it, the class ``invalid`` on the field. The
@@ -158,13 +158,13 @@
    ``icon``: an icon beside the word, or with ``alone`` in its place, the
    word then the tooltip and ``name`` what a screen reader hears, e.g.
    "Revoke the token laptop". A ``danger`` button asks with a red one. #}
-{% macro action(url, label, confirm=None, cls="small", fields={}, icon=None, alone=False, word=False, name=None, busy=False) %}
+{% macro action(url, label, confirm=None, cls="small", fields={}, icon=None, alone=False, word=False, name=None, busy=False, tip=None) %}
 <form class="inline" method="post" action="{{ url }}"{{ _asks(confirm, label, "danger" in cls) }}{% if busy %} data-busy{% endif %}>
   {{ csrf_field() }}
   {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
   {% if icon and alone %}<button class="{{ cls }} icon-btn" type="submit" title="{{ label }}" aria-label="{{ name or label }}">{{ _face(icon, label, True, word) }}</button>
-  {% elif icon %}<button class="{{ cls }}" type="submit">{{ _face(icon, label) }}</button>
-  {% else %}<button class="{{ cls }}" type="submit">{{ label }}</button>{% endif %}
+  {% elif icon %}<button class="{{ cls }}" type="submit"{% if tip %} title="{{ tip }}"{% endif %}>{{ _face(icon, label) }}</button>
+  {% else %}<button class="{{ cls }}" type="submit"{% if tip %} title="{{ tip }}"{% endif %}>{{ label }}</button>{% endif %}
 </form>
 {% endmacro %}
 

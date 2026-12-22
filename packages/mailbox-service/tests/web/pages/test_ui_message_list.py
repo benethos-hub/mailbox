@@ -48,7 +48,7 @@ def _hello_in_pages_of_two(
 
 def _walk(page: str) -> dict[str, str]:
     """The links Newer and Older of a message's page, by their word."""
-    found = re.findall(r'<a class="btn small" href="([^"]+)">(Newer|Older)</a>', page)
+    found = re.findall(r'<a class="btn" href="([^"]+)">(Newer|Older)</a>', page)
     return {word: html.unescape(href) for href, word in found}
 
 

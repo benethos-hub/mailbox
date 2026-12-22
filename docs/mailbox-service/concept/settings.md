@@ -155,6 +155,11 @@ may sign in.
 - **A sealed secret the keys cannot open** is a row this version
   cannot read, as in point 11. A start on it stops and names it. It is
   never read as no secret.
+- **A number that is not finite**, inf, nan or one too large to hold,
+  is refused from every source, the environment, the settings file,
+  `settings import` and the page (2026-12-22). One stored before this
+  rule is a row this version cannot read, as in point 11: a start on
+  it stops and names it with `settings unset NAME` as the way out.
 - **A new secret is tried first,** on the page and on the host, for the
   same client id: one refresh of one account of the provider that is
   connected and does not wait for a new sign-in, with the app as the

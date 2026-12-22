@@ -501,6 +501,48 @@ adheres to [Semantic Versioning](https://semver.org/).
   high as a text field in every browser, a choice field no longer
   higher in Safari or lower in Firefox. The choice of a role over the
   grants is small, as the buttons beside it.
+- `benethos-mailbox-service`: the overview of a new installation offers
+  the next step: Connect an account where no account is there yet, a
+  token where the user has none, and the second factor with a link
+  while it is off.
+- `benethos-mailbox-service`: the sign-in page and the page of the
+  second factor name a way back in, an administrator's one-time
+  password and the removal of the second factor. The command for the
+  first user stands in a code element with a copy button.
+- `benethos-mailbox-service`: a password set by someone else, changed
+  at the first sign-in, leads on to the page asked for, such as the
+  consent of a connected app, and no longer to the overview.
+- `benethos-mailbox-service`: a refused Connect comes back as "2. Try
+  again", the servers folded where the provider refused the sign-in and
+  open where they could not be reached, with Other ways to connect
+  under the card.
+- `benethos-mailbox-service`: in step 2 of Connect the cursor stands in
+  the password of the first card, the password comes before the
+  display name, which says what it is for, and the source of a way
+  stands under What the sources answered.
+- `benethos-mailbox-service`: a sign-in at the provider that fails goes
+  back where it began, the connect page with the address in its field
+  or the account's page, no longer the list of accounts. Its messages
+  name the provider as the button does, Google for Gmail, and a sign-in
+  that is done says "connected." or "signed in again.".
+- `benethos-mailbox-service`: an account that needs attention carries
+  its fix in its notice, Sign in again where the provider no longer
+  accepts the token and Verify where it could not be reached. Verify
+  has a tooltip, and its refusal no longer starts with "Not
+  reachable:", which a refused password got too.
+- `benethos-mailbox-service`: the consent of a connected app offers a
+  way to be someone else, Sign out, to start connecting in the app
+  again.
+- `benethos-mailbox-service`: a number of the settings that is not
+  finite, inf, nan or one too large, is refused from the environment,
+  the settings file and `settings import` too, as the page Settings
+  refuses it. One stored in the database before is a row the service
+  cannot read: a start names it and `settings unset NAME` as the way
+  out.
+- `benethos-mailbox-service`: a button beside a field or a main button
+  of the normal size is normal too: Add of the keywords of a message,
+  Show beside a new password, Reset to default on the page Settings,
+  and Newer, Older and Delete for good in the head of a message.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
@@ -589,6 +631,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   close a chosen file also when they refuse the form before reading
   it, such as a send with a time in Send at. Its temporary file stayed
   open until the request was collected.
+- `benethos-mailbox-service`: a form confirmed with a passkey is sent
+  with the button that sent it, so the Save of the page Settings saves
+  with a passkey as the second step and no longer shows its dialog
+  again with an empty password. A passkey picked under Try another way
+  sends with the dialog's own button.
 
 ## [0.19.0] - 2026-12-20
 

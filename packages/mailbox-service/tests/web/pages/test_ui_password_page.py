@@ -13,21 +13,24 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_service.assembly import Services
 
 from ...conftest import browser_user
-from ...ui_helpers import sign_in, try_sign_in
+from ...ui_helpers import post, sign_in, try_sign_in
 
 SET_FOR_YOU = "a password set for this user"
 OWN_PASSWORD_FIRST = "Choose a password of your own first."
 
 
-def _owes_a_change(app_client: TestClient, services: Services) -> None:
-    """A user whose password was set by someone else, signed in."""
+def _owes_a_change(
+    app_client: TestClient, services: Services, next: str = "/ui"
+) -> None:
+    """A user whose password was set by someone else, signed in, asking
+    for ``next``."""
     name, _ = browser_user(services, service=["users.read"])
     user = services.auth.user_named(name)
     assert user is not None
     asyncio.run(
         services.auth.passwords.set(user.id, name, SET_FOR_YOU, must_change=True)
     )
-    landed = try_sign_in(app_client, name, SET_FOR_YOU)
+    landed = try_sign_in(app_client, name, SET_FOR_YOU, next=next)
     assert landed.headers["location"] == "/ui/password"
 
 
@@ -72,3 +75,37 @@ def test_the_page_of_a_password_of_ones_own(
     shows = re.findall(r'<button[^>]*data-reveal="([\w-]+)"[^>]*>Show</button>', page)
     assert shows == ["f-new", "f-repeat"]
     assert OWN_PASSWORD_FIRST not in page
+
+
+NEW_PASSWORD = "a passphrase of my very own"
+
+
+def _change(app_client: TestClient) -> str:
+    """The owed change sent, where it leads."""
+    answer = post(
+        app_client,
+        "/ui/password",
+        {
+            "current_password": SET_FOR_YOU,
+            "new_password": NEW_PASSWORD,
+            "repeat_password": NEW_PASSWORD,
+        },
+        follow_redirects=False,
+    )
+    assert answer.status_code == 303, answer.text
+    return answer.headers["location"]
+
+
+def test_the_page_asked_for_survives_the_change(
+    app_client: TestClient, services: Services
+) -> None:
+    asked = "/ui/connect/consent?consent_challenge=abc"
+    _owes_a_change(app_client, services, next=asked)
+    assert _change(app_client) == asked
+
+
+def test_without_a_page_asked_for_the_change_leads_to_the_overview(
+    app_client: TestClient, services: Services
+) -> None:
+    _owes_a_change(app_client, services)
+    assert _change(app_client) == "/ui"
