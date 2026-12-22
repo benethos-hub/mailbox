@@ -178,7 +178,11 @@ Part of [UI.md](../UI.md): section 7.
   size stands at it as well, and is at least as wide: Delete for good
   in the head of a message, beside Newer, Older and Reply. A tick, a
   text of several lines, a link button, a small icon button and an
-  entry of a menu keep their own height.
+  entry of a menu keep their own height. Under 860 px and on a touch
+  screen the measure is 40 px, the height a small control has there
+  for a finger, so a row of both stands even. The bin and the plus of
+  a list then take the height of a row inside its frame, so an empty
+  list stays one field high.
 - **A row takes the size of what leads it** (2026-12-22): where a text
   field, a choice field or a main button of the normal size leads a
   row, the buttons beside it are of the normal size too, such as Add

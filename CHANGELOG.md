@@ -727,6 +727,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   that looks like a small button, such as Reply to all, Forward and
   Download original in the head of a mail, holds its icon and word in
   the middle of its 40 px instead of 4 px above the buttons beside it.
+- `benethos-mailbox-service`: under 860 px and on a touch screen the
+  fields, choices and buttons of the normal size are 40 px high, as the
+  small ones are there, instead of standing 1.5 px lower beside them,
+  and an empty list is as high as a field instead of 2 px higher.
 
 ## [0.19.0] - 2026-12-20
 

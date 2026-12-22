@@ -36,7 +36,8 @@
   --pad: 20px;
   --row: 40px;
   /* The height of every control of the normal size: a text field's own,
-   * its line of 22.5px, its padding and its frame. */
+   * its line of 22.5px, its padding and its frame. 40px where a finger
+   * points, below. */
   --control: 38.5px;
   --sidebar: 224px;
 
@@ -989,12 +990,16 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .icon-btn .word { display: inline; margin-left: 4px; font-size: 13px; }
   /* Room for a finger: an icon or small button 40 px each way, the
      field beside it as high, a tick box 20 px, and the controls of a
-     row apart from each other. */
+     row apart from each other. A control of the normal size is as high
+     as the small one, and a list of one row as high as a field: its
+     buttons take the height of a row inside its frame. */
+  :root { --control: 40px; }
   :is(button.small, .btn.small, .icon-btn, select.small) { min-height: 40px; }
   :is(button.small, .btn.small, .icon-btn) { min-width: 40px; justify-content: center; }
+  .list-block .icon-btn { min-height: calc(var(--control) - 2px); }
   /* A link holds its words at the top of its box, where a button centres
      them: its one line fills the height instead of the padding. */
-  .btn:is(.small, .icon-btn) { padding-block: 0; line-height: 38px; }
+  .btn, .btn:is(.small, .icon-btn) { padding-block: 0; line-height: calc(var(--control) - 2px); }
   input:is([type="checkbox"], [type="radio"]):not(.sr) { width: 20px; height: 20px; }
   .folders .folder-actions { gap: 8px; }
   td.actions > * + * { margin-left: 8px; }
