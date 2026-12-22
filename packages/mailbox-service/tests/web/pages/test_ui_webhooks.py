@@ -58,7 +58,9 @@ def test_the_list_names_the_state(
     webhook_id = page.rpartition("/")[2]
     listed = ready.get("/ui/webhooks").text
     assert f'href="{page}"' in listed and "me@example.com" in listed
-    assert '<span class="tag ok">ok</span>' in listed
+    # Nothing posted yet is no state of ok.
+    assert '<span class="tag">not tried yet</span>' in listed
+    assert '<span class="tag ok">ok</span>' not in listed
     repository = services.repositories.webhooks
     record = repository.get(webhook_id)
     repository.update(
@@ -232,3 +234,32 @@ def test_each_event_says_what_it_tells(ready: TestClient) -> None:
     )
     assert page.count('<span class="right-words">') == len(CHANGE_KINDS)
     assert set(WEBHOOK_EVENT) == set(CHANGE_KINDS)
+
+
+def test_a_webhook_page_before_and_after_its_first_post(
+    ready: TestClient, services: Services
+) -> None:
+    page = create(ready)
+    webhook_id = page.rpartition("/")[2]
+    shown = ready.get(page).text
+    assert "<h2>Your new signing secret</h2>" in shown
+    assert shown.count("Signing secret</h2>") == 1
+    assert '<span class="tag">not tried yet</span>' in shown
+    repository = services.repositories.webhooks
+    at = datetime(2026, 9, 27, 12, tzinfo=UTC)
+    repository.update(
+        webhook_id,
+        repository.get(webhook_id).delivery,
+        last_delivery_at=at,
+        last_error=None,
+    )
+    delivery = "dlv_the-whole-id-of-one-delivery"
+    repository.add_attempt(Attempt(webhook_id, delivery, at, 2, 200, None), keep=20)
+    after = ready.get(page).text
+    assert '<span class="tag ok">ok</span>' in after
+    # The whole id, for Copy and as the title, the stylesheet cuts it.
+    assert (
+        f'<span class="clip" id="delivery-1" title="{delivery}">{delivery}</span>'
+        in after
+    )
+    assert 'data-copy="delivery-1" title="Copy the delivery id"' in after

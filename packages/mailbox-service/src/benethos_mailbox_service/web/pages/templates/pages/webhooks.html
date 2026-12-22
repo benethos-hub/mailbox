@@ -20,7 +20,7 @@
         <td>{% for event in hook.events %}<span class="tag">{{ event }}</span> {% endfor %}</td>
         <td>{% if hook.accounts is none %}every account you may read{% else %}{% for account in hook.accounts %}{{ names.get(account, account) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</td>
         <td>{{ ago(hook.last_delivery_at) }}</td>
-        <td>{{ webhook_state(hook.last_error) }}</td>
+        <td>{{ webhook_state(hook.last_error, tried=hook.last_delivery_at is not none) }}</td>
       </tr>
       {% endfor %}
     </tbody>

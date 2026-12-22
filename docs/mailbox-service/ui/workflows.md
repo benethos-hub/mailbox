@@ -292,8 +292,12 @@ receiver, and the accounts as two choices, **Every account you may
 read, also later ones** and **Only these** with the tick boxes of the
 accounts under it (2026-12-22). A form that sends both, as a page
 without the script can, is refused and keeps what was ticked. The secret is shown once on the detail page after creating, as a
-token is. The detail page has the facts, the last deliveries, the Change
-card, the card **Signing secret** and Remove. The service keeps the last
+token is, in the card **Your new signing secret**. The detail page has
+the facts, the last deliveries, the Change card, the card **Signing
+secret** and Remove. Before its first post a webhook is "not tried yet",
+in the list and on its page, and never "ok" (2026-12-22). A delivery
+shows its whole id, cut to its start by the stylesheet, with the whole
+as its title and a button that copies it. The service keeps the last
 20 attempts of each webhook: when, the events, the receiver's status
 code and the error. The Change card holds the fields of New webhook,
 filled. Saving keeps the deliveries, where the posts stand and the

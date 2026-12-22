@@ -556,6 +556,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   refuses both at once, where an account ticked beside every account
   was dropped without a word. Each event says in a short line what it
   tells the receiver.
+- `benethos-mailbox-service`: a webhook that has posted nothing yet is
+  "not tried yet" instead of "ok", its secret after creating stands in
+  "Your new signing secret", and the id of a delivery can be copied
+  whole.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
