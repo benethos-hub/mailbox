@@ -11,7 +11,7 @@
    only to a screen reader, where the page has the same title.
    ``first``: the method shown first when the user has it, "totp" or
    "recovery", as after a wrong code. #}
-{% from "components/ui.html" import icon %}
+{% from "components/ui.html" import icon, show_button %}
 
 {% macro second_step(id, ways, focus=False, legend=True, first=None) %}
 <fieldset class="factor-step" data-ways{% if focus %} data-ways-focus{% endif %}{% if first %} data-ways-first="{{ first }}"{% endif %}>
@@ -59,7 +59,10 @@
     {% if caller is defined %}{{ caller() }}{% endif %}
     <div class="field">
       <label for="f-{{ id }}-password">Your password</label>
-      <input id="f-{{ id }}-password" name="password" type="password" autocomplete="current-password" required{% if focus %} autofocus{% endif %} />
+      <div class="with-button">
+        <input id="f-{{ id }}-password" name="password" type="password" autocomplete="current-password" required{% if focus %} autofocus{% endif %} />
+        {{ show_button("f-" ~ id ~ "-password", "Show your password") }}
+      </div>
     </div>
     {% if step %}{{ second_step(id, ways) }}{% endif %}
   </div>

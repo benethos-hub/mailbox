@@ -1,5 +1,5 @@
 {% extends "bare.html" %}
-{% from "components/ui.html" import copy_button, icon %}
+{% from "components/ui.html" import copy_button, icon, show_button %}
 {% block head %}{% if setup %}<script src="/ui/static/js/app.js" defer></script>{% endif %}{% endblock %}
 {% block title %}Sign in · {{ APP_NAME }}{% endblock %}
 {% block heading %}Sign in{% endblock %}
@@ -15,7 +15,10 @@
   </div>
   <div class="field">
     <label for="f-password">Password</label>
-    <input id="f-password" name="password" type="password" autocomplete="current-password" required />
+    <div class="with-button">
+      <input id="f-password" name="password" type="password" autocomplete="current-password" required />
+      {{ show_button("f-password", "Show the password") }}
+    </div>
   </div>
   <div class="form-actions">
     <button class="primary" type="submit">{{ icon("check-lg") }} Sign in</button>

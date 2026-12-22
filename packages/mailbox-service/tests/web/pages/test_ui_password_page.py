@@ -1,6 +1,6 @@
 """The Password page: the field of a password set by someone else named
 for what it is, the way elsewhere refused with a sentence, the rule
-under the new field, Show beside the two new ones and a repeat the
+under the new field, an eye beside each password and a repeat the
 browser checks (docs/mailbox-service/ui/pages.md 4.7)."""
 
 from __future__ import annotations
@@ -72,8 +72,8 @@ def test_the_page_of_a_password_of_ones_own(
     assert "The one you signed in with." not in page
     assert '<span class="hint" id="h-new">At least 15 characters.</span>' in page
     assert re.search(r'id="f-repeat"[^>]*data-same-as="f-new"', page)
-    shows = re.findall(r'<button[^>]*data-reveal="([\w-]+)"[^>]*>Show</button>', page)
-    assert shows == ["f-new", "f-repeat"]
+    shows = re.findall(r'<button class="icon-btn"[^>]*data-reveal="([\w-]+)"', page)
+    assert shows == ["f-current", "f-new", "f-repeat"]
     assert OWN_PASSWORD_FIRST not in page
 
 

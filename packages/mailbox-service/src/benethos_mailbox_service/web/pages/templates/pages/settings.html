@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import card, csrf_field, dialog_button, dialog_buttons, empty, fact, field_error, filter_bar, form_dialog, icon, invalid, link_button with context %}
+{% from "components/ui.html" import card, csrf_field, dialog_button, dialog_buttons, empty, fact, field_error, filter_bar, form_dialog, icon, invalid, link_button, show_button with context %}
 {% from "components/factor.html" import confirm_fields with context %}
 {% from "components/lists.html" import list_rows with context %}
 {% block title %}Settings · {{ APP_NAME }}{% endblock %}
@@ -206,7 +206,10 @@
     </div>
     <div class="field">
       <label for="f-{{ id }}-secret">Client secret</label>
-      <input id="f-{{ id }}-secret" name="secret" type="password" autocomplete="new-password" />
+      <div class="with-button">
+        <input id="f-{{ id }}-secret" name="secret" type="password" autocomplete="new-password" />
+        {{ show_button("f-" ~ id ~ "-secret", "Show the client secret") }}
+      </div>
       <span class="hint">{% if app.secret %}Empty keeps the secret set now, for the same client id. A new client id needs its own.{% else %}None is set.{% endif %}</span>
     </div>
     {% if app.tenant is not none %}

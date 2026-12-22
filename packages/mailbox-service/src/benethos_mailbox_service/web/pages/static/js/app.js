@@ -112,17 +112,8 @@ document.addEventListener("keydown", (event) => {
 
 // --- password fields (docs/mailbox-service/ui/pages.md 4.7) -----------------------
 
-// <button data-reveal="id"> shows what was typed in the password field
-// ``id``, and hides it again.
-document.addEventListener("click", (event) => {
-  const button = event.target.closest?.("[data-reveal]");
-  if (!button) return;
-  const field = document.getElementById(button.dataset.reveal);
-  if (!field) return;
-  const shown = field.type === "password";
-  field.type = shown ? "text" : "password";
-  button.setAttribute("aria-pressed", String(shown));
-});
+// The eye beside a password field is reveal.js, loaded on the sign-in
+// page as well.
 
 // <input data-same-as="id"> refuses while it differs from the field ``id``,
 // so the browser says so before anything is sent.

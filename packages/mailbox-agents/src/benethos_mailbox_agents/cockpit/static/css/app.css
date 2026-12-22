@@ -545,6 +545,9 @@ input.entry:focus { border-color: var(--accent); }
 .secret-line { display: flex; align-items: flex-start; gap: 8px; }
 /* A field with its button beside it, such as Show. */
 .with-button { display: flex; align-items: center; gap: 8px; }
+/* The eye of a password field: open while hidden, struck while shown. */
+[data-reveal] .i + .i, [data-reveal][aria-pressed="true"] .i:first-child { display: none; }
+[data-reveal][aria-pressed="true"] .i + .i { display: inline-block; }
 .with-button > input { flex: 1; min-width: 0; }
 .secret-line > .secret { flex: 1; min-width: 0; }
 
@@ -686,6 +689,9 @@ button.danger.solid:focus-visible { outline-offset: 2px; }
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 .form-grid .wide { grid-column: 1 / -1; }
+/* Fields one under another, each as wide as the others: the passwords
+ * of a card. */
+.form-grid.stack { grid-template-columns: minmax(0, 420px); }
 /* Fields one under another outside a grid keep the grid's distance. */
 .body > :is(.field, .form-grid) + :is(.field, .form-grid) { margin-top: 12px; }
 /* An error at its field: the text under it, the control framed red. */

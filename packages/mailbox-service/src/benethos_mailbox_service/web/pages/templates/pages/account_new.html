@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import breadcrumb, csrf_field, field_error, icon, invalid with context %}
+{% from "components/ui.html" import breadcrumb, csrf_field, field_error, icon, invalid, show_button with context %}
 {% from "components/connection.html" import connection_fields %}
 {% block title %}Connect an account · {{ APP_NAME }}{% endblock %}
 {% block heading %}Connect an account{% endblock %}
@@ -17,7 +17,10 @@
   <div class="form-grid">
     <div class="field{{ ' invalid' if error }}">
       <label for="f-password{{ ids }}">{{ password_label or connection.secret }}</label>
-      <input id="f-password{{ ids }}" name="password" type="password" autocomplete="new-password" required{{ invalid("password" ~ ids, error) }}{% if focus %} autofocus{% endif %} />
+      <div class="with-button">
+        <input id="f-password{{ ids }}" name="password" type="password" autocomplete="new-password" required{{ invalid("password" ~ ids, error) }}{% if focus %} autofocus{% endif %} />
+        {{ show_button("f-password" ~ ids, "Show the " ~ (password_label or connection.secret) | lower) }}
+      </div>
       {{ field_error("password" ~ ids, error, alert=True) }}
       {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
     </div>

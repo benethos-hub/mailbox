@@ -104,9 +104,9 @@ Part of [UI.md](../UI.md): section 7.
   name, what a screen reader hears (`aria-label`). A touch screen
   shows no tooltip: there and in a narrow window every icon gets its
   word back, Copy, Forward and Revoke as well, by the default of the
-  macros. Pencil, bin, plus and envelope are plain on their own and
-  stand alone, but the envelope of Mark read and Mark unread, which
-  names its word (2026-12-22). There a finger finds room as well: an
+  macros. Pencil, bin, plus, envelope and the eye of a password field
+  are plain on their own and stand alone, but the envelope of Mark
+  read and Mark unread, which names its word (2026-12-22). There a finger finds room as well: an
   icon or small button is at least 40 px each way, the small field
   beside it as high, a tick box 20 px, also beside words that wrap, and
   the controls of a row stand 8 px apart. A link that looks like a
@@ -204,7 +204,7 @@ Part of [UI.md](../UI.md): section 7.
 - **A row takes the size of what leads it** (2026-12-22): where a text
   field, a choice field or a main button of the normal size leads a
   row, the buttons beside it are of the normal size too, such as Add
-  beside a new keyword, Show beside a password, Reset to default on
+  beside a new keyword, the eye beside a password, Reset to default on
   Settings and Newer and Older beside Reply. Where small buttons lead,
   the tools over the grants or the bar for ticked rows, a choice field
   there is small as well. A small icon button keeps its size, and so do the

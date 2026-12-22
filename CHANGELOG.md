@@ -623,6 +623,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: Settings is the first tab of a user's
   page. The own page opens on it and another user's on Rights, and a
   form of Rights, such as Change or a role loaded, comes back to Rights.
+- `benethos-mailbox-service`: every password field of the UI has an eye
+  beside it that shows what was typed and hides it again: the sign-in,
+  the cards of a password, the proof in a dialog, an account's password
+  and the secret of a provider's app. It was a word Show beside the two
+  new passwords alone. The fields of Change your password stand one
+  under another, each as wide.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

@@ -180,6 +180,7 @@ packages/mailbox-service/
         templates/      # base and bare, partials, components (macros), pages
         static/         # app.css, app.js, early.js (read before the page
                         #   is drawn), busy.js (a form at work),
+                        #   reveal.js (the eye of a password field),
                         #   passkey.js (asks the browser for
                         #   a passkey), vendored htmx, img/ (the icon
                         #   and the logo, made by assets/build.py, the

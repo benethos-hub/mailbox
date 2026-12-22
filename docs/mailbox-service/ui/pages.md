@@ -537,10 +537,14 @@ the field reads "One-time password", "The one you signed in with."
 under it. While it must be changed, a page asked for in its place says
 "Choose a password of your own first." on the Password page, a part
 that reloads itself goes there without a word. The rule "At least 15
-characters." stands under the new password. **Show** beside each of
-the two new fields shows what was typed and hides it again, and the
-repeat refuses in the browser while it differs from the new one, so
-a slip costs nothing. Without the script the server says the same.
+characters." stands under the new password. The fields of the card
+stand one under another, each as wide. An eye beside every password
+field of the UI shows what was typed and hides it again, struck through
+while it shows: the sign-in, the cards of a password, the proof in a
+dialog, an account's password and the secret of a provider's app, all
+through the one macro `show_button` (2026-12-22). The repeat refuses in
+the browser while it differs from the new one, so a slip costs nothing.
+Without the script the eye is not shown and the server says the same.
 
 The error page speaks to the person. A missing right reads "You may not
 open this page. It needs the right to list users.", a record that is
