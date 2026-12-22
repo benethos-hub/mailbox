@@ -897,7 +897,11 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
      with a shadow while more of it lies beyond (app.js sets "more").
      Chromium paints no box-shadow on a cell of a collapsed table: the
      shadow is a gradient beside the cell. */
-  td.actions, th.actions { position: sticky; right: 0; background: var(--surface); }
+  td.actions, th.actions { position: sticky; right: 0; }
+  /* The cell covers what scrolls under it, in the colour of its row: the
+     tinted head, a row under the pointer. */
+  td.actions { background: var(--surface); }
+  tbody tr:hover > td.actions { background: var(--surface-2); }
   .table-scroll.more td.actions::before, .table-scroll.more th.actions::before {
     content: ""; position: absolute; top: 0; bottom: 0; left: -10px; width: 10px;
     background: linear-gradient(to left, rgb(0 0 0 / .16), transparent);

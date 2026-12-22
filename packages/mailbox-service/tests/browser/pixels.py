@@ -22,10 +22,6 @@ class Shot:
     height: int
     rows: list[list[tuple[int, int, int]]]
 
-    def darkest(self) -> int:
-        """The lowest red, green or blue value of the shot: 255 is white."""
-        return min(min(pixel) for row in self.rows for pixel in row)
-
     def darker_than(self, other: Shot) -> int:
         """How much darker the shot is than ``other`` of the same box, at
         the pixel where it differs most: what was painted over it."""

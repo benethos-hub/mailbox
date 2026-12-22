@@ -720,6 +720,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   these, so the form no longer sends both and is refused.
 - `benethos-mailbox-service`: on a phone the shadow beside the actions
   of a row, which says that a table goes on, shows in Chromium too.
+- `benethos-mailbox-service`: under 860 px the cell of a row's actions,
+  which stays at the right edge, takes the tint of the table's head and
+  of a row under the pointer instead of staying white.
 
 ## [0.19.0] - 2026-12-20
 

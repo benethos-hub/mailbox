@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 
+import pytest
 from playwright.sync_api import Browser, Page, expect
 
 from benethos_mailbox_service.assembly import Services
@@ -88,3 +89,37 @@ def test_a_row_of_the_log_and_the_audit_is_a_block_on_a_phone(
         for path in ("/ui/log", "/ui/audit"):
             page.goto(f"{base}{path}")
             _a_block(page)
+
+
+def _colour(page: Page, selector: str) -> tuple[int, int, int]:
+    """The colour painted just inside the corner of the first match."""
+    box = box_of(page, selector)
+    return painted(page, box["x"] + 2, box["y"] + 2, 1, 1).rows[0][0]
+
+
+# Under 560 px a row of the audit is a block, without the column.
+@pytest.mark.parametrize(
+    ("width", "paths"),
+    [
+        (PHONE, ("/ui/accounts",)),
+        ({"width": 700, "height": 900}, ("/ui/accounts", "/ui/audit")),
+    ],
+)
+def test_the_sticky_actions_take_the_colour_of_their_row(
+    browser: Browser,
+    settings: Settings,
+    services: Services,
+    width: dict[str, int],
+    paths: tuple[str, ...],
+) -> None:
+    """The cell that stays covers what scrolls under it, tinted as the
+    head of the table and as a row under the pointer."""
+    with opened(browser, settings, services, width) as (page, base, _):
+        for path in paths:
+            page.goto(f"{base}{path}")
+            head = _colour(page, "main thead th:first-child")
+            assert _colour(page, "main thead th.actions") == head, path
+            page.hover("main tbody tr:first-child td:first-child")
+            row = _colour(page, "main tbody tr:first-child td:first-child")
+            actions = "main tbody tr:first-child td.actions"
+            assert _colour(page, actions) == row, path
