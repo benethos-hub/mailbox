@@ -1013,7 +1013,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: a long page of a PDF comes with no side over
   8,000 pixels, which a client could not keep in its conversation. A
   page that cannot be read is named, and the pages before it still
-  come. Calls given up on a PDF that takes long leave no thread behind.
+  come. Calls given up on a PDF that takes long leave no thread behind,
+  nor does one the client cancels.
+- `benethos-mailbox-mcp`: a text file in a charset such as UTF-7 no
+  longer ends the server over stdio. A character that cannot be written
+  is replaced.
+- `benethos-mailbox-mcp`: a mail cannot close the marker around it with
+  a character nobody sees, a wide letter or another hyphen in the tag.
+- `benethos-mailbox-mcp`: a catalogue over HTTP no longer warns that a
+  bearer token is missing. A server on port 80 of this computer takes its
+  clients, which leave the port out. A grant that allows no recipient
+  reads "to nobody".
 - `benethos-mailbox-mcp`: `data` of an attachment that is no base64 but
   the text itself, a URL with a control character and a path the system
   refuses are answered with the reason instead of a bare failure.
@@ -1023,7 +1033,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   refuses such an address when it is set.
 - `benethos-mailbox-mcp`: with `passthrough` and `oauth` the cap on files
   fetched at once counts per user, not per token, and a user keeps 50
-  MCP sessions open at most. One more is answered `429`.
+  MCP sessions open at most. One more is answered `429`. An id nobody
+  opened takes none of the places.
 - `benethos-mailbox-mcp`: with `passthrough` and `oauth` a caller at work
   keeps its session where `MAILBOX_MCP_RIGHTS_SECONDS` is over an hour,
   and is not forgotten while its rights are asked for.

@@ -83,7 +83,12 @@ def serve_http(
         port,
         settings.path,
     )
-    if callers is not None:
+    if settings.catalogue:
+        logger.info(
+            "A catalogue: whoever reaches it lists the tools, none but "
+            "server_status runs and no mailbox is reached."
+        )
+    elif callers is not None:
         logger.info(
             "Each caller brings a token of its own: requests without one "
             "the service takes get HTTP 401."

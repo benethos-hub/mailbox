@@ -303,17 +303,13 @@ async def test_a_caller_at_work_is_not_idle_however_long_its_rights_hold(
     assert store.known(ALICE) is alice and alice.client is not None
 
 
-@pytest.mark.parametrize("bound", [1, store_module.MOST_CALLERS])
 async def test_a_caller_asked_for_now_is_not_forgotten(
     store: Callers,
     service: Service,
     clock: Seconds,
-    monkeypatch: pytest.MonkeyPatch,
-    bound: int,
 ) -> None:
     """Its rights are asked for again while a stranger comes in: the
     caller the ask answers is still kept, with its client."""
-    monkeypatch.setattr(store_module, "MOST_CALLERS", bound)
     await store.ask(ALICE)
     clock.now += store_module.IDLE
     service.gate, service.ungated = anyio.Event(), {BOB}
@@ -327,9 +323,35 @@ async def test_a_caller_asked_for_now_is_not_forgotten(
         await anyio.wait_all_tasks_blocked()
         await store.ask(BOB)
         service.gate.set()
-    if bound > 1:
-        assert store.known(ALICE) is found[0]
-        assert found[0].client is not None
+    assert store.known(ALICE) is found[0]
+    assert found[0].client is not None
+
+
+async def test_a_full_store_of_callers_at_work_still_answers_the_one_it_asks(
+    store: Callers,
+    service: Service,
+    clock: Seconds,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With no caller idle and room for one alone, the one asked for makes
+    room for the stranger. Its request is served all the same, and the next
+    one asks again."""
+    monkeypatch.setattr(store_module, "MOST_CALLERS", 1)
+    await store.ask(ALICE)
+    clock.now += store_module.IDLE
+    service.gate, service.ungated = anyio.Event(), {BOB}
+    found: list[Caller] = []
+
+    async def again() -> None:
+        found.append(await store.ask(ALICE))
+
+    async with anyio.create_task_group() as tasks:
+        tasks.start_soon(again)
+        await anyio.wait_all_tasks_blocked()
+        await store.ask(BOB)
+        service.gate.set()
+    assert len(found) == 1
+    assert store.known(ALICE) is None and store.known(BOB) is not None
 
 
 async def test_a_caller_served_now_is_kept_at_the_bound(

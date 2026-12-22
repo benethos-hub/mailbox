@@ -4,6 +4,7 @@ for ``serve_http``."""
 from __future__ import annotations
 
 import pytest
+from mcp.server.transport_security import TransportSecurityMiddleware
 
 from benethos_mailbox_mcp.serving import guards
 from benethos_mailbox_mcp.settings import Base
@@ -38,3 +39,14 @@ def test_the_one_rule_of_what_may_serve(
     else:
         assert said is not None and said.startswith("over HTTP on 0.0.0.0 it needs")
         assert ("MAILBOX_MCP_BEARER_TOKEN" in said) is not per_caller
+
+
+@pytest.mark.parametrize("name", ["127.0.0.1", "localhost", "[::1]"])
+@pytest.mark.parametrize("port", ["", ":80", ":8000"])
+def test_this_machine_is_named_with_and_without_a_port(name: str, port: str) -> None:
+    """A client leaves out port 80, which is that of http."""
+    settings = guards.transport_security("127.0.0.1", [], [])
+    checks = TransportSecurityMiddleware(settings)
+    assert checks._validate_host(name + port)
+    assert checks._validate_origin(f"http://{name}{port}")
+    assert not checks._validate_host(f"{name}.example{port}")
