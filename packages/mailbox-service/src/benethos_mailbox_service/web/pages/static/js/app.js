@@ -624,6 +624,22 @@ document.addEventListener("change", (event) => {
 });
 showFor();
 
+// <div data-every-or-these> holds a choice of every item, the radio
+// buttons with data-every, beside ticks of single items: choosing every
+// item takes the ticks away, a tick chooses "only these". Without the
+// script the service refuses a form that ticks items under every one.
+document.addEventListener("change", (event) => {
+  const field = event.target;
+  const group = field.closest?.("[data-every-or-these]");
+  if (!group || !(field instanceof HTMLInputElement)) return;
+  if (field.type === "radio" && field.dataset.every === "1" && field.checked) {
+    for (const tick of group.querySelectorAll('input[type="checkbox"]')) tick.checked = false;
+  } else if (field.type === "checkbox" && field.checked) {
+    const these = group.querySelector('input[type="radio"][data-every="0"]');
+    if (these) these.checked = true;
+  }
+});
+
 // --- copying a secret shown once -----------------------------------------------
 
 function toast(text) {

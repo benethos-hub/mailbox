@@ -290,8 +290,10 @@ the last error as a red tag with the reason. New webhook from the list:
 URL, events as tick boxes, each with a short line on what it tells the
 receiver, and the accounts as two choices, **Every account you may
 read, also later ones** and **Only these** with the tick boxes of the
-accounts under it (2026-12-22). A form that sends both, as a page
-without the script can, is refused and keeps what was ticked. The secret is shown once on the detail page after creating, as a
+accounts under it (2026-12-22). With the script the two exclude each
+other: Every account takes the ticks away, and a tick chooses Only
+these. A form that sends both, as a page without the script can, is
+refused and keeps what was ticked. The secret is shown once on the detail page after creating, as a
 token is, in the card **Your new signing secret**. The detail page has
 the facts, the last deliveries, the Change card, the card **Signing
 secret** and Remove. Before its first post a webhook is "not tried yet",

@@ -715,6 +715,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   sends with the dialog's own button.
 - `benethos-mailbox-service`: Delete for good in the head of a message
   stands as high as Newer, Older and Reply beside it.
+- `benethos-mailbox-service`: in the form of a webhook, Every account
+  takes the ticks of single accounts away and a tick chooses Only
+  these, so the form no longer sends both and is refused.
 
 ## [0.19.0] - 2026-12-20
 

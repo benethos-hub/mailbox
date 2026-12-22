@@ -107,7 +107,7 @@ def test_a_refused_webhook_keeps_what_was_typed(
     assert 'name="url" type="url" value="ftp://x"' in answer.text
     assert 'value="message.deleted" checked' in answer.text
     assert 'value="message.created" checked' not in answer.text
-    assert 'name="every" value="1" checked' not in answer.text
+    assert 'name="every" value="1" data-every="1" checked' not in answer.text
     assert f'value="{account_id}" checked' in answer.text
 
 
@@ -211,8 +211,8 @@ def test_the_form_chooses_every_account_or_only_these(
     """Two choices, the boxes under the second. Both at once, as a page
     without the script can send them, are refused and keep the boxes."""
     page = ready.get("/ui/webhooks/new").text
-    assert 'type="radio" name="every" value="1" checked' in page
-    assert 'type="radio" name="every" value="0" />' in page
+    assert 'name="every" value="1" data-every="1" checked' in page
+    assert 'name="every" value="0" data-every="0" />' in page
     assert "Only these" in page
     both = post(
         ready,
@@ -223,7 +223,7 @@ def test_the_form_chooses_every_account_or_only_these(
     assert "Choose every account or only the ticked ones" in both.text
     assert f'value="{account_id}" checked' in both.text
     only = create(ready, every="0", accounts=account_id)
-    assert 'type="radio" name="every" value="0" checked' in ready.get(only).text
+    assert 'name="every" value="0" data-every="0" checked' in ready.get(only).text
 
 
 def test_each_event_says_what_it_tells(ready: TestClient) -> None:
