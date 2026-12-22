@@ -174,6 +174,30 @@ def named(what: str, name: str) -> str:
     return name
 
 
+# The length of a user's description, one line of what it is or is for.
+MAX_DESCRIPTION = 200
+
+
+def described(description: str) -> str | None:
+    """A user's description as it is kept: without the spaces around it,
+    none when nothing is left, on one line and at most
+    ``MAX_DESCRIPTION`` characters. A refusal names the rule, never the
+    text."""
+    description = description.strip()
+    if not description:
+        return None
+    if len(description) > MAX_DESCRIPTION:
+        raise BadRequestError(
+            f"the description of a user has {MAX_DESCRIPTION} characters at most"
+        )
+    if text.has_control(description):
+        raise BadRequestError(
+            "the description of a user must not hold a line break or a "
+            "control character"
+        )
+    return description
+
+
 def fetch_addresses(values: Iterable[str]) -> list[str]:
     """``values`` as a user's own addresses a file may be fetched from:
     each without the spaces around it, held to the rules the MCP server
