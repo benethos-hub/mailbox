@@ -543,6 +543,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   of the normal size is normal too: Add of the keywords of a message,
   Show beside a new password, Reset to default on the page Settings,
   and Newer, Older and Delete for good in the head of a message.
+- `benethos-mailbox-service`: the Log leaves out the line of each
+  request with the flag "without requests", its search says that it
+  searches the message and the source, and the time of a line no longer
+  breaks.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
