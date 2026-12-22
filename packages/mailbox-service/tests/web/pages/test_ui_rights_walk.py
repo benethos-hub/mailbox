@@ -1,0 +1,217 @@
+"""The service checks, the UI hides (UI.md 8 rule 3, PERMISSIONS.md 1
+rule 4): every route of the UI, opened by a signed-in user without any
+right, is refused, but for the pages every signed-in user may open."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Sequence
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.responses import PlainTextResponse, RedirectResponse
+from fastapi.testclient import TestClient
+
+from benethos_mailbox_service.assembly import Services, build_services, create_app
+from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.models import Grant, Message, ProviderType
+from benethos_mailbox_service.data.providers.memory import MemoryProvider
+from benethos_mailbox_service.domain.webhooks.service import WebhookCreate
+from benethos_mailbox_service.web.pages.deps import Actor, Viewer
+
+from ...conftest import ADMIN, CHEAP, browser_user, create_account, memory_of
+from ...ui_helpers import csrf_of, sign_in
+from .route_helpers import iter_route_contexts
+
+pytestmark = pytest.mark.usefixtures("master_key")
+
+# Pages every signed-in user may open. The lists show only what the
+# caller may see, the steps of a sign-in at a provider hold only what
+# the user started, the rest is the user's own or the API's documentation.
+EVERY_USER_SEES = {
+    "/ui",
+    "/ui/accounts",
+    "/ui/mail",
+    "/ui/sends",
+    "/ui/password",
+    "/ui/second-factor",
+    "/ui/docs",
+    "/ui/docs/static/{path:path}",
+    "/ui/openapi.json",
+    "/ui/oauth/{provider}/callback",
+    "/ui/oauth/{provider}/finish",
+    "/ui/oauth/{provider}/device/{sign_in_id}",
+}
+# What every signed-in user may change: its own password, second factor
+# and time zone.
+EVERY_USER_CHANGES = {
+    "/ui/password",
+    "/ui/time-zone",
+    "/ui/second-factor/codes",
+    *(
+        f"/ui/second-factor/{way}/{step}"
+        for way in ("totp", "passkeys")
+        for step in ("begin", "cancel", "confirm", "remove", "rename")
+    ),
+}
+# Not walked: the sign-in and sign-out, and the files of every page.
+NOT_WALKED = {"/ui/login", "/ui/login/code", "/ui/logout", "/ui/static"}
+REFUSED = {400, 403, 404}
+NOTICE = re.compile(r'class="notice err[^"]*"[^>]*>(.*?)</div>', re.S)
+
+
+@pytest.fixture
+def walked(messages: list[Message]) -> tuple[Settings, Services, str]:
+    """The service without a limit of requests or of failed proofs, since
+    the walk sends many, and an account of the memory adapter."""
+    settings = Settings(
+        storage="memory",
+        rate_limit_per_minute=0,
+        rate_limit_anonymous_per_minute=0,
+        sign_in_failures=10_000,
+    )
+
+    def factory(kind: ProviderType, *_: Any) -> MemoryProvider:
+        return MemoryProvider(messages=messages)
+
+    services = build_services(settings, provider_factory=factory, password_hasher=CHEAP)
+    services.vault.initialize()
+    account = create_account(services.accounts, ProviderType.MEMORY, "me@example.com")
+    return settings, services, account.id
+
+
+def _routes(routes: Sequence[Any]) -> list[tuple[str, str]]:
+    found = []
+    for context in iter_route_contexts(routes):
+        path = context.path
+        if not (path == "/ui" or path.startswith("/ui/")) or path in NOT_WALKED:
+            continue
+        for method in sorted(getattr(context, "methods", None) or set()):
+            if method != "HEAD":
+                found.append((method, path))
+    return found
+
+
+def _url(path: str, ids: dict[str, str]) -> str:
+    return re.sub(r"\{(\w+)(?::path)?\}", lambda m: ids[m.group(1)], path)
+
+
+def not_refused(app: FastAPI, client: TestClient, ids: dict[str, str]) -> list[str]:
+    """The routes the signed-in ``client`` was not refused: a page it
+    opened, a form that came back without an error."""
+    token = csrf_of(client.get("/ui").text)
+    found = []
+    for method, path in _routes(app.routes):
+        url = _url(path, ids)
+        if method == "GET":
+            if path in EVERY_USER_SEES:
+                continue
+            answer = client.get(url, follow_redirects=False)
+            if answer.status_code not in REFUSED:
+                found.append(f"GET {path} {answer.status_code}")
+            continue
+        if path in EVERY_USER_CHANGES:
+            continue
+        answer = client.post(url, data={"csrf_token": token}, follow_redirects=False)
+        if answer.status_code in REFUSED:
+            continue
+        back = client.get(answer.headers.get("location", "/ui")).text
+        if answer.status_code != 303 or not NOTICE.search(back):
+            found.append(f"{method} {path} {answer.status_code}")
+    return found
+
+
+def _records(
+    services: Services, account_id: str
+) -> tuple[dict[str, str], Callable[[], tuple[Any, ...]]]:
+    """Records of the administrator to fill the paths with, and what
+    they hold, to see that the walk changed none of them."""
+    role = services.roles.create_role(
+        ADMIN, "reader", [Grant(accounts=["*"], allow=["mail.read"])]
+    )
+    other = services.users.create_user(ADMIN, "other", [], [])
+    token = services.auth.issue_token(other.id, "laptop").token
+    hook = services.webhooks.create_webhook(
+        ADMIN, WebhookCreate(url="https://hooks.example.com/mail")
+    )
+    ids = {
+        "account_id": account_id,
+        "message_id": "m1",
+        "thread_id": "m1",
+        "draft_id": "d1",
+        "attachment_id": "a1",
+        "job_id": "j1",
+        "role_id": role.id,
+        "user_id": other.id,
+        "token_id": token.id,
+        "webhook_id": hook.id,
+        "provider": "microsoft",
+        "sign_in_id": "s1",
+        "step": "microsoft",
+        "name": "log_level",
+        "app_id": "app1",
+        "passkey_id": "p1",
+        "device_id": "d1",
+        "path": "swagger-ui.css",
+    }
+    memory = memory_of(services, account_id)
+
+    def held() -> tuple[Any, ...]:
+        return (
+            services.roles.get_role(ADMIN, role.id),
+            services.users.get_user(ADMIN, other.id),
+            services.tokens.list_tokens(ADMIN, other.id),
+            services.webhooks.get_webhook(ADMIN, hook.id),
+            services.accounts.get(ADMIN, account_id),
+            [message.model_dump() for message in memory.messages],
+            [folder.model_dump() for folder in memory.folders],
+        )
+
+    return ids, held
+
+
+def test_every_route_refuses_a_user_without_any_right(
+    walked: tuple[Settings, Services, str],
+) -> None:
+    settings, services, account_id = walked
+    ids, held = _records(services, account_id)
+    before = held()
+    app = create_app(settings, services)
+    client = TestClient(app)
+    sign_in(client, *browser_user(services, name="nobody"))
+    assert not_refused(app, client, ids) == []
+    assert held() == before
+
+
+def test_the_own_page_is_open_to_a_user_without_any_right(
+    walked: tuple[Settings, Services, str],
+) -> None:
+    settings, services, _ = walked
+    client = TestClient(create_app(settings, services))
+    sign_in(client, *browser_user(services, name="nobody"))
+    [me] = services.users.list_users(ADMIN, name="nobody")
+    assert client.get(f"/ui/users/{me.id}").status_code == 200
+
+
+def test_a_route_without_a_check_is_found(
+    walked: tuple[Settings, Services, str],
+) -> None:
+    settings, services, account_id = walked
+    ids, _ = _records(services, account_id)
+    app = create_app(settings, services)
+
+    @app.get("/ui/unguarded")
+    async def unguarded(caller: Viewer) -> PlainTextResponse:
+        return PlainTextResponse("shown")
+
+    @app.post("/ui/unguarded")
+    async def change_unguarded(caller: Actor) -> RedirectResponse:
+        return RedirectResponse("/ui", status_code=303)
+
+    client = TestClient(app)
+    sign_in(client, *browser_user(services, name="nobody"))
+    assert not_refused(app, client, ids) == [
+        "GET /ui/unguarded 200",
+        "POST /ui/unguarded 303",
+    ]

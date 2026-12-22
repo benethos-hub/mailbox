@@ -21,13 +21,7 @@ from benethos_mailbox_service.web.pages.deps import Viewer, changing, if_allowed
 from benethos_mailbox_service.web.pages.navigation import mail_url
 from benethos_mailbox_service.web.pages.session import PATH
 
-try:
-    from fastapi.routing import iter_route_contexts
-except ImportError:  # An older FastAPI lists every route flat, with its path.
-
-    def iter_route_contexts(routes: Sequence[Any]) -> Iterator[Any]:
-        return iter(routes)
-
+from .route_helpers import iter_route_contexts
 
 CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
 # Before a session exists, each step compares a hidden nonce with the one

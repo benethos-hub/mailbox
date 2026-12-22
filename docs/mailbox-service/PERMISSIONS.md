@@ -20,7 +20,11 @@ it, only `identities` of 8.5 is not built.
    Groups bundle operations so grants stay readable. A grant may name
    groups, single operations or both.
 4. **Rights are checked in the domain**, once, for the API, the UI and
-   the MCP server alike. The web layer only says who is calling.
+   the MCP server alike. The web layer only says who is calling. A page
+   of the UI hides what its caller may not use, as a convenience, never
+   as the guard: a user without any right who opens a route of the UI
+   is refused by the domain, which a test walks over every route
+   ([UI.md](UI.md) 8 rule 3).
 5. **No escalation.** Whoever hands out rights holds them. A delegated
    administrator can make no one stronger than itself, and can manage
    only users it covers.
