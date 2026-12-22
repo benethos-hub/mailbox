@@ -160,7 +160,10 @@ Part of [UI.md](../UI.md): section 7.
   as "changed, not saved", is amber.
 - **Red on a control** says that it removes or ends something: the
   button of the Danger card, Revoke, Delete draft, the bin of a row
-  and the button of a question that cannot be undone. Sign out in the
+  and the button of a question that cannot be undone. An icon button
+  of that kind is red at rest as well, where the other icon buttons stay
+  quiet until pointed at: a touch screen points at nothing (2026-12-22).
+  A locked one stays faded. Sign out in the
   account menu is red as the entry that ends the session, the one red
   control whose step a new sign-in takes back.
 - **A fold says what it holds**: its head names the content and, where

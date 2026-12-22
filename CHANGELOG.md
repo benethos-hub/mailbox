@@ -745,6 +745,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   service's "missing right: delete_user." or "Account <id> not found.".
   A batch of users names each one it refused that way, and a sentence
   names no id: a right missing on an account reads "on this account".
+- `benethos-mailbox-service`: an icon button that removes or ends
+  something, such as the bin of a row and Delete for good in the head
+  of a mail, is red at rest, not only when pointed at, so on a touch
+  screen it is red too. The other icon buttons stay quiet.
 
 ## [0.19.0] - 2026-12-20
 
