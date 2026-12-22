@@ -34,7 +34,7 @@ record changes hands, and every sign-in. By area:
 | Accounts and OAuth (5.4) | account connected, changed, verified, removed. Connecting failed. Sign-in with a provider started, finished, failed | `accounts.connected`, `accounts.changed`, `accounts.verified`, `accounts.removed`, `accounts.connect_failed`, `accounts.oauth_started`, `accounts.oauth_finished`, `accounts.oauth_failed` |
 | Webhooks (5.7) | webhook created, changed, given a new secret, removed | `webhooks.created`, `webhooks.changed`, `webhooks.secret_renewed`, `webhooks.removed` |
 | Links to attachments (5.6) | a link made, a link used, with the address that fetched it, a link handed back when the mail server failed. Never the secret, never the URL | `mailbox.link_shared`, `mailbox.link_used`, `mailbox.link_returned` |
-| Rate limits (5.9) | address locked out, name waiting, token or address limited | `auth.locked_out`, `auth.name_braked`, `http.rate_limited` |
+| Rate limits (5.9) | address locked out, name waiting, the codes of a user's app waiting, token or address limited | `auth.locked_out`, `auth.name_braked`, `auth.code_braked`, `http.rate_limited` |
 | The rest (5.8) | recovery key shown, service log read, one-time password made on the host | `system.recovery_shown`, `system.log_read`, `users.password_set` |
 | Settings (5.8) | a setting changed, set back to its default or taken from the configuration, with the value before and after, a secret as set or not set. The settings imported, the configuration made their source again | `system.setting_changed`, `system.settings_import`, `system.settings_source` |
 

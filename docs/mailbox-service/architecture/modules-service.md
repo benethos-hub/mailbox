@@ -174,6 +174,10 @@ packages/mailbox-service/
                         #   /ui, the content security policy
         zone.py         # the time zone of a request: the user's,
                         #   the browser's cookie, else UTC
+        user_page.py    # the page of a user and of a new one, for
+                        #   every route that comes back to it
+        activity_links.py  # the tag of an outcome and the page of the
+                        #   record an activity names
         user_settings.py  # the tab Settings of a user's page: the
                         #   own password, zone and addresses
         message_lists.py  # the list a message was opened from, a
@@ -224,7 +228,10 @@ packages/mailbox-service/
                         #   user's own addresses to fetch a file
                         #   from), one module each, the rules they
                         #   share in rules.py, effective rights in
-                        #   effective.py
+                        #   effective.py. One change of a user
+                        #   (changing.py), the batch of the list
+                        #   (batch.py), the grants that follow an
+                        #   account (account_grants.py)
       accounts/         # AccountService, Adapters (the live adapter per
                         #   account), OAuthService, abilities: what each
                         #   operation needs of an account, 501 for a lack or

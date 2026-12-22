@@ -76,6 +76,12 @@ class SecondFactors:
     def codes_left(self, user_id: str) -> int:
         return self.recovery.left(user_id)
 
+    @staticmethod
+    def of_an_app(presented: str, answer: Answer | None) -> bool:
+        """Whether what was typed is a code of an app, which is short enough
+        to be guessed, not a recovery code or a passkey."""
+        return answer is None and totp.is_code(presented)
+
     def check(
         self, user_id: str, presented: str, answer: Answer | None = None
     ) -> Taken | None:

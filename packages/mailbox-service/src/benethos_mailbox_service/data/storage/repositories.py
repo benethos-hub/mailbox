@@ -23,6 +23,7 @@ from .credentials import (
     InMemoryKeyRepository,
     KeyRepository,
 )
+from .grants import GrantReader
 from .idempotency import IdempotencyRepository, InMemoryIdempotencyRepository
 from .index import InMemoryMessageIndexRepository, MessageIndexRepository
 from .links import InMemoryLinkRepository, LinkRepository
@@ -101,6 +102,9 @@ class Repositories:
     links: LinkRepository
     outbox: OutboxRepository
     settings: SettingsRepository
+    # What reads the grants of the users and roles, and tells of those it
+    # reads in part. None in memory, where every grant is one just given.
+    grants: GrantReader | None = None
     # The store behind them, for backups and for closing. None in memory.
     store: Store | None = None
     # On a server: whether its database is closed to every other role.
@@ -167,12 +171,13 @@ def open_repositories(
 def repositories_on(db: Database) -> Repositories:
     """The repositories on a database already open, each on that one.
     The one place that names the classes of the database."""
+    reader = GrantReader()
     return Repositories(
         accounts=SqlAccountRepository(db),
-        users=SqlUserRepository(db),
-        roles=SqlRoleRepository(db),
+        users=SqlUserRepository(db, reader),
+        roles=SqlRoleRepository(db, reader),
         tokens=SqlTokenRepository(db),
-        callers=SqlCallerRepository(db),
+        callers=SqlCallerRepository(db, reader),
         passwords=SqlPasswordRepository(db),
         totp=SqlTotpRepository(db),
         passkeys=SqlPasskeyRepository(db),
@@ -188,5 +193,6 @@ def repositories_on(db: Database) -> Repositories:
         links=SqlLinkRepository(db),
         outbox=SqlOutboxRepository(db),
         settings=SqlSettingsRepository(db),
+        grants=reader,
         store=db,
     )

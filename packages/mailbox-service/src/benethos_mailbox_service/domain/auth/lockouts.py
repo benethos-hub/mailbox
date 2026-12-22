@@ -1,7 +1,9 @@
-"""The brakes on guessing: a client address and a user name.
+"""The brakes on guessing: a client address, a user name and the codes of
+a user's app.
 
 Two ``SignInThrottle`` count the failures, one per client address, one
-per user name whatever the address. This module asks them, tells them
+per user name whatever the address, and ``CodeWaits`` the wrong codes in
+a row of a user. This module asks them, tells them
 of each failure and of a success, and logs when one locks out or a
 lockout ends. Which credential failed stays with ``AuthService``.
 """
@@ -17,6 +19,7 @@ from ...errors import RateLimitedError
 from ..activity import ActivityLog, Actor, someone
 from ..activity import auth as said
 from ..rights import Access
+from .code_waits import CodeWaits
 from .throttle import SignInThrottle
 
 # A user name that fails this often in the window waits this long, from
@@ -38,6 +41,7 @@ class Lockouts:
         """``throttle`` slows down a client address that fails to sign
         in, ``names`` a user name, whatever the address."""
         self._activity = activity
+        self._codes = CodeWaits(clock)
         self._throttle = throttle or SignInThrottle(clock=clock)
         self._names = names or SignInThrottle(
             limit=NAME_LIMIT, window=NAME_WINDOW, lockout=NAME_LOCKOUT, clock=clock
@@ -94,6 +98,21 @@ class Lockouts:
         if access.source is not None:
             self.failed(access.source)
         self.failed_name(key, user, Actor.of(access))
+
+    def check_code(self, user: User) -> None:
+        """``CodeWaitError`` while no code of the user's app is taken."""
+        self._codes.check(user.id)
+
+    def failed_code(self, user: User, by: Actor) -> None:
+        """A wrong code of the user's app, counted for the user alone."""
+        wait = self._codes.failed(user.id)
+        if wait is not None:
+            minutes = int(wait.total_seconds() // 60)
+            self._activity.record(said.CodeBraked(by=by, user=user, minutes=minutes))
+
+    def right_code(self, user: User) -> None:
+        """A right second step, by any method."""
+        self._codes.succeeded(user.id)
 
     def succeeded(self, source: str, key: str) -> None:
         """A sign-in that passed clears the source and the name."""

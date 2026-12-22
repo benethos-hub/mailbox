@@ -14,7 +14,7 @@ from ..deps import Actor
 from ..forms import FormError, failing, text_of
 from ..navigation import settings_tab
 from ..templates import back
-from .users import user_page
+from ..user_page import user_page
 
 router = APIRouter()
 

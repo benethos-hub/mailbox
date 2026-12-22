@@ -142,9 +142,10 @@ could make the connection now: the user exists, is not disabled, may
 sign in to the UI, has a password and, unless
 `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` is off, a second factor. Then
 the app acts with every right of its user, as an API token does, but
-for one thing: it makes no way to sign in and removes none. An API
-token, a password, the second factor and its devices answer `403`
-through a connection, for every user, its own included
+for two things. It makes no way to sign in and removes none: an API
+token, a password, the second factor and its devices, and switching the
+UI sign-in off, answer `403` through a connection, for every user, its
+own included. And it makes no webhook and changes none
 ([PERMISSIONS.md](../PERMISSIONS.md)).
 
 - A token not taken answers as a wrong API token does, `401`, and

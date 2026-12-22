@@ -40,6 +40,7 @@ from ..domain.settings import LiveSettings, SecretProbe, SettingsView
 from ..domain.sync import SyncService, SyncWorker
 from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
+    AccountGrants,
     AttachUrlService,
     ConnectionService,
     Effective,
@@ -391,25 +392,29 @@ class _Domain:
 
     def _account_service(self, offered: providers.Offered) -> AccountService:
         worker, sync = self.worker, self.sync
+        repositories = self._base.repositories
+        grants = AccountGrants(
+            repositories.users, repositories.roles, self._base.activity
+        )
 
         def deleted(account_id: str) -> None:
             sync.forget_account(account_id)
             worker.forget(account_id)
 
         def removed(access: Access, account_id: str) -> None:
-            self.users.account_removed(access, account_id)
+            grants.removed(access, account_id)
             # Built after the accounts, reached once an account is removed.
             self.webhooks.account_removed(access, account_id)
 
         hooks = AccountHooks(
             on_delete=deleted,
             on_remove=removed,
-            on_connect=self.users.connected,
+            on_connect=grants.connected,
             on_ready=worker.take_up,
             check_host=self._fetcher.checked_address,
         )
         return AccountService(
-            self._base.repositories.accounts,
+            repositories.accounts,
             self._vault,
             self._adapters,
             hooks,

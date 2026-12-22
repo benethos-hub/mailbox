@@ -7,6 +7,10 @@ import re
 
 from fastapi.testclient import TestClient
 
+from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.models import Grant
+
+from ...conftest import ADMIN
 from ...ui_helpers import post
 
 
@@ -92,3 +96,30 @@ def test_a_refusal_of_no_row_opens_the_rows_as_before(ui: TestClient) -> None:
     assert 'class="notice err"' in page
     assert _marked(page) == []
     assert _open_rows(page) == ["0", "1", "new"]
+
+
+def test_a_stored_grant_that_sends_to_nobody_is_not_widened_by_a_save(
+    ui: TestClient, services: Services
+) -> None:
+    """The page as it is, saved untouched and with another field changed."""
+    stored = Grant(accounts=["*"], allow=["send"], recipients=[])
+    user = services.users.create_user(ADMIN, "bot", [], [])
+    users = services.repositories.users
+    users.save(user.model_copy(update={"grants": [stored]}))
+    page = ui.get(f"/ui/users/{user.id}?tab=rights").text
+    assert "sending to</span> nobody" in page
+    assert 'name="g0_nobody" value="1" checked' in page
+    form = {
+        "grants": "1",
+        "g0_accounts": "*",
+        "g0_allow": "send",
+        "g0_nobody": "1",
+        "signs_in_to": "api",
+    }
+    post(ui, f"/ui/users/{user.id}", {**form, "disabled": "1"})
+    saved = users.get(user.id)
+    assert (saved.grants, saved.disabled) == ([stored], True)
+    # Unticked, it is a choice: to anyone.
+    del form["g0_nobody"]
+    post(ui, f"/ui/users/{user.id}", form)
+    assert users.get(user.id).grants[0].recipients is None

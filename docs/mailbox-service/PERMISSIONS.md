@@ -210,8 +210,13 @@ from becoming a way up:
   to sign in and removes none, for any user, its own included: no API
   token, no password, no second factor or device of it removed
   (`create_token`, `set_password`, `remove_second_factor`,
-  `remove_totp_device`, `remove_passkey` answer `403`). So nothing it
-  did outlives its connection.
+  `remove_totp_device`, `remove_passkey` answer `403`, and so does
+  `update_user` with `ui_sign_in: false`, which deletes the password and
+  the second factor). It makes no webhook and changes none
+  (`create_webhook`, `update_webhook`, `renew_webhook_secret` answer
+  `403`), since a webhook belongs to its user and would go on posting. So
+  no way to sign in and no webhook it had a hand in outlives its
+  connection. What it changed otherwise stays, a user it deleted as well.
 - **Disabled** ends every credential at once. Rights changes count from
   the next request.
 - A second factor for UI users, TOTP since 2026-10-09 and passkeys
@@ -328,6 +333,15 @@ years, ahead (`MAX_TOKEN_DAYS` in `domain/auth/tokens.py`), the same
 over the API and the UI, or is null for a token without an end.
 
 ### 8.5 Two more constraints
+
+`recipients` names whom a grant may send to: an address, `*@domain` or
+`*`. Left out, it sends to anyone. An empty list is refused for a grant
+given now (2026-12-22): it would send to nobody, and an editor that shows
+it as an empty field would turn it into anyone. One stored before stays
+as it is, and the editor says so. A grant holds at most 1,000 accounts,
+200 rights, 100 recipients and 100 folders. A stored entry the rules
+refuse, from an earlier version, is left out when it is read, never so
+that the grant gives more, and the log names the user or the role once.
 
 Both narrow a grant and are checked in the domain, as `recipients` is:
 

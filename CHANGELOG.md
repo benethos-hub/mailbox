@@ -768,6 +768,25 @@ adheres to [Semantic Versioning](https://semver.org/).
   while a program runs on the database, with `StorageInUseError`. A
   `Place` has `exclusive`, the lock of a running program held for a
   block. `locked=True` for a caller that holds it already.
+- `benethos-mailbox-service`: wrong codes of an app in a row make a wait
+  that grows, per user and whatever the address: after 5 none is taken
+  for a minute, then twice as long after each 5 more, up to a day. A
+  passkey and a recovery code pass meanwhile, a right one clears it. It
+  is in the audit as `auth.code_braked`. Whoever held a password could
+  try some 14,000 codes a day.
+- **Breaking:** `benethos-mailbox-service`: a connected app is refused
+  `ui_sign_in: false` for a user, which deletes the password and the
+  second factor, and to make or change a webhook, which would go on
+  posting after the connection ended. Both answer `403`.
+- **Breaking:** `benethos-mailbox-service`: `recipients: []` in a grant is
+  refused with `400`: it sends to nobody. Leave `recipients` out to send
+  to anyone, or name `*`. A grant stored so stays, also when the rights
+  of its user are saved unchanged beside another change. A grant holds at
+  most 1,000 accounts and 200 rights.
+- `benethos-mailbox-service`, `benethos-mailbox-common`: a name and a
+  description hold no mark that turns the direction of the text and no
+  space of no width, `values.text.has_control` finds both. The joiners of
+  an emoji stay. A name stored before keeps them until it is changed.
 
 ### Fixed
 - `benethos-mailbox-agents`: an account that does not answer, or that
@@ -1064,6 +1083,33 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: `restore` with
   `MAILBOX_SERVICE_STORAGE=memory` is refused, as `backup` is. It wrote
   a file the service never read.
+- `benethos-mailbox-service`: a save of one's own addresses to attach
+  from no longer undoes what an administrator changes in the same
+  moment. A user disabled, or without a right, during the second the
+  password is checked had both back, a deleted one existed again.
+- `benethos-mailbox-service`: a one-time password an administrator sets
+  while the user changes the old one stays, and has to be changed. A
+  sign-in with a password that is changed in the same moment gets no
+  session. A user deleted or made an API user while a password is set for
+  it gets none.
+- `benethos-mailbox-service`: a sign-in that waits for its code ends when
+  the password is changed.
+- `benethos-mailbox-service`: the editor of rights no longer turns a
+  grant that sends to nobody into one that sends to anyone when the page
+  is saved.
+- `benethos-mailbox-service`: a grant loaded from a role that sends by a
+  single right, `send_message` or `send_draft`, has to name its
+  recipients as one with the group `send` does.
+- `benethos-mailbox-service`: a stored grant that breaks a rule of a later
+  version no longer makes every call of every user answer `500`.
+- `benethos-mailbox-service`: a batch on the page Users asks for the
+  right before it looks at a user, takes 100 users at most and records
+  no id that is no user. Anyone signed in could fill the audit with a
+  thousand records of their own text per request. A record of the audit
+  and a line kept for the log page hold the start and the end of a long
+  text.
+- `benethos-mailbox-service`: a batch on the page Users says how many of
+  the ticked users are gone, in place of their ids.
 
 ## [0.19.0] - 2026-12-20
 

@@ -4,6 +4,8 @@ all."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from ...data.models import Grant, Role, User
 from ...data.storage import RoleRepository
 from ...errors import BadRequestError, ConflictError
@@ -86,7 +88,7 @@ class RoleService:
             )
         self._rules.require_an_administrator(role=new)
         with self._activity.atomic():
-            role = self._save(access, new)
+            role = self._save(access, new, before.grants)
             self._activity.record(
                 said.RoleReplaced(
                     by=Actor.of(access),
@@ -116,8 +118,9 @@ class RoleService:
         self._roles.get(role_id)
         return self._rules.holders(role_id)
 
-    def _save(self, access: Access, role: Role) -> Role:
-        validate(role.grants, role.service, role=True)
+    def _save(self, access: Access, role: Role, held: Sequence[Grant] = ()) -> Role:
+        """``held``: the grants the role has now."""
+        validate(role.grants, role.service, role=True, held=held)
         require_covers(access, role.grants, role.service)
         self._roles.save(role)
         return role

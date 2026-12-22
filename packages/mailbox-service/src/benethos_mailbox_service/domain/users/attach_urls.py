@@ -82,15 +82,10 @@ class AttachUrlService:
             own = []
         return list(dict.fromkeys([*self.installation(), *filter(_holds, own)]))
 
-    def needs_code(self, access: Access) -> bool:
-        """Whether the caller confirms a change with a code or a passkey
-        of its second factor as well."""
+    def has_second_factor(self, access: Access) -> bool:
+        """Whether the caller has a second factor, which a save of a list
+        asks for beside the password. Who may save is asked apart."""
         return self._auth.has_second_factor(access.user_id)
-
-    def own(self, access: Access) -> list[str]:
-        """The caller's own list."""
-        access.require("set_own_attach_urls")
-        return self._users.get(access.user_id).attach_urls
 
     def review_own(self, access: Access, urls: list[str]) -> AddressReview:
         """What saving ``urls`` as the caller's own list would change. An
@@ -109,29 +104,48 @@ class AttachUrlService:
     ) -> SavedAddresses:
         """The caller's own list as ``urls``, after the caller's proof.
         Only the caller's own: no other user is reached through it."""
-        access.require("set_own_attach_urls")
-        return await self._set(access, self._users.get(access.user_id), urls, proof)
+
+        def own(now: Access) -> User:
+            now.require("set_own_attach_urls")
+            return self._users.get(now.user_id)
+
+        return await self._set(access, own, urls, proof)
 
     async def set_for(
         self, access: Access, user_id: str, urls: list[str], proof: Proof
     ) -> SavedAddresses:
         """The list of user ``user_id`` as ``urls``, by a caller who may
         update that user, after the caller's own proof."""
-        user = self._rules.managed(access, "update_user", user_id)
-        return await self._set(access, user, urls, proof)
+
+        def managed(now: Access) -> User:
+            return self._rules.managed(now, "update_user", user_id)
+
+        return await self._set(access, managed, urls, proof)
 
     async def _set(
-        self, access: Access, user: User, urls: list[str], proof: Proof
+        self,
+        access: Access,
+        reached: Callable[[Access], User],
+        urls: list[str],
+        proof: Proof,
     ) -> SavedAddresses:
+        """``reached``: the user whose list it is, for a caller with the
+        right to it."""
+        user = reached(access)
         # An address that breaks a rule is refused before the proof is
         # asked, so a mistake costs no attempt. An empty field is no entry.
         kept = fetch_addresses(url for url in urls if url.strip())
         if kept == user.attach_urls:
             return SavedAddresses(kept, changed=False)
+        rights = self._auth.rights_after(access)
         await self._auth.reconfirm(access, proof.password, proof.code, proof.answer)
+        # The proof takes most of a second: the user and the right to it are
+        # read again, and the list alone is written, so what an administrator
+        # changed meanwhile stays.
+        user = reached(rights())
         updated = user.model_copy(update={"attach_urls": kept})
         with self._activity.atomic():
-            self._users.save(updated)
+            self._users.set_attach_urls(user.id, kept)
             self._activity.record(
                 said.UserChanged(
                     by=Actor.of(access), user=updated, changed=("attach_urls",)

@@ -21,7 +21,6 @@ from benethos_mailbox_service.errors import (
 from ...conftest import ADMIN
 from ..factor_helpers import (
     SECRET,
-    SOURCE,
     START,
     Clock,
     access_of,
@@ -31,6 +30,7 @@ from ..factor_helpers import (
     details,
     device_id,
     now_code,
+    second_step,
     with_factor,
 )
 
@@ -164,12 +164,16 @@ async def test_a_code_of_any_device_signs_in(
         factor_services, user, factor_clock, "Tablet", now_code(phone, factor_clock)
     )
     factor_clock.tick(seconds=totp.STEP_SECONDS)
-    factor_services.auth.sign_in_with_code(
-        user.id, now_code(tablet, factor_clock), source=SOURCE
+    second_step(
+        factor_services,
+        user,
+        now_code(tablet, factor_clock),
     )
     # Each device keeps its own steps: the phone's code of this step works.
-    factor_services.auth.sign_in_with_code(
-        user.id, now_code(phone, factor_clock), source=SOURCE
+    second_step(
+        factor_services,
+        user,
+        now_code(phone, factor_clock),
     )
     # Both at the same time: in no certain order.
     assert sorted(details(factor_services, "auth.signed_in")) == [
@@ -211,7 +215,7 @@ async def test_adding_a_device_ends_the_sessions_before(
     factor_services: Services, factor_clock: Clock
 ) -> None:
     user, _, codes = await with_factor(factor_services, factor_clock)
-    before = factor_services.auth.sign_in_with_code(user.id, codes[0], source=SOURCE)
+    before = second_step(factor_services, user, codes[0])
     access = access_of(factor_services, user)
     begun = await factor_services.totp.begin(access, "Tablet", SECRET, codes[1])
     name, tablet = begun.name, begun.secret
@@ -231,7 +235,7 @@ async def test_a_device_is_renamed_and_sessions_stay(
     factor_services: Services, factor_clock: Clock
 ) -> None:
     user, _, codes = await with_factor(factor_services, factor_clock)
-    signed = factor_services.auth.sign_in_with_code(user.id, codes[0], source=SOURCE)
+    signed = second_step(factor_services, user, codes[0])
     access = access_of(factor_services, user)
     factor_services.totp.rename(
         access, device_id(factor_services, user, "Phone"), "Old phone"
@@ -333,7 +337,7 @@ async def test_an_administrator_removes_one_device(
 ) -> None:
     user, _, codes = await with_factor(factor_services, factor_clock)
     await add_device(factor_services, user, factor_clock, "Tablet", codes[0])
-    signed = factor_services.auth.sign_in_with_code(user.id, codes[1], source=SOURCE)
+    signed = second_step(factor_services, user, codes[1])
     factor_services.totp.remove_device(
         ADMIN, user.id, device_id(factor_services, user, "Phone")
     )
@@ -353,8 +357,10 @@ async def test_an_administrator_removes_every_device(
     factor_services: Services, factor_clock: Clock
 ) -> None:
     user, secret, _ = await with_factor(factor_services, factor_clock)
-    signed = factor_services.auth.sign_in_with_code(
-        user.id, now_code(secret, factor_clock), source=SOURCE
+    signed = second_step(
+        factor_services,
+        user,
+        now_code(secret, factor_clock),
     )
     factor_services.factors.remove(ADMIN, user.id)
     assert not factor_services.auth.has_second_factor(user.id)

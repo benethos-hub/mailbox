@@ -14,8 +14,8 @@ from .passwords import MAX_LENGTH as MAX_PASSWORD
 from .passwords import MIN_LENGTH as MIN_PASSWORD
 from .passwords import Passwords
 from .recovery import HASH_LABEL, RecoveryCodes
-from .service import MAX_CODE, MAX_NAME, AuthService
-from .signin import SignedIn, SignInState
+from .service import MAX_CODE, AuthService
+from .signin import MAX_NAME, SignedIn, SignInState
 from .throttle import SignInThrottle
 from .tokens import IssuedToken, TokenState, is_api_token
 from .totp import Totp

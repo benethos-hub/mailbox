@@ -247,3 +247,27 @@ class NameBraked(Activity):
 
     def touched(self) -> str | None:
         return self.user.id if self.user else None
+
+
+@dataclass(frozen=True, kw_only=True)
+class CodeBraked(Activity):
+    """Too many wrong codes of a user's app in a row, after the right
+    password. No code of it is taken for a while."""
+
+    name: ClassVar[str] = "code_braked"
+    audited: ClassVar[bool] = True
+    outcome: ClassVar[ActivityOutcome] = "refused"
+    level: ClassVar[int] = logging.WARNING
+
+    user: User
+    minutes: int
+
+    def says(self) -> str:
+        return f"typed too many wrong codes in a row for {user(self.user)}"
+
+    def why(self) -> str:
+        wait = f"{self.minutes} minute{'s' if self.minutes != 1 else ''}"
+        return f"no code of the app is taken for {wait}"
+
+    def touched(self) -> str | None:
+        return self.user.id

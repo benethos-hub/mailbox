@@ -3,8 +3,8 @@
 No escalation: a caller can only hand out rights it holds itself, and can
 only manage a user whose rights it holds itself. A change never leaves
 the service without an enabled administrator who can sign in to the UI.
-A connected app makes no way to sign in and removes none, so nothing it
-did outlives its connection.
+A connected app makes no way to sign in and removes none, so none it had
+a hand in outlives its connection.
 """
 
 from __future__ import annotations
@@ -20,8 +20,10 @@ from ...errors import BadRequestError, ConflictError, ForbiddenError, NotFoundEr
 from ..auth import MAX_NAME
 from ..rights import Access, permissions
 
-# What makes or removes a way to sign in: refused to a connected app,
-# for every user, its own included.
+# The operations that make or remove a way to sign in and nothing else:
+# refused to a connected app, for every user, its own included. Another
+# one that does so among other things asks ``require_no_connection`` where
+# it does.
 SIGN_IN_WAYS = frozenset(
     {
         "create_token",
@@ -31,6 +33,14 @@ SIGN_IN_WAYS = frozenset(
         "remove_passkey",
     }
 )
+
+
+def require_no_connection(access: Access) -> None:
+    """Refuses a connected app, before a password, a token or a second
+    factor of a user is made or deleted, whatever the operation is
+    called."""
+    if access.connection is not None:
+        raise ForbiddenError("a connected app cannot make or remove a way to sign in")
 
 
 class UserRules:
@@ -44,10 +54,8 @@ class UserRules:
         """The user the caller does ``operation`` on: with the right to it,
         and holding every right the user has. A connected app is refused
         what makes or removes a way to sign in."""
-        if operation in SIGN_IN_WAYS and access.connection is not None:
-            raise ForbiddenError(
-                "a connected app cannot make or remove a way to sign in"
-            )
+        if operation in SIGN_IN_WAYS:
+            require_no_connection(access)
         access.require(operation)
         user = self._users.get(user_id)
         self.require_covers_user(access, user)
@@ -78,13 +86,16 @@ class UserRules:
         user: User,
         grants: list[Grant] | None = None,
         service: list[str] | None = None,
+        held: Sequence[Grant] = (),
     ) -> None:
         """The caller covers the user's rights and roles. ``grants`` and
         ``service``, the rights given now, all of them unless said, name
-        known rights of the right kind."""
+        known rights of the right kind. ``held``: the grants the user has
+        now."""
         validate(
             user.grants if grants is None else grants,
             user.service if service is None else service,
+            held=held,
         )
         role_grants, role_service = self.role_rights(user.roles)
         require_covers(
@@ -177,7 +188,8 @@ def named(what: str, name: str) -> str:
         raise BadRequestError(f"the name of {what} has {MAX_NAME} characters at most")
     if text.has_control(name):
         raise BadRequestError(
-            f"the name of {what} must not hold a line break or a control character"
+            f"the name of {what} must not hold a line break, a control "
+            "character or an invisible mark"
         )
     return name
 
@@ -200,8 +212,8 @@ def described(description: str) -> str | None:
         )
     if text.has_control(description):
         raise BadRequestError(
-            "the description of a user must not hold a line break or a "
-            "control character"
+            "the description of a user must not hold a line break, a "
+            "control character or an invisible mark"
         )
     return description
 
@@ -223,19 +235,32 @@ def fetch_addresses(values: Iterable[str]) -> list[str]:
 
 
 def validate(
-    grants: Iterable[Grant], service: Iterable[str], *, role: bool = False
+    grants: Iterable[Grant],
+    service: Iterable[str],
+    *,
+    role: bool = False,
+    held: Sequence[Grant] = (),
 ) -> None:
     """Rights on accounts in grants, rights of the service in ``service``:
     a name in the wrong place answers 400, it is never moved silently. A
     grant of a user names an account or ``*``. One of a ``role`` may name
     none: it gives nothing then, and the role is loaded as a template
-    (PERMISSIONS.md 2)."""
+    (PERMISSIONS.md 2). ``held``: the grants stored now. One of them that
+    sends to nobody stays as it is, none is given (decided
+    2026-12-22)."""
     permissions.check_service(service)
     for grant in grants:
         if not grant.accounts and not role:
             raise BadRequestError("a grant needs at least one account or '*'")
         if any(text.has_control(account) for account in grant.accounts):
             raise BadRequestError("an account id holds a control character")
+        if any(text.has_control(folder) for folder in grant.folders or []):
+            raise BadRequestError("a folder of a grant holds a control character")
+        if grant.recipients == [] and grant not in held:
+            raise BadRequestError(
+                "recipients is empty, which sends to nobody: name an address, "
+                "*@domain or *, or leave it out to send to anyone"
+            )
         permissions.check_grant(grant.allow)
 
 

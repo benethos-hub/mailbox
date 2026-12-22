@@ -4,6 +4,7 @@ caller's rights, a one-time password made by the service."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -74,12 +75,13 @@ class PasswordService:
         no recovery code."""
         user = self._users.get(access.user_id)
         try:
-            await self._auth.confirm(access, current)
+            checked = await self._auth.confirm(access, current)
         except BadRequestError:
             raise BadRequestError("the current password is not right") from None
         if new == current:
             raise BadRequestError("the new password is the current one")
         hashed = await self._auth.passwords.hashed(new, user.name)
+        self._require_unchanged(user, checked)
         if self.needs_code(access):
             self._auth.confirm_code(access, code, answer)
         with self._activity.atomic():
@@ -94,14 +96,12 @@ class PasswordService:
         it can sign in as that user. Without ``new`` the service makes a
         one-time password and returns it, to be shown once. Either must be
         changed at the next sign-in."""
-        user = self._settable(access, user_id)
-        password = await self._force(user, new, Actor.of(access))
+        password = await self._forced(access, user_id, new)
         return password if new is None else None
 
     async def one_time_password(self, access: Access, user_id: str) -> str:
         """``set_password`` without a password: the one the service made."""
-        user = self._settable(access, user_id)
-        return await self._force(user, None, Actor.of(access))
+        return await self._forced(access, user_id, None)
 
     async def reset_password(self, name: str) -> OneTimePassword:
         """A new one-time password for the user of this name, to be changed
@@ -120,19 +120,48 @@ class PasswordService:
 
     async def one_time(self, user: User) -> str:
         """A one-time password the host set, e.g. for a new administrator."""
-        return await self._force(user, None, HOST)
+        return await self._force(
+            user.name, lambda: self._users.get(user.id), None, HOST
+        )
 
-    async def _force(self, user: User, new: str | None, by: Actor) -> str:
+    async def _forced(self, access: Access, user_id: str, new: str | None) -> str:
+        """``_force`` within the caller's rights, asked once more after the
+        hash, which takes most of a second."""
+        name = self._settable(access, user_id).name
+        rights = self._auth.rights_after(access)
+        return await self._force(
+            name,
+            lambda: self._settable(rights(), user_id),
+            new,
+            Actor.of(access),
+        )
+
+    async def _force(
+        self, name: str, reached: Callable[[], User], new: str | None, by: Actor
+    ) -> str:
         """A password the user must change at its next sign-in: ``new``, or
-        without it a random one, to be shown once. Returns the one set."""
+        without it a random one, to be shown once. Returns the one set.
+        ``reached`` answers the user after the hash, or refuses: one deleted
+        or made an API user meanwhile gets no password."""
         password = secret.token(ONE_TIME_BYTES) if new is None else new
-        hashed = await self._auth.passwords.hashed(password, user.name)
+        hashed = await self._auth.passwords.hashed(password, name)
+        user = reached()
         with self._activity.atomic():
             self._auth.passwords.keep(user.id, hashed, must_change=True)
             self._activity.record(
                 said.PasswordSet(by=by, user=user, one_time=new is None)
             )
         return password
+
+    def _require_unchanged(self, user: User, checked: datetime) -> None:
+        """The password is still the one of ``checked``, the stamp the
+        current one was held to. A one-time password an administrator made
+        since stays, with its change at the next sign-in."""
+        stored = self._auth.passwords.stored(user.id)
+        if stored is None or stored.updated_at != checked:
+            raise ConflictError(
+                "your password was set anew meanwhile: sign in with the new one"
+            )
 
     def _settable(self, access: Access, user_id: str) -> User:
         """The user whose password the caller may set."""

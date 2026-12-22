@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import ActivityFilter, Grant, User
 from benethos_mailbox_service.data.secrets import Party, totp
-from benethos_mailbox_service.domain.auth import Answer
+from benethos_mailbox_service.domain.auth import Answer, SignedIn
 from benethos_mailbox_service.domain.rights import Access
 
 from ..clocks import Clock
@@ -113,3 +113,15 @@ def details(services: Services, name: str) -> list[str]:
         ADMIN, limit=100, matching=ActivityFilter(activity=name)
     )
     return [record.detail for record in found.items]
+
+
+def second_step(
+    services: Services, user: User, code: str, answer: Answer | None = None
+) -> SignedIn:
+    """The step after the password: a code or a passkey, with the stamp of
+    the password as the first step answers it."""
+    stored = services.auth.passwords.stored(user.id)
+    assert stored is not None
+    return services.auth.sign_in_with_code(
+        user.id, code, source=SOURCE, stamp=stored.updated_at, answer=answer
+    )

@@ -32,7 +32,7 @@ from ...data.models import (
 )
 from ...data.secrets import CredentialVault
 from ...data.storage import Delivery, WebhookRecord, WebhookRepository
-from ...errors import BadRequestError, missing
+from ...errors import BadRequestError, ForbiddenError, missing
 from ..activity import ActivityLog, Actor
 from ..activity import webhooks as said
 from ..changes import ChangeFeed
@@ -74,6 +74,7 @@ class WebhookService:
 
     def create_webhook(self, access: Access, request: WebhookCreate) -> CreatedWebhook:
         access.require("create_webhook")
+        _require_no_connection(access)
         _check_url(request.url)
         for account_id in request.accounts or []:
             access.require("list_changes", account_id)
@@ -165,6 +166,7 @@ class WebhookService:
         out stays, ``accounts`` set to None is every account the caller may
         read. Its deliveries and its secret stay."""
         access.require("update_webhook")
+        _require_no_connection(access)
         hook = self._own(access, webhook_id).webhook
         given = request.model_fields_set
         for name in ("url", "events"):
@@ -215,6 +217,7 @@ class WebhookService:
         once. The one before stops at once: the next post is signed with the
         new one."""
         access.require("renew_webhook_secret")
+        _require_no_connection(access)
         hook = self._own(access, webhook_id).webhook
         secret = SECRET_PREFIX + secret_values.token()
         sealed = self._vault.seal(sealed_label(webhook_id), SecretStr(secret))
@@ -274,6 +277,14 @@ def _host(url: str) -> str:
     """The host a webhook posts to, for the log: never the whole URL,
     which may carry a key."""
     return host_of(url) or "an unknown host"
+
+
+def _require_no_connection(access: Access) -> None:
+    """Refuses a connected app (decided 2026-12-22): a webhook belongs to
+    its user, so one the app made or turned to another address would go on
+    posting after the connection ended."""
+    if access.connection is not None:
+        raise ForbiddenError("a connected app cannot make or change a webhook")
 
 
 def _check_url(url: str) -> None:

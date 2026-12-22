@@ -349,6 +349,29 @@ class SettingsSourceChanged(Activity):
 
 
 @dataclass(frozen=True, kw_only=True)
+class GrantsReadInPart(Activity):
+    """Stored grants of a user or a role hold entries this version refuses,
+    from an earlier one. They are left out and give nothing. Never their
+    text."""
+
+    name: ClassVar[str] = "grants_in_part"
+    level: ClassVar[int] = logging.WARNING
+
+    holder: str
+    record: str
+
+    def says(self) -> str:
+        return (
+            f"left out entries of the stored grants of {self.holder} "
+            f"{self.record} that this version refuses: open and save them to "
+            "see what is left"
+        )
+
+    def touched(self) -> str | None:
+        return self.record
+
+
+@dataclass(frozen=True, kw_only=True)
 class SettingsUnread(Activity):
     """Rows of settings the checks of this version refuse, after a
     downgrade for example. They do not apply. Their names alone."""
