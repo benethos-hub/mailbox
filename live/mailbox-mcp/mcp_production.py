@@ -7,7 +7,8 @@ for real, as its README says, and removed again.
     uv run python live/mailbox-mcp/mcp_production.py --down
 
 The Docker host is the shell ``LIVE_DOCKER_SHELL`` of ``live/.env``
-names, such as ``ssh <host>`` or ``wsl -u root --``, or this machine. The
+names, such as ``wsl -u root --``, or this machine. The project's ports
+are asked on this machine, so another one is no Docker host for it. The
 folder goes into ``~/mailbox-production-check`` there, as the project
 ``mailbox-production-check``, its ports on 127.0.0.1 alone: Caddy on
 36443 with a certificate of its own authority, the service on 36080.
@@ -60,6 +61,7 @@ import httpx
 from common.accounts import accounts, read_env, register_all
 from common.admin import csrf_of, ui_sign_in, ui_token
 from common.connected_service import add_authenticator, now_code
+from common.page import field
 from common.run import Run
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
@@ -198,10 +200,10 @@ def signed_in(
     """A new browser of admin, signed in with the password and a code."""
     browser = browser_of(tls)
     asked = ui_sign_in(browser, "admin", password)
-    nonce = re.search(r'name="nonce" value="([^"]+)"', asked.text)
     code, _ = now_code(secret, after)
     done = browser.post(
-        "/ui/login/code", data={"code": code, "nonce": nonce.group(1) if nonce else ""}
+        "/ui/login/code",
+        data={"code": code, "nonce": field(asked.text, "nonce") or ""},
     )
     return browser, done.url.path == "/ui"
 

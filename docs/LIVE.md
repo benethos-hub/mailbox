@@ -217,9 +217,11 @@ names the steps it leaves out for want of it.
 Sets up the production folder with connected apps,
 `containers/production/mailbox-service-with-mcp-connector/`, for real,
 as its README says, and removes it again. The Docker host is the shell
-`LIVE_DOCKER_SHELL` of `live/.env` names, such as `ssh <host>`, or
-on Windows `wsl -u root --` for the default WSL distribution, or this
-machine without it. The
+`LIVE_DOCKER_SHELL` of `live/.env` names, such as on Windows
+`wsl -u root --` for the default WSL distribution, or this machine
+without it. The check asks the project's ports on this machine, so
+another host is none for it. Before anything else it tries how that shell
+hands a script on, and ends when no way hands it on whole. The
 folder's versioned files go there as a tar on stdin, into
 `~/mailbox-production-check`, with an `.env` for the address
 `https://production-check.example`, Caddy's own certificate authority
@@ -290,7 +292,9 @@ redirect address of the sign-in needs, so no other service may use that
 port. Its database stays between runs, in `data/live-microsoft/`,
 `data/live-microsoft-project/` with `--project`, and `data/live-gmail/`.
 It holds the encrypted refresh token, and beside it the master key and
-the password and a token of its user `admin`.
+the password and a token of its user `admin`. The OAuth app of `live/.env`
+is taken over into the database before each start, so a renewed one
+counts at the next run.
 
 ## `microsoft.py`
 

@@ -54,6 +54,7 @@ from agents_common import (  # beside this script
     snapshot,
     worker,
 )
+from common.page import field as field_of
 
 from benethos_mailbox_agents.agents.summarizing.agent import Summarizing
 from benethos_mailbox_agents.agents.summarizing.schema import CARD, PASSAGES, TEXT
@@ -195,10 +196,9 @@ async def suggest(live: Live) -> str:
 
 def _signed_in(client: httpx.Client) -> None:
     page = client.get("/login")
-    start = page.text.find('name="nonce" value="')
-    if start < 0:
+    nonce = field_of(page.text, "nonce")
+    if nonce is None:
         raise AssertionError("the sign-in page holds no nonce")
-    nonce = page.text[start + len('name="nonce" value="') :].split('"', 1)[0]
     answer = client.post("/login", data={"secret": SECRET, "nonce": nonce})
     if answer.headers.get("location") != "/":
         raise AssertionError("the secret did not sign in")

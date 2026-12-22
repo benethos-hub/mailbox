@@ -43,7 +43,6 @@ anew.
 
 from __future__ import annotations
 
-import os
 import re
 import subprocess
 import sys
@@ -61,10 +60,9 @@ from common.authorization_server import ADMIN, PUBLIC, SERVICE
 from common.connected_service import (
     add_authenticator,
     connected_service,
-    service_settings,
     signed_in_with_code,
 )
-from common.processes import free_port, program, started, stop
+from common.processes import free_port, mcp_env, program, start, stop
 from common.run import Run
 from common.test_database import administrator, role
 from mcp import ClientSession
@@ -110,22 +108,19 @@ MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
 def start_mcp(port: int, public: str) -> subprocess.Popen[bytes]:
     """An MCP server on 127.0.0.1 that takes its public name as the Host,
     as it does behind a proxy."""
-    env = {
-        **{k: v for k, v in os.environ.items() if k not in OWN_TOKENS},
+    settings = {
         "MAILBOX_SERVICE_URL": SERVICE,
         "MAILBOX_MCP_PUBLIC_URL": public,
         "MAILBOX_MCP_AUTHORIZATION_SERVER": PUBLIC,
         "MAILBOX_MCP_RIGHTS_SECONDS": str(RIGHTS_SECONDS),
         "MAILBOX_MCP_ALLOWED_HOSTS": urlsplit(public).hostname or "",
     }
-    process = subprocess.Popen(
+    return start(
         [program("benethos-mailbox-mcp"), "oauth", "--port", str(port)],
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        mcp_env(settings, OWN_TOKENS),
+        f"http://127.0.0.1:{port}/mcp",
+        "an MCP server",
     )
-    started(process, f"http://127.0.0.1:{port}/mcp", "an MCP server")
-    return process
 
 
 def _error_of(challenge: str) -> str | None:
@@ -454,10 +449,9 @@ def main() -> int:
     with role(admin_db) as on:
         password = folder / f"{on.name}.password"
         password.write_text(on.password, encoding="utf-8")
-        process = connected_service(folder, on.url, password, [ONE, TWO])
+        process, env_of = connected_service(folder, on.url, password, [ONE, TWO])
         servers: list[subprocess.Popen[bytes]] = []
         try:
-            env_of = service_settings(folder, on.url, password, [ONE, TWO])
             mailbox, browser, made, secret = _person(env_of)
             register_all(run, mailbox, env, accounts(env)[:2])
             servers = [

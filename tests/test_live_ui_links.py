@@ -269,6 +269,7 @@ def test_the_live_check_of_connected_apps_reads_the_challenge_of_a_consent() -> 
     challenge = server.start_consent("app-1", user.id, (resource,))
     page = browser.get("/ui/connect/allow", params={"consent_challenge": challenge})
     assert field(page.text, "consent_challenge") == challenge
+    assert field(page.text, "csrf_token")
 
 
 def test_the_live_checks_read_a_secret_the_service_shows_once(
@@ -353,6 +354,29 @@ def test_the_live_check_saves_a_host_through_the_form_of_the_page(
     ui.check_settings_change(run, browser, Admin("admin", password, ""), csrf)
     assert run.failures == 0, capsys.readouterr().out
     assert services.settings.live.current().connect_redirect_hosts == before
+
+
+def test_the_live_check_meets_the_words_of_a_wrong_password_and_code(
+    admin: tuple[TestClient, str, Services],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The recovery key and the first device as the live check takes them,
+    each with a wrong try first, every check passed."""
+    from common.admin import Admin, csrf_of
+    from common.run import Run
+
+    monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
+    from service_common import ui_factor
+
+    ui = _script(LIVE / "mailbox-service" / "ui.py", "live_ui")
+    browser, password, _ = admin
+    run = Run()
+    csrf = csrf_of(browser.get("/ui/recovery-key").text)
+    assert ui.check_recovery_key(run, browser, Admin("admin", password, ""), csrf)
+    app, codes = ui_factor._add(run, browser, "Phone", password)
+    assert app is not None and len(codes) == 10
+    assert run.failures == 0, capsys.readouterr().out
 
 
 def test_the_live_check_loads_a_template_into_a_user(

@@ -63,7 +63,6 @@ from common.authorization_server import (
 from common.connected_service import (
     add_authenticator,
     connected_service,
-    service_settings,
     signed_in_with_code,
 )
 from common.page import field
@@ -388,9 +387,8 @@ def main() -> int:
     with role(admin_db) as on:
         password = folder / f"{on.name}.password"
         password.write_text(on.password, encoding="utf-8")
-        process = connected_service(folder, on.url, password, [MCP])
+        process, env_of = connected_service(folder, on.url, password, [MCP])
         try:
-            env_of = service_settings(folder, on.url, password, [MCP])
             first = bootstrap(env_of, SERVICE)
             mailbox = SyncMailboxClient(SERVICE, first.token)
             with httpx.Client(

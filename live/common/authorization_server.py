@@ -17,13 +17,14 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 import httpx
 
+from .page import field
+
 # Where its compose file sends browsers: the service of the check.
 PORT = 34480
 SERVICE = f"http://127.0.0.1:{PORT}"
 PUBLIC = "http://127.0.0.1:34444"
 ADMIN = "http://127.0.0.1:34445"
 REFRESH = re.compile(r'content="0;url=([^"]+)"')
-CSRF = re.compile(r'name="csrf_token" value="([^"]+)"')
 
 
 def register(name: str, redirect: str) -> dict[str, Any]:
@@ -107,12 +108,11 @@ class Way:
 
     def allow(self, page_url: str) -> str:
         page = self.pages[-1]
-        found = re.search(r'name="consent_challenge" value="([^"]+)"', page)
         answer = self.browser.post(
             "/ui/connect/allow",
             data={
-                "csrf_token": _csrf(page),
-                "consent_challenge": html.unescape(found.group(1)) if found else "",
+                "csrf_token": field(page, "csrf_token") or "",
+                "consent_challenge": field(page, "consent_challenge") or "",
                 "decision": "allow",
             },
             follow_redirects=False,
@@ -144,8 +144,3 @@ class Way:
 def me(token: str) -> int:
     headers = {"Authorization": f"Bearer {token}"}
     return httpx.get(f"{SERVICE}/v1/me", headers=headers, timeout=30).status_code
-
-
-def _csrf(page: str) -> str:
-    found = CSRF.search(page)
-    return found.group(1) if found else ""

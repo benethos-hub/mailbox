@@ -320,6 +320,9 @@ tests/                    # what the repository holds, across the five
   test_live_ui_links.py   # what the live checks read from a page, the
                           #   helpers of live/common/page.py among it,
                           #   held to the pages the service renders
+  test_live_processes.py  # what the live checks start: a settings file
+                          #   of their own, a changed setting taken over,
+                          #   a script whole on the Docker host
   test_common_use.py      # how the others use mailbox-common
   test_readmes.py         # the links of every README, of docs/ and of
                           #   every CLAUDE.md lead somewhere, and a README of

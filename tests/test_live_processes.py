@@ -1,0 +1,186 @@
+"""The processes the live checks start, without an account or a
+container: what a developer has set stays out of them, a setting changed
+between two runs reaches the service, and a script reaches the shell of
+the Docker host whole."""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import shlex
+import subprocess
+import sys
+from collections.abc import Iterator
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+from .repository_helpers import ROOT
+
+LIVE = ROOT / "live"
+
+
+@pytest.fixture
+def processes(monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
+    """``live/common/processes.py``, with the programs of this environment
+    on the path as ``uv run`` puts them there."""
+    monkeypatch.syspath_prepend(str(LIVE))
+    programs = str(Path(sys.executable).parent)
+    monkeypatch.setenv("PATH", programs + os.pathsep + os.environ["PATH"])
+    from common import processes as found
+
+    yield found
+
+
+def test_no_settings_file_of_the_developer_is_read(
+    processes: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MAILBOX_SERVICE_ENV_FILE", "of-the-developer.env")
+    monkeypatch.setenv("MAILBOX_MCP_ENV_FILE", "of-the-developer.env")
+    monkeypatch.setenv("MAILBOX_SERVICE_TOKEN", "of-the-developer")
+
+    service = processes.service_env(str(tmp_path), 1234)
+    mcp = processes.mcp_env({"MAILBOX_MCP_PORT": "1"}, ("MAILBOX_SERVICE_TOKEN",))
+
+    for path in (service["MAILBOX_SERVICE_ENV_FILE"], mcp["MAILBOX_MCP_ENV_FILE"]):
+        assert Path(path).is_absolute() and Path(path).read_bytes() == b""
+    assert "MAILBOX_SERVICE_TOKEN" not in mcp and mcp["MAILBOX_MCP_PORT"] == "1"
+
+
+def test_a_process_that_does_not_start_says_its_last_line(processes: Any) -> None:
+    script = "import sys; print('one\\nthe reason\\n', file=sys.stderr); sys.exit(2)"
+
+    with pytest.raises(SystemExit, match="the server did not start: the reason"):
+        processes.start(
+            [sys.executable, "-c", script],
+            dict(os.environ),
+            "http://127.0.0.1:9/",
+            "the server",
+        )
+
+
+def test_an_app_renewed_between_two_runs_reaches_the_service(
+    processes: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The service reads its settings from its database once it has
+    started: the second run takes those of its environment over."""
+    started: list[str] = []
+
+    def start(command: list[str], env: dict[str, str], *_: Any, cwd: str) -> None:
+        """In place of the service: what it takes at its first start."""
+        started.append(command[1])
+        taking = [command[0], "settings", "import"]
+        subprocess.run(taking, env=env, cwd=cwd, check=True, capture_output=True)
+
+    monkeypatch.setattr(processes, "start", start)
+    monkeypatch.syspath_prepend(str(LIVE / "mailbox-service"))
+    from service_common.own_service import URL, OwnService
+
+    own = OwnService(tmp_path / "live-gmail")
+
+    def runs(client_id: str) -> str:
+        prefix = "MAILBOX_SERVICE_OAUTH_GOOGLE_"
+        app = {f"{prefix}CLIENT_ID": client_id, f"{prefix}CLIENT_SECRET": "invented"}
+        env = own.env(prefix, app)
+        processes.start_service(env, URL, init_keys=own.fresh)
+        listed = subprocess.run(
+            [processes.program("benethos-mailbox-service"), "settings", "list"],
+            env={k: v for k, v in env.items() if not k.startswith(prefix)},
+            cwd=processes.run_dir(env),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return listed.stdout
+
+    assert "client-a.example" in runs("client-a.example")
+    second = runs("client-b.example")
+    assert "client-b.example" in second and "client-a.example" not in second
+    assert started == ["serve", "serve"]
+
+
+# -- the shell of the Docker host --------------------------------------------------
+
+# How a shell between this machine and the Docker host hands a command on.
+SHELLS = {
+    # Each word as it is.
+    "words": "args = sys.argv[2:]",
+    # Each word read once more, its own variables put in.
+    "reads": """
+quoted = ['"' + a.replace(chr(92), chr(92) * 2).replace('"', chr(92) + '"') + '"'
+          for a in sys.argv[2:]]
+quoted = [q.replace(chr(92) * 2 + '$', chr(92) + '$').replace(
+          chr(92) * 2 + '`', chr(92) + '`') for q in quoted]
+args = ['sh', '-c', ' '.join(quoted)]""",
+    # The words joined by a blank, as ssh does.
+    "joins": "args = ['sh', '-c', ' '.join(sys.argv[2:])]",
+    # Nothing at all.
+    "none": "sys.exit(0)",
+}
+
+
+def _folder() -> ModuleType:
+    path = LIVE / "mailbox-mcp/mcp_common/production_folder.py"
+    spec = importlib.util.spec_from_file_location("live_production_folder", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _shell(tmp_path: Path, kind: str) -> str:
+    """The words of a shell that hands commands on as ``kind`` says, its
+    home below ``tmp_path``."""
+    script = tmp_path / "shell.py"
+    script.write_text(
+        "import os, subprocess, sys\n"
+        "os.environ['HOME'] = sys.argv[1]\n"
+        f"{SHELLS[kind]}\n"
+        "sys.exit(subprocess.run(args).returncode)\n",
+        encoding="utf-8",
+    )
+    words = [sys.executable, str(script), str(tmp_path)]
+    return shlex.join(Path(word).as_posix() for word in words)
+
+
+@pytest.mark.parametrize("kind", ["words", "reads", "joins"])
+def test_a_script_reaches_the_docker_host_whole(tmp_path: Path, kind: str) -> None:
+    folder = _folder()
+    (tmp_path / folder.HOME_FOLDER).mkdir()
+    (tmp_path / folder.HOME_FOLDER / "two words.txt").write_text("x", encoding="utf-8")
+
+    host = folder.DockerHost(_shell(tmp_path, kind))
+
+    assert folder.exists(host)
+    assert host.run("exit 3").returncode == 3
+    assert host.in_folder("ls").stdout.strip() == b"two words.txt"
+    kept = host.in_folder("(exit 4); code=$?; cat 'two words.txt'; exit $code")
+    assert (kept.returncode, kept.stdout) == (4, b"x")
+
+
+def test_a_shell_that_runs_no_script_is_refused(tmp_path: Path) -> None:
+    folder = _folder()
+
+    with pytest.raises(RuntimeError, match="LIVE_DOCKER_SHELL"):
+        folder.DockerHost(_shell(tmp_path, "none"))
+
+
+def test_the_check_removes_its_own_project_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """By the project's name, whatever folder the shell is in."""
+    folder = _folder()
+    host = folder.DockerHost("")
+    scripts: list[str] = []
+
+    def run(script: str, stdin: bytes | None = None) -> Any:
+        scripts.append(script)
+        return subprocess.CompletedProcess([], 1, b"", b"")
+
+    monkeypatch.setattr(host, "run", run)
+
+    assert folder.remove(host, built=False)
+    [down] = [s for s in scripts if " down " in s]
+    assert f"docker compose -p {folder.PROJECT} --profile janitor down -v" in down

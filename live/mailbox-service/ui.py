@@ -129,23 +129,7 @@ def check_service(
     removed = browser.post(f"{hook.url.path}/delete", data={"csrf_token": csrf})
     run.check("remove the webhook", "Webhook removed." in removed.text)
 
-    wrong = browser.post(
-        "/ui/recovery-key",
-        data={"csrf_token": csrf, "password": "not the admin password at all"},
-    )
-    run.check(
-        "the recovery key wants the password",
-        "the password is not right" in wrong.text and "<code" not in wrong.text,
-    )
-    shown = browser.post(
-        "/ui/recovery-key", data={"csrf_token": csrf, "password": admin.password}
-    )
-    key = shown_once(shown.text)
-    run.check("the recovery key is shown after it", key is not None)
-    run.check(
-        "and only once",
-        key is not None and key not in browser.get("/ui/recovery-key").text,
-    )
+    key = check_recovery_key(run, browser, admin, csrf)
     # Searched: the access lines of every page came since.
     signed = browser.get("/ui/log", params={"text": "signed in to the UI"}).text
     told = browser.get("/ui/log", params={"text": "was shown the recovery key"}).text
@@ -197,6 +181,30 @@ def check_service(
     )
     gone = browser.post(f"{api.url.path}/delete", data={"csrf_token": csrf})
     run.check("delete the API user", "User deleted" in gone.text)
+
+
+def check_recovery_key(
+    run: Run, browser: httpx.Client, admin: Admin, csrf: str
+) -> str | None:
+    """The recovery key, shown once after the password. Answers it."""
+    wrong = browser.post(
+        "/ui/recovery-key",
+        data={"csrf_token": csrf, "password": "not the admin password at all"},
+    )
+    run.check(
+        "the recovery key wants the password",
+        "password is not right" in wrong.text and "<code" not in wrong.text,
+    )
+    shown = browser.post(
+        "/ui/recovery-key", data={"csrf_token": csrf, "password": admin.password}
+    )
+    key = shown_once(shown.text)
+    run.check("the recovery key is shown after it", key is not None)
+    run.check(
+        "and only once",
+        key is not None and key not in browser.get("/ui/recovery-key").text,
+    )
+    return key
 
 
 def check_settings_change(
