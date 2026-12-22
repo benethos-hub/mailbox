@@ -174,6 +174,7 @@ operator's filters. It writes under the logger
 | Name | Level | What |
 |---|---|---|
 | `process.started` | INFO | the worker started, with the agent's version and stage |
+| `process.decides_anew` | WARNING | the worker started in a stage that acts, with another prompt version or model than at its last start, both named. Written at that start alone |
 | `process.stopped` | INFO | the worker stopped, and why |
 | `process.migrated` | INFO | the state file was made or migrated, with the notes of its steps |
 | `process.database_closed` | INFO | on a server: the database closed to every other role where the agent's role owns it, and how many roles may read it, or that it does not own it |

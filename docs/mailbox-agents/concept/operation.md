@@ -17,8 +17,8 @@ Part of the [concept](../CONCEPT.md).
   image, each behind a profile of its own name, `restart: unless-stopped`,
   its health check `health --agent <name>`. A container told to stop has
   130 seconds, `stop_grace_period`: the worker finishes the message it is
-  at, which takes as long as one model call may
-  (`GATEWAY_TIMEOUT_SECONDS`, 120), so a longer timeout needs a longer
+  at, and a gateway that sends nothing is waited for
+  `GATEWAY_TIMEOUT_SECONDS`, 120, so a longer timeout needs a longer
   period (2026-12-22). The image is named by
   `MAILBOX_VERSION`, best as the version with the digest of the
   release, `<version>@sha256:<digest>`: a tag on ghcr.io can be moved, a
@@ -86,6 +86,9 @@ Part of the [concept](../CONCEPT.md).
   A message decided ahead, with `MODEL_CALLS_AT_ONCE` above 1, has a
   second span `message` for reading and deciding, with the state
   `ahead`, beside the one that finishes it.
+  An error raised through a span sets its status and the attribute
+  `error`, the class and the code as in the log, never its message or its
+  traceback (2026-12-22).
   No span holds anything of a mail, a quote among it, nor the name of a
   category, a keyword or a folder of a list, which are the owner's text
   and often name a person. Several agents on one message meet by the

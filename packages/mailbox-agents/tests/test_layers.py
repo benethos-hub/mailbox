@@ -47,7 +47,7 @@ MAY_IMPORT: dict[str, frozenset[str]] = {
     # The model gateway, behind one module, and the evidence check.
     "llm": frozenset({"errors", "records"}),
     # The spans, behind one module.
-    "telemetry": frozenset({"errors", "settings"}),
+    "telemetry": frozenset({"errors", "logbook", "settings"}),
     # The runtime holds every piece below it and hands an agent its context.
     "runtime": _BASE | {"llm", "telemetry"},
     # An agent sees the contract and the records, never the client, the
@@ -98,6 +98,7 @@ CONFINED: dict[str, frozenset[str]] = {
             "logbook/catalogue/feed.py",
             "logbook/catalogue/messages.py",
             "logbook/catalogue/actions.py",
+            "logbook/catalogue/process.py",
         }
     ),
     # The state file before its revisions and to read: an old step is
@@ -128,7 +129,7 @@ CONFINED: dict[str, frozenset[str]] = {
             *map(_STORE, ("catalogue", "file", "items", "messages", "profile")),
             *map(_STORE, ("reader", "rows", "schema", "shape", "store")),
             *map(_STORE, ("revisions/__init__", "revisions/revision")),
-            "telemetry/otlp.py",
+            *("telemetry/otlp.py", "llm/gateway.py"),
             "contract/actor.py",
             *("agents/categorization/lists.py", "agents/categorization/summary.py"),
             "agents/categorization/alike.py",

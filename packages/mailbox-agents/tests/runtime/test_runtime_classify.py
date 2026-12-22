@@ -7,16 +7,18 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 import pytest
 
 from benethos_mailbox_agents.agents.categorization.agent import Categorization
 from benethos_mailbox_agents.agents.filing.agent import Filing
 from benethos_mailbox_agents.agents.inquiries.agent import Inquiries
-from benethos_mailbox_agents.contract import Agent, Limits
+from benethos_mailbox_agents.contract import Agent, Context, Limits
 from benethos_mailbox_agents.errors import ContractError
 from benethos_mailbox_agents.records import (
     Classified,
     Decision,
+    MailMessage,
     MessageRef,
     NotClassified,
     StepResult,
@@ -292,3 +294,54 @@ async def test_a_classification_opens_closes_and_restarts_no_item(
             await items.close(ref("m1"), "done")
         assert await items.get(ref("m1")) is None
         assert await items.due(world.clock()) == []
+
+
+async def test_a_stored_decision_of_another_shape_is_decided_anew(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    async with wired(tmp_path) as world:
+        world.service.add(wire_message("m1", subject="Hi", text=f"Here is {QUOTE}."))
+        world.fake_gateway.answer({"label": "match", "quote": QUOTE})
+        world.store.add_step(
+            ref("m1"),
+            StepResult(
+                step="decision",
+                prompt_version="p1",
+                model=world.gateway.model,
+                result={"gone_field": QUOTE},
+                at=world.clock(),
+            ),
+            world.gateway.model,
+        )
+
+        found = await classifier(world).classify(ref("m1"))
+
+        assert isinstance(found, Classified) and found.label == "match"
+        assert QUOTE not in caplog.text
+
+
+async def test_any_other_error_tells_the_peer_a_reason_alone(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A key the gateway refuses, and an error nobody expects: its text
+    stays out of the answer and of the log."""
+
+    class Fails(Echo):
+        async def decide(self, message: MailMessage, context: Context) -> Decision:
+            raise RuntimeError(QUOTE)
+
+    async with wired(tmp_path) as world:
+        world.service.add(wire_message("m1", subject="Hi"))
+        world.fake_gateway.answer(httpx.Response(401, json={"error": QUOTE}))
+
+        for agent, named in (
+            (None, "ConfigError(config)"),
+            (Fails(settings()), "RuntimeError"),
+        ):
+            caplog.clear()
+            found = await classifier(world, agent).classify(ref("m1"))
+
+            assert found == NotClassified(agent="echo", reason="unavailable")
+            lines = [r.getMessage() for r in caplog.records]
+            assert f"echo failed step classify of message m1: {named}" in lines
+            assert QUOTE not in caplog.text

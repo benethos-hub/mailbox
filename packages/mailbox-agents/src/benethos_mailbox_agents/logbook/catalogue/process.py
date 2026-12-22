@@ -3,6 +3,7 @@ stop."""
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -18,6 +19,33 @@ class Started(Activity):
 
     def says(self) -> str:
         return f"started version {self.version} in stage {self.stage}"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DecidesAnew(Activity):
+    """The agent acts in ``stage`` under a prompt version or a model alias
+    that differs from its last start: no evaluation of the earlier one says
+    anything of it. Written once, at the start that finds it so."""
+
+    name: ClassVar[str] = "decides_anew"
+    level: ClassVar[int] = logging.WARNING
+
+    stage: str
+    prompt: str
+    prompt_before: str
+    model: str
+    model_before: str
+
+    def says(self) -> str:
+        changed = []
+        if self.prompt != self.prompt_before:
+            changed.append(f"prompt version {self.prompt} after {self.prompt_before}")
+        if self.model != self.model_before:
+            changed.append(f"model {self.model} after {self.model_before}")
+        return (
+            f"starts in stage {self.stage} with {' and '.join(changed)}: "
+            "evaluate it, in stage shadow until then"
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

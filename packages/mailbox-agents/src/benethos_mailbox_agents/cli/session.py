@@ -178,6 +178,28 @@ def _store_of(agent: Agent, settings: Settings) -> Store:
     return Store.open(path)
 
 
+def _look_at_changes(
+    agent: Agent, settings: Settings, before: Profile | None, model: str
+) -> None:
+    """Say that the agent decides under another prompt version or model
+    than when it started ``before``, unless it only records. Nothing sets
+    its stage back: that is the owner's step."""
+    if before is None or settings.stage == "shadow":
+        return
+    if (before.prompt_version, before.model_alias) == (agent.prompt_version, model):
+        return
+    record(
+        process.DecidesAnew(
+            agent=agent.label,
+            stage=settings.stage,
+            prompt=agent.prompt_version or "none",
+            prompt_before=before.prompt_version or "none",
+            model=model or "none",
+            model_before=before.model_alias or "none",
+        )
+    )
+
+
 @asynccontextmanager
 async def session(cls: type[Agent], settings: Settings) -> AsyncIterator[Session]:
     agent = start(cls, settings)
@@ -203,6 +225,7 @@ async def session(cls: type[Agent], settings: Settings) -> AsyncIterator[Session
                     notes=found.notes,
                 )
             )
+        _look_at_changes(agent, settings, store.profile(), gateway.model)
         # For a reader from outside, which holds none of these settings.
         store.set_profile(
             Profile(

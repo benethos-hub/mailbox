@@ -3,6 +3,7 @@ today there, and a time is shown in it."""
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -75,7 +76,9 @@ def test_today_and_the_times_are_the_zone_s(tmp_path: Path) -> None:
 
     assert "The day 2026-11-27, Europe/Berlin" in page
     assert '2026-11-27<span class="sub">00:30 CET</span>' in instance
-    assert "UTC" not in page
+    # The page without its forms: the token of the sign-out form is random
+    # and may hold these letters.
+    assert "UTC" not in re.sub(r"<form.*?</form>", "", page, flags=re.S)
 
 
 def test_the_start_of_the_worker_is_shown_in_the_zone(tmp_path: Path) -> None:

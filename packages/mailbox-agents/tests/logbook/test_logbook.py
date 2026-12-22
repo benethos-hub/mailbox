@@ -115,6 +115,18 @@ LINES: list[tuple[Activity, str]] = [
         process.Started(agent="a", version="3", stage="shadow"),
         "a started version 3 in stage shadow",
     ),
+    (
+        process.DecidesAnew(
+            agent="a",
+            stage="full",
+            prompt="v2",
+            prompt_before="v1",
+            model="small",
+            model_before="large",
+        ),
+        "a starts in stage full with prompt version v2 after v1 and model small "
+        "after large: evaluate it, in stage shadow until then",
+    ),
     (process.Stopped(agent="a", reason="signal"), "a stopped: signal"),
     (
         process.Migrated(agent="a", before=0, after=2, notes=()),
@@ -453,3 +465,15 @@ def test_a_lone_surrogate_is_written_as_its_escape() -> None:
     assert not any(0xD800 <= ord(c) <= 0xDFFF for c in found)
     found.encode("utf-8")
     assert found.startswith("x")
+
+
+def test_the_sdk_of_a2a_writes_no_traceback() -> None:
+    stream = io.StringIO()
+    logbook.configure("DEBUG", stream, colours=False)
+
+    try:
+        raise ValueError("a quote of the mail")
+    except ValueError:
+        logging.getLogger("a2a.server.agent_execution").exception("failed")
+
+    assert stream.getvalue() == ""

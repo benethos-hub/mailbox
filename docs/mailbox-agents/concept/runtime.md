@@ -284,8 +284,13 @@ moves or sends nothing. Its word before was `keyword`. A state file is
 migrated to the new word ([state](state.md)), and a setting or a list
 that still says `keyword` is refused since 2026-12-04.
 
-A new agent starts in `shadow`, and so does one whose prompt or model
-changed until the evaluation was run again.
+A new agent starts in `shadow`, the stage while none is set. One whose
+prompt or model changed belongs there again until the evaluation was run
+again. The stage is a setting, and no start changes it: the owner sets it
+back. A worker that starts in `suggest` or `full` with another prompt
+version or model than at its last start writes the warning
+`process.decides_anew`, and goes on (2026-12-22). A changed list of
+`categorization` changes its prompt version as well.
 
 ## Commands
 

@@ -95,7 +95,10 @@ further parts of the same message (2026-12-03):
 - `text`: a text part (`mediaType` `text/plain`) with a line `From:`
   with the sender, a line `Subject:` and the text of the mail after an
   empty line, as the mailbox service gives them: the text part of the
-  mail, else the visible text of its HTML part.
+  mail, else the visible text of its HTML part. Each is cut as in the
+  prompts of the agents: the address at 320 characters, the name and the
+  subject at 300, the text at 8000 (2026-12-22). A stranger chooses these
+  lengths.
 - `attachments`: a file part for each attachment that is not inline,
   with the `url` of a one-time link of the mailbox service, its
   `mediaType` and its `filename` where it has one. An inline one, such

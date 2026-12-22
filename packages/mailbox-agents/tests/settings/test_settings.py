@@ -141,6 +141,14 @@ def test_an_unreadable_secret_file_is_a_config_error(
         load_settings()
 
 
+def test_a_settings_file_that_is_no_utf8_is_refused_by_name(tmp_path: Path) -> None:
+    path = tmp_path / "agent.env"
+    path.write_bytes("MAILBOX_AGENTS_MODEL=gr\xf6\xdfe\n".encode("latin-1"))
+
+    with pytest.raises(errors.ConfigError, match=r"agent\.env is not UTF-8"):
+        load_settings(path)
+
+
 def test_a_secret_file_with_the_mark_of_utf8_is_read_without_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

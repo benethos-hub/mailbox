@@ -18,7 +18,7 @@ An empty `COCKPIT_TIME_ZONE` is UTC.
 | `SERVICE_ALLOW_HTTP` | allow http to another machine, as between two containers, `false` when unset |
 | `GATEWAY_URL`, `GATEWAY_KEY` | the model gateway and this agent's key, required of an agent that asks a model, `categorization` only when a recognizer of its list asks one, a topic or `invoice` (2026-11-25), and of `handover`, which reaches other agents through it without a model (2026-12-03). The URL carries no user or password (2026-11-23) |
 | `GATEWAY_ALLOW_HTTP` | allow http to another machine for the gateway, as between two containers, `false` when unset. https or http to this machine otherwise |
-| `GATEWAY_TIMEOUT_SECONDS` | how long one model call may take, `120` when unset |
+| `GATEWAY_TIMEOUT_SECONDS` | how long the gateway may send nothing while a model call is under way, `120` when unset. An answer that comes in pieces may take longer in all |
 | `MODEL` | the alias the gateway resolves |
 | `EMBEDDING_MODEL` | the alias the gateway resolves to an embedding model, for an agent that compares a mail with earlier ones. Unset: no embedding call (2026-12-05). After a change of it, `examples rebuild` embeds the examples anew ([runtime](runtime.md#commands)). A new embedding model needs a new alias: the examples are kept under the alias the gateway reports, so another model behind the same alias goes unnoticed ([model gateway](model-gateway.md)) |
 | `ALIKE_THRESHOLD`, `ALIKE_NEIGHBOURS` | how alike an earlier decision must be to count, above `0` and at most `1`, `0.85` when unset, and how many must agree, `1` to `10`, `2` when unset. The threshold was measured for Qwen3-Embedding-4B: another embedding model needs its own, and an alias of its own (2026-12-05) |

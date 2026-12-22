@@ -28,7 +28,9 @@ request stays visible, storable and mockable.
   does not fit, 300 characters unless the agent names more, 600 for
   `summarizing`, checked after
   parsing so the schema sent stays plain, and no answer copies the mail
-  into the state file. The runtime checks it for every agent, as
+  into the state file. An answer that holds a lone surrogate or a NUL does
+  not fit either: the state could not store the one, and PostgreSQL reads
+  no value out of a JSON with the other. The runtime checks it for every agent, as
   `answer_text` of its `limits` (2026-11-23). No tools
   are sent, and no sampling setting: some hosted models refuse one, so the
   gateway sets it per model, such as a temperature of 0 for a local one.

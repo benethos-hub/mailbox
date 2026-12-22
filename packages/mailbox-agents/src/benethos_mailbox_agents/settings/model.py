@@ -435,3 +435,6 @@ def load_settings(env_file: Path | None = None, **overrides: Any) -> Settings:
     except ValidationError as exc:
         problems = ", ".join(files.problems(Settings, exc))
         raise ConfigError(f"wrong settings: {problems}") from None
+    except ValueError as exc:
+        # A file that is not UTF-8: its message names the file alone.
+        raise ConfigError(str(exc)) from None

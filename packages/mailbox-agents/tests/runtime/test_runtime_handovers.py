@@ -309,6 +309,58 @@ async def test_a_call_cut_off_counts_as_one_without_an_answer(
     assert ends == ["unanswered", None]
 
 
+async def test_a_call_cut_off_ends_the_row_of_its_own_target_alone(
+    handing_world: Wired,
+) -> None:
+    for target in ("bookkeeper", "archive"):
+        handing_world.store.add_action(
+            REF,
+            action="hand_over",
+            argument=target,
+            before={"results": []},
+            stage="full",
+            executed=False,
+            now=handing_world.clock(),
+        )
+
+    await executor(handing_world, Caller())([hand()])
+
+    ends = [
+        (r.argument, r.ended, r.executed)
+        for r in handing_world.store.actions(REF)
+        if r.action == "hand_over"
+    ]
+    assert ends == [
+        ("bookkeeper", "unanswered", False),
+        ("archive", None, False),
+        ("bookkeeper", None, True),
+    ]
+
+
+async def test_the_text_that_goes_along_is_cut(handing_world: Wired) -> None:
+    """Every length of it is one a stranger chooses."""
+    handing_world.service.add(
+        wire_message(
+            "m1",
+            keywords=[SIGN],
+            sender="a" * 1000 + "@example.test",
+            sender_name="n" * 1000,
+            subject="s" * 1000,
+            text="t" * 100_000,
+        )
+    )
+    caller = Caller()
+
+    await executor(handing_world, caller)(
+        [hand(target="reader", results=(), include=("text",))]
+    )
+
+    [(_, _, [_, text])] = caller.calls
+    assert text["text"] == (
+        f"From: {'n' * 300} <{'a' * 320}>\nSubject: {'s' * 300}\n\n{'t' * 8000}"
+    )
+
+
 def with_files(handing_world: Wired) -> None:
     """The message with a file and an inline image."""
     files = [

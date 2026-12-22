@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+import pytest
 
 from benethos_mailbox_agents.agents.awaiting_reply.agent import AwaitingReply
 from benethos_mailbox_agents.runtime.loop import Worker
@@ -360,3 +361,36 @@ async def test_shadow_records_the_keyword_and_sets_none(tmp_path: Path) -> None:
         assert [(a.action, a.executed) for a in found.store.actions()] == [
             ("add_keyword", False)
         ]
+
+
+@pytest.mark.parametrize("first", [True, False])
+async def test_a_reply_of_a_slow_clock_closes_the_item(
+    awaiting_world: World, first: bool
+) -> None:
+    """Its Date header lies before the mail it answers. The mail server took
+    it after, whether it is taken up behind that mail or before it."""
+    reply = received("r1", date="2026-11-16T08:59:00+00:00")
+    reply["received"] = "2026-11-16T09:02:00+00:00"
+    awaiting_world.w.fake_gateway.answer(expects(QUESTION))
+    mails = [(sent("s1", ASK), "message.sent"), (reply, "message.created")]
+    for message, change in reversed(mails) if first else mails:
+        awaiting_world.add(message, change)
+        await awaiting_world.run()
+
+    awaiting_world.clock.advance(days=4)
+    await awaiting_world.run()
+
+    assert awaiting_world.keywords("s1") == []
+
+
+async def test_the_deadline_counts_from_the_date_of_the_mail(
+    awaiting_world: World,
+) -> None:
+    """Its copy in sent mail may come later."""
+    mail = sent("s1", ASK)
+    mail["received"] = "2026-11-18T09:00:00+00:00"
+    awaiting_world.add(mail, "message.sent")
+    awaiting_world.w.fake_gateway.answer(expects(QUESTION))
+    await awaiting_world.run()
+
+    assert awaiting_world.item("s1").due.isoformat() == "2026-11-19T09:00:00+00:00"
