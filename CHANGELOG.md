@@ -1207,6 +1207,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   account that does not answer, or is not granted for the moment, holds up
   the backfill of its own mail alone. It kept the agent at the expired
   place, and no account's mail was taken up until it was back.
+- `benethos-mailbox-common`, and with it the MCP server and the agents: a
+  hidden entry of a list leaves no empty bullet in the text of an HTML
+  mail.
 
 ## [0.19.0] - 2026-12-20
 

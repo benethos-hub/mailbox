@@ -298,13 +298,14 @@ class _Text(HTMLParser):
         if tag == "a":
             # A link does not stand in a link: the next one ends it.
             self.end_link()
+        unseen = _hides_itself(tag, values)
         if not self.hidden:
             if tag in _BLOCKS:
                 self.parts.append("\n")
-            if tag == "li":
+            if tag == "li" and not unseen:
                 self.parts.append("- ")
         if tag not in _VOID and (tag not in _OF_A_TABLE or self._at["table"]):
-            self._push(tag, values)
+            self._push(tag, values, unseen)
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """``<div/>`` opens a ``div`` in HTML: the slash says nothing."""
@@ -339,13 +340,7 @@ class _Text(HTMLParser):
         if link.address != label:
             self.parts.append(f" ({link.address})")
 
-    def _push(self, tag: str, values: dict[str, str | None]) -> None:
-        hides_it = (
-            tag in _INVISIBLE
-            or "hidden" in values
-            or values.get("aria-hidden") == "true"
-            or hides(values.get("style") or "")
-        )
+    def _push(self, tag: str, values: dict[str, str | None], hides_it: bool) -> None:
         depth = len(self._open)
         self._add(tag, hides_it)
         if (
@@ -424,6 +419,17 @@ class _Text(HTMLParser):
             if element.hidden and element.tag in _FORMATTING:
                 found[element.tag] += 1
         return found
+
+
+def _hides_itself(tag: str, values: dict[str, str | None]) -> bool:
+    """Whether a browser shows nothing of an element with these
+    attributes, or a screen reader is told to pass it over."""
+    return (
+        tag in _INVISIBLE
+        or "hidden" in values
+        or values.get("aria-hidden") == "true"
+        or hides(values.get("style") or "")
+    )
 
 
 def _fence_of(tag: str) -> str:
