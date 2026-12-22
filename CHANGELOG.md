@@ -641,6 +641,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   The head of the user's page shows it whole, and a role's page as the
   tooltip of each user that holds it. The search of the list Users
   reads "Name or description" and finds in both.
+- `benethos-mailbox-service`: the card that changes rights is titled by
+  what it holds: Change rights and sign-in on another user's page,
+  Change rights on one's own page and on a role's. It was Change.
 - `benethos-mailbox-service`: Settings is the first tab of a user's
   page. The own page opens on it and another user's on Rights, and a
   form of Rights, such as Change or a role loaded, comes back to Rights.

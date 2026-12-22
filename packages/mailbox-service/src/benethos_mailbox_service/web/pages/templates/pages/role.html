@@ -20,7 +20,7 @@
 {% if can_update %}
 <form method="post" action="/ui/roles/{{ role.id | segment }}" data-unsaved{% if from_form %} data-typed{% endif %}>
   {{ csrf_field() }}
-  {% call card("Change", meta="Takes effect at once for every user with this role.") %}
+  {% call card("Change rights", meta="Takes effect at once for every user with this role.") %}
     <details class="fold"{% if err %} open{% endif %}>
       <summary>Service rights</summary>
       {{ service_editor(service, service_names, service_ops) }}

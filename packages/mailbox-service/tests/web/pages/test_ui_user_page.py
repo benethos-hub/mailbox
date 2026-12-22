@@ -31,7 +31,8 @@ def test_the_tabs_split_rights_access_and_activity(
     base = f"/ui/users/{bot.id}"
     rights = ui.get(base).text
     assert f'<a href="{base}?tab=rights" class="active" aria-current="page">' in rights
-    assert "Effective rights" in rights and "<h2>Change</h2>" in rights
+    assert "Effective rights" in rights
+    assert "<h2>Change rights and sign-in</h2>" in rights
     assert "<h2>Tokens</h2>" not in rights
     access = ui.get(f"{base}?tab=access").text
     assert "<h2>Sign-in</h2>" in access and "<h2>Tokens</h2>" in access
@@ -60,7 +61,8 @@ def test_a_refused_change_comes_back_on_rights(
     bot = services.users.create_user(ADMIN, "bot", [], [])
     bad = {"grants": "1", "g0_accounts": "*", "g0_allow": "mail.read", "g0_max": "x"}
     refused = post(ui, f"/ui/users/{bot.id}?tab=access", bad)
-    assert refused.status_code == 400 and "<h2>Change</h2>" in refused.text
+    assert refused.status_code == 400
+    assert "<h2>Change rights and sign-in</h2>" in refused.text
 
 
 # --- the grant editor -----------------------------------------------------------------

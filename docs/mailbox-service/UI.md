@@ -232,3 +232,7 @@ These rules bind every page.
   the tab Settings, in a card of their own, changed by whoever may
   change the user and shown as facts to anyone else. The name left the
   card Change of the tab Rights (3).
+- 2026-12-22: the card that changes a user's or a role's rights is
+  titled by what it holds, **Change rights and sign-in** on another
+  user's page, **Change rights** on the person's own and on a role's.
+  Its button stays **Save** (3).

@@ -61,7 +61,8 @@
 <form method="post" action="/ui/users/{{ user.id }}" data-unsaved{% if from_form %} data-typed{% endif %}>
   {{ csrf_field() }}
   {{ enter_button("Save") }}
-  {% call card("Change", meta="You can hand out only rights you hold yourself.") %}
+  {# Its title says what it holds: no sign-in on the own page. #}
+  {% call card("Change rights" if is_me else "Change rights and sign-in", meta="You can hand out only rights you hold yourself.") %}
     <div class="form-grid">
       {% if not is_me %}
       {# The same choice as on New user, so it reads alike in both. #}

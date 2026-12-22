@@ -173,3 +173,19 @@ def test_the_search_of_users_says_it_finds_in_the_description(
     page = ui.get("/ui/users", params={"name": "night shift"}).text
     assert 'placeholder="Name or description" aria-label="Name or description"' in page
     assert ">night</a>" in page and ">day</a>" not in page
+
+
+def test_the_card_of_the_rights_says_what_it_holds(
+    ui: TestClient, services: Services
+) -> None:
+    bot = services.users.create_user(ADMIN, "bot", [], [])
+    other = ui.get(f"/ui/users/{bot.id}?tab=rights").text
+    assert "<h2>Change rights and sign-in</h2>" in other
+    me = next(u for u in services.users.list_users(ADMIN) if u.name == "admin")
+    own = ui.get(f"/ui/users/{me.id}?tab=rights").text
+    assert "<h2>Change rights</h2>" in own and "sign-in</h2>" not in own
+    services.roles.create_role(ADMIN, "night-role", [])
+    role = ui.get("/ui/roles/night-role").text
+    assert "<h2>Change rights</h2>" in role
+    for page in (other, own, role):
+        assert "<h2>Change</h2>" not in page

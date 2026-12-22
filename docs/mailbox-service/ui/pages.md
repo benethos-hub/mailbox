@@ -213,7 +213,10 @@ One record. Cards from top to bottom, always in this order:
    have none, each is removed at its row.
    Without the script every form shows at once.
 3. **Change**: the form that edits the record, saved with one **Save**
-   button. Fields the caller may not change are not shown.
+   button. Fields the caller may not change are not shown. Its title
+   names what it holds where the record has more than one card to
+   change it: **Change rights and sign-in** on a user's page,
+   **Change rights** on the person's own and on a role's.
 4. **Danger**: the last card, always. One button, red, with a question
    before it: **Remove account**, **Delete user**, **Delete role**,
    **Remove webhook**. It says what happens and what stays.

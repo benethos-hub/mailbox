@@ -133,7 +133,7 @@ names its count once, in the head of its card.
 
 A user that signs in to the API only has the tag **API only** in the
 list and on its page, and the list filters by it. Its page has no
-Password card. The Change card switches the UI sign-in in its field
+Password card. The card **Change rights and sign-in** switches the UI sign-in in its field
 **Sign-in** with the same two choices as New user, "the API only" or
 "the UI and the API", beside the tick for disabled, but not for the
 signed-in user itself. On the tab Access a link **Change** beside the
@@ -165,7 +165,7 @@ drawn by the service, in this order: **Settings**, **Rights**,
 **Access** and **Activity**. Without a tab named, the person's own page
 opens on Settings and another user's on Rights, and a form of Rights
 comes back to Rights (2026-12-22). **Rights** holds the facts, the effective rights
-and the Change card, which no longer holds the name, **Access** with the sign-in (to the UI, the second
+and the card **Change rights and sign-in**, which no longer holds the name, titled **Change rights** on the person's own page, where it holds no sign-in (2026-12-22), **Access** with the sign-in (to the UI, the second
 factor, the last sign-in, and for the person's own page the links to
 Password and Second factor). In the effective rights, accounts with the
 same rights and the same sending share a row that names them, "every
@@ -180,7 +180,7 @@ installation (the setting `attach_urls`). Whoever may update the user
 edits the list in the card and saves it once ([pages.md](pages.md)
 4.2), each address held to the rules of the setting, after their own
 password once more, and a code or a passkey with a second factor
-(2026-12-21). The Change card asks no password
+(2026-12-21). The card of the rights asks no password
 and leaves the list as it is. A person with `set_own_attach_urls`
 keeps their own on the same tab of their own page, with the same
 proof, and the tab holds their password and time zone as well
@@ -193,7 +193,7 @@ server, the connected apps (6.8). The last tab is **Activity**. The Danger card 
 the tabs, the same on each. A form that comes back refused shows its
 tab. Activity is the user's newest ten activities of the audit, for
 `audit` in `service`, with links to all of them and to what was done to
-the user. A role's page has no tabs: facts, Change, Danger. Its
+the user. A role's page has no tabs: facts, **Change rights**, Danger. Its
 heading is the role's name, as a user's is the user's (UI.md 8). In
 the Roles list the count of a role's users links to the Users list
 filtered by that role. A token is
@@ -207,7 +207,7 @@ shown by the tick alone, with no script.
 **Add a grant** at the top unfolds an empty grant, and with the script
 adds a further one at each click, each with a bin that takes it out
 again. Without the script the empty grant shows, one more at each
-Save. Nothing is stored before the one Save of the Change card. A fold
+Save. Nothing is stored before the one Save of the card of the rights. A fold
 names what it holds: **Grants · 1** stands open, **Service rights · 2**
 folded, and **Limits · at most 5 a day, folders** names the limits set.
 On New user the grants come before the service rights. In a grant's
