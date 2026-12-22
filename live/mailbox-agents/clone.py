@@ -66,6 +66,7 @@ exists.
 from __future__ import annotations
 
 import argparse
+import os
 import secrets
 import ssl
 import sys
@@ -275,6 +276,9 @@ def run(target: Target, copy: Copy, args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    # What a copy keeps is readable by its owner alone: a token, a password
+    # and the names of real folders.
+    os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--name", default="clone", help="the copy, clone by default")
     parser.add_argument(

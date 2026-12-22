@@ -743,6 +743,19 @@ adheres to [Semantic Versioning](https://semver.org/).
   set with `settings app`.
 
 ### Fixed
+- The production folders: a first run of `setup.sh` cut off half way is
+  taken up by the next. A key or a password the service could not read is
+  not kept, and the run says how to make the administrator when an
+  earlier one stopped before it. A second run with a certificate of your
+  own goes through.
+- The production folder with connected apps: it says that its MCP server
+  fetches no file to attach from a URL of another host, as its networks
+  have no way out, and shows the network to add for that.
+  `MAILBOX_MCP_RIGHTS_SECONDS` is a setting of its `.env`.
+- The demo with the connector: images whose MCP server has no program
+  `oauth` are refused before anything is removed or started.
+- The security test takes its limits off again: it imports them into the
+  service's database and reads them back before it scans.
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
   attempts had failed as the state held rows. A moved state now counts

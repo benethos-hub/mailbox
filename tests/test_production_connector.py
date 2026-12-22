@@ -23,6 +23,7 @@ from .compose_helpers import (
     QUIET,
     around_role,
     block,
+    entries,
     environment,
     guard,
     internal,
@@ -216,10 +217,12 @@ def test_hydras_admin_api_is_reached_by_the_service_alone() -> None:
 
 def printing(line: str) -> bool:
     """Whether a line of a script writes to the terminal: say, echo, or
-    a printf whose output goes into no file."""
+    a printf whose output goes into no file and not to keep, the function
+    that writes one."""
     if re.match(r"\s*(say|echo)\b", line):
         return True
-    return re.search(r"\bprintf\b", line) is not None and ">" not in line
+    kept = ">" in line or re.search(r"\| keep \w+$", line) is not None
+    return re.search(r"\bprintf\b", line) is not None and not kept
 
 
 def test_the_setup_prints_no_secret() -> None:
@@ -235,6 +238,8 @@ def test_the_setup_prints_no_secret() -> None:
         ('    say "Making the role"', True),
         ("    printf '%s\\n' \"$role\"", True),
         ("    printf '%s' \"$role\" >secrets/database_password", False),
+        ("    printf '%s' \"$role\" | keep database_password", False),
+        ("    printf '%s' \"$role\" | cat", True),
         ("    role=$(password)", False),
     ],
 )
@@ -268,6 +273,20 @@ def test_no_two_fixed_networks_meet() -> None:
     assert "production/mailbox-service-with-mcp-connector/compose.yaml" in found
     for (one, a), (other, b) in itertools.combinations(found.items(), 2):
         assert not a.overlaps(b), (one, other)
+
+
+def test_the_mcp_server_has_no_way_out_until_the_operator_adds_one() -> None:
+    """It fetches a file to attach from a URL, which needs one. The folder
+    ships closed, and the README shows the network to add."""
+    joined, _ = networks_of(_compose(), "mcp-connector")
+    assert joined and all(internal(_compose(), name) for name in joined)
+    assert "MAILBOX_MCP_RIGHTS_SECONDS" in _environment("mcp-connector")
+
+    readme = (FOLDER / "README.md").read_text("utf-8")
+    [override] = re.findall(r"```yaml\n(.*?)```", readme, re.S)
+    added, _ = networks_of(override, "mcp-connector")
+    assert added == list(entries(override, "networks"))
+    assert not any(internal(override, name) for name in added)
 
 
 def _live_check() -> ModuleType:

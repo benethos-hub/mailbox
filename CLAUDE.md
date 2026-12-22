@@ -382,6 +382,10 @@ tests/                    # what the repository holds, across the five
                           #   settings it names, Hydra's lifetimes, its
                           #   routes, no two fixed networks that meet,
                           #   its live check on 127.0.0.1 alone
+  test_production_setup.py
+                          # setup.sh of both production folders with a
+                          #   stand-in for docker: cut off half way, run
+                          #   again, a certificate of one's own
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
   test_pentest_tokens.py  # the same scripts and their tokens: the

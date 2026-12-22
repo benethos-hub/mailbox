@@ -31,6 +31,7 @@ folder.
 - [Connect an assistant](#connect-an-assistant)
 - [What is public](#what-is-public)
 - [Further MCP server instances](#further-mcp-server-instances)
+- [Files an assistant attaches](#files-an-assistant-attaches)
 - [Hydra's janitor](#hydras-janitor)
 - [Settings](#settings)
 - [Operation](#operation)
@@ -154,6 +155,29 @@ here with three changes:
 2. Its path is not `/mcp/connector`.
 3. `COMPOSE_PROFILES=mcp` in `.env`, since the instances start with the
    profile `mcp` alone.
+
+## Files an assistant attaches
+
+An assistant attaches a file by its content as the folder is. By a URL
+the MCP server fetches it, below the addresses the service allows each
+user ([CONNECT.md](../../../docs/mailbox-service/CONNECT.md#files-an-assistant-attaches)),
+and here its networks have no way out, so every such fetch fails. To
+let it reach the place your files lie, give it a network of its own in
+`compose.override.yaml`:
+
+```yaml
+services:
+  mcp-connector:
+    networks:
+      - files
+
+networks:
+  files:
+```
+
+Then `docker compose up -d`. From then on the MCP server reaches the
+internet, and what it fetches is still bounded by those addresses
+alone. Without a file to fetch, leave it closed.
 
 ## Hydra's janitor
 

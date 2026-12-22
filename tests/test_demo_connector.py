@@ -21,6 +21,7 @@ from .compose_helpers import (
 )
 from .content_helpers import ADDRESS
 from .demo_helpers import imports, mounts
+from .repository_helpers import ROOT
 
 CONNECTOR = CONTAINERS / "demo/mailbox-service-with-mcp-connector"
 DOOR = 37443
@@ -165,9 +166,20 @@ def test_an_image_without_connected_apps_is_refused_before_anything_goes() -> No
 
     assert refused < setup.index('say "removing an earlier run"')
     assert refused < setup.index(" up -d")
-    line = next(ln for ln in setup.splitlines() if "have no connected apps" in ln)
-    assert "MAILBOX_DEMO_SERVICE=local" in line
-    assert not re.search(r"\d+\.\d+", line)
+    said = setup[refused : setup.index("exit 1", refused)]
+    assert "MAILBOX_DEMO_SERVICE=local" in said
+    assert not re.search(r"\d+\.\d+", said)
+
+
+def test_the_mcp_image_is_asked_for_the_program_the_folder_starts() -> None:
+    """Asked by the module of the program, which an image of before the
+    three programs does not have."""
+    [program] = re.findall(r'^    command: \["(\w+)"\]$', _compose(), re.M)
+    asked = f"benethos_mailbox_mcp.programs.{program}"
+
+    assert f'"import {asked}"' in _setup()
+    source = ROOT / "packages/mailbox-mcp/src" / asked.replace(".", "/")
+    assert (source / "__init__.py").is_file()
 
 
 # What the one door routes, and where: the MCP server and its document,

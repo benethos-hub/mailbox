@@ -242,6 +242,8 @@ services:
       MAILBOX_MCP_AUTHORIZATION_SERVER: ${MAILBOX_DEMO_PUBLIC_URL}
       # The public host, as Caddy passes it on.
       MAILBOX_MCP_ALLOWED_HOSTS: ${MAILBOX_DEMO_PUBLIC_HOST:?run setup.sh first, it writes .env}
+      # How long a caller's rights count before they are asked again.
+      MAILBOX_MCP_RIGHTS_SECONDS: "60"
     depends_on:
       mailbox-service:
         condition: service_healthy

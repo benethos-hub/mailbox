@@ -44,9 +44,9 @@ containers/**/secrets/
 containers/**/reports/
 # containers/production/mailbox-service/service.env: settings, among them perhaps a secret
 containers/**/service.env
-# containers/production/mailbox-service/: the MCP server instances and their routes in Caddy
-containers/production/mailbox-service/compose.override.yaml
-containers/production/mailbox-service/caddy.d/*.caddy
+# containers/production/*/: the MCP server instances and their routes in Caddy
+containers/production/*/compose.override.yaml
+containers/production/*/caddy.d/*.caddy
 # containers/*/mailbox-agents/agents/: each agent's settings and lists of a
 # deployment. Only the templates are versioned.
 containers/*/mailbox-agents/agents/**
@@ -66,6 +66,8 @@ data/**
 *.db-journal
 *.db-wal
 *.db-shm
+*.mbx
+*.dump
 **/backups/**
 !**/backups/**/
 
