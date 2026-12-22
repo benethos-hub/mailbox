@@ -84,7 +84,9 @@ class UserChanges:
         updated = user.model_copy(update=changes)
         # Only rights given now must be known. A stored one may name a
         # right a release renamed, and grants nothing by it.
-        self._rules.check_grantable(access, updated, grants or [], service or [])
+        self._rules.check_grantable(
+            access, updated, grants or [], service or [], held=user.grants
+        )
         self._rules.require_givable(user.roles, updated.roles)
         changed = tuple(
             key for key in changes if getattr(user, key) != getattr(updated, key)

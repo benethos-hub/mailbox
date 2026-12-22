@@ -28,6 +28,8 @@ Towards the callers of the service:
 | Request body | per request | 40 MiB | `413 payload_too_large` | fixed |
 | Items of a page | per list, `limit` | 200, and 50 for `list_threads` | `422` | fixed |
 | Ids in one request | per `get_message_summaries` and per `batch_messages` | 100, an id given twice counts once | `422` | fixed |
+| Users of a batch | per batch on the page Users, an id given twice counts once | 100 | nothing changes, the page says so | fixed |
+| Text of a record | per record of the audit, and per line kept for the log page | 8,000 characters, the start and the end of a longer one | the rest is left out, the log on stderr has it | fixed |
 | Recipients of a mail | per send and per draft, each address once | 100 | `400 bad_request` | fixed |
 | Attachments of a mail | per send and per draft, together | 25 MiB | `400 bad_request` | fixed |
 | Lifetime of an API token | per token, `expires_at` | 3650 days ahead | `400 bad_request` | fixed |

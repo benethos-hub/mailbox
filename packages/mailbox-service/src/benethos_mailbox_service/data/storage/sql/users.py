@@ -15,6 +15,7 @@ from benethos_mailbox_common.storage import rows as table_rows
 
 from ....common.clock import iso, parse_iso
 from ...models import ApiToken, Grant, Role, User
+from ..grants import GrantReader
 from ..users import TokenCaller
 from .schema import roles, tokens, users
 
@@ -23,8 +24,14 @@ if TYPE_CHECKING:
 
 
 class SqlUserRepository(table_rows.SqlRows[User]):
-    def __init__(self, db: Database) -> None:
-        super().__init__(db, users, "user", _user, order=[users.c.position])
+    def __init__(self, db: Database, reader: GrantReader) -> None:
+        super().__init__(
+            db,
+            users,
+            "user",
+            lambda row: _user(row, reader),
+            order=[users.c.position],
+        )
 
     def save(self, user: User) -> None:
         # A user saved again keeps its place.
@@ -103,13 +110,13 @@ def ascii_lower(name: str) -> str:
     return name.translate(_ASCII_LOWER)
 
 
-def _user(row: sa.RowMapping) -> User:
+def _user(row: sa.RowMapping, reader: GrantReader) -> User:
     return User(
         id=row["id"],
         name=row["name"],
         roles=json.loads(row["roles"]),
         service=json.loads(row["service"]),
-        grants=_grants(row["grants"]),
+        grants=reader.read("user", row["id"], row["grants"]),
         disabled=bool(row["disabled"]),
         ui_sign_in=bool(row["ui_sign_in"]),
         attach_urls=json.loads(row["attach_urls"]),
@@ -118,8 +125,14 @@ def _user(row: sa.RowMapping) -> User:
 
 
 class SqlRoleRepository(table_rows.SqlRows[Role]):
-    def __init__(self, db: Database) -> None:
-        super().__init__(db, roles, "role", _role, order=[roles.c.position])
+    def __init__(self, db: Database, reader: GrantReader) -> None:
+        super().__init__(
+            db,
+            roles,
+            "role",
+            lambda row: _role(row, reader),
+            order=[roles.c.position],
+        )
 
     def save(self, role: Role) -> None:
         # A role saved again keeps its place.
@@ -136,11 +149,11 @@ class SqlRoleRepository(table_rows.SqlRows[Role]):
             )
 
 
-def _role(row: sa.RowMapping) -> Role:
+def _role(row: sa.RowMapping, reader: GrantReader) -> Role:
     return Role(
         id=row["id"],
         service=json.loads(row["service"]),
-        grants=_grants(row["grants"]),
+        grants=reader.read("role", row["id"], row["grants"]),
     )
 
 
@@ -218,8 +231,9 @@ class SqlCallerRepository:
     """A token, its user and the roles in one transaction: a call with a
     token reads them all, and on a server each transaction costs trips."""
 
-    def __init__(self, db: Database) -> None:
+    def __init__(self, db: Database, reader: GrantReader) -> None:
         self._db = db
+        self._reader = reader
 
     def behind(self, token_hash: str) -> TokenCaller | None:
         with self._db.connected() as conn:
@@ -239,8 +253,8 @@ class SqlCallerRepository:
             found = conn.execute(sa.select(roles).order_by(roles.c.position)).mappings()
             return TokenCaller(
                 token,
-                None if holder is None else _user(holder),
-                [_role(role) for role in found],
+                None if holder is None else _user(holder, self._reader),
+                [_role(role, self._reader) for role in found],
             )
 
 
@@ -259,7 +273,3 @@ def _api_token(row: sa.RowMapping) -> ApiToken:
 
 def _grants_json(grants: list[Grant]) -> str:
     return json.dumps([g.model_dump(mode="json") for g in grants])
-
-
-def _grants(raw: str) -> list[Grant]:
-    return [Grant.model_validate(g) for g in json.loads(raw)]

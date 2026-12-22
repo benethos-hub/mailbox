@@ -174,6 +174,7 @@ feed reports what changed in a message.
 | INFO | X made the configuration the source of the settings again | user | `system.settings_source` |
 | INFO | took S1, S2 from the configuration into the database. A secret taken is still held by V: remove it there | the names, where a secret stays | `system.settings_taken`, at the start, for the settings without a row. V names the variable or the file, never the secret |
 | WARNING | found S named otherwise in the configuration than it applies | the setting's name | `system.setting_differs`, at the start, once per setting, never its value |
+| WARNING | left out entries of the stored grants of user X that this version refuses: open and save them to see what is left | whether a user or a role, its id, never the entry | `system.grants_in_part`, once for each while the service runs. What is left out gives nothing |
 | ERROR | found S1, S2 in the database in a form this version cannot read: they do not apply. Set them anew, or back to their default | the names | `system.settings_unread`, after a downgrade for example, once each time the settings change. A running service keeps the settings that applied, a start stops with the same names, and a command goes on without them |
 | ERROR | S sent a request to P that failed unexpectedly: the kind of the failure | source, path, a link's masked, traceback | `http.request_failed`, a bug: answered `500` with `internal_error`, under `/ui` with the error page. A failure after the answer began is not answered again, uvicorn logs it |
 

@@ -70,8 +70,10 @@ async def list_users(request: Request, caller: Viewer, users: Users) -> HTMLResp
     )
 
 
-# What a batch of users did, where its word is not the action's own.
+# What a batch of users did, by its action.
 BATCH_SAID = {
+    "disable": "{users} disabled.",
+    "enable": "{users} enabled.",
     "give_role": "The role {role} given to {users}.",
     "take_role": "The role {role} taken from {users}.",
 }
@@ -93,14 +95,20 @@ async def change_users(
     here = local_path(back_to, "/ui/users")
     with failing(here):
         done = users.change_users(caller, user or [], action, role or None)
-    refused = " ".join(f"{r.name}: {in_page_words(r.reason)}" for r in done.refused)
+    refused = [f"{r.name}: {in_page_words(r.reason)}" for r in done.refused]
+    if done.gone:
+        who = (
+            "One of the ticked users does"
+            if done.gone == 1
+            else (f"{done.gone} of the ticked users do")
+        )
+        refused.append(f"{who} not exist, or no longer.")
     if refused:
-        return back(request, here, None, f"Nothing changed. {refused}")
+        return back(request, here, None, f"Nothing changed. {' '.join(refused)}")
     if not done.changed:
         return back(request, here, "Nothing to change.")
-    said = BATCH_SAID.get(action, "{users} " + action + "d.")
     who = text.plural(len(done.changed), "user")
-    return back(request, here, said.format(users=who, role=role))
+    return back(request, here, BATCH_SAID[action].format(users=who, role=role))
 
 
 @router.get("/users/new")

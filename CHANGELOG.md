@@ -778,6 +778,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   `ui_sign_in: false` for a user, which deletes the password and the
   second factor, and to make or change a webhook, which would go on
   posting after the connection ended. Both answer `403`.
+- **Breaking:** `benethos-mailbox-service`: `recipients: []` in a grant is
+  refused with `400`: it sends to nobody. Leave `recipients` out to send
+  to anyone, or name `*`. A grant stored so stays, also when the rights
+  of its user are saved unchanged beside another change. A grant holds at
+  most 1,000 accounts and 200 rights.
+- `benethos-mailbox-service`, `benethos-mailbox-common`: a name and a
+  description hold no mark that turns the direction of the text and no
+  space of no width, `values.text.has_control` finds both. The joiners of
+  an emoji stay. A name stored before keeps them until it is changed.
 
 ### Fixed
 - `benethos-mailbox-agents`: an account that does not answer, or that
@@ -1085,6 +1094,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   it gets none.
 - `benethos-mailbox-service`: a sign-in that waits for its code ends when
   the password is changed.
+- `benethos-mailbox-service`: the editor of rights no longer turns a
+  grant that sends to nobody into one that sends to anyone when the page
+  is saved.
+- `benethos-mailbox-service`: a grant loaded from a role that sends by a
+  single right, `send_message` or `send_draft`, has to name its
+  recipients as one with the group `send` does.
+- `benethos-mailbox-service`: a stored grant that breaks a rule of a later
+  version no longer makes every call of every user answer `500`.
+- `benethos-mailbox-service`: a batch on the page Users asks for the
+  right before it looks at a user, takes 100 users at most and records
+  no id that is no user. Anyone signed in could fill the audit with a
+  thousand records of their own text per request. A record of the audit
+  and a line kept for the log page hold the start and the end of a long
+  text.
+- `benethos-mailbox-service`: a batch on the page Users says how many of
+  the ticked users are gone, in place of their ids.
 
 ## [0.19.0] - 2026-12-20
 

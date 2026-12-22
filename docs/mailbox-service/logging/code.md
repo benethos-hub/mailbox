@@ -137,6 +137,7 @@ and that each is listed here.
 | `system.settings_source` | the configuration became the source of the settings again |
 | `system.settings_taken` | at the start, the settings without a row taken from the configuration |
 | `system.setting_differs` | at the start, a setting the configuration names otherwise than it applies |
+| `system.grants_in_part` | stored grants of a user or a role read without the entries this version refuses |
 | `system.settings_unread` | rows of settings this version cannot read, which do not apply |
 | `auth.signed_in` | a sign-in to the UI |
 | `auth.sign_in_failed` | a failed sign-in to the UI |

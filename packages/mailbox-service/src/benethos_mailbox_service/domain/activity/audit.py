@@ -15,6 +15,7 @@ from datetime import datetime
 from benethos_mailbox_common.log import redact
 from benethos_mailbox_common.values import secret
 
+from ...common import shown_text
 from ...common.clock import utc_now
 from ...common.retention import Purged, Retention
 from ...common.settable import Settable
@@ -28,6 +29,10 @@ from .base import Activity
 # every record.
 KEEP_DAYS = 90
 CURSOR = "a_"
+# What one record holds of a text at most. An id of the service is far
+# shorter: a longer one was typed by a caller.
+LONGEST_RECORD = 200
+LONGEST_DETAIL = 8000
 
 
 class Audit:
@@ -65,12 +70,12 @@ class Audit:
                 user_id=by.user_id,
                 user_name=by.name,
                 credential=by.credential,
-                record=activity.touched(),
+                record=_cut(activity.touched(), LONGEST_RECORD),
                 source=by.source,
                 outcome=activity.outcome,
                 # No line names a secret on purpose. One a library put
                 # into an error is masked here as in the log.
-                detail=redact.redact(activity.detail()),
+                detail=_cut(redact.redact(activity.detail()), LONGEST_DETAIL),
             )
         )
         return purged
@@ -92,6 +97,10 @@ class Audit:
         before = paging.decode_before(CURSOR, cursor)
         found = self._store.list(limit=limit + 1, before=before, matching=matching)
         return paging.page_before(found, limit, CURSOR, lambda record: record.at)
+
+
+def _cut(text: str | None, most: int) -> str | None:
+    return None if text is None else shown_text.cut(text, most)
 
 
 def audited() -> list[str]:

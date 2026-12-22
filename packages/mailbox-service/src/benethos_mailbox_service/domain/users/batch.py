@@ -7,15 +7,17 @@ from dataclasses import dataclass
 
 from ...data.models import User
 from ...data.storage import UserRepository
-from ...errors import BadRequestError, MailboxServiceError, NotFoundError
+from ...errors import BadRequestError, MailboxServiceError
 from ..activity import ActivityLog, Actor
 from ..activity import users as said
 from ..rights import Access
 from .changing import Planned, UserChanges
-from .rules import UserRules
+from .rules import UserRules, named
 
 # What a batch of the users list does to each ticked user.
 BATCH_ACTIONS = ("disable", "enable", "give_role", "take_role")
+# How many users one batch changes at most.
+MOST_USERS = 100
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,10 +32,12 @@ class Refused:
 class BatchOutcome:
     """What a batch did: the users it changed, or each one it could not
     change, and then it changed none. A user that was as asked already is
-    in neither."""
+    in neither. ``gone``: how many of the ids are no user, such as one
+    deleted since the list was shown. Then it changed none as well."""
 
     changed: list[User]
     refused: list[Refused]
+    gone: int = 0
 
 
 class UserBatch:
@@ -60,20 +64,25 @@ class UserBatch:
         it: within the caller's rights, recorded per user. Every user is
         changed or none (docs/mailbox-service/UI.md 4.1): a user it cannot change is
         named with the reason, and recorded, and nothing changes. ``action`` is one of
-        ``BATCH_ACTIONS``, the role ones with ``role``."""
-        if action not in BATCH_ACTIONS:
-            raise BadRequestError(f"no such change of users: {action}")
-        if action in ("give_role", "take_role") and not role:
-            raise BadRequestError("choose a role")
-        if not user_ids:
-            raise BadRequestError("tick at least one user")
+        ``BATCH_ACTIONS``, the role ones with ``role``.
+
+        Nothing is recorded for a caller without the right and for an id
+        that is no user (decided 2026-12-22): what is posted would fill the
+        audit with texts of the caller's choosing."""
+        access.require("update_user")
+        role = _checked(action, role)
+        ids = _batch(user_ids)
+        users = {user.id: user for user in self._users.list()}
+        gone = sum(1 for user_id in ids if user_id not in users)
         planned: list[Planned] = []
         refused: list[Refused] = []
-        for user_id in dict.fromkeys(user_ids):
+        for user_id in ids:
+            if user_id not in users:
+                continue
             try:
-                one = self._plan_one(access, user_id, action, role or "")
+                one = self._plan_one(access, user_id, action, role)
             except MailboxServiceError as exc:
-                name = self._name_of(user_id)
+                name = users[user_id].name
                 refused.append(Refused(name, exc.message))
                 self._activity.record(
                     said.UserChangeRefused(
@@ -81,15 +90,15 @@ class UserBatch:
                         user_id=user_id,
                         user_name=name,
                         action=action,
-                        role=role,
+                        role=role or None,
                         reason=exc.message,
                     )
                 )
             else:
                 if one.changed:
                     planned.append(one)
-        if refused:
-            return BatchOutcome(changed=[], refused=refused)
+        if refused or gone:
+            return BatchOutcome(changed=[], refused=refused, gone=gone)
         self._rules.require_an_administrator(replaced=[p.after for p in planned])
         with self._activity.atomic():
             for one in planned:
@@ -111,8 +120,23 @@ class UserBatch:
             return Planned(user, user, ())
         return self._changes.plan(access, user_id, roles=roles)
 
-    def _name_of(self, user_id: str) -> str:
-        try:
-            return self._users.get(user_id).name
-        except NotFoundError:
-            return user_id
+
+def _checked(action: str, role: str | None) -> str:
+    """The role of the batch, empty for one that needs none."""
+    if action not in BATCH_ACTIONS:
+        raise BadRequestError("choose what to do with the ticked users")
+    if action not in ("give_role", "take_role"):
+        return ""
+    if not role:
+        raise BadRequestError("choose a role")
+    return named("a role", role)
+
+
+def _batch(user_ids: list[str]) -> list[str]:
+    """The ids of the batch, each once."""
+    ids = list(dict.fromkeys(user_ids))
+    if not ids:
+        raise BadRequestError("tick at least one user")
+    if len(ids) > MOST_USERS:
+        raise BadRequestError(f"a batch changes {MOST_USERS} users at most")
+    return ids

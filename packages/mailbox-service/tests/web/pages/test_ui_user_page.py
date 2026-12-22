@@ -177,7 +177,20 @@ def test_a_role_is_given_and_taken_and_the_caller_never_disabled(
     assert not services.users.get_user(ADMIN, one.id).disabled
 
 
+def test_a_user_deleted_meanwhile_is_not_named_by_its_id(
+    ui: TestClient, services: Services
+) -> None:
+    one = services.users.create_user(ADMIN, "one", [], [])
+    fields = {"user": [one.id, "usr_gone"], "action": "disable"}
+    page = post(ui, "/ui/users/batch", fields).text
+    assert "Nothing changed. One of the ticked users does not exist, or no" in page
+    assert "usr_gone" not in page
+    assert not services.users.get_user(ADMIN, one.id).disabled
+
+
 def test_a_batch_needs_ticks_and_a_role_where_it_gives_one(ui: TestClient) -> None:
+    unsaid = post(ui, "/ui/users/batch", {"user": ["usr_x"]})
+    assert "Choose what to do with the ticked users." in unsaid.text
     nothing = post(ui, "/ui/users/batch", {"action": "disable"})
     assert "Tick at least one user." in nothing.text
     roleless = post(ui, "/ui/users/batch", {"user": ["usr_x"], "action": "give_role"})

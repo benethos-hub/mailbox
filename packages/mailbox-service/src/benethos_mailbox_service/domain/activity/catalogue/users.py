@@ -55,7 +55,7 @@ class UserChanged(Activity):
 class UserChangeRefused(Activity):
     """A user that a batch of the users list could not change, so the
     batch changed none. One for each such user, with the name the page
-    shows: the id when there is no such user."""
+    shows. None for an id that is no user."""
 
     name: ClassVar[str] = "change_refused"
     audited: ClassVar[bool] = True

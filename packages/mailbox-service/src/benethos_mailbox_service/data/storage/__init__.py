@@ -20,6 +20,7 @@ from .credentials import (
     KeyRepository,
     WrappedKey,
 )
+from .grants import Holder
 from .idempotency import (
     IdempotencyRepository,
     InMemoryIdempotencyRepository,
@@ -117,6 +118,7 @@ from .webhooks import (
 )
 
 __all__ = [
+    "Holder",
     "Availability",
     "AuditRepository",
     "InMemoryAuditRepository",

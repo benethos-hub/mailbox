@@ -334,6 +334,15 @@ over the API and the UI, or is null for a token without an end.
 
 ### 8.5 Two more constraints
 
+`recipients` names whom a grant may send to: an address, `*@domain` or
+`*`. Left out, it sends to anyone. An empty list is refused for a grant
+given now (2026-12-22): it would send to nobody, and an editor that shows
+it as an empty field would turn it into anyone. One stored before stays
+as it is, and the editor says so. A grant holds at most 1,000 accounts,
+200 rights, 100 recipients and 100 folders. A stored entry the rules
+refuse, from an earlier version, is left out when it is read, never so
+that the grant gives more, and the log names the user or the role once.
+
 Both narrow a grant and are checked in the domain, as `recipients` is:
 
 - **`folders`**: a list of folder roles or names the grant reaches, null
