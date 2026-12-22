@@ -82,6 +82,10 @@ packages/mailbox-service/
       chunks.py         # batched: a sequence in slices
       names.py          # app_name: the name an app gave itself, fit to
                         #   show, from the connect and the auth packages
+      numbers.py        # whole: a whole number out of a text somebody
+                        #   else wrote, None for anything else
+      shown_text.py     # shown_text: the text of a mail's HTML, a long
+                        #   one read in a worker thread
       media.py          # media_type: the type of a file as a header may
                         #   carry it, else application/octet-stream
       mail_sizes.py     # the sizes of a mail: its attachments, the
@@ -318,6 +322,10 @@ packages/mailbox-service/
         compose.py      # outgoing messages as bytes (email)
         parse.py        # incoming bytes parsed (imap-tools' mail parser),
                         #   a block of header lines alone (email)
+        parts.py        # the parts of a mail walked and their bytes, a
+                        #   mail in a mail opened to a depth
+        decode.py       # text out of the bytes of a mail, whatever
+                        #   charset they claim
         convert.py      # a parsed message to Message / MessageSummary
         fields.py       # one header field: a Message-ID as one token,
                         #   an address in Unicode

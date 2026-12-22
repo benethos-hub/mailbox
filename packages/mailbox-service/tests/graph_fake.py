@@ -429,6 +429,8 @@ class FakeGraph(FileCalls):
                 "content": body.get_content() if body is not None else "",
             },
         )
+        if parsed["Message-ID"]:
+            self.messages[message_id]["internetMessageId"] = str(parsed["Message-ID"])
         self.raws[message_id] = raw
         return _json(201, self.messages[message_id])
 

@@ -45,7 +45,8 @@ def list_messages(
 ) -> Page[MessageSummary]:
     folder = mappers.folder_name(folder_id)
     start = mappers.parse_cursor(cursor) if cursor else None
-    if start is not None and start.folder != folder:
+    scope = rules.cursor_scope(folder_id, search)
+    if start is not None and (start.folder, start.scope) != (folder, scope):
         raise rules.invalid_cursor()
     validity = box.session.select(folder)
     if start is not None and start.uidvalidity != validity:
@@ -64,7 +65,9 @@ def list_messages(
     more = len(uids) > limit
     return Page[MessageSummary](
         items=items,
-        next_cursor=mappers.cursor(folder, validity, page[-1]) if more else None,
+        next_cursor=(
+            mappers.cursor(folder, validity, page[-1], scope) if more else None
+        ),
     )
 
 

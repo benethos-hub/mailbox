@@ -48,31 +48,38 @@ class AcrossAccounts:
         cursor: str | None,
     ) -> MessagePage:
         failures: list[AccountFailure] = []
-        visible, reaches = await self._visible(access, account_ids, failures)
+        allowed = access.among(OPERATION, self._calls.ids(), account_ids)
+        visible, reaches = await self._visible(access, allowed, failures)
         # A cursor of the time a list without a role was every folder
         # answers for another query, and is refused once.
         folder_role = folder_role or FolderRole.INBOX
         query = fingerprint(folder_role, search)
         if cursor:
             carried = merge.decode_cursor(cursor, query)
-            positions = {a: p for a, p in carried.at.items() if a in visible}
+            positions = {a: p for a, p in carried.at.items() if a in allowed}
             size = carried.size
         else:
-            positions = await self._start(visible, folder_role, failures, reaches)
-            size = limit
+            positions = {a: merge.Position("", None) for a in allowed}
+            size = merge.page_size(limit, len(allowed))
+        await self._place(positions, visible, folder_role, failures, reaches)
         window = merge.Window(size, limit)
         chunks = await merge.per_account(
-            [a for a, p in positions.items() if not p.done],
+            [
+                a
+                for a, p in positions.items()
+                if p.folder_id and not p.done and a in visible
+            ],
             lambda a: self._window(a, positions[a], search, window, reaches.get(a)),
             failures,
         )
         # An account that failed is named in ``failures`` and keeps its place
-        # while others deliver, to join again later. Once every account
+        # while others deliver, to join again later, also when it could not
+        # name its folders. Once every account
         # still open has failed, the list ends: a cursor that promises more
         # from accounts that do not answer would promise it forever.
         if not chunks:
             positions = {
-                a: merge.Position(p.folder_id, None, 0, done=True)
+                a: merge.Position(p.folder_id, None, done=True)
                 for a, p in positions.items()
             }
         items = await self._merged(chunks, positions, limit)
@@ -90,13 +97,12 @@ class AcrossAccounts:
     async def _visible(
         self,
         access: Access,
-        account_ids: list[str] | None,
+        visible: list[str],
         failures: list[AccountFailure],
     ) -> tuple[list[str], dict[str, Reach | None]]:
-        """The accounts the caller may list, and the reach of those whose
-        grants name folders. An account whose folders cannot be read now
-        fails like any other."""
-        visible = access.among(OPERATION, self._calls.ids(), account_ids)
+        """Of the accounts the caller may list those that answer, and the
+        reach of those whose grants name folders. An account whose folders
+        cannot be read now fails like any other."""
         narrowed = [a for a in visible if access.folder_scopes(OPERATION, a)]
         reaches = await merge.per_account(
             narrowed,
@@ -105,27 +111,32 @@ class AcrossAccounts:
         )
         return [a for a in visible if a not in narrowed or a in reaches], reaches
 
-    async def _start(
+    async def _place(
         self,
-        account_ids: list[str],
+        positions: dict[str, merge.Position],
+        visible: list[str],
         role: FolderRole,
         failures: list[AccountFailure],
         reaches: dict[str, Reach | None],
-    ) -> dict[str, merge.Position]:
+    ) -> None:
+        """The folder of the role for each account that has no place yet:
+        all of them on the first page, later one that could not answer
+        then. One without such a folder, or out of reach, leaves."""
+        waiting = [a for a in visible if a in positions and not positions[a].folder_id]
         folders = await merge.per_account(
-            account_ids,
+            waiting,
             lambda a: self._calls.call(a, lambda p: p.list_folders()),
             failures,
         )
-        positions = {}
         # In the order asked for, whichever answered first.
-        for account_id in account_ids:
+        for account_id in waiting:
             if (found := folders.get(account_id)) is None:
                 continue
             match = next((f for f in found if f.role is role), None)
             reach = reaches.get(account_id)
             if match is None:
-                # Named once, on the first page: its messages never come.
+                # Named once: its messages never come.
+                del positions[account_id]
                 missing = NotSupportedError(f"the account has no {role.value} folder")
                 failures.append(
                     AccountFailure(
@@ -135,8 +146,9 @@ class AcrossAccounts:
                     )
                 )
             elif reach is None or match.id in reach.ids or role is FolderRole.ALL:
-                positions[account_id] = merge.Position(match.id, None, 0)
-        return positions
+                positions[account_id] = merge.Position(match.id, None)
+            else:
+                del positions[account_id]
 
     async def _window(
         self,
@@ -149,8 +161,8 @@ class AcrossAccounts:
         """At least ``window.limit`` of the account's next messages, or all
         it has left, or what ``PAGES`` pages hold: the merge stops where
         such a window runs out, so that it cannot skip a newer one. Read
-        in pages of ``window.size`` always, so the offsets into them hold,
-        whatever the limit of each page of the list. Out of ``reach`` left
+        in pages of ``window.size`` always, so the page begun is the same
+        one, whatever the limit of each page of the list. Out of ``reach`` left
         out: the same each time a page is read. An account that cannot
         search fails, and is named in ``incomplete``."""
         await self._calls.require(account_id, for_list(search))
@@ -169,11 +181,8 @@ class AcrossAccounts:
 
         first = await page(position.cursor)
         chunks = [
-            merge.Chunk(
-                position.cursor,
-                position.offset,
-                first.items[position.offset :],
-                first.next_cursor,
+            merge.left_of(
+                position.cursor, first.items, first.next_cursor, position.given
             )
         ]
         while (
@@ -183,7 +192,7 @@ class AcrossAccounts:
         ):
             cursor = chunks[-1].next_cursor
             more = await page(cursor)
-            chunks.append(merge.Chunk(cursor, 0, more.items, more.next_cursor))
+            chunks.append(merge.left_of(cursor, more.items, more.next_cursor))
         return chunks
 
     async def _merged(

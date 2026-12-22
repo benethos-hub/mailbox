@@ -22,7 +22,14 @@ from ....errors import (
     ProviderUnavailableError,
 )
 from .. import wire
-from ..http import Answer, ServerClient, path_part, refused, standard_refusals
+from ..http import (
+    Answer,
+    ServerClient,
+    of_a_send,
+    path_part,
+    refused,
+    standard_refusals,
+)
 from ..transport import Pick
 from .shapes import (
     AccountShape,
@@ -163,10 +170,15 @@ class JmapClient:
     # --- calls ----------------------------------------------------------------------
 
     async def call(
-        self, calls: list[Invocation], using: Iterable[str] = (CORE, MAIL)
+        self,
+        calls: list[Invocation],
+        using: Iterable[str] = (CORE, MAIL),
+        *,
+        sends: bool = False,
     ) -> list[Invocation]:
         """One request with ``calls``. The responses in their order, a method
-        error among them as ``("error", {...}, tag)``: ``result`` reads one."""
+        error among them as ``("error", {...}, tag)``: ``result`` reads one.
+        ``sends``: a call among them sends a mail (``of_a_send``)."""
         session = await self.session()
         body = {
             "using": list(using),
@@ -174,7 +186,8 @@ class JmapClient:
         }
         answer = await self._limited("POST", session.api, json_body=body)
         if not answer.ok:
-            raise _failure(answer, "request")
+            failure = _failure(answer, "request")
+            raise of_a_send(answer, failure) if sends else failure
         reply = wire.parse(
             Reply, answer.body, "the JMAP server answered without method responses"
         )
@@ -266,7 +279,8 @@ class JmapClient:
             **kwargs,
         )
         if answer.status in (429, 503):
-            self._rest_until = self._clock() + answer.retry_after
+            until = self._clock() + answer.retry_after
+            self._rest_until = max(self._rest_until, until)
         return answer
 
     def _headers(self) -> dict[str, str]:

@@ -165,10 +165,11 @@ class OutboxRunner:
             # Not in the sent folder, and it may still have gone out.
             self._end(taken, "unknown", "forbidden", note=True)
             return
-        prepared = await self._prepared(taken, now)
-        if prepared is None:
-            return
-        await self._deliver(access, taken, prepared, now)
+        async with self._queued.hold(taken):
+            prepared = await self._prepared(taken, now)
+            if prepared is None:
+                return
+            await self._deliver(access, taken, prepared, now)
 
     async def _deliver(
         self, access: Access, taken: OutboxJob, prepared: Prepared, now: datetime
@@ -335,7 +336,8 @@ class OutboxRunner:
     async def _copy(self, job: OutboxJob, now: datetime) -> None:
         sent_at = job.finished_at or now
         try:
-            await self._queued.keep_copy(job, sent_at)
+            async with self._queued.hold(job):
+                kept = await self._queued.keep_copy(job, sent_at)
         except NotSupportedError:
             self._end(job, "sent", NO_COPY, at=sent_at, was="copying", told=True)
         except MailboxServiceError as exc:
@@ -354,7 +356,8 @@ class OutboxRunner:
                 was="copying",
             )
         else:
-            self._end(job, "sent", None, at=sent_at, was="copying")
+            code = None if kept else NO_COPY
+            self._end(job, "sent", code, at=sent_at, was="copying", told=not kept)
 
     def _again(
         self, job: OutboxJob, code: str, now: datetime, seconds: int | None = None

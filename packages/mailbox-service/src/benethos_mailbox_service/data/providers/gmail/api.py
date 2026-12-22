@@ -23,6 +23,7 @@ from ...protocols import (
     Answer,
     ApiClient,
     Params,
+    of_a_send,
     path_part,
     refused,
     standard_refusals,
@@ -80,11 +81,13 @@ class GmailApi(TokenApi):
         *,
         params: Params | None = None,
         json_body: Any = None,
+        sends: bool = False,
     ) -> Answer:
         """One request. ``path`` below the mailbox, e.g. ``/messages``.
         While Gmail asked to be left alone, nothing is sent. A request that
         changes nothing twice is tried again after an error of Gmail's own
-        side, with a growing pause, as Gmail asks."""
+        side, with a growing pause, as Gmail asks. ``sends``: the request
+        sends a mail (``of_a_send``)."""
         self._rested("gmail")
         tries = ATTEMPTS if _repeatable(method, path) else 1
         for attempt in range(tries):
@@ -99,9 +102,9 @@ class GmailApi(TokenApi):
         failure = _failure(answer)
         rest = answer.retry_after
         if isinstance(failure, ProviderUnavailableError) and rest > 0:
-            self._rest_until = self._clock() + rest
+            self._rest(rest)
             log.debug("gmail asked to wait %.0fs", rest)
-        raise failure
+        raise of_a_send(answer, failure) if sends else failure
 
     async def _signed(
         self, method: str, path: str, params: Params | None, json_body: Any

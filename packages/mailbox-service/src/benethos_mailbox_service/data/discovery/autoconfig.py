@@ -16,6 +16,7 @@ from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import fromstring
 
 from ...common.hosts import ascii_host, is_host_name
+from ...common.numbers import whole
 from ...errors import ProviderError
 from ..models import (
     Candidate,
@@ -58,7 +59,7 @@ def parse(xml: bytes, domain: str, source: DiscoverySourceName) -> list[Candidat
     POP3 is offered where IMAP is not (CONCEPT 5.2)."""
     try:
         root = fromstring(xml)
-    except (ParseError, DefusedXmlException, ValueError) as exc:
+    except (ParseError, DefusedXmlException, ValueError, LookupError) as exc:
         raise ProviderError(f"the autoconfig file is not valid: {exc}") from None
     provider = root.find("emailProvider")
     if root.tag != "clientConfig" or provider is None:
@@ -125,10 +126,8 @@ def _host(value: str | None, domain: str) -> str | None:
 
 
 def _port(value: str | None) -> int | None:
-    if value is None or not value.isdigit():
-        return None
-    port = int(value)
-    return port if 0 < port < 65536 else None
+    port = whole(value, digits=5)
+    return port if port is not None and 0 < port < 65536 else None
 
 
 def _credential(element: Element) -> CredentialKind | None:

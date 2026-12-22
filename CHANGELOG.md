@@ -785,6 +785,74 @@ adheres to [Semantic Versioning](https://semver.org/).
   as an error.
 - `benethos-mailbox-agents`: a page of the cockpit whose client another
   page dropped, for a refused token, gets its answer.
+- `benethos-mailbox-service`: a mail nobody can decode no longer makes
+  its folder unreadable. A subject, a name, a file name or a body in a
+  charset that is none, or in a broken encoded word, ended every list
+  that showed the mail in `500`. It now reads as it was written. A raw
+  byte in a `Message-ID` no longer stops the sync of a POP3 account.
+- `benethos-mailbox-service`: a mail nested in mails is opened 20 levels
+  deep. The one below is listed as an attachment, and what it holds is
+  not. Such a mail could take many times its size in memory.
+- `benethos-mailbox-service`: a forward as an attachment of a mail that
+  cannot be written in 7 bits sends it as the file `forwarded.eml` in
+  place of `500`. An attachment of type `message/rfc822` goes out as a
+  mail, any other of a type that holds parts, such as
+  `message/delivery-status` or `multipart/mixed`, as
+  `application/octet-stream`: they ended in `500` or arrived nowhere.
+- `benethos-mailbox-service`: a reply to a mail whose sender has a name
+  of more than 200 characters is sent, with the name cut. One to an
+  address no mail can be sent to answers `400` and asks for the
+  recipients, in place of `500`.
+- `benethos-mailbox-service`: a recipient on an internationalised domain
+  no longer stands in `Bcc` as well, with Gmail and Microsoft.
+- `benethos-mailbox-service`: an address the mail server would be told
+  otherwise than it was checked, such as `boss(x)@example.org`, is
+  refused before anything is sent.
+- `benethos-mailbox-service`: the autodiscovery keeps what the other
+  sources found when one answers with an unknown encoding, an odd port
+  or a redirect to no address. It ended in `500`.
+- `benethos-mailbox-service`: a send through Microsoft whose answer is
+  lost no longer deletes the copy in Sent Items and goes out a second
+  time. With Gmail, Microsoft and JMAP a `500`, `502` or `504` to a send
+  is an outcome that cannot be told: the outbox looks into the sent
+  folder before it tries again. With JMAP and no sent folder such a send
+  ends `unknown`.
+- `benethos-mailbox-service`: a temporary refusal of the mail server,
+  such as a greylisting, no longer ends a send of the outbox as `failed`
+  at its first attempt. A direct send answers it with
+  `502 provider_unavailable` in place of `400`.
+- `benethos-mailbox-service`: the same draft sent twice at once goes out
+  once, the second send answers `409`. A draft changed after its job
+  sent it is no longer stored in the sent folder as what went out.
+- `benethos-mailbox-service`: an `Idempotency-Key` whose direct send
+  failed is free for a send through the outbox, as documented.
+- `benethos-mailbox-service`: a change of flags and folder with
+  Microsoft that fails half way says that the flags are changed. A pause
+  Gmail or Microsoft asked for is kept when a request under way fails.
+- `benethos-mailbox-service`: a mail another client moves while the
+  service reads the folders is told as changed and no longer as deleted.
+  With IMAP it keeps its id.
+- `benethos-mailbox-service`: with Microsoft new mail is told as created
+  also when it came within the second of the last pass or the clocks
+  differ. It was told as changed, so a webhook for new mail never heard
+  of it.
+- `benethos-mailbox-service`: a list across accounts skips no mail when
+  the ones shown are archived before the next page is asked for, and
+  repeats none when mail arrives. An account whose folders cannot be read
+  for a moment joins again on a later page.
+- `benethos-mailbox-service`: requests that wait for a busy IMAP or POP3
+  account no longer stop every other account. A long HTML mail is read
+  beside the other requests.
+- `benethos-mailbox-service`: the timeout of a webhook post counts for
+  the whole post. A receiver that sent its answer drop by drop held up
+  the webhooks of every user. A request to a JMAP server ends after five
+  minutes.
+- `benethos-mailbox-service`: with IMAP the cursor of a list is refused
+  for another search, as with every other provider, and an answer the
+  server sends unasked no longer reaches a mail nobody named. Two changes
+  of one account at once lose none of them.
+- `benethos-mailbox-service`: the autodiscovery hands a login name a
+  server names for one address to nobody who asks for another.
 - `benethos-mailbox-agents`: after `storage move` to PostgreSQL an
   agent could not record a step, an action or an example until as many
   attempts had failed as the state held rows. A moved state now counts

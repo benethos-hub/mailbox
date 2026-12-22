@@ -87,7 +87,7 @@ async def draft(
 ) -> HTMLResponse:
     account = account_of(request, caller, account_id)
     stored = await mailbox.get_message(caller, account_id, draft_id)
-    return show(
+    return await show(
         request,
         caller,
         account,

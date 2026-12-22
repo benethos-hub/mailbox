@@ -105,7 +105,7 @@ each account and compares.
 |---|---|---|---|
 | INFO | the worker started: interval, push | settings | |
 | DEBUG | synced A: N folders, +a −r ~u | account, counts | added, removed, updated |
-| DEBUG | read A again: a change made through the service overtook the pass | account | the pass applied nothing |
+| DEBUG | read A again: a change of its mail overtook the pass | account | the pass applied nothing |
 | INFO | left the index of A to the next pass: changes made through the service overtook N attempts | account, attempts | |
 | WARNING | sync of A failed: reason | account, reason | |
 | ERROR | sync of A failed | account, traceback | the same activity, for a failure that is not a `MailboxServiceError` (rule 6.5) |

@@ -26,6 +26,7 @@ from ...models import FolderRole
 from ...protocols import (
     Answer,
     ApiClient,
+    of_a_send,
     refuse_dot_segments,
     refused,
     standard_refusals,
@@ -87,10 +88,12 @@ class Graph(TokenApi):
         json_body: Any = None,
         content: bytes | None = None,
         content_type: str | None = None,
+        sends: bool = False,
     ) -> Answer:
         """One Graph request. ``path`` below ``/v1.0``, e.g. ``/me/messages``.
         While Graph asked to be left alone, nothing is sent. A change
-        Exchange refuses as a conflict goes again after a pause."""
+        Exchange refuses as a conflict goes again after a pause.
+        ``sends``: the request sends a mail (``of_a_send``)."""
         self._rested("microsoft")
         tries = CONFLICT_TRIES if method == "PATCH" else 1
         for attempt in range(tries):
@@ -104,10 +107,11 @@ class Graph(TokenApi):
             log.debug("microsoft answered a conflict on attempt %d", attempt + 1)
         if not answer.ok:
             rest = answer.retry_after if answer.status in (429, 503) else 0.0
-            self._rest_until = self._clock() + rest
+            self._rest(rest)
             if rest > 0:
                 log.debug("microsoft asked to wait %.0fs", rest)
-            raise _failure(answer)
+            failure = _failure(answer)
+            raise of_a_send(answer, failure) if sends else failure
         return answer
 
     async def _signed(

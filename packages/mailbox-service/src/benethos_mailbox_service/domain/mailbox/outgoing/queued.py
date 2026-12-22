@@ -7,6 +7,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+import anyio
+
 from ....data.mail import compose
 from ....data.models import Account, OutboxJob, SendResult
 from ....errors import MailboxServiceError, NotFoundError, StorageError
@@ -17,7 +19,7 @@ from ...rights import Access
 from ..calls import Calls
 from . import checks
 from .delivering import Delivery
-from .outbox import draft_digest
+from .outbox import DraftsInHand, draft_digest
 
 # The change each end of a job without a send makes.
 ENDED: dict[str, type[changes.SendEnded]] = {
@@ -41,9 +43,15 @@ class Prepared:
 
 
 class QueuedSend:
-    def __init__(self, calls: Calls, delivery: Delivery) -> None:
+    def __init__(self, calls: Calls, delivery: Delivery, in_hand: DraftsInHand) -> None:
         self._calls = calls
         self._delivery = delivery
+        self._in_hand = in_hand
+
+    def hold(self, job: OutboxJob) -> anyio.Lock:
+        """The job's draft for one step of the job: nothing else sends or
+        queues it meanwhile."""
+        return self._in_hand.get((job.account_id, job.draft_id))
 
     async def draft(self, job: OutboxJob) -> bytes:
         """The job's draft as the provider holds it now."""
@@ -128,11 +136,17 @@ class QueuedSend:
         if change is not None:
             self._calls.changed(change(job.account_id, job.id))
 
-    async def keep_copy(self, job: OutboxJob, sent_at: datetime) -> None:
+    async def keep_copy(self, job: OutboxJob, sent_at: datetime) -> bool:
         """The copy in the sent folder made again from the draft, as it
-        went out at ``sent_at``, then the draft deleted."""
-        out = compose.outgoing(await self.draft(job), sent_at, job.message_id_header)
+        went out at ``sent_at``, then the draft deleted. False for a draft
+        changed since: it is no longer what went out, so no copy is made
+        of it and it stays."""
+        stored = await self.draft(job)
+        if draft_digest(stored) != job.digest:
+            return False
+        out = compose.outgoing(stored, sent_at, job.message_id_header)
         await self._calls.call(
             job.account_id, lambda p: keeps_sent(p).keep_sent(out.raw)
         )
         await self._calls.delete_draft(job.account_id, job.draft_id)
+        return True

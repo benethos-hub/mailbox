@@ -6,8 +6,12 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from benethos_mailbox_service.data.protocols.http import BesideClient
-from benethos_mailbox_service.errors import ProviderError, ProviderUnavailableError
+from benethos_mailbox_service.data.protocols.http import Answer, BesideClient
+from benethos_mailbox_service.errors import (
+    OutcomeUnknownError,
+    ProviderError,
+    ProviderUnavailableError,
+)
 
 
 async def test_a_request_to_another_host_over_http_is_not_sent() -> None:
@@ -66,4 +70,22 @@ async def test_a_host_away_is_unavailable() -> None:
 
     client = BesideClient(transport=httpx.MockTransport(refuse))
     with pytest.raises(ProviderUnavailableError):
+        await client.request("GET", "https://hydra.example/")
+
+
+@pytest.mark.parametrize(
+    ("value", "seconds"), [("12", 12), ("\u00b2", 0), ("9" * 400, 0), ("soon", 0)]
+)
+def test_the_wait_a_server_asks_for(value: str, seconds: float) -> None:
+    assert Answer(503, b"", {"retry-after": value}).retry_after == seconds
+
+
+async def test_a_redirect_to_no_address_is_an_answer_nobody_can_read() -> None:
+    """httpx reads the address of a redirect also where it follows none."""
+
+    def away(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(302, headers={"location": "mailto:x"})
+
+    client = BesideClient(transport=httpx.MockTransport(away))
+    with pytest.raises(OutcomeUnknownError):
         await client.request("GET", "https://hydra.example/")

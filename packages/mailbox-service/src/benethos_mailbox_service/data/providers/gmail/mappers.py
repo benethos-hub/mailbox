@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
 
+from ....common.numbers import whole
 from ...mail import authentication, convert, parse
 from ...models import (
     Folder,
@@ -209,10 +210,9 @@ def message_keywords(label_ids: list[str], known: Known) -> list[str]:
 
 def received(message: GmailMessage) -> datetime | None:
     """When Gmail received the message."""
-    value = message.internal_date
-    if not value or not value.isdigit():
-        return None
-    return datetime.fromtimestamp(int(value) / 1000, UTC)
+    # Milliseconds: 14 digits reach the year 5138.
+    value = whole(message.internal_date, digits=14)
+    return datetime.fromtimestamp(value / 1000, UTC) if value is not None else None
 
 
 # --- search --------------------------------------------------------------------------

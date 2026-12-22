@@ -42,7 +42,9 @@ async def send(
     body = await _in_thread(
         api, raw, {"raw": to_base64(compose.with_bcc(raw, recipients))}
     )
-    sent = await api.read(GmailMessage, "POST", "/messages/send", json_body=body)
+    sent = await api.read(
+        GmailMessage, "POST", "/messages/send", json_body=body, sends=True
+    )
     return await rules.sent(lambda: reading.summary(api, sent.id))
 
 

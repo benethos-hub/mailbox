@@ -38,6 +38,11 @@ def draft_digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+# The drafts a send works on now, by account and draft: one queued, one
+# sent at once, one of a job. Read, sent and deleted is one step.
+DraftsInHand = KeyedLocks[tuple[str, str]]
+
+
 class Outbox:
     def __init__(
         self,
@@ -47,6 +52,7 @@ class Outbox:
         jobs: OutboxRepository,
         clock: Callable[[], datetime] = utc_now,
         retry_hours: Settable[int] = RETRY_HOURS,
+        in_hand: DraftsInHand | None = None,
     ) -> None:
         self._calls = calls
         self._composer = composer
@@ -57,7 +63,7 @@ class Outbox:
         self._retry_hours = retry_hours
         # One queue of a draft at a time: the look for a job that waits
         # with it and the job kept are one step.
-        self._drafts: KeyedLocks[tuple[str, str]] = KeyedLocks()
+        self._in_hand = in_hand or DraftsInHand()
 
     @property
     def jobs(self) -> OutboxRepository:
@@ -113,7 +119,7 @@ class Outbox:
         await self._calls.require(account_id, NEEDS["send_draft"])
         now = self._clock()
         due = self._due(send_at, now)
-        async with self._drafts.get((account_id, draft_id)):
+        async with self._in_hand.get((account_id, draft_id)):
             if any(
                 job.account_id == account_id and job.draft_id == draft_id
                 for job in self._jobs.open()
@@ -136,6 +142,16 @@ class Outbox:
                 (now, due, send_at),
                 place,
             )
+
+    def refuse_taken(self, account_id: str, draft_id: str) -> None:
+        """Refuse to send a draft whose job handed it to the mail server
+        already, or may have. One that only waits may be sent at once: its
+        job then finds no draft and ends."""
+        for job in self._jobs.open():
+            if (job.account_id, job.draft_id) != (account_id, draft_id):
+                continue
+            if job.state != "queued" or job.unclear_since is not None:
+                raise ConflictError("the outbox sends this draft already")
 
     async def stored(self, account_id: str, draft_id: str) -> bytes:
         """The draft as the provider holds it now."""

@@ -14,6 +14,7 @@ from .api import (
     Answer,
     ApiClient,
     Params,
+    of_a_send,
     path_part,
     refuse_dot_segments,
     refused,
@@ -51,6 +52,7 @@ __all__ = [
     "is_receiver_address",
     "is_public_address",
     "path_part",
+    "of_a_send",
     "refused",
     "standard_refusals",
 ]

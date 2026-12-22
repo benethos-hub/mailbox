@@ -17,7 +17,7 @@ import httpx
 from ....common.urls import plain_http_refused
 from ....errors import ProviderError
 from .api import Answer
-from .base import new_client, parse_url, read_capped, unreachable
+from .base import FAILED, new_client, parse_url, read_capped, unreachable
 
 TIMEOUT = 10.0
 # An answer of an admin API: a list of a user's connections at most.
@@ -61,7 +61,7 @@ class BesideClient:
                 body = await read_capped(response, target.host, self._max_bytes)
             finally:
                 await response.aclose()
-        except httpx.HTTPError as exc:
+        except FAILED as exc:
             raise unreachable(exc, target.host) from None
         return Answer(response.status_code, body, dict(response.headers))
 

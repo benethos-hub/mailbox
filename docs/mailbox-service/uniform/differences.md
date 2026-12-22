@@ -51,8 +51,8 @@ it is.
   filters compare and lists sort by. Both are returned in UTC on every
   provider (2026-12-12), the same instant the provider gave.
 - **IMAP lists newest first by UID**, which is arrival order. The others
-  sort by received time. Across accounts each account's place counts
-  what it gave, and of the accounts' next messages the newest comes
+  sort by received time. Across accounts each account's place names
+  what it gave of its page, and of the accounts' next messages the newest comes
   first. None is skipped or given twice, though a page may hold a
   message older than one of the next page.
 - **Days count in UTC** on Gmail, Microsoft and JMAP, and in the
@@ -93,7 +93,8 @@ it is.
 - **An outbox send of unclear outcome is looked for where the account
   can look.** Gmail, Microsoft and JMAP search the sent mail for its
   Message-ID before an attempt again. IMAP cannot and ends such a send
-  as `unknown`. POP3 keeps no drafts and has no outbox.
+  as `unknown`, as does JMAP without a sent folder. POP3 keeps no drafts
+  and has no outbox.
 - **`refused` says whether a send names the recipients it refuses**, as
   SMTP does. Gmail, Microsoft and JMAP report them later, as a bounce
   mail.

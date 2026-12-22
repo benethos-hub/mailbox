@@ -19,6 +19,7 @@ from contextlib import AbstractContextManager, suppress
 from typing import Any
 
 from ...common import mail_sizes
+from ...common.numbers import whole
 from ...errors import (
     NotSupportedError,
     ProviderAuthError,
@@ -116,9 +117,10 @@ class Pop3Session:
                 ) from None
         found = []
         for line in lines:
-            number, _, uid = _text(line).partition(" ")
-            if number.isdigit() and uid:
-                found.append((int(number), uid.strip()))
+            place, _, uid = _text(line).partition(" ")
+            number = whole(place)
+            if number is not None and uid:
+                found.append((number, uid.strip()))
         return found
 
     def headers(self, number: int) -> bytes:
@@ -186,9 +188,7 @@ def _size(connection: Any, number: int) -> int:
     """LIST n: the size of one message in bytes."""
     answer = _text(connection.list(number))
     parts = answer.split()
-    if len(parts) >= 3 and parts[2].isdigit():
-        return int(parts[2])
-    return 0
+    return (whole(parts[2]) or 0) if len(parts) >= 3 else 0
 
 
 def _capabilities(connection: Any) -> frozenset[str]:

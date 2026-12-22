@@ -15,6 +15,7 @@ from typing import Protocol, TypeVar
 import anyio
 
 from ....common.chunks import batched
+from ....common.numbers import whole
 from ....errors import MailboxServiceError, NotSupportedError
 from ...mail import ThreadHeaders
 from ...protocols import ImapSession, SearchCriteria
@@ -93,15 +94,15 @@ def _flags(
     box: Mailbox, folder_id: str, since: str, message_ids: list[str]
 ) -> list[str]:
     """Only with CONDSTORE, and only while the folder keeps its UIDs."""
-    parts = since.split(".")
-    if len(parts) != 4 or not all(p.isdigit() for p in parts):
+    parts = [whole(part) for part in since.split(".")]
+    if len(parts) != 4 or None in parts:
         return []
+    validity, _, _, highest = (part or 0 for part in parts)
     folder = mappers.folder_name(folder_id)
-    validity = int(parts[0])
     by_uid = by_folder(message_ids).folders.get((folder, validity), {})
     if not by_uid or box.session.select(folder) != validity:
         return []
-    changed = box.session.messages.changed_since(sorted(by_uid), int(parts[3]))
+    changed = box.session.messages.changed_since(sorted(by_uid), highest)
     return [by_uid[uid] for uid in changed if uid in by_uid]
 
 

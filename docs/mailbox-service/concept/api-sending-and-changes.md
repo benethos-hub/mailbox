@@ -27,7 +27,8 @@ Part of the [concept](../CONCEPT.md): sections 6.4 to 6.8.
 - `reference.forward_as` chooses how a forward carries the original:
   `inline` (the default, as in common mail clients: quoted with its
   headers, its attachments attached) or `attachment` (the unchanged
-  original as `message/rfc822`). Ignored for replies.
+  original as `message/rfc822`, or as the file `forwarded.eml` where it
+  cannot be written in 7 bits, 2026-12-22). Ignored for replies.
 
 Rules of the implementation (phase 2): a reply without recipients goes to
 the original's `Reply-To`, else its sender. `reply_all` adds everyone in
@@ -107,13 +108,23 @@ the background. Without either, sending stays synchronous as above.
   `MAILBOX_SERVICE_OUTBOX_RETRY_HOURS`, 48 by default, from the time the
   send is due. Then it fails and its draft stays.
 - A send whose outcome cannot be told, such as a connection that drops
-  once the server took the message, is never sent twice: the service
+  once the server took the message, or a `500`, `502` or `504` to the
+  send itself (2026-12-22), is never sent twice: the service
   looks for its Message-ID in the sent folder. Found, it went out. Where
   an account cannot look, it ends as `unknown` and is not sent again.
   Cancelled while it waits for the next look, it ends as `unknown` as
   well, its draft stays, and the service no longer looks for it.
+- A temporary refusal of the mail server (a 4xx of SMTP), such as a
+  greylisting, waits like a server away. A direct send answers it with
+  `502 provider_unavailable` (2026-12-22).
 - A draft deleted or changed in a mail client after it was queued is not
-  sent: the job is cancelled.
+  sent: the job is cancelled. One changed after it went out, while its
+  copy is still missing, makes no copy: the job ends `sent` with
+  `no_sent_copy`, and the draft stays.
+- A draft goes out once: a second send of it while one is under way, or
+  while its job may have handed it to the server, answers `409`. One
+  that only waits may be sent at once, its job then ends cancelled
+  (2026-12-22).
 - The send goes with the rights of the user who queued it, read anew for
   each attempt. A right lost in between makes it fail, the draft stays.
 - Whoever queued a send sees and cancels it. `list_sends` sees every
@@ -190,7 +201,9 @@ round: its first sync runs then, and a watcher starts where the server
 can push. A mail that arrives after that first sync is in the feed. With
 the worker off, nothing changes. The feed may
 name a change more than once, e.g. a flag set through the API and seen
-again through CONDSTORE. A client treats a repeated entry as harmless.
+again through CONDSTORE. A client treats a repeated entry as harmless:
+a message that came within two minutes before a pass and changes after it
+may be told as created twice, since the provider's clock is not ours.
 
 **Webhooks, decided 2026-09-26:** a webhook may point into the local
 network, e.g. to an automation server, since it is registered on purpose.
@@ -301,7 +314,10 @@ advisor" need, whichever account it went to.
   belong to one account.
 - The accounts are asked in parallel, the results merged by the time
   received, newest first. The cursor is opaque and carries the position
-  in every account. Each account gives the start of its own list: IMAP lists by arrival,
+  in every account: its page, and which messages of it were given, so one
+  archived or arrived between two pages moves no other (2026-12-22). With
+  many accounts an account is read in smaller pages, so the cursor fits
+  a URL. Each account gives the start of its own list: IMAP lists by arrival,
   so an old mail filed late may come a page early, but no message is
   skipped or given twice. Each page is newest first. An account reads
   at most ten of its own pages for one page of the list. Where the

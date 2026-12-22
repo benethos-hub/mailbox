@@ -44,7 +44,7 @@ T = TypeVar("T")
 def is_id(value: str) -> bool:
     """Whether ``value`` can be the id of a Gmail message. Any other is not
     found without a request."""
-    return bool(_MESSAGE_ID.match(value))
+    return bool(_MESSAGE_ID.fullmatch(value))
 
 
 @contextmanager
