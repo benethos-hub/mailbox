@@ -159,15 +159,15 @@ class UserService:
         disabled: bool | None = None,
         ui_sign_in: bool | None = None,
     ) -> list[User]:
-        """Every user, or those whose name holds ``name`` regardless of
-        case, that hold ``role``, that are disabled or not, that may sign
-        in to the UI or not."""
+        """Every user, or those whose name or description holds ``name``
+        regardless of case, that hold ``role``, that are disabled or not,
+        that may sign in to the UI or not."""
         access.require("list_users")
         wanted = (name or "").casefold()
         return [
             user
             for user in self._users.list()
-            if wanted in user.name.casefold()
+            if wanted in f"{user.name}\n{user.description or ''}".casefold()
             and (role is None or role in user.roles)
             and (disabled is None or user.disabled == disabled)
             and (ui_sign_in is None or user.ui_sign_in == ui_sign_in)

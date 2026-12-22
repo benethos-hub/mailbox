@@ -104,3 +104,20 @@ def test_a_description_is_changed_by_the_right_to_change_the_user(
         services.users.update_user(access, user.id, description=TEXT)
     with pytest.raises(ForbiddenError):
         services.users.update_user(access, reader.id, description=TEXT)
+
+
+def test_the_list_finds_a_user_by_a_word_of_its_description(
+    services: Services,
+) -> None:
+    services.users.create_user(ADMIN, "night", [], [], description=TEXT)
+    services.users.create_user(ADMIN, "day", [], [], description="Billing")
+    services.users.create_user(ADMIN, "shiftless", [], [])
+
+    def found(wanted: str) -> list[str]:
+        return [u.name for u in services.users.list_users(ADMIN, name=wanted)]
+
+    assert found("NIGHT SHIFT") == ["night"]
+    assert found("shift") == ["night", "shiftless"]
+    assert found("bill") == ["day"]
+    # Name and description are never read as one text.
+    assert found("night reads") == []
