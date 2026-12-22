@@ -7,7 +7,6 @@ from __future__ import annotations
 from collections.abc import Awaitable, Iterable
 from datetime import date
 from functools import partial
-from typing import TypeVar
 
 from benethos_mailbox_client import (
     Page,
@@ -37,8 +36,6 @@ from .paging import answered, items
 from .writing import Writing
 
 __all__ = ["Mailbox"]
-
-T = TypeVar("T")
 
 # The size of one page of the feed and of a message list.
 _PAGE = 200
