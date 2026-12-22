@@ -173,16 +173,18 @@ Part of [UI.md](../UI.md): section 7.
   date or choice field, a button and the row of a list stand at it in
   every browser. An empty list shows only the row for a new entry and
   is one text field high, and with entries it grows by rows of that
-  height. The small size stays 30 px. A tick, a text of several
-  lines, a link button, an icon button and an entry of a menu keep
-  their own height.
+  height. The small size stays 30 px. An icon button of the normal
+  size stands at it as well, and is at least as wide: Delete for good
+  in the head of a message, beside Newer, Older and Reply. A tick, a
+  text of several lines, a link button, a small icon button and an
+  entry of a menu keep their own height.
 - **A row takes the size of what leads it** (2026-12-22): where a text
   field, a choice field or a main button of the normal size leads a
   row, the buttons beside it are of the normal size too, such as Add
   beside a new keyword, Show beside a password, Reset to default on
   Settings and Newer and Older beside Reply. Where small buttons lead,
   the tools over the grants or the bar for ticked rows, a choice field
-  there is small as well. An icon button keeps its size, and so do the
+  there is small as well. A small icon button keeps its size, and so do the
   bin and the plus in the row of a list. `tests/browser/test_row_sizes.py`
   holds the pages that had a small button beside a normal field to it.
 - **The question before a form**: a form that changes much carries

@@ -647,15 +647,16 @@ input, select, textarea {
 textarea { width: 100%; min-height: 8em; resize: vertical; }
 /* One height for the controls of the normal size: a text, date or
  * choice field and a button stand as high as a text field, in every
- * browser. A tick, a text of several lines, a link button, an icon
- * button, an entry of a menu and the small size keep their own
- * (docs/mailbox-service/ui/look.md). */
+ * browser, an icon button of that size as well, at least as wide. A
+ * tick, a text of several lines, a link button, an entry of a menu and
+ * the small size keep their own (docs/mailbox-service/ui/look.md). */
 input:where(:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"])),
 select:where(:not([multiple])),
-button:where(:not(.link, .icon-btn, .small, .item)),
-.btn:where(:not(.icon-btn, .small)) {
+button:where(:not(.link, .small, .item)),
+.btn:where(:not(.small)) {
   height: var(--control); box-sizing: border-box;
 }
+button.icon-btn:where(:not(.small)), .btn.icon-btn:where(:not(.small)) { min-width: var(--control); }
 /* A date and a time as high as a text field: Chromium pads its parts. */
 input::-webkit-datetime-edit, input::-webkit-datetime-edit-fields-wrapper { padding-block: 0; }
 input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible {

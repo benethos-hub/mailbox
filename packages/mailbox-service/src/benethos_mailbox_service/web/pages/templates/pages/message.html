@@ -15,7 +15,7 @@
 {% set along = [("list", listed)] if listed else [] %}
 {% set gone = dict(kept, back=listing, next=following) if following else dict(kept, back=listing) %}
 {% if can.trash and not in_trash %}{{ action(url ~ "/delete", "Move to the trash", fields=gone, icon="trash", alone=True) }}{% endif %}
-{% if can.purge %}{{ action(url ~ "/delete", "Delete for good", confirm="Delete this message for good? This cannot be undone.", cls="small danger", fields=dict(gone, permanent="1"), icon="x-octagon", alone=True) }}{% endif %}
+{% if can.purge %}{{ action(url ~ "/delete", "Delete for good", confirm="Delete this message for good? This cannot be undone.", cls="danger", fields=dict(gone, permanent="1"), icon="x-octagon", alone=True) }}{% endif %}
 {% if (can.trash and not in_trash) or can.purge %}<span class="head-gap" aria-hidden="true"></span>{% endif %}
 {% set newer, older = neighbours[1], neighbours[0] %}
 {% if newer %}<a class="btn" href="{{ newer }}">Newer</a>{% endif %}

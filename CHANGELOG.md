@@ -713,6 +713,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   with a passkey as the second step and no longer shows its dialog
   again with an empty password. A passkey picked under Try another way
   sends with the dialog's own button.
+- `benethos-mailbox-service`: Delete for good in the head of a message
+  stands as high as Newer, Older and Reply beside it.
 
 ## [0.19.0] - 2026-12-20
 

@@ -76,3 +76,26 @@ def test_no_small_button_stands_beside_a_normal_control(
         assert page.locator(
             '[data-setting="log_level"] button[data-reset]'
         ).is_visible()
+
+
+def test_delete_for_good_stands_as_high_as_the_buttons_beside_it(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    """In the head of a message the one red icon stands among buttons of
+    the normal size: Newer, Older and Reply. It takes their height, and
+    is at least as wide."""
+    account = apart(
+        create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
+    )
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/accounts/{account.id}/mail")
+        links = page.eval_on_selector_all(
+            'a[href*="/mail/m"][href*="list="]', "all => all.map(a => a.href)"
+        )
+        page.goto(links[len(links) // 2])
+        purge = page.locator('button[aria-label="Delete for good"]').bounding_box()
+        newer = page.locator("a.btn", has_text="Newer").bounding_box()
+        assert purge and newer
+        assert abs(purge["height"] - newer["height"]) < 0.5
+        assert purge["width"] >= purge["height"] - 0.5
