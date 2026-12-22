@@ -66,9 +66,7 @@ def app_refusal(
 
 def _key(address: str) -> str:
     """``address`` as it is compared, by the rule the MCP server compares
-    by as well. One with a user or a fragment is compared as written."""
-    if _parts(address) is None:
-        return address
+    by as well."""
     return urls.as_compared(address, ascii_host)
 
 

@@ -42,11 +42,13 @@ class Call(Generic[T]):
     timeout: float | None = None
     # The answer's bytes as they come, not JSON: ``read`` takes them.
     raw: bool = False
+    # Changes nothing though its method is not GET.
+    only_reads: bool = False
 
     @property
     def reads(self) -> bool:
         """Whether it changes nothing, so it may be made again."""
-        return self.method.upper() == "GET"
+        return self.only_reads or self.method.upper() == "GET"
 
     @property
     def seconds(self) -> float:

@@ -149,6 +149,7 @@ async def test_list_accounts_names_the_limits_on_sending(api: Callable) -> None:
                 "sends_left": 3,
             },
             {"recipients": None, "max_sends_per_day": None, "sends_left": None},
+            {"recipients": [], "max_sends_per_day": None, "sends_left": None},
         ],
         "warnings": ["read_and_send_anywhere"],
     }
@@ -158,6 +159,7 @@ async def test_list_accounts_names_the_limits_on_sending(api: Callable) -> None:
     assert shown["sending"] == [
         "only to *@example.org, at most 10 a day, 3 left now",
         "to anyone, no daily limit",
+        "to nobody, no daily limit",
     ]
     assert "send it to any address" in shown["warning"]
 

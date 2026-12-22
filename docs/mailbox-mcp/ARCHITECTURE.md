@@ -135,6 +135,8 @@ packages/mailbox-mcp/
                         #   seen_at_start keep
     rendering/          # what the model sees, each module a namespace
       mail.py           # what the model sees of mail, marked as foreign
+      marker.py         # the marker around what a stranger wrote, which
+                        #   no text inside closes
       outbox.py         # what the model sees of the outbox: a send put
                         #   into it, its jobs and what their states mean
       answers.py        # what a tool answers as JSON, by name: one

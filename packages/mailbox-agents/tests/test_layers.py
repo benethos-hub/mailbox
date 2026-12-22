@@ -123,7 +123,7 @@ CONFINED: dict[str, frozenset[str]] = {
             *("logbook/catalogue/feed.py", "logbook/catalogue/worker.py"),
             *("runtime/calling.py", "runtime/model.py"),
             *("settings/folders.py", "settings/model.py"),
-            "sources/mailbox/mappers.py",
+            *("sources/mailbox/mappers.py", "sources/mailbox/service.py"),
             *("errors/state_file.py", "settings/database.py"),
             *("cli/session.py", "cli/status.py"),
             *map(_STORE, ("catalogue", "file", "items", "messages", "profile")),

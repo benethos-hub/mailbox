@@ -78,7 +78,8 @@ def as_compared(address: str, ascii_host: Callable[[str], str | None]) -> str:
     """``address`` as two addresses of one resource compare: scheme and
     host in lower case, the host in ASCII as ``ascii_host`` writes it,
     without the scheme's default port and a slash at the end, path and
-    query as written. Unchanged when it cannot be taken apart. The service
+    query as written. Unchanged when it cannot be taken apart, or names a
+    user, a password or a fragment, which no resource does. The service
     compares by it the address an app asks a token for, the MCP server the
     address the token was made for."""
     try:
@@ -86,7 +87,7 @@ def as_compared(address: str, ascii_host: Callable[[str], str | None]) -> str:
         port = parts.port
     except ValueError:
         return address
-    if parts.hostname is None:
+    if parts.hostname is None or "@" in parts.netloc or "#" in address:
         return address
     host = ascii_host(parts.hostname) or parts.hostname
     if ":" in host and not host.startswith("["):

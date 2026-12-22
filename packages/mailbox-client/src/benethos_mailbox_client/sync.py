@@ -210,7 +210,7 @@ class SyncMailboxClient:
             ) as response:
                 if not response.is_success:
                     response.read()
-                    raise api_error(response)
+                    raise api_error(response, reads=call.reads)
                 for chunk in response.iter_bytes():
                     if not collected.add(chunk):
                         break

@@ -81,12 +81,6 @@ async def _translated(ask: Callable[[], Awaitable[T]], account_id: str | None) -
         raise MailboxUnavailableError(
             f"the mailbox service failed ({type(exc).__name__})"
         ) from None
-    except RecursionError:
-        # The client reads JSON nested too deep for the parser, and catches
-        # only a ValueError of it.
-        raise MailboxUnavailableError(
-            "the mailbox service answered JSON nested too deep"
-        ) from None
 
 
 def _of(exc: ApiError, account_id: str | None) -> Exception:

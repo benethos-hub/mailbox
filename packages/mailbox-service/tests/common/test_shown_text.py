@@ -8,8 +8,9 @@ from pathlib import Path
 import anyio
 import pytest
 
+from benethos_mailbox_common.mail.beside import LONG
 from benethos_mailbox_service.common import shown_text as module
-from benethos_mailbox_service.common.shown_text import LONG, shown_text
+from benethos_mailbox_service.common.shown_text import shown_text
 
 
 async def test_the_text_is_that_of_the_shared_reader() -> None:

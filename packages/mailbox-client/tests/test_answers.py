@@ -293,3 +293,114 @@ async def test_an_answer_of_a_stranger_is_still_a_mailbox_error(
     with pytest.raises(ApiError) as raised:
         await client.get_metrics()
     assert raised.value.code == "unexpected_response"
+
+
+BROKEN = [httpx.ReadError, httpx.RemoteProtocolError, httpx.WriteError]
+NEVER_SENT = [
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    httpx.ProxyError,
+]
+
+
+def _failing(failure: type[httpx.TransportError]) -> Callable:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise failure("away", request=request)
+
+    return handler
+
+
+@pytest.mark.parametrize("failure", BROKEN)
+async def test_a_write_whose_connection_breaks_may_be_done(
+    make_client: Callable, failure: type[httpx.TransportError]
+) -> None:
+    """The request went out, so the mail may have too."""
+    client = make_client(_failing(failure))
+    for asked in (
+        client.send_message("acc_1", {"text": "Hi"}, "key-1"),
+        client.delete_message("acc_1", "msg_1"),
+    ):
+        with pytest.raises(ServiceUnavailableError, match="with the same") as raised:
+            await asked
+        assert raised.value.may_be_done
+        assert "serve" not in str(raised.value)
+    with pytest.raises(ServiceUnavailableError, match="not reachable") as raised:
+        await client.get_me()
+    assert not raised.value.may_be_done
+
+
+@pytest.mark.parametrize("failure", NEVER_SENT)
+async def test_a_write_that_never_went_out_is_not_done(
+    make_client: Callable, failure: type[httpx.TransportError]
+) -> None:
+    client = make_client(_failing(failure))
+    with pytest.raises(MailboxError) as raised:
+        await client.send_message("acc_1", {"text": "Hi"}, "key-1")
+    assert not raised.value.may_be_done
+    assert "may have been done" not in str(raised.value)
+
+
+@pytest.mark.parametrize("status", [500, 502, 503, 504])
+async def test_a_gateway_that_gave_up_on_a_write(
+    make_client: Callable, status: int
+) -> None:
+    client = make_client(lambda _: httpx.Response(status, text="<html>"))
+    with pytest.raises(ApiError, match="with the same arguments") as raised:
+        await client.send_message("acc_1", {"text": "Hi"}, "key-1")
+    assert (raised.value.status, raised.value.code) == (status, "unexpected_response")
+    assert raised.value.may_be_done
+    with pytest.raises(ApiError) as raised:
+        await client.get_me()
+    assert not raised.value.may_be_done
+
+
+async def test_a_write_whose_answer_cannot_be_read_may_be_done(
+    make_client: Callable,
+) -> None:
+    gzip = {"Content-Encoding": "gzip"}
+    for response in (
+        httpx.Response(200, text="<html>"),
+        httpx.Response(200, json=[]),
+        httpx.Response(200, headers=gzip, stream=httpx.ByteStream(b"{}")),
+    ):
+        client = make_client(lambda _, response=response: response)
+        with pytest.raises(ApiError) as raised:
+            await client.send_message("acc_1", {"text": "Hi"}, "key-1")
+        assert raised.value.may_be_done
+
+
+async def test_what_the_service_refused_was_not_done(make_client: Callable) -> None:
+    error = {"error": {"code": "service_unavailable", "message": "not now"}}
+    for status, body in ((503, error), (422, {"detail": []}), (413, None)):
+        client = make_client(
+            lambda _, status=status, body=body: httpx.Response(status, json=body)
+        )
+        with pytest.raises(ApiError) as raised:
+            await client.send_message("acc_1", {"text": "Hi"}, "key-1")
+        assert not raised.value.may_be_done
+
+
+async def test_a_post_that_reads_is_never_done(make_client: Callable) -> None:
+    client = make_client(_failing(httpx.ReadTimeout))
+    for asked in (
+        client.get_message_summaries("acc_1", ["msg_1"]),
+        client.discover_account("me@example.com"),
+    ):
+        with pytest.raises(ServiceTimeoutError, match="30 s. Try a narrower") as raised:
+            await asked
+        assert not raised.value.may_be_done
+
+
+@pytest.mark.parametrize("status", [200, 500])
+async def test_json_nested_too_deep_is_no_answer(
+    make_client: Callable, status: int
+) -> None:
+    """The parser raises a ``RecursionError`` on some systems."""
+    deep = b"[" * 1_000_000
+    client = make_client(lambda _: httpx.Response(status, content=deep))
+    for asked in (client.get_me(), client.delete_message("acc_1", "msg_1")):
+        with pytest.raises(ApiError) as raised:
+            await asked
+        assert raised.value.code == "unexpected_response"
+        assert raised.value.status == status

@@ -3,9 +3,21 @@ message says what went wrong in words a person can act on."""
 
 from __future__ import annotations
 
+# What a caller of a call that writes does where nothing says whether it
+# was done.
+MAY_BE_DONE = (
+    "The request may have been done: repeat a send with the same arguments, "
+    "look before repeating anything else."
+)
+
 
 class MailboxError(Exception):
-    """Every failure of the client."""
+    """Every failure of the client. ``may_be_done``: the request changes
+    something, and may have, though no answer of the service says so."""
+
+    def __init__(self, message: str = "", *, may_be_done: bool = False) -> None:
+        super().__init__(message)
+        self.may_be_done = may_be_done
 
 
 class ConfigurationError(MailboxError):
@@ -15,16 +27,12 @@ class ConfigurationError(MailboxError):
 
 
 class ServiceUnavailableError(MailboxError):
-    """mailbox-service is not running or not reachable."""
+    """mailbox-service is not running or not reachable, or the connection
+    ended before it answered."""
 
 
 class ServiceTimeoutError(MailboxError):
-    """mailbox-service took the request but did not answer in time.
-    ``may_be_done``: the request changes something, and may have."""
-
-    def __init__(self, message: str = "", *, may_be_done: bool = False) -> None:
-        super().__init__(message)
-        self.may_be_done = may_be_done
+    """mailbox-service took the request but did not answer in time."""
 
 
 class ApiError(MailboxError):
@@ -34,9 +42,18 @@ class ApiError(MailboxError):
     reach its database (503, ``service_unavailable``), else None."""
 
     def __init__(
-        self, status: int, code: str, message: str, retry_after: int | None = None
+        self,
+        status: int,
+        code: str,
+        message: str,
+        retry_after: int | None = None,
+        *,
+        may_be_done: bool = False,
     ) -> None:
-        super().__init__(f"{message} ({code}, HTTP {status})")
+        said = f"{message} ({code}, HTTP {status})"
+        if may_be_done:
+            said = f"{said}. {MAY_BE_DONE}"
+        super().__init__(said, may_be_done=may_be_done)
         self.status = status
         self.code = code
         self.message = message

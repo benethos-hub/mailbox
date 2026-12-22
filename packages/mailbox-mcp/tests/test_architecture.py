@@ -50,7 +50,7 @@ FOLDER_LINES = {
         {"compose"},
         {"base"},
     ),
-    "rendering": ({"mail", "outbox", "pdf"}, {"answers", "images"}),
+    "rendering": ({"mail", "outbox", "pdf"}, {"answers", "images", "marker"}),
     "attach": ({"sources"}, {"fetch", "folders"}, {"refusals"}),
     "service": ({"client", "models"},),
     "settings": ({"base", "seen"}, {"config"}, {"fields"}),

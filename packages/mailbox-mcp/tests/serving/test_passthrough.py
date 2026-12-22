@@ -15,6 +15,7 @@ from benethos_mailbox_mcp.errors import (
     AWAY_FOR_A_CALLER,
     MAY_BE_DONE_FOR_A_CALLER,
     ServiceTimeoutError,
+    ServiceUnavailableError,
     for_the_model,
 )
 
@@ -217,5 +218,7 @@ def test_a_caller_is_told_that_a_slow_send_may_have_gone_out() -> None:
     slow = ServiceTimeoutError("no answer", may_be_done=True)
     assert str(for_the_model(slow, per_caller=True)) == MAY_BE_DONE_FOR_A_CALLER
     assert "the same arguments" in MAY_BE_DONE_FOR_A_CALLER
+    broken = ServiceUnavailableError("https://intern.example", may_be_done=True)
+    assert str(for_the_model(broken, per_caller=True)) == MAY_BE_DONE_FOR_A_CALLER
     read = ServiceTimeoutError("no answer")
     assert str(for_the_model(read, per_caller=True)) == AWAY_FOR_A_CALLER

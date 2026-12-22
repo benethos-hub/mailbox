@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import ssl
 from datetime import date
 
@@ -19,7 +18,6 @@ from benethos_mailbox_agents.errors import (
 from benethos_mailbox_agents.records import MessageRef
 from benethos_mailbox_agents.sources.mailbox import Mailbox, connect
 from benethos_mailbox_agents.sources.mailbox import connecting as sources
-from benethos_mailbox_agents.sources.mailbox.calls import call
 
 from ..agents_fake import ACCOUNT, FakeService, wire_message
 
@@ -477,7 +475,9 @@ async def test_a_field_of_another_type_is_a_refusal_without_its_value(
     assert found.value.__cause__ is None
 
 
-async def test_a_body_nested_too_deep_is_an_upstream_away() -> None:
+async def test_a_body_nested_too_deep_is_a_refusal() -> None:
+    """As any answer that is no JSON."""
+
     def handle(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             200, content=b"[" * DEEP, headers={"content-type": "application/json"}
@@ -488,13 +488,5 @@ async def test_a_body_nested_too_deep_is_an_upstream_away() -> None:
         "token-value",
         transport=httpx.MockTransport(handle),
     ) as opened:
-        with pytest.raises(MailboxUnavailableError):
+        with pytest.raises(MailboxRefusedError):
             await opened.message(REF)
-
-
-async def test_a_recursion_error_of_the_client_is_an_upstream_away() -> None:
-    async def deep() -> None:
-        raise RecursionError
-
-    with pytest.raises(MailboxUnavailableError):
-        await call(deep, asyncio.sleep)

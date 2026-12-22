@@ -4,12 +4,7 @@ request would be answered, and a text cut for a record that is kept."""
 
 from __future__ import annotations
 
-import anyio
-
-from benethos_mailbox_common.mail import plaintext
-
-# Characters read at once, in well under a tenth of a second.
-LONG = 50_000
+from benethos_mailbox_common.mail import beside, plaintext
 
 
 def cut(text: str, most: int) -> str:
@@ -24,6 +19,5 @@ def cut(text: str, most: int) -> str:
 
 async def shown_text(text: str | None, html: str | None) -> str:
     """``plaintext.mail_text``, a long HTML read in a worker thread."""
-    if html is None or len(html) <= LONG:
-        return plaintext.mail_text(text, html)
-    return await anyio.to_thread.run_sync(plaintext.mail_text, text, html)
+    length = len(html or "")
+    return await beside.beside_the_loop(length, plaintext.mail_text, text, html)

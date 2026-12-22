@@ -80,6 +80,11 @@ def _ascii(host: str) -> str | None:
         ("https://[::1]:443/mcp", "https://[::1]/mcp", True),
         ("https://mcp.example.org/?a=1", "https://mcp.example.org/?a=2", False),
         ("https://[::1/x", "https://[::1/x", True),
+        # No address of a resource: compared as it is written.
+        ("https://u@mcp.example.org/mcp", "https://mcp.example.org/mcp", False),
+        ("https://mcp.example.org/mcp#a", "https://mcp.example.org/mcp", False),
+        ("https://mcp.example.org/mcp#", "https://mcp.example.org/mcp", False),
+        ("https://u@MCP.example.org/mcp", "https://u@mcp.example.org/mcp", False),
     ],
 )
 def test_two_addresses_of_one_resource(one: str, other: str, alike: bool) -> None:

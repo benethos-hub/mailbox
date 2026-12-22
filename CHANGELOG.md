@@ -994,26 +994,48 @@ adheres to [Semantic Versioning](https://semver.org/).
   nested deep, or long HTML without `</p>`, held the service, the MCP
   server and the agents for seconds each time it was read.
 - `benethos-mailbox-common`: text a mail hides with `!important`, with a
-  CSS comment in its style, `opacity:0%`, `mso-hide:all`, no width, a
-  second `style` attribute or a self-closing tag no longer reaches the
-  mail page, a model or an agent as visible text.
+  CSS comment in its style, `opacity:0%`, no width, a second `style`
+  attribute or a self-closing tag no longer reaches the mail page, a
+  model or an agent as visible text. Nor does text behind an escape in
+  the style, a later declaration no browser can read, a zero size in any
+  unit, a `</form>` in the wrong place, or in an element no mail program
+  shows, such as `<noframes>` or `<datalist>`.
+- `benethos-mailbox-common`: an HTML mail whose layout sets `font-size:0`
+  and whose text a size of its own no longer reads as empty. Many
+  newsletters are built so. The same holds for `visibility`, the colour
+  and the indent, which an element inside may set anew.
+- `benethos-mailbox-common`: the cells of a table row and a term and its
+  description stand apart in the text of an HTML mail. `2`, `19` and
+  `4.50` in three cells read as `2194.50`.
 - `benethos-mailbox-common`: an HTML mail that leaves out `</head>` no
   longer reads as empty, nor does what follows a hidden paragraph, item
   or cell without its end tag. The text of `<noscript>` is shown, as in
   a mail program.
 - `benethos-mailbox-common`: the text of an HTML mail reads tags closed
   in the wrong order as a browser does. An element that hides its text
-  hides it until a browser would close it, and what follows it is shown.
+  hides it until a browser would close it, and what follows it is shown,
+  also after a hidden link, table head, caption or term never closed.
 - `benethos-mailbox-common`: the text of an HTML mail names where a link
-  leads also for `HTTPS://`, an address with a blank before it, one
-  without its scheme, a link never closed and a second `href`.
+  leads also for `HTTPS://`, `https:/host`, `https:\\host`, an address
+  with a blank before it, one without its scheme, a link never closed and
+  a second `href`.
 - `benethos-mailbox-mcp`: a mail whose subject is a `<` and thousands of
   blanks no longer holds the server for seconds. A subject, a name and
   a file name a sender wrote are cut to 1,000 characters.
 - `benethos-mailbox-mcp`: a long page of a PDF comes with no side over
   8,000 pixels, which a client could not keep in its conversation. A
   page that cannot be read is named, and the pages before it still
-  come. Calls given up on a PDF that takes long leave no thread behind.
+  come. Calls given up on a PDF that takes long leave no thread behind,
+  nor does one the client cancels.
+- `benethos-mailbox-mcp`: a text file in a charset such as UTF-7 no
+  longer ends the server over stdio. A character that cannot be written
+  is replaced.
+- `benethos-mailbox-mcp`: a mail cannot close the marker around it with
+  a character nobody sees, a wide letter or another hyphen in the tag.
+- `benethos-mailbox-mcp`: a catalogue over HTTP no longer warns that a
+  bearer token is missing. A server on port 80 of this computer takes its
+  clients, which leave the port out. A grant that allows no recipient
+  reads "to nobody".
 - `benethos-mailbox-mcp`: `data` of an attachment that is no base64 but
   the text itself, a URL with a control character and a path the system
   refuses are answered with the reason instead of a bare failure.
@@ -1023,7 +1045,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   refuses such an address when it is set.
 - `benethos-mailbox-mcp`: with `passthrough` and `oauth` the cap on files
   fetched at once counts per user, not per token, and a user keeps 50
-  MCP sessions open at most. One more is answered `429`.
+  MCP sessions open at most. One more is answered `429`. An id nobody
+  opened takes none of the places.
 - `benethos-mailbox-mcp`: with `passthrough` and `oauth` a caller at work
   keeps its session where `MAILBOX_MCP_RIGHTS_SECONDS` is over an hour,
   and is not forgotten while its rights are asked for.
@@ -1047,8 +1070,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   seconds for its answer instead of 30, and one not answered in time says
   that it may have been done and to repeat a send with the same
   arguments, not to try a narrower request, which made a second mail of
-  it. `ServiceTimeoutError.may_be_done` tells the two apart, and the
-  model of the MCP server reads the same.
+  it. The same is said where the connection breaks after the request went
+  out, a gateway answers `502` or `504`, or the answer cannot be read.
+  `may_be_done` of every `MailboxError` tells, and the model of the MCP
+  server reads the same.
+- `benethos-mailbox-mcp`, `benethos-mailbox-agents`: a long HTML mail or
+  file is read beside the event loop, as the service does. One of some
+  megabytes held up every other caller for seconds.
+- `benethos-mailbox-common`: a secret is masked in the log however a URL
+  encodes it, also where only some of its characters are, or with small
+  letters in its digits.
+- `benethos-mailbox-client`: `get_message_summaries` and
+  `discover_account` read, so they wait 30 seconds, and nobody is told
+  that they may have been done.
+- `benethos-mailbox-client`: an answer of JSON nested deeper than the
+  parser reads is an `ApiError` (`unexpected_response`) and no
+  `RecursionError`.
 - `benethos-mailbox-client`: a redirect of a gateway in front of the
   service is an `ApiError`, no longer the content of an attachment, a
   raw message or the metrics.
