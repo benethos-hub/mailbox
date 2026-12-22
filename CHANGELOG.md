@@ -602,6 +602,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on a touch screen and in a narrow window
   icon and small buttons are at least 40 px each way, tick boxes 20 px,
   and the pencil and the bin of a row stand apart.
+- `benethos-mailbox-service`: the table of Accounts and the Service card
+  reload without dimming, wait while the focus is inside them, and keep
+  a table scrolled sideways where it stood.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

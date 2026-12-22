@@ -844,6 +844,8 @@ a.btn.ghost { border-color: transparent; background: transparent; color: var(--t
 
 /* Shows that htmx is loading, without letting the page jump. */
 .htmx-request { opacity: .55; transition: opacity .12s; }
+/* A part that reloads itself does so unseen. */
+[data-reload].htmx-request, [data-reload] .htmx-request { opacity: 1; }
 
 /* --- the sign-in page ------------------------------------------------------ */
 

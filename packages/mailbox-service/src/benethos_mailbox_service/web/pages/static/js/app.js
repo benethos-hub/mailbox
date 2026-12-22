@@ -833,11 +833,30 @@ if (document.readyState === "loading") {
 
 // A part with data-reload asks htmx for its state every 30 seconds. While
 // the tab is hidden it does not ask. When the tab shows again each part
-// asks at once, through its trigger "reload".
+// asks at once, through its trigger "reload". It keeps the place of the
+// person: while the focus is inside it does not ask, and a table in it
+// that was scrolled sideways stands where it stood.
+const scrolledParts = new Map();
+
 document.addEventListener("htmx:before:request", (event) => {
   const source = event.target;
-  if (document.hidden && source instanceof Element && source.hasAttribute("data-reload")) {
+  if (!(source instanceof Element) || !source.hasAttribute("data-reload")) return;
+  if (document.hidden || source.contains(document.activeElement)) {
     event.preventDefault();
+    return;
+  }
+  const places = [...source.querySelectorAll(".table-scroll")].map((block) => block.scrollLeft);
+  if (source.id) scrolledParts.set(source.id, { source, places });
+});
+
+document.addEventListener("htmx:after:settle", () => {
+  for (const [id, { source, places }] of scrolledParts) {
+    const part = document.getElementById(id);
+    if (!part || part === source) continue;
+    part.querySelectorAll(".table-scroll").forEach((block, i) => {
+      if (places[i]) block.scrollLeft = places[i];
+    });
+    scrolledParts.delete(id);
   }
 });
 
