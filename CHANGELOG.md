@@ -65,8 +65,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   apart from the form of name, roles and rights, and saves it once after
   their own password once more, and a code or a passkey with a second
   factor. Each address is held to the rules of the setting
-  `attach_urls` and kept once, in its order. A change is in
-  the audit of administration. Schema 32.
+  `attach_urls` and kept once, in its order, at most 50 of 2,000
+  characters each. A change is in the audit of administration. Schema 32.
 - `benethos-mailbox-client`: `User.attach_urls`, in both clients, to
   read. Empty from a service that sends none.
 - `benethos-mailbox-service`: the setting `attach_urls`, the addresses
@@ -1252,6 +1252,15 @@ adheres to [Semantic Versioning](https://semver.org/).
   own devices or passkeys are removed together or not at all.
 - `benethos-mailbox-service`: the API document says which nine operations
   answer `403` to a caller that came through a connected app.
+- `benethos-mailbox-service`: on PostgreSQL a mail whose `Message-ID` has
+  thousands of characters or a NUL no longer stops the list of its folder
+  and the sync of its account. The index keeps a digest of such an id, and
+  an answer to the mail still joins its thread. Schema 34 puts the digest
+  in the place of such an id a database in SQLite holds already, so the
+  file can move to PostgreSQL. It changes no column and touches no other
+  row.
+- `benethos-mailbox-service`: a restore of a backup of an older schema
+  leaves no `mailbox.db.restoring.lock` beside the database.
 
 ## [0.19.0] - 2026-12-20
 

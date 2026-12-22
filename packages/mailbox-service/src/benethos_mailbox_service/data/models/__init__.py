@@ -100,7 +100,9 @@ from .sending import (
 )
 from .threads import Thread, ThreadSummary
 from .users import (
+    LONGEST_FETCH_ADDRESS,
     MOST_ACCOUNTS,
+    MOST_FETCH_ADDRESSES,
     MOST_FOLDERS,
     MOST_RECIPIENTS,
     MOST_RIGHTS,
@@ -125,6 +127,8 @@ from .webhooks import (
 )
 
 __all__ = [
+    "LONGEST_FETCH_ADDRESS",
+    "MOST_FETCH_ADDRESSES",
     "FOLDER_CONTROLS",
     "CHANGE_KINDS",
     "FEED_KINDS",

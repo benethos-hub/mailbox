@@ -16,7 +16,14 @@ from benethos_mailbox_common.values import text
 
 from ...common.names import breaks_line
 from ...common.urls import allowed_fetch_address
-from ...data.models import FOLDER_CONTROLS, Grant, Role, User
+from ...data.models import (
+    FOLDER_CONTROLS,
+    LONGEST_FETCH_ADDRESS,
+    MOST_FETCH_ADDRESSES,
+    Grant,
+    Role,
+    User,
+)
 from ...data.storage import RoleRepository, UserRepository
 from ...errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from ..auth import MAX_NAME
@@ -230,12 +237,23 @@ def fetch_addresses(values: Iterable[str]) -> list[str]:
     never the value."""
     kept: list[str] = []
     for value in values:
+        if len(value.strip()) > LONGEST_FETCH_ADDRESS:
+            raise BadRequestError(
+                f"attach_urls: an address has {LONGEST_FETCH_ADDRESS} characters "
+                "at most",
+                "attach_urls",
+            )
         try:
             each = allowed_fetch_address(value.strip())
         except ValueError as exc:
             raise BadRequestError(f"attach_urls: {exc}", "attach_urls") from None
         if each not in kept:
             kept.append(each)
+    if len(kept) > MOST_FETCH_ADDRESSES:
+        raise BadRequestError(
+            f"attach_urls: a user has {MOST_FETCH_ADDRESSES} addresses at most",
+            "attach_urls",
+        )
     return kept
 
 

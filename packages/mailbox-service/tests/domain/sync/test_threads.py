@@ -15,7 +15,7 @@ from benethos_mailbox_service.data.providers.imap import ImapProvider, mappers
 from benethos_mailbox_service.data.storage import InMemoryMessageIndexRepository
 from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.domain.sync import threads
-from benethos_mailbox_service.domain.sync.passes import chain
+from benethos_mailbox_service.domain.sync.passes import chain, message_id_of
 from benethos_mailbox_service.errors import ProviderUnavailableError
 
 from ...conftest import ADMIN
@@ -84,6 +84,28 @@ def test_the_chain_keeps_the_last_references_and_the_answered_one() -> None:
     assert chain("msg_1", ThreadHeaders(), 20).headers == ()
     twice = ThreadHeaders("<2@x>", "<1@x>", ("<1@x>",))
     assert chain("msg_2", twice, 20).headers == ("<2@x>", "<1@x>")
+
+
+# A Message-ID of thousands of characters, folded over lines, and one with
+# a NUL: the index of a database on PostgreSQL takes neither.
+LONG = f"<{'a1b2' * 1000}@mail.example>"
+WITH_NUL = "<a\x00b@mail.example>"
+
+
+@pytest.mark.parametrize("header", [LONG, WITH_NUL, "<\udce4@x>"])
+def test_a_header_no_index_takes_is_kept_as_its_digest(header: str) -> None:
+    own = chain("msg_1", ThreadHeaders(header), 20).headers
+    answer = chain("msg_2", ThreadHeaders("<2@x>", header, (header,)), 20).headers
+    # The answer still names the mail it answers.
+    assert answer == ("<2@x>", *own)
+    assert own[0].startswith("sha256:") and len(own[0]) == 71
+    assert message_id_of({"native": ThreadHeaders(header)}, "native") == own[0]
+
+
+def test_a_header_of_an_ordinary_length_is_kept_as_it_is() -> None:
+    longest = f"<{'x' * 898}>"
+    assert chain("msg_1", ThreadHeaders(longest), 20).headers == (longest,)
+    assert message_id_of({}, "native") is None
 
 
 # --- through the services -------------------------------------------------------------

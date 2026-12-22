@@ -5,6 +5,7 @@ a database the service does not open when it dies half way."""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ import pytest
 
 from benethos_mailbox_common.storage import database as stored_database
 from benethos_mailbox_common.storage import server_place as stored_place
+from benethos_mailbox_common.storage.export import export_records
 from benethos_mailbox_service.data.backup import (
     BackupError,
     Manifest,
@@ -20,14 +22,22 @@ from benethos_mailbox_service.data.backup import (
     restore_on_server,
     write_backup,
 )
+from benethos_mailbox_service.data.backup.blocks import sha256_of
 from benethos_mailbox_service.data.secrets import cipher
-from benethos_mailbox_service.data.storage import Database, ServerPlace
+from benethos_mailbox_service.data.storage import (
+    SCHEMA_VERSION,
+    Database,
+    ServerPlace,
+    repositories_on,
+)
 from benethos_mailbox_service.errors import StorageError, StorageUnavailableError
 
 from ..postgres_helpers import connect, role, schemas
-from ..schema_helpers import exported
+from ..schema_helpers import SEED, driver, exported
 
 MASTER = cipher.new_key()
+# The records of a service of 0.19.0.
+SEED_29 = SEED.with_name("schema_29.sql")
 
 
 @pytest.fixture
@@ -49,6 +59,61 @@ def test_a_restore_into_an_empty_schema_is_the_export(
             restored.close()
     assert manifest.format == 3
     source.close()
+
+
+class AsItWas:
+    """The records of ``db``, a file at an older schema, as the version of
+    that schema exported them: its tables and columns alone."""
+
+    def __init__(self, db: Database) -> None:
+        self._db, self._driver = db, driver(db)
+
+    def schema_version(self) -> int:
+        return self._db.schema_version()
+
+    def tables(self) -> list[Any]:
+        return [
+            replace(table, columns=held)
+            for table in self._db.tables()
+            if (held := self._columns(table.name))
+        ]
+
+    def rows(self, table: str) -> Iterator[tuple[Any, ...]]:
+        names = ", ".join(self._columns(table))
+        found = self._driver.execute(f"SELECT {names} FROM {table} ORDER BY 1")
+        return (tuple(row) for row in found.fetchall())
+
+    def _columns(self, table: str) -> tuple[str, ...]:
+        found = self._driver.execute(f"PRAGMA table_info({table})")
+        return tuple(row["name"] for row in found.fetchall())
+
+
+def test_a_backup_of_an_older_schema_is_brought_to_this_one(tmp_path: Path) -> None:
+    """The restore holds the lock of the schema while its revisions ask
+    for the same one."""
+    path = tmp_path / "old.db"
+    old = Database(path, schema=29)
+    driver(old).executescript(SEED_29.read_text(encoding="utf-8"))
+    export, target = tmp_path / "export", tmp_path / "old.bak"
+    with export.open("wb") as out:
+        rows = export_records(AsItWas(old), out)
+    manifest = Manifest(
+        "0.19.0", 29, "2026-12-20T00:00:00Z", sha256_of(export), rows=rows, format=3
+    )
+    write_backup(export, manifest, MASTER, target)
+    old.close()
+    with role() as server:
+        restore_on_server(target, MASTER, server)
+        restored = Database(place=ServerPlace(server))
+        try:
+            assert restored.schema_version() == SCHEMA_VERSION
+            assert len(repositories_on(restored).users.list()) == rows["users"]
+            with restored.serving() as alone:
+                assert alone
+        finally:
+            restored.close()
+        with pytest.raises(BackupError, match="empty schema only"):
+            restore_on_server(target, MASTER, server)
 
 
 def test_a_schema_with_tables_is_refused_and_kept(
