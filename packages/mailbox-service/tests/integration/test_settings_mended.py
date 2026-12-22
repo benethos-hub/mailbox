@@ -62,7 +62,7 @@ def _store(settings: Settings, name: str, value: str) -> None:
         ("providers", '["fax"]', '["imap"]'),
         ("connect_resources", '["not a url"]', "[]"),
         # An address the rules took before they refused port 0.
-        ("attach_urls", '["https://files.example.org:notaport/a"]', "[]"),
+        ("attach_urls", '["https://files.example.org:0/a"]', "[]"),
     ],
 )
 def test_a_row_it_cannot_read_stops_the_service_and_no_command(

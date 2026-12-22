@@ -70,7 +70,7 @@ def test_an_address_kept_before_a_rule_is_left_out_of_what_a_caller_may_use(
     services: Services,
 ) -> None:
     user = services.users.create_user(ADMIN, "files", [], [])
-    broken = "https://files.example.org:notaport/a/"
+    broken = "https://files.example.org:0/a/"
     _kept(services, user.id, [broken, SHARED])
     access = services.auth.access_of(user.id)
     assert access is not None

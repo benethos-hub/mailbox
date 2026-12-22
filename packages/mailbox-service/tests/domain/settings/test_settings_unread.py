@@ -46,7 +46,9 @@ def _taken(*rows: StoredSetting) -> InMemorySettingsRepository:
         ("audit_days", "999999"),
         ("providers", '["fax"]'),
         ("connect_resources", '["not a url"]'),
-        ("attach_urls", '["https://files.example.org:notaport/a"]'),
+        ("attach_urls", '["https://files.example.org:0/a"]'),
+        ("attach_urls", '["https://files.example.org/a/..;/b"]'),
+        ("attach_urls", '["https://files.example.org/%ff"]'),
         ("webhook_timeout", "{not json"),
     ],
 )
