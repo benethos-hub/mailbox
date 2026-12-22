@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 from collections.abc import Iterator
+from contextlib import suppress
 from email import message_from_bytes
 from email.errors import MessageError
 from email.generator import BytesGenerator
@@ -111,8 +112,6 @@ def _written(message: MimePart) -> dict[int, int]:
             super()._handle_message(msg)  # type: ignore[misc]
             found[id(msg)] = self._fp.tell() - start  # type: ignore[attr-defined]
 
-    try:
+    with suppress(*UNREADABLE):
         Counting(BytesIO(), mangle_from_=False).flatten(message)
-    except UNREADABLE:
-        pass
     return found

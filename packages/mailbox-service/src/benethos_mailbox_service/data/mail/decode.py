@@ -12,19 +12,23 @@ import re
 from email.errors import MessageError
 from email.header import Header, decode_header
 
-# Half of a surrogate pair on its own, but for those that stand for a raw
-# byte of a header (PEP 383), which ``writable`` reads as that byte.
-_HALF = re.compile("[\ud800-\udc7f\udd00-\udfff]")
-_ANY_HALF = re.compile("[\ud800-\udfff]")
+# Half of a surrogate pair on its own.
+_HALF = re.compile(r"[\ud800-\udfff]")
+# Those among them that stand for a raw byte of a header (PEP 383).
+_RAW_BYTES = range(0xDC80, 0xDD00)
 
 
 def writable(value: str) -> str:
     """``value`` with nothing in it that cannot be written. Raw bytes of a
     header read as UTF-8 (RFC 6532), what is none as U+FFFD."""
-    if not _ANY_HALF.search(value):
+    if not _HALF.search(value):
         return value
-    raw = _HALF.sub("\ufffd", value).encode("utf-8", "surrogateescape")
+    raw = _HALF.sub(_kept_byte, value).encode("utf-8", "surrogateescape")
     return raw.decode("utf-8", "replace")
+
+
+def _kept_byte(half: re.Match[str]) -> str:
+    return half[0] if ord(half[0]) in _RAW_BYTES else "\ufffd"
 
 
 def decoded(value: bytes | str, charset: str | None) -> str:
