@@ -94,6 +94,77 @@ def test_no_module_imports_a_higher_layer() -> None:
     assert not violations, "import against the layering:\n  " + "\n  ".join(violations)
 
 
+def _crossing(where: str, reached: str, without: str = "") -> list[str]:
+    """The imports of ``reached`` in the modules below ``where``, both
+    named from the package. ``without``: a package of them left out, and
+    then the ``__init__.py`` of ``where``, which collects it."""
+    found = []
+    for name, path in modules():
+        own = name.removeprefix(f"{PACKAGE}.")
+        if own != where and not own.startswith(f"{where}."):
+            continue
+        if without and (own == where or f"{own}.".startswith(f"{without}.")):
+            continue
+        found += [
+            f"{name}:{line} imports {imported}"
+            for imported, line in imports(path)
+            if f"{imported}.".startswith(f"{PACKAGE}.{reached}.")
+        ]
+    return found
+
+
+def test_the_api_and_the_pages_know_nothing_of_each_other() -> None:
+    assert _crossing("web.api", "web.pages") == []
+    assert _crossing("web.pages", "web.api") == []
+
+
+def test_no_part_of_the_pages_imports_a_route() -> None:
+    """A route is reached by its router alone, which the package of the
+    pages collects. What two routes share is a part beside them."""
+    routes = "web.pages.routes"
+    assert _crossing("web.pages", routes, without=routes) == []
+    # The check sees an import where there is one.
+    assert _crossing("web.pages", routes) != []
+
+
+def test_the_domain_judges_no_http_status() -> None:
+    """What an answer of a server means is the data layer's."""
+    violations = []
+    for name, path in modules():
+        if own_part(name) != "domain":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Compare):
+                continue
+            for part in ast.walk(node):
+                if isinstance(part, ast.Constant) and part.value in range(400, 600):
+                    violations.append(f"{name}:{node.lineno} {part.value}")
+    assert not violations, "an HTTP status in the domain:\n  " + "\n  ".join(violations)
+
+
+# What a request and the app keep is read with its type in these modules
+# (ARCHITECTURE 11). web/__init__.py and assembly/web.py put it there.
+STATE_HOMES = {
+    "app.state": {"assembly.web", "web", "web.pages", "web.state"},
+    "request.state": {"web.pages.session", "web.pages.zone"},
+}
+
+
+def test_the_state_of_a_request_and_of_the_app_has_its_homes() -> None:
+    for state, homes in STATE_HOMES.items():
+        of, _, attribute = state.partition(".")
+        found = set()
+        for name, path in modules():
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if (
+                    isinstance(node, ast.Attribute)
+                    and node.attr == attribute
+                    and ast.unparse(node.value).split(".")[-1] == of
+                ):
+                    found.add(name.removeprefix(f"{PACKAGE}."))
+        assert found == homes, state
+
+
 def _cross_cutting_files(part: str) -> list[Path]:
     module, package = ROOT / f"{part}.py", ROOT / part
     if package.is_dir():

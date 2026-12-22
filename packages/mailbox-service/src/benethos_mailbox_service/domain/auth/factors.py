@@ -17,7 +17,8 @@ from benethos_mailbox_common.values import secret
 
 from ...data.models import SecondFactor
 from ...data.secrets import Begun, Party, totp
-from .passkeys import Answer, Passkeys
+from .passkeys import Passkeys
+from .proof import Answer
 from .recovery import RecoveryCodes
 from .totp import Totp
 

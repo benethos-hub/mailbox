@@ -58,7 +58,7 @@
    proof, asked once. #}
 {% macro _save_dialog(id, review, needs_code, ways) %}
 {% set number = review.added | length + review.removed | length %}
-{% call form_dialog(id, ("Save " ~ number ~ " change" ~ ("s" if number != 1) ~ "?") if number else "Save the new order?", "The list is saved as a whole, once.") %}
+{% call form_dialog(id, ("Save " ~ (number | plural("change")) ~ "?") if number else "Save the new order?", "The list is saved as a whole, once.") %}
   <div class="form-body">
     <ul class="lines changes">
       {% for url in review.added %}<li>Adds <span class="mono">{{ url }}</span></li>{% endfor %}

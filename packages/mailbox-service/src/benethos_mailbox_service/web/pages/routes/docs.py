@@ -18,9 +18,9 @@ from pathlib import Path
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from fastapi.staticfiles import StaticFiles
 
 from ..deps import Viewer
+from ..files import Files
 from ..session import PATH as UI
 
 router = APIRouter()
@@ -40,7 +40,7 @@ POLICY = (
 HEADERS = {"Content-Security-Policy": POLICY, "Referrer-Policy": "same-origin"}
 
 # Serves a file of the folder by its path, and refuses one outside it.
-_files = StaticFiles(directory=FILES_DIR)
+_files = Files(directory=FILES_DIR)
 
 
 @router.get(PAGE)

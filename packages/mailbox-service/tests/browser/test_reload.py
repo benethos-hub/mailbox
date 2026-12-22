@@ -86,8 +86,7 @@ def test_a_hidden_tab_does_not_reload_and_asks_once_it_shows(
             page.evaluate(_SHOWN, False)
             page.clock.run_for(INTERVAL)
             page.clock.run_for(INTERVAL)
-            page.wait_for_timeout(300)
-            assert asked == []
+            # One asked while hidden would come first, before the one below.
             with page.expect_request(lambda r: RELOAD_HEADER.lower() in r.headers):
                 page.evaluate(_SHOWN, True)
             page.wait_for_load_state("networkidle")
@@ -113,8 +112,6 @@ def test_a_part_that_reloads_keeps_the_place_of_the_person(
             asked = _reloads(page)
             page.focus("#accounts-table a")
             page.clock.run_for(INTERVAL)
-            page.wait_for_timeout(300)
-            assert asked == []
             page.focus('input[name="address"]')
 
             # Scrolled sideways, held while the answer is on its way: the
@@ -136,8 +133,8 @@ def test_a_part_that_reloads_keeps_the_place_of_the_person(
                 if held:
                     break
                 page.wait_for_timeout(50)
-            assert held
-            page.wait_for_timeout(300)
+            # The first one asked, so none went out while the focus was inside.
+            assert len(asked) == 1 and held
             assert (
                 page.eval_on_selector(
                     "#accounts-table", "el => getComputedStyle(el).opacity"

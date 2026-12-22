@@ -62,7 +62,7 @@ async def save_list(
         shown = page(entries, found, None)
         return await shown if inspect.isawaitable(shown) else shown
     with failing(here, again=lambda err: page(entries, _quietly(review, entries), err)):
-        saved = await save(entries, confirmed.proven())
+        saved = await save(entries, confirmed.proof())
     if not saved.changed:
         return back(request, here, "Nothing changed.")
     return back(request, here, f"{done} {kept_note(saved.urls)}")

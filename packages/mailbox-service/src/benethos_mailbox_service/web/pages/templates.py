@@ -185,15 +185,9 @@ def protocol_flags(values: Iterable[str]) -> list[str]:
     return found
 
 
-# The icon of each mark in the sprite, by its name in Bootstrap Icons.
-MARK_ICONS = {
-    marks.ANSWERED.keyword: "reply",
-    marks.FORWARDED.keyword: "forward",
-    marks.DRAFT.keyword: "pencil",
-    marks.JUNK.keyword: "slash-circle",
-    marks.NOT_JUNK.keyword: "check-circle",
-    marks.PHISHING.keyword: "exclamation-circle",
-}
+# The icon of each mark a list draws (``replied``), by its name in
+# Bootstrap Icons.
+MARK_ICONS = {marks.ANSWERED.keyword: "reply", marks.FORWARDED.keyword: "forward"}
 
 
 def mark_icon(mark: marks.Mark) -> str:

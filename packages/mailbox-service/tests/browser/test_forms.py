@@ -123,8 +123,6 @@ def test_a_form_that_takes_long_locks_and_posts_once(
         expect(button).to_be_disabled()
         expect(button).to_have_class(re.compile(r"\bbusy\b"))
         page.evaluate("document.querySelector('form[data-busy]').requestSubmit()")
-        page.wait_for_timeout(300)
-        assert len(posts) == 1
         # Shown again from the history, the form is as it was.
         page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow'))")
         expect(button).to_be_enabled()
@@ -133,6 +131,8 @@ def test_a_form_that_takes_long_locks_and_posts_once(
         page.unroute("**/ui/login")
         button.click()
         page.wait_for_url(f"{base}/ui")
+        # By now a second post would have come.
+        assert len(posts) == 1
         assert violations(page) == []
 
 
@@ -205,9 +205,10 @@ def test_the_password_page_shows_and_checks_the_new_one(
         repeat.fill("a long new passphrase!")
         assert repeat.evaluate("field => field.validationMessage") != ""
         page.get_by_role("button", name="Change password").click()
-        page.wait_for_timeout(300)
-        assert page.url == f"{base}/ui/password"
-        expect(page.locator(".notice.err")).to_have_count(0)
+        # The browser refuses the field, which takes the cursor: the dialog
+        # that would ask the proof stays closed.
+        expect(repeat).to_be_focused()
+        expect(page.locator("dialog#change-password")).to_be_hidden()
         repeat.fill("a long new passphrase")
         assert repeat.evaluate("field => field.validationMessage") == ""
         assert violations(page) == []

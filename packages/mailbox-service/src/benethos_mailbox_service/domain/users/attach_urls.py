@@ -133,12 +133,13 @@ class AttachUrlService:
         right to it."""
         user = reached(access)
         # An address that breaks a rule is refused before the proof is
-        # asked, so a mistake costs no attempt. An empty field is no entry.
-        kept = fetch_addresses(url for url in urls if url.strip())
-        if kept == user.attach_urls:
+        # asked, so a mistake costs no attempt.
+        review = _review(user, urls)
+        kept = review.urls
+        if not review.changed:
             return SavedAddresses(kept, changed=False)
         rights = self._auth.rights_after(access)
-        await self._auth.reconfirm(access, proof.password, proof.code, proof.answer)
+        await self._auth.reconfirm(access, proof)
         # The proof takes most of a second: the user and the right to it are
         # read again, and the list alone is written, so what an administrator
         # changed meanwhile stays.

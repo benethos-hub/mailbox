@@ -268,7 +268,7 @@ class Changes:
 
     async def _confirm(self, access: Access, name: str, proof: Proof) -> None:
         if asks_proof(name):
-            await self._auth.reconfirm(access, proof.password, proof.code, proof.answer)
+            await self._auth.reconfirm(access, proof)
 
     def _offered(self, current: Settings, name: str) -> Offered:
         value = getattr(current, name)

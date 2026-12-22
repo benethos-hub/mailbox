@@ -160,6 +160,7 @@ packages/mailbox-service/
         mailform.py     # the mail form: fields to a message, shown again
         forms.py        # form errors, failing: back with the message,
                         #   model_of and text_of: what a form holds
+        files.py        # the files the pages load, from a folder
         settings_form.py  # the form of the page Settings: what it
                         #   changes, what each field shows
         settings_search.py  # the search and the filters of that page

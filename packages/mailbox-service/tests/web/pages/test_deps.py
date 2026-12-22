@@ -17,7 +17,12 @@ from benethos_mailbox_service.assembly import Services, create_app
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.domain.rights import Access
-from benethos_mailbox_service.web.pages.deps import Viewer, changing, if_allowed
+from benethos_mailbox_service.web.pages.deps import (
+    Viewer,
+    changing,
+    if_allowed,
+    signed_in,
+)
 from benethos_mailbox_service.web.pages.navigation import mail_url
 from benethos_mailbox_service.web.pages.session import PATH
 
@@ -60,6 +65,38 @@ def test_every_request_of_the_ui_that_changes_something_brings_the_token(
     app = create_app(settings, services)
     sign_in = {f"POST {path}" for path in BEFORE_A_SESSION}
     assert set(unchecked(app.routes)) == sign_in
+
+
+# The pages someone without a session opens: signing in, and the way back
+# from a provider, whose answer the browser brings without its cookie.
+WITHOUT_A_SESSION = {
+    f"{PATH}/login",
+    f"{PATH}/login/code",
+    f"{PATH}/oauth/{{provider}}/callback",
+    f"{PATH}/static",
+}
+
+
+def open_pages(routes: Sequence[BaseRoute]) -> set[str]:
+    """The routes below the UI that are read without a session: neither
+    ``signed_in`` nor ``changing`` among their dependencies."""
+    found = set()
+    for context in iter_route_contexts(routes):
+        route = getattr(context, "original_route", context)
+        path = context.path
+        if not (path == PATH or path.startswith(f"{PATH}/")):
+            continue
+        calls = set(_calls(route.dependant)) if isinstance(route, APIRoute) else set()
+        if not calls & {signed_in, changing}:
+            found.add(path)
+    return found
+
+
+def test_every_other_page_asks_for_a_session(
+    settings: Settings, services: Services
+) -> None:
+    app = create_app(settings, services)
+    assert open_pages(app.routes) == WITHOUT_A_SESSION
 
 
 def test_a_changing_route_that_takes_a_viewer_is_found() -> None:

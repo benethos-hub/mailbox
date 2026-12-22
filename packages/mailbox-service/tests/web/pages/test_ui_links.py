@@ -4,9 +4,6 @@ and do not open, and with a role."""
 
 from __future__ import annotations
 
-import html
-import re
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -16,6 +13,7 @@ from benethos_mailbox_service.domain.rights.permissions import GROUPS, SERVICE_G
 
 from ...conftest import ADMIN, browser_user
 from ...ui_helpers import sign_in
+from .page_walk_helpers import walked_from
 
 pytestmark = pytest.mark.usefixtures("master_key")
 
@@ -32,35 +30,6 @@ KINDS: dict[str, tuple[list[str], list[str]]] = {
     "lists alone": (["list_accounts", "list_messages", "list_sends"], LISTS),
     "nothing": ([], []),
 }
-# What leads away from the pages, or is no page.
-_NO_PAGE = re.compile(r"^(https?:|#|/ui/static|/ui/docs)")
-
-
-def _links(page: str) -> set[str]:
-    found = {
-        html.unescape(href) for href in re.findall(r'<a [^>]*href="([^"]+)"', page)
-    }
-    return {link.split("#")[0] for link in found if not _NO_PAGE.match(link)}
-
-
-def _dead(client: TestClient) -> dict[str, str]:
-    """Every link from the overview on that answers an error, with the
-    page that shows it."""
-    seen = {"/ui"}
-    queue = [("/ui", "the start")]
-    dead: dict[str, str] = {}
-    while queue and len(seen) < 150:
-        path, shown_on = queue.pop(0)
-        answer = client.get(path)
-        if answer.status_code >= 400:
-            dead[f"{shown_on} -> {path}"] = str(answer.status_code)
-            continue
-        if "text/html" not in answer.headers["content-type"]:
-            continue
-        for link in sorted(_links(answer.text) - seen):
-            seen.add(link)
-            queue.append((link, path))
-    return dead
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -88,4 +57,6 @@ def test_no_link_leads_to_a_page_the_reader_may_not_open(
     services.users.create_user(maker, "made", [], [])
     services.repositories.users.delete(gone.id)
     sign_in(app_client, *who)
-    assert _dead(app_client) == {}
+    walk = walked_from(app_client, "/ui")
+    assert walk.dead == {}
+    assert len(walk.pages) >= 4

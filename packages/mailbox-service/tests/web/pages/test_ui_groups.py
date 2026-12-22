@@ -13,6 +13,7 @@ from benethos_mailbox_service.data.models import ProviderType
 
 from ...conftest import browser_admin, create_account
 from ...ui_helpers import sign_in
+from .page_walk_helpers import walked_from
 
 
 class _Groups(HTMLParser):
@@ -63,10 +64,16 @@ def test_every_group_of_ticks_is_named(
 ) -> None:
     create_account(services.accounts, ProviderType.MEMORY, "me@example.com")
     sign_in(app_client, *browser_admin(services))
-    for path in ("/ui/users/new", "/ui/roles/new", "/ui/webhooks/new", "/ui/accounts"):
-        groups = _held(app_client.get(path).text)
+    walk = walked_from(app_client, "/ui")
+    named = 0
+    for path, page in walk.pages.items():
+        groups = _held(page)
         assert groups.unnamed == 0, path
         assert set(groups.names) <= groups.ids, path
+        named += len(groups.names)
+    # The editors of rights and a webhook, the filters of a list.
+    assert {"/ui/users/new", "/ui/roles/new", "/ui/mail"} <= set(walk.pages)
+    assert named > 10
 
 
 def test_a_chip_says_which_filter_it_removes(

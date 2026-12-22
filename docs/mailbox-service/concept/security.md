@@ -251,8 +251,11 @@ secrets, each bound to a label of its own.
 - **Transport:** binds to `127.0.0.1` by default. Exposure beyond localhost
   only behind a TLS reverse proxy. There `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`
   names the proxy, so the service takes the scheme from
-  `X-Forwarded-Proto` and marks the session cookie `Secure`, and
-  `MAILBOX_SERVICE_PUBLIC_URL` names the address the outside sees.
+  `X-Forwarded-Proto`, and `MAILBOX_SERVICE_PUBLIC_URL` names the address
+  the outside sees. The cookies of the UI are `Secure` where the request
+  came over https or that address is https (2026-12-22). The UI is then
+  opened there: at a plain http address beside it a browser does not keep
+  the cookie, but for localhost.
 - **Content types:** every answer carries `X-Content-Type-Options:
   nosniff`, so a browser takes the type the answer names and guesses
   none from its bytes. The pages of the UI carry further headers of

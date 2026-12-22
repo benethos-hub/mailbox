@@ -32,7 +32,6 @@ from .source import Imported
 from .state import Applied
 from .values import taken
 
-# What a value is, as an answer names it.
 # Where a value comes from: the default, the configuration (the
 # environment or the settings file, one word for both), or a change made
 # while the service runs.

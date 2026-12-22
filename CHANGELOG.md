@@ -791,6 +791,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   `values.text.has_control` finds them. U+200C, U+200D and the variation
   selectors stay, and with them the other emoji. A name stored before
   keeps them until it is changed.
+- `benethos-mailbox-service`: the cookies of the UI are `Secure` also where
+  `MAILBOX_SERVICE_PUBLIC_URL` is https and the proxy is not named in
+  `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an installation is opened at
+  its public address: at a plain http address beside it, other than
+  localhost, a browser no longer keeps the sign-in.
 
 ### Fixed
 - The production folders: a first run of `setup.sh` cut off half way is
@@ -1195,6 +1200,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   empty Sends say where an entry comes from, the search field names its
   key `/`, the eye of a password says "Hide" while it shows, and the time
   zone is as wide as the other fields of its page.
+- `benethos-mailbox-service`: a file of the UI asked for by a name of
+  thousands of characters is `404` on Windows, no longer `500` with a
+  traceback in the log.
 
 ## [0.19.0] - 2026-12-20
 

@@ -12,7 +12,7 @@
 {% block actions %}{% if audit and changes %}{{ link_button("/ui/audit?activity=system.setting_changed", "Changes in the audit", "journal-text", cls="small") }}{% endif %}
 {% if not filtered %}<div class="toolbar"><a class="btn small" href="/ui/settings?open=all" data-open-all>{{ icon("arrows-expand") }} Open all</a><a class="btn small" href="/ui/settings" data-fold-all>{{ icon("arrows-collapse") }} Fold all</a></div>{% endif %}
 {% if editing %}<div class="save-head" data-save-head>
-  <span class="muted" data-save-count aria-live="polite">{% if pending %}{{ pending }} change{{ "s" if pending != 1 }}{% endif %}</span>
+  <span class="muted" data-save-count aria-live="polite">{% if pending %}{{ pending | plural("change") }}{% endif %}</span>
   <form method="get" action="/ui/settings" data-discard data-confirm="Discard the changes? What was typed is dropped and the page shows what applies." data-confirm-label="Discard"><button class="small" type="submit">{{ icon("x-lg") }} Discard</button></form>
   <button class="primary small" type="submit" form="settings-form" name="step" value="review" formnovalidate>{{ icon("check-lg") }} Save</button>
 </div>{% endif %}{% endblock %}
@@ -122,7 +122,7 @@
 {% set count = group.settings | length %}
 {% set marked = group_changes.get(group.name, 0) %}
 <details class="card" id="group-{{ group.name }}"{% if group.name in opened %} open{% endif %}>
-  <summary class="card-summary" data-narrow-words="{{ group_words[group.name] }}"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count }} setting{{ "s" if count != 1 }}.</span>{% if not_default[group.name] %} <span class="tag">{{ not_default[group.name] }} not default</span>{% endif %}{% if editing %} <span class="tag warn" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
+  <summary class="card-summary" data-narrow-words="{{ group_words[group.name] }}"><h2>{{ group.title }}</h2><span class="meta">{{ group.description }} {{ count | plural("setting") }}.</span>{% if not_default[group.name] %} <span class="tag">{{ not_default[group.name] }} not default</span>{% endif %}{% if editing %} <span class="tag warn" data-group-count{% if not marked %} hidden{% endif %}>{{ marked }} changed</span>{% endif %}{% if group.name == "connect" %}<span class="right"><span class="tag warn" title="Connected apps are an experimental feature: they may change a lot or go away">experimental</span></span>{% endif %}</summary>
   <div class="body"><dl class="facts settings">
   {% for setting in group.settings if setting.name not in app_settings %}
   {% set offer = changes.get(setting.name) if setting.changeable else none %}
@@ -163,7 +163,7 @@
 {% if editing %}
 {% if review and review.changes %}
 {% set number = review.changes | length %}
-{% call form_dialog("save-settings", "Save " ~ number ~ " change" ~ ("s" if number != 1) ~ "?", "Each applies as it says.") %}
+{% call form_dialog("save-settings", "Save " ~ (number | plural("change")) ~ "?", "Each applies as it says.") %}
   <div class="form-body">
     <ul class="lines changes">
       {% for change in review.changes %}

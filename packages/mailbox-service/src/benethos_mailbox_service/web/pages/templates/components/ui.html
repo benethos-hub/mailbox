@@ -50,13 +50,13 @@
 </nav>
 {% endmacro %}
 
-{# A card with a heading. ``meta``: the small line beside it, ``tags``:
-   markup at the right, ``tight``: the body without padding, for a table. #}
 {# A text under a name, a user's description, on a line of its own:
    cut at ``length`` characters with "…", and then the whole as its
    tooltip (docs/mailbox-service/ui/look.md). Nothing without a text. #}
 {% macro sub_line(text, length=60) %}{% if text %}{% if text | length > length %}<span class="sub" title="{{ text }}">{{ text | truncate(length, True, "…", 0) }}</span>{% else %}<span class="sub">{{ text }}</span>{% endif %}{% endif %}{% endmacro %}
 
+{# A card with a heading. ``meta``: the small line beside it, ``tags``:
+   markup at the right, ``tight``: the body without padding, for a table. #}
 {% macro card(title=None, meta=None, tags=None, tight=False, id=None) %}
 <section class="card"{% if id %} id="{{ id }}"{% endif %}>
   {% if title %}<header><h2>{{ title }}</h2>{% if meta is not none %}<span class="meta">{{ meta }}</span>{% endif %}{% if tags %}<span class="right">{{ tags }}</span>{% endif %}</header>{% endif %}
@@ -64,22 +64,17 @@
 </section>
 {% endmacro %}
 
-{# Whether a webhook's last post went through. ``detail``: the error
-   under the tag. #}
-{# The state of a webhook: failing with its error, not tried before its
-   first post, else ok. #}
+{# The state of a webhook: failing, with ``detail`` its error under the
+   tag, not tried before its first post, else ok. #}
 {% macro webhook_state(error, tried=True, detail=True) %}{% if error %}<span class="tag bad">failing</span>{% if detail %}<span class="sub">{{ error }}</span>{% endif %}{% elif not tried %}<span class="tag">not tried yet</span>{% else %}<span class="tag ok">ok</span>{% endif %}{% endmacro %}
 
 {# Rights as tags: groups first, then single operations. #}
 {% macro rights_tags(groups, operations, service=False) %}{% for group in groups %}<span class="tag accent"{% if right_word(group, service) %} title="{{ right_word(group, service) }}"{% endif %}>{{ group }}</span> {% endfor %}{% for operation in operations %}<span class="tag accent mono">{{ operation }}</span> {% endfor %}{% endmacro %}
 
-{# A secret the service shows once, e.g. a new token: ``title``, the
-   value in one selectable piece, and the caller says what to do with it. #}
-{# A button beside a password field that shows what was typed, and hides
-   it again. Needs app.js: without it, it is not shown. #}
 {# The eye beside a password field: shows what was typed and hides it
    again, ``name`` its tooltip and what a screen reader hears. The open
-   eye while hidden, the struck one while shown. #}
+   eye while hidden, the struck one while shown. Needs reveal.js: without
+   it, it is not shown. #}
 {% macro show_button(target, name) %}<button class="icon-btn" type="button" data-reveal="{{ target }}" aria-pressed="false" aria-controls="{{ target }}" aria-label="{{ name }}" title="{{ name }}">{{ _svg("eye") }}{{ _svg("eye-slash") }}</button>{% endmacro %}
 
 {# An error at its field (UI.md 4.7): ``invalid`` goes on the control,
@@ -91,6 +86,8 @@
 {% macro invalid(id, error, hint=None) %}{% if error %} aria-invalid="true" aria-describedby="e-{{ id }}{{ " " ~ hint if hint }}" autofocus{% elif hint %} aria-describedby="{{ hint }}"{% endif %}{% endmacro %}
 {% macro field_error(id, error, alert=False) %}{% if error %}<span class="field-error" id="e-{{ id }}"{% if alert %} role="alert"{% endif %}>{{ error }}</span>{% endif %}{% endmacro %}
 
+{# A secret the service shows once, e.g. a new token: ``title``, the
+   value in one selectable piece, and the caller says what to do with it. #}
 {% macro secret_card(title, value, id="secret", tag="shown this once") %}
 <section class="card">
   <header><h2>{{ title }}</h2><span class="right"><span class="tag warn">{{ tag }}</span></span></header>
@@ -162,12 +159,12 @@
 {% macro tick(batch, name, value, label) %}<input type="checkbox" name="{{ name }}" value="{{ value }}" form="{{ batch }}" aria-label="{{ label }}" />{% endmacro %}
 {% macro tick_all(batch, name, label="Tick all") %}<input type="checkbox" data-tick-all="{{ name }}" data-batch="{{ batch }}" aria-label="{{ label }}" title="{{ label }}" />{% endmacro %}
 
-{# The hidden field every form that changes something carries. #}
 {# The form's own button, first in the form and not shown, where another
    submit button comes before the visible one: Enter in a field presses
    the first, so it means the form's own (docs/mailbox-service/UI.md 8). #}
-{% macro enter_button(label) %}<button class="sr" type="submit" tabindex="-1" aria-hidden="true" data-enter>{{ label }}</button>{% endmacro %}
+{% macro enter_button(label) %}<button class="sr" type="submit" tabindex="-1" aria-hidden="true">{{ label }}</button>{% endmacro %}
 
+{# The hidden field every form that changes something carries. #}
 {% macro csrf_field() %}<input type="hidden" name="csrf_token" value="{{ csrf }}" />{% endmacro %}
 
 {# A form that is only a button, e.g. "Delete", with a question before it.
@@ -274,10 +271,10 @@
 {% for folder, depth in tree %}{% if folder.id not in exclude %}<option value="{{ folder.id }}"{% if folder.id == selected %} selected{% endif %}>{{ "· " * depth }}{{ folder.name }}</option>{% endif %}{% endfor %}
 {% endmacro %}
 
-{# The tag beside an account whose user may read mail there and send it
-   to any address: what an injected instruction needs to carry data out. #}
 {# The receiving server's check of a message's sender, its reason as the title (web/pages/sender.py). #}
 {% macro sender_check(check) %}{% set tag = check | sender_tag %}<span class="tag{% if tag.cls %} {{ tag.cls }}{% endif %}" title="{{ tag.title }}">{{ tag.text }}</span>{% endmacro %}
+{# The tag beside an account whose user may read mail there and send it
+   to any address: what an injected instruction needs to carry data out. #}
 {% macro anywhere_tag() %}<span class="tag warn" title="This user may read mail here and send it to any address. A mail with injected instructions could use that to carry data out. Narrow sending with a grant's recipients.">reads and sends anywhere</span>{% endmacro %}
 
 {# A part of a page that asks for its state again every 30 seconds and
@@ -294,9 +291,9 @@
    links to the outbox at its state where ``url`` is given, else it is
    text alone. Nothing when there is none. #}
 {% macro outbox_counts(counts, url=none, waiting=False, cls="muted") %}
-{%- if waiting and counts.queued %}{% set said %}{{ counts.queued }} send{{ "s" if counts.queued != 1 }} waiting{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "queued") }}</span> {% endif %}
-{%- if counts.unknown %}{% set said %}{{ counts.unknown }} send{{ "s" if counts.unknown != 1 }} of the last day with an unknown outcome{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "unknown") }}: look whether {{ "they" if counts.unknown != 1 else "it" }} arrived</span> {% endif %}
-{%- if counts.failed %}{% set said %}{{ counts.failed }} send{{ "s" if counts.failed != 1 }} of the last day failed{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "failed") }}, the draft{{ "s" if counts.failed != 1 }} kept</span>{% endif %}
+{%- if waiting and counts.queued %}{% set said %}{{ counts.queued | plural("send") }} waiting{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "queued") }}</span> {% endif %}
+{%- if counts.unknown %}{% set said %}{{ counts.unknown | plural("send") }} of the last day with an unknown outcome{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "unknown") }}: look whether {{ "they" if counts.unknown != 1 else "it" }} arrived</span> {% endif %}
+{%- if counts.failed %}{% set said %}{{ counts.failed | plural("send") }} of the last day failed{% endset %}<span class="{{ cls }}">{{ _counted(said, url, "failed") }}, the draft{{ "s" if counts.failed != 1 }} kept</span>{% endif %}
 {%- endmacro %}
 {% macro _counted(said, url, state) %}{% if url %}<a href="{{ url }}?state={{ state }}">{{ said }}</a>{% else %}{{ said }}{% endif %}{% endmacro %}
 
@@ -316,8 +313,8 @@
 {% endmacro %}
 
 {# The tabs of a detail page, each a URL of its own (``?tab=``), drawn by
-   the service: no script. ``items``: (key, label) pairs, ``active`` the
-   key shown, ``base`` the page. #}
+   the service: no script. ``items``: (key, label, address) of each,
+   ``active`` the key shown. #}
 {% macro tabs(items, active, label="Sections") %}
 <nav class="tabs" aria-label="{{ label }}">{% for key, text, url in items %}<a href="{{ url }}"{% if key == active %} class="active" aria-current="page"{% endif %}>{{ text }}</a>{% endfor %}</nav>
 {% endmacro %}

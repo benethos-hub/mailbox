@@ -48,9 +48,9 @@ _FIELDS = {f.name: f for c in connections() for f in c.fields}
 SETTING_FIELDS = tuple(_FIELDS)
 NUMBERS = {name for name, field in _FIELDS.items() if field.number}
 
-# What an account can do, in a person's words, in the order shown: why a
-# button is missing on its mail pages. The rest is not for a person.
-# What an account can do: its word, and the tooltip that says it.
+# What an account can do, in the order shown: its word for a person and
+# the tooltip that says it. It tells why a button is missing on its mail
+# pages. The rest is not for a person.
 CAN = {
     Capability.SEARCH: ("search", "Lists filter by text, sender, date and more"),
     Capability.THREADS: ("conversations", "Mail is grouped by its conversation"),

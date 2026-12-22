@@ -34,7 +34,8 @@ def at_https(master_key: None, services: Services) -> TestClient:
     passkeys. Signed in to nothing yet."""
     services.vault.initialize()
     return TestClient(
-        create_app(Settings(storage="memory", public_url=ORIGIN), services)
+        create_app(Settings(storage="memory", public_url=ORIGIN), services),
+        base_url=ORIGIN,
     )
 
 
@@ -111,7 +112,7 @@ def test_a_passkey_signs_in_after_the_password(
     at_https: TestClient, services: Services
 ) -> None:
     name, laptop = signed_up(at_https, services)
-    browser = TestClient(at_https.app)
+    browser = TestClient(at_https.app, base_url=ORIGIN)
     landed = try_sign_in(browser, name, UI_PASSWORD, next="/ui/mail")
     assert landed.headers["location"] == "/ui/login/code"
     page = browser.get("/ui/login/code").text
@@ -130,7 +131,7 @@ def test_a_passkey_signs_in_after_the_password(
 
 def test_a_passkey_answer_counts_once(at_https: TestClient, services: Services) -> None:
     name, laptop = signed_up(at_https, services)
-    browser = TestClient(at_https.app)
+    browser = TestClient(at_https.app, base_url=ORIGIN)
     try_sign_in(browser, name, UI_PASSWORD)
     answer = laptop.get(options(browser.get("/ui/login/code")))
     # The page shown again offers a new challenge: the old answer is void.
@@ -145,7 +146,7 @@ def test_a_passkey_of_another_origin_does_not_sign_in(
     at_https: TestClient, services: Services
 ) -> None:
     name, laptop = signed_up(at_https, services)
-    browser = TestClient(at_https.app)
+    browser = TestClient(at_https.app, base_url=ORIGIN)
     try_sign_in(browser, name, UI_PASSWORD)
     laptop.origin = "https://evil.example"
     page = browser.get("/ui/login/code").text
@@ -287,7 +288,7 @@ def test_a_passkey_without_a_kept_challenge_is_a_wrong_try(
     """The challenge went with the first try. A passkey sent after it is
     no answer to anything: a wrong try, never checked."""
     name, laptop = signed_up(at_https, services)
-    browser = TestClient(at_https.app)
+    browser = TestClient(at_https.app, base_url=ORIGIN)
     try_sign_in(browser, name, UI_PASSWORD)
     page = browser.get("/ui/login/code").text
     answer = laptop.get(options(page))

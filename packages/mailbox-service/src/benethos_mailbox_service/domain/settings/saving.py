@@ -134,7 +134,7 @@ class Saving:
         if not review.changes:
             return 0
         if review.asks:
-            await self._auth.reconfirm(access, proof.password, proof.code, proof.answer)
+            await self._auth.reconfirm(access, proof)
         self._live.save(review.values, review.resets, Actor.of(access))
         return len(review.changes)
 

@@ -35,8 +35,8 @@ from ..rights import Access, through_connection
 from .connections import ConnectionAuth, ConnectionTokens, Held
 from .factors import SecondFactors, Taken
 from .lockouts import Lockouts
-from .passkeys import Answer
 from .passwords import MAX_LENGTH, Passwords
+from .proof import Answer, Proof
 from .signin import MAX_NAME, SignedIn, SignInState, name_key, refusal_of
 from .throttle import SignInThrottle
 from .tokens import ApiTokens, IssuedToken, TokenState
@@ -265,19 +265,13 @@ class AuthService:
             raise BadRequestError("the password is not right")
         return checked.updated_at
 
-    async def reconfirm(
-        self,
-        access: Access,
-        password: str,
-        code: str = "",
-        answer: Answer | None = None,
-    ) -> None:
+    async def reconfirm(self, access: Access, proof: Proof) -> None:
         """The password once more, then a code or a passkey where the user
         has a second factor: before a step that hands out much or takes a
         factor away."""
-        await self.confirm(access, password)
+        await self.confirm(access, proof.password)
         if self.has_second_factor(access.user_id):
-            self.confirm_code(access, code, answer)
+            self.confirm_code(access, proof.code, proof.answer)
 
     def confirm_code(
         self, access: Access, code: str, answer: Answer | None = None

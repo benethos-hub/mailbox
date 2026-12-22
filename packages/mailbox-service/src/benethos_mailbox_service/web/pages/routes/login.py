@@ -21,7 +21,7 @@ from ....errors import (
     UnauthorizedError,
 )
 from ...services import Passwords, Status, get_auth
-from ...urls import client_address
+from ...urls import client_address, public_base
 from ..deps import Actor, Viewer
 from ..forms import failing
 from ..navigation import settings_tab
@@ -274,14 +274,17 @@ def _login_url(next: str, query: dict[str, Any]) -> str:
 
 def _set(response: Response, request: Request, name: str, value: str) -> None:
     """A cookie of the UI: scripts cannot read it, other sites cannot send
-    it, and over HTTPS it stays there."""
+    it, and it goes over HTTPS alone where the request came so or the
+    public address is https (decided 2026-12-22): a proxy the service does
+    not name hides the first."""
+    at_home = public_base(request).startswith("https://")
     response.set_cookie(
         name,
         value,
         httponly=True,
         samesite="strict",
         path=PATH,
-        secure=request.url.scheme == "https",
+        secure=at_home or request.url.scheme == "https",
     )
 
 

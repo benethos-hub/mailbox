@@ -9,12 +9,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service import __version__
-from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.assembly import Services, build_services, create_app
+from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import Grant
+from benethos_mailbox_service.web.pages.session import COOKIE
 from benethos_mailbox_service.web.pages.templates import STATIC_DIR, TEMPLATE_DIR
 
-from ...conftest import browser_user
-from ...ui_helpers import post, sign_in
+from ...conftest import CHEAP, browser_admin, browser_user
+from ...ui_helpers import post, sign_in, try_sign_in
 
 # --- the frame ------------------------------------------------------------------------
 
@@ -425,3 +427,36 @@ def test_an_editor_says_when_it_holds_what_was_typed(
     assert " data-typed" in _form_of(refused, "/ui/users")
     compose = ui.get(f"/ui/accounts/{account_id}/compose").text
     assert " data-unsaved" in _form_of(compose, f"/ui/accounts/{account_id}/compose")
+
+
+@pytest.mark.parametrize("folder", ["/ui/static", "/ui/docs/static"])
+def test_a_name_no_system_holds_is_no_file(ui: TestClient, folder: str) -> None:
+    """Windows refuses to look up a name of thousands of characters."""
+    for name in ("a" * 5000, "%00", "..%5C..%5Cx", "nul"):
+        assert ui.get(f"{folder}/{name}").status_code == 404, name[:20]
+
+
+@pytest.mark.parametrize(
+    ("public_url", "secure"),
+    [
+        ("https://mail.example.org", True),
+        ("http://mail.example.org", False),
+        (None, False),
+    ],
+)
+def test_the_cookies_are_secure_where_the_public_address_is(
+    public_url: str | None, secure: bool
+) -> None:
+    """Behind a proxy the service does not name, a request comes as http.
+    A browser at the public address holds the cookie, so it signs in."""
+    settings = Settings(storage="memory", public_url=public_url)
+    services = build_services(settings, password_hasher=CHEAP, oauth_clients={})
+    app = create_app(settings, services)
+    plain = TestClient(app).get("/ui/login").headers["set-cookie"]
+    assert ("; Secure" in plain) is secure
+    opened = TestClient(app, base_url=public_url or "http://testserver")
+    answer = try_sign_in(opened, *browser_admin(services))
+    cookies = answer.headers.get_list("set-cookie")
+    [held] = [cookie for cookie in cookies if cookie.startswith(f"{COOKIE}=")]
+    assert ("; Secure" in held) is secure
+    assert opened.get("/ui", follow_redirects=False).status_code == 200

@@ -280,6 +280,14 @@ def _records(
             [folder.model_dump() for folder in memory.folders],
             repositories.settings.state(),
             [c.app.id for c in asyncio.run(server.connections(other.id))],
+            services.settings.live.newest(),
+            # What the audit keeps beside the sign-ins: a refused form writes
+            # none.
+            [
+                record.activity
+                for record in repositories.audit.list(limit=500, before=None)
+                if not record.activity.startswith("auth.")
+            ],
         )
 
     return ids, held
@@ -292,10 +300,10 @@ def test_every_route_refuses_a_user_without_any_right(
 ) -> None:
     settings, services, account_id = walked
     ids, held = _records(services, account_id, server)
-    before = held()
     app = create_app(settings, services)
     client = TestClient(app)
     sign_in(client, *browser_user(services, name="nobody"))
+    before = held()
     assert not_refused(app, client, ids, said) == []
     assert held() == before
 

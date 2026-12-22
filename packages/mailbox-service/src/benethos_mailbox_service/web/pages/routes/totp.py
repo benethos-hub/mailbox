@@ -38,7 +38,7 @@ async def begin(
         typed={"name": name[:MAX_DEVICE_NAME]},
     ):
         begun = await totp.begin(
-            caller, name, confirmed.password, confirmed.code, confirmed.proof
+            caller, name, confirmed.password, confirmed.code, confirmed.answer
         )
     session_of(request).totp = PendingTotp(begun.name, begun.secret, utc_now() + SETUP)
     return back(request, FACTOR_PAGE)
@@ -90,7 +90,7 @@ async def remove_own(
 ) -> Response:
     with failing(FACTOR_PAGE, dialog=f"remove-{device}", first=confirmed.first):
         stamp = await totp.remove_own(
-            caller, device, confirmed.password, confirmed.code, confirmed.proof
+            caller, device, confirmed.password, confirmed.code, confirmed.answer
         )
     return devices_removed(request, stamp, "Device removed.")
 
