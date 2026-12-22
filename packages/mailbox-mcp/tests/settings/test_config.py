@@ -44,6 +44,7 @@ def test_the_file_fills_what_the_environment_lacks(
     assert found.service_token.get_secret_value() == "from-the-file"
     assert found.port == 9001
     assert found.host == "127.0.0.2"  # the environment wins
+    assert found.path == "/mcp"  # PATH is none of its settings
     assert dict(os.environ) == before  # nothing of the process changes
 
 

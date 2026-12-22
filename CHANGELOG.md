@@ -865,8 +865,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   refused.
 - `benethos-mailbox-common`: in the log of the service, the MCP server
   and the agents a line break or a command of a terminal in the words of
-  a server or a mail is written as its escape, and a traceback stands
-  indented under its line, so no such text reads as a line of the log.
+  a server or a mail is written as its escape, so no such text reads as
+  a line of the log. A traceback stands under its line, each of its lines
+  indented by two blanks: whoever reads the plain log by a pattern finds
+  `Traceback` after those. The JSON lines are as before.
+- `benethos-mailbox-common`: the extra `settings` needs pydantic-settings
+  2.11. With 2.10 a line of a settings file without the program's prefix,
+  such as `PATH=...`, set the setting of that name.
 - `benethos-mailbox-common`: a secret is masked in the log also as a URL,
   JSON or Python writes it, and the newest 2,048 are held instead of 256,
   so those of an installation with many accounts stay masked.

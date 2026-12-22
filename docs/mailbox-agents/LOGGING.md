@@ -72,6 +72,11 @@ A line holds the time, the level, the source and the message:
   log or the journal, the line is plain text with the whole name. A
   terminal gets no colour when `NO_COLOR` is set to a value that is not
   empty.
+- **One record, one line.** A line break, another control character or a
+  mark that turns the text in any message is written as its escape, and
+  a traceback stands under its line, each of its lines indented by two
+  blanks, so no text of a server or a mail reads as a line of the log
+  (2026-12-22).
 - **The message** is one sentence in the past tense, in this order:
 
 ```
