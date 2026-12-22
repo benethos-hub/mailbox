@@ -982,19 +982,31 @@ adheres to [Semantic Versioning](https://semver.org/).
   nested deep, or long HTML without `</p>`, held the service, the MCP
   server and the agents for seconds each time it was read.
 - `benethos-mailbox-common`: text a mail hides with `!important`, with a
-  CSS comment in its style, `opacity:0%`, `mso-hide:all`, no width, a
-  second `style` attribute or a self-closing tag no longer reaches the
-  mail page, a model or an agent as visible text.
+  CSS comment in its style, `opacity:0%`, no width, a second `style`
+  attribute or a self-closing tag no longer reaches the mail page, a
+  model or an agent as visible text. Nor does text behind an escape in
+  the style, a later declaration no browser can read, a zero size in any
+  unit, a `</form>` in the wrong place, or in an element no mail program
+  shows, such as `<noframes>` or `<datalist>`.
+- `benethos-mailbox-common`: an HTML mail whose layout sets `font-size:0`
+  and whose text a size of its own no longer reads as empty. Many
+  newsletters are built so. The same holds for `visibility`, the colour
+  and the indent, which an element inside may set anew.
+- `benethos-mailbox-common`: the cells of a table row and a term and its
+  description stand apart in the text of an HTML mail. `2`, `19` and
+  `4.50` in three cells read as `2194.50`.
 - `benethos-mailbox-common`: an HTML mail that leaves out `</head>` no
   longer reads as empty, nor does what follows a hidden paragraph, item
   or cell without its end tag. The text of `<noscript>` is shown, as in
   a mail program.
 - `benethos-mailbox-common`: the text of an HTML mail reads tags closed
   in the wrong order as a browser does. An element that hides its text
-  hides it until a browser would close it, and what follows it is shown.
+  hides it until a browser would close it, and what follows it is shown,
+  also after a hidden link, table head, caption or term never closed.
 - `benethos-mailbox-common`: the text of an HTML mail names where a link
-  leads also for `HTTPS://`, an address with a blank before it, one
-  without its scheme, a link never closed and a second `href`.
+  leads also for `HTTPS://`, `https:/host`, `https:\\host`, an address
+  with a blank before it, one without its scheme, a link never closed and
+  a second `href`.
 - `benethos-mailbox-mcp`: a mail whose subject is a `<` and thousands of
   blanks no longer holds the server for seconds. A subject, a name and
   a file name a sender wrote are cut to 1,000 characters.

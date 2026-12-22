@@ -21,6 +21,11 @@ packages/mailbox-common/
                         #   of a mail: the mail page shows it, the
                         #   models of the MCP server and the agents
                         #   read it
+      _html/            # what it knows of HTML and CSS: elements.py,
+                        #   which are shown and what their tags end,
+                        #   styles.py, what an inline style hides and
+                        #   what an element inside shows again,
+                        #   colours.py
       addresses.py      # readable: Name <email>, quoted for a form,
                         #   and parsed from a header (Parsed)
       marks.py          # the marks of RFC 8621 and their words, as
