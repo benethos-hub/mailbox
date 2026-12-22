@@ -731,6 +731,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   fields, choices and buttons of the normal size are 40 px high, as the
   small ones are there, instead of standing 1.5 px lower beside them,
   and an empty list is as high as a field instead of 2 px higher.
+- `benethos-mailbox-service`: a tick box keeps its size beside words
+  that wrap, such as the rights of a grant and the events of a webhook
+  in a narrow window, instead of being squeezed down to 8 px wide.
 
 ## [0.19.0] - 2026-12-20
 
