@@ -10,8 +10,8 @@
     <span class="hint">http or https. A host in the local network is allowed.</span>
   </div>
 </div>
-<div class="field">
-  <span class="label">Events</span>
+<div class="field" role="group" aria-labelledby="l-events">
+  <span class="label" id="l-events">Events</span>
   <div class="checks rights">
     {% for event in events %}<label class="check"><input type="checkbox" name="events" value="{{ event }}"{% if not typed or event in typed.events %} checked{% endif %} /> <span class="mono">{{ event }}</span> <span class="right-words">{{ word("webhook_event", event) }}</span></label>{% endfor %}
   </div>

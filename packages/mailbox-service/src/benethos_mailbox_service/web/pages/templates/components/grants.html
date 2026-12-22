@@ -28,8 +28,8 @@
 {% macro role_tags(roles) %}{% for role in roles %}<a class="tag" href="/ui/roles/{{ role | segment }}">{{ role }}</a> {% else %}—{% endfor %}{% endmacro %}
 
 {% macro role_checks(choices, held) %}
-<div class="field">
-  <span class="label">Roles</span>
+<div class="field" role="group" aria-labelledby="l-roles">
+  <span class="label" id="l-roles">Roles</span>
   <div class="checks">
     {% for role in choices %}<label class="check"><input type="checkbox" name="roles" value="{{ role }}"{% if role in held %} checked{% endif %} /> {{ role }}</label>{% endfor %}
   </div>
@@ -51,8 +51,8 @@
 {% endmacro %}
 
 {% macro service_editor(service, service_names, service_ops) %}
-<div class="field">
-  <span class="label">Groups</span>
+<div class="field" role="group" aria-labelledby="l-service-groups">
+  <span class="label" id="l-service-groups">Groups</span>
   <div class="checks rights">
     {% for name in service_names %}
     <label class="check" title="{{ service_ops[name] }}"><input type="checkbox" name="service" value="{{ name }}"{% if name in service.groups %} checked{% endif %} /> {{ name }} <span class="right-words">{{ right_word(name, True) }}</span></label>
@@ -154,8 +154,8 @@
 {% macro _grant_fields(row, i, account_choices, groups, group_ops, role=False, bad=none, error=none) %}
   {% set on = {} %}{% for name in ("accounts", "allow", "more", "max", "folders", "expires", "recipients") %}{% set _ = on.update({name: error if bad == name else none}) %}{% endfor %}
   {% if row.loaded %}<input type="hidden" name="g{{ i }}_loaded" value="{{ row.loaded }}" />{% endif %}
-  <div class="field{{ ' invalid' if on.accounts }}">
-    <span class="label">Accounts</span>
+  <div class="field{{ ' invalid' if on.accounts }}" role="group" aria-labelledby="l-g{{ i }}-accounts">
+    <span class="label" id="l-g{{ i }}-accounts">Accounts</span>
     {% if row.loaded %}<span class="hint">From the role {{ row.loaded }}: choose its accounts{{ ", or none for a template" if role }}.{% if row.folders %} Check its folders too: one named by its name or id fits the account it was named for.{% endif %}</span>{% endif %}
     <div class="checks">
       <label class="check"><input type="checkbox" name="g{{ i }}_accounts" value="*"{% if "*" in row.accounts %} checked{% endif %}{% if row.fresh %} autofocus{% endif %}{{ invalid("g" ~ i ~ "_accounts", on.accounts) }} /> every account, also later ones</label>
@@ -165,12 +165,12 @@
     </div>
     {{ field_error("g" ~ i ~ "_accounts", on.accounts) }}
   </div>
-  <div class="field{{ ' invalid' if on.allow }}">
-    <span class="label">Rights</span>
+  <div class="field{{ ' invalid' if on.allow }}" role="group" aria-labelledby="l-g{{ i }}-rights">
+    <span class="label" id="l-g{{ i }}-rights">Rights</span>
     {% for caption, names in groups %}
     {% set first_caption = loop.first %}
-    <span class="hint">{{ caption }}</span>
-    <div class="checks rights">
+    <span class="hint" id="l-g{{ i }}-rights-{{ loop.index }}">{{ caption }}</span>
+    <div class="checks rights" role="group" aria-labelledby="l-g{{ i }}-rights-{{ loop.index }}">
       {% for group in names %}
       <label class="check" title="{{ group_ops[group] }}"><input type="checkbox" name="g{{ i }}_allow" value="{{ group }}"{% if group in row.groups %} checked{% endif %}{{ invalid("g" ~ i ~ "_allow", on.allow) if first_caption and loop.first }} /> {{ group }} <span class="right-words">{{ right_word(group) }}</span></label>
       {% endfor %}

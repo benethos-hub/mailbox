@@ -231,7 +231,7 @@ def test_what_a_right_gives_stands_beside_its_tick(ui: TestClient) -> None:
         'value="mail.write" /> mail.write <span class="right-words">mark, flag '
         "and move mail, also to the trash, make and rename folders</span>"
     ) in page
-    assert page.count('<div class="checks rights">') >= 3
+    assert page.count('<div class="checks rights"') >= 3
     assert 'title="list_accounts, get_account, get_status' in page
 
 

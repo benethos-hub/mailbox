@@ -204,7 +204,7 @@
   {% endif %}
   {% if bar.chips %}
   <div class="chips" aria-label="Active filters">
-    {% for chip in bar.chips %}<a class="chip" href="{{ chip.remove }}" title="Remove this filter">{{ chip.label }} {{ _svg("x-lg") }}</a>{% endfor %}
+    {% for chip in bar.chips %}<a class="chip" href="{{ chip.remove }}" title="Remove this filter" aria-label="Remove the filter {{ chip.label }}">{{ chip.label }} {{ _svg("x-lg") }}</a>{% endfor %}
     <a class="btn small ghost" href="{{ bar.clear }}">Clear</a>
   </div>
   {% endif %}
@@ -229,14 +229,14 @@
       {% endfor %}
     </div>
     {% for f in bar.fields if f.kind == "checks" %}
-    <div class="field">
-      <span class="label">{{ f.label }}</span>
+    <div class="field" role="group" aria-labelledby="l-filter-{{ f.name }}">
+      <span class="label" id="l-filter-{{ f.name }}">{{ f.label }}</span>
       <div class="checks">{% for value, label in f.options %}<label class="check"><input type="checkbox" name="{{ f.name }}" value="{{ value }}"{% if bar.has(f.name, value) %} checked{% endif %} /> {{ label }}</label>{% endfor %}</div>
     </div>
     {% endfor %}
     {% set flags = bar.fields | selectattr("kind", "equalto", "flag") | list %}
     {% if flags %}
-    <div class="checks">{% for f in flags %}<label class="check"><input type="checkbox" name="{{ f.name }}" value="1"{% if f.name in bar.values %} checked{% endif %} /> {{ f.label }}</label>{% endfor %}</div>
+    <div class="checks" role="group" aria-label="Only what is ticked">{% for f in flags %}<label class="check"><input type="checkbox" name="{{ f.name }}" value="1"{% if f.name in bar.values %} checked{% endif %} /> {{ f.label }}</label>{% endfor %}</div>
     {% endif %}
 {% endmacro %}
 

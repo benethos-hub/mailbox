@@ -605,6 +605,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the table of Accounts and the Service card
   reload without dimming, wait while the focus is inside them, and keep
   a table scrolled sideways where it stood.
+- `benethos-mailbox-service`: a screen reader hears the name of each
+  group of ticks, such as Roles, Accounts and Rights of a grant or the
+  Events of a webhook, and the chip of a filter says which filter it
+  removes.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

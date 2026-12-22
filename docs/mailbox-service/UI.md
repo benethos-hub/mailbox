@@ -129,7 +129,9 @@ These rules bind every page.
    keyboard leaves it, as on a click elsewhere and on Escape. A table
    wider than its card is a stop of the keyboard, whose arrows scroll
    it, under the name of its card and "scrolls sideways"
-   (`browser/test_phone_tables.py`).
+   (`browser/test_phone_tables.py`). A group of ticks or choices is a
+   group named by the label of its field, and the chip of a filter says
+   which filter it removes (`test_ui_groups.py`).
 
 ## 10. Decided
 
