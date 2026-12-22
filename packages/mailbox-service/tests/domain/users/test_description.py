@@ -6,6 +6,7 @@ named by the audit as changed, never with its text."""
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.domain.users import MAX_DESCRIPTION, described
@@ -121,3 +122,61 @@ def test_the_list_finds_a_user_by_a_word_of_its_description(
     assert found("bill") == ["day"]
     # Name and description are never read as one text.
     assert found("night reads") == []
+
+
+def test_the_api_makes_reads_changes_and_takes_away_a_description(
+    client: TestClient,
+) -> None:
+    made = client.post("/v1/users", json={"name": "night", "description": TEXT})
+    assert made.status_code == 201, made.text
+    assert made.json()["description"] == TEXT
+    path = f"/v1/users/{made.json()['id']}"
+    assert client.get(path).json()["description"] == TEXT
+    # Missing or null leaves it.
+    assert client.patch(path, json={"name": "nights"}).json()["description"] == TEXT
+    left = client.patch(path, json={"description": None})
+    assert left.json()["description"] == TEXT
+    changed = client.patch(path, json={"description": "  Billing  "})
+    assert changed.json()["description"] == "Billing"
+    gone = client.patch(path, json={"description": ""})
+    assert gone.status_code == 200 and gone.json()["description"] is None
+    plain = client.post("/v1/users", json={"name": "day"})
+    assert plain.json()["description"] is None
+    found = client.get("/v1/users", params={"name": "nights"}).json()["items"]
+    assert [user["name"] for user in found] == ["nights"]
+
+
+@pytest.mark.parametrize(
+    ("text", "rule"),
+    [
+        ("z" * (MAX_DESCRIPTION + 1), "characters at most"),
+        ("one\ntwo", "line break"),
+        ("bell\x07", "control character"),
+    ],
+)
+def test_the_api_refuses_a_description_that_breaks_a_rule(
+    client: TestClient, text: str, rule: str
+) -> None:
+    refused = client.post("/v1/users", json={"name": "night", "description": text})
+    assert refused.status_code == 400
+    assert rule in refused.json()["error"]["message"]
+    user = client.post("/v1/users", json={"name": "day"}).json()
+    changed = client.patch(f"/v1/users/{user['id']}", json={"description": text})
+    assert changed.status_code == 400
+    assert rule in changed.json()["error"]["message"]
+
+
+def test_me_reads_the_own_description(client: TestClient, services: Services) -> None:
+    me = client.get("/v1/me").json()
+    assert me["description"] is None
+    services.users.update_user(ADMIN, me["user_id"], description=TEXT)
+    assert client.get("/v1/me").json()["description"] == TEXT
+
+
+def test_the_api_documents_the_description(client: TestClient) -> None:
+    schemas = client.app.openapi()["components"]["schemas"]  # type: ignore[attr-defined]
+    for schema in ("UserCreate", "UserUpdate", "UserInfo", "Me"):
+        assert "description" in schemas[schema]["properties"], schema
+    params = client.app.openapi()["paths"]["/v1/users"]["get"]["parameters"]  # type: ignore[attr-defined]
+    [name] = [param for param in params if param["name"] == "name"]
+    assert "description" in name["description"]

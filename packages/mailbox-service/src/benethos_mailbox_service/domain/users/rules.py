@@ -53,6 +53,14 @@ class UserRules:
         self.require_covers_user(access, user)
         return user
 
+    def description_of(self, user_id: str) -> str | None:
+        """The description of the user, none for a caller no stored user
+        stands behind."""
+        try:
+            return self._users.get(user_id).description
+        except NotFoundError:
+            return None
+
     def require_covers_user(self, access: Access, user: User) -> None:
         if not self.covers_user(access, user):
             raise ForbiddenError("cannot grant or manage rights the caller lacks")

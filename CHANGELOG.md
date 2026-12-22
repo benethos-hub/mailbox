@@ -208,8 +208,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   its four templates: the id of the new role is typed, and a loaded
   grant may stay without an account there.
 - `benethos-mailbox-service`: a user has an optional `description`, one
-  line of what it is or is for, null while none is set. A user read
-  through the API carries it. Schema 33 adds it, empty for every user.
+  line of what it is or is for, null while none is set, at most 200
+  characters without a line break or a control character.
+  `POST /v1/users` and `PATCH /v1/users/{user_id}` take it: in a change
+  null or a missing field keeps it, an empty text takes it away. A user
+  read through the API carries it, and `GET /v1/me` the caller's own.
+  `name` of `GET /v1/users` finds in the description as well. Schema 33
+  adds it, empty for every user.
 
 ### Changed
 - `benethos-mailbox-service`: a locked button of the UI looks locked:

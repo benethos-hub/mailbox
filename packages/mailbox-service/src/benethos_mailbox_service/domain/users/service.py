@@ -92,10 +92,11 @@ class UserService:
 
     def me(self, access: Access) -> EffectiveRights:
         """What the caller may do, the addresses it may have a file
-        fetched from, and the connection it came through."""
+        fetched from, the connection it came through, its description."""
         rights = replace(
             self._effective.rights(access, visible_to=None, roles=list(access.roles)),
             attach_urls=self._attach_urls.of_caller(access),
+            description=self._rules.description_of(access.user_id),
         )
         app_id = access.connection
         if app_id is None:
@@ -243,10 +244,9 @@ class UserService:
         ui_sign_in: bool | None = None,
         description: str | None = None,
     ) -> User:
-        """Switching ``ui_sign_in`` off deletes the password and the second
-        factor, which ends the user's UI sessions. Nobody disables itself
-        or takes its own UI sign-in. ``description`` None leaves it, an
-        empty text takes it away."""
+        """Switching ``ui_sign_in`` off deletes the password and the second factor,
+        which ends the user's UI sessions. Nobody disables itself or takes its own UI
+        sign-in. ``description`` None leaves it, an empty text takes it away."""
         planned = self._plan(
             access,
             user_id,

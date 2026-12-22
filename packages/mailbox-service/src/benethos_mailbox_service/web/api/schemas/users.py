@@ -16,6 +16,7 @@ from ....data.models import (
     User,
 )
 from ....domain.auth import MAX_NAME, SignInState
+from ....domain.users import MAX_DESCRIPTION
 
 
 class MeSending(BaseModel):
@@ -132,6 +133,9 @@ class Me(BaseModel):
             "and port of one and a path beneath its own, segment by segment."
         ),
     )
+    description: str | None = Field(
+        default=None, description="The user's description. Null while none is set."
+    )
 
 
 class PermissionCatalogue(BaseModel):
@@ -146,6 +150,14 @@ class PermissionCatalogue(BaseModel):
             "`service` `list_activity`."
         )
     )
+
+
+# A user's description as it is sent.
+DESCRIPTION_DESCRIPTION = (
+    "One line of what the user is or is for, without the spaces around it: "
+    f"at most {MAX_DESCRIPTION} characters, no line break or control "
+    "character."
+)
 
 
 # The roles a user is given.
@@ -168,6 +180,10 @@ class UserCreate(BaseModel):
             "`POST /v1/users/{user_id}/password`."
         ),
     )
+    description: str | None = Field(
+        default=None,
+        description=DESCRIPTION_DESCRIPTION + " An empty text or null: none.",
+    )
 
 
 class UserUpdate(BaseModel):
@@ -183,6 +199,12 @@ class UserUpdate(BaseModel):
         description=(
             "Not for the caller itself. Switched off, the user's password is "
             "deleted and its UI sessions end. Its tokens keep working."
+        ),
+    )
+    description: str | None = Field(
+        default=None,
+        description=(
+            DESCRIPTION_DESCRIPTION + " An empty text takes it away, null keeps it."
         ),
     )
 
