@@ -101,7 +101,7 @@
         <span class="label" id="l-attached">Attached</span>
         <div class="checks">
           {% for a in stored.attachments %}
-          <span class="check">{{ a.filename | or_missing }} ({{ a.size | size }}) <label class="check"><input type="checkbox" name="drop" value="{{ a.id }}" /> remove</label></span>
+          <span class="check">{{ a.filename | or_missing }} ({{ a.size | size }}) <label class="check"><input type="checkbox" name="drop" value="{{ a.id }}"{% if a.id in dropped %} checked{% endif %} /> remove</label></span>
           {% endfor %}
         </div>
       </div>
@@ -109,7 +109,7 @@
       <div class="field">
         <label for="f-attachments">Attach files</label>
         <input id="f-attachments" name="attachments" type="file" multiple />
-        <span class="hint">Up to 25 MB together.{% if refused %} Files chosen before must be chosen again.{% endif %}</span>
+        <span class="hint">Up to 25 MB together.{% if refused and not saved %} Files chosen before must be chosen again.{% endif %}</span>
       </div>
       {% if can_queue %}
       <details class="fold"{% if values.get('send_at') %} open{% endif %}>

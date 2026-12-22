@@ -15,6 +15,8 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
+from benethos_mailbox_common.values import text
+
 from ....common.shown_text import shown_text
 from ....common.urls import path_and_query
 from ....data.models import (
@@ -74,8 +76,10 @@ def mail_bar(
     request: Request,
     extra: tuple[Field, ...] = (),
     keep: list[tuple[str, str]] | None = None,
+    path: str | None = None,
 ) -> FilterBar:
-    return filter_bar(request, (*extra, *MAIL_FILTERS), search=SEARCH, keep=keep or [])
+    fields = (*extra, *MAIL_FILTERS)
+    return filter_bar(request, fields, search=SEARCH, keep=keep or [], path=path)
 
 
 def _search(request: Request) -> tuple[MessageFilter | None, dict[str, str], str]:
@@ -230,6 +234,9 @@ async def account_mail_page(
             cursor=cursor,
         )
         messages, more = page.items, page.next_cursor
+    # A refused folder form shows the page at its own address, whose links
+    # still lead to the mail.
+    listing = mail_url(account_id)
     return render(
         request,
         "pages/account_mail.html",
@@ -241,13 +248,14 @@ async def account_mail_page(
         tree=_tree(folders),
         current=current,
         trail=[*mail_trail(caller, account), (_counted(current), None)],
-        bar=mail_bar(request, keep=[("folder", current.id)]),
+        bar=mail_bar(request, keep=[("folder", current.id)], path=listing),
+        listing=listing,
         messages=messages,
         threads=threads,
         tag_names={f.id: f.name for f in folders},
         views=_views(account_id, current.id) if can["threads"] else [],
         view="threads" if by_threads else "messages",
-        pages=page_links(request, more),
+        pages=page_links(request, more, listing),
         fields=fields,
         problem=problem,
         can=can,
@@ -397,7 +405,7 @@ def _counted(folder: Folder) -> str:
     if folder.total is None:
         return folder.name
     unread = f", {folder.unread} unread" if folder.unread else ""
-    return f"{folder.name} · {folder.total} messages{unread}"
+    return f"{folder.name} · {text.plural(folder.total, 'message')}{unread}"
 
 
 @router.get("/accounts/{account_id}/mail/{message_id}/raw")

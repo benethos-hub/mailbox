@@ -428,11 +428,13 @@ def local_path(value: str | None, fallback: str) -> str:
     return PATH + path_and_query(value or "")[len(PATH) :]
 
 
-def page_links(request: Request, cursor: str | None) -> tuple[str | None, str | None]:
+def page_links(
+    request: Request, cursor: str | None, path: str | None = None
+) -> tuple[str | None, str | None]:
     """Links to the next page (this query with the next cursor) and, from a
-    later page, back to the first."""
+    later page, back to the first. ``path`` as for ``filter_bar``."""
     query = [(k, v) for k, v in request.query_params.multi_items() if k != "cursor"]
-    here = request.url.path
+    here = path or request.url.path
     more = f"{here}?{urlencode([*query, ('cursor', cursor)])}" if cursor else None
     first = None
     if "cursor" in request.query_params:

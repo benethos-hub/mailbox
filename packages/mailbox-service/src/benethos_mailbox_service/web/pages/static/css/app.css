@@ -242,6 +242,9 @@ a:hover { text-decoration: underline; }
   background: var(--surface);
   position: sticky; top: 0; z-index: 20;
 }
+/* A name or a subject may be one word of any length: it breaks, and the
+   page keeps its width. */
+.topbar > div:first-child { min-width: 0; overflow-wrap: anywhere; }
 .topbar h1 { margin: 0; font-size: 18px; font-weight: 620; letter-spacing: -.01em; }
 .topbar .sub { color: var(--text-muted); font-size: 13px; }
 .crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
@@ -760,7 +763,8 @@ input.code { font-family: var(--mono); letter-spacing: .08em; }
 .grant-lines { display: grid; gap: 8px; margin-top: 8px; }
 .grant-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 /* A role to import, right of Add a grant: its label, its choice, Import. */
-.role-import { display: inline-flex; align-items: center; gap: 6px; }
+.role-import { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.role-import select { min-width: 0; }
 .role-import label { color: var(--text-muted); font-size: 13px; }
 .grant-lines > .hint { display: block; margin: 4px 0 8px; font-size: 12px; color: var(--text-faint); }
 .grant-line { border: 1px solid var(--border); border-radius: var(--radius-sm); }
@@ -962,7 +966,7 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   /* The head scrolls away with the page, but where it holds Save. */
   .topbar { position: static; }
   .topbar:has([data-save-head]) { position: sticky; }
-  .topbar > div:first-child { flex: 1 1 100%; min-width: 0; }
+  .topbar > div:first-child { flex: 1 1 100%; }
   .topbar .crumbs { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
   .topbar .crumbs [aria-current] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .topbar .right { margin-left: 0; }

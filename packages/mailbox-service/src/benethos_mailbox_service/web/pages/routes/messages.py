@@ -17,7 +17,7 @@ from ...services import Mailbox
 from ..deps import Actor
 from ..forms import FormError, failing, first_problem, model_of, text_of, texts_of
 from ..navigation import mail_url, message_url
-from ..refusals import sentence
+from ..refusals import in_page_words, sentence
 from ..templates import back, local_path
 
 router = APIRouter()
@@ -164,10 +164,11 @@ async def batch(
     with failing(listing):
         result = await mailbox.batch_messages(caller, account_id, request_batch)
     failed = [r for r in result.results if not r.ok]
-    done = f"{text.plural(len(result.results) - len(failed), 'message')} {said}."
-    if failed:
-        reasons = ". ".join(
-            sorted({r.error.message for r in failed if r.error is not None})
-        )
-        return back(request, listing, done, error=f"{len(failed)} failed: {reasons}")
-    return back(request, listing, done)
+    went = len(result.results) - len(failed)
+    done = f"{text.plural(went, 'message')} {said}." if went else None
+    if not failed:
+        return back(request, listing, done)
+    # Each reason once, in the page's words, without the ids.
+    reasons = {in_page_words(r.error.message) for r in failed if r.error is not None}
+    error = f"{text.plural(len(failed), 'message')} not {said}. "
+    return back(request, listing, done, error=error + " ".join(sorted(reasons)))

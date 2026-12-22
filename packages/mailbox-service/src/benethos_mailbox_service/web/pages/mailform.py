@@ -10,7 +10,7 @@ have gone out, instead of sending twice.
 from __future__ import annotations
 
 import base64
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, tzinfo
 from typing import Any
 
@@ -41,7 +41,7 @@ from ...domain.rights import Access
 from ...errors import MailboxServiceError
 from ..errors import status_of
 from ..services import get_mailbox
-from .forms import FormError, model_of, text_of
+from .forms import FormError, model_of, text_of, texts_of
 from .navigation import mail_trail, message_url
 from .refusals import in_page_words
 from .session import Left, leave_here
@@ -193,10 +193,14 @@ async def show(
     refused: bool = False,
     status_code: int = 200,
     waiting: OutboxJob | None = None,
+    dropped: Collection[str] = (),
+    saved: bool = False,
 ) -> HTMLResponse:
     """The form with ``values``, and for a stored draft with its id.
     ``waiting``: the send of the outbox the draft waits as. ``refused``:
-    it comes back with what ``show_again`` left for it."""
+    it comes back with what ``show_again`` left for it. ``dropped``: the
+    ids of the attachments ticked to be removed. ``saved``: the draft
+    holds what was typed already, its files with it."""
     account_id = account.id
     # What the draft answers: a stored one says it, a new one's form.
     verb = (
@@ -236,6 +240,8 @@ async def show(
         stored=stored,
         waiting=waiting,
         refused=refused,
+        dropped=set(dropped),
+        saved=saved,
         # A new key each time the form is shown: a retry of this form, and
         # only that, is the same send.
         idempotency_key=secret.token(secret.SHORT),
@@ -258,9 +264,11 @@ async def show_again(
     exc: ComposeError | MailboxServiceError,
     draft_id: str | None = None,
     stored: Message | None = None,
+    saved: bool = False,
 ) -> HTMLResponse:
-    """The form again, as it was sent, with what went wrong. Attachments
-    must be chosen again: a browser cannot be handed files."""
+    """The form again, as it was sent, with what went wrong. Files chosen
+    must be chosen again, since a browser cannot be handed files, unless
+    ``saved`` says that the draft ``stored`` holds them."""
     said = redact.redact(in_page_words(exc.message))
     leave_here(request, Left(error=said, field=exc.field))
     values = {
@@ -290,6 +298,8 @@ async def show_again(
         original=original,
         stored=stored,
         refused=True,
+        dropped=texts_of(form, "drop"),
+        saved=saved,
         status_code=status_of(exc) if isinstance(exc, MailboxServiceError) else 400,
     )
 

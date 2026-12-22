@@ -1146,6 +1146,19 @@ adheres to [Semantic Versioning](https://semver.org/).
   that does not exist.
 - `benethos-mailbox-service`: a file sent under the name of a text field
   in the UI counts as nothing typed.
+- `benethos-mailbox-service`: a draft whose send is refused keeps the tick
+  that removes a file. It was gone, and the file the person had taken out
+  went along with the next send. A send refused after the draft was saved
+  shows the draft as it is now, so a file chosen once is not asked for and
+  kept a second time.
+- `benethos-mailbox-service`: after a refused folder form the folders, the
+  search and the pager of the page lead to the mail again, no longer to a
+  page that does not exist.
+- `benethos-mailbox-service`: the batch bar of a mail list says what it
+  could not do in the page's words, without ids, and names no success
+  where there was none. One message is "1 message".
+- `benethos-mailbox-service`, `benethos-mailbox-agents`: a subject or a
+  name of one long word no longer widens a page.
 
 ## [0.19.0] - 2026-12-20
 

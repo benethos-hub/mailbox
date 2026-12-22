@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "components/ui.html" import action, breadcrumb, csrf_field, filter_bar, folder_options, icon, tabs, toggle with context %}
+{% from "components/ui.html" import action, breadcrumb, csrf_field, field_error, filter_bar, folder_options, icon, invalid, tabs, toggle with context %}
 {% block title %}{{ current.name }} · {{ account.email }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ current.name }}{% endblock %}
 {% block subheading %}{{ breadcrumb(trail) }}{% endblock %}
@@ -19,9 +19,11 @@
         <form method="post" action="/ui/accounts/{{ account.id }}/folders">
           {{ csrf_field() }}
           <input type="hidden" name="shown" value="{{ current.id }}" />
-          <div class="field">
+          {% set bad_new = err if typed.adding and err_field == "name" else none %}
+          <div class="field{{ ' invalid' if bad_new }}">
             <label for="f-new-folder">Name</label>
-            <input id="f-new-folder" name="name" value="{{ typed.new }}" required />
+            <input id="f-new-folder" name="name" value="{{ typed.new }}" required{{ invalid("new-folder", bad_new) }} />
+            {{ field_error("new-folder", bad_new) }}
           </div>
           <div class="field">
             <label for="f-new-parent">Inside</label>
@@ -40,7 +42,7 @@
         {% for folder, depth in tree %}
         <li class="depth-{{ [depth, 4] | min }}">
           <div class="folder-line">
-            <a href="?{{ [('folder', folder.id)] | urlencode }}" class="{{ 'active' if folder.id == current.id }}">
+            <a href="{{ listing }}?{{ [('folder', folder.id)] | urlencode }}" class="{{ 'active' if folder.id == current.id }}">
               <span class="grow">{{ folder.name }}</span>
               {% if folder.unread %}<span class="count">{{ folder.unread }}</span>{% endif %}
             </a>
@@ -64,9 +66,11 @@
               <input type="hidden" name="folder" value="{{ folder.id }}" />
               <input type="hidden" name="was_name" value="{{ folder.name }}" />
               <input type="hidden" name="was_parent" value="{{ folder.parent_id or '' }}" />
-              <div class="field">
+              {% set bad_name = err if typed.changing and err_field == "name" else none %}
+              <div class="field{{ ' invalid' if bad_name }}">
                 <label for="f-folder-name">Name</label>
-                <input id="f-folder-name" name="name" value="{{ typed.name if typed.name is not none else folder.name }}" required />
+                <input id="f-folder-name" name="name" value="{{ typed.name if typed.name is not none else folder.name }}" required{{ invalid("folder-name", bad_name) }} />
+                {{ field_error("folder-name", bad_name) }}
               </div>
               <div class="field">
                 <label for="f-folder-parent">Inside</label>

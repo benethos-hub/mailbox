@@ -445,8 +445,9 @@ the provider: the form goes on with the id the answer brings (U4). Each
 time the form is shown it carries a new idempotency key, so a second
 click on Send answers the first result, or that the first may have gone
 out, and never sends twice. A refused form comes back with
-what was typed, its files to be chosen again: a browser cannot be handed
-files.
+what was typed and ticked, its files to be chosen again: a browser cannot
+be handed files. A draft that was saved before its send was refused holds
+them already and shows them (2026-12-22).
 
 **Put in outbox** asks first and puts the message, or the draft, into
 the account's outbox: it is kept as a draft and goes out in the

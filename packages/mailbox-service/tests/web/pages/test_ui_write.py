@@ -148,7 +148,7 @@ def test_the_batch_menu(ui: TestClient, services: Services, account_id: str) -> 
         f"/ui/accounts/{account_id}/mail/batch",
         {"ids": ["m0", "nope"], "action": "move", "folder": "archive", "back": here},
     )
-    assert "1 message moved." in moved.text and "1 failed" in moved.text
+    assert "1 message moved." in moved.text and "1 message not moved." in moved.text
     purged = post(
         ui,
         f"/ui/accounts/{account_id}/mail/batch",
