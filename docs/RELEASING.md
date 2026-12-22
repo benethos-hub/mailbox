@@ -17,6 +17,7 @@ client and the common package.
    the other pins as well: the base images of the Dockerfiles and the images of
    `containers/live/mailbox-agents/compose.yaml`,
    `containers/pentest/mailbox-service/compose.yaml`,
+   `containers/pentest/mailbox-service/compose.connect.yaml`,
    `containers/demo/mailbox-service/compose.yaml`,
    `containers/demo/mailbox-service-with-mcp-connector/compose.yaml`,
    `containers/test-authorization-server/compose.yaml` and

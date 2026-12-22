@@ -524,7 +524,7 @@ counts alone.
 
 The security test of the service runs against a setup of its own,
 [containers/pentest/mailbox-service/](../containers/pentest/mailbox-service/README.md):
-five instances, each with a Stalwart of its own holding the accounts
+six instances, each with a Stalwart of its own holding the accounts
 `scan1` and `scan2` on `pentest.test`, filled with the invented mail of
 the agents' live setup. It reaches no test account of `live/.env` and
 nothing outside its networks, the host included, and the host reaches
@@ -532,7 +532,7 @@ it only through `docker exec`: its network has no address on the host.
 
 | Script | Against | Writes |
 |---|---|---|
-| `setup.sh` | the Internet, for the images, the nuclei templates and the pull of the service's base image, before any instance starts | per instance: the two accounts, their mail, two users, `small` and `other`, four tokens (one revoked), a draft, a webhook, a send waiting in the outbox, a link to an attachment and a role, in volumes of its own, and Stalwart's rule that refuses recipients outside `pentest.test`. Its secrets go to `secrets/<instance>/` |
+| `setup.sh` | the Internet, for the images, the nuclei templates and the pull of the service's base image, before any instance starts | per instance: the two accounts, their mail, two users, `small` and `other`, four tokens (one revoked), a draft, a webhook, a send waiting in the outbox, a link to an attachment and a role, in volumes of its own, on the instance `connect` also an authorization server and two invented apps connected as `other`, and Stalwart's rule that refuses recipients outside `pentest.test`. Its secrets go to `secrets/<instance>/` |
 | `run.sh` | the instances alone | whatever the scanners manage to change: as the administrator they create, change and delete users, roles, tokens, accounts, folders, mail, drafts and webhooks. Mail it sends goes no farther than the instance's Stalwart, and the webhook's name resolves nowhere. Afterwards the instances are spent. The reports go to `reports/` |
 | `sast.sh` | the Internet, for Semgrep's rules and, after `down.sh`, for the build of the service's image, then a `git archive` of `HEAD` in a temporary folder | the reports, in `reports/`, and the service's image when it was missing |
 | `down.sh` | Docker on this machine | removes the instances, their volumes and networks, the service's image built for them and the images a setup pulled |

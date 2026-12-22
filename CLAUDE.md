@@ -104,7 +104,7 @@ alone. Before a change in a package, read its file as well as this one:
   (`containers/test-authorization-server/README.md`), `down.sh`
   removes it.
 - A security test of our own: `sh containers/pentest/mailbox-service/setup.sh`
-  makes five instances of the service with a Stalwart each, on networks
+  makes six instances of the service with a Stalwart each, on networks
   with no way out, `run.sh` scans them side by side with ZAP, nuclei and
   schemathesis, `sast.sh` reads the code with Ruff, Bandit and Semgrep,
   `down.sh` removes it (`containers/pentest/mailbox-service/README.md`).
@@ -393,6 +393,9 @@ tests/                    # what the repository holds, across the five
                           #   again, a certificate of one's own
   test_pentest_scripts.py # the scripts of the security test as modules:
                           #   the ids, the rights check, the summary
+  test_pentest_connect.py # its instance with an authorization server:
+                          #   closed, Hydra out of the scanners' reach,
+                          #   the way of an app, the consent reached
   test_pentest_tokens.py  # the same scripts and their tokens: the
                           #   document read with one, a refusal named
                           #   at once, the token asked before ZAP's
