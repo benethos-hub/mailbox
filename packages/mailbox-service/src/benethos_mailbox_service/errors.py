@@ -128,7 +128,7 @@ class RateLimitedError(MailboxServiceError):
 
 
 class CodeWaitError(RateLimitedError):
-    """Too many wrong codes of an app in a row: none is taken for a while.
+    """Too many wrong codes of an app: none is taken for a while.
     Another second step passes."""
 
     def __init__(self, retry_after: int) -> None:

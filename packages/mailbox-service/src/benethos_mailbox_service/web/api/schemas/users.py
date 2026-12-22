@@ -197,8 +197,10 @@ class UserUpdate(BaseModel):
     ui_sign_in: bool | None = Field(
         default=None,
         description=(
-            "Not for the caller itself. Switched off, the user's password is "
-            "deleted and its UI sessions end. Its tokens keep working."
+            "Not for the caller itself. Switched off, the user's password and "
+            "its second factor are deleted and its UI sessions end. Its "
+            "tokens keep working. Refused with `403` for a caller that came "
+            "through a connected app."
         ),
     )
     description: str | None = Field(

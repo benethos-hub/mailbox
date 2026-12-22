@@ -8,10 +8,14 @@ from collections.abc import Mapping
 
 import pytest
 
+from benethos_mailbox_service.domain.users.rules import SIGN_IN_WAYS
+
 from ...conftest import ADMIN
 from .connect_helpers import Connected
 
 REFUSED = "a connected app cannot make or remove a way to sign in"
+# Refused as well: test_connection_webhooks.py.
+WEBHOOK_CHANGES = ("create_webhook", "update_webhook", "renew_webhook_secret")
 
 
 class Managers:
@@ -69,6 +73,21 @@ def test_a_connection_makes_and_removes_no_way_to_sign_in(managers: Managers) ->
         assert managers.call(method, path, body, managers.connection) == (403, REFUSED)
     assert services.tokens.list_tokens(ADMIN, managers.other_id) == tokens_before
     assert services.auth.passwords.stored(managers.other_id) == password_before
+
+
+def test_the_document_names_every_operation_a_connection_is_refused(
+    managers: Managers,
+) -> None:
+    """A client written against it reads why it is answered 403."""
+    document = managers.connected.client.app.openapi()  # type: ignore[attr-defined]
+    said = {
+        operation["operationId"]: " ".join(operation.get("description", "").split())
+        for item in document["paths"].values()
+        for operation in item.values()
+    }
+    refused = {*SIGN_IN_WAYS, "update_user", *WEBHOOK_CHANGES}
+    unsaid = {name for name in refused if "connected app" not in said[name]}
+    assert unsaid == set()
 
 
 def test_a_connection_makes_no_token_for_its_own_user(managers: Managers) -> None:

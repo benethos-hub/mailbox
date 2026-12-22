@@ -1,6 +1,7 @@
 """Guessing the six digits of an app after the right password: a wait
-that grows with the wrong codes in a row, per user and whatever the
-address. A passkey and a recovery code pass while it lasts."""
+that grows with the wrong codes, per user and whatever the address. The
+owner's own sign-ins hand nobody a new start. A passkey and a recovery
+code pass while it lasts."""
 
 from __future__ import annotations
 
@@ -19,11 +20,14 @@ from benethos_mailbox_service.errors import (
 )
 
 from ...clocks import Clock
+from ...conftest import ADMIN
 from ..factor_helpers import (
     SECRET,
     access_of,
+    add_device,
     credentials,
     details,
+    device_id,
     now_code,
     second_step,
     with_factor,
@@ -62,7 +66,33 @@ async def test_a_day_of_guessing_from_any_address_checks_few_codes(
     assert len(waits) == 11
 
 
-async def test_a_right_code_after_the_wait_clears_it(
+async def test_the_sign_ins_of_the_owner_hand_out_no_new_start(
+    factor_services: Services, factor_clock: Clock
+) -> None:
+    """LIMITS.md names the numbers. The owner signs in once a day."""
+    user, _, codes = await with_factor(factor_services, factor_clock)
+    checked: list[int] = []
+    number = 0
+    for day in range(7):
+        end = factor_clock() + timedelta(days=1)
+        checked.append(0)
+        while factor_clock() < end:
+            number += 1
+            try:
+                _guess(factor_services, user, number)
+            except UnauthorizedError:
+                checked[-1] += 1
+            except RateLimitedError as exc:
+                left = (end - factor_clock()).total_seconds()
+                factor_clock.tick(seconds=min(exc.retry_after, left))
+        # The brake on the name lasts a minute.
+        factor_clock.tick(seconds=61)
+        second_step(factor_services, user, codes[day])
+    assert checked[0] == 55
+    assert sum(checked[1:]) <= 6 * ROUND
+
+
+async def test_a_right_code_after_the_wait_keeps_the_count(
     factor_services: Services, factor_clock: Clock
 ) -> None:
     user, secret, _ = await with_factor(factor_services, factor_clock)
@@ -74,10 +104,56 @@ async def test_a_right_code_after_the_wait_clears_it(
         second_step(factor_services, user, now_code(secret, factor_clock))
     factor_clock.tick(seconds=61)
     second_step(factor_services, user, now_code(secret, factor_clock))
-    for number in range(ROUND - 1):
+    factor_clock.tick(seconds=61)
+    for number in range(ROUND):
         with pytest.raises(UnauthorizedError):
             _guess(factor_services, user, 100 + number)
-    factor_clock.tick(seconds=61)
+    with pytest.raises(CodeWaitError, match="in 2 minutes"):
+        second_step(factor_services, user, now_code(secret, factor_clock))
+
+
+async def test_a_new_password_ends_the_wait(
+    factor_services: Services, factor_clock: Clock
+) -> None:
+    """Whoever guessed knew the one before."""
+    user, secret, _ = await with_factor(factor_services, factor_clock)
+    for number in range(ROUND):
+        with pytest.raises(UnauthorizedError):
+            _guess(factor_services, user, number)
+    await factor_services.passwords.set_password(ADMIN, user.id, "a new passphrase")
+    second_step(factor_services, user, now_code(secret, factor_clock))
+
+
+async def test_the_owner_ends_the_wait_with_a_new_password(
+    factor_services: Services, factor_clock: Clock
+) -> None:
+    user, secret, codes = await with_factor(factor_services, factor_clock)
+    for number in range(ROUND):
+        with pytest.raises(UnauthorizedError):
+            _guess(factor_services, user, number)
+    await factor_services.passwords.change_password(
+        access_of(factor_services, user), SECRET, "a new passphrase", codes[0]
+    )
+    second_step(factor_services, user, now_code(secret, factor_clock))
+
+
+@pytest.mark.parametrize("way", ["whole", "host", "device"])
+async def test_a_device_added_after_the_factor_was_removed_does_not_wait(
+    factor_services: Services, factor_clock: Clock, way: str
+) -> None:
+    user, _, _ = await with_factor(factor_services, factor_clock)
+    for number in range(ROUND):
+        with pytest.raises(UnauthorizedError):
+            _guess(factor_services, user, number)
+    if way == "whole":
+        factor_services.factors.remove(ADMIN, user.id)
+    elif way == "host":
+        factor_services.factors.reset("Anna")
+    else:
+        only = device_id(factor_services, user, "Phone")
+        factor_services.totp.remove_device(ADMIN, user.id, only)
+    secret, _ = await add_device(factor_services, user, factor_clock, "New phone")
+    factor_clock.tick(seconds=30)
     second_step(factor_services, user, now_code(secret, factor_clock))
 
 
@@ -121,3 +197,21 @@ def test_the_wait_doubles_up_to_a_day() -> None:
     assert begun[11:] == [LONGEST, LONGEST]
     # Another user counts for itself.
     waits.check("other")
+
+
+def test_a_day_without_a_wrong_code_takes_a_round_off() -> None:
+    clock = Clock()
+    waits = CodeWaits(clock)
+
+    def round_of_wrong_codes() -> int:
+        [wait] = [w for _ in range(ROUND) if (w := waits.failed("usr"))]
+        return int(wait.total_seconds() // 60)
+
+    # A long attack counts no further than what reaches the longest wait.
+    for _ in range(40):
+        round_of_wrong_codes()
+    assert round_of_wrong_codes() == 24 * 60
+    clock.tick(days=10)
+    assert round_of_wrong_codes() == 4
+    clock.tick(days=30)
+    assert round_of_wrong_codes() == 1

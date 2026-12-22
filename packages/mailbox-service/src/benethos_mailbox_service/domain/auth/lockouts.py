@@ -2,10 +2,10 @@
 a user's app.
 
 Two ``SignInThrottle`` count the failures, one per client address, one
-per user name whatever the address, and ``CodeWaits`` the wrong codes in
-a row of a user. This module asks them, tells them
-of each failure and of a success, and logs when one locks out or a
-lockout ends. Which credential failed stays with ``AuthService``.
+per user name whatever the address, and ``CodeWaits`` the wrong codes of
+a user's app. This module asks them, tells them of each failure and of
+what clears one, and logs when one locks out or a lockout ends. Which
+credential failed stays with ``AuthService``.
 """
 
 from __future__ import annotations
@@ -110,9 +110,10 @@ class Lockouts:
             minutes = int(wait.total_seconds() // 60)
             self._activity.record(said.CodeBraked(by=by, user=user, minutes=minutes))
 
-    def right_code(self, user: User) -> None:
-        """A right second step, by any method."""
-        self._codes.succeeded(user.id)
+    def forget_codes(self, user_id: str) -> None:
+        """The wrong codes of the user count no more: its password is a
+        new one, or its second factor is gone."""
+        self._codes.forget(user_id)
 
     def succeeded(self, source: str, key: str) -> None:
         """A sign-in that passed clears the source and the name."""

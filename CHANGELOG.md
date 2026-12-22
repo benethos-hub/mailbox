@@ -768,11 +768,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   while a program runs on the database, with `StorageInUseError`. A
   `Place` has `exclusive`, the lock of a running program held for a
   block. `locked=True` for a caller that holds it already.
-- `benethos-mailbox-service`: wrong codes of an app in a row make a wait
+- `benethos-mailbox-service`: wrong codes of an app make a wait
   that grows, per user and whatever the address: after 5 none is taken
   for a minute, then twice as long after each 5 more, up to a day. A
-  passkey and a recovery code pass meanwhile, a right one clears it. It
-  is in the audit as `auth.code_braked`. Whoever held a password could
+  passkey and a recovery code pass meanwhile and clear nothing. A day
+  without a wrong code takes 5 off the count, a new password or the
+  second factor removed ends it. It is in the audit as `auth.code_braked`. Whoever held a password could
   try some 14,000 codes a day.
 - **Breaking:** `benethos-mailbox-service`: a connected app is refused
   `ui_sign_in: false` for a user, which deletes the password and the
@@ -1232,6 +1233,14 @@ adheres to [Semantic Versioning](https://semver.org/).
   file of the database password is read at the start alone. While it was
   empty for a moment, every change of a setting was refused and the log
   named every setting as unreadable.
+- `benethos-mailbox-service`: a right taken from an administrator while
+  their password is checked counts: the recovery key is not shown and no
+  setting changes.
+- `benethos-mailbox-service`: new recovery codes are not made for a user
+  whose second factor was removed while the password was checked. Several
+  own devices or passkeys are removed together or not at all.
+- `benethos-mailbox-service`: the API document says which nine operations
+  answer `403` to a caller that came through a connected app.
 
 ## [0.19.0] - 2026-12-20
 

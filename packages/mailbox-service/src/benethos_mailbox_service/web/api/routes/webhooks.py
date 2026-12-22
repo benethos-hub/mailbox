@@ -50,7 +50,8 @@ async def create_webhook(
 ) -> CreatedWebhook:
     """Register a URL for events. The answer holds the signing secret, the
     only time it is shown. Each post carries the events since the last one,
-    of the accounts the caller may read with `list_changes`."""
+    of the accounts the caller may read with `list_changes`. Refused with
+    `403` for a caller that came through a connected app."""
     return webhooks.create_webhook(caller, request)
 
 
@@ -70,7 +71,8 @@ async def update_webhook(
     """Change where one of the caller's webhooks posts and what. A field
     left out stays as it is, `accounts` set to `null` is every account the
     caller may read. Its deliveries, where its posts stand and its secret
-    stay."""
+    stay. Refused with `403` for a caller that came through a connected
+    app."""
     return webhooks.update_webhook(caller, webhook_id, request)
 
 
@@ -80,7 +82,8 @@ async def renew_webhook_secret(
 ) -> WebhookSecret:
     """A new signing secret for one of the caller's webhooks. The answer
     holds it, the only time it is shown. The one before stops at once: the
-    next post is signed with the new one."""
+    next post is signed with the new one. Refused with `403` for a caller
+    that came through a connected app."""
     return webhooks.renew_webhook_secret(caller, webhook_id)
 
 

@@ -34,7 +34,9 @@ class RecoveryKey:
         answer: Answer | None = None,
     ) -> str:
         access.require("show_recovery_key")
+        rights = self._auth.rights_after(access)
         await self._auth.reconfirm(access, Proof(password, code, answer))
+        rights().require("show_recovery_key")
         recovery = encode_recovery(self._vault.master_key())
         self._auth.activity.record(said.RecoveryKeyShown(by=Actor.of(access)))
         return recovery

@@ -184,7 +184,6 @@ class AuthService:
                 self.lockouts.failed_code(user, someone(source))
             self.activity.record(said.CodeFailed(by=someone(source), user=user))
             raise UnauthorizedError(WRONG_CODE)
-        self.lockouts.right_code(user)
         return self._signed_in(user, key, source, PASSWORD, taken)
 
     def _signed_in(
@@ -242,9 +241,11 @@ class AuthService:
         return self.factors.challenge(user_id, party)
 
     def remove_second_factor(self, user_id: str) -> None:
-        """Every method of the user and its recovery codes."""
+        """Every method of the user, its recovery codes and the wait its
+        wrong codes began."""
         if self.factors is not None:
             self.factors.remove(user_id)
+        self.lockouts.forget_codes(user_id)
 
     async def confirm(self, access: Access, password: str) -> datetime:
         """The signed-in user's password once more, before a step that
@@ -297,7 +298,6 @@ class AuthService:
                 self.lockouts.failed_code(user, Actor.of(access))
             self.activity.record(said.ConfirmFailed(by=Actor.of(access), what="code"))
             raise BadRequestError(WRONG_CODE)
-        self.lockouts.right_code(user)
 
     def session_access(
         self,

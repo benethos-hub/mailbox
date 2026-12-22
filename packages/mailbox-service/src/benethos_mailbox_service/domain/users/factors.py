@@ -63,15 +63,21 @@ class SecondFactorService:
     ) -> list[str]:
         """A new set of recovery codes for the caller, in place of the old,
         after its password once more and a code: of any of its devices, one
-        of the old recovery codes, or a passkey."""
+        of the old recovery codes, or a passkey. Asked again after the
+        proof whether there is a second factor: codes without one open
+        nothing."""
         user = self._users.get(access.user_id)
-        if not self._factors.has(user.id):
-            raise ConflictError("you have no second factor")
+        self._require_factor(user)
         await self._auth.reconfirm(access, Proof(password, code, answer))
+        self._require_factor(user)
         with self._activity.atomic():
             codes = self._factors.renew_codes(user.id)
             self._activity.record(said.RecoveryCodesRenewed(by=Actor.of(access)))
         return codes
+
+    def _require_factor(self, user: User) -> None:
+        if not self._factors.has(user.id):
+            raise ConflictError("you have no second factor")
 
     def remove(self, access: Access, user_id: str) -> None:
         """Every method of another user and the recovery codes, within the
@@ -97,5 +103,5 @@ class SecondFactorService:
 
     def _remove(self, user: User, by: Actor) -> None:
         with self._activity.atomic():
-            self._factors.remove(user.id)
+            self._auth.remove_second_factor(user.id)
             self._activity.record(said.SecondFactorRemoved(by=by, user=user))

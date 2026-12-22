@@ -839,6 +839,7 @@
           "users"
         ],
         "summary": "Update User",
+        "description": "Change a user: a field left out stays as it is. Refused with `403`\nfor a caller that came through a connected app that switches\n`ui_sign_in` off.",
         "operationId": "update_user",
         "security": [
           {
@@ -1116,7 +1117,7 @@
           "users"
         ],
         "summary": "Set Password",
-        "description": "Give a user with UI sign-in a password, which it must change at its\nnext sign-in. Without one in the request the service makes a one-time\npassword and answers it, this once. Whoever sets a password can sign\nin as that user: the caller must hold every right the user holds.\nRefused for the caller itself and for an API user (`409`).",
+        "description": "Give a user with UI sign-in a password, which it must change at its\nnext sign-in. Without one in the request the service makes a one-time\npassword and answers it, this once. Whoever sets a password can sign\nin as that user: the caller must hold every right the user holds.\nRefused for the caller itself and for an API user (`409`), and with\n`403` for a caller that came through a connected app.",
         "operationId": "set_password",
         "security": [
           {
@@ -1402,7 +1403,7 @@
           "users"
         ],
         "summary": "Remove Second Factor",
-        "description": "Remove a user's whole second factor: every method and the recovery\ncodes. It signs in to the UI with its password alone until it adds a\ndevice again, and its sessions end. The caller must hold every right\nthe user holds. `404` when the user has none, `409` for the caller\nitself, who removes its own in the UI with a code.",
+        "description": "Remove a user's whole second factor: every method and the recovery\ncodes. It signs in to the UI with its password alone until it adds a\ndevice again, and its sessions end. The caller must hold every right\nthe user holds. `404` when the user has none, `409` for the caller\nitself, who removes its own in the UI with a code. Refused with `403`\nfor a caller that came through a connected app.",
         "operationId": "remove_second_factor",
         "security": [
           {
@@ -1534,7 +1535,7 @@
           "users"
         ],
         "summary": "Remove Totp Device",
-        "description": "Remove one TOTP device, an authenticator app, of a user's second\nfactor: its codes work no more, and the user's sessions end. With the\nlast device the second factor is off and the recovery codes go too.\nThe caller must hold every right the user holds. `404` for a device\nthe user does not have, `409` for the caller itself.",
+        "description": "Remove one TOTP device, an authenticator app, of a user's second\nfactor: its codes work no more, and the user's sessions end. With the\nlast device the second factor is off and the recovery codes go too.\nThe caller must hold every right the user holds. `404` for a device\nthe user does not have, `409` for the caller itself. Refused with\n`403` for a caller that came through a connected app.",
         "operationId": "remove_totp_device",
         "security": [
           {
@@ -1675,7 +1676,7 @@
           "users"
         ],
         "summary": "Remove Passkey",
-        "description": "Remove one passkey of a user's second factor: it signs in no more,\nand the user's sessions end. With the last device of every method the\nsecond factor is off and the recovery codes go too. The caller must\nhold every right the user holds. `404` for a passkey the user does not\nhave, `409` for the caller itself.",
+        "description": "Remove one passkey of a user's second factor: it signs in no more,\nand the user's sessions end. With the last device of every method the\nsecond factor is off and the recovery codes go too. The caller must\nhold every right the user holds. `404` for a passkey the user does not\nhave, `409` for the caller itself. Refused with `403` for a caller\nthat came through a connected app.",
         "operationId": "remove_passkey",
         "security": [
           {
@@ -1956,6 +1957,7 @@
           "users"
         ],
         "summary": "Create Token",
+        "description": "Make an API token for a user. Its plain value is in this answer\nalone. Refused with `403` for a caller that came through a connected\napp.",
         "operationId": "create_token",
         "security": [
           {
@@ -10887,7 +10889,7 @@
           "webhooks"
         ],
         "summary": "Create Webhook",
-        "description": "Register a URL for events. The answer holds the signing secret, the\nonly time it is shown. Each post carries the events since the last one,\nof the accounts the caller may read with `list_changes`.",
+        "description": "Register a URL for events. The answer holds the signing secret, the\nonly time it is shown. Each post carries the events since the last one,\nof the accounts the caller may read with `list_changes`. Refused with\n`403` for a caller that came through a connected app.",
         "operationId": "create_webhook",
         "security": [
           {
@@ -11162,7 +11164,7 @@
           "webhooks"
         ],
         "summary": "Update Webhook",
-        "description": "Change where one of the caller's webhooks posts and what. A field\nleft out stays as it is, `accounts` set to `null` is every account the\ncaller may read. Its deliveries, where its posts stand and its secret\nstay.",
+        "description": "Change where one of the caller's webhooks posts and what. A field\nleft out stays as it is, `accounts` set to `null` is every account the\ncaller may read. Its deliveries, where its posts stand and its secret\nstay. Refused with `403` for a caller that came through a connected\napp.",
         "operationId": "update_webhook",
         "security": [
           {
@@ -11440,7 +11442,7 @@
           "webhooks"
         ],
         "summary": "Renew Webhook Secret",
-        "description": "A new signing secret for one of the caller's webhooks. The answer\nholds it, the only time it is shown. The one before stops at once: the\nnext post is signed with the new one.",
+        "description": "A new signing secret for one of the caller's webhooks. The answer\nholds it, the only time it is shown. The one before stops at once: the\nnext post is signed with the new one. Refused with `403` for a caller\nthat came through a connected app.",
         "operationId": "renew_webhook_secret",
         "security": [
           {
@@ -16906,7 +16908,7 @@
               }
             ],
             "title": "Ui Sign In",
-            "description": "Not for the caller itself. Switched off, the user's password is deleted and its UI sessions end. Its tokens keep working."
+            "description": "Not for the caller itself. Switched off, the user's password and its second factor are deleted and its UI sessions end. Its tokens keep working. Refused with `403` for a caller that came through a connected app."
           },
           "description": {
             "anyOf": [
