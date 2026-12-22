@@ -1,6 +1,7 @@
 """Passkeys in a real browser: the script hands the options to WebAuthn,
 a virtual authenticator of Chromium makes and signs the passkey, and the
 answer signs in after the password (docs/mailbox-service/AUTHENTICATION.md 4, 5).
+The recovery codes it brings fit a phone.
 
 Only Chromium offers a virtual authenticator, through its DevTools
 protocol, so this test runs in Chromium alone. The service is reached
@@ -15,8 +16,8 @@ from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ActivityFilter, Grant
 from benethos_mailbox_service.domain.activity import HOST
 
-from ..conftest import ADMIN, browser_user
-from .conftest import Chromium, apart, served, violations
+from ..conftest import ADMIN, browser_admin, browser_user
+from .conftest import Chromium, add_passkey, apart, served, sign_in, violations
 
 READER = Grant(accounts=["*"], allow=["mail.read"])
 
@@ -103,3 +104,25 @@ def test_a_passkey_is_made_and_signs_in(
         ADMIN, limit=10, matching=ActivityFilter(activity="auth.signed_in")
     )
     assert [record.credential for record in found.items][0] == "password+passkey"
+
+
+def test_the_recovery_codes_stay_clear_of_their_copy_button_on_a_phone(
+    master_key: None, chromium: Chromium, settings: Settings, services: Services
+) -> None:
+    page = chromium.page
+    page.set_viewport_size({"width": 390, "height": 844})
+    services.vault.initialize()
+    name, password = apart(browser_admin, services)
+    with served(settings, services) as served_at:
+        base = served_at.replace("127.0.0.1", "localhost")
+        sign_in(page, base, name, password)
+        add_passkey(page, base, password)
+        copy = page.locator("#recovery-codes + button").bounding_box()
+        assert copy is not None
+        # Only where each code ends, never the codes themselves.
+        ends = page.eval_on_selector_all(
+            "#recovery-codes li",
+            "codes => codes.map(code => code.getBoundingClientRect().right)",
+        )
+        assert len(ends) == 10
+        assert max(ends) <= copy["x"]

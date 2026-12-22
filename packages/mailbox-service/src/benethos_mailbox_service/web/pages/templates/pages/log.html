@@ -9,7 +9,7 @@
   <div class="body tight">
     {% if lines %}
     <div class="table-scroll">
-      <table>
+      <table class="blocks">
         <thead>
           <tr><th>When</th><th>Level</th><th>Source</th><th>Message</th></tr>
         </thead>
@@ -17,7 +17,7 @@
           {% for line in lines %}
           <tr>
             <td class="date mono">{{ line.at | moment }}</td>
-            <td>
+            <td class="lead">
               {% if line.levelno >= 40 %}<span class="tag bad">{{ line.level | lower }}</span>
               {% elif line.levelno >= 30 %}<span class="tag warn">{{ line.level | lower }}</span>
               {% else %}<span class="tag">{{ line.level | lower }}</span>{% endif %}

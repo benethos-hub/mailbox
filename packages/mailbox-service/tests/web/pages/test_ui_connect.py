@@ -163,7 +163,7 @@ def test_denied_the_app_learns_so(connecting: Connecting) -> None:
     assert connecting.server.refused == [NOT_ALLOWED]
     assert connecting.server.accepted == []
     # The page says what happened, not that it connects.
-    assert "<h2>Denied</h2>" in answer.text
+    assert "<h1>Denied</h1>" in answer.text
     assert "Denied. Nothing was shared with the app." in answer.text
     assert ">Back to the app</a>" in answer.text and "Connecting" not in answer.text
 

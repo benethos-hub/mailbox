@@ -98,7 +98,7 @@ def test_service_rights_have_one_name_wherever_a_label_stands(
     page = admin.get(f"/ui/users/{user.id}").text
     assert "<dt>Service rights</dt>" in page and "Of the service" not in page
     form = admin.get("/ui/users/new").text
-    assert '<span class="label">Groups</span>' in form
+    assert '<span class="label" id="l-service-groups">Groups</span>' in form
     assert ">Single rights</label>" in form and "Rights of the service" not in form
 
 

@@ -57,11 +57,30 @@ Part of [UI.md](../UI.md): section 7.
   `static/img/`.
 - **Sidebar**: light, not dark, with the accent on the active entry.
   Collapses to a top bar under 860 px.
-- **Phone**: under 560 px the head of a page puts the heading, the
-  trail and the actions each on a line of their own, the trail cut at
-  its end, and a row of a mail list is a block: the sender and the date
-  on a line, the subject and its snippet, then the rest (2026-12-12).
-  Other tables keep their columns.
+- **Phone**: under 860 px the actions in the head of a page go to a
+  line of their own where they do not fit beside the heading, and
+  wrap there. The head of a page stays in view while the page
+  scrolls, under 560 px only where it holds Save, as on Settings, and
+  scrolls away elsewhere. Under 560 px the head of a page puts the
+  heading, the trail and the actions each on a line of their own, the
+  trail cut at its end, and a row of a mail list is a block: the sender
+  and the date on a line, the subject and its snippet, then the rest
+  (2026-12-12), its tick box before the sender. A row of the log and of
+  the audit is a block as well: the time, its tag and its way on on a
+  line, the rest each on a line below. A label stands above its value,
+  in the facts of a page as on Settings, and the recovery codes stand in
+  one column. Under 860 px the card of the folders beside the mail is
+  folded, its head "Folders · Inbox" naming the folder shown, and opens
+  without a script. In a wider window it stands open, its head the
+  card's own, where the browser can show a folded card's content.
+  The browser suite holds the main pages to it at 390 and at 700 px:
+  no page wider than the window, no control past its card
+  (`browser/test_narrow_pages.py`).
+  Other tables keep their columns. Under 860 px the actions of a row
+  stay at the right edge of a table wider than its card, with a
+  shadow while more of it lies beyond, and the column Credentials of
+  Accounts is left to the account's page (2026-12-22). The buttons
+  of a form wrap to a second line where the window is too narrow.
 - **Components**: the parts pages share are macros in
   `components/ui.html`, the grant editor in `components/grants.html`, the
   connection fields in `components/connection.html`, the rows of the
@@ -83,10 +102,14 @@ Part of [UI.md](../UI.md): section 7.
   their word, with an icon beside it. Everything repeated per row is
   an icon alone, its word the tooltip (`title`) and, with the record's
   name, what a screen reader hears (`aria-label`). A touch screen
-  shows no tooltip: an icon that is not plain on its own (Sends,
-  Download original, Mark read, Delete for good) gets its word back
-  there and in a narrow window. Pencil, bin, plus and envelope stand
-  alone.
+  shows no tooltip: there and in a narrow window every icon gets its
+  word back, Copy, Forward and Revoke as well, by the default of the
+  macros. Pencil, bin, plus and envelope are plain on their own and
+  stand alone, but the envelope of Mark read and Mark unread, which
+  names its word (2026-12-22). There a finger finds room as well: an
+  icon or small button is at least 40 px each way, the small field
+  beside it as high, a tick box 20 px, and the controls of a row stand
+  8 px apart.
 - **One icon, one meaning**: an icon says one thing on every page, and
   two controls side by side never share one. A new meaning takes an
   icon of its own.

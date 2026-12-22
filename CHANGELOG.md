@@ -563,6 +563,52 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the API documentation has a bar above
   Swagger UI that leads back to the UI and says that calls need a token,
   with a link to the tokens.
+- `benethos-mailbox-service`: every page of the UI starts with a link
+  "Skip to the content" for the keyboard, and every page has one main
+  heading and one main region, the sign-in pages too.
+- `benethos-mailbox-service`: the focus ring shows on the head of a
+  folding card and on a tab, and stands apart from a filled button.
+- `benethos-mailbox-service`: Escape closes a form at a row, such as
+  New folder or Rename, and Cancel and Escape give the focus back to
+  the button that opened it. A menu closes when the keyboard leaves it.
+- `benethos-mailbox-service`: in a narrow window the actions of a row
+  stay in view at the right edge of a table, a shadow shows that the
+  table goes on, the keyboard reaches and scrolls it, and Accounts
+  leaves out the column Credentials.
+- `benethos-mailbox-service`: in a narrow window the buttons of a form,
+  such as Send, Save as draft and Cancel of a mail, wrap to a second
+  line instead of running out of the window.
+- `benethos-mailbox-service`: on a phone the tick box of a mail row
+  stands before the sender instead of on its first letter.
+- `benethos-mailbox-service`: on a phone the facts of a page, such as
+  those of an account, put each label above its value.
+- `benethos-mailbox-service`: in a window between 560 and 860 px the
+  head of a message fits the window: its actions go to a line of their
+  own instead of pushing Reply out of view.
+- `benethos-mailbox-service`: on a phone the recovery codes stand in
+  one column, no longer half under the button that copies them.
+- `benethos-mailbox-service`: in a narrow window the folders of a mail
+  page fold away above the mail, their head naming the folder shown,
+  and open with a tap.
+- `benethos-mailbox-service`: on a phone a row of the log and of the
+  audit is a block, the time and its level or outcome on a line and the
+  rest below, instead of a table to scroll sideways.
+- `benethos-mailbox-service`: on a phone the head of a page scrolls away
+  with the page and leaves the screen to the content, but on Settings,
+  whose head holds Save.
+- `benethos-mailbox-service`: on a touch screen and in a narrow window
+  every icon button shows its word, such as Forward, Revoke and Copy,
+  but pencil, bin, plus and envelope, which are plain on their own.
+- `benethos-mailbox-service`: on a touch screen and in a narrow window
+  icon and small buttons are at least 40 px each way, tick boxes 20 px,
+  and the pencil and the bin of a row stand apart.
+- `benethos-mailbox-service`: the table of Accounts and the Service card
+  reload without dimming, wait while the focus is inside them, and keep
+  a table scrolled sideways where it stood.
+- `benethos-mailbox-service`: a screen reader hears the name of each
+  group of ticks, such as Roles, Accounts and Rights of a grant or the
+  Events of a webhook, and the chip of a filter says which filter it
+  removes.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

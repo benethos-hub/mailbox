@@ -93,8 +93,8 @@
       </div>
       {% endif %}
       {% if stored is not none and stored.attachments %}
-      <div class="field">
-        <span class="label">Attached</span>
+      <div class="field" role="group" aria-labelledby="l-attached">
+        <span class="label" id="l-attached">Attached</span>
         <div class="checks">
           {% for a in stored.attachments %}
           <span class="check">{{ a.filename | or_missing }} ({{ a.size | size }}) <label class="check"><input type="checkbox" name="drop" value="{{ a.id }}" /> remove</label></span>

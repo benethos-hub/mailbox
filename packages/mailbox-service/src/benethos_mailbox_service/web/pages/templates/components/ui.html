@@ -15,10 +15,13 @@
 {% macro _svg(name, label=None) %}{% if label %}<svg class="i" role="img" aria-label="{{ label }}"><title>{{ label }}</title><use href="/ui/static/img/icons.svg#{{ name }}"></use></svg>{% else %}<svg class="i" aria-hidden="true" focusable="false"><use href="/ui/static/img/icons.svg#{{ name }}"></use></svg>{% endif %}{% endmacro %}
 
 {# The inside of a button or link with an icon: the word beside it, or
-   with ``alone`` the icon by itself and the word as its tooltip. ``word``
-   brings the word back where no tooltip shows, on a touch screen or in
-   a narrow window, for an icon that is not plain on its own. #}
-{% macro _face(name, label, alone=False, word=False) %}{% if alone %}{{ _svg(name) }}{% if word %}<span class="word">{{ label }}</span>{% endif %}{% else %}{{ _svg(name) }} {{ label }}{% endif %}{% endmacro %}
+   with ``alone`` the icon by itself and the word as its tooltip. Where
+   no tooltip shows, on a touch screen or in a narrow window, the word
+   comes back, but for the four icons plain on their own
+   (docs/mailbox-service/ui/look.md). ``word`` True or False decides it
+   for one control. #}
+{% set PLAIN_ICONS = ["pencil", "trash", "plus-lg", "envelope"] %}
+{% macro _face(name, label, alone=False, word=None) %}{% if alone %}{{ _svg(name) }}{% if word or (word is none and name not in PLAIN_ICONS) %}<span class="word">{{ label }}</span>{% endif %}{% else %}{{ _svg(name) }} {{ label }}{% endif %}{% endmacro %}
 
 {# The attributes of a control that asks before it goes on: the question,
    the word of its button, red for what cannot be undone. #}
@@ -26,12 +29,12 @@
 
 {# A link that looks like a button, with an icon. ``alone``: the icon
    only, ``label`` its tooltip and ``name`` what a screen reader hears. #}
-{% macro link_button(url, label, icon, alone=False, word=False, cls="small", name=None, busy=False) %}<a class="btn {{ cls }}{{ ' icon-btn' if alone }}" href="{{ url }}"{% if busy %} data-busy{% endif %}{% if alone %} title="{{ label }}" aria-label="{{ name or label }}"{% endif %}>{{ _face(icon, label, alone, word) }}</a>{% endmacro %}
+{% macro link_button(url, label, icon, alone=False, word=None, cls="small", name=None, busy=False) %}<a class="btn {{ cls }}{{ ' icon-btn' if alone }}" href="{{ url }}"{% if busy %} data-busy{% endif %}{% if alone %} title="{{ label }}" aria-label="{{ name or label }}"{% endif %}>{{ _face(icon, label, alone, word) }}</a>{% endmacro %}
 
 {# A button that copies the text of the element ``target`` (an id),
    e.g. a secret shown once. Needs app.js: without it, the text is
    selectable in one piece. #}
-{% macro copy_button(target, label="Copy") %}<button class="small icon-btn" type="button" data-copy="{{ target }}" title="{{ label }}" aria-label="{{ label }}">{{ _svg("clipboard") }}</button>{% endmacro %}
+{% macro copy_button(target, label="Copy") %}<button class="small icon-btn" type="button" data-copy="{{ target }}" title="{{ label }}" aria-label="{{ label }}">{{ _svg("clipboard") }}<span class="word">Copy</span></button>{% endmacro %}
 
 {# A time in a list: under a day ago as "3 minutes ago", older as date
    and time. The full stamp is always the tooltip. #}
@@ -160,7 +163,7 @@
    ``icon``: an icon beside the word, or with ``alone`` in its place, the
    word then the tooltip and ``name`` what a screen reader hears, e.g.
    "Revoke the token laptop". A ``danger`` button asks with a red one. #}
-{% macro action(url, label, confirm=None, cls="small", fields={}, icon=None, alone=False, word=False, name=None, busy=False, tip=None) %}
+{% macro action(url, label, confirm=None, cls="small", fields={}, icon=None, alone=False, word=None, name=None, busy=False, tip=None) %}
 <form class="inline" method="post" action="{{ url }}"{{ _asks(confirm, label, "danger" in cls) }}{% if busy %} data-busy{% endif %}>
   {{ csrf_field() }}
   {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
@@ -201,7 +204,7 @@
   {% endif %}
   {% if bar.chips %}
   <div class="chips" aria-label="Active filters">
-    {% for chip in bar.chips %}<a class="chip" href="{{ chip.remove }}" title="Remove this filter">{{ chip.label }} {{ _svg("x-lg") }}</a>{% endfor %}
+    {% for chip in bar.chips %}<a class="chip" href="{{ chip.remove }}" title="Remove this filter" aria-label="Remove the filter {{ chip.label }}">{{ chip.label }} {{ _svg("x-lg") }}</a>{% endfor %}
     <a class="btn small ghost" href="{{ bar.clear }}">Clear</a>
   </div>
   {% endif %}
@@ -226,14 +229,14 @@
       {% endfor %}
     </div>
     {% for f in bar.fields if f.kind == "checks" %}
-    <div class="field">
-      <span class="label">{{ f.label }}</span>
+    <div class="field" role="group" aria-labelledby="l-filter-{{ f.name }}">
+      <span class="label" id="l-filter-{{ f.name }}">{{ f.label }}</span>
       <div class="checks">{% for value, label in f.options %}<label class="check"><input type="checkbox" name="{{ f.name }}" value="{{ value }}"{% if bar.has(f.name, value) %} checked{% endif %} /> {{ label }}</label>{% endfor %}</div>
     </div>
     {% endfor %}
     {% set flags = bar.fields | selectattr("kind", "equalto", "flag") | list %}
     {% if flags %}
-    <div class="checks">{% for f in flags %}<label class="check"><input type="checkbox" name="{{ f.name }}" value="1"{% if f.name in bar.values %} checked{% endif %} /> {{ f.label }}</label>{% endfor %}</div>
+    <div class="checks" role="group" aria-label="Only what is ticked">{% for f in flags %}<label class="check"><input type="checkbox" name="{{ f.name }}" value="1"{% if f.name in bar.values %} checked{% endif %} /> {{ f.label }}</label>{% endfor %}</div>
     {% endif %}
 {% endmacro %}
 

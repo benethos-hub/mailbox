@@ -504,13 +504,17 @@ document.addEventListener("click", (event) => {
     return;
   }
   const row = closer.closest(".row-form");
-  if (row) {
-    row.classList.remove("open");
-    for (const other of document.querySelectorAll(`[data-toggle="${row.id}"]`)) {
-      other.setAttribute("aria-expanded", "false");
-    }
-  }
+  if (row) closeRow(row);
 });
+
+// Closes the form at a row and gives the focus back to the button that
+// opens it, so the keyboard goes on from there.
+function closeRow(row) {
+  row.classList.remove("open");
+  const openers = [...document.querySelectorAll(`[data-toggle="${row.id}"]`)];
+  for (const other of openers) other.setAttribute("aria-expanded", "false");
+  openers.find((one) => one.getClientRects().length)?.focus();
+}
 
 // <input data-tick-all="name" data-batch="id"> ticks every row of a batch.
 document.addEventListener("change", (event) => {
@@ -785,6 +789,40 @@ document.addEventListener("submit", (event) => {
 // A table that reloaded itself is narrowed again.
 document.addEventListener("htmx:after:settle", narrowAll);
 
+// --- tables wider than their card (docs/mailbox-service/ui/look.md) ----------
+
+// A table that scrolls sideways: the keyboard reaches it and scrolls it,
+// a screen reader hears it by the heading of its card or page, and while
+// more of it lies to the right it has the class "more", a shadow at the
+// edge. Without the script the browser scrolls it alone.
+function scroller(block) {
+  const wide = block.scrollWidth > block.clientWidth + 1;
+  if (wide && !block.hasAttribute("tabindex")) {
+    const heading = block.closest(".card")?.querySelector("h2") || document.querySelector("h1");
+    block.tabIndex = 0;
+    block.setAttribute("role", "region");
+    block.setAttribute("aria-label", `${heading?.textContent.trim() || "Table"}, scrolls sideways`);
+  } else if (!wide && block.hasAttribute("tabindex")) {
+    for (const name of ["tabindex", "role", "aria-label"]) block.removeAttribute(name);
+  }
+  block.classList.toggle("more", wide && block.scrollLeft + block.clientWidth < block.scrollWidth - 1);
+}
+
+function scrollers() {
+  for (const block of document.querySelectorAll(".table-scroll")) scroller(block);
+}
+
+document.addEventListener("scroll", (event) => {
+  if (event.target.classList?.contains("table-scroll")) scroller(event.target);
+}, true);
+window.addEventListener("resize", scrollers);
+document.addEventListener("htmx:after:settle", scrollers);
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", scrollers);
+} else {
+  scrollers();
+}
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", narrowAll);
 } else {
@@ -795,11 +833,30 @@ if (document.readyState === "loading") {
 
 // A part with data-reload asks htmx for its state every 30 seconds. While
 // the tab is hidden it does not ask. When the tab shows again each part
-// asks at once, through its trigger "reload".
+// asks at once, through its trigger "reload". It keeps the place of the
+// person: while the focus is inside it does not ask, and a table in it
+// that was scrolled sideways stands where it stood.
+const scrolledParts = new Map();
+
 document.addEventListener("htmx:before:request", (event) => {
   const source = event.target;
-  if (document.hidden && source instanceof Element && source.hasAttribute("data-reload")) {
+  if (!(source instanceof Element) || !source.hasAttribute("data-reload")) return;
+  if (document.hidden || source.contains(document.activeElement)) {
     event.preventDefault();
+    return;
+  }
+  const places = [...source.querySelectorAll(".table-scroll")].map((block) => block.scrollLeft);
+  if (source.id) scrolledParts.set(source.id, { source, places });
+});
+
+document.addEventListener("htmx:after:settle", () => {
+  for (const [id, { source, places }] of scrolledParts) {
+    const part = document.getElementById(id);
+    if (!part || part === source) continue;
+    part.querySelectorAll(".table-scroll").forEach((block, i) => {
+      if (places[i]) block.scrollLeft = places[i];
+    });
+    scrolledParts.delete(id);
   }
 });
 
@@ -812,13 +869,27 @@ document.addEventListener("visibilitychange", () => {
 
 // --- keys ------------------------------------------------------------------------
 
-// Escape closes an open menu. The dialog closes by itself.
+// Escape closes an open menu, or the form at a row the focus is in. The
+// dialog closes by itself.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   const open = document.querySelector(OPEN_MENUS);
-  if (!open) return;
-  open.open = false;
-  open.querySelector("summary")?.focus();
+  if (open) {
+    open.open = false;
+    open.querySelector("summary")?.focus();
+    return;
+  }
+  const row = event.target.closest?.(".row-form.open");
+  if (row && !event.target.closest("dialog")) closeRow(row);
+});
+
+// A menu closes when the keyboard leaves it. A click elsewhere closes it
+// as well, above; focus that goes nowhere, as a click on a word in it,
+// leaves it open.
+document.addEventListener("focusout", (event) => {
+  const menu = event.target.closest?.(OPEN_MENUS);
+  const next = event.relatedTarget;
+  if (menu && next instanceof Element && !menu.contains(next)) menu.open = false;
 });
 
 // "/" puts the cursor in the search field of the page, as many sites do.

@@ -117,6 +117,21 @@ These rules bind every page.
    in the table of section 3 and, if it changes a workflow, in
    section 6. The roadmap item. A CHANGELOG entry only when a person
    using the API notices.
+9. **The keyboard and the screen reader** (2026-12-22): every page has
+   one `h1` and one `main`, the sign-in pages too. A page of the layout
+   starts with the link "Skip to the content", out of sight until the
+   keyboard reaches it, and Enter on it puts the focus on `main`
+   (`test_ui_landmarks.py`, `browser/test_keyboard.py`). The focus ring
+   is 2 px in the accent colour on every control the keyboard reaches:
+   inside the head of a folding card and a tab, apart from a filled
+   button by 2 px. Cancel and Escape close a form at a row and give the
+   focus back to the button that opens it. A menu closes when the
+   keyboard leaves it, as on a click elsewhere and on Escape. A table
+   wider than its card is a stop of the keyboard, whose arrows scroll
+   it, under the name of its card and "scrolls sideways"
+   (`browser/test_phone_tables.py`). A group of ticks or choices is a
+   group named by the label of its field, and the chip of a filter says
+   which filter it removes (`test_ui_groups.py`).
 
 ## 10. Decided
 

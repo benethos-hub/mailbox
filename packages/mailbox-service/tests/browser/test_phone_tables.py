@@ -1,0 +1,73 @@
+"""Tables on a phone, 390 px wide: the actions of a row stay in view at
+the right edge, a shadow says that the table goes on, and the scrolling
+block is reached by the keyboard under a name. A row of the log and of
+the audit is a block."""
+
+from __future__ import annotations
+
+import logging
+
+from playwright.sync_api import Browser, Page, expect
+
+from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.config import Settings
+
+from .phone_helpers import PHONE, WIDE, box_of, opened
+
+
+def test_the_actions_of_a_row_stay_in_view_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, _):
+        page.goto(f"{base}/ui/accounts")
+        block = page.locator(".table-scroll").first
+        expect(block).to_have_attribute("tabindex", "0")
+        expect(block).to_have_attribute("aria-label", "1 account, scrolls sideways")
+        expect(block).to_have_class("table-scroll more")
+        mail = box_of(page, "td.actions a")
+        assert mail["x"] + mail["width"] <= PHONE["width"]
+        expect(page.locator("th", has_text="Credentials")).to_be_hidden()
+        block.evaluate("el => { el.scrollLeft = el.scrollWidth; }")
+        expect(block).to_have_class("table-scroll")
+
+
+def test_a_table_that_fits_is_no_stop_of_the_keyboard(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, WIDE) as (page, base, _):
+        page.goto(f"{base}/ui/accounts")
+        block = page.locator(".table-scroll").first
+        expect(block).not_to_have_attribute("tabindex", "0")
+        expect(page.locator("th", has_text="Credentials")).to_be_visible()
+
+
+def _a_block(page: Page) -> None:
+    """The first row of the page's table as a block: nothing to scroll,
+    the time and its tag on a line, the rest below."""
+    block = page.locator(".table-scroll").first
+    assert block.evaluate("el => el.scrollWidth <= el.clientWidth")
+    when = box_of(page, "main tbody tr td.date")
+    tag = box_of(page, "main tbody tr td.lead .tag")
+    rest = box_of(page, "main tbody tr td:not(.date):not(.lead)")
+    assert abs(when["y"] - tag["y"]) < 8
+    assert rest["y"] >= when["y"] + when["height"] - 1
+
+
+def test_a_row_of_the_log_and_the_audit_is_a_block_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, _):
+        services.log._book.emit(
+            logging.LogRecord(
+                "benethos_mailbox_service.domain.users",
+                logging.WARNING,
+                __file__,
+                1,
+                "a line of the log that goes on for a while " * 4,
+                None,
+                None,
+            )
+        )
+        for path in ("/ui/log", "/ui/audit"):
+            page.goto(f"{base}{path}")
+            _a_block(page)

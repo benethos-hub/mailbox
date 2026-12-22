@@ -13,17 +13,17 @@
     <script src="/ui/static/js/busy.js" defer></script>
   </head>
   <body>
-    <div class="signin">
+    <main class="signin">
       <picture class="logo">
         <source srcset="/ui/static/img/logo-dark.svg" media="(prefers-color-scheme: dark)" />
         <img src="/ui/static/img/logo.svg" alt="{{ APP_NAME }}" width="259" height="72" />
       </picture>
       <section class="card">
-        <header><h2>{% block heading %}{{ APP_NAME }}{% endblock %}</h2></header>
+        <header><h1>{% block heading %}{{ APP_NAME }}{% endblock %}</h1></header>
         <div class="body">
           {% block content %}{% endblock %}
         </div>
       </section>
-    </div>
+    </main>
   </body>
 </html>
