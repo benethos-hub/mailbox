@@ -1159,6 +1159,20 @@ adheres to [Semantic Versioning](https://semver.org/).
   where there was none. One message is "1 message".
 - `benethos-mailbox-service`, `benethos-mailbox-agents`: a subject or a
   name of one long word no longer widens a page.
+- `benethos-mailbox-service`: a part of a page that asks for its state by
+  itself stays as it is when the answer is an error, and asks again. The
+  page of the error took its place for good.
+- `benethos-mailbox-service`: back on a page whose fields the browser
+  fills again, Settings counts and saves the changes, the bar of ticked
+  rows counts the ticks, and New user shows the box of the one-time
+  password.
+- `benethos-mailbox-service`: Apply above a mail list waits for the folder
+  when "move to …" is chosen with the keyboard or the mouse, and is free
+  again for another action.
+- `benethos-mailbox-service`: an editor asks before it is left when an
+  entry was taken out of a list of a grant.
+- `benethos-mailbox-service`: a double click on a button of the UI sends
+  its form once. It made two tokens, one of them never shown.
 
 ## [0.19.0] - 2026-12-20
 

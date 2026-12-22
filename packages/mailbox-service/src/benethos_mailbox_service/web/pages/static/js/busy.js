@@ -1,16 +1,17 @@
-// A form that takes long says that it works (docs/mailbox-service/ui/pages.md
-// 4.7). Loaded on every page, the sign-in among them, after app.js, whose
+// A form is sent once, and one that takes long says that it works
+// (docs/mailbox-service/ui/pages.md 4.7). Loaded on every page, the sign-in among them, after app.js, whose
 // question before a form goes first. Without it a form posts as always.
 "use strict";
 
-// <form data-busy> that goes on to the server: busy at once, its buttons
+// A form that posts and goes on to the server: busy at once, its buttons
 // locked a tick later, once the browser took the button pressed into
-// what it sends, the one pressed with a spinner. A second submit sends
-// nothing. <a data-busy> likewise. Undone when the browser shows the
-// page again from its history.
+// what it sends. A second submit sends nothing, so a double click makes
+// one token and not two. With data-busy the button pressed gets a
+// spinner. <a data-busy> likewise. Undone when the browser shows the page
+// again from its history.
 document.addEventListener("submit", (event) => {
   const form = event.target;
-  if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-busy")) return;
+  if (!(form instanceof HTMLFormElement) || form.method !== "post") return;
   if (form.getAttribute("aria-busy") === "true") {
     event.preventDefault();
     return;
@@ -24,7 +25,7 @@ document.addEventListener("submit", (event) => {
       control.disabled = true;
       control.dataset.locked = "";
     }
-    pressed?.classList.add("busy");
+    if (form.hasAttribute("data-busy")) pressed?.classList.add("busy");
   });
 });
 
@@ -43,7 +44,7 @@ document.addEventListener("click", (event) => {
 });
 
 window.addEventListener("pageshow", () => {
-  for (const busy of document.querySelectorAll('[data-busy][aria-busy="true"]')) {
+  for (const busy of document.querySelectorAll('form[aria-busy="true"], a[aria-busy="true"]')) {
     busy.removeAttribute("aria-busy");
     if (busy instanceof HTMLAnchorElement) busy.removeAttribute("aria-disabled");
   }

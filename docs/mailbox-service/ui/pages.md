@@ -549,13 +549,14 @@ replaces a credential asks first: a one-time password for a user who
 has a password, a new signing secret of a webhook, new recovery codes
 and the app of a provider.
 
-A form that may take long says that it works: Connect, Verify, Look in
+A form is sent once. On a submit that goes on to the server
+`static/js/busy.js`, loaded on every page, marks the form `aria-busy`
+and locks its buttons a tick later, once the browser took the button
+pressed into what it sends. A second submit sends nothing, so a double
+click makes one token (2026-12-22). A form that may take long says that
+it works, with a spinner on the button pressed: Connect, Verify, Look in
 the mailbox, Send and Sign in carry `data-busy`, a parameter `busy` of
-`action` and `link_button`. On a submit that goes on to the server
-`static/js/busy.js`, loaded on every page, marks the form `aria-busy`,
-locks its buttons a tick later, once the browser took the button
-pressed into what it sends, and puts a spinner on that one. A second
-submit sends nothing. When the browser shows the page again from its
+`action` and `link_button`. When the browser shows the page again from its
 history, all of it is undone. Without the script the form posts as
 always.
 

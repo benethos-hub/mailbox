@@ -305,8 +305,5 @@ function reveal() {
   }
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", reveal);
-} else {
-  reveal();
-}
+// Deferred like every script of a page: the page is read by now.
+reveal();

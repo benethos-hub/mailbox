@@ -3,8 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {# htmx brings no indicator style of its own: every style is in app.css. #}
-    <meta name="htmx-config" content='{"includeIndicatorCSS": false}' />
+    {# htmx brings no indicator style of its own: every style is in app.css.
+       A part whose reload is answered with an error stays as it is and
+       asks again, in place of the whole page of the error. #}
+    <meta name="htmx-config" content='{"includeIndicatorCSS": false, "noSwap": [204, 304, "4xx", "5xx"]}' />
     <title>{% block title %}{{ APP_NAME }}{% endblock %}</title>
     <link rel="icon" href="/ui/static/img/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/ui/static/css/app.css" />

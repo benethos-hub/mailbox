@@ -332,7 +332,8 @@ page shown, and swap themselves alone. While the tab is hidden they do
 not ask, and they ask at once when it shows again. They keep the place
 of the person: they do not dim while they ask, do not ask while the
 focus is inside them, and a table scrolled sideways stands where it
-stood after the swap (2026-12-22). Such a reload asks
+stood after the swap (2026-12-22). A reload that fails leaves what the
+page shows, and asks again. Such a reload asks
 nothing of a provider, only the authorization server whether it
 answers, and does not count as use of the session
 ([AUTHENTICATION.md](../AUTHENTICATION.md)). The worker keeps its last

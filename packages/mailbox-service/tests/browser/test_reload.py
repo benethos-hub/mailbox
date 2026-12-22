@@ -154,3 +154,45 @@ def test_a_part_that_reloads_keeps_the_place_of_the_person(
             assert page.eval_on_selector(block, "el => el.scrollLeft") == place
     finally:
         context.close()
+
+
+def test_a_reload_that_fails_leaves_the_table_and_asks_again(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    """An error is answered with a whole page, which does not belong in
+    place of a table."""
+    apart(create_account, services.accounts, ProviderType.MEMORY, "anna@example.com")
+    context = recording(browser)
+    page = context.new_page()
+    try:
+        with served(settings, services) as base:
+            sign_in(page, base, *apart(browser_admin, services))
+            page.clock.install()
+            page.goto(f"{base}/ui/accounts")
+            away = (
+                "<!DOCTYPE html><html><body><h1>Service Unavailable</h1></body></html>"
+            )
+            failed: list[int] = []
+
+            def fails(route: Route) -> None:
+                failed.append(1)
+                status = [503, 500, 429][len(failed) - 1]
+                route.fulfill(status=status, body=away, content_type="text/html")
+
+            for _ in range(3):
+                page.route(f"{base}/ui/accounts", fails, times=1)
+                with page.expect_response(f"{base}/ui/accounts"):
+                    page.clock.run_for(INTERVAL)
+                expect(page.locator("#accounts-table")).to_contain_text("anna@")
+                expect(page.locator("h1")).to_have_count(1)
+            assert len(failed) == 3
+            apart(
+                create_account,
+                services.accounts,
+                ProviderType.MEMORY,
+                "ben@example.com",
+            )
+            page.clock.run_for(INTERVAL)
+            expect(page.locator("#accounts-table")).to_contain_text("ben@")
+    finally:
+        context.close()

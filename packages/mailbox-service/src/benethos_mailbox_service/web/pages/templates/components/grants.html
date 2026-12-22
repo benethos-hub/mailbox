@@ -214,12 +214,12 @@
     </div>
     <div class="field wide{{ ' invalid' if on.folders }}">
       <span class="label">Only in the folders</span>
-      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), [], "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder.") }}
+      {{ list_rows("g" ~ i ~ "-folders", "g" ~ i ~ "_folders", row.folders.splitlines(), row.folders.splitlines(), "Folder", "New folder", error=on.folders, hint="A role such as inbox, or a name. Subfolders count. None: every folder.") }}
       {{ field_error("g" ~ i ~ "_folders", on.folders) }}
     </div>
     <div class="field wide{{ ' invalid' if on.recipients }}">
       <span class="label">Send only to</span>
-      {{ list_rows("g" ~ i ~ "-recipients", "g" ~ i ~ "_recipients", row.recipients.split(), [], "Recipient", "New recipient", error=on.recipients, hint="An address such as name@example.org, a domain such as *@example.org, or * for anyone. None: to anyone.") }}
+      {{ list_rows("g" ~ i ~ "-recipients", "g" ~ i ~ "_recipients", row.recipients.split(), row.recipients.split(), "Recipient", "New recipient", error=on.recipients, hint="An address such as name@example.org, a domain such as *@example.org, or * for anyone. None: to anyone.") }}
       {{ field_error("g" ~ i ~ "_recipients", on.recipients) }}
       {% if row.nobody %}<label class="check"><input type="checkbox" name="g{{ i }}_nobody" value="1" checked /> To nobody while none is named. Untick it to send to anyone.</label>{% endif %}
     </div>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -88,11 +89,17 @@ def test_static_files(app_client: TestClient) -> None:
 
 def test_htmx_is_told_what_it_no_longer_assumes(ui: TestClient) -> None:
     """htmx 4 hands an attribute down only when asked to, and brings its own
-    style for the indicator unless told not to. Nothing here runs the script,
-    so the names are held to what the version expects."""
+    style for the indicator unless told not to. It swaps the page of an error
+    into the part that asked, unless told that no error is swapped. Nothing
+    here runs the script, so the names are held to what the version expects."""
     page = ui.get("/ui").text
     assert "<body hx-headers:inherited=" in page
-    assert """content='{"includeIndicatorCSS": false}'""" in page
+    config = re.search(r"""name="htmx-config" content='([^']+)'""", page)
+    assert config is not None
+    assert json.loads(config[1]) == {
+        "includeIndicatorCSS": False,
+        "noSwap": [204, 304, "4xx", "5xx"],
+    }
 
 
 def test_the_note_on_htmx_names_the_version_beside_it() -> None:

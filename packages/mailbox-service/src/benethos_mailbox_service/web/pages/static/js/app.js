@@ -199,13 +199,16 @@ function listChanged(list) {
   return JSON.stringify(listOf(list)) !== JSON.stringify(JSON.parse(list.dataset.listWas || "[]"));
 }
 
-function showSave(list) {
+function countList(list) {
   const form = list.closest("form[data-list-form]");
-  if (form) {
-    const same = !listChanged(list);
-    for (const part of form.querySelectorAll("[data-list-save]")) part.hidden = same;
-    for (const button of form.querySelectorAll("button[type=submit]")) button.disabled = same;
-  }
+  if (!form) return;
+  const same = !listChanged(list);
+  for (const part of form.querySelectorAll("[data-list-save]")) part.hidden = same;
+  for (const button of form.querySelectorAll("button[type=submit]")) button.disabled = same;
+}
+
+function showSave(list) {
+  countList(list);
   list.dispatchEvent(new Event("list-changed", { bubbles: true }));
 }
 
@@ -261,12 +264,6 @@ document.addEventListener("input", (event) => {
 
 function startLists() {
   for (const list of document.querySelectorAll("[data-list]")) startList(list);
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", startLists);
-} else {
-  startLists();
 }
 
 // --- the page Settings, saved at once (pages/settings.html) -----------------
@@ -407,9 +404,14 @@ window.addEventListener("pageshow", () => {
   leaving = false;
 });
 
-// Whether a field of ``form`` holds other than the page brought.
+// Whether a field of ``form`` holds other than the page brought, or an
+// entry was taken out of a list, which leaves no field to compare.
 function edited(form) {
-  return form.hasAttribute("data-typed") || [...form.elements].some(fieldEdited);
+  return (
+    form.hasAttribute("data-typed") ||
+    [...form.elements].some(fieldEdited) ||
+    [...form.querySelectorAll("[data-list]")].some(listChanged)
+  );
 }
 
 function fieldEdited(field) {
@@ -441,12 +443,6 @@ window.addEventListener("beforeunload", (event) => {
   event.returnValue = "";
 });
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", startSettings);
-} else {
-  startSettings();
-}
-
 // --- the groups of the page Settings ---------------------------------------
 
 // Open all and Fold all act in the page, so what was typed stays.
@@ -462,16 +458,12 @@ document.addEventListener("click", (event) => {
 // first field.
 function reopen() {
   const dialog = document.querySelector("dialog[data-open]");
-  if (dialog instanceof HTMLDialogElement && dialog.showModal) {
-    dialog.showModal();
-    dialog.querySelector("input:not([type=hidden]):not([disabled])")?.focus();
-  }
+  if (dialog instanceof HTMLDialogElement && dialog.showModal) showDialog(dialog);
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", reopen);
-} else {
-  reopen();
+function showDialog(dialog) {
+  dialog.showModal();
+  dialog.querySelector("input:not([type=hidden]):not([disabled])")?.focus();
 }
 
 // <button data-dialog="id"> opens a dialog that holds a form, e.g. one
@@ -506,8 +498,7 @@ function askIn(dialog, form) {
       if (!field.reportValidity()) return;
     }
   }
-  dialog.showModal();
-  dialog.querySelector("input:not([type=hidden]):not([disabled])")?.focus();
+  showDialog(dialog);
 }
 
 // Enter in a field of a form that asks its proof in a dialog of its own
@@ -592,20 +583,6 @@ function startBatches() {
   }
 }
 
-document.addEventListener("change", (event) => {
-  const field = event.target;
-  const id = field.dataset?.batch || field.getAttribute?.("form") || field.form?.id;
-  const bar = id ? document.getElementById(id) : null;
-  // After the other answers to the change, such as a field it shows.
-  if (bar?.matches("form.batch-bar[data-batch-one]")) queueMicrotask(() => updateBatch(bar));
-});
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", startBatches);
-} else {
-  startBatches();
-}
-
 // <select data-show-for="key:value other"> shows only while the chooser
 // holds one of the values, e.g. the role of a batch that gives one. The
 // key names a select by its id, or a pair of radio buttons by their
@@ -637,7 +614,15 @@ document.addEventListener("change", (event) => {
     showFor();
   }
 });
-showFor();
+
+// The bar counts after showFor, which shows and hides a field of it: the
+// browser calls the listeners of one event in the order they came.
+document.addEventListener("change", (event) => {
+  const field = event.target;
+  const id = field.dataset?.batch || field.getAttribute?.("form") || field.form?.id;
+  const bar = id ? document.getElementById(id) : null;
+  if (bar?.matches("form.batch-bar[data-batch-one]")) updateBatch(bar);
+});
 
 // <div data-every-or-these> holds a choice of every item, the radio
 // buttons with data-every, beside ticks of single items: choosing every
@@ -848,18 +833,6 @@ document.addEventListener("scroll", (event) => {
 }, true);
 window.addEventListener("resize", scrollers);
 document.addEventListener("htmx:after:settle", scrollers);
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", scrollers);
-} else {
-  scrollers();
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", narrowAll);
-} else {
-  narrowAll();
-}
-
 // --- parts that reload themselves (docs/mailbox-service/ui/pages.md 5) -----------------
 
 // A part with data-reload asks htmx for its state every 30 seconds. While
@@ -935,4 +908,29 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
   search.focus();
   search.select();
+});
+
+// --- the start of a page -------------------------------------------------------
+
+// Every script tag of a page has ``defer``: the page is read when this
+// runs. The lists come before Settings, whose count reads them, and
+// showFor before the batch bars, which count the fields shown.
+startLists();
+startSettings();
+showFor();
+startBatches();
+reopen();
+narrowAll();
+scrollers();
+
+// Back from the page that followed, some browsers put back what was typed,
+// after the scripts ran and with no event of a field. What the script
+// made of the fields is worked out again, nothing is taken as typed.
+window.addEventListener("pageshow", () => {
+  for (const list of document.querySelectorAll("[data-list]")) countList(list);
+  const settings = document.querySelector("form[data-settings]");
+  if (settings) countChanges(settings);
+  showFor();
+  for (const bar of document.querySelectorAll("form.batch-bar[data-batch-one]")) updateBatch(bar);
+  narrowAll();
 });
