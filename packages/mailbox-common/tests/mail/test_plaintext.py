@@ -3,9 +3,11 @@ shows and the model of the MCP server reads."""
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
-from benethos_mailbox_common.mail.plaintext import from_html, mail_text
+from benethos_mailbox_common.mail.plaintext import from_html, hides, mail_text
 
 HTML = """
 <html><head><style>p { color: red }</style><title>t</title></head><body>
@@ -75,6 +77,14 @@ def test_keeps_what_a_reader_sees() -> None:
         "color: white; background: white",
         "color:rgb(1, 2, 3); background-color:rgb(1, 2, 3)",
         "color:hsl(0 0% 100%); background-color:hsl(0 0% 100%)",
+        "mso-hide:all",
+        "width:0; overflow:hidden",
+        "max-width:0px;overflow:hidden",
+        "opacity:0%",
+        "opacity: 5%",
+        "display:/**/none",
+        "display:none/* never closed",
+        "/* a;b */display:none",
     ],
 )
 def test_text_hidden_by_its_style_is_left_out(style: str) -> None:
@@ -99,11 +109,143 @@ def test_text_hidden_by_its_style_is_left_out(style: str) -> None:
         "color:currentColor; background-color:currentcolor",
         "top:-600px",
         "left: -9999px; position: static",
+        "width:0",
+        "opacity:50%",
+        "mso-hide:none",
+        "display:block !important; display:none",
+        "/* display:none */",
+        # White on the white of the page: the element names one colour.
+        "color:#ffffff",
     ],
 )
 def test_text_a_reader_sees_stays(style: str) -> None:
     html = f'<div style="{style}">shown</div>'
     assert from_html(html) == "shown"
+
+
+@pytest.mark.parametrize("mark", [" !important", "!important", " ! IMPORTANT"])
+@pytest.mark.parametrize(
+    "style",
+    [
+        "display:none{}",
+        "visibility:hidden{}",
+        "opacity:0{}",
+        "font-size:0{}",
+        "max-height:0{0}; overflow:hidden{0}",
+        "color:transparent{}",
+        "color:#fff{}; background:#fff",
+        "display:none{}; display:block",
+    ],
+)
+def test_a_mark_of_importance_hides_nothing_from_the_rule(
+    style: str, mark: str
+) -> None:
+    assert hides(style.replace("{0}", "{}").replace("{}", mark))
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        # Of an attribute written twice a browser takes the first.
+        '<div style="display:none" style="">x</div>',
+        # The slash closes nothing in HTML.
+        '<div style="display:none"/>x',
+        "<script/>x</script>",
+        "<style/>x</style>",
+        # Kept out though a person sees it, see the module.
+        '<div aria-hidden="true">x</div>',
+    ],
+)
+def test_more_forms_of_hidden_text(html: str) -> None:
+    assert from_html(f"<p>seen</p>{html}") == "seen"
+
+
+@pytest.mark.parametrize(
+    ("html", "shown"),
+    [
+        (
+            "<html><head><meta charset=utf-8><style>p{}</style><body>"
+            "<p>Hello</p></body></html>",
+            "Hello",
+        ),
+        ("<head><title>t</title><p>Hello</p>", "Hello"),
+        ("<head><title>t</title>Hello", "Hello"),
+        ("<p hidden>x<p>visible</p>", "visible"),
+        ('<p style="display:none">x<div>visible</div>', "visible"),
+        ("<ul><li>a<div hidden>x<li>b</ul>", "- a\n\n- b"),
+        ("<table><tr><td hidden>x<td>visible</table>", "visible"),
+        ("<table><tr hidden><td>x<tr><td>visible</table>", "visible"),
+        ("<embed hidden>after", "after"),
+        ("<noscript>shown</noscript>", "shown"),
+    ],
+)
+def test_an_end_tag_left_out_hides_nothing_after_it(html: str, shown: str) -> None:
+    assert from_html(html) == shown
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        # A browser drops a head within the body and cells without a table.
+        "<div hidden><head><body>x",
+        "<td><div hidden><td>x",
+        # Neither a cell of an inner table nor an inner item ends an outer one.
+        "<table><tr hidden><td><table><tr><td>x</table>",
+        "<ul><div hidden><li><ul><li>x</ul></ul>",
+        # What formats the text goes on in the next paragraph.
+        "<p><b hidden>x<p>x",
+        "<p><b hidden><i hidden>x<p>x</i>x<p>x",
+        "<p hidden><button><div>x",
+        "<head><template><div>x",
+        "<p hidden><svg><section>x",
+    ],
+)
+def test_a_start_tag_ends_no_hidden_element_a_browser_keeps(html: str) -> None:
+    assert from_html(html) == ""
+
+
+@pytest.mark.parametrize(
+    ("link", "address"),
+    [
+        ('<a href="HTTPS://Evil.example/x">bank</a>', "HTTPS://Evil.example/x"),
+        ('<a href="  https://evil.example/x ">bank</a>', "https://evil.example/x"),
+        ('<a href="//evil.example/x">bank</a>', "//evil.example/x"),
+        ('<a href="ht\ttps://evil.example/x">bank</a>', "https://evil.example/x"),
+        ('<a href="https://evil.example/x">bank', "https://evil.example/x"),
+        (
+            '<a href="https://evil.example/x" href="https://bank.example">bank</a>',
+            "https://evil.example/x",
+        ),
+    ],
+)
+def test_a_link_shows_where_it_leads(link: str, address: str) -> None:
+    assert from_html(link) == f"bank ({address})"
+
+
+def test_a_link_ends_where_the_next_one_begins() -> None:
+    html = '<a href="https://a.example/">one <a href="https://b.example/">two</a>'
+    assert from_html(html) == "one (https://a.example/)two (https://b.example/)"
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        "<b>x" * 100_000,
+        "<p>x" * 100_000,
+        "<b>" * 50_000 + "</i>" * 50_000,
+        '<b><a href="https://a.example/">x' * 50_000,
+        "<p><button>" + "<b>" * 50_000 + "<div>" * 50_000,
+        "<p>" + "<b hidden>" * 50_000 + "<p>x" * 50_000,
+        '<p style="' + "/*" * 100_000 + '">',
+    ],
+    ids=["nested", "no-end-tags", "stray-ends", "links", "fenced", "again", "comments"],
+)
+def test_a_mail_made_to_take_long_does_not(html: str) -> None:
+    """Each took the square of its length: the first some two minutes.
+    The bound is wide, for a machine under load."""
+    started = time.perf_counter()
+    from_html(html)
+    assert time.perf_counter() - started < 20
 
 
 def test_a_stray_end_tag_does_not_end_a_hidden_element() -> None:

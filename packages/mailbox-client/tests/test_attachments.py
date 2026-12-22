@@ -83,3 +83,11 @@ async def test_an_attachment_type_is_a_media_type_or_unknown(
     )
     found = await client.get_attachment("acc_1", "msg_1", "att_0", max_bytes=10)
     assert found.content_type == media
+
+
+async def test_a_limit_below_nothing_is_refused(make_client: Callable) -> None:
+    client = make_client(lambda _: httpx.Response(200, content=b"abc"))
+    with pytest.raises(ValueError, match="never below 0"):
+        await client.get_attachment("acc_1", "msg_1", "att_0", max_bytes=-1)
+    found = await client.get_attachment("acc_1", "msg_1", "att_0", max_bytes=0)
+    assert (found.data, found.complete) == (b"", False)

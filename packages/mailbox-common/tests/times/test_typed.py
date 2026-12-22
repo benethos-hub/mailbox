@@ -51,6 +51,21 @@ def test_a_day_starts_at_its_midnight_in_the_zone() -> None:
     assert typed.typed_day("2026-10-07", UTC) == datetime(2026, 10, 7, tzinfo=UTC)
 
 
+@pytest.mark.parametrize(
+    ("day", "zone", "start"),
+    [
+        ("2026-09-06", "America/Santiago", datetime(2026, 9, 6, 4, tzinfo=UTC)),
+        ("2026-03-29", "Asia/Beirut", datetime(2026, 3, 28, 22, tzinfo=UTC)),
+    ],
+)
+def test_a_day_whose_midnight_is_skipped_starts_at_the_change(
+    day: str, zone: str, start: datetime
+) -> None:
+    assert typed.typed_day(day, ZoneInfo(zone)) == start
+    with pytest.raises(typed.NoSuchTimeError):
+        typed.typed_time(f"{day}T00:00", ZoneInfo(zone))
+
+
 @pytest.mark.parametrize("read", [typed.typed_time, typed.typed_day])
 def test_no_value_is_none(read: object) -> None:
     assert callable(read)

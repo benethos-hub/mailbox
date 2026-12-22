@@ -1,5 +1,5 @@
 """The MCP server over streamable HTTP, behind the bearer guard of the
-fixed way or the door of pass-through and the way oauth.
+token program or the door of the programs whose callers bring a token.
 
 The only module that imports ``uvicorn``. The SDK's own runner builds the
 app and starts uvicorn in one step, which leaves nowhere to put the guard,
@@ -16,14 +16,14 @@ from mcp.server.transport_security import TransportSecuritySettings
 from starlette.types import ASGIApp
 
 from ..callers import Callers, Protected
+from ..settings import Base
 from .door import caller_door
 from .guards import (
     ENV_VAR,
     UnguardedError,
     bearer_middleware,
-    hostless,
+    refusal,
     transport_security,
-    unguarded,
 )
 
 logger = logging.getLogger(__name__)
@@ -63,41 +63,25 @@ def run_http(app: ASGIApp, *, host: str, port: int, log_level: str) -> None:
 
 def serve_http(
     server: MCPServer,
+    settings: Base,
     *,
-    host: str,
-    port: int,
-    path: str,
-    allowed_hosts: list[str],
-    allowed_origins: list[str],
-    log_level: str,
     token: str | None,
-    catalogue: bool = False,
     callers: Callers | None = None,
     protected: Protected | None = None,
 ) -> None:
-    """Over streamable HTTP, behind the door of ``callers`` in
-    pass-through and in the way oauth, else behind the bearer guard where
-    ``token`` is set. An
-    open bind without the guard raises ``UnguardedError``, but for a
-    ``catalogue``, which serves no working tool. Origins that name no
-    host raise it on every bind."""
-    no_host = hostless(allowed_hosts, allowed_origins)
-    if no_host:
-        raise UnguardedError(no_host)
-    refused = unguarded(
-        host,
-        token,
-        allowed_hosts,
-        allowed_origins,
-        per_caller=callers is not None,
-    )
-    if refused and not catalogue:
+    """Over streamable HTTP as ``settings`` say, behind the door of
+    ``callers`` in pass-through and in the way oauth, else behind the
+    bearer guard where ``token`` is set. What may not serve so, by the
+    rule of ``refusal``, raises ``UnguardedError``."""
+    refused = refusal(settings, token, per_caller=callers is not None)
+    if refused:
         raise UnguardedError(refused)
+    host, port = settings.host, settings.port
     logger.info(
         "Starting mailbox-mcp (streamable HTTP) on http://%s:%s%s",
         host,
         port,
-        path,
+        settings.path,
     )
     if callers is not None:
         logger.info(
@@ -117,11 +101,13 @@ def serve_http(
         logger.info("Bearer token required: requests without it get HTTP 401.")
     app = http_app(
         server,
-        path=path,
+        path=settings.path,
         host=host,
-        security=transport_security(host, allowed_hosts, allowed_origins),
+        security=transport_security(
+            host, settings.allowed_hosts, settings.allowed_origins
+        ),
         token=token,
         callers=callers,
         protected=protected,
     )
-    run_http(app, host=host, port=port, log_level=log_level)
+    run_http(app, host=host, port=port, log_level=settings.log_level)

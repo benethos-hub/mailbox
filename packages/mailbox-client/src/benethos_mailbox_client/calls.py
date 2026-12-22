@@ -13,10 +13,12 @@ from urllib.parse import quote
 
 import httpx
 
-# Seconds to wait: for the service to take the connection, for an answer,
-# and for an attachment, which may be large.
+# Seconds to wait: for the service to take the connection, for the answer
+# to a call that reads, to one that writes, which the service answers
+# once each mail server has, and for an attachment, which may be large.
 CONNECT_TIMEOUT = 5.0
 TIMEOUT = 30.0
+WRITE_TIMEOUT = 120.0
 ATTACHMENT_TIMEOUT = 120.0
 
 T = TypeVar("T")
@@ -36,13 +38,26 @@ class Call(Generic[T]):
     params: dict[str, Any] = field(default_factory=dict)
     json: dict[str, Any] | None = field(default=None, repr=False)
     headers: dict[str, str] = field(default_factory=dict, repr=False)
-    timeout: float = TIMEOUT
+    # How long to wait, None for as long as its method asks.
+    timeout: float | None = None
     # The answer's bytes as they come, not JSON: ``read`` takes them.
     raw: bool = False
 
     @property
+    def reads(self) -> bool:
+        """Whether it changes nothing, so it may be made again."""
+        return self.method.upper() == "GET"
+
+    @property
+    def seconds(self) -> float:
+        """How long to wait for the answer."""
+        if self.timeout is not None:
+            return self.timeout
+        return TIMEOUT if self.reads else WRITE_TIMEOUT
+
+    @property
     def timeouts(self) -> httpx.Timeout:
-        return timeouts(self.timeout)
+        return timeouts(self.seconds)
 
 
 def timeouts(seconds: float = TIMEOUT) -> httpx.Timeout:

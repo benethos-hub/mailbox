@@ -60,11 +60,12 @@ class SyncMailboxClient:
 
     def send(self, call: Call[T]) -> T:
         """Send ``call`` and read its answer."""
-        with translated(self.base_url, call.timeout):
+        with translated(self.base_url, call.seconds, reads=call.reads):
             response = self._http.request(
                 call.method,
                 call.path,
-                params=call.params,
+                # None, not empty: httpx would drop the query of the path.
+                params=call.params or None,
                 json=call.json,
                 headers=call.headers,
                 timeout=call.timeouts,
@@ -203,11 +204,11 @@ class SyncMailboxClient:
         and file name. Reading stops where the limit is passed."""
         call = endpoints.get_attachment(account_id, message_id, attachment_id)
         collected = Collected(max_bytes)
-        with translated(self.base_url, call.timeout):
+        with translated(self.base_url, call.seconds, reads=call.reads):
             with self._http.stream(
                 call.method, call.path, timeout=call.timeouts
             ) as response:
-                if response.is_error:
+                if not response.is_success:
                     response.read()
                     raise api_error(response)
                 for chunk in response.iter_bytes():

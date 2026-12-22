@@ -9,26 +9,11 @@ from __future__ import annotations
 from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
-from pydantic import Field, create_model
-
-from benethos_mailbox_common.settings import files
-
-from .config import PREFIX, SERVICE
+from .config import written
 
 # The setting that named the way, before the programs.
 CALLERS = "callers"
-
-
-class _Raw(files.FileSettings):
-    """Settings read as they are written, none checked."""
-
-    model_config = {
-        "env_prefix": PREFIX,
-        "env_ignore_empty": True,
-        "populate_by_name": True,
-    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,12 +29,9 @@ def seen(names: Collection[str], env_file: Path | None) -> Seen:
     """Which of the settings ``names``, by their fields, are set in the
     environment or in ``env_file``, and the value of
     ``MAILBOX_MCP_CALLERS``."""
-    wanted = {*names, CALLERS}
-    fields: dict[str, Any] = {
-        name: (str | None, Field(default=None, alias=SERVICE.get(name)))
-        for name in wanted
-    }
-    raw = files.load(create_model("Raw", __base__=_Raw, **fields), env_file)
-    found = {name for name in names if getattr(raw, name) is not None}
-    callers = getattr(raw, CALLERS)
-    return Seen(frozenset(found), callers.strip() if callers else None)
+    found = dict(written({*names, CALLERS}, env_file))
+    callers = found.pop(CALLERS)
+    return Seen(
+        frozenset(name for name, value in found.items() if value is not None),
+        callers.strip() if callers else None,
+    )

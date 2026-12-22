@@ -206,3 +206,90 @@ def test_translated_lets_the_clients_own_errors_pass() -> None:
 def test_translated_lets_an_answer_through() -> None:
     with translated("http://127.0.0.1:9", 30):
         _request(None)
+
+
+@pytest.mark.parametrize("status", [302, 304])
+async def test_a_redirect_is_no_answer(make_client: Callable, status: int) -> None:
+    """A gateway in front of the service sends an ended session to its
+    sign-in: its page is no attachment and no mail."""
+    client = make_client(
+        lambda _: httpx.Response(
+            status, headers={"Location": "/sign-in"}, content=b"<html>sign in"
+        )
+    )
+    for asked in (
+        client.get_attachment("acc_1", "msg_1", "att_0", max_bytes=100),
+        client.get_message_raw("acc_1", "msg_1"),
+        client.get_metrics(),
+        client.get_me(),
+    ):
+        with pytest.raises(ApiError) as raised:
+            await asked
+        assert raised.value.status == status
+        assert raised.value.code == "unexpected_response"
+
+
+async def test_a_write_not_answered_in_time_may_be_done(make_client: Callable) -> None:
+    """Nobody is told to change it: a send changed is another send."""
+    waited: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        waited.append(request.extensions["timeout"]["read"])
+        raise httpx.ReadTimeout("slow", request=request)
+
+    client = make_client(handler)
+    for asked in (
+        client.send_message("acc_1", {"text": "Hi"}, "key-1"),
+        client.send_draft("acc_1", "drf_1", "key-1"),
+        client.create_draft("acc_1", {"text": "Hi"}),
+        client.request("DELETE", "/v1/accounts/x"),
+    ):
+        with pytest.raises(ServiceTimeoutError) as raised:
+            await asked
+        said = str(raised.value)
+        assert "within 120 s" in said and "with the same arguments" in said
+        assert "narrower" not in said
+        assert raised.value.may_be_done
+    with pytest.raises(ServiceTimeoutError, match="narrower") as raised:
+        await client.get_me()
+    assert not raised.value.may_be_done
+    assert waited == [120, 120, 120, 120, 30]
+
+
+@pytest.mark.parametrize("status", [429, 502, 503])
+async def test_a_gateway_says_how_long_to_wait_too(
+    make_client: Callable, status: int
+) -> None:
+    client = make_client(
+        lambda _: httpx.Response(
+            status, headers={"Retry-After": "30"}, text="try again later"
+        )
+    )
+    with pytest.raises(ApiError) as caught:
+        await client.get_me()
+    assert (caught.value.code, caught.value.retry_after) == ("unexpected_response", 30)
+
+
+@pytest.mark.parametrize("wait", ["\u00b2".encode("latin-1"), b"9" * 5000, b"-1", b""])
+async def test_a_wait_that_is_no_number_is_none(
+    make_client: Callable, wait: bytes
+) -> None:
+    client = make_client(
+        lambda _: httpx.Response(429, headers=[(b"Retry-After", wait)], text="slow")
+    )
+    with pytest.raises(ApiError) as caught:
+        await client.get_me()
+    assert caught.value.retry_after is None
+
+
+async def test_an_answer_of_a_stranger_is_still_a_mailbox_error(
+    make_client: Callable,
+) -> None:
+    detail = {"detail": [{"loc": 7, "msg": "no list"}, "no object"]}
+    client = make_client(lambda _: httpx.Response(422, json=detail))
+    with pytest.raises(ApiError, match="no list"):
+        await client.get_me()
+    client = make_client(lambda _: httpx.Response(200, content=b"\xff\xfe"))
+    with pytest.raises(ApiError) as raised:
+        await client.get_metrics()
+    assert raised.value.code == "unexpected_response"

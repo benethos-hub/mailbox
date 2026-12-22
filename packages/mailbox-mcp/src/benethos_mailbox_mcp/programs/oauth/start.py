@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 
 from ...callers import Protected, Way
+from ...service import environment_of
 from .. import passthrough
 from .settings import OAuthSettings
 
@@ -23,11 +24,11 @@ def serve(settings: OAuthSettings) -> None:
         return
     if settings.public_url is None or settings.authorization_server is None:
         raise RuntimeError("both addresses are needed outside a catalogue")
-    environment = passthrough.service(settings)
+    environment = environment_of(settings)
     way = Way(settings.public_url)
     built = passthrough.with_callers(settings, environment, way)
     logger.info(
-        "serving over %s for mailbox-service at %s in the way oauth, as "
+        "serving over %s for mailbox-service at %s, reached as "
         "%s, each caller with the token of a connected app from %s",
         settings.transport,
         environment.url,

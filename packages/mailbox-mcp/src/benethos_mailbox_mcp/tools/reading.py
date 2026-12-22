@@ -12,7 +12,6 @@ from pydantic import Field
 
 from benethos_mailbox_common.mail import plaintext
 from benethos_mailbox_common.values import sizes
-from benethos_mailbox_common.values import text as text_values
 
 from ..errors import ToolError
 from ..rendering import answers, images, pdf
@@ -348,7 +347,7 @@ async def get_attachment(
     head = f"Attachment {source}: {size}."
     # The sender chose the name and the type, so they stay inside the
     # marker, the name on one line.
-    filename = text_values.joined(found.filename or "-")
+    filename = render.header(found.filename or "-")
     name = f"filename: {filename}\ntype: {kind}"
     readable = kind in IMAGE_TYPES or kind == "application/pdf" or _is_text(kind)
     if not readable:
@@ -441,7 +440,7 @@ async def share_attachment(
     )
     # The sender chose the name and the type, so they stay inside the
     # marker, the name on one line.
-    filename = text_values.joined(link.filename or "-")
+    filename = render.header(link.filename or "-")
     name = f"filename: {filename}\ntype: {link.content_type}"
     return result(f"{head}\n\n" + render.foreign(source, name))
 

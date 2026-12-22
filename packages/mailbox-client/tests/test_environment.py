@@ -188,3 +188,42 @@ def test_a_proxy_of_the_environment_only_over_https(
         monkeypatch.setenv(name, "http://proxy.example:3128")
     client = kind(base_url=url, token="tok")
     assert bool(client._http._mounts) is proxied
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("token", ["mbx_a", " mbx_a ", "mbx_a\r\n", "\tmbx_a\n"])
+def test_a_token_pasted_with_a_line_break(kind: type, token: str) -> None:
+    client = kind(base_url="https://mail.test", token=token)
+    assert client._http.headers["authorization"] == "Bearer mbx_a"
+
+
+@pytest.mark.parametrize("kind", KINDS)
+@pytest.mark.parametrize("token", ["mbx_\u00e4", "mbx a", "mbx\na", "mbx\x7fa"])
+def test_a_character_no_token_has_is_named_without_the_token(
+    kind: type, token: str
+) -> None:
+    """httpx would refuse the header as if the service were not there."""
+    with pytest.raises(ConfigurationError, match="a character no token has") as refused:
+        kind(base_url="https://mail.test", token=token)
+    assert "mbx" not in str(refused.value)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_token_of_blanks_is_none(kind: type) -> None:
+    with pytest.raises(ConfigurationError, match="MAILBOX_SERVICE_TOKEN is not set"):
+        kind(token=" \n ")
+
+
+@pytest.mark.parametrize("end", ["?token=s3cret", "#s3cret", "/base?", "/base#"])
+def test_a_url_with_a_query_or_fragment_is_not_repeated(end: str) -> None:
+    with pytest.raises(ConfigurationError, match="query or fragment") as refused:
+        SyncMailboxClient(base_url=f"https://mail.test{end}", token="tok")
+    assert "s3cret" not in str(refused.value)
+
+
+@pytest.mark.parametrize(
+    ("url", "proxied"),
+    [("HTTPS://mail.test", True), ("HTTP://LOCALHOST:8080", False)],
+)
+def test_the_scheme_counts_without_its_case(url: str, proxied: bool) -> None:
+    assert connection(url, "tok", False).trust_env is proxied

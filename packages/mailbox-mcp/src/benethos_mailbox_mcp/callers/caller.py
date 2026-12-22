@@ -31,13 +31,14 @@ class Caller:
     never the token. ``client`` calls the REST API with the token.
     ``shown`` names the tools it is offered, in the order of ``TOOLS``.
     ``token_valid`` reads yes, no or unknown, as ``server_status`` tells
-    it. ``user_id`` and ``operations`` are what ``/v1/me`` answered in
-    pass-through and the way oauth, ``app_id`` the connected app it named
+    it. ``user_id`` is what ``/v1/me`` answered in pass-through and the
+    way oauth, ``app_id`` the connected app it named
     in the way oauth. ``addresses`` are where a tool may fetch a file to
     attach from for it, as ``/v1/me`` named them in pass-through and the
     way oauth, taken apart, and ``left_out`` how many of those named this
     server does not take. ``asked_at`` is when it was last asked what the
-    token may do, and ``busy`` the requests it is served now."""
+    token may do, ``used_at`` when it last came with a request, and
+    ``busy`` the requests it is served now."""
 
     id: str = field(default_factory=lambda: secrets.token_hex(8))
     client: MailboxClient | None = None
@@ -45,10 +46,10 @@ class Caller:
     token_valid: str = "unknown"
     user_id: str | None = None
     app_id: str | None = None
-    operations: frozenset[str] = frozenset()
     addresses: tuple[urls.FetchAddress, ...] = ()
     left_out: int = 0
     asked_at: float | None = None
+    used_at: float | None = None
     busy: int = 0
 
     @property
@@ -60,6 +61,13 @@ class Caller:
         if self.user_id is None or self.app_id is None:
             return self.id
         return secret.digest(f"{self.user_id}\n{self.app_id}")
+
+    @property
+    def counted_as(self) -> str:
+        """Who a cap counts it as: its user, whichever token it brings, so
+        a second token or one renewed by an app is no second share. Else
+        the random ``id``."""
+        return self.user_id or self.id
 
 
 def operations_of(me: Me) -> set[str]:
@@ -93,7 +101,7 @@ def addresses_of(me: Me) -> Named:
 
 def of(caller: Caller | None) -> str:
     """Who ``caller`` is in a line of the log: its user in pass-through,
-    its user and app in the way oauth, nothing in the fixed way, whose
+    its user and app in the way oauth, nothing in the token program, whose
     lines read as they always did. Never its token, nor a digest."""
     if caller is None or not caller.user_id:
         return ""

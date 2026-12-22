@@ -25,6 +25,8 @@ def request(
         raise ConfigurationError(
             "a request names a path on the service, starting with one /"
         )
+    if any(char < " " or char == "\x7f" for char in path):
+        raise ConfigurationError("a path holds no control character")
     return Call(
         method,
         path,

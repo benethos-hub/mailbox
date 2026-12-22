@@ -48,8 +48,9 @@ dependencies = []
 # (paths/folders.py).
 paths = ["platformdirs>=4.3"]
 # The settings of a program from the environment and a settings file
-# (settings/files.py).
-settings = ["pydantic-settings>=2.10"]
+# (settings/files.py). Before 2.11 a line of the file without the
+# program's prefix, such as PATH=..., set the field of that name.
+settings = ["pydantic-settings>=2.11"]
 # The storage on SQLAlchemy Core for a file of SQLite and a schema on a
 # PostgreSQL server, the steps of a schema as revisions of Alembic
 # (storage/).

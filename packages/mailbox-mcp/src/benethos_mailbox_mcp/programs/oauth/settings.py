@@ -23,10 +23,10 @@ class OAuthSettings(PassthroughSettings):
     @classmethod
     def _public(cls, value: str | None, info: ValidationInfo) -> str | None:
         """An address clients reach: https, http only for this machine,
-        no user, query or fragment. Needed, but in a catalogue."""
+        no user, query or fragment, its host in ASCII. Needed, but in a
+        catalogue."""
         if info.data.get("catalogue"):
             return value
         if value is None:
             raise ValueError("needed outside a catalogue")
-        public(value)
-        return value
+        return public(value)

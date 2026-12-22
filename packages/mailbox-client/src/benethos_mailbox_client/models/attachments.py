@@ -11,7 +11,9 @@ from .secrets import Secret
 @dataclass(frozen=True, slots=True)
 class Attachment:
     """An attachment's bytes, as far as the caller's limit allowed: with
-    ``complete`` False, ``data`` stops at that limit."""
+    ``complete`` False, ``data`` stops at that limit. ``filename`` is the
+    sender's as it came, and may hold a path such as ``../../x``: to save
+    the file, take its last part alone."""
 
     data: bytes
     content_type: str

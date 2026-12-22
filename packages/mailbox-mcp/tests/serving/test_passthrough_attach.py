@@ -10,6 +10,9 @@ from typing import Any
 import httpx
 import pytest
 
+from benethos_mailbox_mcp.callers import Caller, Callers
+from benethos_mailbox_mcp.serving.instance import Instance
+
 from ..callers_helpers import ALICE, BOB, Service, app_of, connected
 from ..clocks import Seconds
 from ..rights_helpers import me_with
@@ -95,6 +98,17 @@ async def test_two_callers_do_not_share_their_addresses(service: Service) -> Non
         "administrator of the mail service adds one. Give its content as data "
         "instead. Nothing was saved or sent."
     )
+
+
+def test_the_cap_of_one_caller_counts_its_user_not_its_token() -> None:
+    """A second token of a user, or one an app renewed, is no second
+    share of the fetches."""
+    held = Instance(callers=Callers(Service().connect, lambda _: (), 60))
+    first, second = Caller(user_id="usr_alice"), Caller(user_id="usr_alice")
+    other, nobody = Caller(user_id="usr_bob"), Caller()
+    counted = [held.allowed_for(each).caller for each in (first, second, other)]
+    assert counted == ["usr_alice", "usr_alice", "usr_bob"]
+    assert held.allowed_for(nobody).caller == nobody.id
 
 
 async def test_no_path_is_read_for_a_caller(service: Service, tmp_path: Any) -> None:

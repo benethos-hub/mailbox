@@ -74,15 +74,19 @@ answered so for 15 minutes without asking, the window the service
 counts failures in. The service's limit reaches the caller as `429`, a
 service that cannot be asked as `503`, each with `Retry-After`. At most
 1,000 callers and 10,000 refused tokens are kept, the one idle longest
-forgotten first, but for one whose request still runs. A caller not
-asked for an hour is forgotten when the next one comes, since an app's
-renewed token is a new caller. At most 8 unknown tokens are asked for
+forgotten first, but for one whose request still runs or whose rights
+are asked for now. A caller without a request for an hour is forgotten
+when the next one comes, since an app's renewed token is a new caller. At most 8 unknown tokens are asked for
 at once.
 They are counted apart from the callers known, so a flood of unknown
 tokens shuts none of these out: one due while 8 known ones are asked
 for goes on with the rights it has.
 An MCP session belongs to the caller that opened it, and another gets
-`404`. `server_status` tells each caller its own tools, itself among
+`404`. A user keeps 50 sessions open at most, whichever tokens it
+brings: the MCP library bounds those of the whole server alone, so one
+caller could take them all. One more is answered `429` with
+`Retry-After`. The cap on files fetched at once counts per user as
+well. `server_status` tells each caller its own tools, itself among
 them, and whether the service took its token, the rest is the
 server's. A line of the log
 names a caller by its user id, never by its token.
@@ -112,9 +116,10 @@ as the service compares them: scheme and host without their case,
 without the default port and a trailing slash. An API token, or the token of a connection
 made for another MCP server in front of the same service, is refused
 as a token the service refused, and in pass-through the token of a
-connected app is refused alike. A service that takes an app's token and
-names no connection is older than this way: nobody gets in, and the log
-says once which version it needs. A session belongs to the user and the
+connected app is refused alike. A service that takes a token and
+names no connection may be older than this way: nobody gets in, and the
+log says once which version it needs. Of an API token no service names
+one, so the server asks the service's version with it first. A session belongs to the user and the
 app that opened it, so the token the app gets on renewal goes on in it,
 and a line of the log names both. The way refuses a start as
 pass-through does, and without both addresses, each `https`, or `http`

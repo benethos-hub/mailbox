@@ -97,6 +97,14 @@ def test_the_token_is_for_the_address_asked_for_when_it_is_served() -> None:
     other = "https://other.example.org/mcp"
     assert audience_for([MCP], [MCP, other]) == MCP
     assert audience_for(["HTTPS://MCP.example.org/mcp/"], [MCP]) == MCP
+    assert audience_for([MCP], [MCP.replace("org/", "org:443/")]) is not None
+    assert audience_for(
+        ["https://xn--strae-oqa.example/mcp"], ["https://straße.example/mcp"]
+    )
+    assert (
+        audience_for(["https://strasse.example/mcp"], ["https://straße.example/mcp"])
+        is None
+    )
     assert audience_for([other], [MCP]) is None
     assert audience_for(["https://mcp.example.org/mcp/x"], [MCP]) is None
 

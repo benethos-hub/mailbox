@@ -8,8 +8,6 @@ import json
 from collections.abc import Callable
 from typing import Any
 
-from mcp.server.mcpserver import MCPServer
-
 from ..errors import ToolError
 from ..settings import variable
 from ..tools import TOOLS, Running
@@ -30,7 +28,7 @@ CATALOGUE_PER_CALLER = (
 )
 
 
-def build_catalogue(*, transport: str = "stdio", per_caller: bool = False) -> MCPServer:
+def build_catalogue(*, transport: str = "stdio", per_caller: bool = False) -> Offering:
     """A server that lists every tool and runs none but ``server_status``,
     for a directory that reads the tool list in a sandbox without a
     service or a token. It reaches no service: it has no client and asks

@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = options.parser(program)
     args = parser.parse_args(rest)
     if getattr(args, "list_tools", False):
-        per_caller = program != options.DEFAULT
+        per_caller = options.PROGRAMS[program].per_caller
         sys.stdout.write(anyio.run(serving.tools_json, per_caller))
         return
     try:
@@ -63,7 +63,11 @@ def main(argv: list[str] | None = None) -> None:
     except FileNotFoundError as exc:
         sys.exit(f"{APP}: {exc}")
     fields = _fields()
-    look = seen(set().union(*fields.values()) - fields[program], found)
+    try:
+        look = seen(set().union(*fields.values()) - fields[program], found)
+    except ValueError as exc:
+        # A settings file that is not UTF-8. Nothing is checked here yet.
+        sys.exit(f"{APP}: {exc}")
     refused = others.callers_refused(program, look.callers)
     if refused:
         sys.exit(f"{APP}: {refused}")

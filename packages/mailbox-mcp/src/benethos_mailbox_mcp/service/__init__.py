@@ -11,7 +11,7 @@ from .client import (
     check,
     connector,
     connector_as,
-    from_environment,
+    environment_of,
     message_body,
 )
 from .models import (
@@ -65,6 +65,6 @@ __all__ = [
     "check",
     "connector",
     "connector_as",
-    "from_environment",
+    "environment_of",
     "message_body",
 ]

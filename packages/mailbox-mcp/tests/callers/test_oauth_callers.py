@@ -20,6 +20,10 @@ PUBLIC = "https://mcp.example.org/mcp"
 APP = "token-of-an-app"  # pragma: allowlist secret
 OTHER = "token-of-an-app-for-another-instance"  # pragma: allowlist secret
 API = "mbx_token-of-alice"  # pragma: allowlist secret
+OLDER = (
+    "mailbox-service named no connection for a token it took: the oauth "
+    f"program needs mailbox-service {__version__} or newer"
+)
 
 
 def _offer(operations: set[str] | None) -> tuple[str, ...]:
@@ -99,24 +103,37 @@ async def test_a_service_that_names_no_connection_lets_nobody_in(
             await store.ask(token)
     older = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert older == [
-        "mailbox-service named no connection for a connected app's token: "
-        f"the way oauth needs mailbox-service {__version__} or newer"
+        OLDER,
+        "refused a token (HTTP 401): the service named no connection for it",
+        "refused a token (HTTP 401): the service named no connection for it",
     ]
     lines = "\n".join(r.getMessage() for r in caplog.records)
     assert APP not in lines
     assert ALICE not in lines
 
 
-async def test_an_api_token_names_no_older_service(
-    answering: Service, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    ("version", "older"),
+    [("0.18.1", True), ("0.19.0", False), ("1.0.0", False), (__version__, False)],
+)
+async def test_an_api_token_names_an_older_service_by_its_version(
+    answering: Service, caplog: pytest.LogCaptureFixture, version: str, older: bool
 ) -> None:
+    """No service names a connection for an API token, so the version
+    says whether this one knows connected apps. It is said once."""
+    answering.version = version
+    second = f"{API}-of-bob"
+    answering.answers[second] = answering.answers[API]
     store = _callers(answering, Way(PUBLIC))
     caplog.set_level(logging.INFO, logger="benethos_mailbox_mcp")
-    with pytest.raises(TokenRefusedError):
-        await store.ask(API)
-    assert [r.getMessage() for r in caplog.records] == [
-        "refused a token (HTTP 401): an API token, in the way oauth"
-    ]
+    for token in (API, second):
+        with pytest.raises(TokenRefusedError):
+            await store.ask(token)
+    refused = "refused a token (HTTP 401): an API token, in the oauth program"
+    said = [(r.levelno, r.getMessage()) for r in caplog.records]
+    warned = [(logging.WARNING, OLDER)] if older else []
+    assert said == [*warned, *[(logging.WARNING, refused)] * 2]
+    assert [path for _, path in answering.calls].count("/v1/health") == 1
 
 
 async def test_a_connection_ended_later_is_refused_when_asked_again(
@@ -144,6 +161,8 @@ async def test_a_connection_ended_later_is_refused_when_asked_again(
         (PUBLIC, "https://mcp.example.org:443/mcp/", True),
         ("HTTPS://MCP.example.org:443/mcp", PUBLIC, True),
         ("https://MCP.example.org/mcp", "https://mcp.example.org:443/mcp", True),
+        ("https://straße.example/mcp", "https://xn--strae-oqa.example/mcp", True),
+        ("https://straße.example/mcp", "https://strasse.example/mcp", False),
         (PUBLIC, "https://mcp.example.org/MCP", False),
         (PUBLIC, "https://mcp.example.org:8443/mcp", False),
         (PUBLIC, "http://mcp.example.org/mcp", False),

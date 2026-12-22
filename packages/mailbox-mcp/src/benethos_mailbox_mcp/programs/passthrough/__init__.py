@@ -5,14 +5,13 @@ from __future__ import annotations
 
 from . import start
 from .settings import PassthroughSettings
-from .start import catalogue, serve, served, service, with_callers
+from .start import catalogue, serve, served, with_callers
 
 __all__ = [
     "PassthroughSettings",
     "catalogue",
     "serve",
     "served",
-    "service",
     "start",
     "with_callers",
 ]

@@ -53,10 +53,11 @@ class TokenSettings(Base):
     # is fetched.
     attach_urls: files.Names = Field(default_factory=list)
 
-    @field_validator("bearer_token", mode="before")
+    @field_validator("bearer_token", "service_token", mode="before")
     @classmethod
     def _blank_is_none(cls, value: object) -> object:
-        """A token of blanks guards nothing: it counts as none."""
+        """Without the blanks around it, as a paste brings them. A token
+        of blanks guards and opens nothing: it counts as none."""
         if isinstance(value, str):
             return value.strip() or None
         return value

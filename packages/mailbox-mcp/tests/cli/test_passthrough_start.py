@@ -29,7 +29,9 @@ def _passing_through(
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(server, "allowed_operations", asked)
     monkeypatch.setattr(
-        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving,
+        "serve_http",
+        lambda built, settings, **kwargs: served.append({**dict(settings), **kwargs}),
     )
     return served
 

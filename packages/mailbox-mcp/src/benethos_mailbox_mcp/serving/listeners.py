@@ -38,12 +38,12 @@ Middleware = Callable[
 
 
 class Listeners:
-    """The connections of one server, each under the id of its caller as
-    ``caller_id`` names it, and the bus of its listen streams."""
+    """The connections of one server, each under the subject of its caller
+    as ``subject`` names it, and the bus of its listen streams."""
 
-    def __init__(self, caller_id: Callable[[], str] | None = None) -> None:
+    def __init__(self, subject: Callable[[], str] | None = None) -> None:
         self.bus = InMemorySubscriptionBus()
-        self._caller_id = caller_id
+        self._subject = subject
         # Weak: a connection that ended goes with its client.
         self._connections: weakref.WeakKeyDictionary[Connection, str] = (
             weakref.WeakKeyDictionary()
@@ -56,7 +56,7 @@ class Listeners:
         # The SDK names the connection of a session only privately.
         # test_listeners.py connects a real client, so a release that
         # renames it fails there and not in a client.
-        who = self._caller_id() if self._caller_id is not None else ""
+        who = self._subject() if self._subject is not None else ""
         self._connections[ctx.session._connection] = who
         result = await call_next(ctx)
         if ctx.method == "initialize" and isinstance(result, dict):
@@ -65,8 +65,8 @@ class Listeners:
                 tools["listChanged"] = True
         return result
 
-    async def tell(self, caller_id: str | None = None) -> int:
-        """Tells the clients of the caller ``caller_id``, else every client,
+    async def tell(self, subject: str | None = None) -> int:
+        """Tells the clients of the caller of ``subject``, else every client,
         that the tool list changed. The number of connections told, for
         the log. A listen stream is told whoever it belongs to: it lists
         anew and gets its own list, unchanged."""
@@ -74,7 +74,7 @@ class Listeners:
         connections = [
             connection
             for connection, who in list(self._connections.items())
-            if caller_id is None or who == caller_id
+            if subject is None or who == subject
         ]
         for connection in connections:
             # Best effort: a connection that broke drops it and says so

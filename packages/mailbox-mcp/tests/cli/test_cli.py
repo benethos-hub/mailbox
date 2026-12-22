@@ -211,7 +211,9 @@ def _serving_http(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
         lambda ops, connect=None, every=0, **_: object(),
     )
     monkeypatch.setattr(
-        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving,
+        "serve_http",
+        lambda built, settings, **kwargs: served.append({**dict(settings), **kwargs}),
     )
     return served
 
@@ -281,7 +283,9 @@ def test_the_catalogue_over_http_serves_without_them(
     served: list[dict[str, object]] = []
     monkeypatch.setenv("MAILBOX_MCP_CATALOGUE", "true")
     monkeypatch.setattr(
-        cli.serving, "serve_http", lambda built, **kwargs: served.append(kwargs)
+        cli.serving,
+        "serve_http",
+        lambda built, settings, **kwargs: served.append({**dict(settings), **kwargs}),
     )
     cli.main(["--transport", "streamable-http", "--host", "0.0.0.0"])
     assert [call["host"] for call in served] == ["0.0.0.0"]
@@ -329,6 +333,48 @@ def test_attach_dir_wins_over_the_environment(
     monkeypatch.setenv("MAILBOX_MCP_ATTACH_DIRS", str(tmp_path / "set"))
     found = _folders_given(monkeypatch, ["--attach-dir", str(tmp_path / "given")])
     assert found == [(tmp_path / "given").resolve()]
+
+
+def test_attach_dir_wins_over_the_settings_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    for name in ("given", "set"):
+        (tmp_path / name).mkdir()
+    named = tmp_path / "mcp.env"
+    named.write_text("MAILBOX_MCP_ATTACH_DIRS=set\n", encoding="utf-8")
+    argv = ["--env-file", str(named)]
+    assert _folders_given(monkeypatch, argv) == [(tmp_path / "set").resolve()]
+    argv += ["--attach-dir", str(tmp_path / "given")]
+    assert _folders_given(monkeypatch, argv) == [(tmp_path / "given").resolve()]
+
+
+@pytest.mark.parametrize("path", ["mcp", "/mcp?x=1", "/mcp#top"])
+def test_a_path_that_is_none_is_refused_by_its_name(
+    capsys: pytest.CaptureFixture[str], path: str
+) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["--transport", "streamable-http", "--path", path])
+    assert "MAILBOX_MCP_PATH: " in capsys.readouterr().err
+
+
+def test_a_settings_file_that_is_not_utf8_is_named(tmp_path: Path) -> None:
+    """As ``>`` of Windows PowerShell writes one."""
+    named = tmp_path / "mcp.env"
+    named.write_text("MAILBOX_MCP_PORT=8000\n", encoding="utf-16")
+    with pytest.raises(SystemExit, match="mcp.env is not UTF-8"):
+        cli.main(["--env-file", str(named)])
+
+
+def test_the_help_names_hosts_a_client_sends(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A client leaves out the port of https, and the check compares the
+    value whole."""
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+    said = " ".join(capsys.readouterr().out.split())
+    assert "e.g. mcp.example.org, with a port only" in said
+    assert "mcp.example.org:443" not in said
 
 
 def test_attach_dir_without_a_folder_is_not_given(
