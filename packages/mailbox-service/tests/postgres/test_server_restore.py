@@ -33,7 +33,7 @@ from benethos_mailbox_service.data.storage import (
 from benethos_mailbox_service.errors import StorageError, StorageUnavailableError
 
 from ..postgres_helpers import connect, role, schemas
-from ..schema_helpers import SEED, driver, exported
+from ..schema_helpers import SEED, driver, exported, select
 
 MASTER = cipher.new_key()
 # The records of a service of 0.19.0.
@@ -66,7 +66,7 @@ class AsItWas:
     that schema exported them: its tables and columns alone."""
 
     def __init__(self, db: Database) -> None:
-        self._db, self._driver = db, driver(db)
+        self._db = db
 
     def schema_version(self) -> int:
         return self._db.schema_version()
@@ -80,12 +80,12 @@ class AsItWas:
 
     def rows(self, table: str) -> Iterator[tuple[Any, ...]]:
         names = ", ".join(self._columns(table))
-        found = self._driver.execute(f"SELECT {names} FROM {table} ORDER BY 1")
-        return (tuple(row) for row in found.fetchall())
+        found = select(self._db, f"SELECT {names} FROM {table} ORDER BY 1")
+        return (tuple(row) for row in found)
 
     def _columns(self, table: str) -> tuple[str, ...]:
-        found = self._driver.execute(f"PRAGMA table_info({table})")
-        return tuple(row["name"] for row in found.fetchall())
+        found = select(self._db, f"PRAGMA table_info({table})")
+        return tuple(row["name"] for row in found)
 
 
 def test_a_backup_of_an_older_schema_is_brought_to_this_one(tmp_path: Path) -> None:
