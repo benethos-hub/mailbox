@@ -24,7 +24,8 @@ the OpenAPI document, which needs a sign-in like every page of the UI,
 and where `/docs` leads; a slim bar of its own above Swagger UI, with
 its own stylesheet, has the icon and the name leading back to `/ui` and
 "Calls need a token" with a link to the tokens on the user's page,
-2026-12-22), and Sign out in red, still a form that posts.
+2026-12-22), and Sign out, still a form that posts, in red as the
+entry that ends the session ([look](look.md), red on a control).
 The entry of the page shown is marked, as the sidebar's entries are. A
 click elsewhere or Escape closes it. It is the one place for what is
 the person's own: the overview repeats only the two next steps of a
@@ -97,6 +98,10 @@ A user without the page Accounts, who may read mail but neither list
 nor connect accounts, finds its accounts on the overview: the
 breadcrumb starts with Overview there.
 Mail search keeps its own entry for the list across every account.
+A page outside the layout has no sidebar and names its way on in its
+card: the sign-in pages a way back in, the consent of an app how to be
+someone else, the page after it **Back to the app**, and the API
+documentation the bar that leads back to `/ui`.
 
 The click budget, counted from the overview after signing in:
 
@@ -122,7 +127,7 @@ The click budget, counted from the overview after signing in:
 | Read the service log | 1 | Log |
 | See the settings that apply | 2 | Settings, the group, or Open all |
 | Find a setting | 2 | Settings, Search |
-| Change settings | 4 | Settings, the group, Save, Confirm in the dialog (every change of the page at once, besides the typing) |
+| Change settings | 4 | Settings, the group, Save, Save in the dialog (every change of the page at once, besides the typing) |
 | Take the settings into the database | 3 | Settings, Take into the database, Take in the dialog |
 | Change the app of Microsoft or the client of Google | 4 | Settings, Connecting accounts, Change the Microsoft app or Change the Google client, Change in the dialog |
 | Show the times in another zone | 4 | the account menu, Your page, Settings, Save |
@@ -170,7 +175,10 @@ An empty list says so in one line, and for whoever may create it repeats
 the primary action under that line (**No webhook yet.** with **New
 webhook**). While it is empty without a filter it shows no filter bar,
 and a table shows no column heads over nothing. With a filter the bar
-stays, so the filter can be taken back.
+stays, so the filter can be taken back. A list whose entries are made
+elsewhere says where they come from: an empty Drafts names Save in the
+mail form, the connected apps that an app connects from its own side,
+the devices and the passkeys what can be one.
 
 Lists: Accounts, Users, Roles, Sends, Webhooks, Mail, Drafts, Outbox,
 Audit, Log, and Changes if it is built (6.7).
@@ -284,6 +292,14 @@ has
 that needs one or two fields (a token, a folder) is created
 from the card it belongs to, not from an editor page. A stored draft
 opens in New message, its **Delete draft** among the form's buttons.
+
+Which shape a form takes follows from what it asks. One or two plain
+fields open where they belong, at the row or in the card: a new token,
+a folder's new name, a keyword. A step that asks first, for the proof,
+a choice or a plain yes, is the page's dialog, with the fields the step
+needs: the folder of a move, the name of a new device with the
+password, the app of a provider. A record that needs more than a line
+is created on an editor page.
 
 Where the buttons of a form stand:
 
@@ -483,6 +499,16 @@ refused opens again with what was typed in its field Name, through
 `failing(..., name=)`, and the cursor in the password. A password, a
 code or another secret is never kept.
 
+A field says its rule before it refuses. The rule stands as the hint
+under the field, a whole sentence: "A whole number, at least 1." under
+a number of Settings, "At least 15 characters." under a new password,
+the rule of an entry under a list. A field that may stay empty says so
+there where it is not plain, "Optional." before what it is for. A field
+carries the attributes of its kind: a password names itself current or
+new to a password manager, a code brings the digits and takes the one
+a phone offers, and the name at the sign-in and an entry of a list are
+neither corrected nor capitalised.
+
 Every step that asks the proof, the password once more and a second
 step with a second factor, asks it in the page's dialog, opened by the
 step's button: Second factor, Recovery key, Settings and the two lists
@@ -490,7 +516,10 @@ of addresses. `confirm_fields` writes the one sentence that says what
 is asked, "Your password confirms it is you." or "Your password and a
 second step confirm it is you.", and the dialog's text says what the
 step does, never the proof again. The dialog's button repeats the word
-of the button that opened it: Settings saves with **Save**.
+of the button that opened it: Settings saves with **Save**. Whatever
+replaces a credential asks first: a one-time password for a user who
+has a password, a new signing secret of a webhook, new recovery codes
+and the app of a provider.
 
 A form that may take long says that it works: Connect, Verify, Look in
 the mailbox, Send and Sign in carry `data-busy`, a parameter `busy` of
@@ -534,7 +563,8 @@ together: "It is the last one", the column "Name", the button "Remove
 the second factor". The list Users names its column **Own rights**, and
 a user whose rights all come from its roles reads "by its roles" there,
 never a dash. A date that has none says why: a token that never expires
-reads "never", one not used "not yet". A token is named by its
+reads "never", one not used "not yet". A dash stands only where no
+value is set, such as a setting that holds none. A token is named by its
 **Name**, and its card says where it goes: the API as a Bearer token,
 the MCP server as `MAILBOX_SERVICE_TOKEN`. An empty list of connected
 apps says that an app connects from its own side. The rights bound to
@@ -567,7 +597,12 @@ service no longer knows, after the idle time, a restart or a password
 changed elsewhere, lands there with "Your session ended. Sign in
 again." in a neutral notice, and the browser forgets the session, so it
 is said once. A browser that brought none sees the form alone, a sign
-out says "Signed out.".
+out says "Signed out.". The page asked for is kept through every step
+of the sign-in, the password, the second factor and a change of the
+password that is due, and the sign-in ends there. The sign-in page and
+the page of the code each name a way back in for whoever lost the
+password or the second factor
+([AUTHENTICATION, the sign-in](../authentication/sign-in.md)).
 
 A success names what was done, with the number and the record: "2
 users disabled.", "3 messages marked read.", "The role readers given to

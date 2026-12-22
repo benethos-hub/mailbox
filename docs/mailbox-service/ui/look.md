@@ -142,7 +142,10 @@ Part of [UI.md](../UI.md): section 7.
   | `plus-lg` | add or create |
 - **A locked control looks locked**: a button the page locks
   (`disabled`, or `aria-disabled="true"` on a link) is faded to half,
-  shows no hand and does not change when pointed at.
+  shows no hand and does not change when pointed at. What it waits for
+  stands beside it: the label of a batch bar counts the ticked rows, a
+  step of Settings says "Waits for your 2 changes: save or discard
+  them first.", and a notice says that the browser asks for a passkey.
 - **A remark is neutral, a success green**: a plain notice (`notice`)
   says how something is, on the colours of the page. Green
   (`notice ok`) is the message that a form did what it was asked,
@@ -155,6 +158,17 @@ Part of [UI.md](../UI.md): section 7.
   fact, such as "you", "default", "changed here" or "recommended".
   Green, amber and red are a state. What waits for the person, such
   as "changed, not saved", is amber.
+- **Red on a control** says that it removes or ends something: the
+  button of the Danger card, Revoke, Delete draft, the bin of a row
+  and the button of a question that cannot be undone. Sign out in the
+  account menu is red as the entry that ends the session, the one red
+  control whose step a new sign-in takes back.
+- **A fold says what it holds**: its head names the content and, where
+  it has them, the count or the values set, "Grants · 1", "Limits · at
+  most 5 a day, folders", "Folders · Inbox", a group of Settings with
+  "2 not default". What a person comes for most stands open or one
+  fold deep: the accounts and the rights of a grant stand open in its
+  row, and only its limits fold once more.
 - **Distances**: cards stand 16 px apart (`--gap`), also inside a form
   that holds several of them. Fields stand 12 px apart, in a grid and
   one under another outside it.
