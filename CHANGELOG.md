@@ -1203,6 +1203,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a file of the UI asked for by a name of
   thousands of characters is `404` on Windows, no longer `500` with a
   traceback in the log.
+- `benethos-mailbox-agents`: after an expired place in the change feed an
+  account that does not answer, or is not granted for the moment, holds up
+  the backfill of its own mail alone. It kept the agent at the expired
+  place, and no account's mail was taken up until it was back.
 
 ## [0.19.0] - 2026-12-20
 

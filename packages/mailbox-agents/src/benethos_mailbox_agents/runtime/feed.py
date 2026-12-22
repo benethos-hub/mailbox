@@ -8,6 +8,12 @@ cursor, and the next one reads the same events again. What was observed
 since that cursor is remembered, so it goes on where the last pass ended
 and a message given up stays given up (decided 2026-12-22). The memory is
 the process's: after a restart the events are observed once more.
+
+An account that is away after an expired feed holds up the backfill of its
+own mail alone (decided 2026-12-22): the others are taken up and the feed
+is read on, while the cursor in the state file stays at the expired place
+until the last account has caught up, so a restart in between loses
+nothing.
 See docs/mailbox-agents/concept/runtime.md.
 """
 
@@ -15,6 +21,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Protocol
 
@@ -81,6 +88,20 @@ class Upstream(Reader, Writer, Protocol):
     pause: Callable[[float], Awaitable[None]]
 
 
+@dataclass(slots=True)
+class _Gap:
+    """What the feed cannot name any more. ``behind``: the cursor it
+    expired at, in the state file still. ``fresh``: the place the feed is
+    read from since. ``owed``: the accounts whose mail of the last days is
+    still to be taken up. ``followed``: the messages the agent follows,
+    whose updates may lie in the gap, None until they are named."""
+
+    behind: str
+    fresh: str
+    owed: set[str]
+    followed: Counter[MessageRef] | None = None
+
+
 class Feed:
     """The feed of one agent, read from the cursor of its state."""
 
@@ -121,6 +142,7 @@ class Feed:
         # How often a message failed to be observed for itself, while its
         # account answered.
         self._failed: Counter[MessageRef] = Counter()
+        self._gap: _Gap | None = None
 
     @property
     def accounts(self) -> list[str] | None:
@@ -157,36 +179,97 @@ class Feed:
             self._observed[ref] = self._wanted[ref]
             self._runner.failed(ref, "observe", error)
 
-    @property
-    def cursor(self) -> str | None:
-        """The state to store as the cursor, None while an event is left."""
-        return None if self.left() else self._fresh
+    def settle(self) -> str | None:
+        """At the end of a pass: the state to store as the cursor, None
+        while an event is left or an account has not caught up after an
+        expired feed."""
+        if self.left():
+            return None
+        if self._gap is not None and self._gap.owed and self._fresh is not None:
+            # Everything read so far is done: only the place moves on.
+            self._gap.fresh = self._fresh
+            self._gap.followed = Counter()
+            return None
+        self._gap = None
+        return self._fresh
 
     async def _read(self) -> tuple[str, Counter[MessageRef]]:
         """The state after the feed, and the messages to observe, each with
         how many of its events the feed holds."""
-        state = self._store.cursor()
-        if state is None:
+        stored = self._store.cursor()
+        if stored is None:
             return await self._mailbox.start(self.accounts), Counter()
-        if state != self._cursor:
-            self._cursor, self._logged = state, 0
-            self._observed.clear()
-            self._failed.clear()
-            self._found.clear()
+        if self._gap is not None and self._gap.behind != stored:
+            self._gap = None
+        if self._gap is None:
+            self._read_from(stored)
+            try:
+                events, fresh = await self._mailbox.changes(stored, self.accounts)
+            except ChangesExpiredError:
+                self._gap = await self._expired(stored)
+            else:
+                return fresh, self.record(events)
+        return await self._beyond(self._gap)
+
+    def _read_from(self, state: str) -> None:
+        """What was done since another place says nothing of this one."""
+        if state == self._cursor:
+            return
+        self._cursor, self._logged = state, 0
+        self._observed.clear()
+        self._failed.clear()
+        self._found.clear()
+
+    async def _expired(self, stored: str) -> _Gap:
+        """The feed starts anew, and every account is owed its mail of the
+        last days."""
+        fresh = await self._mailbox.start(self.accounts)
+        owed = set(await accounts_of(self.settings, self._mailbox))
+        logged(feed.Expired(agent=self.agent.label))
+        return _Gap(stored, fresh, owed)
+
+    async def _beyond(self, gap: _Gap) -> tuple[str, Counter[MessageRef]]:
+        """The accounts still owed their mail, and the feed since it was
+        started anew. Of the messages known already those the agent follows
+        are observed now, once: an update in the gap is seen by it."""
+        self._read_from(gap.fresh)
+        await self._catch_up(gap)
+        if gap.followed is None:
+            gap.followed = Counter(item.ref for item in self._store.open_items())
         try:
-            events, fresh = await self._mailbox.changes(state, self.accounts)
+            events, fresh = await self._mailbox.changes(gap.fresh, self.accounts)
         except ChangesExpiredError:
-            if not self._logged:
-                self._logged = 1
-                logged(feed.Expired(agent=self.agent.label))
-            fresh = await self._mailbox.start(self.accounts)
-            # New messages, and skipped ones the gap may have changed, such
-            # as one given a keyword an actor waits for. No other known
-            # message: an update in the gap of a message the agent follows
-            # is seen by observing it now.
-            await self.backfill(self.settings.backfill_days, skipped=True)
-            return fresh, Counter(item.ref for item in self._store.open_items())
-        return fresh, self.record(events)
+            # Expired once more, an account was away for so long: the next
+            # pass starts anew from there.
+            self._gap = None
+            return gap.fresh, gap.followed
+        return fresh, gap.followed + self.record(events)
+
+    async def _catch_up(self, gap: _Gap) -> None:
+        """New messages of the last days of each account owed them, and
+        skipped ones the gap may have changed, such as one given a keyword
+        an actor waits for. An account that is away stays owed."""
+        if not gap.owed:
+            return
+        days, added = self.settings.backfill_days, 0
+        granted = await self._mailbox.accounts()
+        for account_id in sorted(gap.owed):
+            if self._watched.skips(account_id):
+                continue
+            try:
+                if account_id not in granted:
+                    raise AccountUnavailableError(
+                        "the account is not granted to the agent's user now",
+                        account_id,
+                    )
+                added += await self._take_up([account_id], days, skipped=True)
+            except AccountUnavailableError as exc:
+                self._watched.gone(account_id, exc)
+                continue
+            self._watched.answered(account_id)
+            gap.owed.discard(account_id)
+            self._told(added, days)
+            added = 0
 
     def record(self, events: list[Event]) -> Counter[MessageRef]:
         """Record what the agent decides on, answer what it observes, each
@@ -245,14 +328,30 @@ class Feed:
                 self._runner.examples.forget(ref)
         return True
 
-    async def backfill(
-        self, days: int, *, again: bool = False, skipped: bool = False
+    async def backfill(self, days: int, *, again: bool = False) -> int:
+        """The messages of the last ``days`` of every account, as the
+        command ``backfill`` asks for them. Answers how many were new."""
+        accounts = await accounts_of(self.settings, self._mailbox)
+        added = await self._take_up(accounts, days, again=again)
+        self._told(added, days)
+        return added
+
+    def _told(self, added: int, days: int) -> None:
+        logged(feed.Backfilled(agent=self.agent.label, messages=added, days=days))
+
+    async def _take_up(
+        self,
+        accounts: list[str],
+        days: int,
+        *,
+        again: bool = False,
+        skipped: bool = False,
     ) -> int:
         since = (self._now() - timedelta(days=days)).date()
         now = self._now()
         added = 0
-        refs = await self._mailbox.recent(since, self.accounts, roles=BACKFILL_ROLES)
-        refs += await self._in_folders(since)
+        refs = await self._mailbox.recent(since, accounts, roles=BACKFILL_ROLES)
+        refs += await self._in_folders(accounts, since)
         for ref in dict.fromkeys(refs):
             route = self._route(Event(type="message.created", ref=ref, at=now))
             if route is Route.DECIDE or (
@@ -261,8 +360,8 @@ class Feed:
                 added += self._store.enqueue(
                     ref, now, again=again, again_skipped=skipped
                 )
-        self._found.clear()
-        logged(feed.Backfilled(agent=self.agent.label, messages=added, days=days))
+        for ref in [ref for ref in self._found if ref.account_id in accounts]:
+            del self._found[ref]
         return added
 
     async def _waited_for(self, ref: MessageRef) -> bool:
@@ -280,6 +379,14 @@ class Feed:
         except MessageGoneError:
             # Gone since the list named it: nothing to decide, nothing to say.
             found = False
+        except AccountUnavailableError as exc:
+            # Its account answered for the list. Asked again in a later pass,
+            # as many times as any message, and then left.
+            self._failed[ref] += 1
+            if self._failed[ref] < self.settings.max_attempts:
+                raise
+            del self._failed[ref]
+            self._runner.failed(ref, "observe", exc)
         except (MailboxUnavailableError, MailboxRefusedError) as exc:
             if isinstance(exc, MailboxUnavailableError) and not self._stuck.at(ref):
                 raise
@@ -288,13 +395,11 @@ class Feed:
         self._store.set_progress(self._now())
         return found
 
-    async def _in_folders(self, since: date) -> list[MessageRef]:
+    async def _in_folders(self, accounts: list[str], since: date) -> list[MessageRef]:
         """The messages of the folders the agent wants in a backfill besides
-        those of :data:`BACKFILL_ROLES`, read already, in each account it
-        works on: those the settings name, or else every account the user
-        is granted, so one whose inbox and sent mail are empty is looked in
-        too."""
-        accounts = await accounts_of(self.settings, self._mailbox)
+        those of :data:`BACKFILL_ROLES`, read already, in each of
+        ``accounts``, so one whose inbox and sent mail are empty is looked
+        in too."""
         refs: list[MessageRef] = []
         for account in accounts:
             folders = await self._mailbox.folders(account)

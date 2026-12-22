@@ -83,6 +83,11 @@ class Accounts:
     def failed(self, ref: MessageRef, error: AccountUnavailableError) -> None:
         self._watches[ref.account_id].failed(ref, error)
 
+    def gone(self, account_id: str, error: AccountUnavailableError) -> None:
+        """The account was asked for itself, not for a message, and is
+        away."""
+        self._watches[account_id].found_away(error)
+
     def verdict(self) -> dict[MessageRef, AccountUnavailableError]:
         """The messages that failed for themselves, and each account that
         gave no answer sent to rest, with one line when it begins to."""

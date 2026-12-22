@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 
 from benethos_mailbox_client import MessageSummary, Page
 
-from ...errors import MailboxUnavailableError
+from ...errors import AccountUnavailableError, MailboxUnavailableError
 
 __all__ = ["answered", "items"]
 
@@ -29,13 +29,17 @@ async def items(
             return
 
 
-def answered(page: Page) -> Page:
+def answered(page: Page, alone: str | None = None) -> Page:
     """A page across accounts, when every account answered. An account
     that cannot list the folder asked, such as POP3 a folder but the
     inbox, has none to give. Any other that did not answer raises
-    :class:`MailboxUnavailableError`, naming its id and code."""
+    :class:`MailboxUnavailableError`, naming its id and code, and
+    ``alone``, the one account asked for, :class:`AccountUnavailableError`."""
     away = [n for n in page.incomplete if n.code != "not_supported"]
     if away:
         named = ", ".join(f"{n.account_id} ({n.code})" for n in away)
-        raise MailboxUnavailableError(f"accounts did not answer: {named}")
+        said = f"accounts did not answer: {named}"
+        if alone is not None:
+            raise AccountUnavailableError(said, alone)
+        raise MailboxUnavailableError(said)
     return page

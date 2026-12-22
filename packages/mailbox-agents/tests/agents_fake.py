@@ -300,11 +300,22 @@ class FakeService:
 
     def _list(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
         role = request.url.params.get("folder", "inbox")
+        asked = request.url.params.get_list("accounts")
         items = sorted(
-            (m for m in self.messages.values() if self._in_role(m, role)),
+            (
+                m
+                for m in self.messages.values()
+                if self._in_role(m, role) and (not asked or m["account_id"] in asked)
+            ),
             key=lambda m: m["id"],
         )
         return _paged(request, items)
+
+    def listed(self, request: httpx.Request) -> dict[str, Any]:
+        """What a list across accounts answers, for a test that changes
+        it."""
+        found: dict[str, Any] = self._list(request, []).json()
+        return found
 
     def _list_folder(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
         """One account's messages, of a folder named by its id or its role,
