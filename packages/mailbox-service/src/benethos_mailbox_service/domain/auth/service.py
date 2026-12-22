@@ -171,6 +171,9 @@ class AuthService:
             raise SignInOverError("the password was changed: sign in again")
         key = _name_key(user.name)
         self.lockouts.check_name(key)
+        guessed = SecondFactors.of_an_app(code, answer)
+        if guessed:
+            self.lockouts.check_code(user)
         taken = (
             self.factors.check(user.id, code, answer)
             if self.factors is not None and len(code) <= MAX_CODE and user.ui_sign_in
@@ -178,8 +181,11 @@ class AuthService:
         )
         if taken is None:
             self.lockouts.failed_sign_in(source, key, user)
+            if guessed:
+                self.lockouts.failed_code(user, someone(source))
             self.activity.record(said.CodeFailed(by=someone(source), user=user))
             raise UnauthorizedError(WRONG_CODE)
+        self.lockouts.right_code(user)
         return self._signed_in(user, key, source, PASSWORD, taken)
 
     def _signed_in(
@@ -284,6 +290,9 @@ class AuthService:
         user = self._users.get(access.user_id)
         key = _name_key(user.name)
         self.lockouts.check_caller(access, key)
+        guessed = SecondFactors.of_an_app(code, answer)
+        if guessed:
+            self.lockouts.check_code(user)
         right = (
             self.factors is not None
             and len(code) <= MAX_CODE
@@ -291,8 +300,11 @@ class AuthService:
         )
         if not right:
             self.lockouts.failed_caller(access, key, user)
+            if guessed:
+                self.lockouts.failed_code(user, Actor.of(access))
             self.activity.record(said.ConfirmFailed(by=Actor.of(access), what="code"))
             raise BadRequestError(WRONG_CODE)
+        self.lockouts.right_code(user)
 
     def session_access(
         self,

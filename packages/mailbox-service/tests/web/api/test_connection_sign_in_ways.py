@@ -4,6 +4,8 @@ Through an API token of the same user they answer as before."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import pytest
 
 from ...conftest import ADMIN
@@ -46,7 +48,7 @@ class Managers:
         self,
         method: str,
         path: str,
-        body: dict[str, str] | None,
+        body: Mapping[str, object] | None,
         header: dict[str, str],
     ) -> tuple[int, str]:
         answer = self.connected.client.request(method, path, json=body, headers=header)
@@ -102,3 +104,20 @@ def test_a_connection_still_lists_and_revokes_tokens(managers: Managers) -> None
         f"/v1/users/{managers.other_id}/tokens/{made.id}", headers=header
     )
     assert gone.status_code == 204
+
+
+def test_a_connection_switches_no_ui_sign_in_off(managers: Managers) -> None:
+    """It deletes the password and the second factor."""
+    path = f"/v1/users/{managers.other_id}"
+    passwords = managers.connected.services.auth.passwords
+    before = passwords.stored(managers.other_id)
+    off: dict[str, object] = {"ui_sign_in": False}
+    assert managers.call("PATCH", path, off, managers.connection) == (403, REFUSED)
+    assert passwords.stored(managers.other_id) == before
+    # Every other change goes through, and so does disabling.
+    named: dict[str, object] = {"description": "From the app", "disabled": True}
+    assert managers.call("PATCH", path, named, managers.connection)[0] == 200
+    assert managers.call("PATCH", path, off, managers.api_token)[0] == 200
+    assert passwords.stored(managers.other_id) is None
+    # Off already, it is no change.
+    assert managers.call("PATCH", path, off, managers.connection)[0] == 200

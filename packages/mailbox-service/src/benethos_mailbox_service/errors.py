@@ -124,6 +124,20 @@ class RateLimitedError(MailboxServiceError):
         self.retry_after = retry_after
 
 
+class CodeWaitError(RateLimitedError):
+    """Too many wrong codes of an app in a row: none is taken for a while.
+    Another second step passes."""
+
+    def __init__(self, retry_after: int) -> None:
+        minutes = max(1, -(-retry_after // 60))
+        super().__init__(
+            "too many wrong codes of the app, one is taken again in "
+            f"{minutes} minute{'s' if minutes != 1 else ''}. "
+            "A passkey or a recovery code works now",
+            retry_after=retry_after,
+        )
+
+
 class SendLimitError(RateLimitedError):
     """The caller has sent as many mails in 24 hours as its grants allow."""
 

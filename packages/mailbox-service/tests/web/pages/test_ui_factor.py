@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import ActivityFilter, Grant
 from benethos_mailbox_service.data.secrets import encode_recovery, totp
+from benethos_mailbox_service.domain.activity import someone
 
 from ...conftest import ADMIN, UI_PASSWORD, browser_admin, browser_user
 from ...ui_helpers import post, sign_in, try_sign_in
@@ -107,6 +108,23 @@ def test_a_wrong_code_comes_back_and_the_last_try_ends_it(
     assert "Too many wrong codes" in app_client.get("/ui/login?notice=code_tries").text
     gone = app_client.get("/ui/login/code", follow_redirects=False)
     assert gone.headers["location"] == "/ui/login?notice=code_expired"
+
+
+def test_too_many_codes_of_the_app_keep_the_sign_in_for_another_way(
+    app_client: TestClient, services: Services
+) -> None:
+    name, password = browser_user(services, READER)
+    secret, codes = with_factor(services, name)
+    user = user_named(services, name)
+    for _ in range(5):
+        services.auth.lockouts.failed_code(user, someone("10.0.0.1"))
+    try_sign_in(app_client, name, password)
+    landed = code_form(app_client, code_after(secret))
+    assert landed == "/ui/login/code?wait=1&code=recovery"
+    page = app_client.get(landed).text
+    assert "one is taken again in 1 minute." in page
+    assert "A passkey or a recovery code works now." in page
+    assert code_form(app_client, codes[0]) == "/ui"
 
 
 def test_a_recovery_code_signs_in(app_client: TestClient, services: Services) -> None:

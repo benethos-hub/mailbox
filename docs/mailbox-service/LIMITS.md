@@ -40,6 +40,7 @@ Towards the callers of the service:
 | UI sessions | per user | 10 | a new sign-in ends the oldest | `MAILBOX_SERVICE_SESSIONS_PER_USER` |
 | A secret shown once | per session, e.g. a new token or recovery codes | 5 minutes until the page that shows it | gone, make a new one | `MAILBOX_SERVICE_SHOWN_ONCE_MINUTES` |
 | Code of a second factor | per pending sign-in, between the password and the code | 5 minutes, 5 wrong codes or passkeys | sign in again with the password | fixed |
+| Wrong codes of an app | per user, in a row, from any address, at the sign-in and to confirm a step | after 5 none is taken for a minute, after 5 more for two, then twice as long each time, up to a day. A right second step clears it | `429 rate_limited`, the code page names the minutes. A passkey or a recovery code passes | fixed |
 | Second factor not confirmed | per session adding a device | 15 minutes from showing the QR code or asking the browser for a passkey | start again | fixed |
 | Devices of a second factor | per user and method: TOTP devices, passkeys | 10 each | the page offers no further device | fixed |
 | Sign-ins of an account with its provider, left open | per user and way, in the browser or with a code | 5 | a further one drops the oldest | fixed |
@@ -183,8 +184,13 @@ counts as a failed sign-in for the address and the name, and the fifth
 ends the pending sign-in: the next try starts with the password again.
 The brakes are cleared once the code is right, not before. A code of six
 digits has a million values, of which three are taken at a time, one
-step either way. Five codes per password and the brakes above leave a
-guess no real chance ([AUTHENTICATION.md](AUTHENTICATION.md)).
+step either way. Whoever guesses knows the password and may come from
+many addresses, so the brake that counts is the wait per user, which
+grows with the wrong codes in a row (decided 2026-12-22): 55 codes are
+checked on the first day and 5 on each day after it, whatever the
+addresses. That is a chance of about 2 in 10,000 on the first day and
+of 6 in 1,000 in a year ([AUTHENTICATION.md](AUTHENTICATION.md)). The
+owner is not kept out: a passkey and a recovery code pass meanwhile.
 
 **Many clients at one address.** Behind a reverse proxy the service sees
 the proxy's address, unless `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS` names

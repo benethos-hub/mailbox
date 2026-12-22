@@ -150,6 +150,7 @@ and that each is listed here.
 | `auth.locked_out` | a client address locked out after failed sign-ins |
 | `auth.lockout_ended` | its lockout ended |
 | `auth.name_braked` | a user name slowed down after failed sign-ins |
+| `auth.code_braked` | too many wrong codes of a user's app in a row |
 | `connect.made` | the person allowed an app (CONCEPT 7.9) |
 | `connect.denied` | the person did not allow an app |
 | `connect.app_refused` | an app that goes back to a host not allowed, or asks for an address not served |

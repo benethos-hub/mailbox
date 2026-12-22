@@ -14,6 +14,7 @@ from benethos_mailbox_common.values import secret
 
 from ....domain.auth import SignedIn
 from ....errors import (
+    CodeWaitError,
     MailboxServiceError,
     RateLimitedError,
     SetupRequiredError,
@@ -26,6 +27,7 @@ from ..deps import Actor, Viewer
 from ..forms import FormError, failing
 from ..navigation import settings_tab
 from ..passkeys import answer, answered, challenge, first_way, offered, ways
+from ..refusals import sentence
 from ..session import (
     COOKIE,
     NOTICE_ENDED,
@@ -65,6 +67,8 @@ WRONG_CODE = (
     "or a recovery code."
 )
 NOTICE_SIGNED_OUT = "signed_out"
+# The longest wait for a code of the app the code page names, in minutes.
+LONGEST_WAIT = 24 * 60
 
 
 @router.get("/login")
@@ -166,9 +170,12 @@ def _session(
 
 
 @router.get("/login/code")
-async def code_page(request: Request, wrong: int = 0, code: str = "") -> Response:
+async def code_page(
+    request: Request, wrong: int = 0, code: str = "", wait: int = 0
+) -> Response:
     """``code``: after a wrong code of the app ("app") or a recovery code
-    ("recovery"), the page shows that field first."""
+    ("recovery"), the page shows that field first. ``wait``: the minutes
+    in which no code of the app is taken."""
     pending = store_of(request).pending(request.cookies.get(PENDING_COOKIE))
     if pending is None:
         return _to_login("code_expired")
@@ -179,7 +186,9 @@ async def code_page(request: Request, wrong: int = 0, code: str = "") -> Respons
         "pages/login_code.html",
         page="login",
         nonce=pending.csrf,
-        err=WRONG_CODE if wrong else None,
+        err=sentence(CodeWaitError(min(wait, LONGEST_WAIT) * 60).message)
+        if wait > 0
+        else (WRONG_CODE if wrong else None),
         ways=ways(request, pending.user_id, begun.options if begun else None),
         first=_FIRST.get(code),
     )
@@ -208,6 +217,11 @@ async def sign_in_with_code(
             stamp=pending.stamp,
             answer=answer(request, kept, passkey),
         )
+    except CodeWaitError as exc:
+        # The sign-in stays: another second step passes.
+        minutes = max(1, -(-exc.retry_after // 60))
+        where = f"{CODE_PAGE}?wait={minutes}&code=recovery"
+        return RedirectResponse(where, status_code=303)
     except RateLimitedError as exc:
         store.drop_pending(pending_id)
         return _throttled(exc)

@@ -768,6 +768,16 @@ adheres to [Semantic Versioning](https://semver.org/).
   while a program runs on the database, with `StorageInUseError`. A
   `Place` has `exclusive`, the lock of a running program held for a
   block. `locked=True` for a caller that holds it already.
+- `benethos-mailbox-service`: wrong codes of an app in a row make a wait
+  that grows, per user and whatever the address: after 5 none is taken
+  for a minute, then twice as long after each 5 more, up to a day. A
+  passkey and a recovery code pass meanwhile, a right one clears it. It
+  is in the audit as `auth.code_braked`. Whoever held a password could
+  try some 14,000 codes a day.
+- **Breaking:** `benethos-mailbox-service`: a connected app is refused
+  `ui_sign_in: false` for a user, which deletes the password and the
+  second factor, and to make or change a webhook, which would go on
+  posting after the connection ended. Both answer `403`.
 
 ### Fixed
 - `benethos-mailbox-agents`: an account that does not answer, or that

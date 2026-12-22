@@ -13,7 +13,7 @@ from ..activity import ActivityLog, Actor
 from ..activity import users as said
 from ..auth import AuthService
 from ..rights import Access
-from .rules import UserRules, described, named
+from .rules import UserRules, described, named, require_no_connection
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,9 @@ class UserChanges:
         rights, but for the administrator left: that one counts every user
         a change touches."""
         user = self._rules.managed(access, "update_user", user_id)
+        if user.ui_sign_in and ui_sign_in is False:
+            # It deletes the password and the second factor.
+            require_no_connection(access)
         if name is not None:
             name = named("a user", name)
             self.require_free(name, user_id)

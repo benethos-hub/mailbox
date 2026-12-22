@@ -210,8 +210,13 @@ from becoming a way up:
   to sign in and removes none, for any user, its own included: no API
   token, no password, no second factor or device of it removed
   (`create_token`, `set_password`, `remove_second_factor`,
-  `remove_totp_device`, `remove_passkey` answer `403`). So nothing it
-  did outlives its connection.
+  `remove_totp_device`, `remove_passkey` answer `403`, and so does
+  `update_user` with `ui_sign_in: false`, which deletes the password and
+  the second factor). It makes no webhook and changes none
+  (`create_webhook`, `update_webhook`, `renew_webhook_secret` answer
+  `403`), since a webhook belongs to its user and would go on posting. So
+  no way to sign in and no webhook it had a hand in outlives its
+  connection. What it changed otherwise stays, a user it deleted as well.
 - **Disabled** ends every credential at once. Rights changes count from
   the next request.
 - A second factor for UI users, TOTP since 2026-10-09 and passkeys
