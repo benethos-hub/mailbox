@@ -39,11 +39,11 @@ PATH = re.compile(
     # The home of root, and a path into WSL from Windows.
     r"|(?<![\w.])/root/[\w.]|\\wsl(?:\.localhost|\$)\\"
     r"|(?<![\w.])/[A-Za-z]/(?:Users|home|projects)/\w"
-    r"|(?<![\w\\.])[A-Za-z]:[\\/]+(?!Program Files|Windows\b)\w"
+    r"|(?<![\w\\.])[A-Za-z]:[\\/]+(?!Program Files|Windows\b)[A-Za-z0-9_]"
 )
 # An id as the service makes it: three letters, an underscore and 64 hex
 # digits. Documents and tests write short ones, such as acc_1.
-SERVICE_ID = re.compile(r"\b[a-z]{3}_[0-9a-f]{32,}\b")
+SERVICE_ID = re.compile(r"\b[a-z]{3}_[0-9a-f]{32,}")
 CREDENTIAL = re.compile(
     # A token of the service and a signing secret of a webhook.
     r"mbx_[A-Za-z0-9_-]{16,}|whsec_[A-Za-z0-9_-]{16,}"
@@ -51,6 +51,8 @@ CREDENTIAL = re.compile(
     # GitLab token and an AWS access key.
     r"|sk-ant-[A-Za-z0-9_-]{16,}|sk-[A-Za-z0-9_-]{20,}"
     r"|glpat-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}"
+    # A token of PyPI, which begins with the name of its server.
+    r"|pypi-AgE[A-Za-z0-9_-]{16,}"
     # A Google client secret, access token and refresh token, and a
     # Microsoft client secret.
     r"|GOCSPX-[A-Za-z0-9_-]{16,}|ya29\.[A-Za-z0-9_-]{20,}|1//0[A-Za-z0-9_-]{30,}"
@@ -90,8 +92,9 @@ NAMED = re.compile(
 # A shorter value, or one with other characters such as a password holds:
 # a value in quotes, given to more names, also behind the type of a
 # variable or an index, a bare one behind an environment variable or an
-# option of a command, and one YAML ends a line with. MIXED holds each to
-# a digit and a letter, which a word of the code seldom has both of.
+# option of a command, and one YAML ends a line with, maybe before a
+# comment. MIXED holds each to a digit and a letter, which a word of the
+# code seldom has both of.
 _VALUE = r"[^\s\"'\\{}$<>]{8,}"
 _BARE = r"[^\s\"'\\{}$<>()\[\],;`]{8,}"
 WIDE_NAMED = re.compile(
@@ -100,18 +103,29 @@ WIDE_NAMED = re.compile(
     rf"[\"']{_VALUE}[\"']"
     rf"|--[a-z-]*(?:token|secret|password|passphrase|api-?key)[ =][\"']?{_BARE}"
     r"|(?:token|secret|password|passwd|passphrase|pwd|api-?key|[_-]key|_pass)"
-    rf":\s+{_BARE}\s*$",
+    rf":\s+{_BARE}\s*(?:\s#.*)?$",
     re.IGNORECASE,
 )
 WIDE_ENV = re.compile(
     r"(?:TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|PWD|_KEY|_PASS)"
     rf"(?:[\"']\s*,\s*[\"']{_VALUE}[\"']|={_BARE}(?:\s|$))"
+    # Two names of the containers here that say nothing of what they hold.
+    rf"|(?:STALWART_RECOVERY_ADMIN|SECRETS_SYSTEM)[\"']?\s*[:=]\s*[\"']?{_BARE}"
 )
+# A key that names something and opens nothing: that of a send, of a
+# cache, of an order. It is read without the word.
+KEY_OF_NOTHING = re.compile(
+    r"(idempotency|Idempotency|IDEMPOTENCY|cache|Cache|CACHE|sort|Sort|SORT)"
+    r"[_-](?:[Kk]ey|KEY)"
+)
+_COMMENT = re.compile(r"\s+#.*$")
 # What such a name is given in code without being a value: the path of a
 # *_FILE setting, a constant or the name of an environment variable, the
-# name of a field in quotes, a type and an attribute.
+# name of a field in quotes, a type, an attribute and the folder a shell
+# works in.
 REFERENCE = re.compile(
     r"_FILE[\"']?\s*[:=]"
+    r"|^PWD=/"
     r"|[:=]\s*[\"']?[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$"
     r"|[:=]\s*[\"'][a-z]+(?:_[a-z]+)+$"
     r"|[:=]\s*[A-Z][a-z]+(?:[A-Z][a-z]+)+$"
@@ -178,10 +192,12 @@ def _mixed(found: str) -> bool:
 
 def credentials(line: str) -> list[str]:
     """What in ``line`` looks like a credential, each cut to its start."""
+    line = KEY_OF_NOTHING.sub(r"\1", line)
     found = [m.group(0).rstrip() for m in CREDENTIAL.finditer(line)]
     found += [m.group(0).rstrip() for m in NAMED.finditer(line)]
     wide = [*WIDE_NAMED.finditer(line), *WIDE_ENV.finditer(line)]
-    found += [text for m in wide if _mixed(text := m.group(0).rstrip())]
+    parts = [_COMMENT.sub("", m.group(0)).rstrip() for m in wide]
+    found += [text for text in parts if _mixed(text)]
     starts = [text[:12] for text in found if not REFERENCE.search(text)]
     return list(dict.fromkeys(starts))
 
@@ -269,6 +285,11 @@ CREDENTIALS = {
     "pass": "SMTP_PASS" + "=" + "Tr0ub4dor",
     "other-scheme": "Authorization: " + "Token " + "a1b2c3d4e5f6",
     "url-no-user": "redis://" + ":" + "Tr0ub4dor3x" + "@" + "host.example/0",
+    "yaml-comment": "password: " + "Tr0ub4dor" + "  # the one of admin",
+    "pypi-token": "twine upload -p " + "pypi" + "-AgE" + "IcHlwaS5vcmcCJDk4",
+    "recovery-admin": "STALWART_RECOVERY_ADMIN" + "=" + "admin:" + "Tr0ub4dor",
+    "system-secret": "SECRETS_SYSTEM" + "=" + "3f9a0b1c" * 4,
+    "system-secret-yaml": "      SECRETS_SYSTEM" + ": " + "3f9a0b1c" * 4,
     "jwt": "eyJ" + "hbGciOiJIUzI1NiJ9" + ".eyJ" + "zdWIiOiIxIn0" + "." + _RANDOM,
 }
 
@@ -294,10 +315,16 @@ PROJECT_PATHS = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     "      - ./caddy.d:/etc/caddy/caddy.d:ro",
     r"re.compile(r'\d:\d')",
+    # Read alike by the hook, whatever the letters of its shell.
+    "D:" + "\\Ärger\\x",
     "see https://example.org/home/page",
 ]
 # An id as the service gives it to a real record, and short ones.
-IDS = ["account " + "acc" + "_" + "3f9a" * 16, "token " + "tok" + "_" + "0b1c" * 16]
+IDS = [
+    "account " + "acc" + "_" + "3f9a" * 16,
+    "token " + "tok" + "_" + "0b1c" * 16,
+    "with letters behind it " + "acc" + "_" + "3f9a" * 16 + "xyz",
+]
 SHORT_IDS = "account acc_1, message m1, the commit 3f9a0b1c"
 
 # A name that is given something else than a value.
@@ -319,6 +346,16 @@ REFERENCES = [
     "password: str | None = None",
     'token = os.environ.get("MAILBOX_SERVICE_TOKEN")',
     "a token mbx_…a1 and a secret whsec_new",
+    'await client.send_message(account, message, idempotency_key="order-2026-12")',
+    '"Idempotency-Key": "order-2026-12-22"',
+    "IDEMPOTENCY_KEY=order-2026-12-22",
+    'sort_key = "created_at2"',
+    'cache_key = "user:1234:profile"',
+    "    cache-key: uv-3.15-linux",
+    "PWD=/srv/app2/data",
+    "    password: changeme  # step 2 of 3",
+    "STALWART_RECOVERY_ADMIN=admin:$ADMIN_PASSWORD",
+    "      SECRETS_SYSTEM: ${SECRETS_SYSTEM_2}",
 ]
 
 AT = "@"

@@ -15,6 +15,7 @@ stands in it.
 from __future__ import annotations
 
 import io
+import os
 import re
 import shlex
 import subprocess
@@ -72,28 +73,62 @@ PROBE = '(exit 3); code=$?; echo "$code  `echo read`"; exit $code'
 PROBED = (3, b"3  read")
 
 
+# How long the shell may take for it, in seconds. One that waits, such as
+# ssh for a password, would hold the check up without a word.
+PROBE_SECONDS = 30.0
+
+
+def _words(shell: str, windows: bool = os.name == "nt") -> list[str]:
+    """``shell`` as the words of a command. On Windows a backslash is part
+    of a path, not of the quoting."""
+    words = shlex.shlex(shell, posix=True)
+    words.whitespace_split = True
+    words.commenters = ""
+    if windows:
+        words.escape = ""
+    return list(words)
+
+
 class DockerHost:
     """The shell of the Docker host, each command a script of ``sh -c``,
     its output kept and never printed."""
 
     def __init__(self, shell: str) -> None:
-        self._prefix = shlex.split(shell)
+        self._prefix = _words(shell)
         self._form = self._found_form() if self._prefix else FORMS[0]
 
     def _found_form(self) -> Callable[[str], list[str]]:
         """The way a script reaches the shell whole. Without one nothing is
         run: half of a script would act in the wrong folder."""
         for form in FORMS:
-            done = self._called(form(PROBE))
+            try:
+                done = self._called(form(PROBE), timeout=PROBE_SECONDS)
+            except OSError:
+                raise RuntimeError(
+                    f"LIVE_DOCKER_SHELL names a program that is not found: "
+                    f"{self._prefix[0]}"
+                ) from None
+            except subprocess.TimeoutExpired:
+                raise RuntimeError(
+                    f"LIVE_DOCKER_SHELL names a shell that did not answer within "
+                    f"{PROBE_SECONDS:g} seconds: does it wait for a password?"
+                ) from None
             if (done.returncode, done.stdout.strip()) == PROBED:
                 return form
         raise RuntimeError("LIVE_DOCKER_SHELL names a shell that runs no script whole")
 
     def _called(
-        self, command: list[str], stdin: bytes | None = None
+        self,
+        command: list[str],
+        stdin: bytes | None = None,
+        timeout: float | None = None,
     ) -> subprocess.CompletedProcess[bytes]:
         return subprocess.run(
-            [*self._prefix, *command], input=stdin, capture_output=True, check=False
+            [*self._prefix, *command],
+            input=stdin,
+            capture_output=True,
+            check=False,
+            timeout=timeout,
         )
 
     def run(

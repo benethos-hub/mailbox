@@ -492,3 +492,17 @@ def test_the_production_setup_runs_again_after_a_stop(folder: str) -> None:
     script = (CONTAINERS / folder / "setup.sh").read_text("utf-8")
     assert "CREATE ROLE" in script
     assert made_again(script) == []
+
+
+def test_a_worker_that_is_stopped_may_finish_its_message() -> None:
+    """Every folder that runs a worker gives it the time of one call of the
+    model, 120 seconds, and some: Docker kills it after 10 else."""
+    folders = []
+    for path in sorted(CONTAINERS.rglob("compose.yaml")):
+        text = path.read_text("utf-8")
+        if not re.search(r'command: \["worker"', text):
+            continue
+        folders.append(path.parent.relative_to(CONTAINERS).as_posix())
+        [seconds] = re.findall(r"^  stop_grace_period: (\d+)s$", text, re.M)
+        assert int(seconds) >= 130, path
+    assert folders == ["development/mailbox-agents", "production/mailbox-agents"]
