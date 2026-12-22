@@ -122,6 +122,8 @@ users = sa.Table(
     _str("time_zone"),
     # The user's own addresses a file to attach may be fetched from.
     _str("attach_urls", required=True, default="[]"),
+    # One line of what the user is or is for, none when not set.
+    _str("description"),
     sa.Index("users_name_lower", "name_lower", unique=True),
     sa.Index("users_position", "position", unique=True),
 )

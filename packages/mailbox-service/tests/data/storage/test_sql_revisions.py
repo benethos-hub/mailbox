@@ -162,6 +162,24 @@ def test_schema_32_gives_every_user_an_empty_list_of_addresses(
     assert [tuple(row) for row in kept] == [("usr", "u", "[]")]
 
 
+def test_schema_33_gives_every_user_no_description(conn: sa.Connection) -> None:
+    revisions.REVISIONS.upgrade(conn, 32)
+    with conn.begin():
+        conn.exec_driver_sql(
+            "INSERT INTO users (id, name, roles, service, grants, disabled,"
+            " ui_sign_in, attach_urls) VALUES ('usr', 'u', '[]', '[]', '[]', 0, 1,"
+            " '[\"https://files.example.org/\"]')"
+        )
+    revisions.REVISIONS.upgrade(conn, 33)
+    with conn.begin():
+        kept = conn.exec_driver_sql(
+            "SELECT id, name, attach_urls, description FROM users"
+        ).all()
+    assert [tuple(row) for row in kept] == [
+        ("usr", "u", '["https://files.example.org/"]', None)
+    ]
+
+
 def test_a_new_database_is_made_by_the_revisions(tmp_path: Path) -> None:
     db = Database(tmp_path / "new.db")
     assert db.migrated is not None

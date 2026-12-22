@@ -207,6 +207,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   recipients before Save. New role loads a role the same way, beside
   its four templates: the id of the new role is typed, and a loaded
   grant may stay without an account there.
+- `benethos-mailbox-service`: a user has an optional `description`, one
+  line of what it is or is for, null while none is set. A user read
+  through the API carries it. Schema 33 adds it, empty for every user.
 
 ### Changed
 - `benethos-mailbox-service`: a locked button of the UI looks locked:

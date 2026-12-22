@@ -16746,6 +16746,18 @@
             "title": "Attach Urls",
             "description": "The user's own addresses the MCP server may fetch a file to attach from, beside those of the installation. Each is https, or http for 127.0.0.1, ::1 and localhost alone, with no user, query or fragment. Read here, changed on the pages of the UI alone, with the password once more."
           },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "One line of what the user is or is for, at most 200 characters. Null while none is set."
+          },
           "has_password": {
             "type": "boolean",
             "title": "Has Password",
