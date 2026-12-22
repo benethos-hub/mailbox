@@ -121,7 +121,10 @@ These rules bind every page.
    one `h1` and one `main`, the sign-in pages too. A page of the layout
    starts with the link "Skip to the content", out of sight until the
    keyboard reaches it, and Enter on it puts the focus on `main`
-   (`test_ui_landmarks.py`, `browser/test_keyboard.py`).
+   (`test_ui_landmarks.py`, `browser/test_keyboard.py`). The focus ring
+   is 2 px in the accent colour on every control the keyboard reaches:
+   inside the head of a folding card and a tab, apart from a filled
+   button by 2 px.
 
 ## 10. Decided
 

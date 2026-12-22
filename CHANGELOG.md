@@ -566,6 +566,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: every page of the UI starts with a link
   "Skip to the content" for the keyboard, and every page has one main
   heading and one main region, the sign-in pages too.
+- `benethos-mailbox-service`: the focus ring shows on the head of a
+  folding card and on a tab, and stands apart from a filled button.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

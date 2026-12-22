@@ -35,3 +35,40 @@ def test_the_first_tab_skips_to_the_content(
         expect(skip).to_be_in_viewport()
         page.keyboard.press("Enter")
         expect(page.locator("main#content")).to_be_focused()
+
+
+# The ring of the element with the focus: width, style and offset.
+RING = """el => {
+    const style = getComputedStyle(el);
+    return [style.outlineWidth, style.outlineStyle, style.outlineOffset];
+}"""
+
+
+def test_the_focus_ring_shows_on_a_folding_card_a_tab_and_a_primary_button(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    name, password = apart(browser_admin, services)
+    with served(settings, services) as base:
+        sign_in(page, base, name, password)
+        page.goto(f"{base}/ui/settings")
+        # A key pressed first: a focus after it counts as the keyboard's.
+        page.keyboard.press("Shift")
+        summary = page.locator("details.card > summary.card-summary").first
+        summary.focus()
+        assert summary.evaluate(RING) == ["2px", "solid", "-2px"]
+        user = services.auth.user_named(name)
+        assert user is not None
+        page.goto(f"{base}/ui/users/{user.id}")
+        page.keyboard.press("Shift")
+        tab = page.locator(".tabs a").nth(1)
+        tab.focus()
+        assert tab.evaluate(RING) == ["2px", "solid", "-2px"]
+        # A button takes the ring when Tab reaches it, not from a script.
+        page.goto(f"{base}/ui/users/new")
+        primary = page.locator("main form button.primary").last
+        page.locator("#f-name").focus()
+        for _ in range(30):
+            if primary.evaluate("el => el === document.activeElement"):
+                break
+            page.keyboard.press("Tab")
+        assert primary.evaluate(RING) == ["2px", "solid", "2px"]
