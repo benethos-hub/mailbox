@@ -25,7 +25,7 @@ from .attach_urls import AttachUrlService
 from .connections import ConnectionService
 from .effective import CallerConnection, Effective, EffectiveRights
 from .passwords import OneTimePassword, PasswordService
-from .rules import UserRules, named
+from .rules import UserRules, described, named
 
 BY_NAME = paging.Order[User]("u_", lambda u: (u.name.casefold(), u.id))
 
@@ -208,6 +208,7 @@ class UserService:
         *,
         service: list[str] | None = None,
         ui_sign_in: bool = False,
+        description: str | None = None,
     ) -> User:
         """A new user. Without ``ui_sign_in`` an API user: tokens only."""
         access.require("create_user")
@@ -220,6 +221,7 @@ class UserService:
             service=service or [],
             grants=grants,
             ui_sign_in=ui_sign_in,
+            description=described(description or ""),
         )
         self._rules.check_grantable(access, user)
         self._rules.require_givable((), user.roles)
@@ -239,10 +241,12 @@ class UserService:
         grants: list[Grant] | None = None,
         disabled: bool | None = None,
         ui_sign_in: bool | None = None,
+        description: str | None = None,
     ) -> User:
         """Switching ``ui_sign_in`` off deletes the password and the second
         factor, which ends the user's UI sessions. Nobody disables itself
-        or takes its own UI sign-in."""
+        or takes its own UI sign-in. ``description`` None leaves it, an
+        empty text takes it away."""
         planned = self._plan(
             access,
             user_id,
@@ -252,6 +256,7 @@ class UserService:
             grants=grants,
             disabled=disabled,
             ui_sign_in=ui_sign_in,
+            description=description,
         )
         self._rules.require_an_administrator(replaced=[planned.after])
         with self._activity.atomic():
@@ -269,6 +274,7 @@ class UserService:
         grants: list[Grant] | None = None,
         disabled: bool | None = None,
         ui_sign_in: bool | None = None,
+        description: str | None = None,
     ) -> _Planned:
         """The change ``update_user`` makes, checked within the caller's
         rights, but for the administrator left: that one counts every user
@@ -282,7 +288,7 @@ class UserService:
                 raise ConflictError("a user cannot disable itself")
             if ui_sign_in is False:
                 raise ConflictError("a user cannot take its own UI sign-in")
-        changes = {
+        changes: dict[str, object] = {
             key: value
             for key, value in {
                 "name": name,
@@ -294,6 +300,8 @@ class UserService:
             }.items()
             if value is not None
         }
+        if description is not None:
+            changes["description"] = described(description)
         updated = user.model_copy(update=changes)
         # Only rights given now must be known. A stored one may name a
         # right a release renamed, and grants nothing by it.
