@@ -790,6 +790,24 @@ adheres to [Semantic Versioning](https://semver.org/).
   something, such as the bin of a row and Delete for good in the head
   of a mail, is red at rest, not only when pointed at, so on a touch
   screen it is red too. The other icon buttons stay quiet.
+- `benethos-mailbox-common`: the text of an HTML mail is made in a time
+  that grows with its length alone. A mail of 60 KB with elements
+  nested deep, or long HTML without `</p>`, held the service, the MCP
+  server and the agents for seconds each time it was read.
+- `benethos-mailbox-common`: text a mail hides with `!important`, with a
+  CSS comment in its style, `opacity:0%`, `mso-hide:all`, no width, a
+  second `style` attribute or a self-closing tag no longer reaches the
+  mail page, a model or an agent as visible text.
+- `benethos-mailbox-common`: an HTML mail that leaves out `</head>` no
+  longer reads as empty, nor does what follows a hidden paragraph, item
+  or cell without its end tag. The text of `<noscript>` is shown, as in
+  a mail program.
+- `benethos-mailbox-common`: the text of an HTML mail names where a link
+  leads also for `HTTPS://`, an address with a blank before it, one
+  without its scheme, a link never closed and a second `href`.
+- `benethos-mailbox-mcp`: a mail whose subject is a `<` and thousands of
+  blanks no longer holds the server for seconds. A subject, a name and
+  a file name a sender wrote are cut to 1,000 characters.
 
 ## [0.19.0] - 2026-12-20
 
