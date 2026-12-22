@@ -73,6 +73,9 @@ Part of [UI.md](../UI.md): section 7.
   folded, its head "Folders · Inbox" naming the folder shown, and opens
   without a script. In a wider window it stands open, its head the
   card's own, where the browser can show a folded card's content.
+  The browser suite holds the main pages to it at 390 and at 700 px:
+  no page wider than the window, no control past its card
+  (`browser/test_narrow_pages.py`).
   Other tables keep their columns. Under 860 px the actions of a row
   stay at the right edge of a table wider than its card, with a
   shadow while more of it lies beyond, and the column Credentials of
