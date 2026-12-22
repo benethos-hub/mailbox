@@ -128,3 +128,38 @@ def test_new_user_takes_a_description_and_keeps_it_after_a_refusal(
     assert "night created." in made.text
     [night] = services.users.list_users(ADMIN, name="night")
     assert night.description == TEXT
+
+
+LONG = "A reader for the team that answers the mail of the night shift, and more"
+
+
+def test_the_description_stands_under_the_name_cut_where_it_is_long(
+    ui: TestClient, services: Services
+) -> None:
+    services.users.create_user(ADMIN, "night", [], [], description=TEXT)
+    long = services.users.create_user(ADMIN, "team", [], [], description=LONG)
+    services.users.create_user(ADMIN, "plain", [], [])
+    rows = ui.get("/ui/users").text
+    # Short: whole and without a tooltip.
+    assert f'<span class="sub">{TEXT}</span>' in rows
+    # Long: cut at 60 with the ellipsis, the whole as its tooltip.
+    cut = LONG[:59] + "…"
+    assert f'<span class="sub" title="{LONG}">{cut}</span>' in rows
+    assert len(cut) == 60
+    # None: no line at all for that user.
+    plain = rows[rows.index(">plain</a>") :]
+    assert not plain[: plain.index("</td>")].count('class="sub"')
+    # Whole in the head of the user's page.
+    head = ui.get(f"/ui/users/{long.id}").text
+    assert f'<div class="sub">{LONG}</div>' in head
+
+
+def test_the_overview_and_a_role_show_it(ui: TestClient, services: Services) -> None:
+    me = next(u for u in services.users.list_users(ADMIN) if u.name == "admin")
+    services.users.update_user(ADMIN, me.id, description=TEXT)
+    home = ui.get("/ui").text
+    assert f'<dd>admin<span class="sub">{TEXT}</span></dd>' in home
+    services.roles.create_role(ADMIN, "night-role", [])
+    services.users.update_user(ADMIN, me.id, roles=["night-role"])
+    role = ui.get("/ui/roles/night-role").text
+    assert f'href="/ui/users/{me.id}" title="{TEXT}">admin</a>' in role

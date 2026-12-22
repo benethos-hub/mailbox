@@ -123,7 +123,11 @@ it is not sent (2026-12-12). A new user of the API only lands on its
 tab Access with "x created. It has no token yet: make one below.",
 where the first token is made, for a caller who may make one. The
 Users list names a user by its name
-and roles, without its id. A list of accounts, users, roles or webhooks
+and roles, without its id, and its description on a line under the
+name, cut at 60 characters with "…" and then whole as the tooltip
+(macro `sub_line`). The card You of the Overview shows it under the
+name as well, the head of the user's page whole, and a role's page as
+the tooltip of each user that holds it (2026-12-22). A list of accounts, users, roles or webhooks
 names its count once, in the head of its card.
 
 A user that signs in to the API only has the tag **API only** in the

@@ -6,7 +6,7 @@
 {% from "components/grants.html" import grant_editor, grants_of, role_checks, role_tags, sending_of, service_editor, service_of %}
 {% block title %}{{ user.name }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ user.name }}{% endblock %}
-{% block subheading %}{% if can_list_users %}{{ breadcrumb([("Users", "/ui/users"), (user.name, None)]) }}{% endif %}{% endblock %}
+{% block subheading %}{% if can_list_users %}{{ breadcrumb([("Users", "/ui/users"), (user.name, None)]) }}{% endif %}{% if user.description %}<div class="sub">{{ user.description }}</div>{% endif %}{% endblock %}
 {% block content %}
 {% if new_token %}
 {% call secret_card("New token", new_token) %}Copy it now. A program sends it to the API as a Bearer token, and the MCP server takes it as <code>MAILBOX_SERVICE_TOKEN</code>. Only its hash is kept. It cannot be shown again.{% endcall %}
