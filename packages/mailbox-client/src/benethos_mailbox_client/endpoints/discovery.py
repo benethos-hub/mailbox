@@ -22,7 +22,13 @@ from .readings import time
 def discover_account(email: str) -> Call[Discovery]:
     """The ways to connect ``email``: the kind of account, its servers,
     how it signs in, the recommended one first."""
-    return Call("POST", path("discovery"), _discovery, json={"email": email})
+    return Call(
+        "POST",
+        path("discovery"),
+        _discovery,
+        json={"email": email},
+        only_reads=True,
+    )
 
 
 def start_device_oauth(

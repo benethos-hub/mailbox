@@ -18,6 +18,7 @@ from benethos_mailbox_client import (
     Reference,
     message_body,
 )
+from benethos_mailbox_common.mail import beside
 
 from ... import __version__
 from ...errors import (
@@ -300,7 +301,8 @@ class Mailbox:
         found = await self._read(ref.account_id, ref.message_id)
         with as_described():
             folders = await _refs(self, ref.account_id, found.folder_ids)
-        return as_message(ref, found, folders)
+        html = len(found.html_body or "")
+        return await beside.beside_the_loop(html, as_message, ref, found, folders)
 
     async def thread(self, account_id: str, thread_id: str) -> Thread:
         """A thread, its messages oldest first, each without its text."""

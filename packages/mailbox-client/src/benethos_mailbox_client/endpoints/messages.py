@@ -123,6 +123,7 @@ def get_message_summaries(
         path("accounts", account_id, "messages", "summaries"),
         _summaries,
         json={"ids": message_ids},
+        only_reads=True,
     )
 
 

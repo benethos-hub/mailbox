@@ -77,7 +77,6 @@ def test_keeps_what_a_reader_sees() -> None:
         "color: white; background: white",
         "color:rgb(1, 2, 3); background-color:rgb(1, 2, 3)",
         "color:hsl(0 0% 100%); background-color:hsl(0 0% 100%)",
-        "mso-hide:all",
         "width:0; overflow:hidden",
         "max-width:0px;overflow:hidden",
         "opacity:0%",
@@ -111,7 +110,8 @@ def test_text_hidden_by_its_style_is_left_out(style: str) -> None:
         "left: -9999px; position: static",
         "width:0",
         "opacity:50%",
-        "mso-hide:none",
+        # Hidden in Outlook alone, which shows another copy.
+        "mso-hide:all",
         "display:block !important; display:none",
         "/* display:none */",
         # White on the white of the page: the element names one colour.
@@ -255,6 +255,11 @@ def test_text_after_what_was_hidden_is_shown(html: str, shown: str) -> None:
         ('<a href="//evil.example/x">bank</a>', "//evil.example/x"),
         ('<a href="ht\ttps://evil.example/x">bank</a>', "https://evil.example/x"),
         ('<a href="https://evil.example/x">bank', "https://evil.example/x"),
+        # A browser follows each of these to the same place.
+        (r'<a href="https:\\evil.example\x">bank</a>', r"https:\\evil.example\x"),
+        ('<a href="https:/evil.example/x">bank</a>', "https:/evil.example/x"),
+        ('<a href="https:evil.example/x">bank</a>', "https:evil.example/x"),
+        (r'<a href="\\evil.example/x">bank</a>', r"\\evil.example/x"),
         (
             '<a href="https://evil.example/x" href="https://bank.example">bank</a>',
             "https://evil.example/x",
@@ -263,6 +268,11 @@ def test_text_after_what_was_hidden_is_shown(html: str, shown: str) -> None:
 )
 def test_a_link_shows_where_it_leads(link: str, address: str) -> None:
     assert from_html(link) == f"bank ({address})"
+
+
+@pytest.mark.parametrize("href", ["mailto:a@h.example", "#top", "/x", "httpsx:y"])
+def test_a_link_within_the_mail_adds_nothing(href: str) -> None:
+    assert from_html(f'<a href="{href}">label</a>') == "label"
 
 
 def test_a_link_ends_where_the_next_one_begins() -> None:
@@ -282,6 +292,13 @@ def test_a_link_ends_where_the_next_one_begins() -> None:
         "<b hidden>" * 50_000 + "<div>x</b>" * 50_000,
         "<div>" * 50_000 + "<span>" * 50_000 + "</p></li></h1>" * 50_000,
         '<p style="' + "/*" * 100_000 + '">',
+        '<b style="font-size:1em">' * 50_000
+        + '<div style="font-size:1em">x</b>' * 50_000,
+        "<p>" + '<b style="font-size:1em">' * 50_000 + "<p>x" * 50_000,
+        "<table>" + "<b hidden><tr>" * 50_000,
+        '<p style="background:' + "(a()" * 100_000 + '">',
+        '<p style="color:rgba(0,0,0,' + "0" * 100_000 + 'x)">',
+        '<p style="font:' + "bold " * 100_000 + '">',
     ],
     ids=[
         "nested",
@@ -293,6 +310,12 @@ def test_a_link_ends_where_the_next_one_begins() -> None:
         "misnested",
         "none-open",
         "comments",
+        "misnested-looks",
+        "looks-again",
+        "between-cells",
+        "brackets",
+        "zeros",
+        "words",
     ],
 )
 def test_a_mail_made_to_take_long_does_not(html: str) -> None:

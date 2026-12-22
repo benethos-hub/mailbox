@@ -81,14 +81,11 @@
     ]
   },
   "benethos_mailbox_client.answers": {
-    "MAY_BE_DONE": {
-      "value": "The request may have been done: repeat a send with the same arguments, look before repeating anything else."
-    },
     "answer": {
-      "signature": "(response: 'httpx.Response') -> 'Any'"
+      "signature": "(response: 'httpx.Response', *, reads: 'bool' = True) -> 'Any'"
     },
     "api_error": {
-      "signature": "(response: 'httpx.Response') -> 'ApiError'"
+      "signature": "(response: 'httpx.Response', *, reads: 'bool' = True) -> 'ApiError'"
     },
     "failure": {
       "signature": "(exc: 'httpx.TransportError', base_url: 'str', seconds: 'float', *, reads: 'bool' = True) -> 'MailboxError'"
@@ -100,7 +97,7 @@
       "signature": "(base_url: 'str', seconds: 'float', *, reads: 'bool' = True) -> 'Iterator[None]'"
     },
     "unreadable": {
-      "signature": "() -> 'ApiError'"
+      "signature": "(*, reads: 'bool' = True) -> 'ApiError'"
     }
   },
   "benethos_mailbox_client.attachments": {
@@ -163,6 +160,10 @@
           "default": "None"
         },
         "raw": {
+          "type": "bool",
+          "default": "False"
+        },
+        "only_reads": {
           "type": "bool",
           "default": "False"
         }
@@ -1038,7 +1039,7 @@
       ],
       "methods": {
         "__init__": {
-          "signature": "(self, status: 'int', code: 'str', message: 'str', retry_after: 'int | None' = None) -> 'None'"
+          "signature": "(self, status: 'int', code: 'str', message: 'str', retry_after: 'int | None' = None, *, may_be_done: 'bool' = False) -> 'None'"
         }
       }
     },
@@ -1047,20 +1048,23 @@
         "benethos_mailbox_client.errors.MailboxError"
       ]
     },
+    "MAY_BE_DONE": {
+      "value": "The request may have been done: repeat a send with the same arguments, look before repeating anything else."
+    },
     "MailboxError": {
       "bases": [
         "builtins.Exception"
-      ]
-    },
-    "ServiceTimeoutError": {
-      "bases": [
-        "benethos_mailbox_client.errors.MailboxError"
       ],
       "methods": {
         "__init__": {
           "signature": "(self, message: 'str' = '', *, may_be_done: 'bool' = False) -> 'None'"
         }
       }
+    },
+    "ServiceTimeoutError": {
+      "bases": [
+        "benethos_mailbox_client.errors.MailboxError"
+      ]
     },
     "ServiceUnavailableError": {
       "bases": [

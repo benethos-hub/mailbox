@@ -28,6 +28,10 @@ _REFUSED = b'{"error":{"code":"unauthorized","message":"bearer token required"}}
 
 # Binds only this machine can reach.
 LOCALHOST_BINDS = urls.LOOPBACK
+# This machine as a client names it: with any port, and without one on
+# port 80, which no client writes.
+_LOCAL = ("127.0.0.1", "localhost", "[::1]")
+_PORTS = (":*", "")
 
 
 class UnguardedError(ValueError):
@@ -151,11 +155,9 @@ def transport_security(
     if host in LOCALHOST_BINDS:
         return TransportSecuritySettings(
             enable_dns_rebinding_protection=True,
-            allowed_hosts=["127.0.0.1:*", "localhost:*", "[::1]:*"],
+            allowed_hosts=[name + port for name in _LOCAL for port in _PORTS],
             allowed_origins=[
-                "http://127.0.0.1:*",
-                "http://localhost:*",
-                "http://[::1]:*",
+                f"http://{name}{port}" for name in _LOCAL for port in _PORTS
             ],
         )
     return TransportSecuritySettings(enable_dns_rebinding_protection=False)

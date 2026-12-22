@@ -68,3 +68,38 @@ def test_a_secret_noted_again_is_the_newest(monkeypatch: pytest.MonkeyPatch) -> 
         redact.note(secret)
     said = redact.redact("first-secret second-secret third-secret")
     assert said == "*** second-secret ***"
+
+
+ODD = "p@ss w\u00f6rd!'x\"\\#/+"  # pragma: allowlist secret
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        # As httpx writes the user part of a URL, and SQLAlchemy a URL whose
+        # password is shown.
+        "p%40ss%20w%C3%B6rd!'x%22%5C%23%2F+",
+        "p%40ss w%C3%B6rd%21'x%22%5C%23%2F%2B",
+        quote(ODD, safe="").lower(),
+        quote_plus(ODD),
+        "p%40ss+w\u00f6rd!'x\"\\#/+",
+    ],
+)
+def test_a_secret_is_masked_however_a_url_encodes_it(written: str) -> None:
+    redact.note(ODD)
+    assert redact.redact(f"the user me with {written} at h") == (
+        "the user me with *** at h"
+    )
+
+
+def test_the_longest_encoded_secret_goes_first() -> None:
+    redact.note("inner@part")
+    redact.note("outer-inner@part-end")
+    assert redact.redact("a outer-inner%40part-end b") == "a *** b"
+
+
+def test_a_secret_of_letters_alone_costs_one_form() -> None:
+    redact.forget()
+    redact.note("only-Letters_and.digits~123")
+    redact.redact("x")
+    assert redact._forms == (["only-Letters_and.digits~123"],) * 2

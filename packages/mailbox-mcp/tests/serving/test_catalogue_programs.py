@@ -5,6 +5,7 @@ none of its other settings but those of serving."""
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any
 
@@ -219,3 +220,21 @@ def test_origins_that_name_no_host_still_refuse_a_catalogue_per_caller(
     monkeypatch.setenv("MAILBOX_MCP_ALLOWED_ORIGINS", "*://mcp.example.org")
     with pytest.raises(SystemExit, match="set MAILBOX_MCP_ALLOWED_HOSTS"):
         cli.main(["passthrough"])
+
+
+@pytest.mark.parametrize("program", ["token", "passthrough", "oauth"])
+def test_a_catalogue_over_http_warns_of_no_token(
+    monkeypatch: pytest.MonkeyPatch,
+    no_service: list[httpx.Request],
+    caplog: pytest.LogCaptureFixture,
+    program: str,
+) -> None:
+    """It runs no tool, and two of the programs refuse the setting."""
+    monkeypatch.setenv("MAILBOX_MCP_CATALOGUE", "true")
+    monkeypatch.setattr(http_serving, "run_http", lambda *_, **__: None)
+    arguments = ["--transport", "streamable-http"] if program == "token" else [program]
+    with caplog.at_level(logging.INFO):
+        cli.main(arguments)
+    assert "MAILBOX_MCP_BEARER_TOKEN" not in caplog.text
+    assert "this server's user" not in caplog.text
+    assert "A catalogue: whoever reaches it lists the tools" in caplog.text

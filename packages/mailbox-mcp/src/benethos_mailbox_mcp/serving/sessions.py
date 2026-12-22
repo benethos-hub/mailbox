@@ -61,9 +61,13 @@ class Sessions:
     async def serve(
         self, user: str, app: ASGIApp, scope: Scope, receive: Receive, send: Send
     ) -> None:
-        """``app`` for one request of ``user``, its session counted."""
+        """``app`` for one request of ``user``, its session counted. A
+        request that names one this door saw nobody open is not: its id is
+        whatever the caller wrote."""
         named, opening = _header(scope, MCP_SESSION_ID_HEADER), opens(scope)
-        if named is None and not opening:
+        if not opening and (
+            not _has_sessions(scope) or (user, named) not in self._open
+        ):
             await app(scope, receive, send)
             return
         first = f"opening {next(self._numbers)}"
@@ -85,7 +89,7 @@ class Sessions:
                 elif scope.get("method") == "DELETE":
                     stays = known and status >= _REFUSED
                 else:
-                    stays = status < _REFUSED or (known and status != _GONE)
+                    stays = known and status != _GONE
                 if stays:
                     self._open[key] = session
             await send(message)
@@ -102,8 +106,12 @@ def opens(scope: Scope) -> bool:
     """Whether a request would open a session: it names none, in a version
     of the protocol that has them. Since 2026-07-28 a request stands
     alone."""
-    if _header(scope, MCP_SESSION_ID_HEADER) is not None:
-        return False
+    return _header(scope, MCP_SESSION_ID_HEADER) is None and _has_sessions(scope)
+
+
+def _has_sessions(scope: Scope) -> bool:
+    """Whether a request is of a version that has sessions. The library
+    heeds an id in no other."""
     version = _header(scope, MCP_PROTOCOL_VERSION_HEADER)
     return version is None or version in HANDSHAKE_PROTOCOL_VERSIONS
 

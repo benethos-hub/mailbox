@@ -110,6 +110,7 @@
   "benethos_mailbox_common.mail": {
     "__all__": [
       "addresses",
+      "beside",
       "marks",
       "plaintext"
     ]
@@ -134,6 +135,21 @@
     },
     "readable": {
       "signature": "(name: 'str | None', email: 'str', *, quoted: 'bool' = False) -> 'str'"
+    }
+  },
+  "benethos_mailbox_common.mail.beside": {
+    "LONG": {
+      "value": 50000
+    },
+    "P": {
+      "source": "ParamSpec(\"P\")"
+    },
+    "T": {
+      "source": "TypeVar(\"T\")"
+    },
+    "beside_the_loop": {
+      "signature": "(length: 'int', read: 'Callable[P, T]', *args: 'P.args', **kwargs: 'P.kwargs') -> 'T'",
+      "async": true
     }
   },
   "benethos_mailbox_common.mail.marks": {

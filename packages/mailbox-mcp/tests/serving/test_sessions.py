@@ -18,6 +18,19 @@ from ..callers_helpers import ALICE, BOB, Service, app_of
 from ..clocks import Seconds
 from .http_helpers import INITIALIZE, MCP_HEADERS, PING
 
+# A request of the protocol 2026-07-28, which stands alone.
+LIST_ALONE = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list",
+    "params": {
+        "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+    },
+}
+
 
 def _scope(session: str | None = None, method: str = "POST") -> dict[str, Any]:
     headers = [] if session is None else [(b"mcp-session-id", session.encode())]
@@ -103,6 +116,13 @@ async def test_an_unknown_session_refused_is_not_counted(held: Sessions) -> None
     assert not held.full("alice")
 
 
+async def test_an_id_nobody_opened_is_not_kept(held: Sessions) -> None:
+    for name in ("a", "b", "c", "x" * 4000):
+        await _request(held, "alice", name, status=200)
+    assert not held.full("alice")
+    assert held._open == {}
+
+
 async def test_requests_under_way_count_and_an_error_gives_the_place_back(
     held: Sessions,
 ) -> None:
@@ -155,6 +175,16 @@ def test_one_session_more_is_429_for_that_user_alone(
             "Mcp-Protocol-Version": "2025-06-18",
         }
         assert post(client, ALICE, PING, **first).status_code == 200
+        # The library heeds no id of a session in the protocol without
+        # them, so a made-up one takes no place.
+        for number in range(5):
+            alone = {
+                "Mcp-Session-Id": f"made-up-{number}",
+                "Mcp-Protocol-Version": "2026-07-28",
+                "Mcp-Method": "tools/list",
+            }
+            assert post(client, BOB, LIST_ALONE, **alone).status_code == 200
+        assert post(client, BOB, INITIALIZE).status_code == 200
         ended = client.delete(
             "/mcp", headers={"Authorization": f"Bearer {ALICE}", **first}
         )

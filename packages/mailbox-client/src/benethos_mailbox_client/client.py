@@ -208,7 +208,7 @@ class MailboxClient:
             ) as response:
                 if not response.is_success:
                     await response.aread()
-                    raise api_error(response)
+                    raise api_error(response, reads=call.reads)
                 async for chunk in response.aiter_bytes():
                     if not collected.add(chunk):
                         break

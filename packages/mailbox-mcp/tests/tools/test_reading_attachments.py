@@ -18,9 +18,10 @@ import pypdfium2 as pdfium
 import pytest
 from mcp.types import ContentBlock, ImageContent, TextContent
 
+from benethos_mailbox_common.mail import beside
 from benethos_mailbox_common.values import sizes
 from benethos_mailbox_mcp.errors import ToolError
-from benethos_mailbox_mcp.rendering import pdf
+from benethos_mailbox_mcp.rendering import mail, pdf
 from benethos_mailbox_mcp.rendering.images import MAX_IMAGE_SIDE
 from benethos_mailbox_mcp.serving import server
 from benethos_mailbox_mcp.tools import reading
@@ -244,7 +245,44 @@ async def test_a_charset_that_decodes_no_text(
 
 
 def test_a_charset_left_by_the_client_falls_back_to_utf_8() -> None:
-    assert reading._text("Grüße".encode(), "base64") == "Grüße"
+    assert mail.decoded("Grüße".encode(), "base64") == "Grüße"
+
+
+@pytest.mark.parametrize(
+    ("charset", "data"),
+    [
+        ("utf-7", b"a +2AA- b"),
+        ("unicode_escape", rb"a \ud800 b"),
+        ("raw_unicode_escape", rb"a \ud800 b"),
+    ],
+)
+async def test_half_a_character_ends_no_server(
+    make_client: Callable, charset: str, data: bytes
+) -> None:
+    """The library writes the answer once the tool returned, and a
+    character that cannot be written ended a server over stdio."""
+    make_client(serving(data, f"text/plain; charset={charset}", "note.txt"))
+    [text] = texts(await call())
+    assert "a \ufffd b" in text
+    text.encode("utf-8")
+
+
+async def test_a_long_html_file_is_read_beside_the_loop(
+    make_client: Callable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    where: list[int] = []
+
+    def read(html: str) -> str:
+        where.append(threading.get_ident())
+        return "read"
+
+    monkeypatch.setattr(reading.plaintext, "from_html", read)
+    for size in (10, beside.LONG + 1):
+        make_client(serving(b"x" * size, "text/html", "a.html"))
+        [text] = texts(await call())
+        assert "read" in text
+    here = threading.get_ident()
+    assert [thread == here for thread in where] == [True, False]
 
 
 async def test_a_pdf_that_renders_too_long_is_given_up(
@@ -319,6 +357,34 @@ async def test_calls_given_up_leave_no_thread_behind(
         assert not free.is_set() and ended == 3
     finally:
         free.set()
+
+
+async def test_a_cancelled_call_renders_nothing_later(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A client that gives a call up leaves no thread that takes its turn
+    once the render before it ends."""
+    free, started = threading.Event(), threading.Event()
+    runs: list[int] = []
+
+    def held(*args: object) -> pdf.Pages:
+        runs.append(1)
+        started.set()
+        free.wait(10)
+        return pdf.Pages([], 1, 1)
+
+    monkeypatch.setattr(pdf, "_render", held)
+    monkeypatch.setattr(pdf, "_TURN_SECONDS", 0.02)
+    try:
+        for _ in range(6):
+            with anyio.move_on_after(0.05):
+                await reading._pdf(b"%PDF", 1, 1)
+        assert started.is_set()
+    finally:
+        free.set()
+    # Whoever still waited would take its turn now.
+    await anyio.sleep(0.3)
+    assert runs == [1]
 
 
 def test_many_pages_share_the_budget_of_one_call() -> None:

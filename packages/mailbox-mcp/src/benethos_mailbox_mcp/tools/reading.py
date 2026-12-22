@@ -10,7 +10,7 @@ from typing import Annotated, Any
 import anyio
 from pydantic import Field
 
-from benethos_mailbox_common.mail import plaintext
+from benethos_mailbox_common.mail import beside, plaintext
 from benethos_mailbox_common.values import sizes
 
 from ..errors import ToolError
@@ -211,7 +211,9 @@ async def get_message(
     the whole conversation use get_thread, for an attachment's content
     get_attachment with an id listed here."""
     item = await client().get_message(account_id, message_id)
-    return render.message(account_id, item, max_chars)
+    return await beside.beside_the_loop(
+        len(item.html_body or ""), render.message, account_id, item, max_chars
+    )
 
 
 # The mails of a thread read with their bodies, the newest.
@@ -268,7 +270,14 @@ async def get_thread(
         if item.id not in read:
             read[item.id] = await client().get_message(account_id, item.id)
     mails = [read[m.id] for m in found.messages[-MAX_THREAD_MAILS:]]
-    return render.thread(account_id, found, mails, max_chars)
+    return await beside.beside_the_loop(
+        sum(len(mail.html_body or "") for mail in mails),
+        render.thread,
+        account_id,
+        found,
+        mails,
+        max_chars,
+    )
 
 
 MAX_ATTACHMENT_BYTES = 10 * sizes.MIB
@@ -388,10 +397,12 @@ async def get_attachment(
             + render.foreign(source, name),
             images=[(image, "image/png") for image in rendered.images],
         )
-    decoded = _text(found.data, found.charset)
+    decoded = render.decoded(found.data, found.charset)
     if kind == "text/html":
         # What a person sees of it, as of an HTML body: hidden parts out.
-        decoded = plaintext.from_html(decoded)
+        decoded = await beside.beside_the_loop(
+            len(decoded), plaintext.from_html, decoded
+        )
         head += " As text, made from its HTML."
     taken = render.cut(decoded, max_chars)
     text, note = taken.text, taken.note
@@ -468,7 +479,8 @@ async def _pdf(data: bytes, first_page: int, pages: int) -> pdf.Pages:
     """The pages as images, given up after ``PDF_SECONDS``: a PDF made to
     take long must not hold the tool. A render under way runs on to its
     end, and the next PDF waits for it in ``pdf.render``. One still
-    waiting for its turn renders nothing."""
+    waiting for its turn renders nothing, also when the call itself was
+    given up."""
     abandoned = threading.Event()
     try:
         with anyio.fail_after(PDF_SECONDS):
@@ -477,16 +489,9 @@ async def _pdf(data: bytes, first_page: int, pages: int) -> pdf.Pages:
                 abandon_on_cancel=True,
             )
     except TimeoutError:
-        abandoned.set()
         raise ToolError(
             f"the PDF took longer than {PDF_SECONDS} seconds to render",
             kind="the PDF took too long",
         ) from None
-
-
-def _text(data: bytes, charset: str | None) -> str:
-    """The bytes as text in their charset, UTF-8 where it decodes none."""
-    try:
-        return data.decode(charset or "utf-8", errors="replace")
-    except LookupError:
-        return data.decode("utf-8", errors="replace")
+    finally:
+        abandoned.set()
