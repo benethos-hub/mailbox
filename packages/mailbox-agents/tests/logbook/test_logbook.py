@@ -467,10 +467,7 @@ def test_a_lone_surrogate_is_written_as_its_escape() -> None:
     assert found.startswith("x")
 
 
-def test_the_sdk_of_a2a_writes_no_traceback() -> None:
-    stream = io.StringIO()
-    logbook.configure("DEBUG", stream, colours=False)
-
+def test_the_sdk_of_a2a_writes_no_traceback(stream: io.StringIO) -> None:
     try:
         raise ValueError("a quote of the mail")
     except ValueError:
