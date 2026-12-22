@@ -296,7 +296,8 @@ async def end_connection(
     user_id: str, app_id: str, caller: Caller, connections: Connections
 ) -> None:
     """End the connection: the app's tokens are refused at once, and the
-    sends it left waiting in the outbox are cancelled."""
+    sends it left waiting in the outbox are cancelled. Not found while
+    the service names no authorization server."""
     await connections.end_connection(caller, user_id, app_id)
 
 

@@ -822,6 +822,10 @@ adheres to [Semantic Versioning](https://semver.org/).
   1.1.2.20261222.
 
 ### Fixed
+- REST API: `GET /v1/users/{user_id}/connections` and `DELETE
+  /v1/users/{user_id}/connections/{app_id}` answer `403` to a caller
+  without the right also while the service names no authorization
+  server, where they answered `404`. With the right it stays `404`.
 - `benethos-mailbox-agents`: after an expired feed, a mail that cannot be
   read no longer holds its account up for good while another account
   receives mail. The command `backfill` leaves such a mail, says at its

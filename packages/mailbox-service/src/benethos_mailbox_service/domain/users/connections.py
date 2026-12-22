@@ -1,8 +1,10 @@
 """The connected apps of users (CONCEPT 7.9), listed and ended. A user
 sees and ends its own without a right, another's with
 ``list_connections`` or ``end_connection`` and holding every right that
-user has, as with tokens. The connections live at the authorization
-server: nothing of them is stored here."""
+user has, as with tokens. The right is asked first, so a caller without
+it is refused on every installation, also without an authorization
+server. The connections live at that server: nothing of them is stored
+here."""
 
 from __future__ import annotations
 
@@ -55,8 +57,8 @@ class ConnectionService:
     ) -> list[AppConnection]:
         """The apps the user allowed, each with the name it gave itself,
         shown without control characters."""
-        server = self._present()
         self._owner(access, "list_connections", user_id)
+        server = self._present()
         found = await server.connections(user_id)
         return [
             c.model_copy(
@@ -89,8 +91,8 @@ class ConnectionService:
     async def end_connection(self, access: Access, user_id: str, app_id: str) -> str:
         """The connection ended at the server, its tokens refused at once,
         what it left in the outbox cancelled. Returns the app's name."""
-        server = self._present()
         owner = self._owner(access, "end_connection", user_id)
+        server = self._present()
         known = {c.app.id: c.app for c in await server.connections(user_id)}
         if app_id not in known:
             raise missing("connection", app_id)

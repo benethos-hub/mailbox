@@ -199,7 +199,8 @@ since when it is allowed.
 - `GET /v1/users/{user_id}/connections`, paged by the app's name, and
   `DELETE /v1/users/{user_id}/connections/{app_id}`, `204`. Without an
   authorization server both answer `404`, as for a resource that is
-  not there.
+  not there. The right is asked first: a caller without it gets `403`
+  on every installation.
 - The user's page, tab Access, has a section Connected apps beside the
   tokens, with a button to end one ([ui/workflows.md](../ui/workflows.md)
   6.8). The server away, the section says so and the rest of the page
