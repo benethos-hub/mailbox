@@ -176,6 +176,25 @@ def test_status_says_the_loop_waits_for_the_gateway_and_why(
     )
 
     with Store.open(DATA_DIR / "counting.db") as store:
+        store.set_waiting("account_unavailable: acc2, acc3", since)
+    assert main(["status"]) == 0
+    assert (
+        "waits for account acc2, acc3 since 2026-12-04T09:00:00+00:00, the others go on"
+    ) in capsys.readouterr().out
+
+    for code, said in (
+        ("mailbox_unavailable", "waits for the mailbox service"),
+        ("mailbox_refused", "tries a pass that fails"),
+    ):
+        with Store.open(DATA_DIR / "counting.db") as store:
+            store.set_waiting(code, since)
+        assert main(["status"]) == 0
+        assert (
+            f"  {said} since 2026-12-04T09:00:00+00:00 ({code})"
+            in capsys.readouterr().out
+        )
+
+    with Store.open(DATA_DIR / "counting.db") as store:
         store.set_waiting(None, since)
     assert main(["status"]) == 0
     assert "waits for the gateway" not in capsys.readouterr().out

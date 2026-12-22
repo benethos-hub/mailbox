@@ -29,6 +29,7 @@ from ..llm.gateway import Reply
 from ..records import MessageRef, StepResult
 from ..store import Store
 from .metrics import Metrics
+from .watch import Watch
 
 __all__ = ["Asker", "Calls", "InFlight", "NoModel", "Watched", "start_of_day"]
 
@@ -60,20 +61,26 @@ def start_of_day(moment: datetime) -> datetime:
 class Watched:
     """The gateway as the runner hands it on: once it is known to be away
     for the rest of a pass, every call fails at once, without a request,
-    also one of a message that was being decided at the same time."""
+    also one of a message that was being decided at the same time. Each
+    answer is told to ``watch``, a refused one too: the gateway is there."""
 
-    def __init__(
-        self, gateway: Asker, away: Callable[[], GatewayUnavailableError | None]
-    ) -> None:
+    def __init__(self, gateway: Asker, watch: Watch[GatewayUnavailableError]) -> None:
         self.model = gateway.model
         self._gateway = gateway
-        self._away = away
+        self._watch = watch
 
     async def ask(self, *, system: str, content: str, schema: type[T]) -> Reply[T]:
-        error = self._away()
-        if error is not None:
-            raise error
-        return await self._gateway.ask(system=system, content=content, schema=schema)
+        if self._watch.away is not None:
+            raise self._watch.away
+        try:
+            reply = await self._gateway.ask(
+                system=system, content=content, schema=schema
+            )
+        except AnswerRefusedError:
+            self._watch.answered()
+            raise
+        self._watch.answered()
+        return reply
 
 
 class InFlight:

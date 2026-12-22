@@ -33,28 +33,70 @@ version: one of another version than the agents' ends the worker
 4. On the tick, ask the agent what is due and run the effects.
 5. Store the cursor and the time of the pass, then sleep `POLL_SECONDS`.
 
-A mailbox service that is away while the feed is read stops the pass
-before the cursor moves. A mailbox service that is away while
-pending messages run leaves them `pending`. A gateway that is away holds
-up only the messages that ask a model: each stays `pending` with no
-attempt counted, the gateway is not asked again in that pass, and the
-messages that need no model run on. A key whose budget is spent is
-waited for the same way, and the state notes what the loop waits for
-until a pass finds the gateway answering. Either way the cursor moves, and the
-next pass waits twice as long as the last, up to
-`BACKOFF_CEILING_SECONDS`. A mailbox service that answers its version but
-fails for one message alone would end every pass at that message. So the
+What a pass does when something does not answer depends on what it is:
+
+| What does not answer | What happens |
+|---|---|
+| The mailbox service as a whole | the pass ends, every message stays as it is, the cursor does not move, and the next pass waits twice as long as the last, up to `BACKOFF_CEILING_SECONDS` |
+| The gateway | only the messages that ask a model wait, `pending` with no attempt counted. The rest of the pass runs, and the next one waits as above |
+| One account | only its messages wait, with no attempt counted and however long it takes. The other accounts go on in the same pass (2026-12-22) |
+| One message | it counts an attempt, or its update is left, and holds up nothing else |
+
+**One message or its upstream (2026-12-22).** A gateway that times out on
+one long mail looks like a gateway that is away, and a provider that
+fails for one mail like an account that is. So the next message that
+needs the same upstream is asked as well. Answered, the one before
+failed for itself and counts an attempt. A second failure in a row says
+that the upstream is away: it is not asked again in that pass, and no
+message is to blame. A message that failed without such a verdict is
+asked after the others in the next pass, so two of them in a row do not
+pass for an outage. An account at which one message failed and no other
+was asked is asked for its folders, as a quiet account may have no other
+mail to tell the two apart by.
+
+**An account** is away when its provider does not answer or refuses the
+sign-in (`provider_*`), or when it is not granted to the agent's user any
+more. The service answers `404` for such an account, as for a message
+that is gone, so the accounts granted are asked before a `404` is
+believed. The account is asked again after a wait that doubles as the one
+after a gateway away. It is logged once, as `worker.account_away`, and
+`status` names it. The tick leaves its items alone: a reply that still
+waits there must close its item before a deadline marks it.
+
+**Mail that waits holds up no other.** A pass takes up the messages
+behind those that wait, however many wait, and a message that asked the
+gateway in vain is not fetched again while it is away. The tick runs once
+every message still due waits for the gateway or its account.
+
+**A limit of the service on requests** (`429 rate_limited`) is waited out
+within the pass, for the seconds the service names, up to five times a
+request and 60 seconds each. A pass that ended at it would begin anew
+with the same burst and never reach the end of a long feed.
+
+**What a pass has read of the feed** is kept in memory until the cursor
+moves, and what a backfill has looked at as well. A pass that ends early
+is gone on with, not begun anew. After a restart the events since the
+cursor are observed once more, which changes nothing.
+
+A key whose budget is spent is waited for as a gateway away, and the
+state notes what the loop waits for until a pass finds it answering.
+
+A mailbox service that answers its version but fails otherwise for one
+message alone, with a `500`, would end every pass at that message. So the
 worker counts the passes that end at the same message in a row, and at
 `MAX_ATTEMPTS` of them the message counts an attempt, or its update is
 left as a refused one is, with a line `messages.step_failed`, and the
-pass goes on with the next (decided 2026-11-20). A pass that ends
-otherwise starts the count again. A service away as a whole, its version
-too, leaves every message as it is. A service that cannot reach its
+pass goes on with the next (decided 2026-11-20). That holds for the feed,
+for the backfill after an expired one and for the tick. A pass that ends
+otherwise starts the count again. A service that cannot reach its
 database answers `503` everywhere, `/v1/health` included, and is away as a
 whole: the pass ends at the question for its version. A pass that fails with an error of
 the agent's own, such as a key the gateway refuses, waits as after an
 upstream away, logged as `worker.pass_failed` with its wait (decided
 2026-11-20).
+
+A worker that is told to stop ends its pass after the message it is at.
+The cursor stays where it was, and the next start takes up the rest.
 
 An upstream away in the middle of a message's actions may leave some of
 them taken: `filing` has moved the message out of the inbox, and setting
@@ -256,7 +298,7 @@ changed until the evaluation was run again.
 | `eval --agent <name> --gold <file> [--recognizer R] [--reports DIR]` | [evaluation](evaluation.md), with `--recognizer` one part of the agent scored alone |
 | `check AGENT[/INSTANCE]=FILE...` | reads several agents together, each with the settings file it runs with, and names each circle of agents that set each other off, exit code 1 when there is one, else 0. A keyword one waits for that none of them sets is a note ([chains of agents](chains.md)) |
 | `health --agent <name>` | exit 0 while the loop makes progress, [operation](operation.md) |
-| `status` | the version of the mailbox service and whether it matches the agents', or why it was not asked, such as a refused token, then for each agent whether it is ready, which setting it misses, whether it may send and hand attachments on and whether a sender check is missing, in each account `ACCOUNTS` names or else in each account the user is granted, where its state lies, its counts and its last progress, and while its loop waits for the gateway since when, and for a key whose budget is spent that it is spent. With `STORAGE=postgres` it reads the database once, says where it lies first, and shows the counts under the agent whose profile it holds |
+| `status` | the version of the mailbox service and whether it matches the agents', or why it was not asked, such as a refused token, then for each agent whether it is ready, which setting it misses, whether it may send and hand attachments on and whether a sender check is missing, in each account `ACCOUNTS` names or else in each account the user is granted, where its state lies, its counts and its last progress, and while its loop waits for what and since when: the gateway, a key whose budget is spent, the mailbox service, the database of its state, or an account by its id. With `STORAGE=postgres` it reads the database once, says where it lies first, and shows the counts under the agent whose profile it holds |
 | `cockpit` | the read-only pages of what every agent did, until SIGINT or SIGTERM, only with its secret ([cockpit](cockpit.md)) |
 | `paths` | the settings file, the data folder and each state file, and a state file at the place before ([configuration](configuration.md#where-the-settings-and-the-state-files-are)). With `STORAGE=postgres` the database of the state in place of the files: its name, host, port and schema, never a password |
 | `storage provision --agent <name> [--apply --admin-url URL --admin-password-file FILE]` | prints what an administrator of the PostgreSQL server runs once for the database of the agent and instance: a role that signs in, without its password, a database it owns, closed to every other role, and once per server the role `agents_read`, without sign-in, with the role `agents_cockpit` as its member. Role and database are those of `DATABASE_URL`, or else `agent_<agent>` and `agent_<agent>_<instance>`, the dashes of the instance as underscores (2026-11-27). A name longer than the 63 characters of PostgreSQL is refused, never shortened. With `--apply` it runs that itself, as the administrator the two options name for this call alone, and sets the password the file `DATABASE_PASSWORD_FILE` holds: the agent then starts on it. A role or a database of the names that exists already stops it |

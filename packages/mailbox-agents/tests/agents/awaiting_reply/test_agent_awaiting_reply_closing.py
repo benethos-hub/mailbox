@@ -69,7 +69,8 @@ async def test_a_gateway_that_is_away_holds_up_neither_tick_nor_replies(
         "s3": ("pending", 0),
         "r9": ("done", 0),
     }
-    assert len(awaiting_world.w.fake_gateway.requests) == 2
+    # Both are asked, so one that fails alone would be told apart.
+    assert len(awaiting_world.w.fake_gateway.requests) == 3
 
 
 async def test_no_tick_while_a_message_waits_for_another_reason(
@@ -83,12 +84,12 @@ async def test_no_tick_while_a_message_waits_for_another_reason(
     awaiting_world.w.fake_gateway.answer(httpx.Response(503))
     await awaiting_world.run()
     assert awaiting_world.w.store.message(ref("s2")) is not None
-    assert awaiting_world.worker._only_gateway_waits()
+    assert awaiting_world.worker._only_these_wait()
 
     # One due beyond the batch of this pass, such as a reply.
     awaiting_world.w.store.enqueue(ref("late"), awaiting_world.clock())
 
-    assert not awaiting_world.worker._only_gateway_waits()
+    assert not awaiting_world.worker._only_these_wait()
 
 
 async def test_shadow_records_an_item_once_and_a_star_closes_nothing(

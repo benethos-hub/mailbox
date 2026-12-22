@@ -33,6 +33,8 @@ class FakeGateway:
         self.requests: list[httpx.Request] = []
         # Called while a question is answered, for what happens meanwhile.
         self.during: Callable[[], None] | None = None
+        # Answers a question by its text instead of the queue, or raises.
+        self.by_text: Callable[[str], dict[str, Any]] | None = None
 
     def answer(self, *answers: dict[str, Any] | str | httpx.Response) -> None:
         self.answers.extend(answers)
@@ -47,6 +49,8 @@ class FakeGateway:
         self.requests.append(request)
         if not request.url.path.endswith("/chat/completions"):
             return httpx.Response(404, json={"error": {"message": "no such path"}})
+        if self.by_text is not None:
+            self.answers.append(self.by_text(request.content.decode()))
         if not self.answers:
             return httpx.Response(503, json={"error": {"message": "no answer queued"}})
         if self.during is not None:

@@ -33,6 +33,10 @@ x-logging: &logging
 x-agent: &agent
   image: ghcr.io/benethos-hub/benethos-mailbox-agents:${MAILBOX_VERSION:?set MAILBOX_VERSION in .env, see .env.example}
   restart: unless-stopped
+  # A worker that is stopped finishes the message it is at. That takes as
+  # long as one call of the model may, MAILBOX_AGENTS_GATEWAY_TIMEOUT_SECONDS,
+  # and some seconds: raise both together.
+  stop_grace_period: 130s
   logging: *logging
   read_only: true
   tmpfs:

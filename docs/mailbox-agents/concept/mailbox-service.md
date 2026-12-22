@@ -65,8 +65,11 @@ with `403` (measured 2026-12-03). Stalwart writes no entry of
 `Authentication-Results` for mail put in over IMAP nor for mail
 delivered inside it after a sign-in (measured 2026-12-03), so the live
 setup brings one in its invented mail for the sender check to pass.
-An answer from `500` on and a `429` count as the service away: the pass
-ends and the runtime waits. A `501` with the code `not_supported` is
+An answer from `500` on counts as the service away: the pass ends and
+the runtime waits. One with a code `provider_*` about one account is that
+account away, and the pass goes on with the others (2026-12-22). A `429`
+of the service's own limit (`rate_limited`) is waited out within the
+pass, any other `429` counts as the service away. A `501` with the code `not_supported` is
 not: it says what an account cannot do, a keyword on POP3, a draft on
 an account without a drafts folder. It is a refusal of that
 request, logged as refused and not recorded, the message ends and the
@@ -76,6 +79,9 @@ pass goes on (2026-11-27).
 
 What the agents rely on:
 
+- A `404` for a message is believed once the account is among those
+  `get_me` names: the service answers the same for an account not
+  granted (2026-12-22).
 - The feed names created, updated, deleted and sent messages by id and
   answers with a new state token. A token older than the service keeps
   changes for answers `410 changes_expired`.

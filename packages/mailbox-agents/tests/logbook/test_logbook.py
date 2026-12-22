@@ -158,6 +158,15 @@ LINES: list[tuple[Activity, str]] = [
         "a found an upstream away and waits 30s: "
         "GatewayUnavailableError(gateway_unavailable)",
     ),
+    (
+        worker.AccountAway(
+            agent="a",
+            account_id="acc_1",
+            error=errors.AccountUnavailableError("x", "acc_1"),
+        ),
+        "a found account acc_1 away and goes on without it: "
+        "AccountUnavailableError(account_unavailable)",
+    ),
     (worker.TickDone(agent="a", actions=2), "a ticked with 2 actions"),
     (
         feed.Read(agent="a", changes=3, selected=1),

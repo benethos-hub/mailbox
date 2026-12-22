@@ -221,8 +221,9 @@ async def test_the_daily_limit_holds_with_several_at_once(late: Wired) -> None:
 async def test_a_gateway_away_holds_only_the_mail_that_needs_it(
     late: Wired,
 ) -> None:
-    """No answer is queued: each question is answered 503. The two asked
-    at once reach the gateway, every later one fails without a request."""
+    """No answer is queued: each question is answered 503. One more is
+    asked after the first that failed, every later one fails without a
+    request."""
     rules = ("m2", "m5")
     _queue(late, *MAILS, rule=rules)
     run = _worker(late, at_once=2)
@@ -230,7 +231,8 @@ async def test_a_gateway_away_holds_only_the_mail_that_needs_it(
     with pytest.raises(GatewayUnavailableError):
         await run.drain()
 
-    assert len(late.fake_gateway.requests) == 2
+    # The third is under way or not when the second answer arrives.
+    assert len(late.fake_gateway.requests) in (2, 3)
     for m in MAILS:
         row = late.store.message(ref(m))
         assert row is not None
@@ -326,7 +328,17 @@ async def test_at_one_nothing_runs_ahead(late: Wired) -> None:
 
     assert not runs_ahead(run.runner)
     rows = late.store.due(late.clock(), 50)
-    assert await decide_ahead(run.runner, rows, late.store, late.clock) == {}
+    assert (
+        await decide_ahead(
+            run.runner,
+            rows,
+            late.store,
+            late.clock,
+            skips=lambda ref: False,
+            met=lambda ref, error: None,
+        )
+        == {}
+    )
     await run.process_due()
 
     assert _gateway(late).most == 1

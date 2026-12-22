@@ -110,7 +110,7 @@ CONFINED: dict[str, frozenset[str]] = {
     # The mailbox service, behind one package (decided 2026-11-30).
     "benethos_mailbox_client": frozenset(
         f"sources/mailbox/{name}.py"
-        for name in ("calls", "mappers", "service", "connecting")
+        for name in ("calls", "mappers", "paging", "service", "connecting")
     ),
     # What the programs of Mailbox share: the lines of the log, the masking
     # of secrets, text, settings, the storage of the state and the zone

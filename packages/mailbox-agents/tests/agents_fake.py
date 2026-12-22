@@ -164,6 +164,8 @@ class FakeService:
         self.me_accounts: dict[str, dict[str, Any]] = {}
         # The attachments a one-time link was made for, by id.
         self.shared: list[str] = []
+        # Asked before every answer: a response of it is sent instead.
+        self.instead: Callable[[httpx.Request], httpx.Response | None] | None = None
         self.requests: list[httpx.Request] = []
 
     # -- filling ---------------------------------------------------------------
@@ -228,13 +230,8 @@ class FakeService:
                 return httpx.Response(200, json={"status": "ok"})
             return httpx.Response(200, json={"status": "ok", "version": self.version})
         self.requests.append(request)
-        if self.down:
-            return _error(503, "service_unavailable")
-        if self.refusal:
-            return _error(*self.refusal)
-        reads = request.url.path.endswith("/messages/summaries")
-        if self.write_refusal and request.method in ("PATCH", "POST") and not reads:
-            return _error(*self.write_refusal)
+        if (refused := self._refused(request)) is not None:
+            return refused
         parts = _parts(request)
         route: Callable[[httpx.Request, list[str]], httpx.Response] | None = {
             ("GET", "changes"): self._changes,
@@ -258,6 +255,19 @@ class FakeService:
         if route is None:
             return _error(404, "not_found", "no such path")
         return route(request, parts)
+
+    def _refused(self, request: httpx.Request) -> httpx.Response | None:
+        """The answer the test set for ``request`` instead of its own."""
+        if self.down:
+            return _error(503, "service_unavailable")
+        if self.refusal:
+            return _error(*self.refusal)
+        if self.instead is not None and (other := self.instead(request)) is not None:
+            return other
+        reads = request.url.path.endswith("/messages/summaries")
+        if self.write_refusal and request.method in ("PATCH", "POST") and not reads:
+            return _error(*self.write_refusal)
+        return None
 
     def _me(self, request: httpx.Request, parts: list[str]) -> httpx.Response:
         """The caller, granted every account that has folders."""

@@ -24,8 +24,11 @@ from datetime import datetime, timedelta
 
 from ..contract import Agent, Context, Limits
 from ..errors import (
+    AccountUnavailableError,
+    BudgetSpentError,
     GatewayUnavailableError,
     MailboxAgentError,
+    MailboxRefusedError,
     MailboxUnavailableError,
     SendGrantError,
     ServiceVersionError,
@@ -35,9 +38,10 @@ from ..errors import (
 )
 from ..logbook import record, worker
 from ..records import MessageRef
-from ..store import Store
+from ..store import MessageRow, Store
 from ..telemetry import NO_SPANS, Spans
 from . import grants, sends
+from .accounts import Accounts
 from .actions import Executor
 from .ahead import decide_ahead
 from .alike import Embedder
@@ -105,17 +109,27 @@ class Worker:
             spans=spans,
             embedder=embedder,
         )
+        self.stuck = Stuck(agent.settings.max_attempts)
+        self.accounts = Accounts(agent.label, agent.settings, now)
         self.tick = Tick(
             agent=agent,
             executor=self.executor,
             store=store,
             now=now,
             context=self.context,
+            stuck=self.stuck,
+            stopping=self._stopping,
         )
         self._gateway = gateway
         self._away = 0
+        # The messages still due that this pass left: they wait for the
+        # gateway or for their account.
         self._waiting: set[MessageRef] = set()
-        self.stuck = Stuck(agent.settings.max_attempts)
+        # Those that asked the gateway in vain in an earlier pass: while it
+        # is away they are not even fetched.
+        self._held: set[MessageRef] = set()
+        self._in_pass = False
+        self._stop: asyncio.Event | None = None
         self.feed = Feed(
             agent=agent,
             store=store,
@@ -123,9 +137,12 @@ class Worker:
             executor=self.executor,
             runner=self.runner,
             stuck=self.stuck,
+            accounts=self.accounts,
             now=now,
             context=self.context,
+            stopping=self._stopping,
         )
+        mailbox.pause = self._pause
 
     @property
     def away(self) -> bool:
@@ -156,9 +173,12 @@ class Worker:
         without one request failing."""
         started = time.monotonic()
         self.stuck.pass_begins()
+        self.accounts.begin()
+        self._in_pass = True
         try:
             return await self._pass(started)
         finally:
+            self._in_pass = False
             self.stuck.pass_ended()
 
     async def _pass(self, started: float) -> float:
@@ -167,18 +187,12 @@ class Worker:
         # The folders as they are now, once per pass: the owner may have
         # renamed one since the last.
         self._mailbox.forget_folders()
-        state, events = await self.feed.read()
-        observe = self.feed.record(events)
-        for ref in observe:
-            await self.feed.observe(ref)
-            # A long feed of updates is progress: the health check must
-            # not see a loop that stands while it works them.
-            self.store.set_progress(self._now())
+        await self.feed.take()
         away: UnavailableError | None = None
         try:
             await self.process_due()
-            if self.runner.gateway_away is None or self._only_gateway_waits():
-                await self.tick()
+            if not self._waiting or self._only_these_wait():
+                await self.tick(self._behind())
         except UnavailableError as exc:
             away = exc
         if away is None:
@@ -186,7 +200,8 @@ class Worker:
         # The forwards sent: their end, once the outbox names it.
         await sends.follow(self.agent, self.store, self._mailbox, self.metrics)
         now = self._now()
-        self.store.set_cursor(state, now)
+        if self.feed.cursor is not None:
+            self.store.set_cursor(self.feed.cursor, now)
         self.store.set_progress(now)
         self._purge(now)
         self.metrics.state(self.store, now)
@@ -200,37 +215,145 @@ class Worker:
         if away is not None:
             return self._wait_after(away)
         self._away = 0
-        # Whatever the gateway was asked, it answered: the loop waits for
-        # nothing any more.
-        self.store.set_waiting(None, now)
+        # Whatever was asked answered, but for the accounts named: the loop
+        # waits for nothing else any more.
+        waits = self.accounts.away
+        code = AccountUnavailableError.code
+        self.store.set_waiting(f"{code}: {', '.join(waits)}" if waits else None, now)
         return self.settings.poll_seconds
 
     async def process_due(self) -> int:
-        """Run the steps of the pending messages that are due. Answers how
-        many were taken up.
+        """Run the steps of the pending messages that are due, at most
+        ``BATCH`` of them. Answers how many were taken up.
 
         A gateway that is away leaves each message that needs it pending,
-        no attempt counted, and is not asked again in this pass, while the
-        messages that need no model go on. Their decisions may be made
-        ahead, at once (``decide_ahead``), the effects stay in order."""
-        self.runner.gateway_away = None
+        no attempt counted, and an account that is away each of its own.
+        Neither is asked again in this pass, and the messages behind them
+        that wait for nothing are taken up instead, however many wait. The
+        decisions of several may be made ahead, at once
+        (``decide_ahead``), the effects stay in order."""
+        self.runner.watch.begin()
+        if not self._in_pass:
+            self.accounts.begin()
         self._waiting = set()
-        rows = self.store.due(self._now(), BATCH)
-        ahead = await decide_ahead(self.runner, rows, self.store, self._now)
+        now, taken = self._now(), 0
+        tried: dict[MessageRef, int] = {}
+        try:
+            while taken < BATCH and not self._stopping():
+                page = self.store.due(now, BATCH, after=len(self._waiting))
+                rows = [row for row in page if row.ref not in self._waiting]
+                if not rows:
+                    break
+                taken += await self._take_up(rows[: BATCH - taken], tried)
+            await self._ask_the_unsure()
+        finally:
+            self._judge(tried)
+        return taken
+
+    async def _take_up(
+        self, rows: list[MessageRow], tried: dict[MessageRef, int]
+    ) -> int:
+        """Run the steps of ``rows``, last those an upstream left without a
+        verdict in an earlier pass. Answers how many were fetched, and
+        notes the attempts of each that met an upstream away in
+        ``tried``."""
+        rows = sorted(rows, key=lambda row: self._suspects(row.ref))
+        ahead = await decide_ahead(
+            self.runner, rows, self.store, self._now, skips=self._skips, met=self._met
+        )
+        taken = 0
         for row in rows:
+            ref = row.ref
+            outcome = ahead.pop(ref, None)
+            if self._stopping():
+                break
+            if outcome is None and self._skips(ref):
+                self._waiting.add(ref)
+                continue
+            taken += 1
+            error: MailboxAgentError | None = None
             try:
-                outcome = ahead.pop(row.ref, None)
-                await self.runner.process(row.ref, row.attempts, outcome)
-            except GatewayUnavailableError as exc:
-                self.runner.gateway_away = exc
-                self._waiting.add(row.ref)
+                await self.runner.process(ref, row.attempts, outcome)
+            except (GatewayUnavailableError, AccountUnavailableError) as exc:
+                error = exc
+                tried[ref] = row.attempts
+                self._waiting.add(ref)
+                if isinstance(exc, GatewayUnavailableError):
+                    self._held.add(ref)
             except MailboxUnavailableError as exc:
-                if not self.stuck.at(row.ref):
+                if not self.stuck.at(ref):
                     raise
-                self.runner.retry(row.ref, row.attempts)
-                self.runner.failed(row.ref, "fetch", exc)
+                self.runner.retry(ref, row.attempts)
+                self.runner.failed(ref, "fetch", exc)
+            else:
+                self._held.discard(ref)
+                self.runner.watch.cleared(ref)
+            # What the part ahead met was told when it was met.
+            if outcome is None or (error is not None and error is not outcome.error):
+                self._met(ref, error)
             self.store.set_progress(self._now())
-        return len(rows)
+        return taken
+
+    async def _ask_the_unsure(self) -> None:
+        """Ask an account at which one message failed, and no other was
+        asked, for its folders: a quiet account may have no other mail to
+        tell the two apart by."""
+        for account_id in self.accounts.unsure():
+            with contextlib.suppress(AccountUnavailableError, MailboxRefusedError):
+                await self._mailbox.folders(account_id, fresh=True)
+                self.accounts.answered(account_id)
+
+    def _suspects(self, ref: MessageRef) -> bool:
+        return self.runner.watch.suspects(ref) or self.accounts.suspects(ref)
+
+    def _skips(self, ref: MessageRef) -> bool:
+        """Whether ``ref`` waits without being asked for: its account does
+        not answer, or it needs the gateway, which is away."""
+        if self.accounts.skips(ref.account_id):
+            return True
+        return self.runner.gateway_away is not None and ref in self._held
+
+    def _met(self, ref: MessageRef, error: MailboxAgentError | None) -> None:
+        """Tell the upstream ``ref`` met by its error, or that its account
+        answered."""
+        if isinstance(error, AccountUnavailableError):
+            self.accounts.failed(ref, error)
+            return
+        if isinstance(error, MailboxUnavailableError):
+            return
+        self.accounts.answered(ref.account_id)
+        if isinstance(error, BudgetSpentError):
+            self.runner.watch.found_away(error)
+        elif isinstance(error, GatewayUnavailableError):
+            self.runner.watch.failed(ref, error)
+
+    def _judge(self, tried: dict[MessageRef, int]) -> None:
+        """Count an attempt for each message that failed for itself while
+        its upstream answered others. What is left waits for an upstream
+        that is away, and counts nothing."""
+        watch = self.runner.watch
+        for ref, error in watch.verdict().items():
+            self._count(ref, tried, "model", error)
+        for ref, away in self.accounts.verdict().items():
+            self._count(ref, tried, "fetch", away)
+            self.feed.failed(ref, away)
+        # Whoever asks the gateway in the rest of the pass, such as a
+        # hand-over of the tick, asks it no more.
+        if watch.unanswered is not None:
+            watch.found_away(watch.unanswered)
+
+    def _count(
+        self,
+        ref: MessageRef,
+        tried: dict[MessageRef, int],
+        step: str,
+        error: MailboxAgentError,
+    ) -> None:
+        if ref in tried:
+            self._waiting.discard(ref)
+            self._held.discard(ref)
+            self.runner.failed(ref, step, error)
+            self.runner.retry(ref, tried[ref])
 
     async def drain(self) -> int:
         """Run the steps of the pending messages until none is due, as
@@ -245,12 +368,25 @@ class Worker:
                 raise self.runner.gateway_away
         return taken
 
-    def _only_gateway_waits(self) -> bool:
-        """Whether every message still due waits for the gateway alone. Only
-        then may the tick run without it: a reply still in the queue must
-        close its item before a deadline marks it."""
+    def _only_these_wait(self) -> bool:
+        """Whether every message still due waits for the gateway or for its
+        account. Only then may the tick run: a reply still in the queue
+        must close its item before a deadline marks it."""
         due = self.store.due(self._now(), len(self._waiting) + 1)
         return {row.ref for row in due} <= self._waiting
+
+    def _behind(self) -> set[str]:
+        """The accounts whose mail still waits for them."""
+        left = {ref.account_id for ref in self.feed.left()}
+        return left | set(self.accounts.away)
+
+    def _stopping(self) -> bool:
+        return self._stop is not None and self._stop.is_set()
+
+    async def _pause(self, seconds: float) -> None:
+        """Wait within a pass, for a limit of the service, with progress and
+        no longer than the worker runs."""
+        await self._sleep(seconds, self._stop or asyncio.Event())
 
     def _purge(self, now: datetime) -> None:
         days = self.settings.prompt_retention_days
@@ -258,23 +394,21 @@ class Worker:
         self.runner.examples.purge(now)
 
     def _wait_after(self, error: UnavailableError) -> float:
-        """The wait after an upstream that is away, logged as such. A wait
-        for the gateway is noted in the state by the code of its error, for
-        ``status``, until a pass finds the gateway answering."""
+        """The wait after an upstream that is away, logged as such."""
         wait = self._back_off(error)
         record(worker.UpstreamAway(agent=self.agent.label, error=error, wait=wait))
-        if isinstance(error, GatewayUnavailableError):
-            # A database of the state that is away keeps no note: the
-            # wait goes on without it.
-            with contextlib.suppress(StateUnavailableError):
-                self.store.set_waiting(error.code, self._now())
         return wait
 
     def _back_off(self, error: MailboxAgentError) -> float:
         """Count a failed pass and answer how long to wait before the
-        next, longer each time in a row."""
+        next, longer each time in a row. The state notes the code of the
+        error, for ``status``, until a pass goes through."""
         self._away += 1
         self.metrics.step_failed(error.code)
+        # A database of the state that is away keeps no note: the wait goes
+        # on without it.
+        with contextlib.suppress(StateUnavailableError):
+            self.store.set_waiting(error.code, self._now())
         return backoff(self.settings, self._away)
 
     # -- backfill ---------------------------------------------------------------
@@ -292,7 +426,9 @@ class Worker:
     # -- the loop ---------------------------------------------------------------
 
     async def run(self, stop: asyncio.Event) -> None:
-        """Pass after pass until ``stop`` is set."""
+        """Pass after pass until ``stop`` is set, which ends a pass after
+        the message it is at: what it leaves the next start takes up."""
+        self._stop = stop
         while not stop.is_set():
             try:
                 wait = await self.run_pass()

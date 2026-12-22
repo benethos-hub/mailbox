@@ -16,7 +16,7 @@ from collections.abc import Callable, Sequence
 from datetime import datetime
 
 from ..errors import (
-    GatewayUnavailableError,
+    AccountUnavailableError,
     MailboxAgentError,
     MailboxUnavailableError,
 )
@@ -42,13 +42,18 @@ async def decide_ahead(
     rows: Sequence[MessageRow],
     store: Store,
     now: Callable[[], datetime],
+    *,
+    skips: Callable[[MessageRef], bool],
+    met: Callable[[MessageRef, MailboxAgentError | None], None],
 ) -> dict[MessageRef, Outcome]:
     """Read and decide ``rows`` at once, at most ``model_calls_at_once`` at
     a time. Answers the outcome of each message that got one.
 
-    The first gateway away is set on the runner, so a message that has not
-    asked yet fails at once, without a request, while one the rules settle
-    goes on. After a mailbox service away no further message is started:
+    What each message met is told to ``met`` as it comes, so once the
+    gateway is found away a message that has not asked yet fails at once,
+    without a request, while one the rules settle goes on, and one that
+    ``skips`` names is not started. After a mailbox service away no further
+    message is started:
     the loop meets it at that message's turn as before, and a message left
     without an outcome is run there as one at a time. Progress is written
     after each outcome, for the health check. An error of the state there is
@@ -63,15 +68,15 @@ async def decide_ahead(
     async def one(ref: MessageRef, attempts: int) -> None:
         nonlocal service_away
         async with gate:
-            if service_away:
+            if service_away or skips(ref):
                 return
             outcome = await _read_and_decide(runner, ref, attempts)
         if outcome is None:
             return
-        if isinstance(outcome.error, GatewayUnavailableError):
-            runner.gateway_away = runner.gateway_away or outcome.error
+        met(ref, outcome.error)
         if isinstance(outcome.error, MailboxUnavailableError):
-            service_away = True
+            account = isinstance(outcome.error, AccountUnavailableError)
+            service_away = service_away or not account
         found[ref] = outcome
         with contextlib.suppress(MailboxAgentError):
             store.set_progress(now())

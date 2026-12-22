@@ -184,6 +184,7 @@ operator's filters. It writes under the logger
 | `worker.pass_done` | DEBUG | a pass ended, with its duration and the messages pending |
 | `worker.pass_failed` | ERROR | a pass failed with an error of the agent's own, and the loop waits as after an upstream away |
 | `worker.upstream_away` | WARNING | the mailbox service, the gateway or the database of the state on a server is away, and the loop waits. The line names the error by its class and code, such as `BudgetSpentError(budget_spent)` for a gateway key whose budget is spent |
+| `worker.account_away` | WARNING | one account does not answer while the mailbox service does, its provider being down or the account not granted now: its mail waits and the others go on. Written once, when it begins |
 | `worker.tick_done` | INFO | a tick ended, with the actions it asked for |
 | `feed.read` | INFO | the changes read from the feed, and how many the agent selected |
 | `feed.expired` | WARNING | the place in the feed expired, the feed starts anew |
