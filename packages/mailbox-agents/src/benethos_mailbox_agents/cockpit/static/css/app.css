@@ -278,7 +278,7 @@ footer {
   border-bottom: 1px solid var(--border);
 }
 .card > header:last-child { border-bottom: 0; }
-.card > header h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.card > header h2, .card > header h1 { margin: 0; font-size: 15px; font-weight: 600; }
 /* The head of a folding card, its summary, is a card's head as well. */
 :is(.card > header, details.card > summary.card-summary) .meta { color: var(--text-muted); font-size: 13px; }
 :is(.card > header, details.card > summary.card-summary) .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
@@ -438,6 +438,15 @@ tr.unread td.name, tr.unread td.who { font-weight: 650; }
 
 /* --- small parts ----------------------------------------------------------- */
 
+/* The first link of a page, to its content: out of sight until the
+   keyboard reaches it. */
+.skip {
+  position: absolute; left: 8px; top: -100px; z-index: 100;
+  padding: 8px 12px; border-radius: var(--radius-sm);
+  background: var(--surface); border: 1px solid var(--border-strong); color: var(--text);
+}
+.skip:focus { top: 8px; }
+main:focus { outline: none; }
 /* Read out by a screen reader, not shown. */
 .sr {
   position: absolute;

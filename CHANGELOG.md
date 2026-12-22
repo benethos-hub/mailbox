@@ -563,6 +563,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the API documentation has a bar above
   Swagger UI that leads back to the UI and says that calls need a token,
   with a link to the tokens.
+- `benethos-mailbox-service`: every page of the UI starts with a link
+  "Skip to the content" for the keyboard, and every page has one main
+  heading and one main region, the sign-in pages too.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

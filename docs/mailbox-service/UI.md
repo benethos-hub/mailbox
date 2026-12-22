@@ -117,6 +117,11 @@ These rules bind every page.
    in the table of section 3 and, if it changes a workflow, in
    section 6. The roadmap item. A CHANGELOG entry only when a person
    using the API notices.
+9. **The keyboard and the screen reader** (2026-12-22): every page has
+   one `h1` and one `main`, the sign-in pages too. A page of the layout
+   starts with the link "Skip to the content", out of sight until the
+   keyboard reaches it, and Enter on it puts the focus on `main`
+   (`test_ui_landmarks.py`, `browser/test_keyboard.py`).
 
 ## 10. Decided
 

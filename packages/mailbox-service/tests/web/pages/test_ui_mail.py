@@ -97,7 +97,7 @@ def test_folders_as_a_tree(ui: TestClient, account_id: str, services: Services) 
     adapter.folders.append(Folder(id="projects", name="Projects"))
     adapter.folders.append(Folder(id="projects/a", name="A", parent_id="projects"))
     whole = ui.get(f"/ui/accounts/{account_id}/mail").text
-    page = whole[whole.index("<main>") :]
+    page = whole[whole.index("<main ") :]
     assert page.index(">Inbox<") < page.index(">Projects<") < page.index(">A<")
     assert 'class="depth-1"' in page
     assert (
