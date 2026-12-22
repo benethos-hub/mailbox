@@ -58,7 +58,7 @@ def test_the_lists_of_a_grant_have_a_length() -> None:
 
 # Marks of direction, and characters nobody sees.
 MARKS = ["\u202e", "\u2066", "\u200f"]
-UNSEEN = ["\u200b", "\u2060", "\ufeff", "\u00ad", "\U000e0061"]
+UNSEEN = ["\u200b", "\u2060", "\ufeff", "\u00ad", "\u2061", "\U000e0061"]
 
 
 @pytest.mark.parametrize("mark", MARKS + UNSEEN)

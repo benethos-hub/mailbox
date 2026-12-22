@@ -20,12 +20,15 @@ _RUNS = re.compile(_BREAKS.pattern + "+")
 # a terminal reads as a command, the line and paragraph separators, the
 # marks that turn the direction of the text after them, what nobody sees
 # (the space and the joiner of no width, the byte order mark, the soft
-# hyphen, the tags of U+E0000 to U+E007F), and a lone surrogate, which no
-# encoding can write. The two joiners of an emoji and of some scripts and
-# the variation selectors are none of them.
+# hyphen, the tags of U+E0000 to U+E007F, and the invisible marks of
+# mathematics, of annotations, of shorthand and of music), and a lone
+# surrogate, which no encoding can write. The two joiners of an emoji and
+# of some scripts, the variation selectors and the format characters a
+# reader sees, such as the Arabic number sign, are none of them.
 _CONTROLS = re.compile(
     r"[\x00-\x1f\x7f-\x9f\xad\u061c\u200b\u200e\u200f\u202a-\u202e\u2028\u2029"
-    r"\u2060\u2066-\u2069\ufeff\U000e0000-\U000e007f\ud800-\udfff]"
+    r"\u180e\u2060-\u206f\ufeff\ufff9-\ufffb\U0001bca0-\U0001bca3"
+    r"\U0001d173-\U0001d17a\U000e0000-\U000e007f\ud800-\udfff]"
 )
 # What a line of the log must not hold as it is: every control character,
 # C1 among them, which a terminal reads as a command, the line and

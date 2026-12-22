@@ -42,6 +42,20 @@ def test_a_name_holds_no_control_character_of_either_block(value: str) -> None:
 # What nobody sees: the space and the joiner of no width, the byte order
 # mark, the soft hyphen, and the tags at both ends of their block.
 UNSEEN = ["\u200b", "\u2060", "\ufeff", "\u00ad", "\U000e0000", "\U000e007f"]
+# The invisible marks of Mongolian, mathematics, old digit shapes,
+# annotations, shorthand and music.
+UNSEEN += [
+    chr(code)
+    for first, last in (
+        (0x180E, 0x180E),
+        (0x2061, 0x2064),
+        (0x206A, 0x206F),
+        (0xFFF9, 0xFFFB),
+        (0x1BCA0, 0x1BCA3),
+        (0x1D173, 0x1D17A),
+    )
+    for code in range(first, last + 1)
+]
 
 
 @pytest.mark.parametrize("value", UNSEEN)
@@ -60,6 +74,11 @@ def test_a_name_holds_nothing_nobody_sees(value: str) -> None:
         # A family, joined, and a heart in colour.
         "\U0001f468\u200d\U0001f469\u200d\U0001f467",
         "\u2764\ufe0f",
+        # Format characters a reader sees: signs of Arabic, Syriac, Kaithi.
+        *"\u0600\u0605\u06dd\u070f\u0890\u08e2\U000110bd",
+        # What joins hieroglyphs, and the fillers of Hangul, letters of
+        # their scripts.
+        *"\U00013430\u115f\u1160\u3164\uffa0",
     ],
 )
 def test_a_name_may_hold_what_an_emoji_and_a_script_need(value: str) -> None:
