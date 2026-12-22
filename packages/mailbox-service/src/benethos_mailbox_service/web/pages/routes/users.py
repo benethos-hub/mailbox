@@ -183,6 +183,7 @@ class UserForm:
     """A user's editor as it was submitted."""
 
     name: str
+    description: str
     roles: list[str]
     signs_in_to: str
     one_time: bool
@@ -193,6 +194,7 @@ class UserForm:
     def of(cls, form: FormData) -> UserForm:
         return cls(
             name=text_of(form, "name"),
+            description=text_of(form, "description"),
             roles=[str(role) for role in form.getlist("roles")],
             signs_in_to=str(form.get("signs_in_to") or "api"),
             one_time="one_time" in form,
@@ -221,7 +223,9 @@ async def create_user(
     typed = UserForm.of(form)
     ui_sign_in = typed.signs_in_to == "ui"
     with failing(
-        "/ui/users/new", again=lambda err: new_user_page(request, caller, form, err)
+        "/ui/users/new",
+        again=lambda err: new_user_page(request, caller, form, err),
+        field=lambda exc: "description" if "description" in exc.message else None,
     ):
         user = users.create_user(
             caller,
@@ -230,6 +234,7 @@ async def create_user(
             read_grants(form, zone_of(request)),
             service=read_service(form),
             ui_sign_in=ui_sign_in,
+            description=typed.description,
         )
     here = rights_tab(user.id)
     if ui_sign_in and typed.one_time:

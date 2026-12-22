@@ -105,8 +105,8 @@ exist only here (a user, a role, a folder), **Revoke** for a token.
 
 ### 6.3 Users, roles, tokens
 
-New user: name, where it signs in, roles as tick boxes, grants in the
-grant editor. A template is no tick box, but where the user holds one.
+New user: name, an optional description of one line, where it signs
+in, roles as tick boxes, grants in the grant editor. A template is no tick box, but where the user holds one.
 **From a role** with **Import**, right of **Add a grant**, loads a role
 into the form, on New user, New role and the page of a user: its
 grants are added as rows without their accounts, marked with the role,

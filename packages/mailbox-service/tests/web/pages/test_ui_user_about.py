@@ -99,3 +99,32 @@ def test_without_the_right_both_are_facts(services: Services) -> None:
     )
     assert refused.status_code in (400, 403)
     assert services.users.get_user(ADMIN, me.id).description == TEXT
+
+
+def test_new_user_takes_a_description_and_keeps_it_after_a_refusal(
+    ui: TestClient, services: Services
+) -> None:
+    page = ui.get("/ui/users/new").text
+    assert 'id="f-description" name="description" value="" maxlength="200"' in page
+    assert "Optional. What this user is or is for." in page
+    refused = post(ui, "/ui/users", {"name": "night", "description": "a\x07b"})
+    assert refused.status_code == 400
+    assert 'aria-describedby="e-description"' in refused.text
+    assert 'value="night"' in refused.text
+    kept = post(
+        ui,
+        "/ui/users",
+        {
+            "name": "night",
+            "description": TEXT,
+            "grants": "1",
+            "g0_accounts": "*",
+            "g0_allow": "mail.read",
+            "g0_max": "x",
+        },
+    )
+    assert kept.status_code == 400 and f'value="{TEXT}"' in kept.text
+    made = post(ui, "/ui/users", {"name": "night", "description": f" {TEXT} "})
+    assert "night created." in made.text
+    [night] = services.users.list_users(ADMIN, name="night")
+    assert night.description == TEXT

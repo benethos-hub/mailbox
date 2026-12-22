@@ -635,7 +635,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   the tab Settings of the user's page, beside its description, in the
   card Name and description with a Save of its own. The card Change of
   the tab Rights no longer holds the name. Without the right to change
-  the user, both are shown as facts.
+  the user, both are shown as facts. New user takes a description as
+  well.
 - `benethos-mailbox-service`: Settings is the first tab of a user's
   page. The own page opens on it and another user's on Rights, and a
   form of Rights, such as Change or a role loaded, comes back to Rights.
