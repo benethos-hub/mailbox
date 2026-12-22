@@ -103,7 +103,10 @@ Part of [UI.md](../UI.md): section 7.
   word back, Copy, Forward and Revoke as well, by the default of the
   macros. Pencil, bin, plus and envelope are plain on their own and
   stand alone, but the envelope of Mark read and Mark unread, which
-  names its word (2026-12-22).
+  names its word (2026-12-22). There a finger finds room as well: an
+  icon or small button is at least 40 px each way, the small field
+  beside it as high, a tick box 20 px, and the controls of a row stand
+  8 px apart.
 - **One icon, one meaning**: an icon says one thing on every page, and
   two controls side by side never share one. A new meaning takes an
   icon of its own.

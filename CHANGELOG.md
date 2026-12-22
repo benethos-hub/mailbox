@@ -599,6 +599,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on a touch screen and in a narrow window
   every icon button shows its word, such as Forward, Revoke and Copy,
   but pencil, bin, plus and envelope, which are plain on their own.
+- `benethos-mailbox-service`: on a touch screen and in a narrow window
+  icon and small buttons are at least 40 px each way, tick boxes 20 px,
+  and the pencil and the bin of a row stand apart.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
