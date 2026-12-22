@@ -163,3 +163,13 @@ def test_the_overview_and_a_role_show_it(ui: TestClient, services: Services) -> 
     services.users.update_user(ADMIN, me.id, roles=["night-role"])
     role = ui.get("/ui/roles/night-role").text
     assert f'href="/ui/users/{me.id}" title="{TEXT}">admin</a>' in role
+
+
+def test_the_search_of_users_says_it_finds_in_the_description(
+    ui: TestClient, services: Services
+) -> None:
+    services.users.create_user(ADMIN, "night", [], [], description=TEXT)
+    services.users.create_user(ADMIN, "day", [], [])
+    page = ui.get("/ui/users", params={"name": "night shift"}).text
+    assert 'placeholder="Name or description" aria-label="Name or description"' in page
+    assert ">night</a>" in page and ">day</a>" not in page

@@ -90,7 +90,7 @@ async def list_users(request: Request, caller: Viewer, users: Users) -> HTMLResp
             Field("disabled", "disabled", "flag"),
             Field("api_only", "API only", "flag"),
         ),
-        search=Field("name", "Name"),
+        search=Field("name", "Name or description"),
     )
     found = users.page_users(
         caller,

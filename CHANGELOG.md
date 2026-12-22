@@ -639,7 +639,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   well. The list Users shows it under the name, cut at 60 characters
   with the whole as the tooltip, as does the card You of the Overview.
   The head of the user's page shows it whole, and a role's page as the
-  tooltip of each user that holds it.
+  tooltip of each user that holds it. The search of the list Users
+  reads "Name or description" and finds in both.
 - `benethos-mailbox-service`: Settings is the first tab of a user's
   page. The own page opens on it and another user's on Rights, and a
   form of Rights, such as Change or a role loaded, comes back to Rights.

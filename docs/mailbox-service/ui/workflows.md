@@ -127,7 +127,8 @@ and roles, without its id, and its description on a line under the
 name, cut at 60 characters with "…" and then whole as the tooltip
 (macro `sub_line`). The card You of the Overview shows it under the
 name as well, the head of the user's page whole, and a role's page as
-the tooltip of each user that holds it (2026-12-22). A list of accounts, users, roles or webhooks
+the tooltip of each user that holds it (2026-12-22). The search of
+the list, "Name or description", finds in both. A list of accounts, users, roles or webhooks
 names its count once, in the head of its card.
 
 A user that signs in to the API only has the tag **API only** in the
