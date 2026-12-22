@@ -48,13 +48,16 @@ def settings_of(
         return shown
     browser = browser_zone(request)
     pw_code = get_passwords(request).needs_code(caller)
+    # One challenge for the page: the session keeps the last one offered,
+    # so the password and the addresses carry the same.
+    pw_ways = (shown["ways"] or offered(request, caller.user_id)) if pw_code else None
     return {
         **shown,
         "zone_names": zones.names(),
         "browser": str(browser) if browser is not None else None,
         "shared_urls": get_attach_urls(request).installation(),
         "pw_needs_code": pw_code,
-        "pw_ways": offered(request, caller.user_id) if pw_code else None,
+        "pw_ways": pw_ways,
     }
 
 
