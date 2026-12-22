@@ -62,26 +62,32 @@ class Connection:
         """Whether a proxy of the environment may carry the requests: over
         https only. Over http the token would reach the proxy in clear,
         and the service is on this machine or a network named trusted."""
-        return self.base_url.startswith("https://")
+        return httpx.URL(self.base_url).scheme == "https"
 
 
 def connection(
     base_url: str | None, token: str | None, allow_http: bool | None
 ) -> Connection:
-    """Raises without a token, and when the URL would carry the token
-    unencrypted to another machine, unless ``allow_http`` (else
-    ``MAILBOX_SERVICE_ALLOW_HTTP``) says so."""
+    """Raises without a token, for one no header can carry, and when the
+    URL would carry the token unencrypted to another machine, unless
+    ``allow_http`` (else ``MAILBOX_SERVICE_ALLOW_HTTP``) says so. The
+    blanks and line breaks around a token, as a paste brings them, are
+    taken off."""
     found = from_environment()
     url = (base_url or found.url).rstrip("/")
     if allow_http is None:
         allow_http = found.allow_http
     _check_url(url, allow_http)
-    token = token if token is not None else found.token
+    token = (token if token is not None else found.token).strip()
     if not token:
         raise ConfigurationError(
             f"{TOKEN_ENV} is not set. Make a token on your user's page in "
             "the service's UI and set it."
         )
+    if not all("!" <= char <= "~" for char in token):
+        # Not repeated, and named here: httpx would refuse the header as if
+        # the service were not there.
+        raise ConfigurationError(f"{TOKEN_ENV} holds a character no token has")
     return Connection(url, {"Authorization": f"Bearer {token}"})
 
 
@@ -96,6 +102,9 @@ def _check_url(url: str, allow_http: bool) -> None:
         raise ConfigurationError(f"{URL_ENV} is not a URL") from None
     if parts.userinfo:
         raise ConfigurationError(f"{URL_ENV} must not carry a user or password")
+    if parts.query or parts.fragment or "?" in url or "#" in url:
+        # Not repeated: some put a token there.
+        raise ConfigurationError(f"{URL_ENV} must not carry a query or fragment")
     if parts.scheme == "https" and parts.host:
         return
     if parts.scheme != "http" or not parts.host:

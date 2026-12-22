@@ -693,6 +693,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: `oauth` without `MAILBOX_MCP_PUBLIC_URL` or
   `MAILBOX_MCP_AUTHORIZATION_SERVER` says that it needs them outside a
   catalogue.
+- **Breaking:** `benethos-mailbox-common`: `stderr_handler` of
+  `log.lines` and `has_break` of `values.text` are gone. No package used
+  them: `lines.to_stream` sets up a log, `text.has_control` checks a name.
 - **Breaking:** `benethos-mailbox-mcp`: the MCP server is three
   programs, named by the first argument: `token` (one API token of
   its own, stdio or streamable HTTP), `passthrough` (each caller
@@ -790,6 +793,93 @@ adheres to [Semantic Versioning](https://semver.org/).
   something, such as the bin of a row and Delete for good in the head
   of a mail, is red at rest, not only when pointed at, so on a touch
   screen it is red too. The other icon buttons stay quiet.
+- `benethos-mailbox-common`: the text of an HTML mail is made in a time
+  that grows with its length alone. A mail of 60 KB with elements
+  nested deep, or long HTML without `</p>`, held the service, the MCP
+  server and the agents for seconds each time it was read.
+- `benethos-mailbox-common`: text a mail hides with `!important`, with a
+  CSS comment in its style, `opacity:0%`, `mso-hide:all`, no width, a
+  second `style` attribute or a self-closing tag no longer reaches the
+  mail page, a model or an agent as visible text.
+- `benethos-mailbox-common`: an HTML mail that leaves out `</head>` no
+  longer reads as empty, nor does what follows a hidden paragraph, item
+  or cell without its end tag. The text of `<noscript>` is shown, as in
+  a mail program.
+- `benethos-mailbox-common`: the text of an HTML mail names where a link
+  leads also for `HTTPS://`, an address with a blank before it, one
+  without its scheme, a link never closed and a second `href`.
+- `benethos-mailbox-mcp`: a mail whose subject is a `<` and thousands of
+  blanks no longer holds the server for seconds. A subject, a name and
+  a file name a sender wrote are cut to 1,000 characters.
+- `benethos-mailbox-mcp`: a long page of a PDF comes with no side over
+  8,000 pixels, which a client could not keep in its conversation. A
+  page that cannot be read is named, and the pages before it still
+  come. Calls given up on a PDF that takes long leave no thread behind.
+- `benethos-mailbox-mcp`: `data` of an attachment that is no base64 but
+  the text itself, a URL with a control character and a path the system
+  refuses are answered with the reason instead of a bare failure.
+- `benethos-mailbox-mcp`: an address to fetch a file from, and a URL held
+  to it, name no port 0, no segment such as `..;` and no byte that is no
+  UTF-8, which another server could read as another path. The service
+  refuses such an address when it is set.
+- `benethos-mailbox-mcp`: with `passthrough` and `oauth` the cap on files
+  fetched at once counts per user, not per token, and a user keeps 50
+  MCP sessions open at most. One more is answered `429`.
+- `benethos-mailbox-mcp`: with `passthrough` and `oauth` a caller at work
+  keeps its session where `MAILBOX_MCP_RIGHTS_SECONDS` is over an hour,
+  and is not forgotten while its rights are asked for.
+- `benethos-mailbox-mcp`: `server_status` no longer calls a token valid
+  the service just refused, and a refused token is logged as a warning
+  in every program.
+- `benethos-mailbox-mcp`: `oauth` says in its log that the service is too
+  old for it also when only an API token came.
+- `benethos-mailbox-mcp`: `oauth` takes a public address with letters
+  beyond ASCII and names it in punycode, where it answered `500`
+  instead of `401`. The service and the MCP server compare the address
+  of a connected app by one rule: a written default port and a name
+  such as `straße.example` no longer end a sign-in in `401`.
+- `benethos-mailbox-mcp`: a catalogue stops for no setting it does not
+  heed, such as a token file or a folder that is not in its sandbox.
+- `benethos-mailbox-mcp`: a path without a `/`, an origin that cannot be
+  read and a settings file that is not UTF-8 end the start with a
+  sentence instead of a traceback. The help of `--allowed-hosts` names
+  hosts as clients send them, without the port of https.
+- `benethos-mailbox-client`: a call that writes or sends waits 120
+  seconds for its answer instead of 30, and one not answered in time says
+  that it may have been done and to repeat a send with the same
+  arguments, not to try a narrower request, which made a second mail of
+  it. `ServiceTimeoutError.may_be_done` tells the two apart, and the
+  model of the MCP server reads the same.
+- `benethos-mailbox-client`: a redirect of a gateway in front of the
+  service is an `ApiError`, no longer the content of an attachment, a
+  raw message or the metrics.
+- `benethos-mailbox-client`, `benethos-mailbox-mcp`: a token pasted with
+  a blank or a line break around it works, where it read as "not
+  reachable". One with a character no token has is named as that.
+- `benethos-mailbox-client`: `Retry-After` is read from the answer of a
+  gateway too, a wait or a validation error no service writes is no
+  error inside the client, and `request()` keeps a query written into
+  its path.
+- `benethos-mailbox-client`: the address of the service takes no query
+  and no fragment, which error texts repeated, and `max_bytes` below 0 is
+  refused.
+- `benethos-mailbox-common`: in the log of the service, the MCP server
+  and the agents a line break or a command of a terminal in the words of
+  a server or a mail is written as its escape, so no such text reads as
+  a line of the log. A traceback stands under its line, each of its lines
+  indented by two blanks: whoever reads the plain log by a pattern finds
+  `Traceback` after those. The JSON lines are as before.
+- `benethos-mailbox-common`: the extra `settings` needs pydantic-settings
+  2.11. With 2.10 a line of a settings file without the program's prefix,
+  such as `PATH=...`, set the setting of that name.
+- `benethos-mailbox-common`: a secret is masked in the log also as a URL,
+  JSON or Python writes it, and the newest 2,048 are held instead of 256,
+  so those of an installation with many accounts stay masked.
+- `benethos-mailbox-service`: the filter by day of Sends and Activity
+  takes a day whose midnight the time zone skips, such as 2026-09-06 in
+  America/Santiago.
+- `benethos-mailbox-common`: the address of a database that cannot be
+  read is refused without repeating it, which could show its password.
 
 ## [0.19.0] - 2026-12-20
 

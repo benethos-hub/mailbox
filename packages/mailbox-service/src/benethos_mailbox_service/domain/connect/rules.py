@@ -11,6 +11,8 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable
 from urllib.parse import SplitResult, urlsplit
 
+from benethos_mailbox_common.values import urls
+
 from ...common.hosts import ascii_host, is_loopback_host, unicode_host
 
 NO_ADDRESS = "it names no address to go back to"
@@ -62,30 +64,27 @@ def app_refusal(
     return OTHER_HOST
 
 
-def _comparable(address: str) -> str:
-    parts = _parts(address)
-    if parts is None or parts.hostname is None:
+def _key(address: str) -> str:
+    """``address`` as it is compared, by the rule the MCP server compares
+    by as well. One with a user or a fragment is compared as written."""
+    if _parts(address) is None:
         return address
-    port = f":{parts.port}" if parts.port is not None else ""
-    path = parts.path.rstrip("/")
-    query = f"?{parts.query}" if parts.query else ""
-    host = ascii_host(parts.hostname) or parts.hostname
-    return f"{parts.scheme.lower()}://{host}{port}{path}{query}"
+    return urls.as_compared(address, ascii_host)
 
 
 def audience_for(asked: Iterable[str], resources: Collection[str]) -> str | None:
     """The address a token is for: the one the app asked for when it is
     one of ``resources``, else the one address set when the app asked
     for none and only one is set. None refuses the request. Addresses
-    are compared without the case of scheme and host and without a
-    slash at the end."""
+    are compared without the case of scheme and host, the scheme's
+    default port and a slash at the end."""
     wanted = [a for a in asked if a]
     if not wanted:
         return next(iter(resources)) if len(resources) == 1 else None
-    known = {_comparable(r): r for r in resources}
+    known = {_key(r): r for r in resources}
     for address in wanted:
-        if _comparable(address) in known:
-            return known[_comparable(address)]
+        if _key(address) in known:
+            return known[_key(address)]
     return None
 
 

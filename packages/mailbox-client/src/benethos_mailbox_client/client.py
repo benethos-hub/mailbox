@@ -58,11 +58,12 @@ class MailboxClient:
 
     async def send(self, call: Call[T]) -> T:
         """Send ``call`` and read its answer."""
-        with translated(self.base_url, call.timeout):
+        with translated(self.base_url, call.seconds, reads=call.reads):
             response = await self._http.request(
                 call.method,
                 call.path,
-                params=call.params,
+                # None, not empty: httpx would drop the query of the path.
+                params=call.params or None,
                 json=call.json,
                 headers=call.headers,
                 timeout=call.timeouts,
@@ -201,11 +202,11 @@ class MailboxClient:
         and file name. Reading stops where the limit is passed."""
         call = endpoints.get_attachment(account_id, message_id, attachment_id)
         collected = Collected(max_bytes)
-        with translated(self.base_url, call.timeout):
+        with translated(self.base_url, call.seconds, reads=call.reads):
             async with self._http.stream(
                 call.method, call.path, timeout=call.timeouts
             ) as response:
-                if response.is_error:
+                if not response.is_success:
                     await response.aread()
                     raise api_error(response)
                 async for chunk in response.aiter_bytes():

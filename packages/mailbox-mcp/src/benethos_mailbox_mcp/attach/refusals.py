@@ -3,12 +3,13 @@ size the service takes."""
 
 from __future__ import annotations
 
+from benethos_mailbox_common.values import sizes
+
 from ..errors import ToolError
 
 # What the service takes for the new files of one mail together.
 # tests/test_api_names.py holds it to the service's number.
-MAX_BYTES = 25 * 1024 * 1024
-_MIB = 1024 * 1024
+MAX_BYTES = 25 * sizes.MIB
 
 _NOTHING = "Nothing was saved or sent."
 # The folders or addresses a refusal names at most, the rest counted.
@@ -28,14 +29,14 @@ def too_large(filename: str, size: int, left: int) -> ToolError:
     return refused(
         filename,
         f"{_amount(size)} is more than the {_amount(max(left, 0))} left of the"
-        f" {MAX_BYTES // _MIB} MiB the files of one mail take together.",
+        f" {MAX_BYTES // sizes.MIB} MiB the files of one mail take together.",
         "a file too large",
     )
 
 
 def _amount(size: int) -> str:
     """``size`` in MiB, below a tenth of one in bytes."""
-    return f"{size / _MIB:.1f} MiB" if size >= _MIB // 10 else f"{size} bytes"
+    return f"{size / sizes.MIB:.1f} MiB" if size >= sizes.MIB // 10 else f"{size} bytes"
 
 
 def listed(allowed: tuple[object, ...]) -> str:

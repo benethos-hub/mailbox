@@ -75,7 +75,7 @@ def catalogue(program: str = "token") -> Any:
 
     if program not in PROGRAMS:
         raise ValueError(f"no program {program!r}")
-    return build_catalogue(per_caller=program != options.DEFAULT)
+    return build_catalogue(per_caller=options.PROGRAMS[program].per_caller)
 
 
 def catalogues() -> Servers:

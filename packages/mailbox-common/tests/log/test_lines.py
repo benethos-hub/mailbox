@@ -21,7 +21,6 @@ from benethos_mailbox_common.log.lines import (
     colours_wanted,
     formatter,
     short_source,
-    stderr_handler,
     to_stream,
 )
 
@@ -137,13 +136,42 @@ def test_the_colours_follow_the_stream_given(monkeypatch: pytest.MonkeyPatch) ->
     assert not colours_wanted(io.StringIO())
 
 
-def test_the_handler_writes_to_stderr(monkeypatch: pytest.MonkeyPatch) -> None:
-    stream = io.StringIO()
-    monkeypatch.setattr(sys, "stderr", stream)
-    handler = stderr_handler(PACKAGE, colours=False)
-    handler.emit(_record())
-    assert stream.getvalue().endswith(f"INFO     {PACKAGE}.server: started\n")
-    assert isinstance(stderr_handler(PACKAGE, colours=True).formatter, Console)
+FORGED = "gone\n2026-01-01T00:00:00.000+00:00 INFO     benethos_x.audit: signed in"
+
+
+@pytest.mark.parametrize("make", [Redacting, lambda: Console(PACKAGE)])
+def test_no_text_of_a_stranger_starts_a_line(make: type[Redacting]) -> None:
+    """A server may answer with a line break and a line of our own form,
+    or with a command of a terminal."""
+    record = _record(message="the server said %s")
+    record.args = (f"{FORGED}\x1b[2J\u2028\u202e",)
+    try:
+        raise RuntimeError(f"{FORGED}\r\x1b[2J")
+    except RuntimeError:
+        record.exc_info = sys.exc_info()
+    first, *rest = make().format(record).split("\n")
+    assert r"gone\n2026-01-01" in first and r"\x1b[2J\u2028\u202e" in first
+    assert rest[0] == "  Traceback (most recent call last):"
+    assert all(line.startswith("  ") for line in rest)
+    assert any(line.startswith("  2026-01-01") for line in rest)
+    assert "\x1b[2J" not in "".join([first, *rest]) and "\r" not in "".join(rest)
+
+
+@pytest.mark.parametrize("make", [Redacting, lambda: Console(PACKAGE)])
+def test_a_stack_stands_under_its_line(make: type[Redacting]) -> None:
+    record = _record()
+    record.stack_info = "Stack (most recent call last):\n  File x"
+    assert (
+        make()
+        .format(record)
+        .endswith("started\n  Stack (most recent call last):\n    File x")
+    )
+
+
+def test_a_secret_with_a_line_break_is_masked_in_a_line() -> None:
+    redact.note("first-half\nsecond-half")
+    line = Redacting().format(_record(message="key first-half\nsecond-half"))
+    assert line.endswith("key ***")
 
 
 def test_a_json_line_is_one_line_with_its_fields() -> None:

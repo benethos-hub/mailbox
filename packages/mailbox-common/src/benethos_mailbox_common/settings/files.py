@@ -64,9 +64,14 @@ Names = Annotated[list[str], NoDecode, BeforeValidator(_between_commas)]
 def load(settings: type[S], env_file: Path | None, **given: Any) -> S:
     """``settings`` as ``given`` names them, else the environment, else
     ``env_file``, else their defaults. Without a file, or one that does
-    not exist, only the environment is read."""
+    not exist, only the environment is read. A file that is not UTF-8, as
+    ``>`` of some PowerShells writes one, is a ``ValueError`` that names
+    it."""
     found = env_file if env_file is not None and env_file.is_file() else None
-    return settings(_env_file=found, **given)
+    try:
+        return settings(_env_file=found, **given)
+    except UnicodeDecodeError:
+        raise ValueError(f"the settings file {found} is not UTF-8") from None
 
 
 def secret_file(path: Path) -> str:

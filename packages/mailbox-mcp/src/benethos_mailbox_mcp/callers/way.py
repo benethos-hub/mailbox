@@ -4,9 +4,11 @@ of a connection made for this instance's address in the way oauth."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from urllib.parse import urlsplit
+
+from benethos_mailbox_common.values import urls
 
 from ..service import Me
+from ..settings import ascii_host
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,51 +32,18 @@ class Way:
         if self.resource is None:
             if connection is None:
                 return None
-            return "the token of a connected app, in pass-through"
+            return "the token of a connected app, in the passthrough program"
         if connection is None:
             if api_token:
-                return "an API token, in the way oauth"
+                return "an API token, in the oauth program"
             return "the service named no connection for it"
-        wanted = comparable(self.resource)
-        if wanted not in {comparable(held) for held in connection.resources}:
+        wanted = _key(self.resource)
+        if wanted not in {_key(held) for held in connection.resources}:
             return "the token of a connection made for another address"
         return None
 
 
-# The port a scheme goes to when its address names none.
-_DEFAULT_PORTS = {"http": 80, "https": 443}
-
-
-def comparable(address: str) -> str:
-    """``address`` as two addresses of one resource compare: scheme and
-    host in lower case, the host in ASCII, without the scheme's default
-    port and a slash at the end, path and query as written. Unchanged
-    when it cannot be taken apart. A copy of the service's
-    ``_comparable`` in ``domain/connect/rules.py``, which the service
-    matches the address an app asked for with, and which drops the
-    default port here as well, since the document of the protected
-    resource leaves it out."""
-    try:
-        parts = urlsplit(address)
-        port = parts.port
-    except ValueError:
-        return address
-    host = parts.hostname
-    if host is None:
-        return address
-    host = _in_ascii(host.rstrip("."))
-    if ":" in host:
-        host = f"[{host}]"
-    scheme = parts.scheme.lower()
-    shown = "" if port is None or port == _DEFAULT_PORTS.get(scheme) else f":{port}"
-    query = f"?{parts.query}" if parts.query else ""
-    return f"{scheme}://{host}{shown}{parts.path.rstrip('/')}{query}"
-
-
-def _in_ascii(host: str) -> str:
-    """``host`` in ASCII, or as it is written when the codec cannot write
-    it, such as an address with a colon or an empty label."""
-    try:
-        return host.encode("idna").decode("ascii")
-    except UnicodeError:
-        return host
+def _key(address: str) -> str:
+    """``address`` as it is compared, by the rule the service compares by
+    as well, its host as the document of the resource writes it."""
+    return urls.as_compared(address, ascii_host)

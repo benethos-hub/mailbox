@@ -4,7 +4,6 @@ attachments and the message the tool's arguments describe."""
 from __future__ import annotations
 
 import base64
-import binascii
 import mimetypes
 from pathlib import PurePath
 from typing import Annotated, Any, Literal
@@ -240,7 +239,8 @@ async def _content(attachment: NewFile, left: int) -> bytes:
         return await attach.read(attachment.source, name, left)
     try:
         return base64.b64decode(attachment.data or "", validate=True)
-    except binascii.Error:
+    except ValueError:
+        # binascii.Error is one, and a character beyond ASCII another.
         raise ToolError(f"not base64: the data of {name}") from None
 
 

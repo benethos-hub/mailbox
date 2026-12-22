@@ -64,7 +64,11 @@ def _started(
     for name, value in variables.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(
-        cli.serving, "serve_http", lambda built, **kwargs: found.append((built, kwargs))
+        cli.serving,
+        "serve_http",
+        lambda built, settings, **kwargs: found.append(
+            (built, {**dict(settings), **kwargs})
+        ),
     )
     monkeypatch.setattr(
         cli.serving,
@@ -123,6 +127,42 @@ def test_oauth_starts_as_a_catalogue_whatever_its_two_addresses(
     assert (how["callers"], how["protected"], how["token"]) == (None, None, None)
     assert how["catalogue"] is True
     assert no_service == []
+
+
+@pytest.mark.parametrize(
+    ("program", "variables"),
+    [
+        ("token", {"MAILBOX_SERVICE_TOKEN_FILE": "no-such-file"}),
+        ("token", {"MAILBOX_MCP_ATTACH_DIRS": "no-such-folder"}),
+        ("token", {"MAILBOX_MCP_ATTACH_URLS": "http://files.example.org/"}),
+        ("token", {"MAILBOX_MCP_RIGHTS_SECONDS": "-1"}),
+        ("passthrough", {"MAILBOX_MCP_RIGHTS_SECONDS": "0"}),
+        ("passthrough", {"MAILBOX_MCP_ATTACH_FETCHES_PER_CALLER": "0"}),
+        ("oauth", {"MAILBOX_MCP_ATTACH_FETCHES_AT_ONCE": "none"}),
+    ],
+)
+def test_a_catalogue_stops_for_no_setting_it_does_not_heed(
+    monkeypatch: pytest.MonkeyPatch,
+    no_service: list[httpx.Request],
+    program: str,
+    variables: dict[str, str],
+) -> None:
+    _started(monkeypatch, program, **variables)
+    monkeypatch.setenv("MAILBOX_MCP_CATALOGUE", "false")
+    with pytest.raises(SystemExit):
+        cli.main([program])
+    assert no_service == []
+
+
+@pytest.mark.parametrize("catalogue", ["true", "false"])
+def test_a_wrong_file_of_the_guards_token_stops_a_catalogue_too(
+    monkeypatch: pytest.MonkeyPatch, catalogue: str
+) -> None:
+    """It still guards a catalogue over HTTP."""
+    monkeypatch.setenv("MAILBOX_MCP_CATALOGUE", catalogue)
+    monkeypatch.setenv("MAILBOX_MCP_BEARER_TOKEN_FILE", "no-such-file")
+    with pytest.raises(SystemExit):
+        cli.main([])
 
 
 def test_the_token_program_starts_beside_a_service_token_and_sends_it_never(

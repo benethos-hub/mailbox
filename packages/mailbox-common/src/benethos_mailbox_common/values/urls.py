@@ -5,8 +5,11 @@ server compares by."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import quote, unquote, urlsplit
+
+from .text import has_control
 
 # The hosts an address may name over plain http: this machine.
 LOOPBACK = frozenset({"127.0.0.1", "::1", "localhost"})
@@ -46,9 +49,9 @@ def fetch_address(value: str, *, query: bool = False) -> FetchAddress:
     """``value`` taken apart, else ValueError with the rule it breaks, never
     the value. http or https, a host, no user name and no fragment, a query
     only where ``query`` allows it. The path holds no backslash, no ``.``
-    or ``..`` segment, no empty one but at its end, and no ``%`` once
-    decoded."""
-    if any(char.isspace() or ord(char) < 32 for char in value):
+    or ``..`` segment, also with a parameter after a ``;``, no empty one
+    but at its end, no ``%`` once decoded and no byte that is no UTF-8."""
+    if has_control(value) or any(char.isspace() for char in value):
         raise ValueError("an address holds no blank or control character")
     try:
         found = urlsplit(value)
@@ -64,25 +67,54 @@ def fetch_address(value: str, *, query: bool = False) -> FetchAddress:
         raise ValueError("an address has no fragment")
     if "?" in value and not query:
         raise ValueError("an address has no query")
+    if port == 0:
+        raise ValueError("an address names no port 0")
     return FetchAddress(
         scheme, found.hostname, port or _PORTS[scheme], _segments(found.path)
     )
+
+
+def as_compared(address: str, ascii_host: Callable[[str], str | None]) -> str:
+    """``address`` as two addresses of one resource compare: scheme and
+    host in lower case, the host in ASCII as ``ascii_host`` writes it,
+    without the scheme's default port and a slash at the end, path and
+    query as written. Unchanged when it cannot be taken apart. The service
+    compares by it the address an app asks a token for, the MCP server the
+    address the token was made for."""
+    try:
+        parts = urlsplit(address)
+        port = parts.port
+    except ValueError:
+        return address
+    if parts.hostname is None:
+        return address
+    host = ascii_host(parts.hostname) or parts.hostname
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    scheme = parts.scheme.lower()
+    shown = "" if port is None or port == _PORTS.get(scheme) else f":{port}"
+    query = f"?{parts.query}" if parts.query else ""
+    return f"{scheme}://{host}{shown}{parts.path.rstrip('/')}{query}"
 
 
 def _segments(path: str) -> tuple[str, ...]:
     """The segments of a URL's ``path``, cut where it is written with a
     ``/`` and then each decoded once. A ``/`` written encoded is no
     separator to a server that routes on the path as sent, so it is
-    refused."""
+    refused. Some servers cut a parameter, from the ``;`` on, before they
+    follow a ``..``, so a segment is judged by what stands before it."""
     if path and not path.startswith("/"):
         raise ValueError("not an address")
-    parts = [unquote(part) for part in path.split("/")[1:]]
+    try:
+        parts = [unquote(part, errors="strict") for part in path.split("/")[1:]]
+    except UnicodeDecodeError:
+        raise ValueError("a path holds no byte that is no UTF-8") from None
     if any("%" in part or "\\" in part for part in parts):
         raise ValueError("a path holds no backslash and no %, once decoded")
     if any("/" in part for part in parts):
         raise ValueError("a path holds no / written encoded")
     if parts and parts[-1] == "":
         parts.pop()
-    if any(part in ("", ".", "..") for part in parts):
+    if any(part.split(";", 1)[0] in ("", ".", "..") for part in parts):
         raise ValueError("a path holds no empty, . or .. segment")
     return tuple(parts)

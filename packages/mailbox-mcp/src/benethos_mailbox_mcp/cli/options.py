@@ -23,11 +23,13 @@ DEFAULT = "token"
 
 @dataclass(frozen=True, slots=True)
 class Program:
-    """A program of the command: its settings and its start."""
+    """A program of the command: its settings, its start, and whether
+    each caller brings a token of its own."""
 
     settings: type[Base]
     serve: Callable[[Any], None]
     summary: str
+    per_caller: bool = False
 
 
 PROGRAMS = {
@@ -40,11 +42,13 @@ PROGRAMS = {
         programs.passthrough.PassthroughSettings,
         programs.passthrough.serve,
         "each caller with an API token of its own, over HTTP",
+        per_caller=True,
     ),
     "oauth": Program(
         programs.oauth.OAuthSettings,
         programs.oauth.serve,
         "each caller with the token of a connected app, over HTTP",
+        per_caller=True,
     ),
 }
 
@@ -84,18 +88,20 @@ def parser(program: str) -> argparse.ArgumentParser:
     )
     # No defaults here: an option not given leaves its setting to the
     # environment, the file and the program's settings.
-    if program == "token":
+    if not PROGRAMS[program].per_caller:
         found.add_argument("--transport", choices=TRANSPORTS)
     found.add_argument("--host")
     found.add_argument("--port", type=int)
     found.add_argument("--path")
     found.add_argument(
         "--allowed-hosts",
-        help="comma-separated Host values, e.g. mcp.example.org:443",
+        help="comma-separated Host values as clients send them, e.g. "
+        "mcp.example.org, with a port only where it is not the scheme's own, "
+        "as in 127.0.0.1:8000",
     )
     found.add_argument("--allowed-origins", help="comma-separated Origin values")
     found.add_argument("--log-level", type=str.upper, choices=LOG_LEVELS)
-    if program == "token":
+    if not PROGRAMS[program].per_caller:
         found.add_argument(
             "--attach-dir",
             action="extend",
@@ -119,7 +125,7 @@ def given(program: str, args: argparse.Namespace) -> dict[str, object]:
         "allowed_origins": args.allowed_origins,
         "log_level": args.log_level,
     }
-    if program == "token":
+    if not PROGRAMS[program].per_caller:
         found["transport"] = args.transport
         # Given without a folder, as an empty field of the extension
         # leaves it, or with empty ones alone: not given.

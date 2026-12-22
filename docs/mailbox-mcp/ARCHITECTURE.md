@@ -62,7 +62,7 @@ packages/mailbox-mcp/
                         #   bring their own tokens, API tokens or in the
                         #   oauth program those of connected apps, each
                         #   request served as the caller the door named.
-                        #   Server: that library's class.
+                        #   Server: its class, Offering.
                         #   icon: icon.png as the server info names it
       catalogue.py      # build_catalogue: every tool, none run but
                         #   server_status (CATALOGUE).
@@ -86,11 +86,14 @@ packages/mailbox-mcp/
       stdio.py          # the server over stdio
       http.py           # the server over streamable HTTP (uvicorn),
                         #   behind the bearer guard or the door
-      guards.py         # the binds and hosts it may serve on, the
+      guards.py         # refusal: the one rule of the binds and hosts
+                        #   a program may serve on, the
                         #   Host and Origin checks, the bearer guard of
                         #   the token program
       door.py           # in passthrough and oauth the door
                         #   that lets in each caller by its own token
+      sessions.py       # how many MCP sessions a user keeps open there,
+                        #   counted by the answers of the MCP library
     callers/            # who a tool runs for
       caller.py         # the caller (Caller): the REST client of its
                         #   token, the tools it is offered, what the
@@ -150,12 +153,16 @@ packages/mailbox-mcp/
                         #   service takes (MAX_BYTES)
     service/            # the way to the REST API
       client.py         # the client package's MailboxClient, the
-                        #   one way to the REST API
+                        #   one way to the REST API, and the service
+                        #   as a program's settings name it
+                        #   (environment_of)
       models.py         # the client package's records
     settings/           # what the programs share of their settings
       config.py         # where the settings file is, APP, the program's
                         #   name, variable(): a setting's name in the
-                        #   environment, load_settings() of a program
+                        #   environment, load_settings() of a program,
+                        #   written(): settings unchecked, by which a
+                        #   relative path counts from the file's folder
       base.py           # Base: the settings every program shares, the
                         #   address and port, the log, the rights'
                         #   interval, the service

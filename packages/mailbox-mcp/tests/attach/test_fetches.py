@@ -76,6 +76,40 @@ async def test_one_caller_beyond_its_cap_is_refused_at_once() -> None:
     assert await _read(alice) == b"%PDF-1.7"
 
 
+async def test_a_caller_keeps_its_other_places_when_one_ends() -> None:
+    """The default of the programs per caller is two."""
+    first, second = Held(), Held()
+    hosts = iter([first, second, second, second])
+
+    async def next_host(request: httpx.Request) -> httpx.Response:
+        return await next(hosts)(request)
+
+    alice = _allowed(
+        httpx.MockTransport(next_host), Fetches(at_once=8, per_caller=2), "alice"
+    )
+    done: list[bytes] = []
+
+    async def read() -> None:
+        done.append(await _read(alice))
+
+    async with anyio.create_task_group() as tasks:
+        tasks.start_soon(read)
+        await first.arrived.wait()
+        tasks.start_soon(read)
+        await second.arrived.wait()
+        assert "for you at once (2)" in await _refused(alice)
+        first.free.set()
+        while not done:
+            await anyio.sleep(0)
+        second.arrived = anyio.Event()
+        tasks.start_soon(read)
+        await second.arrived.wait()
+        assert "for you at once (2)" in await _refused(alice)
+        second.free.set()
+    assert len(done) == 3
+    assert await _read(alice) == b"%PDF-1.7"
+
+
 async def test_the_cap_of_the_server_holds_across_callers() -> None:
     host = Held()
     transport = httpx.MockTransport(host)

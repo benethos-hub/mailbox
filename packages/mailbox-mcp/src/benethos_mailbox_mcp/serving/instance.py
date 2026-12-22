@@ -3,8 +3,8 @@
 The instance holds what is the same for every caller: its transport,
 since when it runs, where its tools may attach files from, and the
 service as its own requests last found it. What holds for one token is
-the caller's (``callers``), and what follows the rights of the fixed
-way's one token is ``rights``'.
+the caller's (``callers``), and what follows the rights of the token
+program's one token is ``rights``'.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 
 class Follows(Protocol):
-    """What follows the rights of the fixed way's one token, ``Rights``
+    """What follows the rights of the token program's one token, ``Rights``
     of ``rights``: told of a tool's error."""
 
     async def after(self, exc: MailboxError) -> None: ...
@@ -34,7 +34,7 @@ class Follows(Protocol):
 class Instance:
     """One server while it runs: what ``server_status`` tells of it,
     where its tools attach files from, its one caller and what follows
-    that caller's rights in the fixed way, or its ``callers`` in
+    that caller's rights in the token program, or its ``callers`` in
     pass-through, and when it last asked the service's version."""
 
     running: Running = field(default_factory=Running)
@@ -46,16 +46,16 @@ class Instance:
 
     def allowed_for(self, caller: Caller) -> attach.Allowed:
         """Where a tool may attach a file from for ``caller``: what the
-        instance allows in the fixed way, in pass-through and the way oauth
+        instance allows in the token program, in pass-through and the way oauth
         the caller's addresses alone and no folder, fetched through the
-        instance's transport."""
+        instance's transport, the caps counted per user."""
         if self.callers is None:
             return self.allowed
         return attach.Allowed(
             addresses=caller.addresses,
             transport=self.allowed.transport,
             fetches=self.allowed.fetches,
-            caller=caller.id,
+            caller=caller.counted_as,
         )
 
     def caller(self) -> Caller:
@@ -96,7 +96,7 @@ class Instance:
         """After a request ``caller`` made: whether the service took its
         token is the caller's, the rest is the instance's. One caller's
         refused token leaves the service's version for the others, which
-        the fixed way forgets with its one token."""
+        the token program forgets with its one token."""
         seen = replace(self.running.seen, token_valid=caller.token_valid)
         mine = replace(self.running, seen=seen)
         after = saw(mine, exc, version=version)

@@ -6,12 +6,15 @@ from __future__ import annotations
 import base64
 import inspect
 import struct
+import threading
 import time
 import zlib
 from collections.abc import Callable
+from typing import Any
 
 import anyio
 import httpx
+import pypdfium2 as pdfium
 import pytest
 from mcp.types import ContentBlock, ImageContent, TextContent
 
@@ -87,6 +90,30 @@ def test_pages_past_the_end() -> None:
 def test_not_a_pdf() -> None:
     with pytest.raises(ToolError, match="not a readable PDF"):
         pdf.render(b"not a pdf", first=1, count=1)
+
+
+def test_a_long_page_stays_within_the_side_of_an_image() -> None:
+    for width, height in ((595, 14400), (80, 14400), (226, 5000), (14400, 80)):
+        page = make_pdf(1, width=width, height=height)
+        [picture] = pdf.render(page, first=1, count=1).images
+        assert max(png_size(picture)) <= MAX_IMAGE_SIDE
+
+
+def test_a_broken_page_is_named_and_costs_none_before_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    whole = pdf._page
+
+    def broken(document: Any, number: int, dpi: int, budget: int) -> bytes:
+        if number == 2:
+            raise pdfium.PdfiumError("Failed to load page.")
+        return whole(document, number, dpi, budget)
+
+    monkeypatch.setattr(pdf, "_page", broken)
+    rendered = pdf.render(make_pdf(3), first=1, count=3)
+    assert (rendered.first, rendered.total, len(rendered.images)) == (1, 3, 1)
+    with pytest.raises(ToolError, match="page 2 of the PDF cannot be read"):
+        pdf.render(make_pdf(3), first=2, count=2)
 
 
 # --- the tool -------------------------------------------------------------------------
@@ -254,6 +281,44 @@ async def test_a_pdf_given_up_before_its_turn_renders_nothing(
     # Both threads are left: the first renders, the second waits its turn.
     await anyio.sleep(1)
     assert runs == [1]
+
+
+async def test_calls_given_up_leave_no_thread_behind(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """While one render runs on, those that waited for it end."""
+    free, started = threading.Event(), threading.Event()
+
+    def held(*args: object) -> pdf.Pages:
+        started.set()
+        free.wait(10)
+        return pdf.Pages([], 1, 1)
+
+    monkeypatch.setattr(pdf, "_render", held)
+    monkeypatch.setattr(pdf, "_TURN_SECONDS", 0.02)
+    monkeypatch.setattr(reading, "PDF_SECONDS", 0.05)
+    ended = 0
+    whole = pdf.render
+
+    def counted(*args: Any, **kwargs: Any) -> pdf.Pages:
+        nonlocal ended
+        try:
+            return whole(*args, **kwargs)
+        finally:
+            ended += 1
+
+    monkeypatch.setattr(pdf, "render", counted)
+    try:
+        for _ in range(4):
+            with pytest.raises(ToolError, match="longer than"):
+                await reading._pdf(b"%PDF", 1, 1)
+        assert started.is_set()
+        with anyio.fail_after(5):
+            while ended < 3:
+                await anyio.sleep(0.01)
+        assert not free.is_set() and ended == 3
+    finally:
+        free.set()
 
 
 def test_many_pages_share_the_budget_of_one_call() -> None:

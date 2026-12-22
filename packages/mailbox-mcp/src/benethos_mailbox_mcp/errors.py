@@ -53,6 +53,12 @@ class ToolError(_McpToolError):
 # when the service cannot be reached. The client's own text names the
 # service's address and how to start it, which is for its operator.
 AWAY_FOR_A_CALLER = "The mail service does not answer now. Try again later."
+# The same for a call that changes something and got no answer in time.
+MAY_BE_DONE_FOR_A_CALLER = (
+    "The mail service did not answer in time. The request may have been "
+    "done: repeat a send with the same arguments, look before repeating "
+    "anything else."
+)
 
 
 def for_the_model(exc: MailboxError, per_caller: bool = False) -> ToolError:
@@ -61,7 +67,8 @@ def for_the_model(exc: MailboxError, per_caller: bool = False) -> ToolError:
     the MCP server's own, the log keeps the reason."""
     away = (ServiceUnavailableError, ServiceTimeoutError)
     if per_caller and isinstance(exc, away):
-        return ToolError(AWAY_FOR_A_CALLER)
+        done = isinstance(exc, ServiceTimeoutError) and exc.may_be_done
+        return ToolError(MAY_BE_DONE_FOR_A_CALLER if done else AWAY_FOR_A_CALLER)
     return ToolError(str(exc))
 
 

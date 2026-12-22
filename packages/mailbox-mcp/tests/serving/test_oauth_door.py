@@ -25,6 +25,7 @@ from benethos_mailbox_mcp.callers import Callers, Way, protected
 from benethos_mailbox_mcp.serving import door as door_serving
 from benethos_mailbox_mcp.serving import guards, server
 from benethos_mailbox_mcp.serving import http as http_serving
+from benethos_mailbox_mcp.settings import Base
 
 from ..callers_helpers import ALICE, Service
 
@@ -219,12 +220,7 @@ def test_serve_http_puts_the_door_in_front_in_the_way_oauth(
     built = server.build_passthrough(Service().connect, 60, way=Way(PUBLIC))
     http_serving.serve_http(
         built,
-        host="0.0.0.0",
-        port=8000,
-        path="/mcp",
-        allowed_hosts=["mcp.example.org"],
-        allowed_origins=[],
-        log_level="INFO",
+        Base(host="0.0.0.0", allowed_hosts=["mcp.example.org"]),
         token=None,
         callers=server.callers_of(built),
         protected=PROTECTED,

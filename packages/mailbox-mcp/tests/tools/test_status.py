@@ -314,14 +314,14 @@ def test_a_service_without_its_database_answers_but_cannot_work() -> None:
     ``service_unavailable`` while its database is away: reachable, not
     available, and the token as unknown as before."""
     away = ApiError(503, "service_unavailable", "the service cannot work now")
-    seen = status.saw(Running(), away, token=False).seen
+    seen = status.saw(Running(), away).seen
     assert (seen.reachable, seen.available, seen.token_valid) == (
         "yes",
         "no",
         "unknown",
     )
-    seen = status.saw(Running(seen=seen), token=False).seen
-    assert (seen.reachable, seen.available) == ("yes", "yes")
+    seen = status.saw(Running(seen=seen)).seen
+    assert (seen.reachable, seen.available, seen.token_valid) == ("yes", "yes", "yes")
 
 
 @pytest.mark.parametrize(

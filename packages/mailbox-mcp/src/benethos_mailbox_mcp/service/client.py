@@ -13,12 +13,25 @@ from benethos_mailbox_client import (
     message_body,
 )
 
+from ..settings import Base
+
 # Makes a REST client, for one server or for the start.
 Connect = Callable[[], MailboxClient]
 # Makes a REST client that calls the service with the token given.
 ConnectAs = Callable[[str], MailboxClient]
 # Stands in for a caller's token in the check at start. Never sent.
 _STAND_IN = "checked-at-start"
+
+
+def environment_of(settings: Base, token: str = "") -> Environment:
+    """The service as the settings of a program name it, with ``token``
+    where the program has one of its own. Without an address, the
+    client's default."""
+    return Environment(
+        url=(settings.service_url or from_environment().url).rstrip("/"),
+        token=token,
+        allow_http=settings.service_allow_http,
+    )
 
 
 def connector(environment: Environment) -> Connect:
@@ -58,6 +71,6 @@ __all__ = [
     "check",
     "connector",
     "connector_as",
-    "from_environment",
+    "environment_of",
     "message_body",
 ]

@@ -14,7 +14,7 @@ from benethos_mailbox_mcp import cli
 from benethos_mailbox_mcp.programs.oauth import OAuthSettings
 from benethos_mailbox_mcp.programs.passthrough import PassthroughSettings
 from benethos_mailbox_mcp.programs.token import TokenSettings
-from benethos_mailbox_mcp.settings import config
+from benethos_mailbox_mcp.settings import Base, config
 
 # The real one: conftest.py puts the config folder into a test's own.
 
@@ -44,6 +44,7 @@ def test_the_file_fills_what_the_environment_lacks(
     assert found.service_token.get_secret_value() == "from-the-file"
     assert found.port == 9001
     assert found.host == "127.0.0.2"  # the environment wins
+    assert found.path == "/mcp"  # PATH is none of its settings
     assert dict(os.environ) == before  # nothing of the process changes
 
 
@@ -213,6 +214,15 @@ def test_an_absolute_token_file_stays_as_it_is(tmp_path: Path) -> None:
     found = config.load_settings(TokenSettings, config.settings_file(named))
     assert found.service_token is not None
     assert found.service_token.get_secret_value() == "absolute-token"
+
+
+@pytest.mark.parametrize("token", ["mbx_a", " mbx_a", "mbx_a\r\n"])
+def test_a_service_token_pasted_with_a_line_break(
+    monkeypatch: pytest.MonkeyPatch, token: str
+) -> None:
+    monkeypatch.setenv("MAILBOX_SERVICE_TOKEN", token)
+    found = config.load_settings(TokenSettings, None).service_token
+    assert found is not None and found.get_secret_value() == "mbx_a"
 
 
 def test_no_folder_and_no_address_unless_set() -> None:
@@ -418,3 +428,28 @@ def test_http_only_for_this_machine(host: str) -> None:
         TokenSettings, None, attach_urls=f"http://{host}:8080/v1/links/"
     )
     assert found.attach_addresses[0].scheme == "http"
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [TokenSettings, PassthroughSettings, OAuthSettings],
+    ids=lambda k: k.__name__,
+)
+def test_every_path_of_a_program_counts_from_its_settings_file(
+    kind: type[Base], tmp_path: Path
+) -> None:
+    """Taken from the fields, so a new one is not forgotten."""
+    folder = tmp_path / "elsewhere"
+    names = [
+        name
+        for name, field in kind.model_fields.items()
+        if "Path" in str(field.annotation)
+    ]
+    assert bool(names) is (kind is TokenSettings)
+    lines = "".join(f"{config.variable(name)}=here\n" for name in names)
+    named = write(folder / "mcp.env", lines)
+    moved = config._rebased(kind, config.settings_file(named), {})
+    assert len(moved) == len(names)
+    for value in moved.values():
+        [found] = value if isinstance(value, list) else [value]
+        assert Path(found).resolve() == (folder / "here").resolve()

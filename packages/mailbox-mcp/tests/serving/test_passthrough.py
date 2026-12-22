@@ -11,7 +11,12 @@ import anyio
 import pytest
 
 from benethos_mailbox_common.values import secret
-from benethos_mailbox_mcp.errors import AWAY_FOR_A_CALLER
+from benethos_mailbox_mcp.errors import (
+    AWAY_FOR_A_CALLER,
+    MAY_BE_DONE_FOR_A_CALLER,
+    ServiceTimeoutError,
+    for_the_model,
+)
 
 from ..callers_helpers import (
     ALICE,
@@ -206,3 +211,11 @@ async def test_the_log_names_the_user_and_never_the_token(
         in lines
     )
     assert "the service refused a token (HTTP 401)" in lines
+
+
+def test_a_caller_is_told_that_a_slow_send_may_have_gone_out() -> None:
+    slow = ServiceTimeoutError("no answer", may_be_done=True)
+    assert str(for_the_model(slow, per_caller=True)) == MAY_BE_DONE_FOR_A_CALLER
+    assert "the same arguments" in MAY_BE_DONE_FOR_A_CALLER
+    read = ServiceTimeoutError("no answer")
+    assert str(for_the_model(read, per_caller=True)) == AWAY_FOR_A_CALLER

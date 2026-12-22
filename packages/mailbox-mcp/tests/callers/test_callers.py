@@ -5,6 +5,7 @@ forgotten beyond the bounds."""
 from __future__ import annotations
 
 import dataclasses
+import logging
 
 import anyio
 import pytest
@@ -288,6 +289,49 @@ async def test_callers_idle_an_hour_are_forgotten(
     assert service.closed == 3
 
 
+async def test_a_caller_at_work_is_not_idle_however_long_its_rights_hold(
+    service: Service, clock: Seconds
+) -> None:
+    """With an interval over ``IDLE`` it is asked for less often than it
+    would be forgotten."""
+    store = Callers(service.connect, offer, 2 * store_module.IDLE, clock=clock)
+    alice = await store.ask(ALICE)
+    for _ in range(61):
+        clock.now += 60
+        assert store.known(ALICE) is alice
+    await store.ask(BOB)
+    assert store.known(ALICE) is alice and alice.client is not None
+
+
+@pytest.mark.parametrize("bound", [1, store_module.MOST_CALLERS])
+async def test_a_caller_asked_for_now_is_not_forgotten(
+    store: Callers,
+    service: Service,
+    clock: Seconds,
+    monkeypatch: pytest.MonkeyPatch,
+    bound: int,
+) -> None:
+    """Its rights are asked for again while a stranger comes in: the
+    caller the ask answers is still kept, with its client."""
+    monkeypatch.setattr(store_module, "MOST_CALLERS", bound)
+    await store.ask(ALICE)
+    clock.now += store_module.IDLE
+    service.gate, service.ungated = anyio.Event(), {BOB}
+    found: list[Caller] = []
+
+    async def again() -> None:
+        found.append(await store.ask(ALICE))
+
+    async with anyio.create_task_group() as tasks:
+        tasks.start_soon(again)
+        await anyio.wait_all_tasks_blocked()
+        await store.ask(BOB)
+        service.gate.set()
+    if bound > 1:
+        assert store.known(ALICE) is found[0]
+        assert found[0].client is not None
+
+
 async def test_a_caller_served_now_is_kept_at_the_bound(
     service: Service, clock: Seconds, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -376,6 +420,17 @@ async def test_a_tool_refused_for_the_token_forgets_the_caller(
 ) -> None:
     caller = await store.ask(ALICE)
     await store.after(caller, ApiError(401, "unauthorized", "no"))
+    # A server_status still running for it says so.
+    assert caller.token_valid == "no"
+    assert Instance().report(caller).seen.token_valid == "no"
     assert store.known(ALICE) is None
     assert store.refused(ALICE)
     assert service.closed == 1
+
+
+async def test_a_refused_token_is_a_warning_without_the_token(
+    store: Callers, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.WARNING), pytest.raises(TokenRefusedError):
+        await store.ask("a-wrong-token")
+    assert caplog.messages == ["the service refused a token (HTTP 401)"]

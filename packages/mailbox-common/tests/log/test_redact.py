@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from urllib.parse import quote, quote_plus
+
 import pytest
 
 from benethos_mailbox_common.log import redact
@@ -37,3 +40,31 @@ def test_a_forgotten_secret_is_no_longer_masked() -> None:
     redact.note("forget-me-please")
     redact.forget()
     assert redact.redact("forget-me-please") == "forget-me-please"
+
+
+def test_a_secret_is_masked_as_a_url_json_and_python_write_it() -> None:
+    secret = "p\u00e4ss w/\\ord\"'&"  # pragma: allowlist secret
+    redact.note(secret)
+    for written in (
+        repr(secret),
+        str([secret]),
+        json.dumps({"p": secret}),
+        json.dumps({"p": secret}, ensure_ascii=False),
+        f"https://x.example/?p={quote(secret, safe='')}",
+        f"https://x.example/{quote(secret)}",
+        f"p={quote_plus(secret)}",
+    ):
+        assert "ord" not in redact.redact(written), written
+
+
+def test_a_secret_no_encoding_writes_is_noted() -> None:
+    redact.note("lone-\ud800-surrogate")
+    assert redact.redact("a lone-\ud800-surrogate") == "a ***"
+
+
+def test_a_secret_noted_again_is_the_newest(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(redact, "KEPT", 2)
+    for secret in ("first-secret", "second-secret", "first-secret", "third-secret"):
+        redact.note(secret)
+    said = redact.redact("first-secret second-secret third-secret")
+    assert said == "*** second-secret ***"

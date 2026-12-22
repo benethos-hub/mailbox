@@ -13,7 +13,7 @@ import pytest
 from benethos_mailbox_mcp.attach import sources
 from benethos_mailbox_mcp.errors import ToolError
 from benethos_mailbox_mcp.serving import server
-from benethos_mailbox_mcp.tools import sending
+from benethos_mailbox_mcp.tools import compose, sending
 from benethos_mailbox_mcp.tools.compose import FromMessage, NewFile
 
 SENT = {"message_id_header": "<m1@example.com>", "sent_copy_id": "msg_s", "refused": []}
@@ -98,6 +98,12 @@ async def test_attachments_and_a_reply_to(api: Callable) -> None:
     assert body["attachments_from"] == [
         {"message_id": "msg_2", "attachment_id": "att_0"}
     ]
+
+
+async def test_data_that_is_the_text_itself_is_named(api: Callable) -> None:
+    api(SENT)
+    with pytest.raises(ToolError, match="not base64: the data of a.txt"):
+        await compose.files([compose.NewFile(filename="a.txt", data="größe")])
 
 
 async def test_an_attachment_that_is_not_base64(api: Callable) -> None:

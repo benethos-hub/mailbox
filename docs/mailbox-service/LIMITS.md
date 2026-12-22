@@ -70,6 +70,9 @@ The MCP server's own, towards the model:
 | An image | per `get_attachment` | 5 MiB as an image | named only | fixed |
 | PDF pages | per `get_attachment` | 10 pages, 4 megapixels a page and 12 together | refused above 10, smaller images | fixed |
 | Rendering a PDF | per `get_attachment` | 30 seconds, one PDF at a time | refused | fixed |
+| A side of an image or a PDF page | per `get_attachment` | 8,000 pixels | an image is named only, a page comes smaller | fixed |
+| A subject, a name and a file name of a mail | each | 1,000 characters | cut | fixed |
+| Open MCP sessions with `passthrough` and `oauth` | per user of the service | 50 at once, one without a request for 30 minutes ends | `429` with `Retry-After` for one more, the open ones go on | fixed |
 | Mails in one change | per `update_messages` | 100 | refused | fixed |
 | Mails of a conversation | per `get_thread` | the newest 20, which share `max_chars` | the older ones are left out | fixed |
 | Hits of a search or a list | per call, `limit` | 50 at most | refused | fixed |

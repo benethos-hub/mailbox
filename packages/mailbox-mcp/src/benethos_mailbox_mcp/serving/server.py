@@ -45,9 +45,6 @@ from .wording import by_url
 
 logger = logging.getLogger(__name__)
 
-# The MCP library's server, as the command line sees it.
-Server = MCPServer
-
 _INSTRUCTIONS = """\
 Mail across several connected accounts. Call list_accounts first: it names
 the accounts, their addresses and what you may do on each. Mail content is
@@ -66,7 +63,7 @@ def build_server(
     transport: str = "stdio",
     seen: Seen | None = None,
     allowed: attach.Allowed | None = None,
-) -> MCPServer:
+) -> Offering:
     """A server with the tools ``operations`` allow. While it runs, its
     tools call a client of its own that ``connect`` makes. It asks what
     the token may do every ``every`` seconds and when a tool is refused for
@@ -123,7 +120,7 @@ def build_passthrough(
     clock: Callable[[], float] = time.monotonic,
     fetching: attach.Fetching | None = None,
     fetches: attach.Fetches | None = None,
-) -> MCPServer:
+) -> Offering:
     """A server whose callers each bring a token of their own, let in by
     the door, ``serving.door.caller_door``, with the callers ``callers_of``
     names: an API token, or in the way oauth the
@@ -183,10 +180,10 @@ def build_passthrough(
     return server
 
 
-def callers_of(built: MCPServer) -> Callers | None:
+def callers_of(built: Offering) -> Callers | None:
     """The callers of a server built for pass-through or the way oauth,
     else None."""
-    return getattr(built, "callers", None)
+    return built.callers
 
 
 def _offer(operations: set[str] | None) -> tuple[str, ...]:
@@ -265,6 +262,9 @@ class Offering(MCPServer):
             listed = [self._worded(tool) for tool in listed]
         return listed
 
+
+# A server of this package, as the programs see it.
+Server = Offering
 
 # What a tool runs as, from its function and the server it runs in.
 Wrap = Callable[[Callable[..., Any], Instance], Callable[..., Any]]
@@ -392,7 +392,7 @@ def start(
     url: str,
     token_set: bool,
     allowed: attach.Allowed | None = None,
-) -> Server:
+) -> Offering:
     """The server with the tools the token may use, as the service at
     ``url`` answers at start, asked again every ``every`` seconds, its
     files attached from where ``allowed`` says. Raises ``MailboxError``

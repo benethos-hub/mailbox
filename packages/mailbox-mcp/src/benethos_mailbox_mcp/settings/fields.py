@@ -7,8 +7,9 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 from typing import Annotated
+from urllib.parse import urlsplit
 
-from pydantic import BeforeValidator
+from pydantic import AnyHttpUrl, BeforeValidator
 
 from benethos_mailbox_common.settings import files
 from benethos_mailbox_common.values import urls
@@ -85,16 +86,36 @@ def attach_addresses(value: list[str]) -> list[str]:
     return value
 
 
-def public(value: str | None) -> str | None:
+def public(value: str) -> str:
     """An address clients reach: https, http only for this machine, no
-    user, query or fragment. The error names the rule, never the
-    address."""
-    if value is None:
-        return None
+    user, query or fragment, its host in ASCII, as a header carries it.
+    The error names the rule, never the address."""
     found = urls.fetch_address(value)
     if found.scheme == "http" and found.host not in urls.LOOPBACK:
         raise ValueError("https, http only for 127.0.0.1, ::1 or localhost")
-    return value
+    if value.isascii():
+        return value
+    parts = urlsplit(value)
+    host = ascii_host(found.host)
+    if host is None:
+        raise ValueError("not an address")
+    if not parts.path.isascii():
+        raise ValueError("a path beyond ASCII is written with %")
+    port = "" if parts.port is None else f":{parts.port}"
+    return f"{found.scheme}://{host}{port}{parts.path}"
+
+
+def ascii_host(host: str) -> str | None:
+    """``host`` in lower case, without a trailing dot, in ASCII as the
+    document of the protected resource writes it (IDNA 2008). None for a
+    name that cannot be written so."""
+    if host.isascii():
+        return host.lower().rstrip(".")
+    try:
+        written = AnyHttpUrl(f"https://{host}/").host
+    except ValueError:
+        return None
+    return written.rstrip(".") if written else None
 
 
 def read_token(path: Path) -> str:

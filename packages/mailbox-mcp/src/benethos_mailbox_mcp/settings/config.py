@@ -5,10 +5,11 @@ the environment, else the optional settings file, else the defaults
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from pathlib import Path
-from typing import Literal, TypeVar
+from typing import Any, Literal, TypeVar, get_args, get_origin
 
-from pydantic import Field
+from pydantic import Field, create_model
 
 from benethos_mailbox_common.paths import folders
 from benethos_mailbox_common.settings import files
@@ -32,7 +33,19 @@ SERVICE = {
 Transport = Literal["stdio", "streamable-http"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 
-S = TypeVar("S", bound=files.FileSettings)
+
+class Named(files.FileSettings):
+    """Settings under ``MAILBOX_MCP_``, by their fields or an alias. An
+    empty value counts as not set."""
+
+    model_config = {
+        "env_prefix": PREFIX,
+        "env_ignore_empty": True,
+        "populate_by_name": True,
+    }
+
+
+S = TypeVar("S", bound=Named)
 
 
 def variable(name: str) -> str:
@@ -69,45 +82,45 @@ def load_settings(settings: type[S], env_file: Path | None, **given: object) -> 
     """The settings of a program, ``given`` on the command line first. A
     value of None in ``given`` was not given."""
     named = {name: value for name, value in given.items() if value is not None}
-    return files.load(settings, env_file, **_rebased(env_file, named))
+    return files.load(settings, env_file, **_rebased(settings, env_file, named))
 
 
-class _Paths(files.FileSettings):
-    """The settings that hold a path, read as they are written, so a
-    relative one can count from the settings file before the settings are
-    checked: a token's file is read while they are."""
-
-    model_config = {
-        "env_prefix": PREFIX,
-        "env_ignore_empty": True,
-        "populate_by_name": True,
+def written(names: Collection[str], env_file: Path | None) -> Named:
+    """The settings ``names``, by their fields, as they are written in the
+    environment or ``env_file``, none checked, None for one not set."""
+    fields: dict[str, Any] = {
+        name: (str | None, Field(default=None, alias=SERVICE.get(name)))
+        for name in names
     }
-
-    bearer_token_file: str | None = None
-    service_token_file: str | None = Field(
-        default=None, alias=SERVICE["service_token_file"]
-    )
-    attach_dirs: str | None = None
+    return files.load(create_model("Written", __base__=Named, **fields), env_file)
 
 
-def _rebased(env_file: Path | None, given: dict[str, object]) -> dict[str, object]:
-    """``given`` with each relative path it does not name counted
-    from the folder of ``env_file``. Without a file, and in the layout of
-    the repository, paths count from the working directory and ``given``
-    stays as it is."""
+def _rebased(
+    settings: type[Named], env_file: Path | None, given: dict[str, object]
+) -> dict[str, object]:
+    """``given`` with each relative path of ``settings`` it does not name
+    counted from the folder of ``env_file``, before the settings are
+    checked: a token's file is read while they are. Without a file, and in
+    the layout of the repository, paths count from the working directory
+    and ``given`` stays as it is."""
     if env_file is None or env_file.resolve() == Path(ENV_FILE).resolve():
         return given
-    found = files.load(_Paths, env_file)
+    paths = {
+        name: get_origin(field.annotation) is list
+        for name, field in settings.model_fields.items()
+        if field.annotation is Path or Path in get_args(field.annotation)
+    }
     moved = dict(given)
-    for key in ("bearer_token_file", "service_token_file"):
-        value = getattr(found, key)
-        if key in given or not value or Path(value).is_absolute():
+    for name, value in written([n for n in paths if n not in given], env_file):
+        if not value:
             continue
         # By the alias where there is one: given by the field's name, an
         # older pydantic-settings lets the file's value under the alias win.
-        moved[SERVICE.get(key, key)] = env_file.parent / value
-    if "attach_dirs" not in given and found.attach_dirs:
-        moved["attach_dirs"] = _each_rebased(found.attach_dirs, env_file.parent)
+        key = SERVICE.get(name, name)
+        if paths[name]:
+            moved[key] = _each_rebased(value, env_file.parent)
+        elif not Path(value).is_absolute():
+            moved[key] = env_file.parent / value
     return moved
 
 

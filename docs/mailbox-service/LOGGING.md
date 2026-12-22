@@ -234,8 +234,11 @@ defence, not the first: a line is written as if there were no masking.
     control character, each mark that turns the direction of the text
     and a lone surrogate as its escape, such as `\n` or `\u2028`, so no
     value starts a line of its own, turns the line around or makes the
-    log drop it. `text.escaped` of `mailbox-common` does it. A traceback
-    follows its line as before.
+    log drop it. `text.escaped` of `mailbox-common` does it. The plain
+    lines and the console do the same with every other message, since a
+    library may quote what a server or a mail said, and write a
+    traceback indented under its line, so no text of an exception reads
+    as a line of the log (2026-12-22).
 
 ## 9. Questions answered
 

@@ -127,13 +127,15 @@ packages/mailbox-common/
       secret.py         # new_id, token, digest, hmac_hex, same. Every
                         #   length with its reason
       text.py           # text on one line: escaped for the log, joined
-                        #   for a header, has_break and ends_line for
+                        #   for a header, ends_line for
                         #   the wire, has_control for a name, plural
       urls.py           # an address to fetch from taken apart
                         #   (FetchAddress, fetch_address), compared
                         #   part by part, LOOPBACK: the rules the
                         #   service checks an allowed address by and
-                        #   the MCP server compares a URL by
+                        #   the MCP server compares a URL by, and
+                        #   as_compared: two addresses of one resource,
+                        #   compared alike in both
 ```
 
 - **The rules of `times`.** Every time has a zone, one without is
@@ -156,7 +158,7 @@ packages/mailbox-common/
   group offers its modules in `__all__` (section 5, rules 3 and 4), and
   a caller imports a module from its group, never deeper:
   `from benethos_mailbox_common.log import lines`, then
-  `lines.stderr_handler(...)`. Where the module's name is taken in the
+  `lines.to_stream(...)`. Where the module's name is taken in the
   caller, it is imported under another.
 - **Libraries.** The standard library alone, but for a group that names
   a library. That library is an extra named after the group, never

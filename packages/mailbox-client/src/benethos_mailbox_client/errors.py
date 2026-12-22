@@ -9,8 +9,9 @@ class MailboxError(Exception):
 
 
 class ConfigurationError(MailboxError):
-    """The client cannot start or send: no token, an address it refuses,
-    or a path for ``request`` that does not start with one ``/``."""
+    """The client cannot start or send: no token or one no header can
+    carry, an address it refuses, or a path for ``request`` that does not
+    start with one ``/`` or holds a control character."""
 
 
 class ServiceUnavailableError(MailboxError):
@@ -18,14 +19,19 @@ class ServiceUnavailableError(MailboxError):
 
 
 class ServiceTimeoutError(MailboxError):
-    """mailbox-service took the request but did not answer in time."""
+    """mailbox-service took the request but did not answer in time.
+    ``may_be_done``: the request changes something, and may have."""
+
+    def __init__(self, message: str = "", *, may_be_done: bool = False) -> None:
+        super().__init__(message)
+        self.may_be_done = may_be_done
 
 
 class ApiError(MailboxError):
-    """The REST API answered with an error. ``retry_after`` is the seconds
-    its ``Retry-After`` header asks to wait, as a limit answers and as
-    the service does while it cannot reach its database (503,
-    ``service_unavailable``), else None."""
+    """The REST API answered with an error, or a gateway in front of it.
+    ``retry_after`` is the seconds its ``Retry-After`` header asks to
+    wait, as a limit answers and as the service does while it cannot
+    reach its database (503, ``service_unavailable``), else None."""
 
     def __init__(
         self, status: int, code: str, message: str, retry_after: int | None = None

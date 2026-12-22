@@ -1,4 +1,4 @@
-"""How the fixed way follows its token's rights.
+"""How the token program follows its token's rights.
 
 ``Rights`` asks the service again what the one caller's token may do,
 every ``MAILBOX_MCP_RIGHTS_SECONDS`` and when a tool is refused for want

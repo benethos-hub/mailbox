@@ -19,6 +19,7 @@ from .config import (
 )
 from .fields import (
     Folders,
+    ascii_host,
     attach_addresses,
     folders_of_their_own,
     public,
@@ -36,6 +37,7 @@ __all__ = [
     "LogLevel",
     "Seen",
     "Transport",
+    "ascii_host",
     "attach_addresses",
     "config",
     "folders_of_their_own",

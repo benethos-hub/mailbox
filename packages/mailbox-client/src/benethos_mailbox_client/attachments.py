@@ -17,6 +17,8 @@ class Collected:
     answers False once the limit is passed: reading stops there."""
 
     def __init__(self, max_bytes: int) -> None:
+        if max_bytes < 0:
+            raise ValueError("max_bytes is never below 0")
         self.max_bytes = max_bytes
         self.chunks: list[bytes] = []
         self.read = 0

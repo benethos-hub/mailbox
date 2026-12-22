@@ -19,7 +19,11 @@ def url_problem(url: str, setting: str = "database_url") -> str | None:
     the form of ``URL_FORM``, named by ``setting``: None when nothing. A
     message names the rule, never what was given, which may hold a
     password."""
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        # Its own words may repeat the password.
+        return f"{setting} must have the form {URL_FORM}"
     if parts.scheme != "postgresql":
         return f"{setting} must have the form {URL_FORM}"
     if parts.password is not None:

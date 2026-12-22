@@ -72,12 +72,11 @@ def saw(
     running: Running,
     exc: MailboxError | None = None,
     *,
-    token: bool = True,
     version: str | None = None,
 ) -> Running:
     """``running`` after a request to the service: it answered, or failed
-    with ``exc``. ``token``: the request needed the token, so the answer
-    tells whether the service took it. A refused token leaves the version
+    with ``exc``. Every request carries the token, so the answer tells
+    whether the service took it. A refused token leaves the version
     unknown: the service names it to a valid token alone. A client that
     is not configured reached no one."""
     if isinstance(exc, ConfigurationError):
@@ -93,13 +92,10 @@ def saw(
         reachable = "yes"
         away = isinstance(exc, ApiError) and (exc.status, exc.code) == _AWAY
         available = "no" if away else "yes"
-        if token and exc is None:
+        if exc is not None and refused_token(exc):
+            valid, known = "no", None
+        elif exc is None or exc.status not in _BEFORE_THE_TOKEN:
             valid = "yes"
-        elif token and isinstance(exc, ApiError):
-            if refused_token(exc):
-                valid, known = "no", None
-            elif exc.status not in _BEFORE_THE_TOKEN:
-                valid = "yes"
     else:
         reachable, available = "no", UNKNOWN
     seen = replace(
