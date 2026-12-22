@@ -596,6 +596,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: on a phone the head of a page scrolls away
   with the page and leaves the screen to the content, but on Settings,
   whose head holds Save.
+- `benethos-mailbox-service`: on a touch screen and in a narrow window
+  every icon button shows its word, such as Forward, Revoke and Copy,
+  but pencil, bin, plus and envelope, which are plain on their own.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

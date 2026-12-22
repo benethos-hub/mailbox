@@ -20,7 +20,7 @@
         <td>{% if health %}{{ outbox_counts(health.outbox, "/ui/accounts/" ~ account.id ~ "/outbox" if account.id in outboxes else none, waiting=True, cls="sub") }}{% endif %}</td>
         <td class="wide-only"><span class="sub">{{ credentials(account.credentials) }}</span></td>
         <td class="actions">
-          {% if account.id in auditable %}{{ link_button("/ui/sends?account=" ~ account.id, "Sends", "send-check", alone=True, word=True, name="Sends of " ~ account.email) }}{% endif %}
+          {% if account.id in auditable %}{{ link_button("/ui/sends?account=" ~ account.id, "Sends", "send-check", alone=True, name="Sends of " ~ account.email) }}{% endif %}
           {% if account.id in readable %}{{ link_button("/ui/accounts/" ~ account.id ~ "/mail", "Mail", "envelope", alone=True, name="Mail of " ~ account.email) }}{% endif %}
         </td>
       </tr>

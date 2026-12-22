@@ -99,10 +99,11 @@ Part of [UI.md](../UI.md): section 7.
   their word, with an icon beside it. Everything repeated per row is
   an icon alone, its word the tooltip (`title`) and, with the record's
   name, what a screen reader hears (`aria-label`). A touch screen
-  shows no tooltip: an icon that is not plain on its own (Sends,
-  Download original, Mark read, Delete for good) gets its word back
-  there and in a narrow window. Pencil, bin, plus and envelope stand
-  alone.
+  shows no tooltip: there and in a narrow window every icon gets its
+  word back, Copy, Forward and Revoke as well, by the default of the
+  macros. Pencil, bin, plus and envelope are plain on their own and
+  stand alone, but the envelope of Mark read and Mark unread, which
+  names its word (2026-12-22).
 - **One icon, one meaning**: an icon says one thing on every page, and
   two controls side by side never share one. A new meaning takes an
   icon of its own.
