@@ -11,7 +11,7 @@
 
 {% macro activity_rows(records, outcomes, user_pages, who=True, pages={}, narrowed="") %}
 <div class="table-scroll">
-  <table>
+  <table class="blocks">
     <thead>
       <tr><th>When</th>{% if who %}<th>Who</th>{% endif %}<th>What</th><th>Outcome</th><th class="actions"><span class="sr">Record</span></th></tr>
     </thead>
@@ -31,8 +31,8 @@
           {% set said %}{% for shown, whole in r.detail | id_parts %}{% if whole %}<span class="mono" title="{{ whole }}">{{ shown }}</span>{% else %}{{ shown }}{% endif %}{% endfor %}{% endset %}
           <span class="sub">{% if r.record in pages %}<a href="{{ pages[r.record] }}">{{ said }}</a>{% else %}{{ said }}{% endif %}</span>
         </td>
-        <td><span class="tag {{ outcomes[r.outcome] }}">{{ r.outcome }}</span></td>
-        <td class="actions">{% if r.record and r.record != narrowed %}{{ link_button("/ui/audit?record=" ~ (r.record | urlencode), "Everything about this record", "journal-text", alone=True) }}{% endif %}</td>
+        <td class="lead"><span class="tag {{ outcomes[r.outcome] }}">{{ r.outcome }}</span></td>
+        <td class="actions lead">{% if r.record and r.record != narrowed %}{{ link_button("/ui/audit?record=" ~ (r.record | urlencode), "Everything about this record", "journal-text", alone=True) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

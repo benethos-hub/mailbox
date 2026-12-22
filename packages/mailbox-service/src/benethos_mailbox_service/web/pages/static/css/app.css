@@ -950,6 +950,14 @@ dialog.ask .buttons { display: flex; justify-content: flex-end; gap: 8px; paddin
   .mail-table td.date { flex: 0 0 auto; order: 2; }
   .mail-table td.name { order: 3; min-width: 0; }
   .mail-table td.who .line { max-width: 100%; }
+  /* A row of the log or the audit is a block as well: the time, its
+     tag and its way on on a line, the rest each on a line below. */
+  table.blocks, table.blocks tbody { display: block; }
+  table.blocks thead { display: none; }
+  table.blocks tr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+  table.blocks td { display: block; height: auto; padding: 0; border: 0; flex: 1 1 100%; order: 3; }
+  table.blocks td.date { flex: 1 1 0; order: 1; }
+  table.blocks td.lead { flex: 0 0 auto; order: 2; position: static; }
   /* A label stands above its value, a setting's and every other. */
   dl.facts, dl.facts.settings, dl.facts.app-facts { grid-template-columns: minmax(0, 1fr); }
   dl.facts:not(.settings) { row-gap: 2px; }

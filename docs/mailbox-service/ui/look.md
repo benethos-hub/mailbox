@@ -63,7 +63,9 @@ Part of [UI.md](../UI.md): section 7.
   trail and the actions each on a line of their own, the trail cut at
   its end, and a row of a mail list is a block: the sender and the date
   on a line, the subject and its snippet, then the rest (2026-12-12),
-  its tick box before the sender. A label stands above its value, in
+  its tick box before the sender. A row of the log and of the audit is
+  a block as well: the time, its tag and its way on on a line, the rest
+  each on a line below. A label stands above its value, in
   the facts of a page as on Settings, and the recovery codes stand in
   one column. Under 860 px the card of the folders beside the mail is
   folded, its head "Folders · Inbox" naming the folder shown, and opens

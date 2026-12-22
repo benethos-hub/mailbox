@@ -590,6 +590,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: in a narrow window the folders of a mail
   page fold away above the mail, their head naming the folder shown,
   and open with a tap.
+- `benethos-mailbox-service`: on a phone a row of the log and of the
+  audit is a block, the time and its level or outcome on a line and the
+  rest below, instead of a table to scroll sideways.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule
