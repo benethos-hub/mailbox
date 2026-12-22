@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "parts.html" import state_tag, counts %}
+{% from "parts.html" import state_tag, counts, waits %}
 {% block title %}Agents · {{ APP_NAME }}{% endblock %}
 {% block heading %}Agents{% endblock %}
 {% block subheading %}<div class="sub">Every state file in the data folder, read now. Decisions of the last 24 hours, model calls since midnight UTC.</div>{% endblock %}
@@ -19,7 +19,7 @@
             <td>{{ row.kind | or_missing }}</td>
             <td>{{ row.stage | or_missing }}</td>
             <td>{{ row.version | or_missing }}</td>
-            <td>{{ state_tag(row.state) }}{% if row.problem %}<span class="sub">{{ row.problem }}</span>{% endif %}</td>
+            <td>{{ state_tag(row.state) }}{% if row.problem %}<span class="sub">{{ row.problem }}</span>{% endif %}{% if row.wait %}<span class="sub">{{ waits(row.wait) }}</span>{% endif %}</td>
             <td>{{ row.progress | when }}</td>
             <td>{{ counts(row.counts) }}</td>
             <td>{{ counts(row.labels) }}</td>

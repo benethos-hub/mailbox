@@ -102,8 +102,9 @@ further parts of the same message (2026-12-03):
 - `attachments`: a file part for each attachment that is not inline,
   with the `url` of a one-time link of the mailbox service, its
   `mediaType` and its `filename` where it has one. An inline one, such
-  as an image in a signature, is left out. The links are made right
-  before the call. Whoever holds one fetches the file once, with GET and
+  as an image in a signature, is left out. The first 20 go along, their
+  names cut at 300 characters, and a text part behind them says how many
+  the mail has (2026-12-22). The links are made right before the call. Whoever holds one fetches the file once, with GET and
   without a token, within its lifetime, 120 seconds by default in the
   service: the other agent has that long to fetch it. A link is never
   logged and never stored. A call asked again after a lost answer makes

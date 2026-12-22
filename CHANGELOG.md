@@ -819,6 +819,26 @@ adheres to [Semantic Versioning](https://semver.org/).
   one made up does. The UI then says to open the list again.
 
 ### Fixed
+- `benethos-mailbox-agents`: after an expired feed, a mail that cannot be
+  read no longer holds its account up for good while another account
+  receives mail. The command `backfill` leaves such a mail, says at its
+  end how many it left, and answers exit code 1, where it ended at the
+  same mail each time.
+- `benethos-mailbox-agents`: one target of a hand-over that does not
+  answer no longer slows the hand-overs to the others down.
+- `benethos-mailbox-agents`: a mail of a POP3 account whose server is
+  down waits as any other and no longer ends `failed`. An account whose
+  stored sign-in is missing or cannot be read holds up its own mail alone.
+- `benethos-mailbox-agents`: a page of the cockpit and `status` no longer
+  wait for minutes at the limit of the token, and one account that does
+  not answer no longer takes the subjects of every other account from a
+  page.
+- `benethos-mailbox-agents`: the cockpit names what a loop waits for and
+  since when, such as an account that does not answer, on the overview
+  among what needs the owner, with the agents and on the page of the
+  agent.
+- `benethos-mailbox-agents`: a hand-over takes the first 20 attachments of
+  a mail along and says how many it has.
 - The production folders: a first run of `setup.sh` cut off half way is
   taken up by the next. A key or a password the service could not read is
   not kept, and the run says how to make the administrator when an

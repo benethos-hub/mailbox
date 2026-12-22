@@ -69,6 +69,10 @@ MAY_IMPORT: dict[str, frozenset[str]] = {
 }
 
 _STORE = "store/{}.py".format
+# The parts of the source of mail that speak to the client.
+_MAILBOX = (
+    *("asking", "calls", "connecting", "mappers", "paging", "service", "writing"),
+)
 # The parts of the state file that speak SQLAlchemy.
 _PARTS = (
     *("actions", "calls", "days", "examples", "items", "listing", "messages"),
@@ -110,8 +114,7 @@ CONFINED: dict[str, frozenset[str]] = {
     "alembic": frozenset(map(_STORE, _REVISIONS)) - {_STORE(_REVISIONS[-1])},
     # The mailbox service, behind one package (decided 2026-11-30).
     "benethos_mailbox_client": frozenset(
-        f"sources/mailbox/{name}.py"
-        for name in ("calls", "mappers", "paging", "service", "connecting")
+        f"sources/mailbox/{name}.py" for name in _MAILBOX
     ),
     # What the programs of Mailbox share: the lines of the log, the masking
     # of secrets, text, settings, the storage of the state and the zone

@@ -14,11 +14,11 @@ from typing import Protocol
 
 from pydantic import ValidationError
 
-from ..errors import MailboxRefusedError
+from ..errors import AccountUnavailableError, MailboxRefusedError
 from ..records import Decision, Headline, MessageRef, StepResult
 from ..store import ActionRow, MessageRow, Narrowed, Store
 
-__all__ = ["Entry", "Headlines", "collect", "entry", "headlines"]
+__all__ = ["Entry", "Headlines", "Named", "collect", "entry", "headlines"]
 
 
 class Headlines(Protocol):
@@ -41,6 +41,17 @@ class Entry:
     model: str
     baseline: Decision | None
     actions: list[ActionRow] = field(default_factory=list)
+    # Its account was asked and did not answer, so it has no subject.
+    away: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Named:
+    """The subjects and senders found, and the accounts that did not
+    answer: their messages have none."""
+
+    found: dict[MessageRef, Headline]
+    away: frozenset[str] = frozenset()
 
 
 def _latest(steps: list[StepResult], step: str) -> tuple[Decision | None, str]:
@@ -92,27 +103,32 @@ async def collect(
         if narrowed is None
         else store.listed(narrowed, limit)
     )
-    found: dict[MessageRef, Headline] = {}
+    named = Named({})
     if mailbox is not None:
-        found = await headlines(mailbox, [row.ref for row in rows])
-    return [_entry(store, row, found.get(row.ref)) for row in rows]
+        named = await headlines(mailbox, [row.ref for row in rows])
+    entries = [_entry(store, row, named.found.get(row.ref)) for row in rows]
+    for item in entries:
+        item.away = item.row.ref.account_id in named.away
+    return entries
 
 
-async def headlines(
-    mailbox: Headlines, refs: list[MessageRef]
-) -> dict[MessageRef, Headline]:
+async def headlines(mailbox: Headlines, refs: list[MessageRef]) -> Named:
     """The subjects and senders of ``refs``, one call per account. An
-    account the service refuses has none, the others keep theirs. A
+    account the service refuses has none, and one that does not answer is
+    named, the others keep theirs. A
     refused token ends the asking, since every further call would end the
     same way."""
     by_account: dict[str, list[MessageRef]] = {}
     for ref in refs:
         by_account.setdefault(ref.account_id, []).append(ref)
     found: dict[MessageRef, Headline] = {}
-    for listed in by_account.values():
+    away: set[str] = set()
+    for account_id, listed in by_account.items():
         try:
             found.update(await mailbox.headlines(listed))
+        except AccountUnavailableError:
+            away.add(account_id)
         except MailboxRefusedError as exc:
             if exc.token_refused:
                 break
-    return found
+    return Named(found, frozenset(away))

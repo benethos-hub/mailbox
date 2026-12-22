@@ -242,7 +242,7 @@ def _instance_page(  # noqa: PLR0913
         every=list_address(row.link, Narrowed(), LIMIT, None),
         filters=filters_of(narrowed),
         named=_cockpit(request).mailbox is not None and not found.unanswered,
-        unanswered=found.unanswered,
+        asked=found,
         nav="agents",
         session=session,
     )

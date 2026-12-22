@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "parts.html" import facts, message_link, sender_line %}
+{% from "parts.html" import facts, message_link, named_notice, sender_line %}
 {% block title %}{{ page.day }} · {{ APP_NAME }}{% endblock %}
 {% block heading %}{{ page.day }}{% endblock %}
 {% block subheading %}<div class="sub crumbs"><a href="/">Overview</a><span class="sep">/</span><span aria-current="page">The day {{ page.day }}, {{ zone }}</span></div>{% endblock %}
@@ -43,7 +43,7 @@
 {% for row in page.rows if row.cards %}
 <section class="card">
   <header><h2>Summaries of {{ row.name }}</h2><div class="right"><span class="tag">{{ row.cards | length }}</span></div></header>
-  {% if page.unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
+  {{ named_notice(page, named) }}
   <div class="body tight">
     <div class="table-scroll">
       <table>

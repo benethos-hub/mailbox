@@ -56,11 +56,14 @@ that the upstream is away: it is not asked again in that pass, and no
 message is to blame. A message that failed without such a verdict is
 asked after the others in the next pass, so two of them in a row do not
 pass for an outage. An account at which one message failed and no other
-was asked is asked for its folders, as a quiet account may have no other
-mail to tell the two apart by.
+was asked is asked for the newest message of its inbox, as a quiet
+account may have no other mail to tell the two apart by. Its folders
+would not do: for POP3 the service names them without the server.
 
 **An account** is away when its provider does not answer or refuses the
-sign-in (`provider_*`), or when it is not granted to the agent's user any
+sign-in (`provider_*`), when its stored sign-in is missing or cannot be
+read (`credential_missing`, `credential_unreadable`), or when it is not
+granted to the agent's user any
 more. The service answers `404` for such an account, as for a message
 that is gone, so the accounts granted are asked before a `404` is
 believed. The account is asked again after a wait that doubles as the one
@@ -292,10 +295,14 @@ that still says `keyword` is refused since 2026-12-04.
 A new agent starts in `shadow`, the stage while none is set. One whose
 prompt or model changed belongs there again until the evaluation was run
 again. The stage is a setting, and no start changes it: the owner sets it
-back. A worker that starts in `suggest` or `full` with another prompt
-version or model than at its last start writes the warning
-`process.decides_anew`, and goes on (2026-12-22). A changed list of
-`categorization` changes its prompt version as well.
+back. The first command that opens the state in `suggest` or `full` with
+another prompt version or model than before writes the warning
+`process.decides_anew`, and goes on (2026-12-22): `worker`, `run`,
+`backfill` or `examples rebuild`. Whoever runs `backfill` after such a
+change reads it there, and the worker started after it says nothing more.
+A changed list changes the prompt version as well, that of
+`categorization` and that of an actor such as `filing`, which asks no
+model.
 
 ## Commands
 
@@ -303,7 +310,7 @@ version or model than at its last start writes the warning
 |---|---|
 | `worker --agent <name>` | runs one agent pass after pass until SIGTERM or SIGINT |
 | `run --agent <name>` | one pass, then the counts per state |
-| `backfill --agent <name> [--days N]` | takes the messages of the last days up anew and runs them: those of the inbox and of sent mail, and those of the folders the agent wants besides, such as the folders an instance of `categorization` with `"on": {"arrival": "folders"}` takes up. A message the agent only observes when it arrives is taken up when it carries a keyword the agent waits for already, as an update would take it up. It runs until no message is due, and stops with exit code 1 after the first round that found the gateway away |
+| `backfill --agent <name> [--days N]` | takes the messages of the last days up anew and runs them: those of the inbox and of sent mail, and those of the folders the agent wants besides, such as the folders an instance of `categorization` with `"on": {"arrival": "folders"}` takes up. A message the agent only observes when it arrives is taken up when it carries a keyword the agent waits for already, as an update would take it up. It runs until no message is due, and stops with exit code 1 after the first round that found the gateway away. A mail that cannot be read while its account answers is left, with a line `messages.step_failed`. The command says at its end how many it left, with exit code 1 |
 | `report --agent <name> [--limit N] [--state S] [--offline]` | [report](#report) |
 | `eval --agent <name> --gold <file> [--recognizer R] [--reports DIR]` | [evaluation](evaluation.md), with `--recognizer` one part of the agent scored alone |
 | `check AGENT[/INSTANCE]=FILE...` | reads several agents together, each with the settings file it runs with, and names each circle of agents that set each other off, exit code 1 when there is one, else 0. A keyword one waits for that none of them sets is a note ([chains of agents](chains.md)) |

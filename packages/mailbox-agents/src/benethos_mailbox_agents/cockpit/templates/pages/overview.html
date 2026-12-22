@@ -1,12 +1,9 @@
 {% extends "base.html" %}
-{% from "parts.html" import facts, message_link, sender_line, short %}
+{% from "parts.html" import facts, message_link, named_notice, sender_line, short, waits %}
 {% block title %}Overview · {{ APP_NAME }}{% endblock %}
 {% block heading %}Overview{% endblock %}
 {% block subheading %}<div class="sub">The last 7 days, from {{ page.since }} until now, {{ zone }}. Read now from every state file.</div>{% endblock %}
 {% block content %}
-{% macro named_notice() -%}
-{% if page.unanswered %}<div class="body"><div class="notice warn" role="status">The mailbox service did not answer: the ids alone.</div></div>{% elif not named %}<div class="body"><div class="notice warn" role="status">Subject and sender are shown with a token of the mailbox service only. Without it, the ids.</div></div>{% endif %}
-{%- endmacro %}
 {% macro cards(found) -%}
 <div class="table-scroll">
   <table>
@@ -23,17 +20,17 @@
 </div>
 {%- endmacro %}
 <section class="card">
-  <header><h2>Needs you</h2><div class="right"><span class="tag {{ 'warn' if page.wanted else '' }}">{{ page.wanted_of }}</span></div></header>
+  <header><h2>Needs you</h2><div class="right"><span class="tag {{ 'warn' if page.needs else '' }}">{{ page.needs }}</span></div></header>
   {% if page.calm %}
   <div class="body"><p class="empty">Nothing needs you in these 7 days, and nothing failed.{% if page.stopped %} <a href="/agents">{{ page.stopped }} {{ "agent is" if page.stopped == 1 else "agents are" }} stopped.</a>{% endif %}</p></div>
   {% else %}
   {% if page.wanted %}
-  {{ named_notice() }}
+  {{ named_notice(page, named) }}
   {% if page.wanted_of > page.wanted | length %}<div class="body"><p>The first {{ page.wanted | length }} of {{ page.wanted_of }}, the nearest day first.</p></div>{% endif %}
   <div class="body tight">{{ cards(page.wanted) }}</div>
   {% endif %}
   {% if page.unchecked %}
-  {% if not page.wanted %}{{ named_notice() }}{% endif %}
+  {% if not page.wanted %}{{ named_notice(page, named) }}{% endif %}
   <div class="body">
     <h3>Held for the sender check</h3>
     <ul class="lines">
@@ -44,6 +41,16 @@
         {{ message_link("/agents/" ~ held.link ~ "/messages/" ~ held.message_link, held.subject, held.message_id) }}
         <span class="sub">Waits: <span class="mono">{{ held.keyword if held.keyword else held.action }}</span>, <a href="/agents/{{ held.link }}">{{ held.name }}</a>, recorded {{ held.at | when }}</span>
       </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% if page.waiting %}
+  <div class="body">
+    <h3>What does not answer</h3>
+    <ul class="lines">
+      {% for found in page.waiting %}
+      <li><a href="/agents/{{ found.link }}">{{ found.name }}</a> <span class="sub">{{ waits(found.wait) }}</span></li>
       {% endfor %}
     </ul>
   </div>
@@ -95,7 +102,7 @@
 <details class="card">
   <summary class="card-summary"><h2>For your information</h2><span class="tag">{{ page.informs_of }}</span></summary>
   {% if page.informs %}
-  {{ named_notice() }}
+  {{ named_notice(page, named) }}
   {% if page.informs_of > page.informs | length %}<div class="body"><p>The newest {{ page.informs | length }} of {{ page.informs_of }}.</p></div>{% endif %}
   <div class="body tight">{{ cards(page.informs) }}</div>
   {% else %}

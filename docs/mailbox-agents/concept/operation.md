@@ -32,7 +32,7 @@ Part of the [concept](../CONCEPT.md).
   no agent started on yet, or one it cannot reach, is unhealthy. A process that is alive and
   stuck is unhealthy. One whose gateway is away is not, its loop goes on,
   also while the budget of its key is spent or an account does not
-  answer: `status` names what it waits for.
+  answer: `status` and the cockpit name what it waits for.
   One whose database of the state on a server is away is, since the loop
   can write no progress while it waits for it.
 - **Metrics:** an HTTP endpoint in the Prometheus text format on
