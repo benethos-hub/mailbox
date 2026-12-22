@@ -22,11 +22,6 @@ from benethos_mailbox_common.paths import folders as system
 from benethos_mailbox_common.settings import files
 
 from .common import settings_rules as rules
-from .common.tenants import microsoft_tenant
-from .common.urls import (
-    allowed_fetch_address,
-    resource_address,
-)
 from .errors import MailboxServiceError
 
 APP = "benethos-mailbox-service"
@@ -288,56 +283,29 @@ class Settings(files.FileSettings):
     @field_validator("connect_redirect_hosts")
     @classmethod
     def _hosts(cls, value: list[str]) -> list[str]:
-        written = [rules.redirect_host(host) for host in value]
-        if None in written:
-            raise ValueError("connect_redirect_hosts holds a value that is no host")
-        return rules.each_once([host for host in written if host])
+        return rules.redirect_hosts(value)
 
     @field_validator("attach_urls")
     @classmethod
     def _fetch_addresses(cls, value: list[str]) -> list[str]:
-        try:
-            return rules.each_once([allowed_fetch_address(each) for each in value])
-        except ValueError as exc:
-            raise ValueError(
-                f"attach_urls holds a value that breaks a rule: {exc}"
-            ) from None
+        return rules.attach_urls(value)
 
     @field_validator("connect_resources")
     @classmethod
     def _resources(cls, value: list[str]) -> list[str]:
         """Held to its rules also while no connect server is set: one set
         later would not start on it (decided 2026-12-22)."""
-        try:
-            return rules.each_once([resource_address(each) for each in value])
-        except ValueError as exc:
-            raise ValueError(
-                f"connect_resources holds a value that breaks a rule: {exc}"
-            ) from None
+        return rules.connect_resources(value)
 
     @field_validator("providers")
     @classmethod
     def _kinds(cls, value: list[str] | None) -> list[str] | None:
-        if value is None:
-            return None
-        named = rules.each_once([each.strip().lower() for each in value])
-        for each in named:
-            if each not in ACCOUNT_KINDS:
-                raise ValueError(
-                    f"providers names {each!r}, not a kind of account: "
-                    f"{', '.join(ACCOUNT_KINDS)}"
-                )
-        return named
+        return None if value is None else rules.account_kinds(value, ACCOUNT_KINDS)
 
     @field_validator("oauth_microsoft_tenant")
     @classmethod
     def _tenant(cls, value: str) -> str:
-        if not microsoft_tenant(value or "common"):
-            raise ValueError(
-                "oauth_microsoft_tenant is common, consumers, organizations, "
-                "or the id or the domain of one tenant, without https:// or a path"
-            )
-        return value or "common"
+        return rules.tenant(value)
 
     @field_validator("log_level", "log_format", mode="before")
     @classmethod
@@ -374,7 +342,11 @@ class Settings(files.FileSettings):
                 "oauth_google_client_secret_file"
             )
         if self.on_server:
-            rules.database_settings(self.database_url, self.database_password_file)
+            # The file is read at the start alone: what stands in it now
+            # is no part of values already read.
+            rules.database_settings(
+                self.database_url, self.database_password_file, read=not _HELD.get()
+            )
         if self.connect_server:
             rules.connect_settings(
                 self.connect_admin_url,

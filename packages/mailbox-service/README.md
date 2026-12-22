@@ -284,7 +284,7 @@ names the settings file it read and the database at start.
 | Setting | Default | Meaning |
 |---|---|---|
 | `MAILBOX_SERVICE_HOST`, `MAILBOX_SERVICE_PORT` | `127.0.0.1`, `8080` | where the service listens (`serve --host/--port` win) |
-| `MAILBOX_SERVICE_PUBLIC_URL` | from each request | the address people reach the service at, e.g. behind a proxy. The OAuth redirect address is built from it. It also fixes the origin and the RP ID of passkeys ([AUTHENTICATION.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/AUTHENTICATION.md)). |
+| `MAILBOX_SERVICE_PUBLIC_URL` | from each request | the address people reach the service at, e.g. behind a proxy. The OAuth redirect address is built from it. With an https address the cookies of the UI go over HTTPS alone: open the UI there. It also fixes the origin and the RP ID of passkeys ([AUTHENTICATION.md](https://github.com/benethos-hub/mailbox/blob/main/docs/mailbox-service/AUTHENTICATION.md)). |
 | `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS` | | behind a reverse proxy: its address, whose `X-Forwarded-For` and `X-Forwarded-Proto` headers give the client address and the scheme. Empty: only a proxy on `127.0.0.1` is believed. Behind a proxy elsewhere that is not named, every visitor counts as the proxy's address. |
 | `MAILBOX_SERVICE_RATE_LIMIT_PER_MINUTE` | `120` | requests a minute per API token, UI session or connected app of a user, a burst of half as many at once. `0` switches the limit off. |
 | `MAILBOX_SERVICE_RATE_LIMIT_ANONYMOUS_PER_MINUTE` | `30` | the same per client address, for requests without a credential. The files of a page without a session count apart, at four times as many |
@@ -342,7 +342,7 @@ names the settings file it read and the database at start.
 | `MAILBOX_SERVICE_CONNECT_SERVER` | | connected apps: `hydra`, the authorization server that signs an assistant in to a person's mailbox. Unset: no connection at all |
 | `MAILBOX_SERVICE_CONNECT_ADMIN_URL` | | where the service reaches the server's admin API |
 | `MAILBOX_SERVICE_CONNECT_ALLOW_HTTP` | `false` | plain HTTP to another host for that address, as between containers on one network. HTTP to this computer is always allowed |
-| `MAILBOX_SERVICE_CONNECT_RESOURCES` | | the public addresses of the MCP servers whose tokens the service takes, a JSON list |
+| `MAILBOX_SERVICE_CONNECT_RESOURCES` | | the public addresses of the MCP servers whose tokens the service takes, a JSON list. Each is https with a host and without a user, a query or a fragment: another stops the start, also while no server is named |
 | `MAILBOX_SERVICE_CONNECT_REDIRECT_HOSTS` | `["claude.ai","chatgpt.com"]` | the hosts an app's sign-in may go back to over HTTPS, a JSON list of bare names or IPv4 addresses |
 | `MAILBOX_SERVICE_CONNECT_LOOPBACK` | `false` | whether an app may go back to this computer over HTTP, as a program on a person's own computer does |
 | `MAILBOX_SERVICE_CONNECT_SECOND_FACTOR` | `true` | whether a connection needs a second factor of its user |

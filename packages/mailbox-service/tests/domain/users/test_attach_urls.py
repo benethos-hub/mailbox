@@ -160,6 +160,26 @@ def test_a_refused_address_names_the_rule_before_the_password_is_asked(
     asyncio.run(services.attach_urls.set_for(admin, user.id, [SHARED], _proof()))
 
 
+def test_a_list_has_a_length_and_so_has_an_address(services: Services) -> None:
+    """Refused before the password is asked, on either page."""
+    name, _ = browser_user(services, service=["attach.own"])
+    holder, admin = _access(services, name), _admin(services)
+    many = [f"https://files.example.org/{number}/" for number in range(51)]
+    long = "https://files.example.org/".ljust(2001, "a")
+    for urls, rule in [(many, "50 addresses at most"), ([long], "2000 characters")]:
+        wrong = _proof("not the password")
+        for save in (
+            services.attach_urls.set_own(holder, urls, wrong),
+            services.attach_urls.set_for(admin, holder.user_id, urls, wrong),
+        ):
+            with pytest.raises(BadRequestError, match=rule):
+                asyncio.run(save)
+    # One named twice counts once.
+    kept = [*many[:50], many[0], long[:2000]][1:]
+    asyncio.run(services.attach_urls.set_own(holder, kept[:50], _proof()))
+    assert len(services.users.own_user(holder).attach_urls) == 50
+
+
 def test_only_who_may_update_the_user_saves_its_list(services: Services) -> None:
     name, _ = browser_user(services, service=["attach.own"])
     holder = _access(services, name)

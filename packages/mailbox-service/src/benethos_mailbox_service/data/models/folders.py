@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
@@ -47,7 +48,11 @@ class Folder(BaseModel):
 # CREATE and then know it under another name. The engine of the pattern
 # counts every white space of Unicode as ``\s``, NBSP (U+00A0), U+2003
 # and U+3000 among them.
-_NEVER = r"\x00-\x1f\x7f-\x9f\u2028\u2029*%"
+_CONTROLS = r"\x00-\x1f\x7f-\x9f\u2028\u2029"
+_NEVER = rf"{_CONTROLS}*%"
+# What the name of no folder holds, whoever made it, and a lone surrogate,
+# which no store can write.
+FOLDER_CONTROLS = re.compile(rf"[{_CONTROLS}\ud800-\udfff]")
 FOLDER_NAME_PATTERN = rf"^[^\s{_NEVER}](?:[^{_NEVER}]{{0,198}}[^\s{_NEVER}])?$"
 
 

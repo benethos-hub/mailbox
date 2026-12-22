@@ -4,6 +4,7 @@ stores none, and what is written was worked out from the newest state."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -171,6 +172,37 @@ def test_an_entry_named_twice_is_refused_on_the_host_as_on_the_page(
     # The configuration may repeat one: it counts once.
     start = Settings.model_validate({"storage": "memory", name: entries})
     assert len(getattr(start, name)) == 1
+
+
+def test_the_days_of_a_row_that_cannot_be_read_keep_every_record() -> None:
+    """The value of the start stands in for it, which may be shorter: no
+    command removes records by it."""
+    store = _taken(_row("audit_days", "999999"), _row("changes_days", "3"))
+    command = _live(store, lenient=True)
+    assert command.current().audit_days == 90
+    assert command.days("audit_days") == 0
+    assert command.days("changes_days") == 3
+    command.set("audit_days", 36500, HOST)
+    assert command.days("audit_days") == 36500
+
+
+def test_the_checks_do_not_read_the_database_password_again(tmp_path: Path) -> None:
+    """A secret store that writes the file anew leaves it empty for a
+    moment."""
+    password = tmp_path / "password.txt"
+    password.write_text("only-for-this-test", encoding="utf-8")
+    start = Settings.model_validate(
+        {
+            "storage": "postgres",
+            "database_url": "postgresql://mailbox@localhost:5432/mailbox",
+            "database_password_file": password,
+        }
+    )
+    live = LiveSettings(start, _taken(), ActivityLog())
+    password.write_text("", encoding="utf-8")
+    live.set("link_seconds", 300, HOST)
+    assert live.latest().unread == ()
+    assert live.current().link_seconds == 300
 
 
 def test_the_checks_do_not_read_the_environment_again(

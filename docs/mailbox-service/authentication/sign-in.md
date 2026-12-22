@@ -77,9 +77,10 @@ A user may hold several passkeys, each with a name of its own,
    counts as a failed sign-in for the address and the name, as a wrong
    password does. After **five wrong tries** the pending sign-in ends,
    and the person starts again with the password. After five wrong codes
-   of an app in a row none is taken for a minute, and twice as long after
+   of an app none is taken for a minute, and twice as long after
    each five more ([LIMITS.md](../LIMITS.md)). A passkey or a recovery
-   code passes meanwhile.
+   code passes meanwhile. A right sign-in does not shorten it, a new
+   password ends it.
 4. A right code makes the session. Only then the sign-in counts:
    the last sign-in is stored, the brakes are cleared, and the audit
    writes `auth.signed_in`.

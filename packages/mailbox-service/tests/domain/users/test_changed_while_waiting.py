@@ -23,13 +23,17 @@ from benethos_mailbox_service.errors import (
 )
 
 from ...conftest import ADMIN
+from ...passkey_fake import Authenticator
 from ..factor_helpers import (
     SECRET,
     SOURCE,
     Clock,
     access_of,
+    add_device,
+    add_passkey,
     anna,
     credentials,
+    device_id,
     now_code,
     with_factor,
 )
@@ -103,6 +107,72 @@ async def test_a_right_taken_during_the_proof_counts(
     waiting.then(lambda: factor_services.users.update_user(ADMIN, user.id, service=[]))
     with pytest.raises(ForbiddenError, match="set_own_attach_urls"):
         await factor_services.attach_urls.set_own(access, [URL], Proof(SECRET))
+
+
+async def _manager(services: Services) -> User:
+    """Anna, an administrator beside another one."""
+    user = await anna(services)
+    services.users.create_user(
+        ADMIN, "admin", [], [], service=["admin"], ui_sign_in=True
+    )
+    return services.users.update_user(ADMIN, user.id, service=["admin"])
+
+
+@pytest.mark.parametrize("change", [{"service": []}, {"disabled": True}])
+async def test_a_right_taken_during_the_proof_shows_no_recovery_key(
+    factor_services: Services, waiting: Waiting, change: dict[str, Any]
+) -> None:
+    user = await _manager(factor_services)
+    access = access_of(factor_services, user)
+    waiting.then(lambda: factor_services.users.update_user(ADMIN, user.id, **change))
+    with pytest.raises(ForbiddenError):
+        await factor_services.recovery.show(access, SECRET)
+    assert credentials(factor_services, "system.recovery_shown") == []
+
+
+async def test_a_factor_removed_during_the_proof_brings_no_new_codes(
+    factor_services: Services, factor_clock: Clock, waiting: Waiting
+) -> None:
+    user, secret, _ = await with_factor(factor_services, factor_clock)
+    access = access_of(factor_services, user)
+    waiting.then(lambda: factor_services.factors.remove(ADMIN, user.id))
+    with pytest.raises(ConflictError, match="no second factor"):
+        await factor_services.factors.renew_codes(
+            access, SECRET, now_code(secret, factor_clock)
+        )
+    assert factor_services.factors.mine(access).recovery_codes_left == 0
+
+
+async def test_a_device_removed_during_the_proof_leaves_the_others(
+    factor_services: Services, factor_clock: Clock, waiting: Waiting
+) -> None:
+    user, _, codes = await with_factor(factor_services, factor_clock)
+    for name, code in (("Tablet", codes[0]), ("Watch", codes[1])):
+        await add_device(factor_services, user, factor_clock, name, code)
+    access = access_of(factor_services, user)
+    ids = [device_id(factor_services, user, n) for n in ("Phone", "Tablet", "Watch")]
+    waiting.then(lambda: factor_services.totp.remove_device(ADMIN, user.id, ids[1]))
+    with pytest.raises(NotFoundError, match="you have no device"):
+        await factor_services.totp.remove_own_devices(access, ids, SECRET, codes[2])
+    left = [device.name for device in factor_services.factors.mine(access).totp]
+    assert sorted(left) == ["Phone", "Watch"]
+
+
+async def test_a_passkey_removed_during_the_proof_leaves_the_others(
+    factor_services: Services, waiting: Waiting
+) -> None:
+    user = await anna(factor_services)
+    codes = await add_passkey(factor_services, user, Authenticator(), "Laptop")
+    await add_passkey(factor_services, user, Authenticator(), "Key", codes[0])
+    access = access_of(factor_services, user)
+    ids = [key.id for key in factor_services.factors.mine(access).passkeys]
+    waiting.then(
+        lambda: factor_services.passkeys.remove_passkey(ADMIN, user.id, ids[1])
+    )
+    with pytest.raises(NotFoundError, match="you have no passkey"):
+        await factor_services.passkeys.remove_own(access, ids, SECRET, codes[1])
+    left = [key.id for key in factor_services.factors.mine(access).passkeys]
+    assert left == ids[:1]
 
 
 async def test_what_changed_during_the_proof_stays_beside_the_list(

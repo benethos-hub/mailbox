@@ -1,7 +1,7 @@
 """Each operation of the API asks for its own right. Once with a token that
-holds every other right of the service, so that only the one missing can
-refuse, and once over every operation of the document with a token that
-holds none. A new operation needs its line here."""
+holds every other right, of the service and on the account, so that only
+the one missing can refuse, and once over every operation of the document
+with a token that holds none. A new operation needs its line here."""
 
 from __future__ import annotations
 
@@ -84,8 +84,21 @@ OPEN = {"health", "get_health", "get_me", "list_permissions"}
 EMPTY = {"list_accounts", "list_all_messages", "list_all_changes", "list_all_sends"}
 BEGUN_BY_THE_CALLER = {"poll_device_oauth"}
 # The sign-in of an account asks for the right to what it ends in, and its
-# polls for nothing more than having begun it (PERMISSIONS.md).
-ASKED_AS = {"start_device_oauth": "create_account"}
+# polls for nothing more than having begun it (PERMISSIONS.md). A job of
+# the outbox is found by who may list it.
+ASKED_AS = {
+    "start_device_oauth": "create_account",
+    "get_outbox_job": "list_outbox",
+    "cancel_send": "list_outbox",
+}
+# The outbox of an account opens to who may read its sends or manage it as
+# well (PERMISSIONS.md).
+_OUTBOX = frozenset({"list_sends", "update_account"})
+OPENED_AS_WELL = {
+    "list_outbox": _OUTBOX,
+    "get_outbox_job": _OUTBOX,
+    "cancel_send": _OUTBOX,
+}
 
 
 def _no_lookup(*_: object) -> NoReturn:
@@ -236,6 +249,26 @@ def test_no_operation_answers_a_token_without_rights(world: World) -> None:
         found = json.loads(answer)
         lists = [found] if isinstance(found, list) else found.values()
         assert not any(each for each in lists if isinstance(each, list)), operation
+
+
+def test_every_right_on_an_account_is_asked_for_by_its_own_name(
+    world: World,
+) -> None:
+    """A token with every other right on this account, which sees it."""
+    account = world.ids["account_id"]
+    wrong: list[str] = []
+    for operation, (_, path) in sorted(world.operations.items()):
+        if "{account_id}" not in path:
+            continue
+        asked = ASKED_AS.get(operation, operation)
+        kept = permissions.ON_AN_ACCOUNT - {asked}
+        kept -= OPENED_AS_WELL.get(operation, frozenset())
+        grant = Grant(accounts=[account], allow=sorted(kept))
+        status, message = world.ask(operation, bearer_for(world.services, grant))
+        expected = (403, f"missing right: {asked} on account {account}")
+        if (status, message) != expected:
+            wrong.append(f"{operation}: {status} {message[:200]}")
+    assert wrong == []
 
 
 def test_a_grant_on_another_account_opens_none(world: World) -> None:

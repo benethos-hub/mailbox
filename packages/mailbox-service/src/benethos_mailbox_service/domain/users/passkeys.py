@@ -107,16 +107,18 @@ class PasskeyService:
     ) -> str | None:
         """Some of the caller's passkeys after one password and one code or
         passkey, which may be one of them. None is removed when one is not
-        the caller's. Returns the new stamp, which keeps the caller's
-        session: None once the second factor is off."""
+        the caller's, also one removed during the proof. Returns the new
+        stamp, which keeps the caller's session: None once the second
+        factor is off."""
         if not passkey_ids:
             raise BadRequestError("tick at least one passkey")
-        for passkey_id in passkey_ids:
-            self._own(access, passkey_id)
+        self._require_own(access, passkey_ids)
         await self._auth.reconfirm(access, Proof(password, code, answer))
+        self._require_own(access, passkey_ids)
         user = self._users.get(access.user_id)
-        for passkey_id in dict.fromkeys(passkey_ids):
-            self._remove(user, passkey_id, Actor.of(access))
+        with self._activity.atomic():
+            for passkey_id in dict.fromkeys(passkey_ids):
+                self._remove(user, passkey_id, Actor.of(access))
         return self._factors.stamp(user.id)
 
     # --- another's ------------------------------------------------------------
@@ -139,6 +141,12 @@ class PasskeyService:
             self._activity.record(
                 said.PasskeyRemoved(by=by, user=user, passkey=passkey.name, last=last)
             )
+        if last:
+            self._auth.lockouts.forget_codes(user.id)
+
+    def _require_own(self, access: Access, passkey_ids: list[str]) -> None:
+        for passkey_id in passkey_ids:
+            self._own(access, passkey_id)
 
     def _own(self, access: Access, passkey_id: str) -> str:
         """The name of one of the caller's passkeys."""

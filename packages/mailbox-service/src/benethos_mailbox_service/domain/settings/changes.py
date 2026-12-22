@@ -38,6 +38,9 @@ from .register import CHANGEABLE, ENTRIES, NOT_SHOWN
 from .source import Imported
 from .values import IN_STEP, default_of, taken
 
+# The right every change here takes.
+CHANGE = "change_settings"
+
 # The name ``asks_proof`` knows the import by.
 IMPORT = "import"
 
@@ -49,6 +52,14 @@ def asks_proof(name: str) -> bool:
     """Whether a change of ``name``, or the import, is confirmed with the
     password and the second factor."""
     return name == IMPORT or ENTRIES[name].confirm
+
+
+async def confirmed(auth: AuthService, access: Access, proof: Proof) -> None:
+    """The proof of the caller, then the right to the change once more: it
+    may be taken while the password is checked."""
+    rights = auth.rights_after(access)
+    await auth.reconfirm(access, proof)
+    rights().require(CHANGE)
 
 
 def _one_by_one() -> frozenset[str]:
@@ -194,8 +205,11 @@ class Changes:
         named = tenant_of(step)
         if named is not None and tenant is not None:
             changes[named] = tenant.strip() or default_of(named)
+        rights = self._auth.rights_after(access)
         await self._confirm(access, client_id_of(step), proof)
         tried = await self.tried(step, changes)
+        # The provider was asked meanwhile, which takes its time as well.
+        rights().require(CHANGE)
         self._live.set_app(step, changes, Actor.of(access))
         return AppChanged(tried)
 
@@ -268,7 +282,7 @@ class Changes:
 
     async def _confirm(self, access: Access, name: str, proof: Proof) -> None:
         if asks_proof(name):
-            await self._auth.reconfirm(access, proof)
+            await confirmed(self._auth, access, proof)
 
     def _offered(self, current: Settings, name: str) -> Offered:
         value = getattr(current, name)

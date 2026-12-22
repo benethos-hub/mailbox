@@ -18,6 +18,10 @@ MOST_RIGHTS = 200
 MOST_RECIPIENTS = 100
 MOST_FOLDERS = 100
 LONGEST_ENTRY = 200
+# A user's own addresses to fetch a file from (decided 2026-12-22): read
+# with every request of the user, so the list has a bound of its own.
+MOST_FETCH_ADDRESSES = 50
+LONGEST_FETCH_ADDRESS = 2000
 _Entry = Annotated[str, Field(max_length=LONGEST_ENTRY)]
 
 
@@ -107,8 +111,8 @@ class User(BaseModel):
             "The user's own addresses the MCP server may fetch a file to "
             "attach from, beside those of the installation. Each is https, or "
             "http for 127.0.0.1, ::1 and localhost alone, with no user, query "
-            "or fragment. Read here, changed on the pages of the UI alone, "
-            "with the password once more."
+            "or fragment, at most 50 of 2,000 characters each. Read here, "
+            "changed on the pages of the UI alone, with the password once more."
         ),
     )
     description: str | None = Field(

@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from ...common.names import name_folded
 from ...data.models import User
 
 MAX_NAME = 200
@@ -63,6 +64,6 @@ def refusal_of(user: User | None, matched: bool, has_password: bool) -> str | No
 
 
 def name_key(name: str) -> str:
-    """A name as the throttle counts it: regardless of case and of the
-    spaces around it, and not longer than a name can be."""
-    return name.strip().casefold()[:MAX_NAME]
+    """A name as the throttle counts it: ``name_folded``, and not longer
+    than a name can be."""
+    return name_folded(name.strip()[:MAX_NAME])

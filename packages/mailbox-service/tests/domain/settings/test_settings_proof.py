@@ -15,7 +15,7 @@ from benethos_mailbox_service.data.models import User
 from benethos_mailbox_service.domain.activity import HOST
 from benethos_mailbox_service.domain.auth import Proof
 from benethos_mailbox_service.domain.rights import Access
-from benethos_mailbox_service.domain.settings import Edits
+from benethos_mailbox_service.domain.settings import Edits, SecretProbe
 from benethos_mailbox_service.errors import BadRequestError, ForbiddenError
 
 from ...conftest import CHEAP
@@ -132,6 +132,43 @@ async def test_a_second_factor_is_asked_as_well(
     assert held.repositories.settings.state() == before
     await STEPS[name](held, access, Proof(SECRET, now_code(secret, factor_clock)))
     assert held.repositories.settings.state() != before
+
+
+@pytest.mark.parametrize("name", STEPS)
+async def test_a_right_taken_during_the_proof_changes_nothing(
+    held: Services, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """The hash of the password takes most of a second."""
+    user = await anna(held)
+    access = _may(held, user, "get_settings", "change_settings")
+    before = held.repositories.settings.state()
+    reconfirm = held.auth.reconfirm
+
+    async def slow(access: Access, proof: Proof) -> None:
+        await reconfirm(access, proof)
+        _may(held, user, "get_settings")
+
+    monkeypatch.setattr(held.auth, "reconfirm", slow)
+    with pytest.raises(ForbiddenError, match="change_settings"):
+        await STEPS[name](held, access, Proof(SECRET))
+    assert held.repositories.settings.state() == before
+
+
+async def test_a_right_taken_while_the_provider_is_asked_changes_nothing(
+    held: Services, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user = await anna(held)
+    access = _may(held, user, "get_settings", "change_settings")
+    before = held.repositories.settings.state()
+
+    async def tried(*_: object) -> str:
+        _may(held, user, "get_settings")
+        return "tried"
+
+    monkeypatch.setattr(SecretProbe, "tried", tried)
+    with pytest.raises(ForbiddenError, match="change_settings"):
+        await _set_app(held, access, Proof(SECRET))
+    assert held.repositories.settings.state() == before
 
 
 @pytest.mark.parametrize("name", STEPS)

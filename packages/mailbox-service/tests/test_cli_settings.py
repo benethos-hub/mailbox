@@ -11,10 +11,11 @@ import pytest
 from benethos_mailbox_service.assembly import opened
 from benethos_mailbox_service.cli import main
 from benethos_mailbox_service.config import load_settings
-from benethos_mailbox_service.data.storage import SettingsState
+from benethos_mailbox_service.data.storage import SettingsState, StoredSetting
 from benethos_mailbox_service.domain.settings import SecretProbe
 from benethos_mailbox_service.errors import BadRequestError
 
+from .clocks import NOW
 from .conftest import PipedStdin
 
 # What stands in for a client secret here, never printed.
@@ -171,6 +172,22 @@ def test_the_way_back_and_the_import(
     assert main(["settings", "list", "--env-file", named]) == 0
     loopback = _line(capsys.readouterr().out, "MAILBOX_SERVICE_CONNECT_LOOPBACK")
     assert " true " in loopback and "taken from the configuration" in loopback
+
+
+def test_the_way_back_names_a_row_it_cannot_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """No line says what it held: the value of the configuration applies."""
+    named = _stored(tmp_path, monkeypatch)
+    with opened(load_settings(Path(named))) as services:
+        services.repositories.settings.write(
+            [StoredSetting("audit_days", "99999", "changed", NOW)]
+        )
+    capsys.readouterr()
+    assert main(["settings", "use-file", "--env-file", named]) == 0
+    said = capsys.readouterr().err
+    assert "MAILBOX_SERVICE_AUDIT_DAYS is stored in a form" in said
+    assert "Every value stays" not in said
 
 
 def test_a_change_needs_a_stored_service(

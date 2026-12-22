@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from ...common.clock import utc_now
+from ...common.names import name_folded
 from ...data.models import ApiToken, Role, SecondFactor, User
 from ...data.secrets import Begun, Party
 from ...data.storage import (
@@ -184,7 +185,6 @@ class AuthService:
                 self.lockouts.failed_code(user, someone(source))
             self.activity.record(said.CodeFailed(by=someone(source), user=user))
             raise UnauthorizedError(WRONG_CODE)
-        self.lockouts.right_code(user)
         return self._signed_in(user, key, source, PASSWORD, taken)
 
     def _signed_in(
@@ -242,9 +242,11 @@ class AuthService:
         return self.factors.challenge(user_id, party)
 
     def remove_second_factor(self, user_id: str) -> None:
-        """Every method of the user and its recovery codes."""
+        """Every method of the user, its recovery codes and the wait its
+        wrong codes began."""
         if self.factors is not None:
             self.factors.remove(user_id)
+        self.lockouts.forget_codes(user_id)
 
     async def confirm(self, access: Access, password: str) -> datetime:
         """The signed-in user's password once more, before a step that
@@ -297,7 +299,6 @@ class AuthService:
                 self.lockouts.failed_code(user, Actor.of(access))
             self.activity.record(said.ConfirmFailed(by=Actor.of(access), what="code"))
             raise BadRequestError(WRONG_CODE)
-        self.lockouts.right_code(user)
 
     def session_access(
         self,
@@ -322,12 +323,12 @@ class AuthService:
         return self._access(user, source=source)
 
     def user_named(self, name: str) -> User | None:
-        """The user with this name, regardless of case."""
-        wanted = name.strip().casefold()
-        return next(
-            (u for u in self._users.list() if u.name.strip().casefold() == wanted),
-            None,
-        )
+        """The user with this name, compared ``name_folded``. Of two stored
+        before such names counted as one, the one spelled as ``name``."""
+        wanted, spelled = name_folded(name), name.strip().casefold()
+        found = [u for u in self._users.list() if name_folded(u.name) == wanted]
+        exact = (u for u in found if u.name.strip().casefold() == spelled)
+        return next(exact, found[0] if found else None)
 
     def authenticate(
         self, presented: str | None, *, source: str | None = None

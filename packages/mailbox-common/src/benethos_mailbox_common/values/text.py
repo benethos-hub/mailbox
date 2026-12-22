@@ -21,13 +21,14 @@ _RUNS = re.compile(_BREAKS.pattern + "+")
 # marks that turn the direction of the text after them, what nobody sees
 # (the space and the joiner of no width, the byte order mark, the soft
 # hyphen, the tags of U+E0000 to U+E007F, and the invisible marks of
-# mathematics, of annotations, of shorthand and of music), and a lone
+# mathematics, of annotations, of shorthand, of music and of
+# hieroglyphs), and a lone
 # surrogate, which no encoding can write. The two joiners of an emoji and
 # of some scripts, the variation selectors and the format characters a
 # reader sees, such as the Arabic number sign, are none of them.
 _CONTROLS = re.compile(
     r"[\x00-\x1f\x7f-\x9f\xad\u061c\u200b\u200e\u200f\u202a-\u202e\u2028\u2029"
-    r"\u180e\u2060-\u206f\ufeff\ufff9-\ufffb\U0001bca0-\U0001bca3"
+    r"\u180e\u2060-\u206f\ufeff\ufff9-\ufffb\U00013430-\U0001343f\U0001bca0-\U0001bca3"
     r"\U0001d173-\U0001d17a\U000e0000-\U000e007f\ud800-\udfff]"
 )
 # What a line of the log must not hold as it is: every control character,
@@ -61,9 +62,20 @@ def has_control(text: str) -> bool:
     """Whether ``text`` holds a line break, a control character of either
     block, C1 among them, a mark that turns the direction of the text, a
     character nobody sees, such as the space of no width, or a lone
-    surrogate. For a name a person reads on one line, and a store writes:
-    two names that look alike are one."""
-    return _CONTROLS.search(text) is not None
+    surrogate. For a name a person reads on one line, and a store writes.
+    Letters that look alike, of another script for example, it does not
+    tell apart."""
+    return control_in(text) is not None
+
+
+def control_in(text: str) -> str | None:
+    """The first character ``has_control`` finds and where it stands, such
+    as ``U+00AD at character 4``: a refusal names it, since nobody sees
+    it. None without one."""
+    found = _CONTROLS.search(text)
+    if found is None:
+        return None
+    return f"U+{ord(found.group()):04X} at character {found.start() + 1}"
 
 
 def ends_line(*values: str) -> bool:

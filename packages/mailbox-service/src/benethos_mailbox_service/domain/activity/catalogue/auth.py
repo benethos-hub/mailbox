@@ -251,7 +251,7 @@ class NameBraked(Activity):
 
 @dataclass(frozen=True, kw_only=True)
 class CodeBraked(Activity):
-    """Too many wrong codes of a user's app in a row, after the right
+    """Too many wrong codes of a user's app, after the right
     password. No code of it is taken for a while."""
 
     name: ClassVar[str] = "code_braked"
@@ -263,7 +263,7 @@ class CodeBraked(Activity):
     minutes: int
 
     def says(self) -> str:
-        return f"typed too many wrong codes in a row for {user(self.user)}"
+        return f"typed too many wrong codes for {user(self.user)}"
 
     def why(self) -> str:
         wait = f"{self.minutes} minute{'s' if self.minutes != 1 else ''}"
