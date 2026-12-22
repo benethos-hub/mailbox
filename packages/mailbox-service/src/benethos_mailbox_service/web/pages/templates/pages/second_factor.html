@@ -138,7 +138,7 @@
   <form method="post" action="/ui/second-factor/totp/begin">
     {{ csrf_field() }}
     {% set again = open_dialog is defined and open_dialog == "add-device" %}
-    {% call confirm_fields("add", step=on, focus=again) %}
+    {% call confirm_fields("add", ways, step=on, focus=again) %}
     <div class="field">
       <label for="f-name">Name</label>
       <input id="f-name" name="name" maxlength="{{ max_name }}" required value="{{ kept_name if again and kept_name else '' }}" placeholder="e.g. Phone" />
@@ -153,7 +153,7 @@
   <form method="post" action="/ui/second-factor/passkeys/begin">
     {{ csrf_field() }}
     {% set again = open_dialog is defined and open_dialog == "add-passkey" %}
-    {% call confirm_fields("passkey", step=on, focus=again) %}
+    {% call confirm_fields("passkey", ways, step=on, focus=again) %}
     <div class="field">
       <label for="f-passkey-name">Name</label>
       <input id="f-passkey-name" name="name" maxlength="{{ max_name }}" required value="{{ kept_name if again and kept_name else '' }}" placeholder="e.g. Laptop" />
@@ -169,7 +169,7 @@
   <form method="post" action="/ui/second-factor/totp/remove">
     {{ csrf_field() }}
     <input type="hidden" name="device" value="{{ device.id }}" />
-    {{ confirm_fields("remove-" ~ device.id) }}
+    {{ confirm_fields("remove-" ~ device.id, ways) }}
     {{ dialog_buttons("Remove device") }}
   </form>
 {% endcall %}
@@ -179,7 +179,7 @@
   <form method="post" action="/ui/second-factor/passkeys/remove">
     {{ csrf_field() }}
     <input type="hidden" name="device" value="{{ key.id }}" />
-    {{ confirm_fields("remove-" ~ key.id) }}
+    {{ confirm_fields("remove-" ~ key.id, ways) }}
     {{ dialog_buttons("Remove passkey") }}
   </form>
 {% endcall %}
@@ -192,7 +192,7 @@
 {% call form_dialog("new-codes", "Make new recovery codes?", "They replace the ones left, which stop working.") %}
   <form method="post" action="/ui/second-factor/codes">
     {{ csrf_field() }}
-    {{ confirm_fields("codes") }}
+    {{ confirm_fields("codes", ways) }}
     {{ dialog_buttons("Make new codes", icon="check-lg", danger=False) }}
   </form>
 {% endcall %}

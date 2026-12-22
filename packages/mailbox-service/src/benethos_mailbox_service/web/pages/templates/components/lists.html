@@ -39,13 +39,13 @@
   <span class="hint" data-list-plain>Empty a field to take its entry out.</span>
 </div>
 {% endmacro %}
-{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}, kind=None, hint=None, review=none, needs_code=False) %}
+{% macro list_editor(id, url, name, entries, was, label, new_label, fields={}, kind=None, hint=None, review=none, needs_code=False, ways=none) %}
 <form method="post" action="{{ url }}" id="{{ id }}" data-list-form>
   {{ csrf_field() }}
   {% for key, value in fields.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
   {{ list_rows(id, name, entries, was, label, new_label, kind=kind, hint=hint) }}
   {# The dialog comes first, so Enter in its fields means its Save. #}
-  {% if review %}{{ _save_dialog("save-" ~ id, review, needs_code) }}{% endif %}
+  {% if review %}{{ _save_dialog("save-" ~ id, review, needs_code, ways) }}{% endif %}
   <div data-list-save>
     <div class="form-actions"><button class="primary" type="submit" name="step" value="review">{{ icon("check-lg") }} Save</button></div>
   </div>
@@ -54,7 +54,7 @@
 
 {# What a save would change, each address added and taken out, and the
    proof, asked once. #}
-{% macro _save_dialog(id, review, needs_code) %}
+{% macro _save_dialog(id, review, needs_code, ways) %}
 {% set number = review.added | length + review.removed | length %}
 {% call form_dialog(id, ("Save " ~ number ~ " change" ~ ("s" if number != 1) ~ "?") if number else "Save the new order?", "The list is saved as a whole, once.") %}
   <div class="form-body">
@@ -62,7 +62,7 @@
       {% for url in review.added %}<li>Adds <span class="mono">{{ url }}</span></li>{% endfor %}
       {% for url in review.removed %}<li>Takes out <span class="mono">{{ url }}</span></li>{% endfor %}
     </ul>
-    {{ confirm_fields(id, step=needs_code, focus=True) }}
+    {{ confirm_fields(id, ways, step=needs_code, focus=True) }}
     <div class="buttons"><button type="button" data-close>Cancel</button><button class="primary" type="submit" name="step" value="save">{{ icon("check-lg") }} Save</button></div>
   </div>
 {% endcall %}

@@ -15,7 +15,7 @@
 {% call form_dialog("show-key", "Show the recovery key?", "It stays on this page until you leave it.") %}
   <form method="post" action="/ui/recovery-key">
     {{ csrf_field() }}
-    {{ confirm_fields("key", step=needs_code, focus=True) }}
+    {{ confirm_fields("key", ways, step=needs_code, focus=True) }}
     {{ dialog_buttons("Show", icon="check-lg", danger=False) }}
   </form>
 {% endcall %}

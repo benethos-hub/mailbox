@@ -318,7 +318,7 @@
 {% if attaches or user.attach_urls %}
 {% call card("Addresses to fetch files from", meta=("The MCP server may fetch a file to attach for you from these, beside those of the installation. Whatever lies below one of them can be attached to a mail you send." if is_me else "The MCP server may fetch a file to attach from these for the user, beside those of the installation.")) %}
   {% if urls_editable %}
-  {{ list_editor("urls", url_action, "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code) }}
+  {{ list_editor("urls", url_action, "attach_urls", typed_urls if typed_urls is not none else user.attach_urls, user.attach_urls, "Address", "New address", kind="url", hint="Each is https, or http for this computer alone, with no user, query or fragment.", review=url_review, needs_code=needs_code, ways=ways) }}
   {% else %}
   <ul class="lines">
     {% for entry in user.attach_urls %}<li><span class="mono">{{ entry }}</span></li>
