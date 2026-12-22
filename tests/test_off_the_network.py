@@ -11,14 +11,17 @@ import struct
 import sys
 from typing import Any
 
+import dns.asyncresolver
 import httpx
 import pytest
 
 from benethos_mailbox_service.assembly import build_services
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.discovery.dns import mx_hosts
 from benethos_mailbox_service.data.models import ProviderType
 from benethos_mailbox_service.domain.rights import ADMIN_SERVICE
 from benethos_mailbox_service.domain.rights.access import Access
+from benethos_mailbox_service.errors import ProviderUnavailableError
 
 # An address reserved for documents (RFC 5737), which reaches nobody.
 ELSEWHERE = ("192.0.2.1", 443)
@@ -122,12 +125,30 @@ def test_a_sign_in_with_a_code_asks_no_provider(
     ]
 
 
-def test_autodiscovery_asks_no_name_server_and_no_host(
-    asked_beyond_this_machine: list[str],
-) -> None:
+def test_autodiscovery_asks_no_host(asked_beyond_this_machine: list[str]) -> None:
     services = build_services(Settings(storage="memory", sync_interval=0))
 
     with contextlib.suppress(Exception):
         asyncio.run(services.discovery.discover(CALLER, "someone@example.org"))
 
-    assert _refused(asked_beyond_this_machine)
+    assert "the address of autoconfig.example.org" in _refused(
+        asked_beyond_this_machine
+    )
+
+
+@pytest.mark.parametrize("server", ["192.0.2.1", "127.0.0.1"])
+def test_autodiscovery_asks_no_name_server(
+    asked_beyond_this_machine: list[str], server: str
+) -> None:
+    """Also none on this machine, which would hand the question on. The
+    library of the lookup takes the refusal for a server that is away and
+    tries on, so the test fails by the list alone."""
+    resolver = dns.asyncresolver.Resolver(configure=False)
+    resolver.nameservers = [server]
+
+    with pytest.raises(ProviderUnavailableError):
+        asyncio.run(mx_hosts("example.org", resolver, timeout=0.5))
+
+    assert set(_refused(asked_beyond_this_machine)) == {
+        f"a connection to {server} port 53"
+    }

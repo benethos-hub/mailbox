@@ -25,6 +25,9 @@ from typing import Any
 
 import pytest
 
+# The port of a name server. One on this machine hands the question on, as
+# most Linux systems have it, so it is refused there as well.
+NAMES = 53
 # What was asked for in vain since the last test ended.
 ASKED: list[str] = []
 
@@ -83,8 +86,10 @@ def _connection(real: Callable[..., Any]) -> Callable[..., Any]:
 
     def connected(*args: Any, **kwargs: Any) -> Any:
         for value in (*args, *kwargs.values()):
-            if isinstance(value, tuple) and value and not _here(value[0]):
-                _refuse(f"a connection to {_name(value[0])}")
+            if not isinstance(value, tuple) or len(value) < 2:
+                continue
+            if value[1] == NAMES or not _here(value[0]):
+                _refuse(f"a connection to {_name(value[0])} port {value[1]}")
         return real(*args, **kwargs)
 
     return connected
