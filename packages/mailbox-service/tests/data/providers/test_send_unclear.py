@@ -5,6 +5,7 @@ whether the sent folder holds it (``find_sent``)."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import anyio
 import httpx
@@ -129,6 +130,119 @@ async def test_gmail_and_jmap_say_that_a_mail_may_be_out(then: Then) -> None:
     assert len(server.submissions) == 1
 
 
+def _without(server: FakeJmap, role: FolderRole) -> FakeJmap:
+    for key, mailbox in list(server.mailboxes.items()):
+        if mailbox.get("role") == role.value:
+            del server.mailboxes[key]
+    return server
+
+
+async def test_jmap_a_mail_stored_and_not_submitted_is_not_found_as_sent() -> None:
+    """An account without a drafts folder keeps the mail in the sent
+    folder until it is sent. One found there by mistake would end the
+    send as gone out."""
+
+    class Unsubmitted(FakeJmap):
+        def emailsubmission_set(self, args: Any, using: list[str]) -> list[Any]:
+            raise httpx.ReadTimeout("slow")
+
+    server = Unsubmitted()
+    provider = jmap(_without(server, FolderRole.DRAFTS))
+    with pytest.raises(OutcomeUnknownError):
+        await provider.send(RAW, USER, TO)
+    assert len(server.emails) == 1 and server.submissions == []
+    assert not await provider.find_sent("<m1@example.org>")
+
+
+async def test_jmap_a_refused_mail_that_stays_is_not_found_as_sent() -> None:
+    server = _without(FakeJmap(), FolderRole.DRAFTS)
+    server.refuse_submission = {"type": "forbiddenToSend"}
+    server.method_errors["Email/set"] = "serverFail"
+    provider = jmap(server)
+    with pytest.raises(MailboxServiceError):
+        await provider.send(RAW, USER, TO)
+    assert len(server.emails) == 1
+    assert not await provider.find_sent("<m1@example.org>")
+
+
+async def test_jmap_a_mail_sent_without_a_drafts_folder_is_no_draft() -> None:
+    server = _without(FakeJmap(), FolderRole.DRAFTS)
+    provider = jmap(server)
+    sent = await provider.send(RAW, USER, TO)
+    assert sent.sent_copy is not None and sent.sent_copy.keywords == []
+    assert await provider.find_sent("<m1@example.org>")
+
+
+@pytest.mark.parametrize("body", [b"", b"<html>", b"[]", b'{"id": 5}'])
+async def test_gmail_an_answer_nobody_can_read_leaves_it_open(body: bytes) -> None:
+    """The status says that Gmail took the mail."""
+    mails = LostGmail()
+    mails.then = lambda: httpx.Response(200, content=body)
+    provider = gmail(mails)
+    with pytest.raises(OutcomeUnknownError):
+        await provider.send(RAW, "me@example.org", TO)
+
+
+@pytest.mark.parametrize("answer", ["none", "odd", "serverPartialFail"])
+async def test_jmap_an_answer_nobody_can_read_leaves_it_open(answer: str) -> None:
+    class Odd(FakeJmap):
+        def emailsubmission_set(self, args: Any, using: list[str]) -> list[Any]:
+            super().emailsubmission_set(args, using)
+            if answer == "none":
+                return []
+            if answer == "odd":
+                return [("EmailSubmission/set", {"created": "yes"})]
+            return [("error", {"type": answer})]
+
+    server = Odd()
+    with pytest.raises(OutcomeUnknownError):
+        await jmap(server).send(RAW, USER, TO)
+    # What it stored stays: it may be the copy of what went out.
+    assert len(server.emails) == 1
+
+
+async def test_jmap_a_failure_of_the_server_sent_nothing() -> None:
+    """RFC 8620 3.6.2: the call made no changes to the server's state."""
+    server = FakeJmap()
+    server.method_errors["EmailSubmission/set"] = "serverFail"
+    with pytest.raises(MailboxServiceError) as raised:
+        await jmap(server).send(RAW, USER, TO)
+    assert not isinstance(raised.value, OutcomeUnknownError)
+    assert server.emails == {}
+
+
+async def test_a_step_before_the_send_that_is_lost_sent_nothing() -> None:
+    """The mail was handed to nobody: a retry with the same key sends."""
+
+    class SlowJmap(FakeJmap):
+        def identity_get(self, args: Any, using: list[str]) -> list[Any]:
+            raise httpx.ReadTimeout("slow")
+
+    class SlowGraph(FakeGraph):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if request.method == "POST" and request.url.path.endswith("/messages"):
+                raise httpx.ReadTimeout("slow")
+            return super().__call__(request)
+
+    class SlowGmail(FakeGmail):
+        def __call__(self, request: httpx.Request) -> httpx.Response:
+            if request.method == "GET" and request.url.path.endswith("/messages"):
+                raise httpx.ReadTimeout("slow")
+            return super().__call__(request)
+
+    answer = RAW.replace(b"Subject", b"In-Reply-To: <m0@example.org>\r\nSubject")
+    server, graph, mails = SlowJmap(), SlowGraph(), SlowGmail()
+    for provider, sender in (
+        (jmap(server), USER),
+        (microsoft(graph), "me@example.org"),
+        (gmail(mails), "me@example.org"),
+    ):
+        with pytest.raises(ProviderUnavailableError) as raised:
+            await provider.send(answer, sender, TO)
+        assert not isinstance(raised.value, OutcomeUnknownError)
+    assert (server.submissions, graph.sent) == ([], [])
+
+
 @pytest.mark.parametrize("status", [429, 503])
 async def test_a_busy_server_took_nothing(status: int) -> None:
     graph = LostGraph()
@@ -140,10 +254,7 @@ async def test_a_busy_server_took_nothing(status: int) -> None:
 
 async def test_a_jmap_account_without_a_sent_folder_cannot_look() -> None:
     """No is an answer that sends again."""
-    server = FakeJmap()
-    for key, mailbox in list(server.mailboxes.items()):
-        if mailbox.get("role") == FolderRole.SENT.value:
-            del server.mailboxes[key]
+    server = _without(FakeJmap(), FolderRole.SENT)
     with pytest.raises(NotSupportedError):
         await jmap(server).find_sent("<m1@example.org>")
 

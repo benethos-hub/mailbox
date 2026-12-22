@@ -12688,7 +12688,8 @@
           "content_type",
           "size"
         ],
-        "title": "Attachment"
+        "title": "Attachment",
+        "description": "A file of a message. A mail attached to it is one, and so is each\nfile of that mail, down to 20 mails in one another: the one below is\nlisted and not opened."
       },
       "AttachmentLink": {
         "properties": {

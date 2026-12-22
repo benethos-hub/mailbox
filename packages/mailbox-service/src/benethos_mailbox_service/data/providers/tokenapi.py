@@ -11,6 +11,7 @@ from typing import Any, ClassVar, TypeVar
 import anyio
 from pydantic import BaseModel
 
+from ...errors import OutcomeUnknownError, ProviderError
 from ..protocols import Answer, ApiClient, wire
 from . import rules
 from .base import TokenSource
@@ -21,12 +22,18 @@ async def signed(
 ) -> Answer:
     """``send`` with the access token, and where the server refuses the
     token, revoked or changed since it was issued, once more with a new
-    one."""
-    answer = await send((await tokens.access_token()).get_secret_value())
+    one. A token that does not come leaves nothing open: ``send`` was not
+    called, or refused."""
+
+    async def token() -> str:
+        with rules.before_the_send():
+            return (await tokens.access_token()).get_secret_value()
+
+    answer = await send(await token())
     if answer.status != 401:
         return answer
     tokens.reject()
-    return await send((await tokens.access_token()).get_secret_value())
+    return await send(await token())
 
 
 S = TypeVar("S", bound=BaseModel)
@@ -67,11 +74,16 @@ class TokenApi:
             self._rest_until = max(self._rest_until, self._clock() + seconds)
 
     async def read(self, shape: type[S], method: str, path: str, **kwargs: Any) -> S:
-        """One request, its answer read as ``shape``."""
+        """One request, its answer read as ``shape``. An answer to a send
+        nobody can read leaves open whether the mail went out."""
         answer = await self.call(method, path, **kwargs)
-        return wire.parse(
-            shape, answer.body, f"{self.who} answered in a shape of its own"
-        )
+        failure = f"{self.who} answered in a shape of its own"
+        try:
+            return wire.parse(shape, answer.body, failure)
+        except ProviderError:
+            if kwargs.get("sends"):
+                raise OutcomeUnknownError(failure) from None
+            raise
 
     async def close(self) -> None:
         await self._http.close()

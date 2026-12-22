@@ -12,6 +12,9 @@ import re
 from email.errors import MessageError
 from email.header import Header, decode_header
 
+# A run of encoded words (RFC 2047), in ASCII, between text that is none.
+_WORD = r"=\?[!->@-~]+\?[bBqQ]\?[ ->@-~]*\?="
+_WORDS = re.compile(rf"{_WORD}(?:\s+{_WORD})*")
 # Half of a surrogate pair on its own.
 _HALF = re.compile(r"[\ud800-\udfff]")
 # Those among them that stand for a raw byte of a header (PEP 383).
@@ -46,7 +49,14 @@ def decoded(value: bytes | str, charset: str | None) -> str:
 
 def header_text(raw: str | Header) -> str:
     """The text of a header, its encoded words decoded. As it is written
-    where one of them cannot be read: a person then sees what came."""
+    where one of them cannot be read: a person then sees what came. Beside
+    text beyond ASCII that is written raw, the encoded words are decoded
+    on their own: the library hands that text back in another form."""
+    if isinstance(raw, Header):
+        # Text beyond ASCII written raw, whole and with nothing decoded.
+        raw = "".join(decoded(word, charset) for word, charset in decode_header(raw))
+    if not raw.isascii():
+        return _WORDS.sub(lambda words: header_text(words[0]), writable(raw))
     try:
         words = decode_header(raw)
     except (MessageError, ValueError):

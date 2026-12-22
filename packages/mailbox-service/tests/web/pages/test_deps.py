@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Sequence
 from typing import Any
 
+import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
@@ -13,8 +14,9 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import BaseRoute
 
-from benethos_mailbox_service.assembly import Services, create_app
+from benethos_mailbox_service.assembly import build_services, create_app
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
 from benethos_mailbox_service.data.models import Grant
 from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.web.pages.deps import (
@@ -26,6 +28,7 @@ from benethos_mailbox_service.web.pages.deps import (
 from benethos_mailbox_service.web.pages.navigation import mail_url
 from benethos_mailbox_service.web.pages.session import PATH
 
+from ...conftest import CHEAP
 from .route_helpers import iter_route_contexts
 
 CHANGING = {"POST", "PUT", "PATCH", "DELETE"}
@@ -59,20 +62,37 @@ def unchecked(routes: Sequence[BaseRoute]) -> list[str]:
     return found
 
 
+@pytest.fixture
+def app(settings: Settings) -> Iterator[FastAPI]:
+    """With an authorization server: without one the routes of connected
+    apps are not there."""
+    built = build_services(
+        settings,
+        password_hasher=CHEAP,
+        oauth_clients={},
+        authorization=MemoryAuthorizationServer(),
+    )
+    yield create_app(settings, built)
+    built.close()
+
+
 def test_every_request_of_the_ui_that_changes_something_brings_the_token(
-    settings: Settings, services: Services
+    app: FastAPI,
 ) -> None:
-    app = create_app(settings, services)
     sign_in = {f"POST {path}" for path in BEFORE_A_SESSION}
     assert set(unchecked(app.routes)) == sign_in
 
 
-# The pages someone without a session opens: signing in, and the way back
-# from a provider, whose answer the browser brings without its cookie.
+# The pages someone without a session opens: signing in, the way back
+# from a provider, whose answer the browser brings without its cookie, and
+# the two an authorization server sends a browser to, for the same reason:
+# each leads on, to a page that asks for the session.
 WITHOUT_A_SESSION = {
     f"{PATH}/login",
     f"{PATH}/login/code",
     f"{PATH}/oauth/{{provider}}/callback",
+    f"{PATH}/connect/login",
+    f"{PATH}/connect/consent",
     f"{PATH}/static",
 }
 
@@ -92,10 +112,7 @@ def open_pages(routes: Sequence[BaseRoute]) -> set[str]:
     return found
 
 
-def test_every_other_page_asks_for_a_session(
-    settings: Settings, services: Services
-) -> None:
-    app = create_app(settings, services)
+def test_every_other_page_asks_for_a_session(app: FastAPI) -> None:
     assert open_pages(app.routes) == WITHOUT_A_SESSION
 
 

@@ -179,6 +179,10 @@ def received_or_written(message: MessageSummary) -> datetime | None:
 
 
 class Attachment(BaseModel):
+    """A file of a message. A mail attached to it is one, and so is each
+    file of that mail, down to 20 mails in one another: the one below is
+    listed and not opened."""
+
     id: str
     filename: str | None = None
     content_type: str

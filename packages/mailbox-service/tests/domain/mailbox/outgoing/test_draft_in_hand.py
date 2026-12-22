@@ -117,6 +117,38 @@ def test_a_draft_that_may_be_out_is_not_sent_by_hand(box: Outbox) -> None:
         asyncio.run(_sending(box, job.draft_id))
 
 
+@pytest.mark.parametrize("went_out", [True, False])
+def test_a_draft_that_waits_and_may_be_out_is_looked_for_first(
+    box: Outbox, went_out: bool
+) -> None:
+    """Sent by hand, and the server's answer lost: its job does not send
+    it once more."""
+    job = box.queue(minutes=1)
+    provider = box.memory()
+    real = provider.send
+
+    async def lost(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
+        provider.send = real  # type: ignore[method-assign]
+        if went_out:
+            await real(raw, sender, recipients)
+        raise OutcomeUnknownError("lost")
+
+    provider.send = lost  # type: ignore[method-assign]
+    with pytest.raises(OutcomeUnknownError):
+        asyncio.run(_sending(box, job.draft_id))
+    before = len(box.sent())
+    box.clock.tick(seconds=61)
+    box.round()
+    waits = box.job(job.id)
+    assert (waits.state, len(box.sent())) == ("queued", before)
+    assert waits.unclear_since is not None
+    box.clock.tick(seconds=900)
+    box.round()
+    # In the sent folder it is told as sent, else it goes out now.
+    assert box.job(job.id).state == "sent"
+    assert len(box.sent()) == 1
+
+
 def test_a_failed_send_frees_its_key_for_the_outbox(box: Outbox) -> None:
     outgoing = box.services.mailbox.outgoing
     message = OutgoingMessage(to=[Recipient(email="bob@example.com")], text="Hi.")
@@ -141,6 +173,26 @@ def test_a_failed_send_frees_its_key_for_the_outbox(box: Outbox) -> None:
 
     box.failing(OutcomeUnknownError("lost"))
     asyncio.run(unclear_then_queue())
+
+
+def test_a_copy_owed_ends_with_its_draft(box: Outbox) -> None:
+    """Its owner tidied the drafts folder after the send."""
+    provider = box.memory()
+
+    async def send(raw: bytes, sender: str, recipients: list[str]) -> SentMessage:
+        provider.outbox.append((sender, recipients, raw))
+        return SentMessage(copy_error="the sent folder refused")
+
+    provider.send = send  # type: ignore[method-assign]
+    job = box.queue()
+    box.round()
+    assert box.job(job.id).state == "copying"
+    outgoing = box.services.mailbox.outgoing
+    asyncio.run(outgoing.delete_draft(ADMIN, box.account_id, job.draft_id))
+    box.clock.tick(seconds=60)
+    box.round()
+    ended = box.job(job.id)
+    assert (ended.state, ended.last_error) == ("sent", "no_sent_copy")
 
 
 def test_the_copy_of_a_draft_changed_since_is_not_made(box: Outbox) -> None:

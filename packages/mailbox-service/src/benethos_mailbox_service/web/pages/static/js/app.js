@@ -150,6 +150,19 @@ document.addEventListener("click", (event) => {
 
 // --- the grants in their editor (components/grants.html) -------------------
 
+// The number of an added grant in place of the mark __i__ of the
+// template, in the names and ids alone, also in a template inside: what a
+// person reads, such as the address of an account, may hold the mark.
+function numbered(root, index) {
+  for (const element of root.querySelectorAll("*")) {
+    for (const attribute of element.attributes) {
+      if (attribute.name === "value" || !attribute.value.includes("__i__")) continue;
+      attribute.value = attribute.value.replaceAll("__i__", String(index));
+    }
+    if (element instanceof HTMLTemplateElement) numbered(element.content, index);
+  }
+}
+
 // Add a grant (data-grant-add) opens the empty grant under it, and once
 // that is open adds a further one at each click from <template
 // data-grant-template>, its fields numbered on from the form's count of
@@ -174,7 +187,9 @@ document.addEventListener("click", (event) => {
   const template = lines?.querySelector("template[data-grant-template]");
   if (!count || !template) return;
   const index = Number(count.value);
-  lines.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__i__", String(index)));
+  const copy = template.content.cloneNode(true);
+  numbered(copy, index);
+  lines.append(copy);
   count.value = String(index + 1);
   const added = lines.lastElementChild;
   for (const list of added.querySelectorAll("[data-list]")) startList(list);

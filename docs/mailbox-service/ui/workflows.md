@@ -278,7 +278,9 @@ code of the app and a recovery code alike.
 
 A dialog of the second factor whose form is refused, a wrong code or
 password, opens again on the page that follows, the message in it and
-not at the top of the page. Without JavaScript the dialogs and the
+not at the top of the page, but for Change password: its refusal stands
+at the top with the dialog closed, since the new password is typed anew
+([pages](pages.md)). Without JavaScript the dialogs and the
 forms of a row stand open in the page, and the buttons that open and
 close them are hidden. On a phone the description in the head of a
 card has a line of its own under the title.

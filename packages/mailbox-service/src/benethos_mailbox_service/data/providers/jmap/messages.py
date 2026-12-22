@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from ....errors import MailboxServiceError, missing, missing_message
-from ...mail import authentication, convert
+from ...mail import apart, authentication, convert
 from ...models import (
     OUTSIDE_ALL,
     AttachmentContent,
@@ -142,7 +142,7 @@ async def summaries(
 async def get_message(account: JmapAccount, message_id: str) -> Message:
     email = await account.email(message_id, mappers.SUMMARY_PROPERTIES)
     source = await account.source(email, message_id)
-    return mappers.message(email, source, account.trust)
+    return await apart(source, lambda raw: mappers.message(email, raw, account.trust))
 
 
 async def folders_of(
@@ -162,7 +162,7 @@ async def get_attachment(
     account: JmapAccount, message_id: str, attachment_id: str
 ) -> AttachmentContent:
     raw = await get_raw(account, message_id)
-    return convert.attachment_of(raw, attachment_id)
+    return await apart(raw, lambda raw: convert.attachment_of(raw, attachment_id))
 
 
 # --- changing ---------------------------------------------------------------------

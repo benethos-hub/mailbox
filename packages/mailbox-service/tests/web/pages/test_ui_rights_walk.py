@@ -20,6 +20,7 @@ from benethos_mailbox_service.data.connect import MemoryAuthorizationServer
 from benethos_mailbox_service.data.models import Folder, Grant, Message, ProviderType
 from benethos_mailbox_service.data.providers.memory import MemoryProvider
 from benethos_mailbox_service.domain.webhooks.service import WebhookCreate
+from benethos_mailbox_service.errors import NotFoundError
 from benethos_mailbox_service.web.pages import templates
 from benethos_mailbox_service.web.pages.deps import Actor, Viewer
 from benethos_mailbox_service.web.pages.session import Left
@@ -57,6 +58,9 @@ EVERY_USER_SEES = {
     "/ui/oauth/{provider}/device/{sign_in_id}",
     "/ui/connect/login",
     "/ui/connect/consent",
+    # The two they lead to: what an app asks this user for.
+    "/ui/connect/sign-in",
+    "/ui/connect/allow",
 }
 # What every signed-in user may change: its own password, second factor
 # and time zone, and the sign-in at a provider or of an app the user
@@ -204,13 +208,19 @@ def not_refused(
     nobody asks for the right."""
     token = csrf_of(client.get("/ui").text)
     found = []
-    for method, path in _routes(app.routes):
+    # The pages first: what a refused form says stands on the page opened
+    # after it, and would pass for a refusal of that page.
+    for method, path in sorted(_routes(app.routes), key=lambda r: r[0] != "GET"):
         url = _url(path, ids)
         if method == "GET":
             if path in EVERY_USER_SEES:
                 continue
             answer = client.get(url, follow_redirects=False)
-            if answer.status_code not in REFUSED:
+            # A record that is not there answers like one nobody may see:
+            # only the words tell that the right was asked for.
+            if answer.status_code not in REFUSED or not any(
+                text in answer.text for text in NO_RIGHT
+            ):
                 found.append(f"GET {path} {answer.status_code}")
             continue
         if path in EVERY_USER_CHANGES:
@@ -356,6 +366,10 @@ def test_a_route_without_a_check_is_found(
     async def unguarded(caller: Viewer) -> PlainTextResponse:
         return PlainTextResponse("shown")
 
+    @app.get("/ui/unguarded/{draft_id}")
+    async def not_there(draft_id: str, caller: Viewer) -> PlainTextResponse:
+        raise NotFoundError(f"no draft {draft_id}")
+
     @app.post("/ui/unguarded")
     async def change_unguarded(caller: Actor) -> RedirectResponse:
         return RedirectResponse("/ui", status_code=303)
@@ -368,6 +382,7 @@ def test_a_route_without_a_check_is_found(
     sign_in(client, *browser_user(services, name="nobody"))
     assert not_refused(app, client, ids, said) == [
         "GET /ui/unguarded 200",
+        "GET /ui/unguarded/{draft_id} 404",
         "POST /ui/unguarded 303",
         "POST /ui/unguarded/field 303",
     ]

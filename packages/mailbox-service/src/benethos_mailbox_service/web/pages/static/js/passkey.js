@@ -180,17 +180,30 @@ function resend(form, sender) {
   }
 }
 
+// The question the browser asks for a form now, to take it back.
+const questions = new WeakMap();
+
 async function sign(form, way, sender) {
   const buttons = form.querySelectorAll("[type=submit]");
+  const question = new AbortController();
+  questions.set(form, question);
   waiting(form, buttons, true);
   try {
-    const options = request(JSON.parse(way.dataset.passkeyOptions));
-    const credential = await navigator.credentials.get({ publicKey: options });
+    const publicKey = request(JSON.parse(way.dataset.passkeyOptions));
+    const { signal } = question;
+    const credential = await navigator.credentials.get({ publicKey, signal });
     // Cancelled in the page while the browser asked: nothing is sent.
-    if (!inUse(way)) return;
+    if (signal.aborted) return;
     way.querySelector("[name=passkey]").value = answerOf(credential);
+  } catch (error) {
+    if (question.signal.aborted) return;
+    throw error;
   } finally {
-    waiting(form, buttons, false);
+    // Taken back, the form is free already, and may ask anew by now.
+    if (questions.get(form) === question) {
+      questions.delete(form);
+      waiting(form, buttons, false);
+    }
   }
   resend(form, sender || meant(form, way));
 }
@@ -260,12 +273,25 @@ window.addEventListener(
   true,
 );
 
-// A dialog closed starts anew when it opens next: its step shows its
-// first method, and the form's buttons are free, those outside it as well.
+// Takes back what the form asks the browser for, and frees the form.
+function takeBack(form) {
+  const question = form && questions.get(form);
+  if (!question) return;
+  questions.delete(form);
+  question.abort();
+  waiting(form, form.querySelectorAll("[type=submit]"), false);
+}
+
+// A dialog closed starts anew when it opens next: the browser's question
+// goes with it, its step shows its first method, and the form's buttons
+// are free, those outside it as well.
 document.addEventListener(
   "close",
   (event) => {
-    for (const step of event.target.querySelectorAll("[data-ways]")) begin(step);
+    for (const step of event.target.querySelectorAll("[data-ways]")) {
+      takeBack(step.closest("form"));
+      begin(step);
+    }
   },
   true,
 );

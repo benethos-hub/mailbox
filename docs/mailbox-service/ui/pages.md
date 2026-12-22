@@ -179,7 +179,8 @@ A batch of what the service keeps, users and tokens, is all or
 nothing: it changes every ticked entry or none. Where one entry is
 refused, nothing changes, and the message names each refused entry
 with the reason. A batch of messages acts on the mail server, which
-cannot take back a part: it names the messages it could not change.
+cannot take back a part: it says how many messages it could not change
+and why, each reason once.
 
 An empty list says so in one line, and for whoever may create it repeats
 the primary action under that line (**No webhook yet.** with **New

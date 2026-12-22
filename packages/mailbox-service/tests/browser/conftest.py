@@ -144,6 +144,14 @@ class Chromium:
             {"authenticatorId": self.authenticator, "isUserVerified": on},
         )
 
+    def touched(self, on: bool) -> None:
+        """Whether the authenticator answers at once: off, the browser
+        waits as for a key nobody touches."""
+        self.devtools.send(
+            "WebAuthn.setAutomaticPresenceSimulation",
+            {"authenticatorId": self.authenticator, "enabled": on},
+        )
+
 
 @pytest.fixture
 def chromium(playwright: Playwright) -> Iterator[Chromium]:
