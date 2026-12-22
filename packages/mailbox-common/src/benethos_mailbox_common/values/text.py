@@ -47,11 +47,6 @@ def joined(text: str) -> str:
     return _RUNS.sub(" ", text)
 
 
-def has_break(text: str) -> bool:
-    """Whether ``text`` holds anything that ends a line to a reader."""
-    return _BREAKS.search(text) is not None
-
-
 def has_control(text: str) -> bool:
     """Whether ``text`` holds a line break, a control character of either
     block, C1 among them, or a lone surrogate. For a name a person reads

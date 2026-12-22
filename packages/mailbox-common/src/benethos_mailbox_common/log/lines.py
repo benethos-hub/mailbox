@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sys
 from collections.abc import Callable
 from datetime import datetime
@@ -50,6 +51,18 @@ _SOURCE = "\033[36m"
 # service, ``activity.<area>.<name>``, has 32 characters
 # (docs/mailbox-service/LOGGING.md 7.2).
 SOURCE_WIDTH = 32
+# What a line must not hold as it is, for a server or a mail may have
+# written it: every control character, which starts a line of its own or
+# moves the cursor of a terminal, the line breaks beyond ASCII, the marks
+# that turn the text around, and a lone surrogate. As ``escaped`` of the
+# group ``values`` has it, which this group does not import.
+_UNSAFE = re.compile(
+    r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2028\u2029"
+    r"\u2066-\u2069\ud800-\udfff]"
+)
+# Before each line of a traceback, so no text of an exception starts a
+# line as a record does.
+_INDENT = "  "
 
 # A program's own text for a record, None for the message as it is.
 LineOf = Callable[[logging.LogRecord], str | None]
@@ -75,18 +88,39 @@ def short_source(name: str, package: str) -> str:
 
 
 class Redacting(logging.Formatter):
-    """Each line as written, a noted secret masked: in the message, its
-    arguments and a traceback alike. The time as every line writes it
-    (``to_log`` of ``times.stamps``)."""
+    """Each record on a line of its own, a noted secret masked: in the
+    message, its arguments and a traceback alike. A line break or another
+    control character is written as its escape, and a traceback stands
+    indented under its line. The time as every line writes it (``to_log``
+    of ``times.stamps``)."""
 
     def __init__(self, fmt: str = FORMAT) -> None:
         super().__init__(fmt)
 
     def format(self, record: logging.LogRecord) -> str:
-        return redact.redact(super().format(record))
+        record.message = _single(record.getMessage())
+        record.asctime = self.formatTime(record)
+        return self.formatMessage(record) + self._under(record)
+
+    def _under(self, record: logging.LogRecord) -> str:
+        """The traceback and the stack of a record, a line each."""
+        found = self.formatException(record.exc_info) if record.exc_info else ""
+        if record.stack_info:
+            found += f"\n{self.formatStack(record.stack_info)}"
+        lines = redact.redact(found).strip("\n").split("\n") if found else []
+        return "".join(f"\n{_INDENT}{_single(line)}" for line in lines)
 
     def formatTime(self, record: logging.LogRecord, datefmt: str | None = None) -> str:
         return stamps.to_log(datetime.fromtimestamp(record.created).astimezone())
+
+
+def _single(text: str) -> str:
+    """``text`` on one line, a noted secret masked first: escaped, one with
+    a line break would not be found."""
+    return _UNSAFE.sub(
+        lambda found: found.group().encode("unicode_escape").decode(),
+        redact.redact(text),
+    )
 
 
 class Console(Redacting):
@@ -109,10 +143,8 @@ class Console(Redacting):
             f"{_SOURCE}{source:<{SOURCE_WIDTH}}{RESET} "
         )
         own = self._line_of(record) if self._line_of is not None else None
-        text = own or record.getMessage()
-        if record.exc_info:
-            text += "\n" + self.formatException(record.exc_info)
-        return redact.redact(head + text)
+        text = redact.redact(own) if own else _single(record.getMessage())
+        return head + text + self._under(record)
 
 
 class Json(Redacting):
@@ -154,15 +186,6 @@ def formatter(
     if colours is None:
         colours = colours_wanted()
     return Console(package, line_of) if colours else Redacting()
-
-
-def stderr_handler(
-    package: str, *, colours: bool | None = None, line_of: LineOf | None = None
-) -> logging.Handler:
-    """A handler that writes to stderr with the ``formatter`` that fits."""
-    handler = logging.StreamHandler(sys.stderr)
-    handler.setFormatter(formatter(package, colours=colours, line_of=line_of))
-    return handler
 
 
 # Marks the handler ``to_stream`` installed, so a second call replaces it

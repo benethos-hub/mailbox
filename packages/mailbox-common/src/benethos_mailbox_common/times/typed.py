@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, time, tzinfo
 
+from . import clock
+
 # How a browser's field for a local date and time writes its value.
 _FIELD = "%Y-%m-%dT%H:%M"
 
@@ -54,15 +56,19 @@ def typed_time(value: str, zone: tzinfo) -> datetime | None:
 
 def typed_day(value: str, zone: tzinfo) -> datetime | None:
     """The start of the day ``value`` names, such as ``2026-10-07``, in
-    ``zone``, in UTC. None for no value. Raises ``NotATimeError`` for text
-    that names no day."""
+    ``zone``, in UTC: its midnight, or where ``zone`` skips that at a clock
+    change, the moment of the change. None for no value. Raises
+    ``NotATimeError`` for text that names no day."""
     if not value:
         return None
     try:
         day = date.fromisoformat(value)
     except ValueError:
         raise NotATimeError(f"not a day: {value!r}") from None
-    return _in(datetime.combine(day, time()), zone)
+    try:
+        return _in(datetime.combine(day, time()), zone)
+    except NoSuchTimeError:
+        return clock.midnight(day, zone)
 
 
 def _in(wall: datetime, zone: tzinfo) -> datetime:

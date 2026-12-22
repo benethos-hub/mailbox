@@ -11,7 +11,6 @@ from benethos_mailbox_common.values import text
 from benethos_mailbox_common.values.text import (
     ends_line,
     escaped,
-    has_break,
     has_control,
     joined,
     plural,
@@ -25,12 +24,11 @@ CONTROLS = ["\x00", "\x01", "\x1b", "\x7f", "\t"]
 @pytest.mark.parametrize("value", READER_BREAKS + CONTROLS)
 def test_a_reader_sees_every_break_and_control(value: str) -> None:
     text = f"a{value}b"
-    assert has_break(text)
-    assert not has_break(escaped(text))
+    assert len(escaped(text).splitlines()) == 1 and value not in escaped(text)
     assert joined(text) == "a b"
 
 
-# The controls of C1, which ``has_break`` leaves to the text it joins.
+# The controls of C1, which ``joined`` leaves in the text.
 C1 = ["\x80", "\x94", "\x9b", "\x9f"]
 # A lone surrogate, which a JSON body can carry and no encoding writes.
 SURROGATES = ["\ud800", "\udc00", "\udfff"]

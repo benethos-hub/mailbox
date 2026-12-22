@@ -693,6 +693,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-mcp`: `oauth` without `MAILBOX_MCP_PUBLIC_URL` or
   `MAILBOX_MCP_AUTHORIZATION_SERVER` says that it needs them outside a
   catalogue.
+- **Breaking:** `benethos-mailbox-common`: `stderr_handler` of
+  `log.lines` and `has_break` of `values.text` are gone. No package used
+  them: `lines.to_stream` sets up a log, `text.has_control` checks a name.
 - **Breaking:** `benethos-mailbox-mcp`: the MCP server is three
   programs, named by the first argument: `token` (one API token of
   its own, stdio or streamable HTTP), `passthrough` (each caller
@@ -860,6 +863,18 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-client`: the address of the service takes no query
   and no fragment, which error texts repeated, and `max_bytes` below 0 is
   refused.
+- `benethos-mailbox-common`: in the log of the service, the MCP server
+  and the agents a line break or a command of a terminal in the words of
+  a server or a mail is written as its escape, and a traceback stands
+  indented under its line, so no such text reads as a line of the log.
+- `benethos-mailbox-common`: a secret is masked in the log also as a URL,
+  JSON or Python writes it, and the newest 2,048 are held instead of 256,
+  so those of an installation with many accounts stay masked.
+- `benethos-mailbox-service`: the filter by day of Sends and Activity
+  takes a day whose midnight the time zone skips, such as 2026-09-06 in
+  America/Santiago.
+- `benethos-mailbox-common`: the address of a database that cannot be
+  read is refused without repeating it, which could show its password.
 
 ## [0.19.0] - 2026-12-20
 

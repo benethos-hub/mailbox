@@ -159,7 +159,7 @@ def test_a_coloured_line_masks_secrets_and_keeps_a_traceback(
         logging.getLogger(f"{logs.PACKAGE}.domain.sync").exception("a bug")
     err = capsys.readouterr().err
     assert "a-password-in-a-line" not in err
-    assert "a bug\nTraceback" in err and "RuntimeError: echoed ***" in err
+    assert "a bug\n  Traceback" in err and "RuntimeError: echoed ***" in err
 
 
 @pytest.mark.parametrize(
