@@ -316,12 +316,19 @@ is created on an editor page.
 
 Where the buttons of a form stand:
 
-- **An editor, or a form of its own page**: the primary first, Cancel
-  beside it, under the last card (New user, New role, Password), or at
-  the end of the one card that is the form (New message, each way of
-  Connect an account). Connect an account has its Cancel alone at the
-  end only while no form with a Connect is open. Where there is no way
-  back, as when a password must be changed first, there is no Cancel.
+- **A form that belongs to a card**: its buttons end the card, as its
+  last row, the primary first and Cancel beside it (2026-12-22), as on
+  the other cards: the card Name and description and the time zone of
+  a user's page, the password on the page Password and on the tab
+  Settings, New message, each way of Connect an account. This is the
+  standard, not a rule without exception: a page places them otherwise
+  where that serves it better, and no test forbids the other place.
+- **An editor page**: the primary first, Cancel beside it, under the
+  last card (New user, New role, New webhook). Connect an account has
+  its Cancel alone at the end only while no form with a Connect is
+  open. Where there is no way back, as when a password must be changed
+  first, there is no Cancel. The page Settings keeps its Save in its
+  head (4.2).
 - **A dialog**: Cancel first, the primary last.
 - **The head of a page**: the primary last.
 

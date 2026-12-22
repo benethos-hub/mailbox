@@ -644,6 +644,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: the card that changes rights is titled by
   what it holds: Change rights and sign-in on another user's page,
   Change rights on one's own page and on a role's. It was Change.
+- `benethos-mailbox-service`: Change password, on the page Password and
+  on the tab Settings of one's own page, and the Save of the time zone
+  stand in their card, as its last row, as on the other cards.
 - `benethos-mailbox-service`: Settings is the first tab of a user's
   page. The own page opens on it and another user's on Rights, and a
   form of Rights, such as Change or a role loaded, comes back to Rights.

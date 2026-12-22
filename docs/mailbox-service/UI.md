@@ -236,3 +236,7 @@ These rules bind every page.
   titled by what it holds, **Change rights and sign-in** on another
   user's page, **Change rights** on the person's own and on a role's.
   Its button stays **Save** (3).
+- 2026-12-22: a form that belongs to a card ends in it, its buttons the
+  card's last row, as the standard and not a rule without exception.
+  Editor pages keep theirs under the last card, the page Settings in
+  its head (4.3).
