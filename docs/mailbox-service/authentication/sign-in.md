@@ -66,7 +66,8 @@ A user may hold several passkeys, each with a name of its own,
 2. A user with a second factor gets no session yet. The service keeps
    a **pending sign-in** on the server, as it keeps a session, and the
    browser a cookie of its own for it. It reaches the code page and
-   nothing else. It ends after **five minutes**.
+   nothing else. It ends after **five minutes**, and once the password
+   it was made with is changed.
 3. The code page takes a passkey, a code of any TOTP device, or a
    recovery code (section 6). It shows one method at a time, the first
    the user has and the browser can use, in this order: a passkey, a

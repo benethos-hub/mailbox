@@ -60,6 +60,10 @@ class UnauthorizedError(MailboxServiceError):
     code = "unauthorized"
 
 
+class SignInOverError(UnauthorizedError):
+    """A sign-in that waits for its second step no longer holds."""
+
+
 class ForbiddenError(MailboxServiceError):
     """The caller may see the account, but not do this."""
 

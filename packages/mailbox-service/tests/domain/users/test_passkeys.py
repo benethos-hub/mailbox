@@ -33,6 +33,7 @@ from ..factor_helpers import (
     credentials,
     details,
     now_code,
+    second_step,
     signed,
 )
 
@@ -181,8 +182,11 @@ async def test_a_passkey_signs_in_after_the_password(factor_services: Services) 
     assert (
         await factor_services.auth.sign_in("Anna", SECRET, source=SOURCE)
     ).needs_code
-    done = factor_services.auth.sign_in_with_code(
-        user.id, "", source=SOURCE, answer=signed(factor_services, user, laptop)
+    done = second_step(
+        factor_services,
+        user,
+        "",
+        answer=signed(factor_services, user, laptop),
     )
     assert done.factor == factor_services.auth.factor_stamp(user.id)
     assert credentials(factor_services, "auth.signed_in") == ["password+passkey"]
@@ -196,10 +200,13 @@ async def test_a_passkey_signs_in_after_the_password(factor_services: Services) 
 async def test_a_signature_signs_in_once(factor_services: Services) -> None:
     user, laptop = await with_passkey(factor_services)
     answer = signed(factor_services, user, laptop)
-    factor_services.auth.sign_in_with_code(user.id, "", source=SOURCE, answer=answer)
+    second_step(factor_services, user, "", answer=answer)
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(
-            user.id, "", source=SOURCE, answer=answer
+        second_step(
+            factor_services,
+            user,
+            "",
+            answer=answer,
         )
     assert len(details(factor_services, "auth.code_failed")) == 1
 
@@ -208,13 +215,19 @@ async def test_a_copied_passkey_whose_counter_fell_is_refused(
     factor_services: Services,
 ) -> None:
     user, laptop = await with_passkey(factor_services)
-    factor_services.auth.sign_in_with_code(
-        user.id, "", source=SOURCE, answer=signed(factor_services, user, laptop)
+    second_step(
+        factor_services,
+        user,
+        "",
+        answer=signed(factor_services, user, laptop),
     )
     laptop.counter = 0
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(
-            user.id, "", source=SOURCE, answer=signed(factor_services, user, laptop)
+        second_step(
+            factor_services,
+            user,
+            "",
+            answer=signed(factor_services, user, laptop),
         )
 
 
@@ -225,8 +238,11 @@ async def test_a_synced_passkey_without_a_counter_signs_in_each_time(
     phone = Authenticator(synced=True)
     await add_passkey(factor_services, user, phone, "Phone")
     for _ in range(3):
-        factor_services.auth.sign_in_with_code(
-            user.id, "", source=SOURCE, answer=signed(factor_services, user, phone)
+        second_step(
+            factor_services,
+            user,
+            "",
+            answer=signed(factor_services, user, phone),
         )
 
 
@@ -242,8 +258,11 @@ async def test_another_users_passkey_does_not_sign_in(
     assert begun is not None
     answer = Answer(PARTY, begun.challenge, bens.get(begun.options))
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(
-            user.id, "", source=SOURCE, answer=answer
+        second_step(
+            factor_services,
+            user,
+            "",
+            answer=answer,
         )
 
 

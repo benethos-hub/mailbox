@@ -22,8 +22,10 @@ from ...data.storage import (
 )
 from ...errors import (
     BadRequestError,
+    ForbiddenError,
     NotFoundError,
     SetupRequiredError,
+    SignInOverError,
     UnauthorizedError,
 )
 from ..activity import PASSWORD, SERVICE, ActivityLog, Actor, someone
@@ -122,10 +124,12 @@ class AuthService:
             # No password is that long: not worth a hash.
             self.lockouts.failed_sign_in(source, key, None)
             raise UnauthorizedError(WRONG)
-        user = self.user_named(name)
-        matched = await self.passwords.matches(user.id if user else None, password)
+        named = self.user_named(name)
+        checked = await self.passwords.checked(named.id if named else None, password)
+        # Read again: the check takes most of a second.
+        user = self._stored_user(named.id) if named is not None else None
         stored = self.passwords.stored(user.id) if user is not None else None
-        refused = _refused(user, matched, stored is not None)
+        refused = _refused(user, checked is not None, stored is not None)
         if user is None or stored is None or refused is not None:
             self.lockouts.failed_sign_in(source, key, user)
             # The name only when it is a user's: a password typed into the
@@ -146,14 +150,25 @@ class AuthService:
         return self._signed_in(user, key, source, PASSWORD)
 
     def sign_in_with_code(
-        self, user_id: str, code: str, *, source: str, answer: Answer | None = None
+        self,
+        user_id: str,
+        code: str,
+        *,
+        source: str,
+        stamp: datetime,
+        answer: Answer | None = None,
     ) -> SignedIn:
         """The second step of a sign-in, after the password: a code of the
         user's app, one of its recovery codes, or the browser's ``answer``
         signed with one of its passkeys. A wrong one counts as a failed
-        sign-in for the source and the name."""
+        sign-in for the source and the name. ``stamp``: the one the first
+        step answered. A password changed since ends the sign-in, before
+        the code is looked at: ``SignInOverError``."""
         self.lockouts.check(source)
         user = self._live_user(user_id)
+        stored = self.passwords.stored(user.id)
+        if stored is None or stored.updated_at != stamp:
+            raise SignInOverError("the password was changed: sign in again")
         key = _name_key(user.name)
         self.lockouts.check_name(key)
         taken = (
@@ -226,20 +241,24 @@ class AuthService:
         if self.factors is not None:
             self.factors.remove(user_id)
 
-    async def confirm(self, access: Access, password: str) -> None:
+    async def confirm(self, access: Access, password: str) -> datetime:
         """The signed-in user's password once more, before a step that
         hands out much. A wrong one counts against the user's name and the
-        client address as a failed sign-in does."""
+        client address as a failed sign-in does. Answers the stamp of the
+        password that was checked."""
         user = self._users.get(access.user_id)
         key = _name_key(user.name)
         self.lockouts.check_caller(access, key)
-        matched = len(password) <= MAX_LENGTH and await self.passwords.matches(
-            user.id, password
+        checked = (
+            await self.passwords.checked(user.id, password)
+            if len(password) <= MAX_LENGTH
+            else None
         )
-        if not matched:
+        if checked is None:
             self.lockouts.failed_caller(access, key, user)
             self.activity.record(said.ConfirmFailed(by=Actor.of(access)))
             raise BadRequestError("the password is not right")
+        return checked.updated_at
 
     async def reconfirm(
         self,
@@ -348,6 +367,26 @@ class AuthService:
         try:
             return self._access(self._live_user(user_id))
         except UnauthorizedError:
+            return None
+
+    def rights_after(self, access: Access) -> Callable[[], Access]:
+        """Asked before a wait such as the one for a password, answers after
+        it what the caller may do then: refused once it is gone or
+        disabled. A caller no stored user stands behind keeps its rights."""
+        stored = self._stored_user(access.user_id) is not None
+
+        def now() -> Access:
+            found = self.access_of(access.user_id) if stored else access
+            if found is None:
+                raise ForbiddenError("your rights changed meanwhile")
+            return found
+
+        return now
+
+    def _stored_user(self, user_id: str) -> User | None:
+        try:
+            return self._users.get(user_id)
+        except NotFoundError:
             return None
 
     def issue_token(

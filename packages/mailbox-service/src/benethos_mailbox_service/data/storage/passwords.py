@@ -25,6 +25,11 @@ class PasswordRepository(Protocol):
 
     def set(self, user_id: str, stored: StoredPassword) -> None: ...
 
+    def rehash(self, user_id: str, before: str, after: str) -> None:
+        """The hash ``before`` made anew as ``after``, where the user still
+        holds it. Nothing else of the password changes."""
+        ...
+
     def signed_in(self, user_id: str, at: datetime) -> None: ...
 
     def delete(self, user_id: str) -> None: ...
@@ -39,6 +44,11 @@ class InMemoryPasswordRepository:
 
     def set(self, user_id: str, stored: StoredPassword) -> None:
         self._items[user_id] = stored
+
+    def rehash(self, user_id: str, before: str, after: str) -> None:
+        stored = self._items.get(user_id)
+        if stored is not None and stored.hash == before:
+            self._items[user_id] = replace(stored, hash=after)
 
     def signed_in(self, user_id: str, at: datetime) -> None:
         stored = self._items.get(user_id)

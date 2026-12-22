@@ -17,6 +17,7 @@ from ....errors import (
     MailboxServiceError,
     RateLimitedError,
     SetupRequiredError,
+    SignInOverError,
     UnauthorizedError,
 )
 from ...services import Passwords, Status, get_auth
@@ -56,6 +57,7 @@ NOTICES = {
     "throttled": "Too many failed attempts. Try again in {minutes} minutes.",
     "code_expired": "The time for the code ran out. Sign in again.",
     "code_tries": "Too many wrong codes. Sign in again.",
+    "password_changed": "The password was changed meanwhile. Sign in again.",
 }
 # What the code page says after a wrong code or passkey.
 WRONG_CODE = (
@@ -127,7 +129,7 @@ async def login(
     store.drop(request.cookies.get(COOKIE))
     store.drop_pending(request.cookies.get(PENDING_COOKIE))
     if signed.needs_code:
-        pending_id = store.begin_pending(signed.user_id, local_path(next, PATH))
+        pending_id = store.begin_pending(signed, local_path(next, PATH))
         response = RedirectResponse(CODE_PAGE, status_code=303)
         _set(response, request, PENDING_COOKIE, pending_id)
         response.delete_cookie(COOKIE, path=PATH)
@@ -203,11 +205,15 @@ async def sign_in_with_code(
             pending.user_id,
             code,
             source=client_address(request),
+            stamp=pending.stamp,
             answer=answer(request, kept, passkey),
         )
     except RateLimitedError as exc:
         store.drop_pending(pending_id)
         return _throttled(exc)
+    except SignInOverError:
+        store.drop_pending(pending_id)
+        return _to_login("password_changed")
     except UnauthorizedError:
         if store.missed(pending_id):
             return RedirectResponse(_wrong(code, passkey), status_code=303)

@@ -1064,6 +1064,17 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: `restore` with
   `MAILBOX_SERVICE_STORAGE=memory` is refused, as `backup` is. It wrote
   a file the service never read.
+- `benethos-mailbox-service`: a save of one's own addresses to attach
+  from no longer undoes what an administrator changes in the same
+  moment. A user disabled, or without a right, during the second the
+  password is checked had both back, a deleted one existed again.
+- `benethos-mailbox-service`: a one-time password an administrator sets
+  while the user changes the old one stays, and has to be changed. A
+  sign-in with a password that is changed in the same moment gets no
+  session. A user deleted or made an API user while a password is set for
+  it gets none.
+- `benethos-mailbox-service`: a sign-in that waits for its code ends when
+  the password is changed.
 
 ## [0.19.0] - 2026-12-20
 

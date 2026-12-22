@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import string
+from collections.abc import Sequence
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -58,6 +59,16 @@ class SqlUserRepository(table_rows.SqlRows[User]):
                     position=table_rows.next_position(users),
                 )
             )
+
+    def set_attach_urls(self, user_id: str, urls: Sequence[str]) -> None:
+        changed = table_rows.rows_changed(
+            self._db,
+            sa.update(users)
+            .where(users.c.id == user_id)
+            .values(attach_urls=json.dumps([*urls])),
+        )
+        if not changed:
+            self.get(user_id)
 
     def count(self) -> int:
         with self._db.connected() as conn:
