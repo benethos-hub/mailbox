@@ -124,7 +124,9 @@ These rules bind every page.
    (`test_ui_landmarks.py`, `browser/test_keyboard.py`). The focus ring
    is 2 px in the accent colour on every control the keyboard reaches:
    inside the head of a folding card and a tab, apart from a filled
-   button by 2 px.
+   button by 2 px. Cancel and Escape close a form at a row and give the
+   focus back to the button that opens it. A menu closes when the
+   keyboard leaves it, as on a click elsewhere and on Escape.
 
 ## 10. Decided
 

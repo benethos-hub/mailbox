@@ -568,6 +568,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   heading and one main region, the sign-in pages too.
 - `benethos-mailbox-service`: the focus ring shows on the head of a
   folding card and on a tab, and stands apart from a filled button.
+- `benethos-mailbox-service`: Escape closes a form at a row, such as
+  New folder or Rename, and Cancel and Escape give the focus back to
+  the button that opened it. A menu closes when the keyboard leaves it.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

@@ -504,13 +504,17 @@ document.addEventListener("click", (event) => {
     return;
   }
   const row = closer.closest(".row-form");
-  if (row) {
-    row.classList.remove("open");
-    for (const other of document.querySelectorAll(`[data-toggle="${row.id}"]`)) {
-      other.setAttribute("aria-expanded", "false");
-    }
-  }
+  if (row) closeRow(row);
 });
+
+// Closes the form at a row and gives the focus back to the button that
+// opens it, so the keyboard goes on from there.
+function closeRow(row) {
+  row.classList.remove("open");
+  const openers = [...document.querySelectorAll(`[data-toggle="${row.id}"]`)];
+  for (const other of openers) other.setAttribute("aria-expanded", "false");
+  openers.find((one) => one.getClientRects().length)?.focus();
+}
 
 // <input data-tick-all="name" data-batch="id"> ticks every row of a batch.
 document.addEventListener("change", (event) => {
@@ -812,13 +816,27 @@ document.addEventListener("visibilitychange", () => {
 
 // --- keys ------------------------------------------------------------------------
 
-// Escape closes an open menu. The dialog closes by itself.
+// Escape closes an open menu, or the form at a row the focus is in. The
+// dialog closes by itself.
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;
   const open = document.querySelector(OPEN_MENUS);
-  if (!open) return;
-  open.open = false;
-  open.querySelector("summary")?.focus();
+  if (open) {
+    open.open = false;
+    open.querySelector("summary")?.focus();
+    return;
+  }
+  const row = event.target.closest?.(".row-form.open");
+  if (row && !event.target.closest("dialog")) closeRow(row);
+});
+
+// A menu closes when the keyboard leaves it. A click elsewhere closes it
+// as well, above; focus that goes nowhere, as a click on a word in it,
+// leaves it open.
+document.addEventListener("focusout", (event) => {
+  const menu = event.target.closest?.(OPEN_MENUS);
+  const next = event.relatedTarget;
+  if (menu && next instanceof Element && !menu.contains(next)) menu.open = false;
 });
 
 // "/" puts the cursor in the search field of the page, as many sites do.

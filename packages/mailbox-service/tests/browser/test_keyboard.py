@@ -3,12 +3,15 @@ link to the content, and Enter on it moves the focus there."""
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import Page, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
+from benethos_mailbox_service.data.models import ProviderType
 
-from ..conftest import browser_admin
+from ..conftest import browser_admin, create_account
 from .conftest import apart, served, sign_in
 
 
@@ -72,3 +75,29 @@ def test_the_focus_ring_shows_on_a_folding_card_a_tab_and_a_primary_button(
                 break
             page.keyboard.press("Tab")
         assert primary.evaluate(RING) == ["2px", "solid", "2px"]
+
+
+def test_a_form_at_a_row_gives_the_focus_back_and_a_menu_closes_behind_it(
+    page: Page, settings: Settings, services: Services
+) -> None:
+    account = apart(
+        create_account, services.accounts, ProviderType.MEMORY, "me@example.com"
+    )
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/accounts/{account.id}/mail")
+        opener = page.get_by_role("button", name="New folder")
+        opener.click()
+        expect(page.locator("#f-new-folder")).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(page.locator("#new-folder")).not_to_have_class(re.compile("open"))
+        expect(opener).to_be_focused()
+        opener.click()
+        page.locator("#new-folder [data-close]").click()
+        expect(opener).to_be_focused()
+        # The account menu, left by the keyboard, closes.
+        menu = page.locator("details.account-menu")
+        menu.locator("summary").click()
+        expect(menu).to_have_attribute("open", "")
+        page.locator("main#content").focus()
+        expect(menu).not_to_have_attribute("open", "")
