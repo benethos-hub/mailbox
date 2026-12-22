@@ -40,7 +40,7 @@ def _machine(folder: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
 
 
 @pytest.fixture
-def host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
+def kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
     settings = _machine(tmp_path / "first", monkeypatch)
     services = build_services(settings)
     services.vault.initialize()
@@ -66,40 +66,40 @@ def _store(settings: Settings, name: str, value: str) -> None:
     ],
 )
 def test_a_row_it_cannot_read_stops_the_service_and_no_command(
-    host: Settings,
+    kept: Settings,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
     name: str,
     value: str,
     good: str,
 ) -> None:
-    _store(host, name, value)
+    _store(kept, name, value)
     with pytest.raises(ConflictError, match=f"{name}.*settings unset"):
-        build_services(host)
+        build_services(kept)
     assert main(["settings", "list"]) == 0
     [line] = [x for x in capsys.readouterr().out.splitlines() if name.upper() in x]
     assert "the database holds a value this version cannot read" in line
     assert main(["users", "create-admin"]) == 0
     assert main(["backup", str(tmp_path / "out.bak")]) == 0
     assert main(["settings", "set", name, good]) == 0
-    build_services(host).close()
-    _store(host, name, value)
+    build_services(kept).close()
+    _store(kept, name, value)
     assert main(["settings", "unset", name]) == 0
-    build_services(host).close()
+    build_services(kept).close()
 
 
 @pytest.mark.parametrize("format", ["2", "3"])
 def test_a_backup_with_a_sealed_setting_comes_back_on_another_machine(
-    host: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, format: str
+    kept: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, format: str
 ) -> None:
-    services = build_services(host)
+    services = build_services(kept)
     services.settings.live.set_app(
         "google",
         {"oauth_google_client_id": "client-1", "oauth_google_client_secret": HIDDEN},
         HOST,
     )
-    assert host.key_file is not None
-    recovery = host.key_file.read_text(encoding="utf-8").strip()
+    assert kept.key_file is not None
+    recovery = kept.key_file.read_text(encoding="utf-8").strip()
     services.close()
     backup = tmp_path / "out.bak"
     assert main(["backup", str(backup), "--format", format]) == 0
@@ -112,10 +112,12 @@ def test_a_backup_with_a_sealed_setting_comes_back_on_another_machine(
     assert held is not None and held.get_secret_value() == HIDDEN
 
 
-def test_beside_a_running_service_a_start_takes_no_setting(host: Settings) -> None:
+def test_beside_a_running_service_a_start_takes_no_setting(
+    kept: Settings,
+) -> None:
     """What it takes would be written before it learns that another one
     runs."""
-    services = build_services(host)
+    services = build_services(kept)
     rows = services.repositories.settings
     assert services.store is not None
     with services.store.connected() as conn:
@@ -123,17 +125,17 @@ def test_beside_a_running_service_a_start_takes_no_setting(host: Settings) -> No
         conn.exec_driver_sql("DELETE FROM settings WHERE id = 'audit_days'")
     counter = rows.counter()
     with services.store.serving():
-        second = build_services(host.model_copy(update={"audit_days": 30}))
+        second = build_services(kept.model_copy(update={"audit_days": 30}))
         second.close()
         assert rows.counter() == counter
     services.close()
 
 
 def test_the_stored_level_of_the_log_applies_when_the_server_runs(
-    host: Settings, monkeypatch: pytest.MonkeyPatch
+    kept: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """uvicorn sets up the log once more when its settings are made."""
-    _store(host, "log_level", '"error"')
+    _store(kept, "log_level", '"error"')
     levels: list[int] = []
 
     def run(self: Any, *args: object) -> None:

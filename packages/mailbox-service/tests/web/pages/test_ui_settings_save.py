@@ -180,7 +180,7 @@ def test_a_field_says_its_rule_and_its_default(
     page = client.get("/ui/settings").text
     rule = "A whole number, at least 1, at most 1000000."
     assert f'<span class="sub" id="r-sessions_per_user">{rule}' in page
-    assert 'id="r-session_idle_hours">A number above 0.' in page
+    assert 'id="r-session_idle_hours">A number above 0, at most 87600.' in page
     assert 'aria-describedby="r-sessions_per_user"' in page
     assert "Reset to default (8)</button>" not in page  # 8 applies: no reset
     assert "Reset to default (off)</button>" in page  # connect_loopback is on

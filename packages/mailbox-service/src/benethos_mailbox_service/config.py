@@ -20,14 +20,11 @@ from pydantic import (
 # Named apart from folders() below.
 from benethos_mailbox_common.paths import folders as system
 from benethos_mailbox_common.settings import files
-from benethos_mailbox_common.storage import server_url
 
-from .common.hosts import ascii_host, is_host_name
+from .common import settings_rules as rules
 from .common.tenants import microsoft_tenant
 from .common.urls import (
     allowed_fetch_address,
-    host_of,
-    plain_http_refused,
     resource_address,
 )
 from .errors import MailboxServiceError
@@ -291,16 +288,16 @@ class Settings(files.FileSettings):
     @field_validator("connect_redirect_hosts")
     @classmethod
     def _hosts(cls, value: list[str]) -> list[str]:
-        written = [_redirect_host(host) for host in value]
+        written = [rules.redirect_host(host) for host in value]
         if None in written:
             raise ValueError("connect_redirect_hosts holds a value that is no host")
-        return _each_once([host for host in written if host])
+        return rules.each_once([host for host in written if host])
 
     @field_validator("attach_urls")
     @classmethod
     def _fetch_addresses(cls, value: list[str]) -> list[str]:
         try:
-            return _each_once([allowed_fetch_address(each) for each in value])
+            return rules.each_once([allowed_fetch_address(each) for each in value])
         except ValueError as exc:
             raise ValueError(
                 f"attach_urls holds a value that breaks a rule: {exc}"
@@ -312,7 +309,7 @@ class Settings(files.FileSettings):
         """Held to its rules also while no connect server is set: one set
         later would not start on it (decided 2026-12-22)."""
         try:
-            return _each_once([resource_address(each) for each in value])
+            return rules.each_once([resource_address(each) for each in value])
         except ValueError as exc:
             raise ValueError(
                 f"connect_resources holds a value that breaks a rule: {exc}"
@@ -323,7 +320,7 @@ class Settings(files.FileSettings):
     def _kinds(cls, value: list[str] | None) -> list[str] | None:
         if value is None:
             return None
-        named = _each_once([each.strip().lower() for each in value])
+        named = rules.each_once([each.strip().lower() for each in value])
         for each in named:
             if each not in ACCOUNT_KINDS:
                 raise ValueError(
@@ -377,9 +374,14 @@ class Settings(files.FileSettings):
                 "oauth_google_client_secret_file"
             )
         if self.on_server:
-            _database_settings(self.database_url, self.database_password_file)
+            rules.database_settings(self.database_url, self.database_password_file)
         if self.connect_server:
-            _connect_settings(self)
+            rules.connect_settings(
+                self.connect_admin_url,
+                self.connect_resources,
+                self.public_url,
+                self.connect_allow_http,
+            )
         return self
 
     def oauth_microsoft_secret(self) -> SecretStr | None:
@@ -400,7 +402,7 @@ class Settings(files.FileSettings):
         """The address of the database server, held to its rules whatever
         the storage says: for a move to it or from it. ValueError names the
         rule, never what was given."""
-        _database_settings(self.database_url, self.database_password_file)
+        rules.database_settings(self.database_url, self.database_password_file)
         return str(self.database_url)
 
     def database_password(self) -> SecretStr:
@@ -427,66 +429,6 @@ class Settings(files.FileSettings):
             host = parts.netloc.rsplit("@", 1)[-1]
             return f"{parts.scheme}://{parts.username}@{host}{parts.path}"
         return str(self.database_path)
-
-
-def _database_settings(url: str | None, password_file: Path | None) -> None:
-    """The rules of storage = postgres. A message names the rule, never
-    what was given, which may hold a password."""
-    if not url or password_file is None:
-        raise ValueError(
-            "storage postgres needs database_url and database_password_file"
-        )
-    if _empty(password_file):
-        raise ValueError("database_password_file names an empty file")
-    problem = server_url.url_problem(url)
-    if problem is not None:
-        raise ValueError(problem)
-
-
-def _connect_settings(settings: Settings) -> None:
-    """The rules of a connect server. A message names the settings,
-    never what was given."""
-    if not settings.connect_admin_url or not settings.connect_resources:
-        raise ValueError("connect_server needs connect_admin_url and connect_resources")
-    if not settings.public_url:
-        raise ValueError(
-            "connect_server needs public_url: the server sends browsers to it"
-        )
-    admin = settings.connect_admin_url
-    scheme = urlsplit(admin).scheme if host_of(admin) else ""
-    if scheme not in ("http", "https"):
-        raise ValueError("connect_admin_url is no http or https address")
-    if plain_http_refused(admin, settings.connect_allow_http):
-        raise ValueError(
-            "connect_admin_url is plain http to another host: "
-            "set connect_allow_http to allow it"
-        )
-
-
-def _each_once(entries: list[str]) -> list[str]:
-    return list(dict.fromkeys(entries))
-
-
-def _redirect_host(value: str) -> str | None:
-    """A host as a sign-in may go back to: in ASCII, lower case. None for
-    a value that is no bare host, with a scheme, a port or a path, and
-    for one that is no name in the DNS, such as a wildcard or a blank
-    inside. An IPv4 address passes as one."""
-    if any(mark in value for mark in ":/@?#[]") or not value.strip():
-        return None
-    written = ascii_host(value)
-    if written is None or not is_host_name(written, dotted=False):
-        return None
-    return written
-
-
-def _empty(path: Path) -> bool:
-    """Whether the file holds nothing but blanks. One that cannot be read
-    is not judged here: opening the database says why."""
-    try:
-        return not files.secret_file(path)
-    except OSError:
-        return False
 
 
 def _named(secret: SecretStr | None, file: Path | None) -> bool:

@@ -9,8 +9,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from benethos_mailbox_service.data.storage import StoredSetting
-from benethos_mailbox_service.data.storage.sql.settings import SqlSettingsRepository
+from benethos_mailbox_service.data.storage import StoredSetting, repositories_on
 from benethos_mailbox_service.errors import ConflictError
 
 from ..postgres_helpers import database, schema
@@ -30,7 +29,7 @@ def test_a_second_writer_waits_for_the_first_and_counts_on(at: int | None) -> No
 
         def write() -> None:
             try:
-                SqlSettingsRepository(second).write([_row("audit_days")], at=at)
+                repositories_on(second).settings.write([_row("audit_days")], at=at)
             except ConflictError as exc:
                 ended.append(exc)
             else:
@@ -39,13 +38,13 @@ def test_a_second_writer_waits_for_the_first_and_counts_on(at: int | None) -> No
         try:
             other = threading.Thread(target=write)
             with first.transaction():
-                SqlSettingsRepository(first).write([_row("link_seconds")], at=at)
+                repositories_on(first).settings.write([_row("link_seconds")], at=at)
                 other.start()
                 # Held by the row of the counter until the first is done.
                 other.join(0.5)
                 assert other.is_alive()
             other.join(10)
-            state = SqlSettingsRepository(first).state()
+            state = repositories_on(first).settings.state()
             if at is None:
                 assert ended == [None]
                 assert (sorted(state.rows), state.counter) == (

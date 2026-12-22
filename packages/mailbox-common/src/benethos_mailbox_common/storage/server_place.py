@@ -173,7 +173,7 @@ class ServerPlace:
             self._let_go(connection)
 
     @contextmanager
-    def alone(self) -> Iterator[bool]:
+    def exclusive(self) -> Iterator[bool]:
         """The lock of a running program, held for the block: the key the
         schema keeps, the one keyed by the names while it keeps none."""
         connection = self._open()

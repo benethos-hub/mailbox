@@ -62,7 +62,7 @@ class Place(Protocol):
         server raises StorageInUseError."""
         ...
 
-    def alone(self) -> AbstractContextManager[bool]:
+    def exclusive(self) -> AbstractContextManager[bool]:
         """The lock of a running program held for the block, for a change
         of the schema: False when a program runs on the database. A lock
         this session holds already is no other program."""

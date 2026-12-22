@@ -763,7 +763,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   could not start on again.
 - `benethos-mailbox-common`: `Database` refuses to migrate a schema
   while a program runs on the database, with `StorageInUseError`. A
-  `Place` has `alone`, the lock of a running program held for a block.
+  `Place` has `exclusive`, the lock of a running program held for a
+  block. `locked=True` for a caller that holds it already.
 
 ### Fixed
 - `benethos-mailbox-service`: a mail nobody can decode no longer makes

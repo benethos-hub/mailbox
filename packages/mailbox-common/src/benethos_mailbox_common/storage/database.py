@@ -45,7 +45,8 @@ class Database:
     revisions is copied before a step that rebuilds tables, and before a
     revision that asks for a copy.
     A schema that waits to be migrated is refused while a program runs on
-    the database.
+    the database. ``locked``: the caller holds the lock of a running
+    program on the file already.
     ``schema``: a new database is made at that schema and migrated no
     further, to take the records of an export of it. A database whose
     schema and mark of the revisions disagree is refused."""
@@ -58,11 +59,14 @@ class Database:
         keep_copy: bool = True,
         schema: int | None = None,
         place: Place | None = None,
+        locked: bool = False,
     ) -> None:
         self.shape = shape
         self._revisions = Revisions(shape.versions)
         self._place: Place = (
-            FilePlace(path, shape, keep_copy=keep_copy) if place is None else place
+            FilePlace(path, shape, keep_copy=keep_copy, locked=locked)
+            if place is None
+            else place
         )
         upto = shape.newest if schema is None else schema
         self._lock = threading.RLock()
@@ -123,7 +127,7 @@ class Database:
         if held >= upto:
             return migrated
         notes = list(() if migrated is None else migrated.notes)
-        with self._place.alone() as alone:
+        with self._place.exclusive() as alone:
             if not alone:
                 raise shape.still_used(held, upto)
             notes += self._copy_before(held, upto)

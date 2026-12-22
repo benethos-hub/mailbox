@@ -73,6 +73,8 @@ packages/mailbox-service/
       hosts.py          # host names in one form: ASCII, Unicode, syntax,
                         #   is_loopback_host from storage of
                         #   mailbox-common
+      settings_rules.py  # the rules of the settings that take more
+                        #   than a type and a bound
       tenants.py        # who may sign in with a Microsoft app, by its
                         #   rule
       urls.py           # URLs read one way: host_of, is_loopback, the

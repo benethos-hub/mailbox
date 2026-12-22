@@ -112,7 +112,7 @@ class ReadPlace:
     def serving(self) -> AbstractContextManager[bool]:
         return nullcontext(False)
 
-    def alone(self) -> AbstractContextManager[bool]:
+    def exclusive(self) -> AbstractContextManager[bool]:
         """A reader changes no schema."""
         return nullcontext(False)
 
