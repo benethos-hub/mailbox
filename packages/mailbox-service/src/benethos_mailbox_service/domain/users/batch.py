@@ -129,7 +129,9 @@ def _checked(action: str, role: str | None) -> str:
         return ""
     if not role:
         raise BadRequestError("choose a role")
-    return named("a role", role)
+    named("a role", role)
+    # As it is spelled: a role stored before is found by its own id.
+    return role.strip()
 
 
 def _batch(user_ids: list[str]) -> list[str]:

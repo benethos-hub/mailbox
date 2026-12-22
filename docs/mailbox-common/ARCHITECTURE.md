@@ -135,7 +135,8 @@ packages/mailbox-common/
                         #   length with its reason
       text.py           # text on one line: escaped for the log, joined
                         #   for a header, ends_line for
-                        #   the wire, has_control for a name, plural
+                        #   the wire, has_control and control_in for a
+                        #   name, plural
       urls.py           # an address to fetch from taken apart
                         #   (FetchAddress, fetch_address), compared
                         #   part by part, LOOPBACK: the rules the

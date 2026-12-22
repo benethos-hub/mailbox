@@ -9,12 +9,21 @@ a hand in outlives its connection.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Iterable, Sequence
 
 from benethos_mailbox_common.values import text
 
+from ...common.names import breaks_line
 from ...common.urls import allowed_fetch_address
-from ...data.models import Grant, Role, User
+from ...data.models import (
+    FOLDER_CONTROLS,
+    LONGEST_FETCH_ADDRESS,
+    MOST_FETCH_ADDRESSES,
+    Grant,
+    Role,
+    User,
+)
 from ...data.storage import RoleRepository, UserRepository
 from ...errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from ..auth import MAX_NAME
@@ -181,22 +190,20 @@ def require_covers(
 
 
 def named(what: str, name: str, field: str = "name") -> str:
-    """The name as it is kept: without the spaces around it, on one line.
-    A name stored before keeps its characters until it is changed. A
-    refusal names the ``field`` it was given as."""
-    name = name.strip()
+    """The name as it is kept: without the spaces around it, on one line,
+    its letters composed (Unicode NFC). A name stored before keeps its
+    characters until it is changed. A refusal names the ``field`` it was
+    given as."""
+    name = unicodedata.normalize("NFC", name.strip())
     if not name:
         raise BadRequestError(f"{what} needs a name", field)
     if len(name) > MAX_NAME:
         raise BadRequestError(
             f"the name of {what} has {MAX_NAME} characters at most", field
         )
-    if text.has_control(name):
-        raise BadRequestError(
-            f"the name of {what} must not hold a line break, a control "
-            "character or an invisible mark",
-            field,
-        )
+    broken = breaks_line(f"the name of {what}", name)
+    if broken is not None:
+        raise BadRequestError(broken, field)
     return name
 
 
@@ -217,12 +224,9 @@ def described(description: str) -> str | None:
             f"the description of a user has {MAX_DESCRIPTION} characters at most",
             "description",
         )
-    if text.has_control(description):
-        raise BadRequestError(
-            "the description of a user must not hold a line break, a "
-            "control character or an invisible mark",
-            "description",
-        )
+    broken = breaks_line("the description of a user", description)
+    if broken is not None:
+        raise BadRequestError(broken, "description")
     return description
 
 
@@ -233,12 +237,23 @@ def fetch_addresses(values: Iterable[str]) -> list[str]:
     never the value."""
     kept: list[str] = []
     for value in values:
+        if len(value.strip()) > LONGEST_FETCH_ADDRESS:
+            raise BadRequestError(
+                f"attach_urls: an address has {LONGEST_FETCH_ADDRESS} characters "
+                "at most",
+                "attach_urls",
+            )
         try:
             each = allowed_fetch_address(value.strip())
         except ValueError as exc:
             raise BadRequestError(f"attach_urls: {exc}", "attach_urls") from None
         if each not in kept:
             kept.append(each)
+    if len(kept) > MOST_FETCH_ADDRESSES:
+        raise BadRequestError(
+            f"attach_urls: a user has {MOST_FETCH_ADDRESSES} addresses at most",
+            "attach_urls",
+        )
     return kept
 
 
@@ -261,9 +276,11 @@ def validate(
         if not grant.accounts and not role:
             raise BadRequestError("a grant needs at least one account or '*'")
         kept = grant in held
-        if not kept and any(text.has_control(account) for account in grant.accounts):
+        if not kept and any(map(FOLDER_CONTROLS.search, grant.accounts)):
             raise BadRequestError("an account id holds a control character")
-        if not kept and any(text.has_control(folder) for folder in grant.folders or []):
+        # A folder is named by its server: what a name given here may not
+        # hold, such as a soft hyphen, one there may (decided 2026-12-22).
+        if not kept and any(map(FOLDER_CONTROLS.search, grant.folders or [])):
             raise BadRequestError("a folder of a grant holds a control character")
         if not kept and grant.recipients == []:
             raise BadRequestError(

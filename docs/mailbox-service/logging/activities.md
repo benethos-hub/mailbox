@@ -190,7 +190,7 @@ limits themselves, and how they work together, are in
 |---|---|---|---|
 | WARNING | too many failed sign-ins from S: locked out for N minutes | source, minutes | `SignInThrottle`, 10 in 15 min by default |
 | WARNING | too many failed sign-ins as X: the name waits N seconds | the user when the name is a user's, else "an unknown name", seconds | the brake per name, from any address |
-| WARNING | typed too many wrong codes in a row for X: no code of the app is taken for N minutes | the user, minutes | the brake on guessing a code, after the right password. A passkey and a recovery code pass |
+| WARNING | typed too many wrong codes for X: no code of the app is taken for N minutes | the user, minutes | the brake on guessing a code, after the right password. A passkey and a recovery code pass |
 | INFO | the lockout of S ended | source | at the next attempt after it ran out: any sign-in in the UI, a wrong token on the API |
 | WARNING | X reached the discovery limit of N in a minute | user, limit | `DiscoveryService`, 10 per user by default |
 | WARNING | X reached the send limit on A: reason, the next in N seconds | actor, account id, reason, `retry_after` | in the audit of sends as `denied` |

@@ -1,6 +1,6 @@
 """What a grant given now may hold: no empty list of recipients, no folder
 with a control character. One stored so stays until it is changed. And
-the marks a name may not hold, since two that look alike are one."""
+the marks a name may not hold, which nobody sees."""
 
 from __future__ import annotations
 
@@ -46,6 +46,14 @@ def test_a_folder_with_a_control_character_is_refused(services: Services) -> Non
         services.users.create_user(ADMIN, "bot", [], [grant])
 
 
+def test_a_folder_is_named_as_its_server_names_it(services: Services) -> None:
+    """A soft hyphen or a mark of direction may stand in it."""
+    folders = ["Ent\u00adwürfe", "\u05d3\u05d5\u05d0\u05e8\u200f"]
+    grant = Grant(accounts=["*"], allow=["mail.read"], folders=folders)
+    made = services.users.create_user(ADMIN, "bot", [], [grant])
+    assert made.grants[0].folders == folders
+
+
 def test_the_lists_of_a_grant_have_a_length() -> None:
     for lists in (
         {"accounts": ["acc"] * 1001, "allow": []},
@@ -78,11 +86,12 @@ def test_the_joiners_of_an_emoji_stay(services: Services) -> None:
 
 
 def test_what_an_earlier_rule_took_stays_and_works(services: Services) -> None:
-    """A role and a folder stored with a soft hyphen: the user that holds
-    them can still be changed, and none is given anew."""
+    """A role stored with a soft hyphen and a folder with a control
+    character: the user that holds them can still be changed, and none is
+    given anew."""
     hidden = "re\u00adader"
     services.repositories.roles.save(Role(id=hidden))
-    stored = Grant(accounts=["*"], allow=["mail.read"], folders=["in\u00adbox"])
+    stored = Grant(accounts=["*"], allow=["mail.read"], folders=["in\x07box"])
     user = services.users.create_user(ADMIN, "bot", [], [])
     kept = user.model_copy(update={"roles": [hidden], "grants": [stored]})
     services.repositories.users.save(kept)

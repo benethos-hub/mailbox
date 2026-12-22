@@ -122,6 +122,9 @@ async def update_user(
     users: Users,
     passwords: Passwords,
 ) -> UserInfo:
+    """Change a user: a field left out stays as it is. Refused with `403`
+    for a caller that came through a connected app that switches
+    `ui_sign_in` off."""
     changed = users.update_user(
         caller,
         user_id,
@@ -149,7 +152,8 @@ async def set_password(
     next sign-in. Without one in the request the service makes a one-time
     password and answers it, this once. Whoever sets a password can sign
     in as that user: the caller must hold every right the user holds.
-    Refused for the caller itself and for an API user (`409`)."""
+    Refused for the caller itself and for an API user (`409`), and with
+    `403` for a caller that came through a connected app."""
     new = data.password.get_secret_value() if data.password is not None else None
     password = await passwords.set_password(caller, user_id, new)
     return PasswordSetResult(password=password)
@@ -171,7 +175,8 @@ async def remove_second_factor(user_id: str, caller: Caller, factors: Factors) -
     codes. It signs in to the UI with its password alone until it adds a
     device again, and its sessions end. The caller must hold every right
     the user holds. `404` when the user has none, `409` for the caller
-    itself, who removes its own in the UI with a code."""
+    itself, who removes its own in the UI with a code. Refused with `403`
+    for a caller that came through a connected app."""
     factors.remove(caller, user_id)
 
 
@@ -186,7 +191,8 @@ async def remove_totp_device(
     factor: its codes work no more, and the user's sessions end. With the
     last device the second factor is off and the recovery codes go too.
     The caller must hold every right the user holds. `404` for a device
-    the user does not have, `409` for the caller itself."""
+    the user does not have, `409` for the caller itself. Refused with
+    `403` for a caller that came through a connected app."""
     totp.remove_device(caller, user_id, device_id)
 
 
@@ -201,7 +207,8 @@ async def remove_passkey(
     and the user's sessions end. With the last device of every method the
     second factor is off and the recovery codes go too. The caller must
     hold every right the user holds. `404` for a passkey the user does not
-    have, `409` for the caller itself."""
+    have, `409` for the caller itself. Refused with `403` for a caller
+    that came through a connected app."""
     passkeys.remove_passkey(caller, user_id, passkey_id)
 
 
@@ -214,6 +221,9 @@ async def list_tokens(user_id: str, caller: Caller, tokens: Tokens) -> list[Toke
 async def create_token(
     user_id: str, data: TokenCreate, caller: Caller, tokens: Tokens
 ) -> TokenCreated:
+    """Make an API token for a user. Its plain value is in this answer
+    alone. Refused with `403` for a caller that came through a connected
+    app."""
     issued = tokens.create_token(caller, user_id, data.name, data.expires_at)
     info = _info(tokens, issued.token)
     return TokenCreated(**info.model_dump(), token=issued.plain)

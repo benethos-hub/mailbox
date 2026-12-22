@@ -87,6 +87,7 @@ class PasswordService:
         with self._activity.atomic():
             stored = self._auth.passwords.keep(user.id, hashed, must_change=False)
             self._activity.record(said.PasswordChanged(by=Actor.of(access)))
+        self._auth.lockouts.forget_codes(user.id)
         return stored.updated_at
 
     async def set_password(
@@ -151,6 +152,8 @@ class PasswordService:
             self._activity.record(
                 said.PasswordSet(by=by, user=user, one_time=new is None)
             )
+        # Whoever guessed codes knew the password before.
+        self._auth.lockouts.forget_codes(user.id)
         return password
 
     def _require_unchanged(self, user: User, checked: datetime) -> None:

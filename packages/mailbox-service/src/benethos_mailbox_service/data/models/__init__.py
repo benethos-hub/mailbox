@@ -61,7 +61,14 @@ from .discovery import (
     SourceOutcome,
     SourceReport,
 )
-from .folders import OUTSIDE_ALL, Folder, FolderCreate, FolderRole, FolderUpdate
+from .folders import (
+    FOLDER_CONTROLS,
+    OUTSIDE_ALL,
+    Folder,
+    FolderCreate,
+    FolderRole,
+    FolderUpdate,
+)
 from .messages import (
     RESERVED_KEYWORDS,
     SEARCH_TEXT_PATTERN,
@@ -93,7 +100,9 @@ from .sending import (
 )
 from .threads import Thread, ThreadSummary
 from .users import (
+    LONGEST_FETCH_ADDRESS,
     MOST_ACCOUNTS,
+    MOST_FETCH_ADDRESSES,
     MOST_FOLDERS,
     MOST_RECIPIENTS,
     MOST_RIGHTS,
@@ -118,6 +127,9 @@ from .webhooks import (
 )
 
 __all__ = [
+    "LONGEST_FETCH_ADDRESS",
+    "MOST_FETCH_ADDRESSES",
+    "FOLDER_CONTROLS",
     "CHANGE_KINDS",
     "FEED_KINDS",
     "MOST_ACCOUNTS",

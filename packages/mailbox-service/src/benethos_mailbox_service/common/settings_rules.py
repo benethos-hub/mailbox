@@ -12,17 +12,26 @@ from benethos_mailbox_common.settings import files
 from benethos_mailbox_common.storage import server_url
 
 from .hosts import ascii_host, is_host_name
-from .urls import host_of, plain_http_refused
+from .tenants import microsoft_tenant
+from .urls import (
+    allowed_fetch_address,
+    host_of,
+    plain_http_refused,
+    resource_address,
+)
 
 
-def database_settings(url: str | None, password_file: Path | None) -> None:
+def database_settings(
+    url: str | None, password_file: Path | None, *, read: bool = True
+) -> None:
     """The rules of storage = postgres. A message names the rule, never
-    what was given, which may hold a password."""
+    what was given, which may hold a password. ``read``: whether the file
+    of the password is opened to see that it holds one."""
     if not url or password_file is None:
         raise ValueError(
             "storage postgres needs database_url and database_password_file"
         )
-    if _empty(password_file):
+    if read and _empty(password_file):
         raise ValueError("database_password_file names an empty file")
     problem = server_url.url_problem(url)
     if problem is not None:
@@ -55,6 +64,55 @@ def connect_settings(
 
 def each_once(entries: list[str]) -> list[str]:
     return list(dict.fromkeys(entries))
+
+
+def redirect_hosts(entries: list[str]) -> list[str]:
+    """``connect_redirect_hosts``: each a ``redirect_host``."""
+    written = [redirect_host(each) for each in entries]
+    if None in written:
+        raise ValueError("connect_redirect_hosts holds a value that is no host")
+    return each_once([host for host in written if host])
+
+
+def attach_urls(entries: list[str]) -> list[str]:
+    """``attach_urls``: each an address the service may fetch from."""
+    try:
+        return each_once([allowed_fetch_address(each) for each in entries])
+    except ValueError as exc:
+        raise ValueError(
+            f"attach_urls holds a value that breaks a rule: {exc}"
+        ) from None
+
+
+def connect_resources(entries: list[str]) -> list[str]:
+    """``connect_resources``: each the address of an MCP server."""
+    try:
+        return each_once([resource_address(each) for each in entries])
+    except ValueError as exc:
+        raise ValueError(
+            f"connect_resources holds a value that breaks a rule: {exc}"
+        ) from None
+
+
+def account_kinds(entries: list[str], known: tuple[str, ...]) -> list[str]:
+    """``providers``: each one of ``known``, in any case."""
+    named = each_once([each.strip().lower() for each in entries])
+    for each in named:
+        if each not in known:
+            raise ValueError(
+                f"providers names {each!r}, not a kind of account: {', '.join(known)}"
+            )
+    return named
+
+
+def tenant(value: str) -> str:
+    """``oauth_microsoft_tenant``, common for an empty one."""
+    if not microsoft_tenant(value or "common"):
+        raise ValueError(
+            "oauth_microsoft_tenant is common, consumers, organizations, "
+            "or the id or the domain of one tenant, without https:// or a path"
+        )
+    return value or "common"
 
 
 def redirect_host(value: str) -> str | None:

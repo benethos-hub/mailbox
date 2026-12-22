@@ -155,8 +155,8 @@ class PermissionCatalogue(BaseModel):
 # A user's description as it is sent.
 DESCRIPTION_DESCRIPTION = (
     "One line of what the user is or is for, without the spaces around it: "
-    f"at most {MAX_DESCRIPTION} characters, no line break or control "
-    "character."
+    f"at most {MAX_DESCRIPTION} characters, no line break, control "
+    "character or invisible mark."
 )
 
 
@@ -197,8 +197,10 @@ class UserUpdate(BaseModel):
     ui_sign_in: bool | None = Field(
         default=None,
         description=(
-            "Not for the caller itself. Switched off, the user's password is "
-            "deleted and its UI sessions end. Its tokens keep working."
+            "Not for the caller itself. Switched off, the user's password and "
+            "its second factor are deleted and its UI sessions end. Its "
+            "tokens keep working. Refused with `403` for a caller that came "
+            "through a connected app."
         ),
     )
     description: str | None = Field(
@@ -213,7 +215,8 @@ class RoleCreate(BaseModel):
     id: str = Field(
         description=(
             "The role's name, without the spaces around it: at most "
-            f"{MAX_NAME} characters, no line break or control character, no /, "
+            f"{MAX_NAME} characters, no line break, control character or "
+            "invisible mark, no /, "
             "and not ., .. or new."
         )
     )

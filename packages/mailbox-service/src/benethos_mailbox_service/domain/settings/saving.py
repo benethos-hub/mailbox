@@ -24,7 +24,7 @@ from ...errors import BadRequestError
 from ..activity import Actor
 from ..auth import AuthService, Proof
 from ..rights import Access
-from .changes import ADDS, Offered, asks_proof
+from .changes import ADDS, Offered, asks_proof, confirmed
 from .kinds import bounds_of, rule_words, setting_kind, within
 from .live import LiveSettings
 from .register import ENTRIES
@@ -134,7 +134,7 @@ class Saving:
         if not review.changes:
             return 0
         if review.asks:
-            await self._auth.reconfirm(access, proof)
+            await confirmed(self._auth, access, proof)
         self._live.save(review.values, review.resets, Actor.of(access))
         return len(review.changes)
 

@@ -119,14 +119,16 @@ The model, set on 2026-12-20:
    checks together with the rows that stay, before anything is written.
 8. **The way back** makes the configuration the source again. The rows
    stay. It prints the line a settings file needs for every setting
-   whose value changes by it.
+   whose value changes by it, and names each row it cannot read.
 9. **Back to the default** keeps the row as "the default applies", so a
    default a later version changes arrives. For the MCP instances it
    removes every added entry.
 10. **The same checks** as at the start, with the same messages. A
     change is worked out from the newest state and refused where another
     one was written meanwhile, so two at once never store values that
-    contradict each other.
+    contradict each other. What holds for a number and for a list: "The
+    rules of a value" below. The file of the database password is read
+    at the start alone: what stands in it later refuses no change.
 11. **At once.** A change through the running service applies to the
     next request. A change from the command line beside it is seen
     within 5 seconds. A row this version cannot read, or a database
@@ -135,9 +137,27 @@ The model, set on 2026-12-20:
     configuration by itself. A start on such a row stops and names it.
     A command goes on without the row, so `settings unset NAME` or
     `settings set NAME VALUE` mends it, and `settings list` marks it.
-    Of two values that contradict each other neither is read.
+    While the days of a retention cannot be read, a command removes no
+    record (2026-12-22). Of two values that contradict each other
+    neither is read.
 12. **The audit** keeps who changed which setting, with the value
     before and after. The log line names the setting alone.
+
+### The rules of a value
+
+- **Every number has a largest value** (2026-12-22): 36,500 days,
+  87,600 hours, 525,600 minutes, 31,536,000 seconds, 1,000,000 for what
+  is counted and for a rate. A larger one overflowed where a time was
+  made of it. The page and the API name it with the rule of the setting.
+  One stored before is a row this version cannot read.
+- **A list names an entry once.** A change that names one twice is
+  refused, on the page and on the host. In the configuration it counts
+  once.
+- **A number that is not finite**, inf, nan or one too large to hold,
+  is refused from every source, the environment, the settings file,
+  `settings import` and the page (2026-12-22). One stored before this
+  rule is a row this version cannot read, as in point 11: a start on
+  it stops and names it with `settings unset NAME` as the way out.
 
 ### The apps of the providers
 
@@ -163,19 +183,11 @@ may sign in.
 - **A sealed secret the keys cannot open** is a row this version
   cannot read, as in point 11. A start on it stops and names it. It is
   never read as no secret.
-- **Every number has a largest value** (2026-12-22): 36,500 days,
-  87,600 hours, 525,600 minutes, 31,536,000 seconds, 1,000,000 for what
-  is counted and for a rate. A larger one overflowed where a time was
-  made of it. The page and the API name it with the rule of the setting.
-  One stored before is a row this version cannot read.
-- **A list names an entry once.** A change that names one twice is
-  refused, on the page and on the host. In the configuration it counts
-  once.
-- **A number that is not finite**, inf, nan or one too large to hold,
-  is refused from every source, the environment, the settings file,
-  `settings import` and the page (2026-12-22). One stored before this
-  rule is a row this version cannot read, as in point 11: a start on
-  it stops and names it with `settings unset NAME` as the way out.
+- **An app with one setting that cannot be read** is unread as a whole
+  (2026-12-22). A change that names a part of it is refused, as the rest
+  would be written over with what stands in for it. It is mended by
+  `settings app NAME` with every setting of the app, or removed with
+  `settings app NAME --remove`.
 - **A new secret is tried first,** on the page and on the host, for the
   same client id: one refresh of one account of the provider that is
   connected and does not wait for a new sign-in, with the app as the

@@ -21,6 +21,7 @@ from benethos_mailbox_common.storage.revisions import Revisions
 from benethos_mailbox_service.data.storage import Database
 from benethos_mailbox_service.data.storage.sql import revisions
 from benethos_mailbox_service.data.storage.sqlite.migrations import MIGRATIONS
+from benethos_mailbox_service.domain.sync.passes import indexed
 from benethos_mailbox_service.errors import StorageError
 
 from ...revision_rows_helpers import (
@@ -185,6 +186,58 @@ def test_schema_33_gives_every_user_no_description(conn: sa.Connection) -> None:
     assert [tuple(row) for row in kept] == [
         ("usr", "u", '["https://files.example.org/"]', None)
     ]
+
+
+def _headers(conn: sa.Connection) -> list[tuple[str, str]]:
+    with conn.begin():
+        rows = conn.exec_driver_sql(
+            "SELECT id, header FROM message_index UNION ALL"
+            " SELECT thread_id, header FROM thread_links ORDER BY 1"
+        ).all()
+    return [(row[0], row[1]) for row in rows]
+
+
+def test_schema_34_keeps_the_digest_of_a_header_no_server_takes(
+    conn: sa.Connection,
+) -> None:
+    long, with_nul = f"<{'a1' * 2000}@x.example>", "<a\x00b@x.example>"
+    plain = f"<{'x' * 898}>"
+    revisions.REVISIONS.upgrade(conn, 33)
+    with conn.begin():
+        conn.exec_driver_sql(
+            "INSERT INTO accounts (id, email, provider, status)"
+            " VALUES ('acc', 'me@example.org', 'imap', 'connected')"
+        )
+        for number, header in enumerate((long, with_nul, plain, None)):
+            conn.exec_driver_sql(
+                "INSERT INTO message_index (account_id, id, native_id, folder_id,"
+                " header) VALUES ('acc', ?, ?, 'inbox', ?)",
+                (f"msg_{number}", f"native_{number}", header),
+            )
+            if header is not None:
+                conn.exec_driver_sql(
+                    "INSERT INTO thread_links (account_id, header, thread_id)"
+                    " VALUES ('acc', ?, ?)",
+                    (header, f"thr_{number}"),
+                )
+    revisions.REVISIONS.upgrade(conn, 34)
+    first, second = indexed(long), indexed(with_nul)
+    after = _headers(conn)
+    # What the sync writes from now on, so a thread is found by either.
+    assert after == [
+        ("msg_0", first),
+        ("msg_1", second),
+        ("msg_2", plain),
+        ("msg_3", None),
+        ("thr_0", first),
+        ("thr_1", second),
+        ("thr_2", plain),
+    ]
+    # Run once more, it finds nothing to change.
+    with conn.begin():
+        conn.exec_driver_sql("UPDATE alembic_version SET version_num = '0033'")
+    revisions.REVISIONS.upgrade(conn, 34)
+    assert _headers(conn) == after
 
 
 def test_the_schemas_after_28_keep_a_user_and_what_refers_to_it(

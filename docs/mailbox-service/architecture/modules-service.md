@@ -212,7 +212,11 @@ packages/mailbox-service/
                         #   rights and groups), Access (one caller)
       auth/             # proving who calls: AuthService, Passwords,
                         #   SignInThrottle, Lockouts (lockouts.py: the
-                        #   brakes on an address and a name, logged),
+                        #   brakes on an address, a name and the codes
+                        #   of a user's app, logged), the wait that
+                        #   grows with wrong codes (code_waits.py:
+                        #   CodeWaits), what confirms a step (proof.py:
+                        #   Answer, Proof),
                         #   SecondFactors (the frame of
                         #   the second factor), Totp, Passkeys and
                         #   RecoveryCodes, the names of devices

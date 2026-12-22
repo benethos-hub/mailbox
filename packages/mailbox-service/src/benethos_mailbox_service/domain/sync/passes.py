@@ -5,6 +5,7 @@ log."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -20,12 +21,33 @@ from ..changes import (
     MessagesUpdated,
 )
 
+# The bytes of a header the index keeps as it is. PostgreSQL takes some
+# 2,700 in an index with the account beside them, and RFC 5322 lets no
+# line pass 998 characters.
+LONGEST_HEADER = 900
+
+
+def indexed(header: str | None) -> str | None:
+    """A ``Message-ID`` as the index keeps it. The sender writes it, and
+    the index of a database holds neither a NUL nor thousands of bytes:
+    the digest stands for such a one, the same for every mail that names
+    it, so a thread stays whole."""
+    if header is None:
+        return None
+    written = header.encode("utf-8", "surrogatepass")
+    # A lone surrogate, which no store can write, is a byte string of its
+    # own here and no UTF-8.
+    plain = written == header.encode("utf-8", "replace")
+    if plain and len(written) <= LONGEST_HEADER and b"\x00" not in written:
+        return header
+    return f"sha256:{hashlib.sha256(written).hexdigest()}"
+
 
 def message_id_of(headers: dict[str, ThreadHeaders], native: str) -> str | None:
-    """The ``Message-ID`` among the headers read for a provider id, if
-    any."""
+    """The ``Message-ID`` among the headers read for a provider id, as the
+    index keeps it, if any."""
     found = headers.get(native)
-    return found.message_id if found is not None else None
+    return indexed(found.message_id) if found is not None else None
 
 
 # How much earlier than the last pass a message may have come and still be
@@ -219,9 +241,9 @@ def index_changes(
 def chain(message_id: str, headers: ThreadHeaders, references: int) -> ThreadChain:
     """The headers that tie a message to its conversation: its own
     ``Message-ID``, the last ``references`` of its ``References`` and the
-    one it answers."""
+    one it answers, each as the index keeps it."""
     kept = headers.references[-references:] if references > 0 else ()
-    named = (headers.message_id, *kept, headers.in_reply_to)
+    named = map(indexed, (headers.message_id, *kept, headers.in_reply_to))
     return ThreadChain(message_id, tuple(dict.fromkeys(h for h in named if h)))
 
 

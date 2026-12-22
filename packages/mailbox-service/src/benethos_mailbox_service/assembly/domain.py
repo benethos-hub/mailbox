@@ -104,7 +104,7 @@ def build_services(
         )
         if take:
             _take_once(live, repositories.store)
-        records.audit.keep_for(lambda: live.current().audit_days)
+        records.audit.keep_for(lambda: live.days("audit_days"))
         base = Base(settings, repositories, records.activity, clock, live)
         fetcher = providers.guard(settings, resolve, lookup)
         clients = (
@@ -114,7 +114,7 @@ def build_services(
         )
         changes = ChangeFeed(
             repositories.changes,
-            days=lambda: live.current().changes_days,
+            days=lambda: live.days("changes_days"),
             clock=clock,
             activity=records.activity,
         )
@@ -284,7 +284,7 @@ class _Domain:
             repositories.sends,
             clock=clock,
             activity=activity,
-            days=lambda: base.live.current().audit_days,
+            days=lambda: base.live.days("audit_days"),
             transaction=(
                 repositories.store.transaction
                 if repositories.store is not None

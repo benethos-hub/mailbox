@@ -125,16 +125,18 @@ class TotpService:
         answer: Answer | None = None,
     ) -> str | None:
         """Several of the caller's devices after one password and one code
-        or passkey, since a code counts once. None is removed when one is
-        not the caller's. Returns the new stamp as ``remove_own``."""
+        or passkey, since a code counts once. None is removed when one is not
+        the caller's, also one removed during the proof. Returns the new
+        stamp as ``remove_own``."""
         if not device_ids:
             raise BadRequestError("tick at least one device")
-        for device_id in device_ids:
-            self._own_device(access, device_id)
+        self._require_own(access, device_ids)
         await self._auth.reconfirm(access, Proof(password, code, answer))
+        self._require_own(access, device_ids)
         user = self._users.get(access.user_id)
-        for device_id in dict.fromkeys(device_ids):
-            self._remove(user, device_id, Actor.of(access))
+        with self._activity.atomic():
+            for device_id in dict.fromkeys(device_ids):
+                self._remove(user, device_id, Actor.of(access))
         return self._factors.stamp(user.id)
 
     # --- another's ------------------------------------------------------------
@@ -157,6 +159,12 @@ class TotpService:
             self._activity.record(
                 said.TotpRemoved(by=by, user=user, device=device.name, last=last)
             )
+        if last:
+            self._auth.lockouts.forget_codes(user.id)
+
+    def _require_own(self, access: Access, device_ids: list[str]) -> None:
+        for device_id in device_ids:
+            self._own_device(access, device_id)
 
     def _own_device(self, access: Access, device_id: str) -> str:
         """The name of one of the caller's devices."""

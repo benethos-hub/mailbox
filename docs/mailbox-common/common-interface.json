@@ -1699,6 +1699,9 @@
     }
   },
   "benethos_mailbox_common.values.text": {
+    "control_in": {
+      "signature": "(text: 'str') -> 'str | None'"
+    },
     "ends_line": {
       "signature": "(*values: 'str') -> 'bool'"
     },

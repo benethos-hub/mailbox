@@ -17,7 +17,7 @@ from .revision import BASELINE, Revision
 # The revisions of the service.
 VERSIONS = Path(__file__).parent / "versions"
 # The schema the last revision makes: the schema of this version.
-SCHEMA_VERSION = 33
+SCHEMA_VERSION = 34
 # Them, to run.
 REVISIONS = revisions.Revisions(VERSIONS)
 

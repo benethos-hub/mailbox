@@ -38,8 +38,9 @@ def file_store(
 def migrate_file(shape: Shape, path: Path) -> None:
     """Bring the database file at ``path`` to this version's schema, by
     the steps of its file and the revisions. It comes from a backup,
-    which is its copy: none is kept beside it."""
-    file_store(shape, path, keep_copy=False).close()
+    which is its copy: none is kept beside it. No program runs on a file
+    just written, so no lock is taken, which would leave its file there."""
+    Database(shape, path, keep_copy=False, locked=True).close()
 
 
 @contextmanager

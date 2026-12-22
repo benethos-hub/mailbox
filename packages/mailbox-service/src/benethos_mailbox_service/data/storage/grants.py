@@ -6,7 +6,8 @@ than one may be. Such an entry must not lock out everyone who is read
 beside it, so it is left out, never so that a grant gives more by it: a
 grant that sends to no one of its recipients left sends to nobody, and
 one whose folders are all gone is left out as a whole. The store keeps
-what it holds until the grant is changed.
+what it holds until the user or the role is saved, for whatever change:
+the grants are written as they were read then.
 """
 
 from __future__ import annotations

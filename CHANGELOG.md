@@ -65,8 +65,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   apart from the form of name, roles and rights, and saves it once after
   their own password once more, and a code or a passkey with a second
   factor. Each address is held to the rules of the setting
-  `attach_urls` and kept once, in its order. A change is in
-  the audit of administration. Schema 32.
+  `attach_urls` and kept once, in its order, at most 50 of 2,000
+  characters each. A change is in the audit of administration. Schema 32.
 - `benethos-mailbox-client`: `User.attach_urls`, in both clients, to
   read. Empty from a service that sends none.
 - `benethos-mailbox-service`: the setting `attach_urls`, the addresses
@@ -209,7 +209,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   grant may stay without an account there.
 - `benethos-mailbox-service`: a user has an optional `description`, one
   line of what it is or is for, null while none is set, at most 200
-  characters without a line break or a control character.
+  characters without a line break, a control character or an invisible
+  mark.
   `POST /v1/users` and `PATCH /v1/users/{user_id}` take it: in a change
   null or a missing field keeps it, an empty text takes it away. A user
   read through the API carries it, and `GET /v1/me` the caller's own.
@@ -768,11 +769,12 @@ adheres to [Semantic Versioning](https://semver.org/).
   while a program runs on the database, with `StorageInUseError`. A
   `Place` has `exclusive`, the lock of a running program held for a
   block. `locked=True` for a caller that holds it already.
-- `benethos-mailbox-service`: wrong codes of an app in a row make a wait
+- `benethos-mailbox-service`: wrong codes of an app make a wait
   that grows, per user and whatever the address: after 5 none is taken
   for a minute, then twice as long after each 5 more, up to a day. A
-  passkey and a recovery code pass meanwhile, a right one clears it. It
-  is in the audit as `auth.code_braked`. Whoever held a password could
+  passkey and a recovery code pass meanwhile and clear nothing. A day
+  without a wrong code takes 5 off the count, a new password or the
+  second factor removed ends it. It is in the audit as `auth.code_braked`. Whoever held a password could
   try some 14,000 codes a day.
 - **Breaking:** `benethos-mailbox-service`: a connected app is refused
   `ui_sign_in: false` for a user, which deletes the password and the
@@ -787,12 +789,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   description hold no mark that turns the direction of the text and no
   character nobody sees: the space and the joiner of no width (U+200B,
   U+2060), the byte order mark, the soft hyphen, the invisible marks of
-  mathematics, annotations, shorthand and music, U+180E, and the tags of
+  mathematics, annotations, shorthand, music and hieroglyphs, U+180E, and
+  the tags of
   U+E0000 to U+E007F, which the flags of England, Scotland and Wales are
   made of.
   `values.text.has_control` finds them. U+200C, U+200D and the variation
   selectors stay, and with them the other emoji. A name stored before
-  keeps them until it is changed.
+  keeps them until it is changed. A refusal names the character and its
+  place (`values.text.control_in`), for the name of an account, a user, a
+  role, a token and a device alike. The folders of a grant may hold such
+  a character, as a server may.
+- **Breaking:** `benethos-mailbox-service`: two spellings of one name are
+  one user: a letter with its accent in one character or in two, letters
+  of full width, a space that does not break. `POST` and `PATCH` of a user
+  answer `409` where another user has the name so, and a new name is kept
+  in Unicode NFC. Users stored before stay, and each signs in with its
+  own spelling.
 - `benethos-mailbox-service`: the cookies of the UI are `Secure` also where
   `MAILBOX_SERVICE_PUBLIC_URL` is https and the proxy is not named in
   `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an installation is opened at
@@ -1256,6 +1268,36 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-common`, and with it the MCP server and the agents: a
   hidden entry of a list leaves no empty bullet in the text of an HTML
   mail.
+- `benethos-mailbox-service`: a command on the host removes no record of
+  the audit while the stored `audit_days` cannot be read. It purged by
+  the default, also the command that mends the setting.
+- `benethos-mailbox-service`: of an app of a provider with one stored
+  setting that cannot be read, a change of a part is refused, on the
+  host and on the page. It replaced the stored client id and secret. The
+  message names `settings app` as the way out.
+- `benethos-mailbox-service`: `settings use-file` names a stored setting
+  it cannot read. It said that every value stays.
+- `benethos-mailbox-service`: with `MAILBOX_SERVICE_STORAGE=postgres` the
+  file of the database password is read at the start alone. While it was
+  empty for a moment, every change of a setting was refused and the log
+  named every setting as unreadable.
+- `benethos-mailbox-service`: a right taken from an administrator while
+  their password is checked counts: the recovery key is not shown and no
+  setting changes.
+- `benethos-mailbox-service`: new recovery codes are not made for a user
+  whose second factor was removed while the password was checked. Several
+  own devices or passkeys are removed together or not at all.
+- `benethos-mailbox-service`: the API document says which nine operations
+  answer `403` to a caller that came through a connected app.
+- `benethos-mailbox-service`: on PostgreSQL a mail whose `Message-ID` has
+  thousands of characters or a NUL no longer stops the list of its folder
+  and the sync of its account. The index keeps a digest of such an id, and
+  an answer to the mail still joins its thread. Schema 34 puts the digest
+  in the place of such an id a database in SQLite holds already, so the
+  file can move to PostgreSQL. It changes no column and touches no other
+  row.
+- `benethos-mailbox-service`: a restore of a backup of an older schema
+  leaves no `mailbox.db.restoring.lock` beside the database.
 
 ## [0.19.0] - 2026-12-20
 

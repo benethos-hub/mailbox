@@ -181,7 +181,12 @@ with the role
   of free text of what it is or is for, at most 200 characters, without
   a line break, a control character, a mark that turns the direction of
   the text or a space of no width, none while not set. The same holds for
-  the name: two that look alike would be two users. It is
+  the name. A refusal names the character and its place, since nobody
+  sees it. Two spellings of one name are one user (2026-12-22): names
+  are compared in Unicode NFKC and regardless of case, so a letter with
+  its accent in one character or in two, or a space that does not break,
+  makes no second one. A new name is kept composed (NFC). Letters of
+  another script that look alike stay different names. The description is
   changed with the user's name, by whoever may change the user
   (`update_user` over a user the caller covers), and no right lets a
   user write its own. In a change a missing field or null keeps it, an

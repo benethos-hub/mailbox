@@ -247,15 +247,21 @@ def _list(live: LiveSettings, named: Path | None) -> None:
 
 
 def _use_file(live: LiveSettings) -> None:
-    lines = live.use_file(HOST)
-    if not lines:
-        say(f"The configuration is the source again. Every value stays. {SOON}")
+    done = live.use_file(HOST)
+    for name in done.unread:
+        say(
+            f"{variable(name)} is stored in a form this version cannot read "
+            "and has no line: the value of the configuration applies."
+        )
+    if not done.lines:
+        stays = "" if done.unread else " Every value stays."
+        say(f"The configuration is the source again.{stays} {SOON}")
         return
     say(
         "The configuration is the source again. To keep the values that "
         f"applied, put these lines into the settings file. {SOON}"
     )
-    for line in lines:
+    for line in done.lines:
         emit(line)
 
 
