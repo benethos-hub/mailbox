@@ -101,3 +101,25 @@ def test_a_form_at_a_row_gives_the_focus_back_and_a_menu_closes_behind_it(
         expect(menu).to_have_attribute("open", "")
         page.locator("main#content").focus()
         expect(menu).not_to_have_attribute("open", "")
+
+
+def test_a_dialog_closed_gives_the_focus_back_to_its_button(
+    master_key: None, page: Page, settings: Settings, services: Services
+) -> None:
+    """The browser does it, with Escape and with Cancel, for a dialog
+    opened from the keyboard."""
+    services.vault.initialize()
+    with served(settings, services) as base:
+        sign_in(page, base, *apart(browser_admin, services))
+        page.goto(f"{base}/ui/settings?open=accounts")
+        opener = page.locator('button[data-dialog="app-google"]')
+        dialog = page.locator("dialog#app-google")
+        for closes in ("Escape", "Enter"):
+            opener.focus()
+            page.keyboard.press("Enter")
+            expect(dialog).to_be_visible()
+            if closes == "Enter":
+                dialog.get_by_role("button", name="Cancel").focus()
+            page.keyboard.press(closes)
+            expect(dialog).to_be_hidden()
+            expect(opener).to_be_focused()

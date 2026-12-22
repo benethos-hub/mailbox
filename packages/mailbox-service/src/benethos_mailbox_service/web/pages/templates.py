@@ -38,7 +38,7 @@ from ...domain.system import Attention
 from ...domain.users import MAX_DESCRIPTION
 from ...errors import MailboxServiceError
 from ..services import get_status
-from . import refusals, words
+from . import refusals, settings_words, words
 from .navigation import navigation, own_page
 from .sender import sender_tag
 from .session import (
@@ -242,6 +242,9 @@ templates.env.filters.update(
     app_of=app_of,
     # A refusal of the domain in the pages' words (UI 4.7).
     refusal=refusals.in_page_words,
+    setting_value=settings_words.value_words,
+    after_change=settings_words.after_change,
+    after_setting=settings_words.after,
 )
 # Where passkeys work, one sentence for every place that says so.
 PASSKEYS_ELSEWHERE = (
@@ -251,6 +254,7 @@ PASSKEYS_ELSEWHERE = (
 
 templates.env.globals.update(
     APP_NAME="Mailbox",
+    ADDRESS_SETTINGS=settings_words.ADDRESSES,
     PASSKEYS_ELSEWHERE=PASSKEYS_ELSEWHERE,
     VERSION=__version__,
     # The limits the domain checks, for the fields of the forms.

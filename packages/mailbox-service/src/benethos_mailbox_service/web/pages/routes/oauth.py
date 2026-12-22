@@ -152,8 +152,15 @@ async def device(
     kind = _provider(provider)
     if kind is None:
         return back(request, here, error=UNKNOWN)
-    with failing(here):
-        started = await oauth.start_device(caller, kind, account_id=account_id)
+    address = text_of(form, "login_hint") or None
+    try:
+        with failing(here):
+            started = await oauth.start_device(
+                caller, kind, account_id=account_id, login_hint=address
+            )
+    except FormFailedError:
+        _keep_address(request, SignInStart(account_id, address))
+        raise
     return back(request, _device_url(started, here))
 
 
@@ -196,6 +203,8 @@ async def device_check(
             error = f"{signs_in_at(kind.value)} has not seen the sign-in yet."
             return back(request, _device_url(started, here), error=error)
     except MailboxServiceError as exc:
+        if here == NEW:
+            _keep_address(request, SignInStart(None, text_of(form, "login_hint")))
         return leave(
             request,
             back(request, here, error=redact.redact(in_page_words(exc.message))),

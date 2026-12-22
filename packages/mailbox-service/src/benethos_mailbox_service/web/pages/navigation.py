@@ -141,6 +141,14 @@ def list_url(account_id: str, listed: str) -> str:
     return f"{mail_url(account_id)}?{listed}"
 
 
+def opens_mail(caller: Access, account_id: str) -> bool:
+    """Whether the mail page of the account is the caller's: it shows the
+    folders and the messages."""
+    return caller.allows("list_messages", account_id) and caller.allows(
+        "list_folders", account_id
+    )
+
+
 def outbox_url(account_id: str) -> str:
     """The outbox page of an account."""
     return f"/ui/accounts/{account_id}/outbox"

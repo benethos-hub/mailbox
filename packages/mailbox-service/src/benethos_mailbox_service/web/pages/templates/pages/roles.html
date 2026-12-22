@@ -16,7 +16,7 @@
     <tbody>
       {% for role in roles %}
       <tr>
-        <td class="name"><a href="/ui/roles/{{ role.id | segment }}">{{ role.id }}</a>{% if role.id in templates %} <span class="tag" title="Names no account: nobody holds it, it fills the grants of a user">template</span>{% endif %}</td>
+        <td class="name">{% if me.allows("get_role") %}<a href="/ui/roles/{{ role.id | segment }}">{{ role.id }}</a>{% else %}{{ role.id }}{% endif %}{% if role.id in templates %} <span class="tag" title="Names no account: nobody holds it, it fills the grants of a user">template</span>{% endif %}</td>
         <td>{{ rights_of(role.service, role.grants, names) }}</td>
         {% set held = used.get(role.id) %}
         <td class="num">{% if held and me.allows("list_users") %}<a href="/ui/users?{{ {"role": role.id} | urlencode }}" title="The users who hold {{ role.id }}">{{ held }}</a>{% else %}{{ held | or_missing }}{% endif %}</td>

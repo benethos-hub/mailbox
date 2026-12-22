@@ -517,7 +517,9 @@ refused, the page Settings each value it refused, a list at the field
 of its new entry, New user, New role, New token, a webhook, the mail
 form and New keyword each field a refusal names. An editor of rights names a refused
 grant by the number it shows, removed rows not counted, unfolds that
-row alone with its limits and marks the field there. A dialog that is
+row alone with its limits and marks the field there. A new grant that holds
+limits and neither an account nor a right is refused, never dropped
+(2026-12-22). A dialog that is
 refused opens again with what was typed in it, through
 `failing(..., typed=)`, and the cursor in the password. A password, a
 code or another secret is never kept. A dialog the page no longer has,
@@ -573,7 +575,7 @@ that reloads itself goes there without a word. The rule "At least 15
 characters." stands under the new password. The fields of the card
 stand one under another, each as wide. An eye beside every password
 field of the UI shows what was typed and hides it again, struck through
-while it shows: the sign-in, the cards of a password, the proof in a
+while it shows, its tooltip then "Hide …": the sign-in, the cards of a password, the proof in a
 dialog, an account's password and the secret of a provider's app, all
 through the one macro `show_button` (2026-12-22). The repeat refuses in
 the browser while it differs from the new one, so a slip costs nothing.

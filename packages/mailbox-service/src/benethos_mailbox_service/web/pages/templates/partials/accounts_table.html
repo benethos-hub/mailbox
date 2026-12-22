@@ -11,7 +11,7 @@
       {% set health = healths.get(account.id) %}
       <tr>
         <td class="name">
-          <a href="/ui/accounts/{{ account.id }}" data-narrow-text>{{ account.email }}</a>
+          {% if me.allows("get_account", account.id) %}<a href="/ui/accounts/{{ account.id }}" data-narrow-text>{{ account.email }}</a>{% else %}<span data-narrow-text>{{ account.email }}</span>{% endif %}
           {% if account.display_name %}<span class="sub">{{ account.display_name }}</span>{% endif %}
         </td>
         <td>{{ provider_word(account.provider) }}{% if health and health.watching %}<span class="sub">push</span>{% endif %}</td>

@@ -163,6 +163,8 @@ packages/mailbox-service/
         settings_form.py  # the form of the page Settings: what it
                         #   changes, what each field shows
         settings_search.py  # the search and the filters of that page
+        settings_words.py  # what that page says a change of each setting
+                        #   ends, or when it applies
         rights.py       # what the mail pages offer, by the rights on an account
         sender.py       # the tag of a message's sender check, in words
         effective.py    # a user's effective rights, grouped for reading

@@ -4,7 +4,9 @@
 "use strict";
 
 // <button data-reveal="id"> shows what was typed in the password field
-// ``id``, and hides it again. Its icon follows aria-pressed.
+// ``id``, and hides it again. Its icon follows aria-pressed, its tooltip
+// says what a click does. A screen reader hears the name and whether it
+// is pressed, so the name stays.
 document.addEventListener("click", (event) => {
   const button = event.target.closest?.("[data-reveal]");
   if (!button) return;
@@ -13,4 +15,6 @@ document.addEventListener("click", (event) => {
   const shown = field.type === "password";
   field.type = shown ? "text" : "password";
   button.setAttribute("aria-pressed", String(shown));
+  const name = button.getAttribute("aria-label") || "";
+  button.title = shown ? name.replace(/^Show/, "Hide") : name;
 });

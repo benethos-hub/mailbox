@@ -1173,6 +1173,24 @@ adheres to [Semantic Versioning](https://semver.org/).
   entry was taken out of a list of a grant.
 - `benethos-mailbox-service`: a double click on a button of the UI sends
   its form once. It made two tokens, one of them never shown.
+- `benethos-mailbox-service`: saving a user or a role in the UI keeps the
+  end of a grant nobody touched to the second. It lost its seconds, and an
+  end in the hour a zone passes twice came back an hour earlier.
+- `benethos-mailbox-service`: a grant that holds limits alone, without an
+  account and a right, is refused in the UI. It was dropped, and the page
+  said that the user was saved.
+- `benethos-mailbox-service`: the UI links to a role, a user, a webhook, an
+  account and its mail only where the reader may open it, and in the audit
+  to a user only while it exists.
+- `benethos-mailbox-service`: the page Settings no longer says that 0 days
+  keep every change of the change feed, which it refuses. The page Outbox
+  names the hours a send is tried as they are set, not always 48.
+- `benethos-mailbox-service`: a sign-in with a code that fails leaves the
+  address in the field of the connect page.
+- `benethos-mailbox-service`: small words of the UI: an empty Outbox and
+  empty Sends say where an entry comes from, the search field names its
+  key `/`, the eye of a password says "Hide" while it shows, and the time
+  zone is as wide as the other fields of its page.
 
 ## [0.19.0] - 2026-12-20
 

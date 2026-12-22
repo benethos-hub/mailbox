@@ -56,6 +56,7 @@
 {% if provider in with_code %}
 <form class="inline" method="post" action="/ui/oauth/{{ provider }}/device">
   {{ csrf_field() }}
+  <input type="hidden" name="login_hint" value="{{ hint }}" />
   <button{% if provider not in in_browser %} class="primary"{% endif %} type="submit">{{ icon("check-lg") }} Sign in {% if provider in in_browser %}with a code{% else %}with {{ provider | signs_in_at }} and a code{% endif %}</button>
 </form>
 {% endif %}

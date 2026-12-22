@@ -170,15 +170,19 @@ class OAuthService:
         provider: ProviderType,
         *,
         account_id: str | None = None,
+        login_hint: str | None = None,
     ) -> DeviceSignIn:
         """A code to sign in with at the provider, on any device: to connect
         a new account, or with ``account_id`` to sign that account in
-        again. ``poll_device`` then connects it."""
+        again. ``poll_device`` then connects it. ``login_hint``: the
+        address typed for a new one, kept with the sign-in."""
         # The right first: a caller without it learns nothing of the apps.
         account = self._sign_ins.checked(access, provider, account_id)
         client = self._sign_ins.client(provider)
         self._forget_old(access.user_id)
-        return await self._devices.start(access, provider, client, account_id, account)
+        return await self._devices.start(
+            access, provider, client, account_id, account, login_hint
+        )
 
     def device(
         self, access: Access, provider: ProviderType, sign_in_id: str

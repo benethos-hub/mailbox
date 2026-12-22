@@ -198,7 +198,7 @@
   {% for name, value in bar.keep %}<input type="hidden" name="{{ name }}" value="{{ value }}" />{% endfor %}
   {% if bar.search %}
   <div class="toolbar">
-    <input class="grow" name="{{ bar.search.name }}" value="{{ bar.value(bar.search.name) }}" placeholder="{{ bar.search.label }}" aria-label="{{ bar.search.label }}"{% if narrow %} data-narrow="{{ narrow }}"{% endif %}{% if focus %} autofocus{% endif %} />
+    <input class="grow" name="{{ bar.search.name }}" value="{{ bar.value(bar.search.name) }}" placeholder="{{ bar.search.label }}" aria-label="{{ bar.search.label }}" title="The key / leads here" aria-keyshortcuts="/"{% if narrow %} data-narrow="{{ narrow }}"{% endif %}{% if focus %} autofocus{% endif %} />
     <button class="primary" type="submit">{{ _svg("search") }} Search</button>
   </div>
   {% if bar.fields %}

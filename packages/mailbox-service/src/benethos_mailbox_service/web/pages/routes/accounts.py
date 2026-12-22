@@ -33,7 +33,7 @@ from ...urls import oauth_callback
 from ..deps import Actor, Viewer
 from ..filters import Field, filter_bar
 from ..forms import REFUSED, failing, text_of, whole_number
-from ..navigation import outboxes
+from ..navigation import opens_mail, outboxes
 from ..refusals import in_page_words
 from ..session import is_reload, take_once
 from ..templates import PAGE_SIZE, back, page_links, render, render_part
@@ -164,7 +164,7 @@ async def list_accounts(
         "accounts": found.items,
         "healths": service.healths(caller, found.items),
         # The account page's links in each row, where the caller may.
-        "readable": {a.id for a in found.items if caller.allows("list_messages", a.id)},
+        "readable": {a.id for a in found.items if opens_mail(caller, a.id)},
         "auditable": {a.id for a in found.items if caller.allows("list_sends", a.id)},
         "outboxes": outboxes(caller, (a.id for a in found.items)),
         "pages": page_links(request, found.next_cursor),
@@ -346,7 +346,7 @@ def _account_page(
         err=err,
         typed=AccountForm.of(form) if form is not None else None,
         account=found,
-        can_read=caller.allows("list_messages", account_id),
+        can_read=opens_mail(caller, account_id),
         can_audit=caller.allows("list_sends", account_id),
         can_update=caller.allows("update_account", account_id),
         can_verify=caller.allows("verify_account", account_id),

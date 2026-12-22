@@ -218,7 +218,7 @@ follows the new value for what exists as well:
 | `link_seconds` | to the next link shared. A link shared before keeps its end |
 | `thread_messages` | at the next thread read |
 | `thread_references` | at the next message threaded |
-| `changes_days`, `audit_days` | at the next purge, within the hour. A shorter time removes the older records then, which cannot be undone. A longer one keeps what is left. 0 keeps every record from then on. A purge holds to the days it read when it started. `audit_days` holds for the sends and for the audit of administration |
+| `changes_days`, `audit_days` | at the next purge, within the hour. A shorter time removes the older records then, which cannot be undone. A longer one keeps what is left. For `audit_days` 0 keeps every record from then on, `changes_days` is at least 1. A purge holds to the days it read when it started. `audit_days` holds for the sends and for the audit of administration |
 | `outbox_retry_hours` | to the next job put in the outbox. A job waiting already keeps its end |
 | `webhook_attempts`, `webhook_first_retry`, `webhook_longest_retry` | at the next failure of a post: the attempts are counted against the new number, the pause after it is the new one. A retry planned already keeps its time. `webhook_longest_retry` is not shorter than `webhook_first_retry`, and a change that would make it so is refused with the name of the other |
 | `webhook_timeout` | to the next post. A post under way keeps its time |

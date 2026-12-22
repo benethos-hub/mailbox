@@ -48,7 +48,7 @@
       </table>
     </div>
     {% else %}
-    {{ empty("Nothing sent" ~ (" that matches" if bar.chips else " yet, or no account you may audit") ~ ".") }}
+    {% if bar.chips %}{{ empty("Nothing sent that matches.") }}{% else %}{% call empty("Nothing sent yet, or no account you may audit.") %}Every send of the service stands here, from the UI, the API and the MCP server.{% endcall %}{% endif %}
     {% endif %}
   </div>
   {{ pager(pages) }}

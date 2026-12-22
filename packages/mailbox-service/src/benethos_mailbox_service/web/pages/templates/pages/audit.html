@@ -9,7 +9,7 @@
   <div class="body">{{ filter_bar(bar, problem) }}</div>
   <div class="body tight">
     {% if records %}
-    {{ activity_rows(records, outcomes, user_pages, pages=record_pages, narrowed=narrowed) }}
+    {{ activity_rows(records, outcomes, pages=record_pages, narrowed=narrowed) }}
     {% else %}
     {{ empty("Nothing" ~ (" that matches." if bar.chips else " yet.")) }}
     {% endif %}

@@ -40,6 +40,7 @@ def _back_with(client: TestClient, path: str, fields: dict[str, str]) -> str:
     [
         ("a user needs a name", "A user needs a name."),
         ("tick at least one user.", "Tick at least one user."),
+        ("you have no second factor", "You have no second factor."),
         ("Grant 1: valid until is past", "Grant 1: valid until is past."),
         # What was typed keeps its own case.
         ("abc is no number", "abc is no number."),

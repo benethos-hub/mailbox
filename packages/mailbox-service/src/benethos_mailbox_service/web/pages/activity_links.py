@@ -19,14 +19,17 @@ OUTCOMES = {"done": "ok", "refused": "warn", "failed": "bad"}
 def record_pages(
     request: Request, caller: Access, records: Sequence[ActivityRecord]
 ) -> dict[str, str]:
-    """The page of each record the rows name, while it exists and the
-    caller may open it: a user, an account, a webhook or a role."""
+    """The page of each record and each user the rows name, while it exists
+    and the caller may open it: a user, an account, a webhook or a role."""
     pages: dict[str, str] = {}
-    for row in records:
-        if row.record and row.record not in pages:
-            page = _page_of(request, caller, row.record, row.activity)
-            if page is not None:
-                pages[row.record] = page
+    named = [(row.record, row.activity) for row in records if row.record]
+    named += [(row.user_id, row.activity) for row in records if row.user_id]
+    for record, activity in dict.fromkeys(named):
+        if record in pages:
+            continue
+        page = _page_of(request, caller, record, activity)
+        if page is not None:
+            pages[record] = page
     return pages
 
 

@@ -6,16 +6,21 @@ as its button does, and a renewed sign-in says so."""
 from __future__ import annotations
 
 import re
+from dataclasses import replace
+from datetime import UTC, datetime
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.data.models import Discovery, ProviderType
+from benethos_mailbox_service.domain.accounts import DeviceSignIn
 
 from ...conftest import browser_admin
 from ...oauth_fake import TokenEndpoint, granted, id_token
-from ...ui_helpers import sign_in
+from ...ui_helpers import post, sign_in
 from .oauth_page_helpers import build, start_sign_in
 
 pytestmark = pytest.mark.usefixtures("master_key")
@@ -73,3 +78,45 @@ def test_an_account_signed_in_again_goes_back_to_its_page(
     path, page = _back(client, _state(client, account_id=account_id), code="c2")
     assert path == f"/ui/accounts/{account_id}"
     assert "me@example.org signed in again." in page
+
+
+class _NothingFound:
+    """Autodiscovery that asks nobody."""
+
+    async def discover(self, caller: Any, email: str) -> Discovery:
+        return Discovery(email=email, domain="example.org")
+
+
+def test_a_code_refused_goes_back_to_connect_with_its_address(
+    signed_in_admin: tuple[TestClient, Services], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The sign-in with a code carries the address typed as the one in the
+    browser does, without putting it into an address of a page."""
+    client, services = signed_in_admin
+    client.app.state.services = replace(services, discovery=_NothingFound())  # type: ignore[attr-defined]
+    page = post(client, "/ui/accounts/discover", {"email": "new@example.org"}).text
+    with_code = page.split('action="/ui/oauth/microsoft/device"', 1)[1]
+    assert 'name="login_hint" value="new@example.org"' in with_code.split("</form>")[0]
+    begun = DeviceSignIn(
+        id="dev1",
+        provider=ProviderType.MICROSOFT,
+        user_code="ABCD",
+        verification_uri="https://login.example/device",
+        expires_at=datetime(2030, 1, 1, tzinfo=UTC),
+        interval=5,
+        login_hint="new@example.org",
+    )
+    monkeypatch.setattr(services.oauth, "device", lambda *_: begun)
+    shown = client.get("/ui/oauth/microsoft/device/dev1").text
+    assert 'name="login_hint" value="new@example.org"' in shown
+    # The service holds no such sign-in any more: refused, asking nobody.
+    refused = post(
+        client,
+        "/ui/oauth/microsoft/device/dev1",
+        {"back": "/ui/accounts/new", "login_hint": "new@example.org"},
+    )
+    assert refused.url.path == "/ui/accounts/new"
+    assert "new@example.org" not in str(refused.url)
+    assert re.search(
+        r'<input[^>]*name="email"[^>]*value="new@example.org"', refused.text
+    )
