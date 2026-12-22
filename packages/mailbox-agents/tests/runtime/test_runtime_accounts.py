@@ -241,3 +241,148 @@ async def test_a_wait_grows_and_ends_with_the_first_answer(two: Wired) -> None:
     two.service.instead = None
     await run.run_pass()
     assert run.accounts.away == []
+
+
+def _gap(world: Wired) -> None:
+    """A mail in each account while the feed was not read, and a feed that
+    does not reach back to it."""
+    for account_id in ("acc1", OTHER):
+        world.service.add(
+            wire_message("gap", subject="Your invoice", account_id=account_id), None
+        )
+    world.service.feed = [{}] * 3
+    world.service.expired = {"0"}
+
+
+def _down(world: Wired) -> Callable[[httpx.Request], httpx.Response | None]:
+    """The provider of the other account is down: a list across accounts
+    that asks it as well names it as incomplete."""
+    fails = _fails("/accounts/acc2/")
+
+    def instead(request: httpx.Request) -> httpx.Response | None:
+        asked = request.url.params.get_list("accounts")
+        if request.url.path != "/v1/messages" or (asked and OTHER not in asked):
+            return fails(request)
+        page = world.service.listed(request)
+        page["items"] = [i for i in page["items"] if i["account_id"] != OTHER]
+        named = {"account_id": OTHER, "code": "provider_error", "message": "x"}
+        return httpx.Response(200, json={**page, "incomplete": [named]})
+
+    return instead
+
+
+async def test_after_an_expired_feed_the_other_accounts_catch_up(
+    two: Wired, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The mail of the gap in the account that answers is done in the same
+    pass, and its new mail in the next ones. The rest waits for its own."""
+    run = worker(two)
+    await run.run_pass()
+    _gap(two)
+    two.service.instead = _down(two)
+
+    with caplog.at_level(logging.WARNING, logger="benethos_mailbox_agents"):
+        assert await run.run_pass() == 60
+        assert _state(two, "gap", "acc1") == ("done", 0)
+        _arrives(two, "later", account_id="acc1")
+        for _ in range(4):
+            two.clock.advance(hours=1)
+            assert await run.run_pass() == 60
+
+    assert _state(two, "later", "acc1") == ("done", 0)
+    assert two.store.message(_ref("gap")) is None
+    # Kept until the last account caught up, for a restart in between.
+    assert two.store.cursor() == "0"
+    waiting = two.store.waiting()
+    assert waiting is not None and waiting.code == "account_unavailable: acc2"
+    said = [record.getMessage() for record in caplog.records]
+    assert sum("expired" in line for line in said) == 1
+
+    two.service.instead = None
+    two.clock.advance(hours=1)
+    await run.run_pass()
+
+    assert _state(two, "gap") == ("done", 0)
+    assert two.store.cursor() == two.service.state
+    assert two.store.waiting() is None
+
+
+async def test_a_restart_in_between_loses_no_mail(two: Wired) -> None:
+    await worker(two).run_pass()
+    _gap(two)
+    two.service.instead = _down(two)
+    await worker(two).run_pass()
+    two.service.instead = None
+
+    await worker(two).run_pass()
+
+    assert _state(two, "gap", "acc1") == _state(two, "gap") == ("done", 0)
+    assert two.store.cursor() == two.service.state
+
+
+async def test_an_account_not_granted_now_catches_up_once_it_is(two: Wired) -> None:
+    """The service leaves it out of a list without a word."""
+    run = worker(two)
+    await run.run_pass()
+    _gap(two)
+    two.service.instead = _down(two)
+    await run.run_pass()
+    two.service.instead = None
+    folders = two.service.folders.pop(OTHER)
+    for _ in range(3):
+        two.clock.advance(hours=1)
+        await run.run_pass()
+    assert two.store.message(_ref("gap")) is None
+
+    two.service.folders[OTHER] = folders
+    two.clock.advance(hours=1)
+    await run.run_pass()
+
+    assert _state(two, "gap") == ("done", 0)
+
+
+async def test_a_feed_that_expires_once_more_starts_anew(two: Wired) -> None:
+    run = worker(two)
+    await run.run_pass()
+    _gap(two)
+    two.service.instead = _down(two)
+    await run.run_pass()
+    two.service.expired = {"0", "3"}
+    two.service.feed += [{}] * 2
+    two.service.instead = None
+
+    for _ in range(3):
+        two.clock.advance(hours=1)
+        await run.run_pass()
+
+    assert _state(two, "gap", "acc1") == _state(two, "gap") == ("done", 0)
+    assert two.store.cursor() == "5"
+
+
+class _Waits(Echo):
+    """Decides mail that carries a keyword, and observes the rest."""
+
+    triggers = Trigger(routes={"message.created": Route.OBSERVE})
+
+    def select(self, event: Event) -> Route | None:
+        return self.triggers.routes.get(event.type)
+
+    def decide_again(self, message: MailMessage) -> bool:
+        return True
+
+
+async def test_one_mail_that_cannot_be_read_ends_no_catch_up(two: Wired) -> None:
+    """Asked as often as any message, then left: its account answers."""
+    run = worker(two, _Waits(settings(stage="full", max_attempts=2)))
+    await run.run_pass()
+    _gap(two)
+    two.service.add(wire_message("bad", subject="Your invoice", account_id=OTHER), None)
+    two.service.instead = _fails("/messages/bad")
+
+    for _ in range(6):
+        await run.run_pass()
+        two.clock.advance(hours=1)
+
+    assert _state(two, "gap", "acc1") == _state(two, "gap") == ("done", 0)
+    assert two.store.message(_ref("bad")) is None
+    assert two.store.cursor() == two.service.state

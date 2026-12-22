@@ -20,6 +20,8 @@ import ipaddress
 import socket
 import struct
 import sys
+from asyncio.proactor_events import BaseProactorEventLoop
+from asyncio.selector_events import BaseSelectorEventLoop
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -95,8 +97,23 @@ def _connection(real: Callable[..., Any]) -> Callable[..., Any]:
     return connected
 
 
-def _closed_at_once(real: Callable[..., Any]) -> Callable[..., Any]:
-    """``socketpair`` whose two ends free their ports as they close.
+def _reverse(real: Callable[..., Any]) -> Callable[..., Any]:
+    """A lookup of the name of an address, given as a text or as a pair of
+    a host and a port. Told to answer in numbers it asks nobody."""
+
+    def named(address: Any, flags: int = 0) -> Any:
+        host = address[0] if isinstance(address, tuple) else address
+        if not flags & socket.NI_NUMERICHOST and not _here(host):
+            _refuse(f"the name of {_name(host)}")
+        return real(address, flags) if isinstance(address, tuple) else real(address)
+
+    return named
+
+
+def _closed_at_once(real: Callable[..., None]) -> Callable[..., None]:
+    """The channel asyncio wakes a loop by, whose two ends free their ports
+    as they close. A pair of sockets of a test keeps what was written into
+    it: closed so, what is not read yet would be lost.
 
     On Windows asyncio wakes each loop over a TCP connection to itself, and
     Windows keeps the port of a closed one for minutes (TIME_WAIT). The
@@ -104,24 +121,27 @@ def _closed_at_once(real: Callable[..., Any]) -> Callable[..., Any]:
     new pair that met the two ports of a kept one waited for ever
     (2026-12-22)."""
 
-    def pair(*args: Any, **kwargs: Any) -> Any:
-        made = real(*args, **kwargs)
-        for sock in made:
+    def made(loop: Any) -> None:
+        real(loop)
+        for sock in (loop._ssock, loop._csock):
             sock.setsockopt(
                 socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0)
             )
-        return made
 
-    return pair
+    return made
 
 
 def pytest_configure() -> None:
     for name in ("getaddrinfo", "gethostbyname", "gethostbyname_ex"):
         setattr(socket, name, _lookup(getattr(socket, name)))
+    for name in ("gethostbyaddr", "getnameinfo"):
+        setattr(socket, name, _reverse(getattr(socket, name)))
     for name in ("connect", "connect_ex", "sendto"):
         setattr(socket.socket, name, _connection(getattr(socket.socket, name)))
     if sys.platform == "win32":
-        socket.socketpair = _closed_at_once(socket.socketpair)
+        for loop in (BaseProactorEventLoop, BaseSelectorEventLoop):
+            made: Any = loop
+            made._make_self_pipe = _closed_at_once(made._make_self_pipe)
         for name in ("connect", "sendto"):
             real = getattr(asyncio.IocpProactor, name)
             setattr(asyncio.IocpProactor, name, _connection(real))

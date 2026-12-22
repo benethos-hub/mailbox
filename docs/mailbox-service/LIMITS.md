@@ -49,6 +49,7 @@ Towards the callers of the service:
 | Discoveries | per user | 10 in any minute, each domain's findings kept a day | `429 rate_limited` | `MAILBOX_SERVICE_DISCOVERY_PER_MINUTE`, the day is fixed |
 | Sends | per user and account, under a grant | `max_sends_per_day` in any 24 hours | `429 send_limit_reached` | the grant |
 | Recipients | per send, under a grant | the grant's `recipients` | `403 recipient_not_allowed` | the grant |
+| Cursors of `GET /v1/messages` | per user, and for the whole service, in memory | the last 50, and 1,000, each for a day after its last use | `400`, "invalid cursor": the list starts again | fixed |
 | Pages of an account read for one page of `GET /v1/messages` | per account, per request | 10 | the page is shorter, or empty, with a `next_cursor` to read on | fixed |
 
 Towards the mail servers:

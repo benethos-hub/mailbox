@@ -236,6 +236,9 @@ def test_an_end_tag_closes_no_hidden_element_a_browser_keeps_open(html: str) -> 
         ("<table><tr><td><b hidden>x</td><td>seen</table>", "seen"),
         ("<table hidden><tr><td>x</table>seen", "seen"),
         ("<ul hidden><li>x</ul>seen", "seen"),
+        ("<ul><li hidden>x</li><li>y</li></ul>", "- y"),
+        ("<ul><li>a<li style='display:none'>x<li>b</ul>", "- a\n\n- b"),
+        ("<ul><li aria-hidden=true>x</li></ul>after", "after"),
         # A browser drops the parts of a table outside of one.
         ("<td hidden>seen</td>", "seen"),
     ],

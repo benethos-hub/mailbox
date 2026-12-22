@@ -786,8 +786,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`, `benethos-mailbox-common`: a name and a
   description hold no mark that turns the direction of the text and no
   character nobody sees: the space and the joiner of no width (U+200B,
-  U+2060), the byte order mark, the soft hyphen and the tags of U+E0000 to
-  U+E007F, which the flags of England, Scotland and Wales are made of.
+  U+2060), the byte order mark, the soft hyphen, the invisible marks of
+  mathematics, annotations, shorthand and music, U+180E, and the tags of
+  U+E0000 to U+E007F, which the flags of England, Scotland and Wales are
+  made of.
   `values.text.has_control` finds them. U+200C, U+200D and the variation
   selectors stay, and with them the other emoji. A name stored before
   keeps them until it is changed.
@@ -796,6 +798,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an installation is opened at
   its public address: at a plain http address beside it, other than
   localhost, a browser no longer keeps the sign-in.
+- `benethos-mailbox-service`: the cursor of `GET /v1/messages`, the list
+  across accounts, is some 34 characters with any number of accounts. It
+  grew with each account, to some thousands of characters, which a model
+  read and wrote with each page. The service keeps the place of a list in memory for a
+  day after its last use, the last 50 of a user and 1,000 of all. A cursor
+  dropped or from before a restart answers `400`, "invalid cursor", as
+  one made up does. The UI then says to open the list again.
 
 ### Fixed
 - The production folders: a first run of `setup.sh` cut off half way is
@@ -1203,6 +1212,13 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a file of the UI asked for by a name of
   thousands of characters is `404` on Windows, no longer `500` with a
   traceback in the log.
+- `benethos-mailbox-agents`: after an expired place in the change feed an
+  account that does not answer, or is not granted for the moment, holds up
+  the backfill of its own mail alone. It kept the agent at the expired
+  place, and no account's mail was taken up until it was back.
+- `benethos-mailbox-common`, and with it the MCP server and the agents: a
+  hidden entry of a list leaves no empty bullet in the text of an HTML
+  mail.
 
 ## [0.19.0] - 2026-12-20
 

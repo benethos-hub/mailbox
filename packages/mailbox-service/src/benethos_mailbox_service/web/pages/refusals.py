@@ -122,6 +122,12 @@ def _kind_gone(message: str) -> str | None:
     return None
 
 
+# A page of a list opened long after the one before it, or after the
+# service started anew.
+_NO_CURSOR = "invalid cursor"
+_LIST_OVER = "This list cannot be continued from here any more. Open it again."
+
+
 @dataclass(frozen=True, slots=True)
 class ErrorWords:
     """What an error page says: its ``title``, its ``sentence`` and the
@@ -154,6 +160,8 @@ def error_words(status: int, message: str, opening: bool) -> ErrorWords:
     said = _right_or_gone(message, opening)
     if said is not None and (status == 404 or _MISSING_RIGHT.fullmatch(message)):
         return ErrorWords(title, said, message)
+    if status == 400 and message == _NO_CURSOR:
+        return ErrorWords(title, _LIST_OVER, message)
     if status == 404 and message == HTTPStatus.NOT_FOUND.phrase:
         return ErrorWords(title, "There is no page at this address.", None)
     return ErrorWords(title, sentence(message), None)

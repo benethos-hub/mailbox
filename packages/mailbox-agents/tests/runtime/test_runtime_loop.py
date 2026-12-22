@@ -209,17 +209,19 @@ async def test_an_account_away_in_the_backfill_keeps_the_expired_cursor(
     def away(request: httpx.Request, parts: list[str]) -> httpx.Response:
         page = json.loads(real(request, parts).content)
         page["incomplete"] = [
-            {"account_id": "acc_away", "code": "provider_unavailable", "message": "-"}
+            {"account_id": ACCOUNT, "code": "provider_unavailable", "message": "-"}
         ]
         return httpx.Response(200, json=page)
 
     monkeypatch.setattr(world.service, "_list", away)
-    with pytest.raises(MailboxUnavailableError):
-        await run.run_pass()
+    await run.run_pass()
 
     assert world.store.cursor() == "stale"
     assert "backfilled" not in caplog.text
+    waiting = world.store.waiting()
+    assert waiting is not None and waiting.code == f"account_unavailable: {ACCOUNT}"
     monkeypatch.undo()
+    world.clock.advance(hours=1)
     world.fake_gateway.answer(MATCH)
     await run.run_pass()
     assert world.store.cursor() == "0"

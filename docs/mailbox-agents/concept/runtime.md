@@ -12,9 +12,14 @@ version: one of another version than the agents' ends the worker
    anew, as the gap may have given one a keyword an actor waits for. Each
    open item is then observed as if it were updated: a change in the gap,
    such as a marked invoice moved into a folder, is not lost. An account
-   that does not answer the backfill ends the pass before the cursor
-   moves, and the next pass runs it again. One that cannot list a folder,
-   such as POP3 the sent folder, has none to give and is left out.
+   that does not answer, or is not granted for the moment, holds up the
+   backfill of its own mail alone (2026-12-22): the others are taken up,
+   the feed is read on from the new state, and the account is asked again
+   as any that is away. The cursor in the state file stays at the expired
+   place until the last account caught up, so a restart in between runs
+   the backfill of all once more and loses nothing. An account that cannot
+   list a folder, such as POP3 the sent folder, has none to give and is
+   left out.
 2. For each event the agent routes to `decide`, record the message as
    `pending`. Hand each one routed to `observe` to the agent at once, and
    record it as `pending` when `decide_again` says so: an agent that

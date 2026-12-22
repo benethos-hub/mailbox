@@ -200,8 +200,8 @@ class Worker:
         # The forwards sent: their end, once the outbox names it.
         await sends.follow(self.agent, self.store, self._mailbox, self.metrics)
         now = self._now()
-        if self.feed.cursor is not None:
-            self.store.set_cursor(self.feed.cursor, now)
+        if (reached := self.feed.settle()) is not None:
+            self.store.set_cursor(reached, now)
         self.store.set_progress(now)
         self._purge(now)
         self.metrics.state(self.store, now)

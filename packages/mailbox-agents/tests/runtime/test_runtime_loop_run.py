@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import asyncio
 import time
-from datetime import UTC, datetime
+from collections.abc import Coroutine
+from datetime import datetime
+from typing import Any
 
 import httpx
 import pytest
@@ -25,7 +27,6 @@ from benethos_mailbox_agents.errors import (
 from benethos_mailbox_agents.records import Event, MailMessage
 from benethos_mailbox_agents.runtime.calling import backoff
 from benethos_mailbox_agents.runtime.health import check, window
-from benethos_mailbox_agents.runtime.loop import Worker
 
 from ..agents_fake import wire_message
 from ..agents_helpers import Echo, Wired, settings, worker
@@ -58,49 +59,38 @@ async def test_the_loop_runs_until_stopped(world: Wired) -> None:
     assert world.store.cursor() == "0"
 
 
-async def test_a_long_wait_for_the_gateway_stays_healthy(world: Wired) -> None:
+async def test_a_long_wait_for_the_gateway_stays_healthy(
+    world: Wired, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The loop waits longer than the health window allows, yet stays
-    healthy. The gateway answers at once, so its timeout only widens the
-    window: the check then has room for a busy test machine, and the fourth
-    wait is still longer than the window."""
-
-    def now() -> datetime:
-        return datetime.now(UTC)
-
-    agent = Echo(
-        settings(
-            stage="full",
-            poll_seconds=0.05,
-            gateway_timeout_seconds=0.45,
-            backoff_ceiling_seconds=10,
-        )
-    )
-    assert backoff(agent.settings, 4) > window(agent.settings).total_seconds()
-    run = Worker(
-        agent=agent,
-        store=world.store,
-        mailbox=world.mailbox,
-        gateway=world.gateway,
-        now=now,
-    )
+    healthy at every moment of the wait. On the clock of the test: each
+    slice of a wait passes at once, looked at just before it ends."""
+    agent = Echo(settings(stage="full", poll_seconds=60, gateway_timeout_seconds=30))
+    healthy_for = window(agent.settings)
+    run = worker(world, agent)
     await run.run_pass()
     world.service.add(wire_message("m1", subject="Your invoice"))
     world.fake_gateway.answer(*[httpx.Response(503)] * 50)
     stop = asyncio.Event()
-    seen: list[bool] = []
+    waited: list[float] = []
 
-    async def watch() -> None:
-        started = time.monotonic()
-        while time.monotonic() - started < 2:
-            seen.append(check(world.store, agent.settings, now()).healthy)
-            await asyncio.sleep(0.01)
-        stop.set()
+    async def passes(ends: Coroutine[Any, Any, bool], timeout: float) -> bool:
+        ends.close()
+        world.clock.advance(seconds=timeout)
+        assert check(world.store, agent.settings, world.clock()).healthy
+        waited.append(timeout)
+        if len(world.fake_gateway.requests) >= 6:
+            stop.set()
+            return True
+        raise TimeoutError
 
-    await asyncio.wait_for(asyncio.gather(run.run(stop), watch()), timeout=10)
+    monkeypatch.setattr(asyncio, "wait_for", passes)
+    await run.run(stop)
 
-    # Four tries: the fourth wait, longer than the window, has begun.
-    assert len(world.fake_gateway.requests) >= 4
-    assert all(seen)
+    # The last wait alone was longer than the window, in slices of a poll.
+    assert backoff(agent.settings, 5) > healthy_for.total_seconds()
+    assert sum(waited) > backoff(agent.settings, 5)
+    assert max(waited) <= agent.settings.poll_seconds
 
 
 async def test_a_state_file_error_ends_the_loop(

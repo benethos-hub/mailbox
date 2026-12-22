@@ -118,3 +118,11 @@ def test_a_change_without_the_right_says_do_this() -> None:
         "The outbox is busy.",
         None,
     )
+
+
+def test_a_list_that_cannot_go_on_says_to_open_it_again(ui: TestClient) -> None:
+    """The page of a tab left open for days, or of before a restart."""
+    answer = ui.get("/ui/mail", params={"cursor": "x_gone"})
+    assert answer.status_code == 400
+    assert "This list cannot be continued from here any more." in answer.text
+    assert "invalid cursor" in answer.text

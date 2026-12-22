@@ -203,7 +203,7 @@ def test_backfill_takes_recent_messages_up(
     assert main(["backfill", "--agent", "counting", "--days", "3"]) == 0
 
     assert "1 taken up" in capsys.readouterr().out
-    assert service.requests[0].url.params["after"]
+    assert any(request.url.params.get("after") for request in service.requests)
 
 
 def test_backfill_stops_when_the_gateway_is_away(

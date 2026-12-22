@@ -66,6 +66,14 @@ def _looks_a_name_up() -> None:
     socket.getaddrinfo("mail.example.org", 443)
 
 
+def _asks_whose_address_it_is() -> None:
+    socket.gethostbyaddr(ELSEWHERE[0])
+
+
+def _asks_the_name_of_an_address() -> None:
+    socket.getnameinfo(ELSEWHERE, 0)
+
+
 def _asks_a_server() -> None:
     httpx.get("https://mail.example.org/")
 
@@ -78,6 +86,8 @@ def _asks_a_server() -> None:
         _connects_as_asyncio_does,
         _sends_as_asyncio_does,
         _looks_a_name_up,
+        _asks_whose_address_it_is,
+        _asks_the_name_of_an_address,
         _asks_a_server,
     ],
 )
@@ -98,16 +108,40 @@ def test_this_machine_is_reached(asked_beyond_this_machine: list[str]) -> None:
     assert asked_beyond_this_machine == []
 
 
+def test_an_address_in_numbers_is_asked_of_nobody(
+    asked_beyond_this_machine: list[str],
+) -> None:
+    flags = socket.NI_NUMERICHOST | socket.NI_NUMERICSERV
+
+    assert socket.getnameinfo(ELSEWHERE, flags) == ("192.0.2.1", "443")
+    assert asked_beyond_this_machine == []
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="elsewhere a pair has no port")
 def test_a_loop_keeps_no_port_after_it() -> None:
-    """Closed without a wait, so Windows keeps neither end."""
+    """Closed without a wait, so Windows keeps neither end. The loop is
+    woken over them as ever."""
+
+    async def woken() -> list[tuple[int, ...]]:
+        loop: Any = asyncio.get_running_loop()
+        await asyncio.to_thread(lambda: None)
+        kept = [
+            sock.getsockopt(socket.SOL_SOCKET, socket.SO_LINGER, 4)
+            for sock in (loop._ssock, loop._csock)
+        ]
+        return [struct.unpack("hh", one) for one in kept]
+
+    assert asyncio.run(woken()) == [(1, 0), (1, 0)]
+
+
+def test_a_pair_of_a_test_keeps_what_was_written_before_it_closed() -> None:
     one, other = socket.socketpair()
-    with one, other:
-        for sock in (one, other):
-            kept = sock.getsockopt(socket.SOL_SOCKET, socket.SO_LINGER, 4)
-            assert struct.unpack("hh", kept) == (1, 0)
-        one.sendall(b"x")
-        assert other.recv(1) == b"x"
+    with other:
+        one.sendall(b"x" * 5000)
+        one.close()
+        read = b"".join(iter(lambda: other.recv(4096), b""))
+
+    assert len(read) == 5000
 
 
 def test_a_sign_in_with_a_code_asks_no_provider(

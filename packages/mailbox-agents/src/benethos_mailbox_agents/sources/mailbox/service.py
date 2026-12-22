@@ -184,22 +184,23 @@ class Mailbox:
         no folder is named, so each role is asked for by itself. An account
         that did not answer ends the backfill with
         :class:`MailboxUnavailableError`, so its messages are not left out
-        without a word."""
+        without a word, and with :class:`AccountUnavailableError` where it
+        is the one asked for."""
+        alone = accounts[0] if accounts and len(accounts) == 1 else None
         refs: dict[MessageRef, None] = {}
         for role in roles:
 
             async def read(cursor: str | None, role: str = role) -> Page:
-                return answered(
-                    await self._ask(
-                        lambda: self._client.list_all_messages(
-                            accounts=accounts or None,
-                            folder=role,
-                            after=since.isoformat(),
-                            limit=_PAGE,
-                            cursor=cursor,
-                        )
+                page = await self._ask(
+                    lambda: self._client.list_all_messages(
+                        accounts=accounts or None,
+                        folder=role,
+                        after=since.isoformat(),
+                        limit=_PAGE,
+                        cursor=cursor,
                     )
                 )
+                return answered(page, alone)
 
             async for item in items(read):
                 if item.account_id:
