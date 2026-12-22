@@ -796,6 +796,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an installation is opened at
   its public address: at a plain http address beside it, other than
   localhost, a browser no longer keeps the sign-in.
+- `benethos-mailbox-service`: the cursor of `GET /v1/messages`, the list
+  across accounts, is some 34 characters with any number of accounts. It
+  grew with each account, to some thousands of characters, which a model
+  read and wrote with each page. The service keeps the place of a list in memory for a
+  day after its last use, the last 50 of a user and 1,000 of all. A cursor
+  dropped or from before a restart answers `400`, "invalid cursor", as
+  one made up does. The UI then says to open the list again.
 
 ### Fixed
 - The production folders: a first run of `setup.sh` cut off half way is

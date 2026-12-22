@@ -1,12 +1,13 @@
-"""Lists across accounts: where each account stands, the merge order, the
-cursor that carries it, and running one step on every account at once."""
+"""Lists across accounts: where each account stands, the merge order, and
+running one step on every account at once."""
 
 from __future__ import annotations
 
 import hashlib
+import json
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, TypeVar
+from typing import TypeVar
 
 import anyio
 
@@ -16,11 +17,8 @@ from ...common import opaque
 from ...common.chunks import batched
 from ...data.models import AccountFailure, MessageSummary, received_or_written
 from ...errors import BadRequestError, MailboxServiceError
-from .. import paging
 
 T = TypeVar("T")
-
-_CURSOR_PREFIX = "x_"
 
 
 @dataclass
@@ -52,27 +50,9 @@ _MARK = 8  # characters of one mark, six bytes in base64
 
 
 def mark(native_id: str) -> str:
-    """A short stand-in for a provider's id in the cursor."""
+    """A short stand-in for a provider's id among those given."""
     digest = hashlib.sha256(native_id.encode("utf-8")).digest()
     return opaque.to_base64(digest[:_MARK_BYTES])
-
-
-# The cursor goes into a URL, and the web server takes 16 KiB for the
-# request line and the headers. Measured 2026-12-22: about 300 characters
-# an account, 11 for each mark.
-_CURSOR_LENGTH = 12_000
-_PER_ACCOUNT = 300
-_PER_MARK = 11
-_SMALLEST_PAGE = 10
-
-
-def page_size(limit: int, accounts: int) -> int:
-    """The size of the pages an account is read in for a list of ``limit``
-    messages: as many, or fewer where the marks of a page begun in each of
-    ``accounts`` would make the cursor too long for a URL. Each account
-    then reads more pages for one of the list."""
-    room = _CURSOR_LENGTH // max(accounts, 1) - _PER_ACCOUNT
-    return min(limit, max(_SMALLEST_PAGE, room // _PER_MARK))
 
 
 @dataclass
@@ -160,44 +140,36 @@ def advance(position: Position, window: list[Chunk], consumed: int) -> Position:
 
 @dataclass(frozen=True)
 class Positions:
-    """Where each account stands, and the size of the pages it is read in
-    (``page_size``)."""
+    """Where each account stands, and the size of the pages it is read in,
+    the ``limit`` of the list's first page."""
 
     at: dict[str, Position]
     size: int
 
 
-def encode_cursor(positions: Positions, query: str) -> str:
+def written(positions: Positions, query: str) -> str:
+    """The positions as the service keeps them between two pages
+    (``places``)."""
     state = {
         a: [p.folder_id, p.cursor, "".join(p.given), p.done]
         for a, p in positions.at.items()
     }
-    return paging.encode_cursor(
-        _CURSOR_PREFIX, {"q": query, "at": state, "size": positions.size}
+    return json.dumps({"q": query, "at": state, "size": positions.size})
+
+
+def read(text: str, query: str) -> Positions:
+    """The positions of ``written``. Those of another search, folder or
+    filter are refused: they mean nothing for this one."""
+    state = json.loads(text)
+    if state["q"] != query:
+        raise BadRequestError("the cursor belongs to another search: start without it")
+    return Positions(
+        {
+            account_id: Position(folder_id, cursor, _marks(given), done)
+            for account_id, (folder_id, cursor, given, done) in state["at"].items()
+        },
+        state["size"],
     )
-
-
-def decode_cursor(value: str, query: str) -> Positions:
-    """Where each account stands. A cursor of another search, folder or
-    filter is refused: its positions mean nothing for this one."""
-
-    def positions(state: Any) -> Positions:
-        if state["q"] != query:
-            raise BadRequestError(
-                "the cursor belongs to another search: start without it"
-            )
-        size = int(state["size"])
-        if not 1 <= size <= paging.LARGEST:
-            raise ValueError(size)
-        return Positions(
-            {
-                account_id: Position(folder_id, cursor, _marks(given), bool(done))
-                for account_id, (folder_id, cursor, given, done) in state["at"].items()
-            },
-            size,
-        )
-
-    return paging.decode_cursor(_CURSOR_PREFIX, value, positions)
 
 
 def _marks(joined: str) -> tuple[str, ...]:

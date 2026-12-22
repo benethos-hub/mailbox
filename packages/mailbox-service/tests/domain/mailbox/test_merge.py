@@ -9,22 +9,18 @@ import pytest
 
 from benethos_mailbox_common.log import redact
 from benethos_mailbox_service.data.models import AccountFailure, MessageSummary
-from benethos_mailbox_service.data.providers.imap import mappers
-from benethos_mailbox_service.domain.mailbox.cursors import Cursors
 from benethos_mailbox_service.domain.mailbox.merge import (
     Chunk,
     Position,
     Positions,
     advance,
-    decode_cursor,
-    encode_cursor,
     left_of,
     mark,
     newest_of,
-    page_size,
     per_account,
+    read,
+    written,
 )
-from benethos_mailbox_service.domain.paging import LARGEST
 from benethos_mailbox_service.errors import (
     BadRequestError,
     ProviderError,
@@ -76,30 +72,22 @@ def test_the_position_after_what_was_handed_out() -> None:
     assert advance(start, window, 3) == Position("all", None, done=True)
 
 
-def test_the_cursor_carries_positions_and_size() -> None:
+def test_the_positions_and_the_size_are_read_as_written() -> None:
     positions = Positions(
         {
             "acc_a": Position("inbox", "c1", (mark("x"), mark("y"))),
             "acc_b": Position("", None),
+            "acc_c": Position("inbox", None, done=True),
         },
         25,
     )
-    assert decode_cursor(encode_cursor(positions, "q1"), "q1") == positions
+    assert read(written(positions, "q1"), "q1") == positions
 
 
-def test_a_cursor_of_another_search_is_refused() -> None:
-    cursor = encode_cursor(Positions({}, 10), "q1")
+def test_the_positions_of_another_search_are_refused() -> None:
+    text = written(Positions({}, 10), "q1")
     with pytest.raises(BadRequestError, match="another search"):
-        decode_cursor(cursor, "q2")
-
-
-@pytest.mark.parametrize("size", [0, LARGEST + 1])
-def test_a_cursor_without_a_size_the_api_allows_is_refused(size: int) -> None:
-    """A forged size would make every account read pages of it."""
-    cursor = encode_cursor(Positions({}, size), "q1")
-    with pytest.raises(BadRequestError):
-        decode_cursor(cursor, "q1")
-    assert decode_cursor(encode_cursor(Positions({}, LARGEST), "q1"), "q1").size == 200
+        read(text, "q2")
 
 
 async def test_the_error_of_an_account_that_fails_is_redacted() -> None:
@@ -139,26 +127,3 @@ def test_a_page_read_again_leaves_out_what_it_gave() -> None:
     assert advance(Position("all", "c1", given), [found], 1) == Position(
         "all", "c1", (mark("b"), mark("new"))
     )
-
-
-@pytest.mark.parametrize("limit", [1, 20, 50, LARGEST])
-@pytest.mark.parametrize("accounts", [1, 4, 10, 20, 30])
-def test_the_cursor_fits_a_url(limit: int, accounts: int) -> None:
-    """With a page begun in every account and all of it but one message
-    given. The web server takes 16 KiB of request line and headers."""
-    size = page_size(limit, accounts)
-    assert 1 <= size <= limit
-    place = mappers.cursor("INBOX/A folder", 1_700_000_000, 1_234_567, "0" * 16)
-    folder = mappers.folder_id("INBOX/A folder")
-    begun = {
-        f"acc_{n:064x}": Position(
-            folder, place, tuple(mark(f"{n} {i}") for i in range(size - 1))
-        )
-        for n in range(accounts)
-    }
-    cursor = Cursors().seal(encode_cursor(Positions(begun, size), "0" * 32))
-    assert cursor is not None and len(cursor) < 14_000
-
-
-def test_a_few_accounts_are_read_in_pages_of_the_list() -> None:
-    assert page_size(50, 4) == 50 and page_size(LARGEST, 1) == LARGEST

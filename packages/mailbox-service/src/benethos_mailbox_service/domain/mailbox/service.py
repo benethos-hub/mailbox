@@ -79,7 +79,7 @@ class MailboxService:
         self._reading = Reading(self._calls, sync)
         self._cursors = Cursors()
         self._changes = sync.feed
-        self._across = AcrossAccounts(self._calls)
+        self._across = AcrossAccounts(self._calls, clock)
         self._folders = Folders(self._calls)
         self._guards = Guards(self._calls, self._reading, self._folders)
         self._threads = Threads(self._calls, self._folders, thread_messages)
@@ -432,16 +432,16 @@ class MailboxService:
         limit: int,
         cursor: str | None,
     ) -> MessagePage:
-        """Messages of several accounts, merged newest first: ``across``."""
-        page = await self._across.list_all_messages(
+        """Messages of several accounts, merged newest first: ``across``. Its
+        cursor names nothing a caller could make up, so it has no seal."""
+        return await self._across.list_all_messages(
             access,
             account_ids=account_ids,
             folder_role=folder_role,
             search=search,
             limit=limit,
-            cursor=self._cursors.open(cursor),
+            cursor=cursor,
         )
-        return self._cursors.sealed(page)
 
 
 def _heard(

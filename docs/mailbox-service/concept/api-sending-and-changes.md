@@ -313,11 +313,15 @@ advisor" need, whichever account it went to.
 - `folder` takes a **role** only (`inbox`, `sent`, …), since folder ids
   belong to one account.
 - The accounts are asked in parallel, the results merged by the time
-  received, newest first. The cursor is opaque and carries the position
-  in every account: its page, and which messages of it were given, so one
-  archived or arrived between two pages moves no other (2026-12-22). With
-  many accounts an account is read in smaller pages, so the cursor fits
-  a URL. Each account gives the start of its own list: IMAP lists by arrival,
+  received, newest first. The position in every account, its page and
+  which messages of it were given, is kept by the service, so one archived
+  or arrived between two pages moves no other. The cursor is a short name
+  for it, some 34 characters with any number of accounts, since a model
+  that lists mail reads and writes it with each page (2026-12-22). It
+  belongs to its user and is kept in memory for a day after its last use,
+  the last 50 of a user and 1,000 of all. A cursor dropped, or from before
+  the service started last, answers `400`, "invalid cursor", as one made
+  up does, and the list starts again. Each account gives the start of its own list: IMAP lists by arrival,
   so an old mail filed late may come a page early, but no message is
   skipped or given twice. Each page is newest first. An account reads
   at most ten of its own pages for one page of the list. Where the

@@ -1,7 +1,8 @@
 """Messages of several accounts in one list, merged newest first.
 
-Each account is read in windows of its own pages. The cursor carries
-where each account stands (``merge``). Accounts the caller may not read
+Each account is read in windows of its own pages. Where each account
+stands is kept between two pages (``places``), the cursor names it.
+Accounts the caller may not read
 are left out without a word, like in ``list_accounts``. An account that
 fails leaves the page incomplete, it does not fail the request. So does
 one without the folder of the role asked for, on the first page.
@@ -9,6 +10,10 @@ one without the folder of the role asked for, on the first page.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import datetime
+
+from ...common.clock import utc_now
 from ...data.models import (
     AccountFailure,
     FolderRole,
@@ -23,6 +28,7 @@ from ..rights import Access
 from . import merge
 from .calls import Calls
 from .fingerprint import fingerprint
+from .places import Places
 from .reach import Reach, reach_of
 
 OPERATION = "list_all_messages"
@@ -34,8 +40,9 @@ PAGES = 10
 
 
 class AcrossAccounts:
-    def __init__(self, calls: Calls) -> None:
+    def __init__(self, calls: Calls, clock: Callable[[], datetime] = utc_now) -> None:
         self._calls = calls
+        self._places = Places(clock)
 
     async def list_all_messages(
         self,
@@ -50,17 +57,15 @@ class AcrossAccounts:
         failures: list[AccountFailure] = []
         allowed = access.among(OPERATION, self._calls.ids(), account_ids)
         visible, reaches = await self._visible(access, allowed, failures)
-        # A cursor of the time a list without a role was every folder
-        # answers for another query, and is refused once.
         folder_role = folder_role or FolderRole.INBOX
         query = fingerprint(folder_role, search)
         if cursor:
-            carried = merge.decode_cursor(cursor, query)
+            carried = merge.read(self._places.at(access.user_id, cursor), query)
             positions = {a: p for a, p in carried.at.items() if a in allowed}
             size = carried.size
         else:
             positions = {a: merge.Position("", None) for a in allowed}
-            size = merge.page_size(limit, len(allowed))
+            size = limit
         await self._place(positions, visible, folder_role, failures, reaches)
         window = merge.Window(size, limit)
         chunks = await merge.per_account(
@@ -84,13 +89,10 @@ class AcrossAccounts:
             }
         items = await self._merged(chunks, positions, limit)
         more = any(not p.done for p in positions.values())
+        place = merge.written(merge.Positions(positions, size), query)
         return MessagePage(
             items=items,
-            next_cursor=(
-                merge.encode_cursor(merge.Positions(positions, size), query)
-                if more
-                else None
-            ),
+            next_cursor=self._places.keep(access.user_id, place) if more else None,
             incomplete=failures,
         )
 
