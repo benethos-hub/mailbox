@@ -14,7 +14,7 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
 
 from .phone_helpers import PHONE, WIDE, box_of, opened
-from .pixels import painted
+from .pixel_helpers import painted
 
 
 def test_the_actions_of_a_row_stay_in_view_on_a_phone(
