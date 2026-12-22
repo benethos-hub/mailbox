@@ -156,6 +156,7 @@ def test_a_row_shows_no_whole_id_as_text(
     assert anna.id in page
     assert anna.id not in re.sub(r'"[^"]*"', '""', page)
     assert 'title="Everything about this record"' in page
+    assert '<span class="word">This record</span>' in page
     assert f'<span class="mono" title="{anna.id}">{anna.id[:12]}…</span>' in page
     narrowed = app_client.get("/ui/audit", params={"record": anna.id}).text
     assert '<span class="mono">users.created</span>' in narrowed

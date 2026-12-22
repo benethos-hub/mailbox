@@ -346,7 +346,9 @@ record, a user, an account, a webhook or a role, while the record
 exists and the reader may open that page (2026-12-22). An icon at the
 row's end, **Everything about this record**, narrows the list to the
 record of the row (2026-12-12), and is left out on the list narrowed to
-it. The card of a user's activity links the same way. What is stored
+it. Where it gets its word back, in a narrow window, the word is the
+shorter **This record**, so the column that stays at the right edge
+leaves the outcome in view. The card of a user's activity links the same way. What is stored
 and what the API answers stay whole. Unlike the log it outlives
 a restart, for `MAILBOX_SERVICE_AUDIT_DAYS` days.
 

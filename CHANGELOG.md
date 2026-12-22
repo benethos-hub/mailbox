@@ -734,6 +734,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a tick box keeps its size beside words
   that wrap, such as the rights of a grant and the events of a webhook
   in a narrow window, instead of being squeezed down to 8 px wide.
+- `benethos-mailbox-service`: in a narrow window the button at the end
+  of a row of the Audit says This record instead of Everything about
+  this record, which stays its tooltip, so the actions that stay at
+  the right edge no longer cover the column Outcome.
 
 ## [0.19.0] - 2026-12-20
 

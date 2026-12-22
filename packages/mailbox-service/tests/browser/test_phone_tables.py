@@ -123,3 +123,22 @@ def test_the_sticky_actions_take_the_colour_of_their_row(
             row = _colour(page, "main tbody tr:first-child td:first-child")
             actions = "main tbody tr:first-child td.actions"
             assert _colour(page, actions) == row, path
+
+
+def test_the_actions_of_the_audit_leave_its_outcome_in_view(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    """At 700 px the cell that stays at the right edge took a third of the
+    audit with the words of its one button and covered the column
+    Outcome. The button there has a shorter word."""
+    with opened(browser, settings, services, {"width": 700, "height": 900}) as (
+        page,
+        base,
+        _,
+    ):
+        page.goto(f"{base}/ui/audit")
+        outcome = page.locator("main thead th", has_text="Outcome").bounding_box()
+        actions = box_of(page, "main thead th.actions")
+        assert outcome
+        assert outcome["x"] + outcome["width"] <= actions["x"] + 0.5
+        expect(page.locator("main td.actions .word").first).to_have_text("This record")

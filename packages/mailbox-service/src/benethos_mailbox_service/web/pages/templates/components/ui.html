@@ -21,14 +21,16 @@
    (docs/mailbox-service/ui/look.md). ``word`` True or False decides it
    for one control. #}
 {% set PLAIN_ICONS = ["pencil", "trash", "plus-lg", "envelope"] %}
-{% macro _face(name, label, alone=False, word=None) %}{% if alone %}{{ _svg(name) }}{% if word or (word is none and name not in PLAIN_ICONS) %}<span class="word">{{ label }}</span>{% endif %}{% else %}{{ _svg(name) }} {{ label }}{% endif %}{% endmacro %}
+{% macro _face(name, label, alone=False, word=None) %}{% if alone %}{{ _svg(name) }}{% if word or (word is none and name not in PLAIN_ICONS) %}<span class="word">{{ word if word is string else label }}</span>{% endif %}{% else %}{{ _svg(name) }} {{ label }}{% endif %}{% endmacro %}
 
 {# The attributes of a control that asks before it goes on: the question,
    the word of its button, red for what cannot be undone. #}
 {% macro _asks(confirm, label, danger) %}{% if confirm %} data-confirm="{{ confirm }}" data-confirm-label="{{ label }}"{% if danger %} data-confirm-danger{% endif %}{% endif %}{% endmacro %}
 
 {# A link that looks like a button, with an icon. ``alone``: the icon
-   only, ``label`` its tooltip and ``name`` what a screen reader hears. #}
+   only, ``label`` its tooltip and ``name`` what a screen reader hears.
+   ``word``: whether the icon gets its word back where no tooltip shows,
+   or a shorter word of its own there. #}
 {% macro link_button(url, label, icon, alone=False, word=None, cls="small", name=None, busy=False) %}<a class="btn {{ cls }}{{ ' icon-btn' if alone }}" href="{{ url }}"{% if busy %} data-busy{% endif %}{% if alone %} title="{{ label }}" aria-label="{{ name or label }}"{% endif %}>{{ _face(icon, label, alone, word) }}</a>{% endmacro %}
 
 {# A button that copies the text of the element ``target`` (an id),
