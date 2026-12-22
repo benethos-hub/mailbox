@@ -63,10 +63,6 @@
   {{ enter_button("Save") }}
   {% call card("Change", meta="You can hand out only rights you hold yourself.") %}
     <div class="form-grid">
-      <div class="field">
-        <label for="f-name">Name</label>
-        <input id="f-name" name="name" value="{{ typed.name if typed else user.name }}" required />
-      </div>
       {% if not is_me %}
       {# The same choice as on New user, so it reads alike in both. #}
       <div class="field" id="sign-in">
@@ -260,6 +256,37 @@
 {% endif %}
 
 {% elif tab == "settings" %}
+{# Name and description, by whoever may change the user, the facts to
+   everyone else (docs/mailbox-service/ui/pages.md 3). #}
+{% if can_update %}
+{% set about = typed_about or {"name": user.name, "description": user.description or ""} %}
+{% set bad_name = err if typed_about and err_field == "name" else none %}
+{% set bad_text = err if typed_about and err_field == "description" else none %}
+<form method="post" action="/ui/users/{{ user.id }}/about" data-unsaved{% if typed_about %} data-typed{% endif %}>
+  {{ csrf_field() }}
+  {% call card("Name and description", meta="The name signs in to the UI and stands in the audit.") %}
+    <div class="form-grid stack">
+      <div class="field{{ ' invalid' if bad_name }}">
+        <label for="f-about-name">Name</label>
+        <input id="f-about-name" name="name" value="{{ about.name }}" required autocomplete="off" spellcheck="false"{{ invalid("name", bad_name) }} />
+        {{ field_error("name", bad_name) }}
+      </div>
+      <div class="field{{ ' invalid' if bad_text }}">
+        <label for="f-about-description">Description</label>
+        <input id="f-about-description" name="description" value="{{ about.description }}" maxlength="{{ MAX_DESCRIPTION }}" aria-describedby="h-about-description"{{ invalid("description", bad_text) }} />
+        {{ field_error("description", bad_text) }}
+        <span class="hint" id="h-about-description">Optional. What this user is or is for.</span>
+      </div>
+    </div>
+    <div class="form-actions"><button class="primary" type="submit">{{ icon("check-lg") }} Save</button></div>
+  {% endcall %}
+</form>
+{% else %}
+{% call facts("Name and description") %}
+  {{ fact("Name", user.name) }}
+  {{ fact("Description", user.description or "none") }}
+{% endcall %}
+{% endif %}
 {% if is_me and user.ui_sign_in %}
 {{ own_password(False, pw_needs_code, pw_ways, back="settings", meta="A few words in a row make a good one. Changing it signs out your other sessions.") }}
 {% endif %}

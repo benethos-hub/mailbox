@@ -85,6 +85,8 @@ FILLED: dict[str, dict[str, str | list[str]]] = {
     "/ui/accounts/{account_id}/mail/batch": {"ids": ["m1"], "action": "read"},
     "/ui/accounts/{account_id}/folders": {"name": "Projects"},
     "/ui/users/batch": {"user": ["{user_id}"], "action": "disable"},
+    # Asks for the right first, filled so that nothing else could refuse it.
+    "/ui/users/{user_id}/about": {"name": "renamed", "description": "By the walk"},
     "/ui/users/{user_id}/tokens/revoke": {"token": ["{token_id}"]},
     "/ui/users/{user_id}/connections/{app_id}/end": {},
     "/ui/webhooks": {**HOOK, "every": "1"},

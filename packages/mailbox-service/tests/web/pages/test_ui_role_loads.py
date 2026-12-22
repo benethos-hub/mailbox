@@ -117,7 +117,6 @@ def test_a_load_on_a_user_page_keeps_its_rows_and_stores_nothing(
         ui,
         f"/ui/users/{anna.id}/load",
         {
-            "name": "Anna B",
             "grants": "2",
             "g0_accounts": account_id,
             "g0_allow": "mail.read",
@@ -125,7 +124,6 @@ def test_a_load_on_a_user_page_keeps_its_rows_and_stores_nothing(
         },
     )
     assert LOADED.format("tpl") in page.text
-    assert 'value="Anna B"' in page.text
     assert '<span class="tag">from the role tpl</span>' in page.text
     assert "From the role tpl: choose its accounts." in page.text
     # The role holds no folders, so nothing asks to check them.

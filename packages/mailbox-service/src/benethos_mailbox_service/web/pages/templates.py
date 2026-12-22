@@ -34,6 +34,7 @@ from ...domain.auth import MAX_CODE, MAX_PASSWORD, MIN_PASSWORD
 from ...domain.rights import Access
 from ...domain.rights import connection_of as app_of
 from ...domain.system import Attention
+from ...domain.users import MAX_DESCRIPTION
 from ...errors import MailboxServiceError
 from ..services import get_status
 from . import refusals, words
@@ -246,6 +247,7 @@ templates.env.globals.update(
     VERSION=__version__,
     # The limits the domain checks, for the fields of the forms.
     MAX_CODE=MAX_CODE,
+    MAX_DESCRIPTION=MAX_DESCRIPTION,
     MIN_PASSWORD=MIN_PASSWORD,
     MAX_PASSWORD=MAX_PASSWORD,
     time_zone=time_zone,

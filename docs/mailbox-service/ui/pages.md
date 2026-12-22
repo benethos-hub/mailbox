@@ -36,7 +36,15 @@ none (5).
 also without `users.read`: it shows the user and its rights, and no
 other user (2026-12-21). Its tab **Settings**, the first of a user's
 page and the one the own page opens on (2026-12-22), holds what the
-person sets for themself. **Change your password** holds the new
+person sets for themself. Its first card, **Name and description**,
+holds the user's name and an optional description of one line, at
+most 200 characters, of what the user is or is for. Whoever may change
+the user (`update_user` over a user the caller covers) saves both with
+the card's Save, which posts to a route of its own, so the roles and
+grants of the tab Rights are never sent from there. Anyone else, the
+user itself without that right among them, reads both as facts. A
+refusal marks its field and keeps what was typed (2026-12-22).
+**Change your password** holds the new
 password twice, and its button asks the current password in the
 page's dialog, with a second factor that factor too (4.7). The
 **Time zone** shows the zone that holds. The **Addresses to fetch

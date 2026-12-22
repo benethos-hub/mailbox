@@ -631,6 +631,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   account can do, where a setting comes from and that it is read at the
   start, a user of the API alone, a role that is a template, and the dot
   of unread mail.
+- `benethos-mailbox-service`: a user's name is changed at the top of
+  the tab Settings of the user's page, beside its description, in the
+  card Name and description with a Save of its own. The card Change of
+  the tab Rights no longer holds the name. Without the right to change
+  the user, both are shown as facts.
 - `benethos-mailbox-service`: Settings is the first tab of a user's
   page. The own page opens on it and another user's on Rights, and a
   form of Rights, such as Change or a role loaded, comes back to Rights.

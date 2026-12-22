@@ -207,12 +207,11 @@ def test_change_disable_and_delete_a_user(ui: TestClient, services: Services) ->
     )
     url = f"/ui/users/{user.id}"
     page = ui.get(url).text
-    assert 'value="helper"' in page and "Delete user" in page
+    assert "Delete user" in page
     saved = post(
         ui,
         url,
         {
-            "name": "helper2",
             "disabled": "1",
             "grants": "2",
             "g0_accounts": "*",
@@ -224,7 +223,7 @@ def test_change_disable_and_delete_a_user(ui: TestClient, services: Services) ->
     )
     assert "Saved." in saved.text
     changed = services.users.get_user(ADMIN, user.id)
-    assert changed.name == "helper2" and changed.disabled
+    assert changed.name == "helper" and changed.disabled
     assert changed.grants == [Grant(accounts=["*"], allow=["audit"])]
     deleted = post(ui, f"{url}/delete")
     assert "User deleted" in deleted.text

@@ -58,7 +58,8 @@ def test_a_refused_change_comes_back_on_rights(
     ui: TestClient, services: Services
 ) -> None:
     bot = services.users.create_user(ADMIN, "bot", [], [])
-    refused = post(ui, f"/ui/users/{bot.id}?tab=access", {"name": "admin"})
+    bad = {"grants": "1", "g0_accounts": "*", "g0_allow": "mail.read", "g0_max": "x"}
+    refused = post(ui, f"/ui/users/{bot.id}?tab=access", bad)
     assert refused.status_code == 400 and "<h2>Change</h2>" in refused.text
 
 

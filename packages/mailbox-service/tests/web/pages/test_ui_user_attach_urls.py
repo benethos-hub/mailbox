@@ -45,7 +45,7 @@ def _field(entry: str) -> str:
     return f'name="attach_urls" value="{entry}"'
 
 
-def test_the_form_of_name_and_rights_no_longer_holds_the_list(
+def test_the_form_of_the_rights_no_longer_holds_the_list(
     services: Services,
 ) -> None:
     browser = signed_in(services)
@@ -56,15 +56,16 @@ def test_the_form_of_name_and_rights_no_longer_holds_the_list(
     assert f'action="{_url(user.id)}"' in page
     assert _field(SHARED) in page and f'aria-label="Remove {SHARED}"' in page
     assert "data-list-new" in page
-    # The big form saves without a password and leaves the list.
-    saved = post(
-        browser,
-        f"/ui/users/{user.id}",
-        {"name": "renamed", "attach_urls_shown": "1", "attach_urls": LOCAL},
-    )
+    # The big form and the card of the name save without a password and
+    # leave the list.
+    sent = {"attach_urls_shown": "1", "attach_urls": LOCAL}
+    saved = post(browser, f"/ui/users/{user.id}", {**sent, "disabled": "1"})
     assert "Saved." in saved.text
+    renamed = post(browser, f"/ui/users/{user.id}/about", {**sent, "name": "renamed"})
+    assert "Saved." in renamed.text
     changed = services.users.get_user(ADMIN, user.id)
-    assert (changed.name, changed.attach_urls) == ("renamed", [SHARED])
+    assert (changed.name, changed.disabled) == ("renamed", True)
+    assert changed.attach_urls == [SHARED]
 
 
 def test_an_administrator_saves_several_changes_at_once_with_its_own_password(

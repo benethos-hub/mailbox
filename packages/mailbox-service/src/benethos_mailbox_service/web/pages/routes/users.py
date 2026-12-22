@@ -261,14 +261,16 @@ async def user_page(
     token_form: FormData | None = None,
     typed_urls: list[str] | None = None,
     url_review: AddressReview | None = None,
+    about: dict[str, str] | None = None,
     err: str | None = None,
     msg: str | None = None,
     first: str | None = None,
 ) -> HTMLResponse:
     """A user's page, at one of its tabs. With ``form`` its editor shows
     what was typed, on Rights, with ``token_form`` the fields of a new
-    token do, on Access, with ``typed_urls`` the addresses do, on
-    Settings. Every user opens their own."""
+    token do, on Access, with ``typed_urls`` the addresses and with
+    ``about`` the name and description do, on Settings. Every user opens
+    their own."""
     own = user_id == caller.user_id
     found = users.own_user(caller) if own else users.get_user(caller, user_id)
     typed = UserForm.of(form) if form is not None else None
@@ -304,6 +306,7 @@ async def user_page(
         msg=msg,
         typed=typed,
         typed_token=TokenForm.of(token_form) if token_form is not None else None,
+        typed_about=about,
         open_dialog=DIALOG if url_review is not None else None,
         open_first=first,
         user=found,
@@ -343,7 +346,7 @@ async def user_page(
         outcomes=audit_routes.OUTCOMES,
         activity_pages=audit_routes.record_pages(request, caller, activity or []),
         **editor(request, caller, found.service, found.grants, form),
-        **_tabs(request, caller, user_id, form, token_form, typed_urls is not None),
+        **_tabs(request, caller, user_id, form, token_form, typed_urls, about),
     )
 
 
@@ -390,7 +393,7 @@ def _tabs(
     user_id: str,
     form: FormData | None,
     token_form: FormData | None,
-    urls_typed: bool = False,
+    *typed_settings: object,
 ) -> dict[str, Any]:
     """The tabs the caller sees, each with its address, and the one shown:
     the one of a refused form, else the one the address names, else
@@ -408,7 +411,7 @@ def _tabs(
         tab = "rights"
     elif token_form is not None:
         tab = "access"
-    elif urls_typed:
+    elif any(typed is not None for typed in typed_settings):
         tab = "settings"
     return {"tabs_shown": shown, "tab": tab}
 
@@ -442,7 +445,6 @@ async def update_user(
         users.update_user(
             caller,
             user_id,
-            name=typed.name or None,
             roles=typed.roles,
             service=read_service(form),
             grants=read_grants(form, zone_of(request)),

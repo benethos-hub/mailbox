@@ -228,3 +228,7 @@ These rules bind every page.
 - 2026-12-22: Settings is the first tab of a user's page. The own page
   opens on it, another user's on Rights, and a form of Rights comes
   back to Rights (6.3).
+- 2026-12-22: a user's name and its description stand at the top of
+  the tab Settings, in a card of their own, changed by whoever may
+  change the user and shown as facts to anyone else. The name left the
+  card Change of the tab Rights (3).

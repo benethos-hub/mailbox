@@ -160,13 +160,15 @@ drawn by the service, in this order: **Settings**, **Rights**,
 **Access** and **Activity**. Without a tab named, the person's own page
 opens on Settings and another user's on Rights, and a form of Rights
 comes back to Rights (2026-12-22). **Rights** holds the facts, the effective rights
-and the Change card, **Access** with the sign-in (to the UI, the second
+and the Change card, which no longer holds the name, **Access** with the sign-in (to the UI, the second
 factor, the last sign-in, and for the person's own page the links to
 Password and Second factor). In the effective rights, accounts with the
 same rights and the same sending share a row that names them, "every
 account" when all accounts share it and it holds just what the grants
 on every account give, as an account added later would get
-(2026-12-12). The tab **Settings** shows the user's **Addresses to
+(2026-12-12). The tab **Settings** starts with the card **Name and
+description**, saved by whoever may change the user ([pages.md](pages.md)
+3), and shows the user's **Addresses to
 fetch files from**, which the MCP server may
 fetch a file to attach from for that user beside those of the
 installation (the setting `attach_urls`). Whoever may update the user
