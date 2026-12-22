@@ -587,6 +587,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   own instead of pushing Reply out of view.
 - `benethos-mailbox-service`: on a phone the recovery codes stand in
   one column, no longer half under the button that copies them.
+- `benethos-mailbox-service`: in a narrow window the folders of a mail
+  page fold away above the mail, their head naming the folder shown,
+  and open with a tap.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

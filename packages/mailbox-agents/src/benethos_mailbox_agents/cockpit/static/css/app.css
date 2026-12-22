@@ -776,6 +776,19 @@ label.icon-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 
 
 .mail-layout { display: grid; gap: var(--gap); grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
 .folders ul { list-style: none; margin: 0; padding: 6px; }
+/* The folder card folds on a phone: its summary names the folder shown.
+   In a wider window it stands open, its summary hidden, where the
+   browser lets a page show a folded details' content. */
+details.folders > header h2 { display: none; }
+details.folders > header:not(:has(.right)) { display: none; }
+@supports selector(::details-content) {
+  @media (min-width: 861px) {
+    details.card.folders > summary.card-summary { display: none; }
+    details.folders::details-content { display: block; content-visibility: visible; }
+    details.folders > header { display: flex; }
+    details.folders > header h2 { display: block; }
+  }
+}
 .folders a {
   display: flex; gap: 6px; align-items: center;
   padding: 5px 8px; border-radius: var(--radius-sm);

@@ -145,3 +145,28 @@ def test_the_head_of_a_message_fits_a_narrow_window(
         assert width <= TABLET["width"]
         reply = box_of(page, ".topbar .right a.primary")
         assert reply["x"] + reply["width"] <= TABLET["width"]
+
+
+def test_the_folders_fold_away_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}/mail")
+        summary = page.locator("details.folders > summary")
+        expect(summary).to_have_text("Folders · Inbox")
+        inbox = page.locator('nav[aria-label="Folders"] a.active')
+        expect(inbox).to_be_hidden()
+        summary.click()
+        expect(inbox).to_be_visible()
+        expect(page.locator("details.folders > header h2")).to_be_hidden()
+        assert violations(page) == []
+
+
+def test_the_folders_stand_open_in_a_wide_window(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, WIDE) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}/mail")
+        expect(page.locator("details.folders > summary")).to_be_hidden()
+        expect(page.locator('nav[aria-label="Folders"] a.active')).to_be_visible()
+        expect(page.locator("details.folders > header h2")).to_have_text("Folders")
