@@ -575,6 +575,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   stay in view at the right edge of a table, a shadow shows that the
   table goes on, the keyboard reaches and scrolls it, and Accounts
   leaves out the column Credentials.
+- `benethos-mailbox-service`: in a narrow window the buttons of a form,
+  such as Send, Save as draft and Cancel of a mail, wrap to a second
+  line instead of running out of the window.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

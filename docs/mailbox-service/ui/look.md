@@ -64,7 +64,8 @@ Part of [UI.md](../UI.md): section 7.
   Other tables keep their columns. Under 860 px the actions of a row
   stay at the right edge of a table wider than its card, with a
   shadow while more of it lies beyond, and the column Credentials of
-  Accounts is left to the account's page (2026-12-22).
+  Accounts is left to the account's page (2026-12-22). The buttons
+  of a form wrap to a second line where the window is too narrow.
 - **Components**: the parts pages share are macros in
   `components/ui.html`, the grant editor in `components/grants.html`, the
   connection fields in `components/connection.html`, the rows of the

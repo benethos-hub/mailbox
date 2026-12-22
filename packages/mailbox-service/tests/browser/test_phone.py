@@ -3,7 +3,7 @@ head of a message on three lines, the mail list stacked."""
 
 from __future__ import annotations
 
-from playwright.sync_api import Browser, expect
+from playwright.sync_api import Browser, Page, expect
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
@@ -92,3 +92,24 @@ def test_a_template_of_new_role_keeps_its_colon_on_a_phone(
         for gap, drop in places:
             assert abs(gap) < 1 and abs(drop) < 4
         assert violations(page) == []
+
+
+def _inside(page: Page, selector: str) -> list[str]:
+    """What of these elements reaches past the right edge of its card."""
+    return page.eval_on_selector_all(
+        selector,
+        """found => found.filter(element => {
+            const card = element.closest(".card") || document.querySelector("main");
+            const edge = card.getBoundingClientRect().right;
+            return element.getBoundingClientRect().right > edge + 1;
+        }).map(element => element.textContent.trim())""",
+    )
+
+
+def test_the_buttons_of_a_form_wrap_on_a_phone(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, PHONE) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}/compose")
+        assert page.locator("main .form-actions > *").count() >= 4
+        assert _inside(page, "main .form-actions > *") == []
