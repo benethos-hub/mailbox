@@ -14,9 +14,9 @@ from typing import TYPE_CHECKING
 from pydantic import SecretStr
 
 from benethos_mailbox_common.log import redact
-from benethos_mailbox_common.values import text
 
 from ...common.hosts import is_server
+from ...common.names import breaks_line
 from ...data.models import Abilities, Account, ProviderType
 from ...data.protocols import HostCheck, Tokens
 from ...data.providers import CredentialReader, ProviderSettings, hosts_in
@@ -102,10 +102,9 @@ def one_line_name(name: str | None) -> None:
         raise BadRequestError(
             f"the display name is longer than {LONGEST_NAME} characters"
         )
-    if text.has_control(name):
-        raise BadRequestError(
-            "the display name must not hold a line break or a control character"
-        )
+    broken = breaks_line("the display name", name)
+    if broken is not None:
+        raise BadRequestError(broken)
 
 
 def merge_settings(

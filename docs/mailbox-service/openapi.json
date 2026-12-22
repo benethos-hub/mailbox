@@ -15395,7 +15395,7 @@
           "id": {
             "type": "string",
             "title": "Id",
-            "description": "The role's name, without the spaces around it: at most 200 characters, no line break or control character, no /, and not ., .. or new."
+            "description": "The role's name, without the spaces around it: at most 200 characters, no line break, control character or invisible mark, no /, and not ., .. or new."
           },
           "service": {
             "items": {
@@ -16716,7 +16716,7 @@
               }
             ],
             "title": "Description",
-            "description": "One line of what the user is or is for, without the spaces around it: at most 200 characters, no line break or control character. An empty text or null: none."
+            "description": "One line of what the user is or is for, without the spaces around it: at most 200 characters, no line break, control character or invisible mark. An empty text or null: none."
           }
         },
         "type": "object",
@@ -16920,7 +16920,7 @@
               }
             ],
             "title": "Description",
-            "description": "One line of what the user is or is for, without the spaces around it: at most 200 characters, no line break or control character. An empty text takes it away, null keeps it."
+            "description": "One line of what the user is or is for, without the spaces around it: at most 200 characters, no line break, control character or invisible mark. An empty text takes it away, null keeps it."
           }
         },
         "type": "object",

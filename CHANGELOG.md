@@ -209,7 +209,8 @@ adheres to [Semantic Versioning](https://semver.org/).
   grant may stay without an account there.
 - `benethos-mailbox-service`: a user has an optional `description`, one
   line of what it is or is for, null while none is set, at most 200
-  characters without a line break or a control character.
+  characters without a line break, a control character or an invisible
+  mark.
   `POST /v1/users` and `PATCH /v1/users/{user_id}` take it: in a change
   null or a missing field keeps it, an empty text takes it away. A user
   read through the API carries it, and `GET /v1/me` the caller's own.
@@ -788,12 +789,22 @@ adheres to [Semantic Versioning](https://semver.org/).
   description hold no mark that turns the direction of the text and no
   character nobody sees: the space and the joiner of no width (U+200B,
   U+2060), the byte order mark, the soft hyphen, the invisible marks of
-  mathematics, annotations, shorthand and music, U+180E, and the tags of
+  mathematics, annotations, shorthand, music and hieroglyphs, U+180E, and
+  the tags of
   U+E0000 to U+E007F, which the flags of England, Scotland and Wales are
   made of.
   `values.text.has_control` finds them. U+200C, U+200D and the variation
   selectors stay, and with them the other emoji. A name stored before
-  keeps them until it is changed.
+  keeps them until it is changed. A refusal names the character and its
+  place (`values.text.control_in`), for the name of an account, a user, a
+  role, a token and a device alike. The folders of a grant may hold such
+  a character, as a server may.
+- **Breaking:** `benethos-mailbox-service`: two spellings of one name are
+  one user: a letter with its accent in one character or in two, letters
+  of full width, a space that does not break. `POST` and `PATCH` of a user
+  answer `409` where another user has the name so, and a new name is kept
+  in Unicode NFC. Users stored before stay, and each signs in with its
+  own spelling.
 - `benethos-mailbox-service`: the cookies of the UI are `Secure` also where
   `MAILBOX_SERVICE_PUBLIC_URL` is https and the proxy is not named in
   `MAILBOX_SERVICE_FORWARDED_ALLOW_IPS`. Such an installation is opened at

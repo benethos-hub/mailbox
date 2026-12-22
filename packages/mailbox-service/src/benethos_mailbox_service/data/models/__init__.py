@@ -61,7 +61,14 @@ from .discovery import (
     SourceOutcome,
     SourceReport,
 )
-from .folders import OUTSIDE_ALL, Folder, FolderCreate, FolderRole, FolderUpdate
+from .folders import (
+    FOLDER_CONTROLS,
+    OUTSIDE_ALL,
+    Folder,
+    FolderCreate,
+    FolderRole,
+    FolderUpdate,
+)
 from .messages import (
     RESERVED_KEYWORDS,
     SEARCH_TEXT_PATTERN,
@@ -118,6 +125,7 @@ from .webhooks import (
 )
 
 __all__ = [
+    "FOLDER_CONTROLS",
     "CHANGE_KINDS",
     "FEED_KINDS",
     "MOST_ACCOUNTS",

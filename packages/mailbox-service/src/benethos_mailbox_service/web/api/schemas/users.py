@@ -155,8 +155,8 @@ class PermissionCatalogue(BaseModel):
 # A user's description as it is sent.
 DESCRIPTION_DESCRIPTION = (
     "One line of what the user is or is for, without the spaces around it: "
-    f"at most {MAX_DESCRIPTION} characters, no line break or control "
-    "character."
+    f"at most {MAX_DESCRIPTION} characters, no line break, control "
+    "character or invisible mark."
 )
 
 
@@ -215,7 +215,8 @@ class RoleCreate(BaseModel):
     id: str = Field(
         description=(
             "The role's name, without the spaces around it: at most "
-            f"{MAX_NAME} characters, no line break or control character, no /, "
+            f"{MAX_NAME} characters, no line break, control character or "
+            "invisible mark, no /, "
             "and not ., .. or new."
         )
     )

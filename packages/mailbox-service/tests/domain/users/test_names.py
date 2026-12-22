@@ -1,5 +1,6 @@
 """The name of a user, a role or a token: one line, without a control
-character. A name stored before keeps its characters."""
+character, and one name however its letters are written. A name stored
+before keeps its characters."""
 
 from __future__ import annotations
 
@@ -8,6 +9,10 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.data.models import User
+
+from ...conftest import ADMIN
+
+WORDS = ("correct horse battery staple", "another passphrase of words")
 
 
 @pytest.mark.parametrize("code", [0x14, 0x0A, 0x94, 0x9B], ids=hex)
@@ -91,6 +96,71 @@ def test_a_role_id_stays_a_path_segment(client: TestClient, role_id: str) -> Non
     assert made.status_code == 400, made.text
     assert role_id not in [r["id"] for r in client.get("/v1/roles").json()]
     assert client.post("/v1/roles", json={"id": "reader.2", "grants": []}).is_success
+
+
+# The flag of Scotland, a word of Mongolian, a soft hyphen of a web page.
+@pytest.mark.parametrize(
+    ("name", "found"),
+    [
+        ("\U0001f3f4\U000e0067\U000e0062", "U+E0067 at character 2"),
+        ("\u182d\u180e\u1820", "U+180E at character 2"),
+        ("Post\u00adfach", "U+00AD at character 5"),
+    ],
+)
+def test_every_refusal_names_the_character_and_its_place(
+    client: TestClient, account_id: str, name: str, found: str
+) -> None:
+    user = f"/v1/users/{client.post('/v1/users', json={'name': 'script'}).json()['id']}"
+    for method, path, body in [
+        ("POST", "/v1/users", {"name": name}),
+        ("PATCH", user, {"description": name}),
+        ("POST", f"{user}/tokens", {"name": name}),
+        ("PATCH", f"/v1/accounts/{account_id}", {"display_name": name}),
+    ]:
+        answer = client.request(method, path, json=body)
+        assert answer.status_code == 400, path
+        said = answer.json()["error"]["message"]
+        assert said.endswith(f"or an invisible mark: {found}"), path
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        ("Rene\u0301", "Ren\u00e9"),
+        ("Anna\u00a0Schmidt", "anna schmidt"),
+        ("\uff21nna", "Anna"),
+    ],
+)
+def test_two_spellings_of_one_name_are_one_user(
+    client: TestClient, one: str, other: str
+) -> None:
+    assert client.post("/v1/users", json={"name": one}).status_code == 201
+    again = client.post("/v1/users", json={"name": other})
+    assert again.status_code == 409
+
+
+def test_a_name_is_kept_composed(client: TestClient) -> None:
+    made = client.post("/v1/users", json={"name": "Rene\u0301"})
+    assert made.json()["name"] == "Ren\u00e9"
+
+
+async def test_a_name_stored_decomposed_signs_in_as_it_is_typed(
+    services: Services,
+) -> None:
+    services.users.create_user(ADMIN, "admin", [], [], ui_sign_in=True)
+    for number, name in enumerate(("Rene\u0301", "Ren\u00e9")):
+        user = User(id=f"usr_{number}", name=name, ui_sign_in=True)
+        services.repositories.users.save(user)
+        await services.auth.passwords.set(
+            user.id, name, WORDS[number], must_change=False
+        )
+    # Two stored before such names counted as one: each by its own spelling.
+    one = await services.auth.sign_in("rene\u0301", WORDS[0], source="10.0.0.1")
+    two = await services.auth.sign_in("ren\u00e9", WORDS[1], source="10.0.0.1")
+    assert (one.user_id, two.user_id) == ("usr_0", "usr_1")
+    services.repositories.users.delete("usr_1")
+    typed = await services.auth.sign_in("ren\u00e9", WORDS[0], source="10.0.0.1")
+    assert typed.user_id == "usr_0"
 
 
 def test_a_name_stored_before_with_a_control_character_stays_usable(

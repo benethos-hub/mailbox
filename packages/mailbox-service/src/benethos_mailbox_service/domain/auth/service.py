@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 from ...common.clock import utc_now
+from ...common.names import name_folded
 from ...data.models import ApiToken, Role, SecondFactor, User
 from ...data.secrets import Begun, Party
 from ...data.storage import (
@@ -322,12 +323,12 @@ class AuthService:
         return self._access(user, source=source)
 
     def user_named(self, name: str) -> User | None:
-        """The user with this name, regardless of case."""
-        wanted = name.strip().casefold()
-        return next(
-            (u for u in self._users.list() if u.name.strip().casefold() == wanted),
-            None,
-        )
+        """The user with this name, compared ``name_folded``. Of two stored
+        before such names counted as one, the one spelled as ``name``."""
+        wanted, spelled = name_folded(name), name.strip().casefold()
+        found = [u for u in self._users.list() if name_folded(u.name) == wanted]
+        exact = (u for u in found if u.name.strip().casefold() == spelled)
+        return next(exact, found[0] if found else None)
 
     def authenticate(
         self, presented: str | None, *, source: str | None = None
