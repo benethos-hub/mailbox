@@ -16,6 +16,12 @@ from ...ui_helpers import post
 NONE = Grant(accounts=[], allow=["mail.read"])
 EVERY = Grant(accounts=["*"], allow=["mail.read"])
 
+# A role that names no account, as the lists and its page tag it.
+TEMPLATE_TAG = (
+    '<span class="tag" title="Names no account: nobody holds it, '
+    'it fills the grants of a user">template</span>'
+)
+
 
 def _held_template(services: Services) -> str:
     """A role a user holds that an account removed left a template: the
@@ -69,8 +75,14 @@ def test_the_effective_rights_show_nothing_of_a_grant_without_an_account(
     held = services.users.create_user(ADMIN, "held", ["mixed"], [])
     page = ui.get(f"/ui/users/{held.id}").text
     effective = page.split("Effective rights", 1)[1].split("<h2>Change</h2>", 1)[0]
-    assert '<span class="tag accent">mail.read</span>' in effective
-    assert '<span class="tag accent">send</span>' not in effective
+    assert (
+        '<span class="tag accent" '
+        'title="read mail, folders, threads and attachments">mail.read</span>'
+    ) in effective
+    assert (
+        '<span class="tag accent" title="send mail and see its outbox">send</span>'
+        not in effective
+    )
     assert "reads and sends anywhere" not in effective
 
 
@@ -81,7 +93,7 @@ def test_the_page_roles_tags_a_template(ui: TestClient, services: Services) -> N
     services.roles.create_role(ADMIN, "tpl", [NONE])
     services.roles.create_role(ADMIN, "readers", [EVERY])
     page = ui.get("/ui/roles").text
-    assert '>tpl</a> <span class="tag">template</span></td>' in page
+    assert f">tpl</a> {TEMPLATE_TAG}</td>" in page
     assert ">readers</a></td>" in page
 
 
@@ -90,7 +102,7 @@ def test_the_page_of_a_template_says_what_it_is(
 ) -> None:
     services.roles.create_role(ADMIN, "tpl", [NONE])
     page = ui.get("/ui/roles/tpl").text
-    assert '<span class="right"><span class="tag">template</span></span>' in page
+    assert f'<span class="right">{TEMPLATE_TAG}</span>' in page
     assert "It is loaded into the rights of a user" in page
     assert (
         '<span class="muted">on</span>\n  <span class="muted">no account</span>' in page

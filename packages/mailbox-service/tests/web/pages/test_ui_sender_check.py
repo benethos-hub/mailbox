@@ -108,7 +108,10 @@ def test_the_account_page_names_the_capability_and_the_field(
     memory.given = Abilities.of({Capability.SENDER_CHECK})
     relearn(services, account_id)
     page = ui.get(f"/ui/accounts/{account_id}").text
-    assert '<span class="tag">sender check</span>' in page
+    assert (
+        '<span class="tag" title="A message says whether its sender '
+        'passed the checks of the server">sender check</span>'
+    ) in page
     assert 'id="f-authserv_id"' in page
 
 

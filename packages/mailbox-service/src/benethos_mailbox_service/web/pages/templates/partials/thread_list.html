@@ -17,7 +17,7 @@
         {% set others = (t.participants | length) - 3 %}
         <td class="who with" title="{{ t.participants | addresses }}"><span class="line">{% for p in t.participants[:3] %}{{ p | sender_name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if others > 0 %} and {{ others }} more{% endif %}</span></td>
         <td class="name">
-          <span class="line">{% if t.unread_count %}<span class="unread-dot" aria-hidden="true"></span><span class="sr">unread: </span>{% endif %}<a href="/ui/accounts/{{ account.id }}/threads/{{ t.id | segment }}?{{ [('folder', current.id)] | urlencode }}" title="{{ t.subject | or_missing }}">{{ t.subject | or_missing }}</a></span>
+          <span class="line">{% if t.unread_count %}<span class="unread-dot" aria-hidden="true" title="Unread"></span><span class="sr">unread: </span>{% endif %}<a href="/ui/accounts/{{ account.id }}/threads/{{ t.id | segment }}?{{ [('folder', current.id)] | urlencode }}" title="{{ t.subject | or_missing }}">{{ t.subject | or_missing }}</a></span>
           {% if t.snippet %}<span class="sub line">{{ t.snippet }}</span>{% endif %}
         </td>
         <td class="date" title="{{ t.date | when }}">{{ t.date | short_date }}</td>

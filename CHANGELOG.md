@@ -615,6 +615,11 @@ adheres to [Semantic Versioning](https://semver.org/).
   leaves out the column Sending where the user sends from no account,
   and its own Settings leave out the addresses to fetch files from
   where it may neither draft nor send, keeps none and may set none.
+- `benethos-mailbox-service`: more marks of the pages say what they mean
+  on hover: a right in plain words wherever it is tagged, what an
+  account can do, where a setting comes from and that it is read at the
+  start, a user of the API alone, a role that is a template, and the dot
+  of unread mail.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

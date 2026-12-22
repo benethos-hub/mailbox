@@ -339,6 +339,6 @@ def test_where_a_value_comes_from_has_one_word(
     explained = "the configuration, that is the settings file and the environment"
     assert page.count(explained) == 1
     assert page.count("settings file") == 1 and "the environment" in page
-    tags = set(re.findall(r'<span class="tag">([a-z ]+)</span>', page))
+    tags = set(re.findall(r'<span class="tag"[^>]*>([a-z ]+)</span>', page))
     assert {"default", "from the configuration"} <= tags
     assert "set outside" not in page and "from the settings file" not in page

@@ -110,6 +110,15 @@ Part of [UI.md](../UI.md): section 7.
   icon or small button is at least 40 px each way, the small field
   beside it as high, a tick box 20 px, and the controls of a row stand
   8 px apart.
+- **Tooltips** are the browser's own `title`, no part of our own
+  (2026-12-21). A tooltip names a thing in a few words, and what a
+  person needs to decide stands in the page, never in a tooltip alone.
+  Every mark that is not plain by itself carries one: an icon alone,
+  a tag of a right with its plain words (`right_word`), what an account
+  can do, where a setting's value comes from and that it is read at
+  the start, a user of the API alone, the dot of unread mail, a text
+  cut short with its whole text. A count, a state such as active or
+  connected and a name stand plain.
 - **One icon, one meaning**: an icon says one thing on every page, and
   two controls side by side never share one. A new meaning takes an
   icon of its own.

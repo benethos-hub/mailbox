@@ -5,7 +5,7 @@
 {% block heading %}{{ role.id }}{% endblock %}
 {% block subheading %}{{ breadcrumb([("Roles", "/ui/roles"), (role.id, None)]) }}{% endblock %}
 {% block content %}
-{% set state %}{% if role_template %}<span class="tag">template</span>{% endif %}{% endset %}
+{% set state %}{% if role_template %}<span class="tag" title="Names no account: nobody holds it, it fills the grants of a user">template</span>{% endif %}{% endset %}
 {% call facts("Role", tags=state) %}
   {% call fact("Service rights") %}{{ service_of(role.service) }}{% endcall %}
   {% call fact("Grants") %}{{ grants_of(role.grants, names) }}{% endcall %}

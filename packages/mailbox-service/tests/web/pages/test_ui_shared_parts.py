@@ -28,7 +28,10 @@ def test_blue_is_a_right_and_a_fact_has_a_grey_outline(ui: TestClient) -> None:
     assert '<span class="tag">you</span>' in users
     settings = ui.get("/ui/settings").text
     assert '<span class="tag accent' not in settings
-    assert '<span class="tag">default</span>' in settings
+    assert (
+        '<span class="tag" '
+        'title="Not set anywhere: the value of the service">default</span>'
+    ) in settings
     # What waits for the person is amber.
     assert '<span class="tag warn" data-changed-mark hidden>changed' in settings
     # A single right is blue as a group is, in the font of a name.
@@ -37,7 +40,10 @@ def test_blue_is_a_right_and_a_fact_has_a_grey_outline(ui: TestClient) -> None:
         "/ui/roles",
         {"id": "senders", "grants": "1", "g0_allow": "send", "g0_more": "list_folders"},
     )
-    assert '<span class="tag accent">send</span>' in role.text
+    assert (
+        '<span class="tag accent" title="send mail and see its outbox">send</span>'
+        in role.text
+    )
     assert '<span class="tag accent mono">list_folders</span>' in role.text
 
 

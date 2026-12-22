@@ -64,7 +64,7 @@
 {% macro webhook_state(error, tried=True, detail=True) %}{% if error %}<span class="tag bad">failing</span>{% if detail %}<span class="sub">{{ error }}</span>{% endif %}{% elif not tried %}<span class="tag">not tried yet</span>{% else %}<span class="tag ok">ok</span>{% endif %}{% endmacro %}
 
 {# Rights as tags: groups first, then single operations. #}
-{% macro rights_tags(groups, operations) %}{% for group in groups %}<span class="tag accent">{{ group }}</span> {% endfor %}{% for operation in operations %}<span class="tag accent mono">{{ operation }}</span> {% endfor %}{% endmacro %}
+{% macro rights_tags(groups, operations, service=False) %}{% for group in groups %}<span class="tag accent"{% if right_word(group, service) %} title="{{ right_word(group, service) }}"{% endif %}>{{ group }}</span> {% endfor %}{% for operation in operations %}<span class="tag accent mono">{{ operation }}</span> {% endfor %}{% endmacro %}
 
 {# A secret the service shows once, e.g. a new token: ``title``, the
    value in one selectable piece, and the caller says what to do with it. #}

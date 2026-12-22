@@ -210,7 +210,9 @@ def test_an_unread_mail_has_a_dot_and_a_heavy_sender(
     page = ui.get(f"/ui/accounts/{account_id}/mail").text
     rows = re.findall(r'<tr class="(unread)?">(.*?)</tr>', page, re.S)
     for marked, row in rows:
-        dot = '<span class="unread-dot" aria-hidden="true"></span>' in row
+        dot = (
+            '<span class="unread-dot" aria-hidden="true" title="Unread"></span>' in row
+        )
         assert dot == bool(marked) == ('<span class="sr">unread: </span>' in row)
         assert '<td class="who" title=' in row
     assert any(marked for marked, _ in rows) and not all(marked for marked, _ in rows)
