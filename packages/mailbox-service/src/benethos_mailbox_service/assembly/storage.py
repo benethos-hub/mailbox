@@ -13,7 +13,7 @@ from benethos_mailbox_common.log import redact
 from benethos_mailbox_common.storage import server_url
 
 from ..config import Settings
-from ..data.storage import Availability, Repositories, Server
+from ..data.storage import Availability, Holder, Repositories, Server
 from ..domain.activity import SERVICE, ActivityLog, Audit
 from ..domain.activity import system as said
 
@@ -51,6 +51,8 @@ def storage(
         activity.record(said.DatabaseUnencrypted(by=SERVICE))
     if repositories.database_closed is False:
         activity.record(said.DatabaseOpen(by=SERVICE))
+    if repositories.grants is not None:
+        repositories.grants.watch(partial(_in_part, activity))
     outages = Outages()
     if store is not None:
         store.watch(partial(_heard, activity))
@@ -66,6 +68,12 @@ def storage(
             )
         )
     return Storage(repositories, audit, activity, outages)
+
+
+def _in_part(activity: ActivityLog, holder: Holder, holder_id: str) -> None:
+    """The log names a user or a role whose stored grants are read
+    without some entries."""
+    activity.record(said.GrantsReadInPart(by=SERVICE, holder=holder, record=holder_id))
 
 
 def server_of(settings: Settings) -> Server | None:

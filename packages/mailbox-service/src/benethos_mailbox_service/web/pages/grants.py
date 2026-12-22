@@ -7,7 +7,8 @@ The service rights are ``service`` (groups or ``admin``) and
 ``g<i>_more`` (further operation names), ``g<i>_recipients`` (one pattern
 per line), ``g<i>_max`` (sends per day), ``g<i>_folders`` (one folder per
 line, empty for every folder), ``g<i>_expires`` (a local date and time,
-empty for never), ``g<i>_loaded`` (the role a load brought it from) and
+empty for never), ``g<i>_loaded`` (the role a load brought it from),
+``g<i>_nobody`` (a stored grant that sends to nobody stays so) and
 ``g<i>_remove``. ``grants`` says how many rows the form has. A row with
 neither accounts nor rights is the empty one for adding and is left out.
 """
@@ -128,6 +129,9 @@ class GrantRow:
     folders: str = ""
     # The role a load brought it from, empty for none.
     loaded: str = ""
+    # Stored without any recipient, so it sends to nobody: kept until it
+    # is unticked, an empty field alone means anyone.
+    nobody: bool = False
     # The first row of the import just made: it takes the cursor.
     fresh: bool = False
 
@@ -187,10 +191,17 @@ ROLE_TEMPLATES: dict[str, RoleTemplate] = {
 }
 
 
+def _sends(allow: list[str]) -> bool:
+    """Whether these rights send a mail, by a group or by a single
+    operation. A name that is no right does not: the domain refuses it."""
+    operations = permissions.expand_known(allow).operations
+    return not operations.isdisjoint({"send_message", "send_draft"})
+
+
 def require_recipients(grants: list[Grant]) -> None:
     """Refuse a grant that sends to anyone: what a template asks for."""
     for row, grant in enumerate(grants):
-        if "send" in grant.allow and not grant.recipients:
+        if _sends(grant.allow) and not grant.recipients:
             raise GrantFormError(row, "recipients", _NO_RECIPIENTS, " ")
 
 
@@ -243,6 +254,7 @@ def rows_of(grants: list[Grant], zone: tzinfo) -> list[GrantRow]:
                 else ""
             ),
             folders="\n".join(grant.folders or []),
+            nobody=grant.recipients == [],
         )
         for grant in grants
     ]
@@ -279,6 +291,7 @@ def _typed(form: FormData) -> Iterator[tuple[int, GrantRow]]:
                 expires=text_of(form, prefix + "expires"),
                 folders=_entries(form, prefix + "folders"),
                 loaded=text_of(form, prefix + "loaded"),
+                nobody=bool(form.get(prefix + "nobody")),
                 fresh=bool(form.get(prefix + "fresh")),
             ),
         )
@@ -327,7 +340,7 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
             continue
         recipients = [v for v in _SPLIT.split(row.recipients) if v]
         # A grant a load brought names whom it sends to (PERMISSIONS.md 8.7).
-        if row.loaded and "send" in allow and not recipients:
+        if row.loaded and _sends(allow) and not recipients:
             raise GrantFormError(shown, "recipients", _NO_RECIPIENTS, " ")
         limit = row.max_per_day
         per_day = whole_number(limit) if limit else None
@@ -348,7 +361,7 @@ def read_grants(form: FormData, zone: tzinfo) -> list[Grant]:
                 Grant(
                     accounts=accounts,
                     allow=allow,
-                    recipients=recipients or None,
+                    recipients=recipients or ([] if row.nobody else None),
                     max_sends_per_day=per_day,
                     folders=folders or None,
                     expires_at=expires_at,

@@ -17,9 +17,14 @@ import re
 _BREAKS = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]")
 _RUNS = re.compile(_BREAKS.pattern + "+")
 # What a name must not hold: every control character of C0 and C1, which
-# a terminal reads as a command, the line and paragraph separators, and
-# a lone surrogate, which no encoding can write.
-_CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]")
+# a terminal reads as a command, the line and paragraph separators, the
+# marks that turn the direction of the text after them, the space of no
+# width, and a lone surrogate, which no encoding can write. The joiners
+# of an emoji and of some scripts are none of them.
+_CONTROLS = re.compile(
+    r"[\x00-\x1f\x7f-\x9f\u061c\u200b\u200e\u200f\u202a-\u202e\u2028\u2029"
+    r"\u2066-\u2069\ud800-\udfff]"
+)
 # What a line of the log must not hold as it is: every control character,
 # C1 among them, which a terminal reads as a command, the line and
 # paragraph separators, the marks that turn the direction of the text
@@ -49,8 +54,9 @@ def joined(text: str) -> str:
 
 def has_control(text: str) -> bool:
     """Whether ``text`` holds a line break, a control character of either
-    block, C1 among them, or a lone surrogate. For a name a person reads
-    on one line, and a store writes."""
+    block, C1 among them, a mark that turns the direction of the text, a
+    space of no width or a lone surrogate. For a name a person reads on
+    one line, and a store writes: two names that look alike are one."""
     return _CONTROLS.search(text) is not None
 
 

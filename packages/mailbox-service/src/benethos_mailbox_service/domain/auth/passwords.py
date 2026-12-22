@@ -9,7 +9,6 @@ or all the memory.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import replace
 from datetime import datetime
 from typing import TypeVar
 
@@ -50,19 +49,29 @@ class Passwords:
         return self._repository.get(user_id)
 
     async def matches(self, user_id: str | None, password: str) -> bool:
-        """Whether ``password`` is the user's. For a user that does not
-        exist or has no password, the same work is done and False comes
-        back, so the answer takes as long either way."""
+        """Whether ``password`` is the user's now: ``checked``."""
+        return await self.checked(user_id, password) is not None
+
+    async def checked(
+        self, user_id: str | None, password: str
+    ) -> StoredPassword | None:
+        """The stored password ``password`` is, None for a wrong one. For a
+        user that does not exist or has no password the same work is done,
+        so the answer takes as long either way. The work takes most of a
+        second: a password changed or deleted meanwhile is not the one
+        that was checked, so None as well."""
         stored = self._repository.get(user_id) if user_id is not None else None
         if user_id is None or stored is None:
             await self._run(self._hasher.verify_nothing, password)
-            return False
-        matched = await self._run(self._hasher.verify, password, stored.hash)
-        if matched and self._hasher.needs_rehash(stored.hash):
+            return None
+        if not await self._run(self._hasher.verify, password, stored.hash):
+            return None
+        if self._hasher.needs_rehash(stored.hash):
             # Made with older parameters: made anew, nothing else changes.
             fresh = await self._run(self._hasher.hash, password)
-            self._repository.set(user_id, replace(stored, hash=fresh))
-        return matched
+            self._repository.rehash(user_id, stored.hash, fresh)
+        now = self._repository.get(user_id)
+        return now if now is not None and now.updated_at == stored.updated_at else None
 
     async def set(
         self, user_id: str, name: str, password: str, *, must_change: bool

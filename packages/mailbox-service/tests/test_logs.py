@@ -289,3 +289,25 @@ def test_the_lines_are_text_unless_asked() -> None:
     assert Settings(storage="memory", log_format="JSON").log_format == "json"
     with pytest.raises(ValidationError):
         Settings(storage="memory", log_format="xml")
+
+
+def test_a_line_kept_for_the_page_holds_a_part_of_a_long_one() -> None:
+    """The start and the end, of the message and of its traceback. A secret
+    is masked before the cut, which could leave a part of it."""
+    book = LogBook()
+    hidden = "a-secret-noted-before"
+    redact.note(hidden)
+    logger = logging.getLogger("a.library")
+    logger.addHandler(book)
+    try:
+        raise ValueError("x" * 1_000_000 + hidden)
+    except ValueError:
+        logger.exception("begins %s ends", "y" * 1_000_000)
+    finally:
+        logger.removeHandler(book)
+    [entry] = book.newest_first()
+    message, _, trace = entry.message.partition("\n")
+    assert len(entry.message) < 17_000
+    assert message.startswith("begins yyy") and message.endswith("yyy ends")
+    assert trace.startswith("Traceback") and "characters …" in trace
+    assert hidden not in entry.message

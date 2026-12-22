@@ -128,6 +128,8 @@ class PendingSignIn:
     next: str
     csrf: str
     until: datetime
+    # The stamp of the password that was checked.
+    stamp: datetime
     tries_left: int = CODE_TRIES
     # The challenge the code page offered for a passkey, once.
     challenge: str | None = None
@@ -241,14 +243,19 @@ class SessionStore:
         kept = session.once.pop(key, None)
         return kept.value if kept is not None else None
 
-    def begin_pending(self, user_id: str, next: str) -> str:
-        """A pending sign-in, with an id of its own for its cookie."""
+    def begin_pending(self, signed: SignedIn, next: str) -> str:
+        """A pending sign-in after the password, with an id of its own for
+        its cookie."""
         now = self._clock()
         for gone in [p for p, v in self._pending.items() if v.until <= now]:
             del self._pending[gone]
         pending_id = secret_values.token()
         self._pending[pending_id] = PendingSignIn(
-            user_id, next, csrf=secret_values.token(), until=now + PENDING
+            signed.user_id,
+            next,
+            csrf=secret_values.token(),
+            until=now + PENDING,
+            stamp=signed.stamp,
         )
         return pending_id
 

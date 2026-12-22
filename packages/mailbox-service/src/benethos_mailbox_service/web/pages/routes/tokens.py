@@ -16,9 +16,10 @@ from ....common.clock import utc_now
 from ...services import Connections, Tokens, Users
 from ..deps import Actor
 from ..forms import FormError, failing, whole_number
+from ..navigation import access_tab
 from ..session import show_once
 from ..templates import back
-from .users import TokenForm, access_tab, user_page
+from ..user_page import TokenForm, user_page
 
 router = APIRouter()
 

@@ -94,7 +94,7 @@ def test_save_lists_each_change_and_saves_after_the_proof(
     assert "data-open" in dialog and "Save 2 changes?" in dialog
     assert f'Adds <span class="mono">{OTHER}</span>' in dialog
     assert f'Takes out <span class="mono">{SHARED}</span>' in dialog
-    assert services.attach_urls.own(_access(services)) == [SHARED]
+    assert services.users.own_user(_access(services)).attach_urls == [SHARED]
     # A wrong password opens the dialog again, with the list kept.
     wrong = post(
         ui, path, {"attach_urls": [OTHER], "step": "save", "password": "wrong"}

@@ -73,6 +73,26 @@ def test_the_code_comes_after_the_password(
     assert credentials(services) == ["password+totp"]
 
 
+def test_a_password_changed_meanwhile_ends_the_sign_in(
+    app_client: TestClient, services: Services
+) -> None:
+    name, password = browser_user(services)
+    secret, _ = with_factor(services, name)
+    try_sign_in(app_client, name, password)
+    user = user_named(services, name)
+    asyncio.run(
+        services.auth.passwords.set(
+            user.id, name, "another passphrase", must_change=False
+        )
+    )
+    landed = code_form(app_client, code_after(secret))
+    assert landed.startswith("/ui/login?")
+    assert "The password was changed meanwhile." in app_client.get(landed).text
+    # Nothing waits for a code any more.
+    gone = app_client.get("/ui/login/code", follow_redirects=False)
+    assert gone.headers["location"].startswith("/ui/login?")
+
+
 def test_a_wrong_code_comes_back_and_the_last_try_ends_it(
     app_client: TestClient, services: Services
 ) -> None:

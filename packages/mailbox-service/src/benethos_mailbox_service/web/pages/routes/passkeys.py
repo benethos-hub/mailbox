@@ -14,11 +14,11 @@ from ....domain.auth import MAX_DEVICE_NAME, SETUP, Answer
 from ...services import PasskeyDevices
 from ..deps import Actor
 from ..forms import failing
+from ..navigation import access_tab
 from ..passkeys import Confirmed, passkey_party, passkeys_work
 from ..session import PendingPasskey, pending_passkey, session_of
 from ..templates import PASSKEYS_ELSEWHERE, back
 from .factor import FACTOR_PAGE, SETUP_RAN_OUT, device_added, devices_removed
-from .users import access_tab
 
 router = APIRouter()
 

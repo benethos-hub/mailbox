@@ -1,12 +1,16 @@
 """What a sign-in to the UI answers: who signed in (``SignedIn``), and
-how a user signs in (``SignInState``). Values only, the decisions are
-``AuthService``'s.
+how a user signs in (``SignInState``), and why one is refused
+(``refusal_of``). The steps are ``AuthService``'s.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+
+from ...data.models import User
+
+MAX_NAME = 200
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,3 +44,25 @@ class SignedIn:
     # Which devices of a second factor the user has, None without one. The
     # session keeps it and ends once a device is added or removed.
     factor: str | None = None
+
+
+def refusal_of(user: User | None, matched: bool, has_password: bool) -> str | None:
+    """Why a sign-in of a known user fails, for the log. None when it
+    passes."""
+    if user is None:
+        return None
+    if user.disabled:
+        return "the user is disabled"
+    if not user.ui_sign_in:
+        return "an API user"
+    if not has_password:
+        return "the user has no password"
+    if not matched:
+        return "a wrong password"
+    return None
+
+
+def name_key(name: str) -> str:
+    """A name as the throttle counts it: regardless of case and of the
+    spaces around it, and not longer than a name can be."""
+    return name.strip().casefold()[:MAX_NAME]

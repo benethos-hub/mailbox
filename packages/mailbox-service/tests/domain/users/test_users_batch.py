@@ -7,9 +7,15 @@ import pytest
 from benethos_mailbox_service.assembly import Services, build_services
 from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.models import ActivityFilter
+from benethos_mailbox_service.domain.activity import Actor
+from benethos_mailbox_service.domain.activity import users as said
 from benethos_mailbox_service.domain.rights.access import Access
 from benethos_mailbox_service.domain.users import Refused
-from benethos_mailbox_service.errors import BadRequestError, ConflictError
+from benethos_mailbox_service.errors import (
+    BadRequestError,
+    ConflictError,
+    ForbiddenError,
+)
 
 from ...conftest import ADMIN
 
@@ -39,10 +45,8 @@ def test_each_user_a_batch_refused_is_audited(services: Services) -> None:
     one = services.users.create_user(ADMIN, "one", [], [])
     narrow = Access("usr_n", "narrow", [], service=["users.manage"])
     wide = services.users.create_user(ADMIN, "wide", [], [], service=["admin"])
-    batch = [one.id, wide.id, "usr_gone"]
-    [lacks, gone] = [
-        r.reason for r in services.users.change_users(narrow, batch, "disable").refused
-    ]
+    done = services.users.change_users(narrow, [one.id, wide.id], "disable")
+    [lacks] = [refused.reason for refused in done.refused]
     services.users.change_users(ADMIN, [one.id], "give_role", "nobody")
     matching = ActivityFilter(activity="users.change_refused")
     records = services.audit.list_activity(ADMIN, limit=10, matching=matching)
@@ -51,10 +55,6 @@ def test_each_user_a_batch_refused_is_audited(services: Services) -> None:
         wide.id: (
             "refused",
             f"could not disable user wide ({wide.id}) in a batch: {lacks}",
-        ),
-        "usr_gone": (
-            "refused",
-            f"could not disable user usr_gone (usr_gone) in a batch: {gone}",
         ),
         one.id: (
             "refused",
@@ -88,3 +88,58 @@ def test_a_batch_leaves_an_administrator_counting_every_user() -> None:
         services.users.change_users(ADMIN, [first.id, second.id], "disable")
     assert not services.users.get_user(ADMIN, first.id).disabled
     assert not services.users.get_user(ADMIN, second.id).disabled
+
+
+def _refusals(services: Services) -> int:
+    matching = ActivityFilter(activity="users.change_refused")
+    return len(services.audit.list_activity(ADMIN, limit=50, matching=matching).items)
+
+
+def test_an_id_that_is_no_user_stops_the_batch_and_is_not_recorded(
+    services: Services,
+) -> None:
+    """Such as a user deleted since the list was shown."""
+    one = services.users.create_user(ADMIN, "one", [], [])
+    batch = [one.id, "usr_gone", "an administrator deleted every account"]
+    done = services.users.change_users(ADMIN, batch, "disable")
+    assert (done.changed, done.refused, done.gone) == ([], [], 2)
+    assert not services.users.get_user(ADMIN, one.id).disabled
+    assert _refusals(services) == 0
+
+
+def test_a_caller_without_the_right_leaves_no_record_per_id(
+    services: Services,
+) -> None:
+    one = services.users.create_user(ADMIN, "one", [], [])
+    nobody = Access("usr_n", "nobody", [], service=["users.read"])
+    with pytest.raises(ForbiddenError, match="update_user"):
+        services.users.change_users(nobody, [one.id, "made up"], "disable")
+    assert _refusals(services) == 0
+
+
+def test_a_batch_has_a_length(services: Services) -> None:
+    ids = [f"usr_{n}" for n in range(101)]
+    with pytest.raises(BadRequestError, match="100 users at most"):
+        services.users.change_users(ADMIN, ids, "disable")
+    # An id given twice counts once.
+    assert services.users.change_users(ADMIN, ids[:100] * 2, "disable").gone == 100
+    with pytest.raises(BadRequestError, match="200 characters"):
+        services.users.change_users(ADMIN, ids[:1], "give_role", "r" * 201)
+
+
+def test_a_record_holds_a_part_of_a_long_text(services: Services) -> None:
+    long = "x" * 1_000_000
+    services.activity.record(
+        said.UserChangeRefused(
+            by=Actor.of(ADMIN),
+            user_id=long,
+            user_name=long,
+            action="disable",
+            reason="no reason",
+        )
+    )
+    [record] = services.audit.list_activity(ADMIN, limit=1).items
+    assert record.record is not None and record.detail is not None
+    assert len(record.record) < 250 and len(record.detail) < 8100
+    assert record.detail.startswith("could not disable user xxx")
+    assert record.detail.endswith("no reason") and "characters …" in record.detail

@@ -179,7 +179,9 @@ with the role
 
 - **A description** (decided 2026-12-22): a user may carry one line
   of free text of what it is or is for, at most 200 characters, without
-  a line break or a control character, none while not set. It is
+  a line break, a control character, a mark that turns the direction of
+  the text or a space of no width, none while not set. The same holds for
+  the name: two that look alike would be two users. It is
   changed with the user's name, by whoever may change the user
   (`update_user` over a user the caller covers), and no right lets a
   user write its own. In a change a missing field or null keeps it, an

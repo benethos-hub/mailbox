@@ -60,6 +60,10 @@ class UnauthorizedError(MailboxServiceError):
     code = "unauthorized"
 
 
+class SignInOverError(UnauthorizedError):
+    """A sign-in that waits for its second step no longer holds."""
+
+
 class ForbiddenError(MailboxServiceError):
     """The caller may see the account, but not do this."""
 
@@ -118,6 +122,20 @@ class RateLimitedError(MailboxServiceError):
     def __init__(self, message: str, retry_after: int) -> None:
         super().__init__(message)
         self.retry_after = retry_after
+
+
+class CodeWaitError(RateLimitedError):
+    """Too many wrong codes of an app in a row: none is taken for a while.
+    Another second step passes."""
+
+    def __init__(self, retry_after: int) -> None:
+        minutes = max(1, -(-retry_after // 60))
+        super().__init__(
+            "too many wrong codes of the app, one is taken again in "
+            f"{minutes} minute{'s' if minutes != 1 else ''}. "
+            "A passkey or a recovery code works now",
+            retry_after=retry_after,
+        )
 
 
 class SendLimitError(RateLimitedError):

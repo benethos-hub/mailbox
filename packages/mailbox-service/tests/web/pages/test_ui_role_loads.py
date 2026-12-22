@@ -160,6 +160,11 @@ def test_a_loaded_grant_that_sends_names_its_recipients(
     }
     refused = post(ui, "/ui/users", row)
     assert "Grant 1 may send: name the addresses in Send only to." in refused.text
+    # A single right that sends as well.
+    for right in ("send_message", "send_draft"):
+        single = {**row, "g0_allow": "mail.read", "g0_more": right}
+        refused = post(ui, "/ui/users", single)
+        assert "Grant 1 may send: name the addresses" in refused.text, right
     made = post(ui, "/ui/users", {**row, "g0_recipients": "*@example.org"})
     assert "anna created." in made.text
     # Typed by hand, a grant that sends to anyone is the caller's choice.

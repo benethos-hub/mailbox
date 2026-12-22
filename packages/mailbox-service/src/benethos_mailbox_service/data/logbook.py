@@ -17,7 +17,12 @@ from datetime import UTC, datetime
 
 from benethos_mailbox_common.log import redact
 
+from ..common import shown_text
+
 KEPT = 1000
+# What a line holds of its message at most, and as much of its traceback:
+# the start and the end. The log on stderr has the whole.
+LONGEST = 8000
 # The logger of the line uvicorn writes for every request.
 REQUESTS = "uvicorn.access"
 
@@ -53,9 +58,11 @@ class LogBook(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
-            message = record.getMessage()
+            # A secret is masked before the cut, which could leave half of it.
+            message = shown_text.cut(redact.redact(record.getMessage()), LONGEST)
             if record.exc_info:
-                message += "\n" + _TRACEBACK.formatException(record.exc_info)
+                trace = redact.redact(_TRACEBACK.formatException(record.exc_info))
+                message += "\n" + shown_text.cut(trace, LONGEST)
             at = datetime.fromtimestamp(record.created, UTC)
             with self._guard:
                 self._entries.append(
@@ -65,7 +72,7 @@ class LogBook(logging.Handler):
                         record.levelname,
                         record.levelno,
                         self._source(record.name),
-                        redact.redact(message),
+                        message,
                         record.name == REQUESTS,
                     )
                 )

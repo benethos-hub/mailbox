@@ -9,10 +9,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services
+from benethos_mailbox_service.domain.activity import someone
 
 from ...conftest import UI_PASSWORD, browser_admin
 from ...ui_helpers import post, try_sign_in
-from .factor_page_helpers import code_form, with_factor
+from .factor_page_helpers import code_after, code_form, user_named, with_factor
 
 pytestmark = pytest.mark.usefixtures("master_key")
 
@@ -229,3 +230,21 @@ def test_the_password_page_shows_the_field_of_a_wrong_code_first(
     ).text
     assert 'data-ways-first="totp"' in refused
     assert "data-ways-first" not in app_client.get("/ui/password").text
+
+
+def test_too_many_codes_of_the_app_keep_the_sign_in_for_another_way(
+    app_client: TestClient, services: Services
+) -> None:
+    services.vault.initialize()
+    name, password = browser_admin(services)
+    secret, codes = with_factor(services, name)
+    user = user_named(services, name)
+    for _ in range(5):
+        services.auth.lockouts.failed_code(user, someone("10.0.0.1"))
+    try_sign_in(app_client, name, password)
+    landed = code_form(app_client, code_after(secret))
+    assert landed == "/ui/login/code?wait=1&code=recovery"
+    page = app_client.get(landed).text
+    assert "one is taken again in 1 minute." in page
+    assert "A passkey or a recovery code works now." in page
+    assert code_form(app_client, codes[0]) == "/ui"

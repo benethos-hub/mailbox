@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import string
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -20,6 +21,11 @@ class UserRepository(Protocol):
     def save(self, user: User) -> None: ...
 
     def delete(self, user_id: str) -> None: ...
+
+    def set_attach_urls(self, user_id: str, urls: Sequence[str]) -> None:
+        """Set the user's own addresses alone, NotFoundError without the
+        user. Nothing else of the user changes, and none is made."""
+        ...
 
     def count(self) -> int: ...
 
@@ -119,6 +125,10 @@ class InMemoryUserRepository(TableRepository[User]):
         ):
             raise ConflictError(f"a user named {user.name} exists")
         super().save(user)
+
+    def set_attach_urls(self, user_id: str, urls: Sequence[str]) -> None:
+        user = self.get(user_id)
+        super().save(user.model_copy(update={"attach_urls": [*urls]}))
 
     def count(self) -> int:
         return len(self._rows)

@@ -14,9 +14,11 @@ from benethos_mailbox_common.values import secret
 
 from ....domain.auth import SignedIn
 from ....errors import (
+    CodeWaitError,
     MailboxServiceError,
     RateLimitedError,
     SetupRequiredError,
+    SignInOverError,
     UnauthorizedError,
 )
 from ...services import Passwords, Status, get_auth
@@ -25,6 +27,7 @@ from ..deps import Actor, Viewer
 from ..forms import FormError, failing
 from ..navigation import settings_tab
 from ..passkeys import answer, answered, challenge, first_way, offered, ways
+from ..refusals import sentence
 from ..session import (
     COOKIE,
     NOTICE_ENDED,
@@ -56,6 +59,7 @@ NOTICES = {
     "throttled": "Too many failed attempts. Try again in {minutes} minutes.",
     "code_expired": "The time for the code ran out. Sign in again.",
     "code_tries": "Too many wrong codes. Sign in again.",
+    "password_changed": "The password was changed meanwhile. Sign in again.",
 }
 # What the code page says after a wrong code or passkey.
 WRONG_CODE = (
@@ -63,6 +67,8 @@ WRONG_CODE = (
     "or a recovery code."
 )
 NOTICE_SIGNED_OUT = "signed_out"
+# The longest wait for a code of the app the code page names, in minutes.
+LONGEST_WAIT = 24 * 60
 
 
 @router.get("/login")
@@ -127,7 +133,7 @@ async def login(
     store.drop(request.cookies.get(COOKIE))
     store.drop_pending(request.cookies.get(PENDING_COOKIE))
     if signed.needs_code:
-        pending_id = store.begin_pending(signed.user_id, local_path(next, PATH))
+        pending_id = store.begin_pending(signed, local_path(next, PATH))
         response = RedirectResponse(CODE_PAGE, status_code=303)
         _set(response, request, PENDING_COOKIE, pending_id)
         response.delete_cookie(COOKIE, path=PATH)
@@ -164,9 +170,12 @@ def _session(
 
 
 @router.get("/login/code")
-async def code_page(request: Request, wrong: int = 0, code: str = "") -> Response:
+async def code_page(
+    request: Request, wrong: int = 0, code: str = "", wait: int = 0
+) -> Response:
     """``code``: after a wrong code of the app ("app") or a recovery code
-    ("recovery"), the page shows that field first."""
+    ("recovery"), the page shows that field first. ``wait``: the minutes
+    in which no code of the app is taken."""
     pending = store_of(request).pending(request.cookies.get(PENDING_COOKIE))
     if pending is None:
         return _to_login("code_expired")
@@ -177,7 +186,9 @@ async def code_page(request: Request, wrong: int = 0, code: str = "") -> Respons
         "pages/login_code.html",
         page="login",
         nonce=pending.csrf,
-        err=WRONG_CODE if wrong else None,
+        err=sentence(CodeWaitError(min(wait, LONGEST_WAIT) * 60).message)
+        if wait > 0
+        else (WRONG_CODE if wrong else None),
         ways=ways(request, pending.user_id, begun.options if begun else None),
         first=_FIRST.get(code),
     )
@@ -203,11 +214,20 @@ async def sign_in_with_code(
             pending.user_id,
             code,
             source=client_address(request),
+            stamp=pending.stamp,
             answer=answer(request, kept, passkey),
         )
+    except CodeWaitError as exc:
+        # The sign-in stays: another second step passes.
+        minutes = max(1, -(-exc.retry_after // 60))
+        where = f"{CODE_PAGE}?wait={minutes}&code=recovery"
+        return RedirectResponse(where, status_code=303)
     except RateLimitedError as exc:
         store.drop_pending(pending_id)
         return _throttled(exc)
+    except SignInOverError:
+        store.drop_pending(pending_id)
+        return _to_login("password_changed")
     except UnauthorizedError:
         if store.missed(pending_id):
             return RedirectResponse(_wrong(code, passkey), status_code=303)

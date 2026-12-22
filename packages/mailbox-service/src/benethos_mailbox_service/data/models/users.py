@@ -11,6 +11,14 @@ from pydantic import AwareDatetime, BaseModel, Field
 # send does not (sending.py), so a grant names nothing it could never match.
 _PART = r"[^\s@*\x00-\x1f\x7f-\x9f]+"
 RECIPIENT_PATTERN = rf"^(\*|\*@{_PART}|{_PART}@{_PART})$"
+# How many entries a list of a grant holds at most, and how long an entry
+# of those without a pattern is.
+MOST_ACCOUNTS = 1000
+MOST_RIGHTS = 200
+MOST_RECIPIENTS = 100
+MOST_FOLDERS = 100
+LONGEST_ENTRY = 200
+_Entry = Annotated[str, Field(max_length=LONGEST_ENTRY)]
 
 
 # Rights of the service, in the ``service`` list of a user or a role.
@@ -28,20 +36,22 @@ class Grant(BaseModel):
     ``recipients`` and ``max_sends_per_day`` narrow sending under this grant.
     Rights of the service belong in ``service``, not in a grant."""
 
-    accounts: list[str] = Field(
+    accounts: list[_Entry] = Field(
+        max_length=MOST_ACCOUNTS,
         description=(
             "Account ids, or `*` for every account, also later ones. A grant "
             "of a user names at least one. In a role it may name none: the "
             "grant gives nothing then, and a role whose grants name none is "
             "a template, loaded into a user's grants and never given."
-        )
+        ),
     )
-    allow: list[str]
+    allow: list[_Entry] = Field(max_length=MOST_RIGHTS)
     recipients: list[Annotated[str, Field(pattern=RECIPIENT_PATTERN)]] | None = Field(
         default=None,
-        max_length=100,
+        max_length=MOST_RECIPIENTS,
         description=(
-            "Send only to these: an address, `*@domain` or `*`. Null: to anyone."
+            "Send only to these: an address, `*@domain` or `*`. Null: to "
+            "anyone. An empty list is refused: it would send to nobody."
         ),
     )
     max_sends_per_day: int | None = Field(
@@ -52,10 +62,12 @@ class Grant(BaseModel):
             "this grant. Null: no limit."
         ),
     )
-    folders: list[Annotated[str, Field(min_length=1, max_length=200)]] | None = Field(
+    folders: (
+        list[Annotated[str, Field(min_length=1, max_length=LONGEST_ENTRY)]] | None
+    ) = Field(
         default=None,
         min_length=1,
-        max_length=100,
+        max_length=MOST_FOLDERS,
         description=(
             "Reading, writing and deleting mail only in these folders and "
             "their subfolders: a role such as `inbox`, or a folder's name or "

@@ -34,6 +34,7 @@ from ..factor_helpers import (
     anna,
     credentials,
     now_code,
+    second_step,
     with_factor,
 )
 
@@ -122,9 +123,7 @@ async def test_a_recovery_code_of_digits_alone_signs_in(
     monkeypatch.setattr(recovery, "new_recovery_code", lambda: "12345-67890-12345")
     user, _, codes = await with_factor(factor_services, factor_clock)
     assert codes[0] == "12345-67890-12345"
-    signed = factor_services.auth.sign_in_with_code(
-        user.id, "123456789012345", source=SOURCE
-    )
+    signed = second_step(factor_services, user, "123456789012345")
     assert signed.factor is not None
     assert credentials(factor_services, "auth.signed_in") == ["password+recovery"]
 
@@ -147,8 +146,10 @@ async def test_the_code_signs_in(
 ) -> None:
     user, secret, _ = await with_factor(factor_services, factor_clock)
     await factor_services.auth.sign_in("Anna", SECRET, source=SOURCE)
-    signed = factor_services.auth.sign_in_with_code(
-        user.id, now_code(secret, factor_clock), source=SOURCE
+    signed = second_step(
+        factor_services,
+        user,
+        now_code(secret, factor_clock),
     )
     assert not signed.needs_code and signed.factor is not None
     factor_services.auth.session_access(user.id, signed.stamp, factor=signed.factor)
@@ -161,9 +162,9 @@ async def test_a_code_signs_in_once(
 ) -> None:
     user, secret, _ = await with_factor(factor_services, factor_clock)
     code = now_code(secret, factor_clock)
-    factor_services.auth.sign_in_with_code(user.id, code, source=SOURCE)
+    second_step(factor_services, user, code)
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(user.id, code, source=SOURCE)
+        second_step(factor_services, user, code)
 
 
 async def test_a_code_of_the_step_before_still_signs_in(
@@ -172,7 +173,7 @@ async def test_a_code_of_the_step_before_still_signs_in(
     user, secret, _ = await with_factor(factor_services, factor_clock)
     late = now_code(secret, factor_clock)
     factor_clock.tick(seconds=totp.STEP_SECONDS)
-    factor_services.auth.sign_in_with_code(user.id, late, source=SOURCE)
+    second_step(factor_services, user, late)
 
 
 async def test_a_wrong_code_counts_as_a_failed_sign_in(
@@ -180,11 +181,11 @@ async def test_a_wrong_code_counts_as_a_failed_sign_in(
 ) -> None:
     user, _, _ = await with_factor(factor_services, factor_clock)
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(user.id, "000000", source=SOURCE)
+        second_step(factor_services, user, "000000")
     assert credentials(factor_services, "auth.code_failed")
     for _ in range(20):
         try:
-            factor_services.auth.sign_in_with_code(user.id, "000000", source=SOURCE)
+            second_step(factor_services, user, "000000")
         except UnauthorizedError:
             continue
         except RateLimitedError:
@@ -198,22 +199,20 @@ async def test_a_code_too_long_is_refused_unchecked(
 ) -> None:
     user, _, _ = await with_factor(factor_services, factor_clock)
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(user.id, "1" * 41, source=SOURCE)
+        second_step(factor_services, user, "1" * 41)
 
 
 async def test_a_user_without_a_factor_has_no_code(factor_services: Services) -> None:
     user = await anna(factor_services)
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(user.id, "123456", source=SOURCE)
+        second_step(factor_services, user, "123456")
 
 
 async def test_a_recovery_code_signs_in_once_and_is_told(
     factor_services: Services, factor_clock: Clock
 ) -> None:
     user, _, codes = await with_factor(factor_services, factor_clock)
-    signed = factor_services.auth.sign_in_with_code(
-        user.id, codes[0].lower(), source=SOURCE
-    )
+    signed = second_step(factor_services, user, codes[0].lower())
     assert signed.factor is not None
     assert credentials(factor_services, "auth.signed_in") == ["password+recovery"]
     assert credentials(factor_services, "auth.recovery_code_used")
@@ -224,7 +223,7 @@ async def test_a_recovery_code_signs_in_once_and_is_told(
         == 9
     )
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(user.id, codes[0], source=SOURCE)
+        second_step(factor_services, user, codes[0])
 
 
 async def test_a_disabled_user_does_not_get_past_the_code(
@@ -233,8 +232,10 @@ async def test_a_disabled_user_does_not_get_past_the_code(
     user, secret, _ = await with_factor(factor_services, factor_clock)
     factor_services.users.update_user(ADMIN, user.id, disabled=True)
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(
-            user.id, now_code(secret, factor_clock), source=SOURCE
+        second_step(
+            factor_services,
+            user,
+            now_code(secret, factor_clock),
         )
 
 
@@ -246,12 +247,12 @@ async def test_new_recovery_codes_replace_the_old(
 ) -> None:
     user, _, codes = await with_factor(factor_services, factor_clock)
     access = access_of(factor_services, user)
-    factor_services.auth.sign_in_with_code(user.id, codes[0], source=SOURCE)
+    second_step(factor_services, user, codes[0])
     fresh = await factor_services.factors.renew_codes(access, SECRET, codes[1])
     assert factor_services.factors.mine(access).recovery_codes_left == RECOVERY_CODES
     assert not set(fresh) & set(codes)
     with pytest.raises(UnauthorizedError):
-        factor_services.auth.sign_in_with_code(user.id, codes[2], source=SOURCE)
+        second_step(factor_services, user, codes[2])
     assert credentials(factor_services, "users.codes_renewed")
 
 

@@ -94,10 +94,25 @@ def own_page(caller: Access) -> str:
     return f"/ui/users/{caller.user_id}"
 
 
+def user_tab(user_id: str, tab: str) -> str:
+    """A user's page at one of its tabs (docs/mailbox-service/ui/pages.md 3)."""
+    return f"/ui/users/{user_id}?tab={tab}"
+
+
 def settings_tab(user_id: str) -> str:
-    """The tab Settings of a user's page: on the user's own, its
-    password, time zone and addresses (docs/mailbox-service/ui/pages.md 3)."""
-    return f"/ui/users/{user_id}?tab=settings"
+    """The tab Settings: on the user's own page its password, time zone
+    and addresses."""
+    return user_tab(user_id, "settings")
+
+
+def access_tab(user_id: str) -> str:
+    """The tab with the user's password, second factor and tokens."""
+    return user_tab(user_id, "access")
+
+
+def rights_tab(user_id: str) -> str:
+    """The tab with the user's roles and grants, the form Change."""
+    return user_tab(user_id, "rights")
 
 
 def mail_url(account_id: str, folder_id: str | None = None) -> str:

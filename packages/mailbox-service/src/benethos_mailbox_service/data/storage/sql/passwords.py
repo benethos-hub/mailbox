@@ -52,6 +52,14 @@ class SqlPasswordRepository:
                 )
             )
 
+    def rehash(self, user_id: str, before: str, after: str) -> None:
+        table_rows.rows_changed(
+            self._db,
+            sa.update(passwords)
+            .where(passwords.c.user_id == user_id, passwords.c.hash == before)
+            .values(hash=after),
+        )
+
     def signed_in(self, user_id: str, at: datetime) -> None:
         table_rows.rows_changed(
             self._db,

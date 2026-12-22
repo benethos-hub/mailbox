@@ -16,7 +16,7 @@ from ..address_lists import save_list
 from ..deps import Actor
 from ..navigation import settings_tab
 from ..passkeys import Confirmed
-from .users import user_page
+from ..user_page import user_page
 
 router = APIRouter()
 

@@ -280,6 +280,11 @@ fix that first, and say so.
   `web/pages/zone.py`.
 - Time and sleep are handed in (`clock`, `sleep`), so a test runs in no
   time. In the domain the defaults are `utc_now` and `anyio.sleep`.
+- No record read before an `await` is saved after it (2026-12-22): what
+  someone else changed meanwhile would be undone. Read it and the right
+  to it again (`AuthService.rights_after`), or write the one column that
+  changes. A hash of a password takes most of a second, long enough for
+  a person to change something beside it.
 - A lock is per key (`KeyedLocks`), never global, and held for the
   shortest stretch.
 - What grows is bounded: a cache has a size, a log a length, a store a
