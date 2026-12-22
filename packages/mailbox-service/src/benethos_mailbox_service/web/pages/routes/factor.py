@@ -18,6 +18,7 @@ from ...services import Factors
 from ...urls import public_host
 from ..deps import Actor, Viewer
 from ..forms import failing
+from ..navigation import access_tab
 from ..passkeys import Confirmed, offered, passkey_party, passkeys_work
 from ..qr import data_uri
 from ..session import (
@@ -29,7 +30,6 @@ from ..session import (
     take_once,
 )
 from ..templates import back, render
-from .users import access_tab
 
 router = APIRouter()
 

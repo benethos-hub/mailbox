@@ -14,11 +14,11 @@ from ....domain.auth import MAX_DEVICE_NAME, SETUP
 from ...services import TotpDevices
 from ..deps import Actor
 from ..forms import failing
+from ..navigation import access_tab
 from ..passkeys import Confirmed
 from ..session import PendingTotp, pending_totp, session_of
 from ..templates import back
 from .factor import FACTOR_PAGE, SETUP_RAN_OUT, device_added, devices_removed
-from .users import access_tab
 
 router = APIRouter()
 

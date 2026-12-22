@@ -15,8 +15,9 @@ from ...services import Users, get_roles
 from ..deps import Actor
 from ..forms import failing, text_of
 from ..grants import ROLE_TEMPLATES, with_role, with_template
+from ..navigation import rights_tab
+from ..user_page import new_user_page, user_page
 from .roles import new_role_page
-from .users import new_user_page, rights_tab, user_page
 
 router = APIRouter()
 
