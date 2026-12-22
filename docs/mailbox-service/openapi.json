@@ -3083,7 +3083,7 @@
           "users"
         ],
         "summary": "End Connection",
-        "description": "End the connection: the app's tokens are refused at once, and the\nsends it left waiting in the outbox are cancelled.",
+        "description": "End the connection: the app's tokens are refused at once, and the\nsends it left waiting in the outbox are cancelled. Not found while\nthe service names no authorization server.",
         "operationId": "end_connection",
         "security": [
           {

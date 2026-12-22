@@ -195,8 +195,8 @@ async def test_an_app_not_connected_is_not_there(setup: Setup) -> None:
     assert setup.cancelled == []
 
 
-async def test_without_a_server_there_are_no_connections(setup: Setup) -> None:
-    service = ConnectionService(
+def without_a_server(setup: Setup) -> ConnectionService:
+    return ConnectionService(
         None,
         None,
         setup.users,
@@ -204,11 +204,27 @@ async def test_without_a_server_there_are_no_connections(setup: Setup) -> None:
         setup.activity,
         setup._cancel,
     )
+
+
+async def test_without_a_server_there_are_no_connections(setup: Setup) -> None:
+    service = without_a_server(setup)
     assert not service.offered
     with pytest.raises(NotFoundError):
         await service.list_connections(owner(), "usr_1")
     with pytest.raises(NotFoundError):
         await service.end_connection(owner(), "usr_1", "app-1")
+
+
+async def test_without_a_server_the_right_is_still_asked_first(setup: Setup) -> None:
+    service = without_a_server(setup)
+    with pytest.raises(ForbiddenError):
+        await service.list_connections(manager(), "usr_1")
+    with pytest.raises(ForbiddenError):
+        await service.end_connection(manager("users.read"), "usr_1", "app-1")
+    with pytest.raises(NotFoundError):
+        await service.list_connections(manager("users.read"), "usr_1")
+    with pytest.raises(NotFoundError):
+        await service.end_connection(manager("users.manage"), "usr_1", "app-1")
 
 
 async def test_a_deleted_users_connections_end_with_it(setup: Setup) -> None:
