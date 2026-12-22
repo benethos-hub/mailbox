@@ -180,7 +180,7 @@ class ServerPlace:
         with self.translated():
             key = server_lock.kept_key(connection, self._shape)
             key = self._named_key() if key is None else key
-            got = self._locked(connection, key)
+            got = server_lock.locked(connection, key)
         try:
             yield got
         finally:
@@ -252,7 +252,7 @@ class ServerPlace:
         return self._engine
 
     def _take(self, connection: sa.Connection, key: int) -> None:
-        if not self._locked(connection, key):
+        if not server_lock.locked(connection, key):
             noun = self._shape.noun
             raise self._errors.in_use(
                 f"another {noun} runs on this database: one {noun} per"
@@ -264,14 +264,6 @@ class ServerPlace:
         with suppress(Exception), self.translated():
             for key in held:
                 server_lock.unlocked(connection, key)
-
-    @staticmethod
-    def _locked(connection: sa.Connection, key: int) -> bool:
-        """Whether the lock of the session ``key`` is taken now, by this
-        session."""
-        got = connection.execute(sa.select(sa.func.pg_try_advisory_lock(key))).scalar()
-        connection.commit()
-        return bool(got)
 
     def ready(self) -> None:
         """Before each call: at once a StorageUnavailableError while the
@@ -294,7 +286,7 @@ class ServerPlace:
                 connection.rollback()
             connection.execute(sa.select(sa.literal(1)))
             connection.commit()
-            got = all(self._locked(connection, key) for key in self._held)
+            got = all(server_lock.locked(connection, key) for key in self._held)
         except sa.exc.DBAPIError as exc:
             self._failed(exc)
             raise self._outage.unavailable() from None
