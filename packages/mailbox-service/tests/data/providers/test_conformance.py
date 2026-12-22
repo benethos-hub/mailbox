@@ -15,8 +15,15 @@ from benethos_mailbox_service.data.providers import (
     Deletes,
     Reads,
     Writes,
+    rules,
 )
-from benethos_mailbox_service.errors import MailboxServiceError, NotFoundError
+from benethos_mailbox_service.data.providers.gmail import reading as gmail_reading
+from benethos_mailbox_service.data.providers.jmap import mappers as jmap_mappers
+from benethos_mailbox_service.errors import (
+    BadRequestError,
+    MailboxServiceError,
+    NotFoundError,
+)
 
 from ...conformance_helpers import (
     KINDS,
@@ -218,3 +225,11 @@ async def test_without_the_servers_name_the_sender_check_cannot_tell(
     assert summary.sender_check.result == "unknown"
     assert summary.sender_check.reason == "account"
     assert not (await adapter.abilities()).has(Capability.SENDER_CHECK)
+
+
+def test_an_id_with_a_line_break_at_its_end_is_none() -> None:
+    """``$`` in a pattern also matches before one."""
+    assert gmail_reading.is_id("18f0a") and not gmail_reading.is_id("18f0a\n")
+    assert jmap_mappers.is_id("M1") and not jmap_mappers.is_id("M1\n")
+    with pytest.raises(BadRequestError):
+        rules.atoms_only(MessageUpdate.model_construct(add_keywords=["Work\n"]))

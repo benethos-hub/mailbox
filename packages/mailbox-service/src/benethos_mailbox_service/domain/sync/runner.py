@@ -171,10 +171,38 @@ class SyncRunner:
         folders = await self._adapters.call(account_id, lambda p: p.folder_states())
         before = self._index.folder_states(account_id)
         await self._other_folders(account_id, folders, before)
-        states: dict[str, str] = {}
+        states = {f: delta_state(before.get(f)) for f in folders}
         found = DeltaPass()
-        for folder_id in folders:
-            last = delta_state(before.get(folder_id))
+        await self._read_folders(account_id, states, found, now)
+        # The folders are read one after another. A message another client
+        # moved meanwhile into one read already only shows as gone, so they
+        # are asked once more before anything is told as deleted.
+        gone: set[str] = set()
+        for _ in range(ATTEMPTS - 1):
+            if not before or found.gone <= gone:
+                break
+            gone = found.gone
+            await self._read_folders(account_id, states, found, now)
+        stored = {f: s.stored() for f, s in states.items() if s is not None}
+        self._index.apply(account_id, IndexChanges(states=stored))
+        if not before:
+            return Counts(len(folders))
+        created, updated, deleted = found.outcome()
+        self._feed.record(MessagesCreated(account_id, created, found.where))
+        self._feed.record(MessagesUpdated(account_id, updated, found.where))
+        self._feed.record(MessagesDeleted(account_id, deleted, found.gone_from))
+        return Counts(len(folders), len(created), len(updated), len(deleted))
+
+    async def _read_folders(
+        self,
+        account_id: str,
+        states: dict[str, DeltaState | None],
+        found: DeltaPass,
+        now: datetime,
+    ) -> None:
+        """Every folder's changes since its state in ``states`` added to
+        ``found``, and its new state in place of the old."""
+        for folder_id, last in states.items():
             expired = None  # since when, where the provider forgot the token
             try:
                 changes = await self._folder_changes(
@@ -185,16 +213,8 @@ class SyncRunner:
                 changes = await self._folder_changes(
                     account_id, folder_id, None, expired
                 )
-            states[folder_id] = DeltaState(changes.token, now).stored()
+            states[folder_id] = DeltaState(changes.token, now)
             found.add(folder_id, changes, last, expired)
-        self._index.apply(account_id, IndexChanges(states=states))
-        if not before:
-            return Counts(len(folders))
-        created, updated, deleted = found.outcome()
-        self._feed.record(MessagesCreated(account_id, created, found.where))
-        self._feed.record(MessagesUpdated(account_id, updated, found.where))
-        self._feed.record(MessagesDeleted(account_id, deleted, found.gone_from))
-        return Counts(len(folders), len(created), len(updated), len(deleted))
 
     async def _folder_changes(
         self,
@@ -235,12 +255,13 @@ class SyncRunner:
             return  # asked again with the next change of folders
 
     async def _sync(self, account_id: str) -> Counts | Overtaken:
-        """A pass, read again where a change of ours overtook it. After
-        ``ATTEMPTS`` the index stays as it was and the folder states are
-        not kept, so the next pass reads the folders again."""
+        """A pass, read again where a change overtook it. After
+        ``ATTEMPTS`` that changes of ours overtook the index stays as it
+        was and the folder states are not kept, so the next pass reads the
+        folders again."""
         account = self._adapters.record(account_id)
         for attempt in range(1, ATTEMPTS + 1):
-            found = await self._attempt(account_id)
+            found = await self._attempt(account_id, last=attempt == ATTEMPTS)
             if isinstance(found, Counts):
                 return found
             if attempt < ATTEMPTS:
@@ -250,11 +271,14 @@ class SyncRunner:
         )
         return found
 
-    async def _attempt(self, account_id: str) -> Counts | Overtaken:
+    async def _attempt(self, account_id: str, last: bool) -> Counts | Overtaken:
         """Compare the folders whose state changed with the index: what
         arrived, left, moved, or changed its flags. Then thread what
         arrived, and a portion of the entries without a thread. Nothing
-        is applied where a change of ours runs or ended since it began."""
+        is applied where a change of ours runs or ended since it began.
+        Nor, but for the ``last`` attempt, where a message seems gone and a
+        folder changed meanwhile: another client may have moved it into
+        one read before."""
         mark = self._writes.mark(account_id)
         # The index before the server: an entry a list makes meanwhile is
         # not taken for a message that went.
@@ -272,8 +296,14 @@ class SyncRunner:
         created: set[str] = set()
         if changed or vanished:
             seen = await self._seen(account_id, changed, vanished)
-            flagged = await self._flagged(account_id, changed, before, seen)
             moved = moves(seen)
+            if not last and any(e not in moved for e in seen.left):
+                again = await self._adapters.call(
+                    account_id, lambda p: p.folder_states()
+                )
+                if again != states:
+                    return Overtaken(len(states))
+            flagged = await self._flagged(account_id, changed, before, seen)
             changes = index_changes(states, seen, moved, self._new_id)
             # No await between this check and the writing below.
             if self._writes.overtaken(account_id, mark):

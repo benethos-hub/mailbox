@@ -60,7 +60,7 @@ async def compose(
             cc=addresses_text(answer.cc),
             subject=answer.subject,
         )
-    return show(request, caller, account, values, original=original)
+    return await show(request, caller, account, values, original=original)
 
 
 @router.post("/accounts/{account_id}/compose")

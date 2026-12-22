@@ -100,11 +100,13 @@ class Place:
 @dataclass(frozen=True)
 class Cursor:
     """Where the next page starts: below ``before_uid`` in a folder, as
-    long as it keeps its UIDVALIDITY."""
+    long as it keeps its UIDVALIDITY. ``scope``: the list it belongs to
+    (``rules.cursor_scope``)."""
 
     folder: str
     uidvalidity: int
     before_uid: int
+    scope: str
 
 
 def folder_id(name: str) -> str:
@@ -137,12 +139,12 @@ def parse_message_id(value: str) -> Place:
     return Place(*parts)
 
 
-def cursor(folder: str, uidvalidity: int, before_uid: int) -> str:
-    return opaque.encode("c_", [folder, uidvalidity, before_uid])
+def cursor(folder: str, uidvalidity: int, before_uid: int, scope: str) -> str:
+    return opaque.encode("c_", [folder, uidvalidity, before_uid, scope])
 
 
 def parse_cursor(value: str) -> Cursor:
-    parts = _named(opaque.fields("c_", value, str, int, int))
+    parts = _named(opaque.fields("c_", value, str, int, int, str))
     if parts is None:
         raise rules.invalid_cursor()
     return Cursor(*parts)

@@ -42,7 +42,9 @@ class MessageReference(BaseModel):
         default="inline",
         description=(
             "`inline`: quoted with its headers, its attachments attached. "
-            "`attachment`: the unchanged original as `message/rfc822`. "
+            "`attachment`: the unchanged original as `message/rfc822`, or "
+            "as the file `forwarded.eml` where it cannot be written in 7 "
+            "bits, such as a body beyond ASCII that names no charset. "
             "Ignored for replies."
         ),
     )

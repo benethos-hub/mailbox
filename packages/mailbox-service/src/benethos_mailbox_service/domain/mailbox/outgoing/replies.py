@@ -10,8 +10,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
+from pydantic import ValidationError
+
+from benethos_mailbox_common.values import text
+
 from ....data.mail import compose
 from ....data.models import (
+    Address,
     DraftMessage,
     Mark,
     Message,
@@ -46,7 +51,15 @@ def reply(
             original, message.html, "Original message"
         )
     if not message.recipients():
-        changes.update(_recipients(original, action, own_address))
+        named = _recipients(original, action, own_address)
+        if named.refused:
+            raise BadRequestError(
+                "the original names an address no mail can be sent to: "
+                "name the recipients in the request"
+            )
+        if not named.to and not named.cc:
+            raise BadRequestError("the original names nobody to reply to")
+        changes.update(to=named.to, cc=named.cc)
     return (
         message.model_copy(update=changes),
         compose.Extras(in_reply_to=thread.in_reply_to, references=thread.references),
@@ -93,14 +106,12 @@ def answer_of(original: Message, action: str, own_address: str) -> Answer:
     """The recipients and the subject ``reply``, ``reply_all`` or
     ``forward`` of ``original`` takes, as ``reply`` and ``forward`` fill
     them. A forward names nobody, nor does a reply to an original that
-    names nobody to reply to."""
+    names nobody to reply to. An address no mail can be sent to is left
+    out: a person sees the fields before anything goes."""
     if action == "forward":
         return Answer([], [], compose.prefixed("Fwd:", original.subject))
-    try:
-        found = _recipients(original, action, own_address)
-    except BadRequestError:
-        found = {"to": [], "cc": []}
-    return Answer(found["to"], found["cc"], compose.prefixed("Re:", original.subject))
+    found = _recipients(original, action, own_address)
+    return Answer(found.to, found.cc, compose.prefixed("Re:", original.subject))
 
 
 def answered_keyword(reference: MessageReference) -> str:
@@ -110,20 +121,45 @@ def answered_keyword(reference: MessageReference) -> str:
     return Mark.ANSWERED.value
 
 
-def _recipients(
-    original: Message, action: str, own_address: str
-) -> dict[str, list[Recipient]]:
+@dataclass(frozen=True, slots=True)
+class _Named:
+    """Whom a reply goes to. ``refused``: the original named an address
+    that is none, or one too long to write to."""
+
+    to: list[Recipient]
+    cc: list[Recipient]
+    refused: bool
+
+
+def _recipients(original: Message, action: str, own_address: str) -> _Named:
     """To the original's Reply-To, else its sender. For reply_all also to
     everyone it went to, except this account."""
     first = original.reply_to or ([original.sender] if original.sender else [])
-    to = [Recipient(email=a.email, name=a.name) for a in first]
-    cc: list[Recipient] = []
+    to = [_recipient(address) for address in first]
+    cc: list[Recipient | None] = []
     if action == "reply_all":
-        seen = {own_address.lower(), *(r.email.lower() for r in to)}
+        seen = {own_address.lower(), *(a.email.lower() for a in first)}
         for address in (*original.to, *original.cc):
             if address.email.lower() not in seen:
                 seen.add(address.email.lower())
-                cc.append(Recipient(email=address.email, name=address.name))
-    if not to and not cc:
-        raise BadRequestError("the original names nobody to reply to")
-    return {"to": to, "cc": cc}
+                cc.append(_recipient(address))
+    return _Named(
+        [r for r in to if r is not None],
+        [r for r in cc if r is not None],
+        refused=None in to or None in cc,
+    )
+
+
+# As long as ``Recipient`` takes a name.
+_NAME_LENGTH = 200
+
+
+def _recipient(address: Address) -> Recipient | None:
+    """An address of a mail as one to write to: its name on one line and
+    cut, since a stranger chose it. None for an address none can write to,
+    such as a local part in quotes."""
+    name = text.joined(address.name or "")[:_NAME_LENGTH]
+    try:
+        return Recipient(email=address.email, name=name or None)
+    except ValidationError:
+        return None

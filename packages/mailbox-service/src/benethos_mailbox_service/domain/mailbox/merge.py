@@ -3,6 +3,7 @@ cursor that carries it, and running one step on every account at once."""
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, TypeVar
@@ -11,6 +12,8 @@ import anyio
 
 from benethos_mailbox_common.log import redact
 
+from ...common import opaque
+from ...common.chunks import batched
 from ...data.models import AccountFailure, MessageSummary, received_or_written
 from ...errors import BadRequestError, MailboxServiceError
 from .. import paging
@@ -24,9 +27,12 @@ _CURSOR_PREFIX = "x_"
 class Position:
     """Where one account stands in a list across accounts."""
 
+    # Empty while the account could not say which folder has the role.
     folder_id: str
     cursor: str | None  # the account's own cursor of the page to read next
-    offset: int  # items of that page already delivered
+    # The marks of that page's messages already given. Not how many: a
+    # message archived or a new one since would move the rest.
+    given: tuple[str, ...] = ()
     done: bool = False
 
 
@@ -39,12 +45,62 @@ class Window:
     limit: int
 
 
+# A mark is the start of a digest of the provider's id: long enough that
+# two messages of one page do not share it.
+_MARK_BYTES = 6
+_MARK = 8  # characters of one mark, six bytes in base64
+
+
+def mark(native_id: str) -> str:
+    """A short stand-in for a provider's id in the cursor."""
+    digest = hashlib.sha256(native_id.encode("utf-8")).digest()
+    return opaque.to_base64(digest[:_MARK_BYTES])
+
+
+# The cursor goes into a URL, and the web server takes 16 KiB for the
+# request line and the headers. Measured 2026-12-22: about 300 characters
+# an account, 11 for each mark.
+_CURSOR_LENGTH = 12_000
+_PER_ACCOUNT = 300
+_PER_MARK = 11
+_SMALLEST_PAGE = 10
+
+
+def page_size(limit: int, accounts: int) -> int:
+    """The size of the pages an account is read in for a list of ``limit``
+    messages: as many, or fewer where the marks of a page begun in each of
+    ``accounts`` would make the cursor too long for a URL. Each account
+    then reads more pages for one of the list."""
+    room = _CURSOR_LENGTH // max(accounts, 1) - _PER_ACCOUNT
+    return min(limit, max(_SMALLEST_PAGE, room // _PER_MARK))
+
+
 @dataclass
 class Chunk:
+    """A page of an account: what is left of it to give, and the marks of
+    what was given of it before and is still there."""
+
     cursor: str | None
-    offset: int
     items: list[MessageSummary]
     next_cursor: str | None
+    given: tuple[str, ...] = ()
+
+
+def left_of(
+    cursor: str | None,
+    items: list[MessageSummary],
+    next_cursor: str | None,
+    given: tuple[str, ...] = (),
+) -> Chunk:
+    """The page read again, without what it gave."""
+    marks = [mark(item.id) for item in items]
+    before = set(given)
+    return Chunk(
+        cursor,
+        [i for i, m in zip(items, marks, strict=True) if m not in before],
+        next_cursor,
+        tuple(m for m in marks if m in before),
+    )
 
 
 def newest_first(item: MessageSummary) -> tuple[bool, float]:
@@ -93,18 +149,19 @@ def advance(position: Position, window: list[Chunk], consumed: int) -> Position:
     """The position after ``consumed`` items of ``window`` were handed out."""
     for chunk in window:
         if consumed < len(chunk.items):
-            return Position(position.folder_id, chunk.cursor, chunk.offset + consumed)
+            gave = tuple(mark(item.id) for item in chunk.items[:consumed])
+            return Position(position.folder_id, chunk.cursor, chunk.given + gave)
         consumed -= len(chunk.items)
     last = window[-1].next_cursor
     if last is None:
-        return Position(position.folder_id, None, 0, done=True)
-    return Position(position.folder_id, last, 0)
+        return Position(position.folder_id, None, done=True)
+    return Position(position.folder_id, last)
 
 
 @dataclass(frozen=True)
 class Positions:
-    """Where each account stands, and the size of the pages its offsets
-    count in: the limit of the first page of the list."""
+    """Where each account stands, and the size of the pages it is read in
+    (``page_size``)."""
 
     at: dict[str, Position]
     size: int
@@ -112,7 +169,8 @@ class Positions:
 
 def encode_cursor(positions: Positions, query: str) -> str:
     state = {
-        a: [p.folder_id, p.cursor, p.offset, p.done] for a, p in positions.at.items()
+        a: [p.folder_id, p.cursor, "".join(p.given), p.done]
+        for a, p in positions.at.items()
     }
     return paging.encode_cursor(
         _CURSOR_PREFIX, {"q": query, "at": state, "size": positions.size}
@@ -133,13 +191,17 @@ def decode_cursor(value: str, query: str) -> Positions:
             raise ValueError(size)
         return Positions(
             {
-                account_id: Position(folder_id, cursor, int(offset), bool(done))
-                for account_id, (folder_id, cursor, offset, done) in state["at"].items()
+                account_id: Position(folder_id, cursor, _marks(given), bool(done))
+                for account_id, (folder_id, cursor, given, done) in state["at"].items()
             },
             size,
         )
 
     return paging.decode_cursor(_CURSOR_PREFIX, value, positions)
+
+
+def _marks(joined: str) -> tuple[str, ...]:
+    return tuple("".join(part) for part in batched(joined, _MARK))
 
 
 async def per_account(

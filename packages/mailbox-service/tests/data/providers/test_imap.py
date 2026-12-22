@@ -19,6 +19,7 @@ from benethos_mailbox_service.data.protocols.imap import (
     RawFolder,
     Server,
 )
+from benethos_mailbox_service.data.providers import rules
 from benethos_mailbox_service.data.providers.imap import ImapProvider, changes, mappers
 from benethos_mailbox_service.errors import (
     BadRequestError,
@@ -144,7 +145,7 @@ async def test_other_folder_and_selected_read_only(server: FakeMailBox) -> None:
 
 
 async def test_cursor_of_another_folder_is_refused(server: FakeMailBox) -> None:
-    cursor = mappers.cursor("Sent", 1, 10)
+    cursor = mappers.cursor("Sent", 1, 10, "s")
     with pytest.raises(BadRequestError, match="^invalid cursor$"):
         await provider(server).list_messages(
             INBOX, limit=10, cursor=cursor, search=None
@@ -152,7 +153,7 @@ async def test_cursor_of_another_folder_is_refused(server: FakeMailBox) -> None:
 
 
 async def test_cursor_after_uidvalidity_change_is_refused(server: FakeMailBox) -> None:
-    cursor = mappers.cursor("INBOX", 6, 10)
+    cursor = mappers.cursor("INBOX", 6, 10, rules.cursor_scope(INBOX, None))
     with pytest.raises(BadRequestError, match="start again"):
         await provider(server).list_messages(
             INBOX, limit=10, cursor=cursor, search=None
@@ -256,14 +257,14 @@ def test_an_id_naming_a_folder_no_server_has_is_not_one(end: str) -> None:
     with pytest.raises(NotFoundError):
         mappers.parse_message_id(mappers.message_id(name, 1, 1))
     with pytest.raises(BadRequestError, match="invalid cursor"):
-        mappers.parse_cursor(mappers.cursor(name, 1, 1))
+        mappers.parse_cursor(mappers.cursor(name, 1, 1, "s"))
 
 
 def test_an_id_naming_a_folder_with_spaces_and_wildcards_is_one() -> None:
     name = "Rechnungen für 2026 *%"
     assert mappers.folder_name(mappers.folder_id(name)) == name
     assert mappers.parse_message_id(mappers.message_id(name, 1, 1)).folder == name
-    assert mappers.parse_cursor(mappers.cursor(name, 1, 1)).folder == name
+    assert mappers.parse_cursor(mappers.cursor(name, 1, 1, "s")).folder == name
 
 
 def test_flat_folder_without_delimiter() -> None:
@@ -372,3 +373,35 @@ async def test_the_sender_check_reads_the_entry_of_the_own_server(
         INBOX, limit=1, cursor=None, search=None
     )
     assert plain.items[0].sender_check.reason == "account"
+
+
+async def test_a_cursor_of_another_search_is_refused(server: FakeMailBox) -> None:
+    """As every other adapter does (UNIFORM 4.4), not a page from the
+    middle of the other list."""
+    adapter = provider(server)
+    page = await adapter.list_messages(INBOX, limit=1, cursor=None, search=None)
+    assert page.next_cursor is not None
+    with pytest.raises(BadRequestError, match="^invalid cursor$"):
+        await adapter.list_messages(
+            INBOX, limit=1, cursor=page.next_cursor, search=MessageFilter(unread=True)
+        )
+
+
+async def test_an_answer_nobody_asked_for_names_no_message(
+    server: FakeMailBox, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Another client changes a flag while a mail is deleted for good. An
+    answer without a UID comes back under its sequence number, which as a
+    UID is another message."""
+    real = server.fetch
+    [asked, stray, *_] = sorted(server.folders["INBOX"].messages)
+
+    def fetch(uids: Any, *args: Any) -> dict[int, dict[bytes, Any]]:
+        return {**real(uids, *args), stray: {b"SEQ": stray, b"FLAGS": ()}}
+
+    monkeypatch.setattr(server, "fetch", fetch)
+    message_id = mappers.message_id("INBOX", server.folders["INBOX"].uidvalidity, asked)
+    done = await provider(server).delete_messages([message_id], permanent=True)
+    assert done == {message_id: None}
+    left = server.folders["INBOX"].messages
+    assert asked not in left and stray in left

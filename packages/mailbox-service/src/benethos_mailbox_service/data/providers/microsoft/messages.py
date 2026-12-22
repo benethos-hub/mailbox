@@ -146,7 +146,12 @@ async def update_messages(
         if patch:
             await graph.call("PATCH", path, json_body=patch)
         if target is not None:
-            await graph.move(GraphMessage, path, target)
+            try:
+                await graph.move(GraphMessage, path, target)
+            except MailboxServiceError as exc:
+                if patch:
+                    exc.noting("the flags are changed, the folder is not")
+                raise
         # Read again: Graph answers a change without the verb that says
         # whether the message is answered. Its id survives the move.
         return mappers.summary(await read())

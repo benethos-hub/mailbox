@@ -59,6 +59,13 @@ class TokenApi:
         if wait > 0:
             raise rules.resting(f"{who} asked to wait", wait)
 
+    def _rest(self, seconds: float) -> None:
+        """Leave the server alone for the ``seconds`` it asked for, 0 for
+        none. A shorter rest, or none, of a request that was under way
+        does not end the one noted."""
+        if seconds > 0:
+            self._rest_until = max(self._rest_until, self._clock() + seconds)
+
     async def read(self, shape: type[S], method: str, path: str, **kwargs: Any) -> S:
         """One request, its answer read as ``shape``."""
         answer = await self.call(method, path, **kwargs)
