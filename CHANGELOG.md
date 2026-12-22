@@ -738,6 +738,13 @@ adheres to [Semantic Versioning](https://semver.org/).
   of a row of the Audit says This record instead of Everything about
   this record, which stays its tooltip, so the actions that stay at
   the right edge no longer cover the column Outcome.
+- `benethos-mailbox-service`: after a form refused for a missing right
+  or a record out of reach, the notice is a sentence as on the error
+  page, "You may not do this. It needs the right to delete user." or
+  "This account does not exist, or no longer.", instead of the
+  service's "missing right: delete_user." or "Account <id> not found.".
+  A batch of users names each one it refused that way, and a sentence
+  names no id: a right missing on an account reads "on this account".
 
 ## [0.19.0] - 2026-12-20
 

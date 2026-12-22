@@ -113,7 +113,7 @@ def test_a_reader_gets_no_buttons(
     refused = post(
         app_client, f"/ui/accounts/{account_id}/mail/m1/flags", {"unread": "1"}
     )
-    assert "missing right" in refused.text
+    assert "You may not do this. It needs the right to" in refused.text
 
 
 # --- many messages --------------------------------------------------------------------

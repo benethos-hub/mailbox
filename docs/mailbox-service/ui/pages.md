@@ -546,7 +546,8 @@ open this page. It needs the right to list users.", a record that is
 gone "This user does not exist, or no longer.", an address with no page
 "There is no page at this address.", under the headings "Not allowed"
 and "Not found". The domain's text stays small under the sentence, so
-the operation it names can still be read.
+the operation it names can still be read. The sentence names no id: a
+right missing on an account reads "on this account" (2026-12-22).
 
 No value of the API stands in a page as it is stored. Each enum has one
 table of words in `web/pages/words.py`, used by its tags, the options
@@ -613,8 +614,13 @@ with what was typed, such as "abc is no number.", keeps it as typed.
 The refusals a person meets most are said in the page's words, with
 "you" and the label of the field: "Your password is not right.", "Name
 at least one recipient in To, Cc or Bcc.", "Grant 1 may send: name the
-addresses in Send only to.". The texts of the domain stay as they are,
-for the API and the log. The pages put them into their words in one
+addresses in Send only to.". A form refused for a missing right or a
+record out of reach says it as the error page does, in the notice of
+the page it comes back to: "You may not do this. It needs the right to
+delete user.", "This account does not exist, or no longer.", never the
+domain's "missing right: delete_user" or a whole id. A batch names each
+record it refused with that sentence (2026-12-22). The texts of the
+domain stay as they are, for the API and the log. The pages put them into their words in one
 place, `web/pages/refusals.py`. A form checks what it knows before the
 model, such as a webhook without an event, and what a model refuses is
 named by the field and a reason in our words, "Events: choose at least

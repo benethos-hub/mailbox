@@ -175,7 +175,7 @@ def test_a_load_asks_to_read_the_role(
     services.roles.create_role(ADMIN, "tpl", [Grant(accounts=[], allow=["drafts"])])
     sign_in(app_client, *browser_user(services, service=["create_user", "list_users"]))
     page = post(app_client, "/ui/users/new/load", {"name": "x", "load": "tpl"})
-    assert "missing right: get_role" in page.text
+    assert "It needs the right to get role." in page.text
     assert LOADED.format("tpl") not in page.text
     headers = bearer_for(services, service=["admin"])
     assert app_client.post("/ui/users/new/load", headers=headers).status_code != 200

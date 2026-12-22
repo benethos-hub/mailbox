@@ -231,7 +231,10 @@ def test_sending_needs_its_right(
         f"/ui/accounts/{account_id}/compose",
         {"to": "bob@example.org", "text": "x", "do": "send"},
     )
-    assert refused.status_code == 403 and "missing right" in refused.text
+    assert (
+        refused.status_code == 403
+        and "You may not do this. It needs the right to" in refused.text
+    )
     assert memory_of(services, account_id).outbox == []
 
 

@@ -13,7 +13,8 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.web.pages.forms import first_problem
 from benethos_mailbox_service.web.pages.refusals import in_page_words, sentence
 
-from ...ui_helpers import csrf_of, post
+from ...conftest import ADMIN, browser_user
+from ...ui_helpers import csrf_of, post, sign_in
 
 pytestmark = pytest.mark.usefixtures("master_key")
 
@@ -22,6 +23,15 @@ def _refusal(page: str) -> str:
     """The text of the page's one refusal."""
     [said] = re.findall(r'class="notice err"[^>]*>(.*?)</div>', page, re.S)
     return html.unescape(said).strip()
+
+
+def _back_with(client: TestClient, path: str, fields: dict[str, str]) -> str:
+    """The refusal on the page a refused form sends the browser back to."""
+    answer = post(client, path, fields, follow_redirects=False)
+    assert answer.status_code == 303, answer.status_code
+    page = client.get(answer.headers["location"]).text
+    said = re.findall(r'class="notice err"[^>]*>(.*?)</div>', page, re.S)
+    return html.unescape(said[0]).strip()
 
 
 @pytest.mark.parametrize(
@@ -150,3 +160,33 @@ def test_a_wrong_password_says_whose(ui: TestClient) -> None:
 def test_a_batch_without_ticks_is_a_sentence(ui: TestClient) -> None:
     page = post(ui, "/ui/users/batch", {"action": "disable"})
     assert _refusal(page.text) == "Tick at least one user."
+
+
+def test_a_missing_right_and_a_gone_record_are_said_without_an_id() -> None:
+    assert in_page_words("missing right: update_user") == (
+        "You may not do this. It needs the right to update user."
+    )
+    assert in_page_words("missing right: send_message on account acc_9f8e") == (
+        "You may not do this. It needs the right to send message on this account."
+    )
+    assert in_page_words("account acc_9f8e7d not found") == (
+        "This account does not exist, or no longer."
+    )
+    assert in_page_words("webhook whk_1a2b3c not found") == (
+        "This webhook does not exist, or no longer."
+    )
+
+
+def test_a_form_refused_by_a_right_or_out_of_sight_says_so_in_a_sentence(
+    ui: TestClient, services: Services, account_id: str
+) -> None:
+    """The notice after a refused form said the domain's text: "missing
+    right: delete_user." and "Account <whole id> not found."."""
+    other = services.users.create_user(ADMIN, "other", [], [])
+    ui.cookies.clear()
+    sign_in(ui, *browser_user(services, name="nobody"))
+    assert _back_with(ui, f"/ui/users/{other.id}/delete", {}) == (
+        "You may not do this. It needs the right to delete user."
+    )
+    said = _back_with(ui, f"/ui/accounts/{account_id}", {"display_name": "Mine"})
+    assert said == "This account does not exist, or no longer."

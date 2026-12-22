@@ -43,6 +43,7 @@ from ..grants import (
     read_grants,
     read_service,
 )
+from ..refusals import in_page_words
 from ..session import show_once, take_once
 from ..templates import PAGE_SIZE, back, local_path, page_links, render
 from ..user_settings import settings_of
@@ -138,9 +139,9 @@ async def change_users(
     here = local_path(back_to, "/ui/users")
     with failing(here):
         done = users.change_users(caller, user or [], action, role or None)
-    refused = "; ".join(f"{r.name}: {r.reason}" for r in done.refused)
+    refused = " ".join(f"{r.name}: {in_page_words(r.reason)}" for r in done.refused)
     if refused:
-        return back(request, here, None, f"Nothing changed. {refused}.")
+        return back(request, here, None, f"Nothing changed. {refused}")
     if not done.changed:
         return back(request, here, "Nothing to change.")
     said = BATCH_SAID.get(action, "{users} " + action + "d.")
