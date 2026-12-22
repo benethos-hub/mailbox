@@ -149,3 +149,24 @@ def test_an_address_that_only_takes_a_form_is_no_page(
             assert answer.status_code == 404, path
             assert "<title>" in answer.text
         assert ui.get(path).text == unknown.text.replace("/ui/no-such-page", path)
+
+
+def test_settings_is_the_first_tab_and_opens_the_own_page(
+    ui: TestClient, services: Services
+) -> None:
+    """Settings leads the tabs. The own page opens on it, another's on
+    Rights, and a form of Rights comes back to Rights."""
+    [me] = [u for u in services.users.list_users(ADMIN) if u.name == "admin"]
+    other = services.users.create_user(ADMIN, "other", [], [])
+    own = ui.get(f"/ui/users/{me.id}").text
+    tabs = own[own.index('<nav class="tabs"') :]
+    tabs = tabs[: tabs.index("</nav>")]
+    assert [tabs.index(f"?tab={key}") for key in ("settings", "rights", "access")] == (
+        sorted(tabs.index(f"?tab={key}") for key in ("settings", "rights", "access"))
+    )
+    active = 'class="active" aria-current="page"'
+    assert f'?tab=settings" {active}' in own
+    another = ui.get(f"/ui/users/{other.id}").text
+    assert f'?tab=rights" {active}' in another
+    saved = post(ui, f"/ui/users/{other.id}", {"name": "other"}, follow_redirects=False)
+    assert saved.headers["location"] == f"/ui/users/{other.id}?tab=rights"

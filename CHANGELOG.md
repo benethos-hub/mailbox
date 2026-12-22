@@ -620,6 +620,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   account can do, where a setting comes from and that it is read at the
   start, a user of the API alone, a role that is a template, and the dot
   of unread mail.
+- `benethos-mailbox-service`: Settings is the first tab of a user's
+  page. The own page opens on it and another user's on Rights, and a
+  form of Rights, such as Change or a role loaded, comes back to Rights.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

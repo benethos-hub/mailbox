@@ -225,3 +225,6 @@ These rules bind every page.
   tab Settings of the own page, which every user opens. The account
   menu keeps Your page, Second factor and API documentation, the entry
   shown marked (3).
+- 2026-12-22: Settings is the first tab of a user's page. The own page
+  opens on it, another user's on Rights, and a form of Rights comes
+  back to Rights (6.3).

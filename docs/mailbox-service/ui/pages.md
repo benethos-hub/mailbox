@@ -34,8 +34,9 @@ none (5).
 
 **Your page** is the person's own user page, which every user opens,
 also without `users.read`: it shows the user and its rights, and no
-other user (2026-12-21). Its tab **Settings** holds what the person
-sets for themself. **Change your password** asks the current password
+other user (2026-12-21). Its tab **Settings**, the first of a user's
+page and the one the own page opens on (2026-12-22), holds what the
+person sets for themself. **Change your password** asks the current password
 and the new one twice, and with a second factor that factor too. The
 **Time zone** shows the zone that holds. The **Addresses to fetch
 files from** are the person's own addresses the MCP server may fetch a
