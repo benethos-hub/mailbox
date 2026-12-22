@@ -582,6 +582,9 @@ adheres to [Semantic Versioning](https://semver.org/).
   stands before the sender instead of on its first letter.
 - `benethos-mailbox-service`: on a phone the facts of a page, such as
   those of an account, put each label above its value.
+- `benethos-mailbox-service`: in a window between 560 and 860 px the
+  head of a message fits the window: its actions go to a line of their
+  own instead of pushing Reply out of view.
 - `benethos-mailbox-service`: the Password page names a password set by
   someone else "One-time password", says "Choose a password of your
   own first." when another page was asked for meanwhile, shows the rule

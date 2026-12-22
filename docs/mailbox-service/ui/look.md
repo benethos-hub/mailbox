@@ -57,7 +57,9 @@ Part of [UI.md](../UI.md): section 7.
   `static/img/`.
 - **Sidebar**: light, not dark, with the accent on the active entry.
   Collapses to a top bar under 860 px.
-- **Phone**: under 560 px the head of a page puts the heading, the
+- **Phone**: under 860 px the actions in the head of a page go to a
+  line of their own where they do not fit beside the heading, and
+  wrap there. Under 560 px the head of a page puts the heading, the
   trail and the actions each on a line of their own, the trail cut at
   its end, and a row of a mail list is a block: the sender and the date
   on a line, the subject and its snippet, then the rest (2026-12-12),

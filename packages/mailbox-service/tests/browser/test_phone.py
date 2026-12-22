@@ -9,7 +9,7 @@ from benethos_mailbox_service.assembly import Services
 from benethos_mailbox_service.config import Settings
 
 from .conftest import violations
-from .phone_helpers import PHONE, WIDE, box_of, opened
+from .phone_helpers import PHONE, TABLET, WIDE, box_of, opened
 
 
 def test_the_entries_open_from_a_button_on_a_phone(
@@ -134,3 +134,14 @@ def test_a_label_stands_above_its_value_on_a_phone(
         value = box_of(page, "main dl.facts > dt + dd")
         assert abs(value["x"] - label["x"]) < 1
         assert value["y"] >= label["y"] + label["height"] - 1
+
+
+def test_the_head_of_a_message_fits_a_narrow_window(
+    browser: Browser, settings: Settings, services: Services
+) -> None:
+    with opened(browser, settings, services, TABLET) as (page, base, account):
+        page.goto(f"{base}/ui/accounts/{account}/mail/m1")
+        width = page.evaluate("document.documentElement.scrollWidth")
+        assert width <= TABLET["width"]
+        reply = box_of(page, ".topbar .right a.primary")
+        assert reply["x"] + reply["width"] <= TABLET["width"]

@@ -17,6 +17,7 @@ from ..conftest import browser_admin, create_account, memory_of
 from .conftest import apart, recording, served, sign_in
 
 PHONE = {"width": 390, "height": 844}
+TABLET = {"width": 600, "height": 844}
 WIDE = {"width": 1280, "height": 800}
 
 
