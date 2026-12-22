@@ -10,8 +10,10 @@ from pathlib import Path
 
 import anyio
 
+from ..common.clock import utc_now
 from ..config import Settings
-from ..data.storage import Availability
+from ..data.secrets import CredentialVault
+from ..data.storage import Availability, open_repositories
 from ..domain.activity import (
     DISPATCHER,
     OUTBOX,
@@ -23,18 +25,36 @@ from ..domain.activity import (
 from ..domain.activity import system as said
 from ..domain.rounds import each_round_in
 from .domain import build_services
+from .secrets import vault
 from .services import Services
+from .storage import server_of, storage
 
 
 @contextmanager
 def opened(settings: Settings) -> Iterator[Services]:
     """The services for one command on the host, closed afterwards. A
-    command administers: it takes no setting from the configuration."""
+    command administers: it takes no setting from the configuration, and
+    a stored one this version cannot read does not stop it."""
     services = build_services(settings, take=False)
     try:
         yield services
     finally:
         services.close()
+
+
+@contextmanager
+def opened_vault(settings: Settings) -> Iterator[tuple[CredentialVault, ActivityLog]]:
+    """The vault of the credentials and the log, on the repositories alone,
+    closed afterwards. For the master key: the other services read secrets
+    that open with it."""
+    repositories = open_repositories(
+        settings.storage, settings.database_path, server_of(settings)
+    )
+    try:
+        activity = storage(repositories, settings, utc_now).activity
+        yield vault(repositories, settings, activity), activity
+    finally:
+        repositories.close()
 
 
 @asynccontextmanager

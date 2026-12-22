@@ -13,6 +13,7 @@ configuration by itself.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -20,12 +21,12 @@ from typing import Any
 
 from ...config import Settings
 from ...data.storage import SettingsRepository, Source, StoredSetting
-from ...errors import ConflictError, StorageUnavailableError
+from ...errors import BadRequestError, ConflictError, StorageUnavailableError
 from ..activity import SERVICE, ActivityLog
 from ..activity import system as told
 from .apps import Apps
 from .register import ENTRIES
-from .values import Seals, applying, checked, is_secret
+from .values import Read, Seals, applying, as_json, is_secret
 
 # How long the settings read are taken as they are before the counter of
 # the store is asked again.
@@ -42,12 +43,14 @@ UNREAD = (
 class Applied:
     """One state: the settings, where the changeable ones come from, the
     rows read, and the counter of the store they were read at. Never
-    changed, a change makes a new one."""
+    changed, a change makes a new one. ``unread``: the rows this version
+    cannot read, left out."""
 
     settings: Settings
     source: Source
     rows: dict[str, StoredSetting] = field(default_factory=dict)
     counter: int = 0
+    unread: tuple[str, ...] = ()
 
 
 class StoredState:
@@ -59,16 +62,20 @@ class StoredState:
         store: SettingsRepository,
         activity: ActivityLog,
         clock: Callable[[], datetime],
-        check: Callable[[Settings], object] | None,
         seals: Seals | None,
+        lenient: bool,
     ) -> None:
+        """``lenient``: a row this version cannot read is left out, so the
+        value of the configuration or the default applies for it. For a
+        command, which must be able to mend the row. A service does not
+        start on one."""
         self.start = start
         self.store = store
         self.activity = activity
         self.apps = Apps(start, seals, clock)
         self._seals = seals
         self._clock = clock
-        self._check = check
+        self._lenient = lenient
         self._follow: Callable[[Settings], None] | None = None
         self._applied: Applied | None = None
         self._counter = 0
@@ -99,46 +106,65 @@ class StoredState:
     def fresh(self) -> Applied:
         """The newest state, read now whatever the counter says. A row
         this version cannot read keeps the last state and the log names
-        it. Without a last state the service cannot start on it."""
-        state = self.store.state()
-        settings, unread = applying(self.start, state.source, state.rows, self._seals)
-        self._counter = state.counter
-        self._looked_at = self._clock()
-        if unread:
-            self.activity.record(told.SettingsUnread(by=SERVICE, settings=unread))
-            if self._applied is None:
-                raise ConflictError(UNREAD.format(", ".join(unread)))
-            return self._applied
+        it. Without a last state the service cannot start on it, and a
+        command goes on without the row."""
+        newest = self.base()
         before = self._applied
-        self._applied = Applied(settings, state.source, state.rows, state.counter)
+        self._counter = newest.counter
+        self._looked_at = self._clock()
+        if newest.unread:
+            names = newest.unread
+            self.activity.record(told.SettingsUnread(by=SERVICE, settings=names))
+            if not self._lenient:
+                if before is None:
+                    raise ConflictError(UNREAD.format(", ".join(names)))
+                return before
+        self._applied = newest
         if self._follow is not None and before is not None:
-            if before.settings != settings:
-                self._follow(settings)
-        return self._applied
+            if before.settings != newest.settings:
+                self._follow(newest.settings)
+        return newest
 
     def base(self) -> Applied:
         """The newest rows, for a change. One this version cannot read is
         left out, so a change can replace it."""
         state = self.store.state()
-        settings, _ = applying(self.start, state.source, state.rows, self._seals)
-        return Applied(settings, state.source, state.rows, state.counter)
+        read = applying(self.start, state.source, state.rows, self._seals)
+        return Applied(
+            read.settings, state.source, state.rows, state.counter, read.unread
+        )
+
+    def stored(self, rows: dict[str, StoredSetting]) -> Read:
+        """What ``rows`` make of the settings with the database as their
+        source, also while the configuration is it."""
+        return applying(self.start, "database", rows, self._seals)
+
+    def together(self, applied: Applied, rows: list[StoredSetting]) -> None:
+        """Refuses ``rows`` where they do not hold together with those of
+        ``applied`` that stay: written so, the next start would refuse
+        them."""
+        after = self.stored({**applied.rows, **{row.name: row for row in rows}})
+        if after.unread:
+            raise BadRequestError(
+                "; ".join(after.problems) or UNREAD.format(", ".join(after.unread))
+            )
 
     def moved(self) -> None:
         """The store was written here: the counter is asked at the next
         look."""
         self._looked_at = None
 
-    def checked(self, settings: Settings, values: dict[str, Any]) -> Settings:
-        """``settings`` with ``values``, held to the checks of the start
-        and to the one handed in."""
-        held = checked(settings, values)
-        if self._check is not None:
-            self._check(held)
-        return held
-
     def row(self, name: str, value: str | None, origin: str) -> StoredSetting:
         """A row of the store: its value as JSON, None for the default."""
         return StoredSetting(name, value, origin, self._clock())
+
+    def from_configuration(self, name: str) -> StoredSetting:
+        """The row that takes ``name`` as the configuration names it, at
+        its default where it names nothing."""
+        named = self.named(name)
+        if named is None:
+            return self.row(name, None, "default")
+        return self.row(name, json.dumps(as_json(named)), "outside")
 
     def configured(self, name: str) -> Any:
         """The value the configuration names for ``name``, None when it

@@ -6,16 +6,15 @@ installation or by an import, and the configuration made it again.
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 
 from ...data.storage import StoredSetting
 from ...errors import ConflictError
 from ..activity import SERVICE, Actor
 from ..activity import system as told
-from .register import CHANGEABLE, variable
-from .state import StoredState
-from .values import IN_STEP, as_json, value_of, written
+from .register import CHANGEABLE
+from .state import Applied, StoredState
+from .values import IN_STEP, Read, as_json, line_of, value_of
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,15 +43,16 @@ class SettingsSource:
         if applied.source != "database":
             return
         rows = [
-            self._from_configuration(name)
+            self._state.from_configuration(name)
             for name in sorted(CHANGEABLE - IN_STEP)
             if name not in applied.rows
         ]
-        missing, outside = self._state.apps.missing(applied.rows)
+        missing, outside = self._state.apps.missing(applied.rows, applied.settings)
         rows += missing
         if rows:
+            self._state.together(applied, rows)
             taken = tuple(row.name for row in rows if row.origin == "outside")
-            self._state.store.write(rows)
+            self._state.store.write(rows, at=applied.counter)
             if taken:
                 self._state.activity.record(
                     told.SettingsTaken(by=SERVICE, taken=taken, outside=tuple(outside))
@@ -73,52 +73,57 @@ class SettingsSource:
     def import_others(self) -> tuple[str, ...]:
         """The settings an import would take over another stored value."""
         applied = self._state.base()
+        stored = self._state.stored(applied.rows)
         others = [
             name
             for name in sorted(CHANGEABLE - IN_STEP)
-            if (row := applied.rows.get(name)) is not None
-            and (named := self._state.named(name)) is not None
-            and as_json(value_of(row)) != as_json(named)
+            if self._otherwise(applied, stored, name)
         ]
-        others += self._state.apps.named_otherwise(applied.settings, applied.rows)
+        others += self._state.apps.imported(applied.rows, stored, False).others
         return tuple(sorted(others))
+
+    def _otherwise(self, applied: Applied, stored: Read, name: str) -> bool:
+        """Whether the row of ``name`` holds another value than the one an
+        import takes. A row this version cannot read does."""
+        row = applied.rows.get(name)
+        if row is None or name in stored.unread:
+            return row is not None
+        named = self._state.named(name)
+        return named is not None and as_json(value_of(row)) != as_json(named)
 
     def import_settings(self, by: Actor, *, overwrite: bool = False) -> Imported:
         """The database made the source, with each changeable setting the
         configuration names. A stored value the configuration names
-        otherwise is named and nothing changes, unless ``overwrite``."""
+        otherwise, and one this version cannot read, is named and nothing
+        changes, unless ``overwrite``. What comes out is held to the checks
+        as a whole."""
         applied = self._state.base()
+        stored = self._state.stored(applied.rows)
         rows: list[StoredSetting] = []
         others: list[str] = []
         for name in sorted(CHANGEABLE - IN_STEP):
-            row = applied.rows.get(name)
-            named = self._state.named(name)
-            if named is None:
-                if row is None:
-                    rows.append(self._state.row(name, None, "default"))
-                continue
-            if row is not None and as_json(value_of(row)) != as_json(named):
+            otherwise = self._otherwise(applied, stored, name)
+            if otherwise:
                 others.append(name)
-                if not overwrite:
-                    continue
-            rows.append(self._state.row(name, json.dumps(as_json(named)), "outside"))
-        taken, others_too, outside = self._state.apps.imported(
-            applied.rows, applied.settings, overwrite
-        )
-        rows += taken
-        others = sorted([*others, *others_too])
+            elif name in applied.rows and self._state.named(name) is None:
+                continue
+            rows.append(self._state.from_configuration(name))
+        apps = self._state.apps.imported(applied.rows, stored, overwrite)
+        rows += apps.rows
+        others = sorted([*others, *apps.others])
         if others and not overwrite:
             raise ConflictError(
                 "the database holds other values for "
                 f"{', '.join(others)}: import with the word to overwrite them"
             )
+        self._state.together(applied, rows)
         done = Imported(
             tuple(row.name for row in rows if row.origin == "outside"),
             tuple(others),
-            tuple(outside),
+            tuple(apps.outside),
         )
         with self._state.activity.atomic():
-            self._state.store.write(rows, source="database")
+            self._state.store.write(rows, source="database", at=applied.counter)
             self._state.activity.record(
                 told.SettingsImported(
                     by=by, taken=done.taken, overwritten=done.overwritten
@@ -135,20 +140,14 @@ class SettingsSource:
         if applied.source != "database":
             raise ConflictError("the settings come from the configuration already")
         lines = [
-            f"{variable(name)}={written(getattr(applied.settings, name))}"
+            line_of(applied.settings, name)
             for name in sorted(CHANGEABLE - IN_STEP)
             if as_json(getattr(applied.settings, name))
             != as_json(getattr(self._state.start, name))
         ]
         lines += self._state.apps.file_lines(applied.settings)
         with self._state.activity.atomic():
-            self._state.store.write([], source="configuration")
+            self._state.store.write([], source="configuration", at=applied.counter)
             self._state.activity.record(told.SettingsSourceChanged(by=by))
         self._state.moved()
         return lines
-
-    def _from_configuration(self, name: str) -> StoredSetting:
-        named = self._state.named(name)
-        if named is None:
-            return self._state.row(name, None, "default")
-        return self._state.row(name, json.dumps(as_json(named)), "outside")

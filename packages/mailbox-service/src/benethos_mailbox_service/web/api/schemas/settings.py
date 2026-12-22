@@ -25,8 +25,9 @@ class ServiceSetting(BaseModel):
         "setting without one"
     )
     set: bool = Field(
-        description="Whether it has a value. For a secret: whether it, or "
-        "the file it is read from, is given"
+        description="For a secret: whether it, or the file it is read "
+        "from, is given. True for every other setting, also for one "
+        "without a value, whose `value` is null"
     )
     origin: Literal["default", "outside", "changed"] = Field(
         description="Where the value comes from: `default`, `outside` from "
@@ -34,8 +35,10 @@ class ServiceSetting(BaseModel):
         "while the service runs"
     )
     changeable: bool = Field(
-        description="Whether it can be changed while the service runs: its "
-        "group is changeable and the database is the source"
+        description="Whether it can be changed while the service runs: the "
+        "setting is one that changes there, and the database is its "
+        "source. An app of a provider whose secret waits for the keys of "
+        "the service is not yet"
     )
     at_start: bool = Field(
         description="Whether it is read at the start alone. It changes in "

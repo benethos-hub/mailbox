@@ -136,6 +136,9 @@ def test_a_refused_change_names_the_rule(
     app = ["settings", "set", "oauth_microsoft_client_id", "other"]
     assert main([*app, "--env-file", named]) != 0
     assert "changes with the app" in capsys.readouterr().err
+    tenant = ["settings", "app", "google", "--tenant", "contoso.example"]
+    assert main([*tenant, "--env-file", named]) != 0
+    assert "the app google has no tenant" in capsys.readouterr().err
 
 
 def test_the_way_back_and_the_import(

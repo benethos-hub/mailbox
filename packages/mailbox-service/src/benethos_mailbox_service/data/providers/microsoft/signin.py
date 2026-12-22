@@ -5,14 +5,9 @@ the project's own app.
 
 from __future__ import annotations
 
-import re
-
+from ....common.tenants import microsoft_tenant
 from ....errors import BadRequestError
 from ...protocols import Endpoints, Profile
-
-# Who may sign in. A tenant id or domain names one organisation.
-AUDIENCES = ("common", "consumers", "organizations")
-_TENANT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.-]{0,254}$")
 
 # The project's app in Microsoft Entra ID, for deployments that register
 # none of their own. A public client, registered for mobile and desktop
@@ -44,7 +39,7 @@ PROFILE = Profile(
 def endpoints(tenant: str | None = None) -> Endpoints:
     """``common`` lets in personal and work or school accounts."""
     tenant = tenant or "common"
-    if tenant not in AUDIENCES and not _TENANT.match(tenant):
+    if not microsoft_tenant(tenant):
         raise BadRequestError(f"not a Microsoft tenant: {tenant}")
     base = f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0"
     return Endpoints(

@@ -47,9 +47,10 @@ class Shown:
     ``set`` says whether it is given. ``changeable``: it can be changed
     now. ``at_start``: it is read at the start alone. ``configured``: the
     value the configuration names when another one applies, None
-    otherwise. ``fixed``: for a setting that adds to the configuration,
-    the entries the configuration names, which always apply. ``rule``: the
-    rule of a number in words."""
+    otherwise. ``unread``: the database holds a value this version cannot
+    read, so another one applies. ``fixed``: for a setting that adds to
+    the configuration, the entries the configuration names, which always
+    apply. ``rule``: the rule of a number in words."""
 
     name: str
     variable: str
@@ -68,6 +69,7 @@ class Shown:
     at_start: bool = False
     configured: Value = None
     fixed: tuple[str, ...] | None = None
+    unread: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,6 +231,7 @@ def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
             set=given,
             origin=_origin(applied, entry.name, ruled, outside),
             changeable=ruled,
+            unread=entry.name in applied.unread,
         )
     field = Settings.model_fields[entry.name]
     bounds = bounds_of(field.metadata)
@@ -257,6 +260,7 @@ def _shown(live: LiveSettings, applied: Applied, entry: Entry) -> Shown:
             else None
         ),
         fixed=tuple(getattr(start, entry.name)) if entry.adds else None,
+        unread=entry.name in applied.unread,
     )
 
 

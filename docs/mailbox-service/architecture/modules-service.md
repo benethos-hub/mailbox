@@ -73,8 +73,11 @@ packages/mailbox-service/
       hosts.py          # host names in one form: ASCII, Unicode, syntax,
                         #   is_loopback_host from storage of
                         #   mailbox-common
-      urls.py           # URLs read one way: host_of, is_loopback,
-                        #   path_and_query
+      tenants.py        # who may sign in with a Microsoft app, by its
+                        #   rule
+      urls.py           # URLs read one way: host_of, is_loopback, the
+                        #   rules of an address to fetch from and of an
+                        #   MCP server, path_and_query
       retention.py      # Retention: how long records are kept, when the
                         #   old ones are due to go
       bounded.py        # trim: tables in memory with a cap

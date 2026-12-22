@@ -6,6 +6,7 @@ sees and changes on the page (``SettingsView``).
 
 from __future__ import annotations
 
+from .apps import client_id_of, secret_of, tenant_of
 from .changes import (
     AppChanged,
     AppOffered,
@@ -72,6 +73,9 @@ __all__ = [
     "Value",
     "applying",
     "asks_proof",
+    "client_id_of",
+    "secret_of",
     "setting_kind",
+    "tenant_of",
     "variable",
 ]

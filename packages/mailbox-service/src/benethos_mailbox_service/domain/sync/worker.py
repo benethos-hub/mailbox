@@ -43,7 +43,7 @@ from ...errors import (
 from ..accounts import Adapters, watches
 from ..activity import WORKER, Activity, ActivityLog
 from ..activity import sync as said
-from ..rounds import rounds
+from ..rounds import a_round, rounds
 from .service import SyncService
 
 # RFC 2177: IDLE is to be renewed before 29 minutes.
@@ -179,7 +179,11 @@ class SyncWorker:
         first sync holds up no other."""
         async with waiting:
             async for account_id in waiting:
-                watchers.start_soon(self._turn, account_id, watchers)
+                watchers.start_soon(self._own_turn, account_id, watchers)
+
+    async def _own_turn(self, account_id: str, watchers: TaskGroup) -> None:
+        with a_round():
+            await self._turn(account_id, watchers)
 
     async def poll(self, watchers: TaskGroup | None = None) -> None:
         """One round over every account, one after the other. With the
@@ -264,12 +268,11 @@ class SyncWorker:
         try:
             while self._still_wanted(account_id):
                 try:
-                    changed = await self._adapters.call(
-                        account_id, lambda p: watches(p).wait_for_change(IDLE_RENEW)
-                    )
+                    changed = await self._waited(account_id)
                     failures = 0
                     if changed:
-                        await self._sync.sync_account(account_id)
+                        with a_round():
+                            await self._sync.sync_account(account_id)
                     elif record is not None:
                         self._activity.record(
                             said.IdleRenewed(by=WORKER, account=record)
@@ -294,6 +297,15 @@ class SyncWorker:
             return  # deleted
         finally:
             self._watching.discard(account_id)
+
+    async def _waited(self, account_id: str) -> bool:
+        """Whether the server reported a change. The watcher outlives the
+        round that started it, so each wait is a round of its own, and so
+        is each sync after one: else both kept the settings of the first."""
+        with a_round():
+            return await self._adapters.call(
+                account_id, lambda p: watches(p).wait_for_change(IDLE_RENEW)
+            )
 
     def _still_wanted(self, account_id: str) -> bool:
         """Whether a watcher goes on. While the database cannot be read it

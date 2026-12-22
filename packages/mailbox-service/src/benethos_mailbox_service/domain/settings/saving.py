@@ -15,7 +15,9 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, TypeVar
+
+from pydantic import TypeAdapter, ValidationError
 
 from ...config import Settings
 from ...errors import BadRequestError
@@ -25,6 +27,11 @@ from ..rights import Access
 from .changes import ADDS, Offered, asks_proof
 from .kinds import bounds_of, rule_words, setting_kind, within
 from .live import LiveSettings
+
+T = TypeVar("T")
+# A number as the checks of the start read it from a text.
+_NUMBER = TypeAdapter(float)
+_WHOLE = TypeAdapter(int)
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,26 +163,32 @@ def _entries(entries: list[str], fixed: tuple[str, ...]) -> list[str]:
         raise BadRequestError(f"{twice[0]} stands twice")
     named = [entry for entry in entries if entry in fixed]
     if named:
-        raise BadRequestError(f"the settings file names {named[0]} already")
+        raise BadRequestError(f"the configuration names {named[0]} already")
     return entries
 
 
 def _number(name: str, text: str) -> str:
     """``text`` where it is a number that keeps to the kind and the bounds
-    of ``name``, a whole number without its ".0". Refused where it is
-    empty or no number, and where it is inf, nan or past the float's
-    range."""
+    of ``name``, read as the checks of the start read it, a whole number
+    without its ".0". Refused where it is empty or no number, and where it
+    is inf, nan or past the float's range."""
     if not text:
         raise BadRequestError("a number is not empty")
-    try:
-        number = float(text)
-    except ValueError:
-        number = math.nan
-    if not math.isfinite(number):
+    number = _read(_NUMBER, text)
+    if number is None or not math.isfinite(number):
         raise BadRequestError(f"{text} is no number")
     field = Settings.model_fields[name]
     kind = setting_kind(field.annotation)
     bounds = bounds_of(field.metadata)
-    if not within(number, kind, bounds):
+    whole = _read(_WHOLE, text) if kind == "integer" else None
+    refused = kind == "integer" and whole is None
+    if refused or not within(number, kind, bounds):
         raise BadRequestError(rule_words(kind, bounds) or f"{text} is refused")
-    return str(int(number)) if kind == "integer" else text
+    return text if whole is None else str(whole)
+
+
+def _read(kind: TypeAdapter[T], text: str) -> T | None:
+    try:
+        return kind.validate_python(text)
+    except ValidationError:
+        return None

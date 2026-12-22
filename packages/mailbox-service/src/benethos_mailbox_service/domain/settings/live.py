@@ -14,9 +14,8 @@ that changes: ``source``.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Collection, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime
@@ -26,15 +25,20 @@ from typing import Any
 from ...common.clock import utc_now
 from ...config import Settings
 from ...data.storage import SettingsRepository, StoredSetting
-from ...errors import BadRequestError, ConflictError, NotFoundError
+from ...errors import (
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+    StorageUnavailableError,
+)
 from ..activity import ActivityLog, Actor
 from ..activity import system as told
-from .apps import ALONE, names_of, step_of, with_files
+from .apps import ALONE, differing, names_of, step_of, with_files
 from .plan import planned
 from .register import CHANGEABLE, ENTRIES
 from .source import Imported, SettingsSource
 from .state import Applied, StoredState
-from .values import IN_STEP, Seals, as_json, default_of, said
+from .values import Seals, checked, default_of, said
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,13 +62,13 @@ class LiveSettings:
         activity: ActivityLog,
         *,
         clock: Callable[[], datetime] = utc_now,
-        check: Callable[[Settings], object] | None = None,
         seals: Seals | None = None,
+        lenient: bool = False,
     ) -> None:
-        """``check``: a check of a changed state the register cannot make,
-        such as the kinds of account it names, which raises to refuse it.
-        ``seals``: the vault, which seals and opens a secret."""
-        self._state = StoredState(start, store, activity, clock, check, seals)
+        """``seals``: the vault, which seals and opens a secret.
+        ``lenient``: rows this version cannot read are left out instead of
+        refused, for a command: ``StoredState``."""
+        self._state = StoredState(start, store, activity, clock, seals, lenient)
         self._source = SettingsSource(self._state)
 
     def follow(self, told: Callable[[Settings], None]) -> None:
@@ -133,15 +137,16 @@ class LiveSettings:
     def set(self, name: str, value: Any, by: Actor) -> None:
         """``name`` set to ``value``, a ``save`` of one. Of a step, what is
         whole by itself changes alone: a secret for the same app, a tenant."""
-        if name in IN_STEP:
-            if name not in ALONE:
-                raise BadRequestError(
-                    f"{name} changes with the app of its provider: "
-                    f"set the app {ENTRIES[name].step} as a whole"
-                )
-            self.set_app(step_of(name), {name: value}, by)
-            return
-        self.save({name: value}, (), by)
+        step = step_of(name)
+        if step is None:
+            self.save({name: value}, (), by)
+        elif name in ALONE:
+            self.set_app(step, {name: value}, by)
+        else:
+            raise BadRequestError(
+                f"{name} changes with the app of its provider: "
+                f"set the app {step} as a whole"
+            )
 
     def save(self, values: dict[str, Any], resets: Collection[str], by: Actor) -> None:
         """Settings in one step, checked as a whole (``plan``): ``values``
@@ -156,7 +161,7 @@ class LiveSettings:
         """What ``save`` would write, checked, nothing written: the state
         it starts from, the settings it makes and its rows."""
         applied = self._changeable(*values, *resets)
-        check = partial(self._state.checked, applied.settings)
+        check = partial(checked, applied.settings)
         held, rows = planned(self._state.start, values, resets, check, self._state.row)
         return applied, held, rows
 
@@ -164,30 +169,25 @@ class LiveSettings:
         """The app of a provider, the settings of ``step``, changed in one
         step and held to the checks as a whole. A setting not named stays.
         The rules of a change: ``Apps.changed``."""
-        names = names_of(step)
-        applied = self._changeable(names[0])
-        values, changed = self._state.apps.changed(names, changes, applied.settings)
-        self._state.checked(applied.settings, with_files(values))
-        rows = self._state.apps.rows(names, values, "changed")
-        self._write(applied, rows, "set", by, changed)
+        applied, values, _ = self._app(step, partial(self._changed, step, changes))
+        moved = differing(applied.settings, values)
+        recorded = [name for name in values if name in changes or name in moved]
+        rows = self._state.apps.rows(names_of(step), values, "changed")
+        self._write(applied, rows, "set", by, recorded)
 
     def app_after(self, step: str, changes: dict[str, Any]) -> Settings:
         """The settings ``set_app`` would make, checked, nothing written."""
-        names = names_of(step)
-        applied = self._changeable(names[0])
-        values, _ = self._state.apps.changed(names, changes, applied.settings)
-        return self._state.checked(applied.settings, with_files(values))
+        return self._app(step, partial(self._changed, step, changes))[2]
 
     def reset_app(self, step: str, by: Actor) -> None:
         """The app of a provider removed: each setting of ``step`` back to
         its default."""
         names = names_of(step)
-        applied = self._changeable(names[0])
-        values = {name: default_of(name) for name in names}
-        self._state.checked(applied.settings, with_files(values))
-        self._write(
-            applied, self._state.apps.rows(names, values, "default"), "reset", by
+        applied, values, _ = self._app(
+            step, lambda settings: {name: default_of(name) for name in names}
         )
+        rows = self._state.apps.rows(names, values, "default")
+        self._write(applied, rows, "reset", by)
 
     def take_app(self, step: str, by: Actor) -> tuple[str, ...]:
         """The app of a provider as the configuration names it, its secret
@@ -195,33 +195,51 @@ class LiveSettings:
         the configuration still holds the secret: removing it there is the
         operator's."""
         names = names_of(step)
-        applied = self._changeable(names[0])
-        values = self._state.apps.configured(names)
-        if values is None:
-            raise ConflictError(f"the configuration names no app {step}")
-        self._state.checked(applied.settings, with_files(values))
-        self._write(
-            applied, self._state.apps.rows(names, values, "outside"), "taken", by
-        )
+
+        def configured(settings: Settings) -> dict[str, Any]:
+            values = self._state.apps.configured(names)
+            if values is None:
+                raise ConflictError(f"the configuration names no app {step}")
+            return values
+
+        applied, values, _ = self._app(step, configured)
+        rows = self._state.apps.rows(names, values, "outside")
+        self._write(applied, rows, "taken", by)
         return tuple(self._state.apps.outside(names, values))
+
+    def _changed(
+        self, step: str, changes: dict[str, Any], settings: Settings
+    ) -> dict[str, Any]:
+        return self._state.apps.changed(names_of(step), changes, settings)
+
+    def _app(
+        self, step: str, make: Callable[[Settings], dict[str, Any]]
+    ) -> tuple[Applied, dict[str, Any], Settings]:
+        """The one way to a changed app: the state it starts from, the
+        settings of ``step`` as ``make`` sets them, and what comes out,
+        held to the checks. Nothing is written."""
+        applied = self._changeable(names_of(step)[0])
+        values = make(applied.settings)
+        return applied, values, checked(applied.settings, with_files(values))
 
     def reset(self, name: str, by: Actor) -> None:
         """``name`` back to its default. A default a later version
         changes arrives. A client id goes back with its whole app."""
-        if name in IN_STEP:
-            if name in ALONE:
-                self.set_app(step_of(name), {name: default_of(name)}, by)
-            else:
-                self.reset_app(step_of(name), by)
-            return
-        self.save({}, (name,), by)
+        step = step_of(name)
+        if step is None:
+            self.save({}, (name,), by)
+        elif name in ALONE:
+            self.set_app(step, {name: default_of(name)}, by)
+        else:
+            self.reset_app(step, by)
 
     def take(self, name: str, by: Actor) -> tuple[str, ...]:
         """``name`` set to the value the configuration names, a setting of
         a step with its whole app. Answers where the configuration still
         holds a secret taken."""
-        if name in IN_STEP:
-            return self.take_app(step_of(name), by)
+        step = step_of(name)
+        if step is not None:
+            return self.take_app(step, by)
         applied = self._changeable(name)
         if ENTRIES[name].adds:
             raise ConflictError(
@@ -230,9 +248,8 @@ class LiveSettings:
         named = self.configured(name)
         if named is None:
             raise ConflictError(f"the configuration names no value for {name}")
-        self._state.checked(applied.settings, {name: named})
-        row = self._state.row(name, json.dumps(as_json(named)), "outside")
-        self._write(applied, [row], "taken", by)
+        checked(applied.settings, {name: named})
+        self._write(applied, [self._state.from_configuration(name)], "taken", by)
         return ()
 
     def _changeable(self, *names: str) -> Applied:
@@ -259,11 +276,12 @@ class LiveSettings:
         """``rows`` written in one step, and a record of each setting in
         ``recorded``, every one written when None, with ``how`` it changed,
         one for all or by setting. A secret is recorded as set or not
-        set."""
+        set. Refused where the settings changed since ``applied`` was read:
+        they were held to the checks with those."""
         names = [row.name for row in rows] if recorded is None else recorded
         before = {name: said(applied.settings, name) for name in names}
         with self._state.activity.atomic():
-            self._state.store.write(rows)
+            self._state.store.write(rows, at=applied.counter)
             now = self._state.base().settings
             for name in names:
                 self._state.activity.record(
@@ -276,5 +294,8 @@ class LiveSettings:
                     )
                 )
         self._state.moved()
-        # What applies to the whole process follows at once.
-        self.latest()
+        # What applies to the whole process follows at once. The change is
+        # written: what the look at it meets is no failure of the change,
+        # and the next look meets it again.
+        with suppress(ConflictError, StorageUnavailableError):
+            self.latest()

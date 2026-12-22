@@ -37,7 +37,7 @@ def add(commands: Commands, option: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-    from ..assembly import key_provider, opened, server_of
+    from ..assembly import key_provider, opened_vault, server_of
     from ..data.backup import restore_backup, restore_on_server
     from ..domain.activity import HOST, ActivityLog, system
 
@@ -63,8 +63,8 @@ def run(args: argparse.Namespace) -> None:
         manifest = restore_backup(args.source, master, settings.database_path)
         kept = "The previous database was kept beside it."
     if held != master:
-        with opened(settings) as services:
-            services.vault.import_master_key(master, replace=args.replace_master_key)
+        with opened_vault(settings) as (vault, _):
+            vault.import_master_key(master, replace=args.replace_master_key)
     ActivityLog().record(
         system.BackupRestored(
             by=HOST,

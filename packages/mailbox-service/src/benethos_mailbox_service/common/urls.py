@@ -52,6 +52,21 @@ def allowed_fetch_address(value: str) -> str:
     return value
 
 
+def resource_address(value: str) -> str:
+    """``value`` as the public address of an MCP server: https, a host, no
+    user, query or fragment. Else ValueError with the rule it breaks, never
+    the value."""
+    if any(char.isspace() or ord(char) < 32 for char in value):
+        raise ValueError("an address holds no blank or control character")
+    if not host_of(value) or urlsplit(value).scheme != "https":
+        raise ValueError("an address is https and names a host")
+    if "@" in urlsplit(value).netloc:
+        raise ValueError("an address names no user")
+    if "?" in value or "#" in value:
+        raise ValueError("an address has no query and no fragment")
+    return value
+
+
 def path_and_query(url: str) -> str:
     """The path of ``url`` with its query, without the scheme and the
     host: ``/a/b?c=d``."""

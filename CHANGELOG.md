@@ -741,6 +741,21 @@ adheres to [Semantic Versioning](https://semver.org/).
   hears nothing.
 - `benethos-mailbox-service`: `settings set` refuses a secret: it is
   set with `settings app`.
+- **Breaking:** `benethos-mailbox-service`: every number of the settings
+  has a largest value: 36,500 days, 87,600 hours, 525,600 minutes,
+  31,536,000 seconds, 1,000,000 for what is counted and for a rate. The
+  page Settings names it with the rule, `GET /v1/settings` answers it as
+  `maximum`. A larger one in the environment or the settings file stops
+  the start, and one stored in the database as well, until `settings unset NAME`
+  or `settings set NAME VALUE` mends it.
+- **Breaking:** `benethos-mailbox-service`: an entry of
+  `MAILBOX_SERVICE_CONNECT_RESOURCES` is checked also without
+  `MAILBOX_SERVICE_CONNECT_SERVER`: https, a host, no user, no query and
+  no fragment. A wrong one stops the start, where it was taken until
+  a server was named.
+- `benethos-mailbox-service`: `set` in `GET /v1/settings` is described
+  as what it is: whether a secret is given, true for every other
+  setting.
 
 ### Fixed
 - `benethos-mailbox-service`: a mail nobody can decode no longer makes
@@ -951,6 +966,48 @@ adheres to [Semantic Versioning](https://semver.org/).
   America/Santiago.
 - `benethos-mailbox-common`: the address of a database that cannot be
   read is refused without repeating it, which could show its password.
+- `benethos-mailbox-service`: a stored setting this version cannot read
+  stops the start of the service, and no command any more. The way out
+  it names, `settings unset NAME`, ended with the same error, and so did
+  every other command. `settings list` marks such a setting.
+- `benethos-mailbox-service`: a backup that holds the client secret of
+  Microsoft or Google is restored on another machine with
+  `--recovery-key`. The database was put in place and no key was stored.
+- `benethos-mailbox-service`: a number too large for a time, such as
+  999999 for the days of the audit, is refused. It ended every page or
+  every change in `500`, and for the audit nothing took it back.
+- `benethos-mailbox-service`: a text that is no tenant is refused for
+  the app of Microsoft. It was saved, and from the next request on
+  neither Microsoft nor Gmail accounts worked.
+- `benethos-mailbox-service`: a kind of account that is none in
+  `MAILBOX_SERVICE_PROVIDERS` is refused before the first start stores
+  it. The service did not start again, also once the variable was right.
+- `benethos-mailbox-service`: `settings import` holds what it takes to
+  the checks together with the values that stay. It could store two that
+  contradict each other, and the next start refused them. After
+  `settings use-file` it names a stored app of a provider that differs,
+  in place of replacing it and its secret without a word.
+- `benethos-mailbox-service`: two changes of the settings at the same
+  moment, on the page and on the host, no longer store values that
+  contradict each other. The second is refused and asks to try again. On
+  PostgreSQL a running service no longer misses one of them.
+- `benethos-mailbox-service`: the level of the log set on the page or
+  with `settings set` applies after a restart as well.
+- `benethos-mailbox-service`: a watcher of an account that pushes takes
+  a changed setting at its next sync. It kept those of the moment it
+  started, for as long as it ran.
+- `benethos-mailbox-service`: `settings use-file` prints
+  `MAILBOX_SERVICE_PROVIDERS=[]` where every kind can be connected. The
+  line without a value stopped the next start.
+- `benethos-mailbox-service`: a list of a setting that names an entry
+  twice is refused by `settings set` as on the page, and a whole number
+  written as `1e3` on the page as by `settings set`.
+- `benethos-mailbox-service`: a change of a setting with a command is
+  no longer reported as failed because another stored setting cannot be
+  read.
+- `benethos-mailbox-service`: a settings file that is no UTF-8, and a
+  list in it that is no JSON, end a command with a sentence in place of
+  a traceback.
 
 ## [0.19.0] - 2026-12-20
 

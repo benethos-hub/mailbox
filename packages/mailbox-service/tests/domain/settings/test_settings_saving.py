@@ -121,12 +121,15 @@ def test_a_number_outside_its_bounds_is_refused_at_its_field(
     )
     review = services.settings.review(access, edits)
     assert review.refused == {
-        "sessions_per_user": "a whole number, at least 1",
-        "sign_in_failures": "a whole number, at least 1",
-        "session_idle_hours": "a number above 0",
+        "sessions_per_user": "a whole number, at least 1, at most 1000000",
+        "sign_in_failures": "a whole number, at least 1, at most 1000000",
+        "session_idle_hours": "a number above 0, at most 87600",
     }
     assert review.whole is None
     # A whole number typed with ".0" is taken as that number.
+    # The checks of the start read 1e3 as no whole number.
+    typed = Edits({"sessions_per_user": "1e3"})
+    assert "a whole number" in str(services.settings.review(access, typed).refused)
     whole = Edits({"sessions_per_user": "3.0"})
     assert services.settings.review(access, whole).values == {"sessions_per_user": "3"}
 

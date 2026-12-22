@@ -89,7 +89,7 @@ def test_a_value_is_held_to_the_rule_of_its_kind() -> None:
     assert review.refused == {
         "rate_limit_per_minute": "soon is no number",
         "log_level": "one of critical, error, warning, info, debug, trace",
-        "connect_resources": f"the settings file names {MCP} already",
+        "connect_resources": f"the configuration names {MCP} already",
     }
 
 

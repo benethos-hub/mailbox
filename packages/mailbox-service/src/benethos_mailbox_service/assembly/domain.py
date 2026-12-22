@@ -83,7 +83,9 @@ def build_services(
     ``serve`` hands in the one its log writes to. ``authorization``
     replaces the authorization server the settings name. ``take``: the
     settings without a row in the database taken from the configuration,
-    as a service does at its start, not a command that administers."""
+    and a stored one this version cannot read refused, as a service does
+    at its start. A command that administers does neither, so it can
+    mend such a setting."""
     repositories = open_repositories(
         settings.storage, settings.database_path, server_of(settings)
     )
@@ -95,8 +97,8 @@ def build_services(
             repositories.settings,
             records.activity,
             clock=clock,
-            check=providers.offered_providers,
             seals=vault,
+            lenient=not take,
         )
         if take:
             live.take_once()
@@ -122,8 +124,6 @@ def build_services(
             changes=changes,
             activity=records.activity,
         )
-        # A kind the settings name wrongly stops the start.
-        providers.offered_providers(live.current())
 
         def offered() -> frozenset[ProviderType] | None:
             return providers.offered_providers(live.current())
