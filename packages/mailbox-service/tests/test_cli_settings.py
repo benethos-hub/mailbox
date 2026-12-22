@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from benethos_mailbox_service.assembly import opened
 from benethos_mailbox_service.cli import main
+from benethos_mailbox_service.config import load_settings
+from benethos_mailbox_service.data.storage import SettingsState
 from benethos_mailbox_service.domain.settings import SecretProbe
 from benethos_mailbox_service.errors import BadRequestError
 
@@ -95,6 +98,12 @@ def _stored(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *lines: str) -> str
     )
     assert main(["keys", "init", "--env-file", str(named)]) == 0
     return str(named)
+
+
+def _state(named: str) -> SettingsState:
+    """What the database of the settings file ``named`` holds."""
+    with opened(load_settings(Path(named))) as services:
+        return services.repositories.settings.state()
 
 
 def test_a_setting_set_and_unset_on_the_host(
@@ -230,12 +239,16 @@ def test_a_secret_the_provider_refuses_is_not_written_on_the_host(
 
     monkeypatch.setattr(SecretProbe, "tried", refused)
     capsys.readouterr()
+    before = _state(named)
+    assert before.rows["oauth_google_client_secret"].sealed is not None
     monkeypatch.setattr("sys.stdin", PipedStdin("another-value-never-printed\n"))
     assert main([*app, "--secret-asked"]) != 0
     assert "google refused this secret" in capsys.readouterr().err
     assert main(["settings", "list", "--env-file", named]) == 0
     google = _line(capsys.readouterr().out, "MAILBOX_SERVICE_OAUTH_GOOGLE_CLIENT_ID")
     assert " c-1 " in google
+    # The secret as well: the sealed value is the one stored before.
+    assert _state(named) == before
 
 
 def test_the_addresses_to_fetch_from_change_on_the_host(

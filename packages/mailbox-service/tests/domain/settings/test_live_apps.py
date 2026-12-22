@@ -195,6 +195,39 @@ def test_a_reset_removes_the_app() -> None:
     assert settings.oauth_microsoft_tenant == "common"
 
 
+def test_what_changes_alone_goes_back_alone() -> None:
+    live = Built().live
+    live.set_app(
+        "microsoft",
+        {
+            "oauth_microsoft_client_id": "app-1",
+            MICROSOFT: HIDDEN,
+            "oauth_microsoft_tenant": "organizations",
+        },
+        HOST,
+    )
+    live.reset("oauth_microsoft_tenant", HOST)
+    settings = live.latest().settings
+    assert settings.oauth_microsoft_tenant == "common"
+    assert settings.oauth_microsoft_client_id == "app-1"
+    assert _secret(settings, MICROSOFT) == HIDDEN
+    live.reset(MICROSOFT, HOST)
+    settings = live.latest().settings
+    assert settings.oauth_microsoft_client_id == "app-1"
+    assert _secret(settings, MICROSOFT) is None
+
+
+def test_an_app_the_configuration_does_not_name_is_not_taken() -> None:
+    built = Built()
+    built.live.set_app(
+        "google", {"oauth_google_client_id": "c-1", GOOGLE: HIDDEN}, HOST
+    )
+    before = built.store.state()
+    with pytest.raises(ConflictError, match="names no app google"):
+        built.live.take_app("google", HOST)
+    assert built.store.state() == before
+
+
 def test_the_app_the_configuration_names_is_taken_with_its_secret(
     tmp_path: Path,
 ) -> None:
