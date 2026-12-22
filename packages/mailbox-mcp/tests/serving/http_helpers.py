@@ -1,5 +1,6 @@
 """A server under uvicorn on a loopback port of its own, for the tests
-that connect a real client over HTTP."""
+that connect a real client over HTTP, and a client of a service that is
+not there."""
 
 from __future__ import annotations
 
@@ -10,7 +11,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+import httpx
 import uvicorn
+
+from benethos_mailbox_client import MailboxClient
 
 # The first request of a client, a ping, and what a client accepts.
 INITIALIZE = {
@@ -49,3 +53,14 @@ def serving(app: Any) -> Iterator[str]:
         server.should_exit = True
         thread.join(10)
         listening.close()
+
+
+def _away(request: httpx.Request) -> httpx.Response:
+    raise httpx.ConnectError("no service here", request=request)
+
+
+def client_away() -> MailboxClient:
+    """A client of a service that is not there, as a start may find it."""
+    return MailboxClient(
+        "https://mail.test", "tok", transport=httpx.MockTransport(_away)
+    )

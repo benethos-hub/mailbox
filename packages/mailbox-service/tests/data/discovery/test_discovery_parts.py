@@ -3,6 +3,7 @@ the autoconfig parser."""
 
 from __future__ import annotations
 
+import socket
 from typing import Any
 
 import dns.exception
@@ -68,8 +69,15 @@ async def test_dns_timeout_is_unavailable() -> None:
         await mx_hosts("example.com", FakeResolver(dns.resolver.NoNameservers()))
 
 
-async def test_host_addresses_of_localhost_and_nowhere() -> None:
+async def test_host_addresses_of_localhost_and_nowhere(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     assert "127.0.0.1" in await host_addresses("127.0.0.1", 443)
+
+    def unknown(*_: object, **__: object) -> None:
+        raise socket.gaierror(socket.EAI_NONAME, "no such name")
+
+    monkeypatch.setattr(socket, "getaddrinfo", unknown)
     assert await host_addresses("does-not-exist.invalid", 443) == []
 
 

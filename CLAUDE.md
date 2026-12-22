@@ -300,6 +300,9 @@ containers/               # images/ (one folder per image), and one folder
                           #   mcp-registry/server.json, the MCP server's
                           #   entry (test_mcp_registry.py), mcpb/, its
                           #   Claude Desktop bundle (test_mcpb.py)
+conftest.py               # keeps every test of the suite on this machine:
+                          #   a name looked up and a connection beyond it
+                          #   are refused, and fail the test that asked
 tests/                    # what the repository holds, across the five
                           #   packages
   conftest.py             # keeps the settings, the environment and the
@@ -343,6 +346,8 @@ tests/                    # what the repository holds, across the five
                           #   of a machine, an id of a real record, an
                           #   address on a domain not reserved for
                           #   examples or a character nobody sees
+  test_off_the_network.py # the guard of conftest.py at the root, on each
+                          #   way a test could leave this machine
   test_no_other_host.py   # no page the service or the cockpit serves
                           #   loads anything from another host
   test_pre_commit.py      # the hook of .githooks/, held to the same
@@ -570,7 +575,9 @@ their own: [docs/mailbox-agents/ARCHITECTURE.md](docs/mailbox-agents/ARCHITECTUR
   leaves it out as well, CI's postgres job runs it.
 
 Never write a test that reaches a real mail server, and never one that skips
-itself without credentials. Live checks are manual scripts in `live/`, outside
+itself without credentials. `conftest.py` at the root holds the suite to
+it: a test that asks for anything beyond this machine fails, and nothing
+is sent. Live checks are manual scripts in `live/`, outside
 `testpaths` ([docs/LIVE.md](docs/LIVE.md)). Only the accounts listed in
 `live/.env`, the account `containers/live/mailbox-agents/` makes for
 the agents, the accounts `containers/pentest/mailbox-service/` makes
