@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from contextlib import nullcontext
 from datetime import datetime
 from functools import partial
 
@@ -15,7 +16,7 @@ from ..data.models import OutboxJob, ProviderType
 from ..data.protocols import Lookup, OAuthClient, Resolve, SafeFetcher
 from ..data.providers import ProviderFactory
 from ..data.secrets import CredentialVault, KeyProvider, PasswordHasher
-from ..data.storage import open_repositories
+from ..data.storage import Store, open_repositories
 from ..domain.accounts import AccountHooks, AccountService, Adapters, OAuthService
 from ..domain.auth import (
     HASH_LABEL,
@@ -101,7 +102,7 @@ def build_services(
             lenient=not take,
         )
         if take:
-            live.take_once()
+            _take_once(live, repositories.store)
         records.audit.keep_for(lambda: live.current().audit_days)
         base = Base(settings, repositories, records.activity, clock, live)
         fetcher = providers.guard(settings, resolve, lookup)
@@ -226,6 +227,15 @@ def build_services(
         # is missing, leaves no database open behind it.
         repositories.close()
         raise
+
+
+def _take_once(live: LiveSettings, store: Store | None) -> None:
+    """The settings the database has no row for, taken once, under the
+    lock of a running service: beside one that runs nothing is written. On
+    a database server the second service ends here."""
+    with store.serving() if store is not None else nullcontext(True) as alone:
+        if alone:
+            live.take_once()
 
 
 class _Domain:

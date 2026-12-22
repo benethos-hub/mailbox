@@ -70,6 +70,9 @@ class FilePlace:
     def serving(self) -> AbstractContextManager[bool]:
         return sqlite_file.file_serving(self.path)
 
+    def alone(self) -> AbstractContextManager[bool]:
+        return sqlite_file.file_serving(self.path)
+
     def snapshot_file(self, lock: threading.RLock) -> AbstractContextManager[Path]:
         if self._driver is None:
             raise self._shape.errors.failed("the database is not open")

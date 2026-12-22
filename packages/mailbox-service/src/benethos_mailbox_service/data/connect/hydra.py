@@ -94,6 +94,8 @@ _NEXT = re.compile(r'<([^>]*)>\s*;\s*rel="?next"?')
 
 
 W = TypeVar("W", bound=wire.Shape | RootModel[Any])
+# An item of a list in pages.
+T = TypeVar("T")
 
 
 class _Client(wire.Shape):
@@ -272,27 +274,14 @@ class HydraAuthorizationServer:
     async def connections(self, user_id: str) -> list[AppConnection]:
         """Read page by page. A list longer than ``MOST_PAGES`` pages
         fails whole with ``ConnectError``."""
-        found: list[AppConnection] = []
-        params: dict[str, str] = {"subject": user_id, "page_size": str(PAGE_SIZE)}
-        for _ in range(MOST_PAGES):
-            answer = await self._call(
-                "GET", f"{ADMIN}/auth/sessions/consent", params=params
+        params = {"subject": user_id, "page_size": str(PAGE_SIZE)}
+        path = f"{ADMIN}/auth/sessions/consent"
+        return [
+            AppConnection(
+                app=session.consent_request.client.app(), since=session.handled_at
             )
-            page = _read(
-                _Sessions, self._ok(answer), "the authorization server sent no list"
-            )
-            for session in page.root:
-                found.append(
-                    AppConnection(
-                        app=session.consent_request.client.app(),
-                        since=session.handled_at,
-                    )
-                )
-            token = _next_page(answer.headers.get("link", ""))
-            if token is None:
-                return found
-            params = {**params, "page_token": token}
-        raise ConnectError("the authorization server sent too many pages")
+            for session in await self._pages(path, params, _Sessions, MOST_PAGES)
+        ]
 
     async def end(self, user_id: str, app_id: str) -> None:
         await self._end({"subject": user_id, "client": app_id})
@@ -305,21 +294,10 @@ class HydraAuthorizationServer:
     async def apps(self) -> list[RegisteredApp]:
         """Read page by page. A list longer than ``MOST_APP_PAGES`` pages
         fails whole with ``ConnectError``."""
-        found: list[RegisteredApp] = []
-        params: dict[str, str] = {"page_size": str(APP_PAGE_SIZE)}
-        for _ in range(MOST_APP_PAGES):
-            answer = await self._call("GET", "/admin/clients", params=params)
-            page = _read(
-                _Registrations,
-                self._ok(answer),
-                "the authorization server sent no list",
-            )
-            found.extend(registered.app() for registered in page.root)
-            token = _next_page(answer.headers.get("link", ""))
-            if token is None:
-                return found
-            params = {**params, "page_token": token}
-        raise ConnectError("the authorization server sent too many pages")
+        params = {"page_size": str(APP_PAGE_SIZE)}
+        path = "/admin/clients"
+        found = await self._pages(path, params, _Registrations, MOST_APP_PAGES)
+        return [registered.app() for registered in found]
 
     async def remove_app(self, app_id: str) -> None:
         """A 404 counts as removed. Hydra takes the tokens and remembered
@@ -330,6 +308,28 @@ class HydraAuthorizationServer:
             self._ok(answer, body=False)
 
     # --- the wire -----------------------------------------------------------
+
+    async def _pages(
+        self,
+        path: str,
+        params: dict[str, str],
+        shape: type[RootModel[list[T]]],
+        most: int,
+    ) -> list[T]:
+        """The items of every page of a list, read as ``shape``. A list
+        longer than ``most`` pages fails whole with ``ConnectError``."""
+        found: list[T] = []
+        for _ in range(most):
+            answer = await self._call("GET", path, params=params)
+            page = _read(
+                shape, self._ok(answer), "the authorization server sent no list"
+            )
+            found.extend(page.root)
+            token = _next_page(answer.headers.get("link", ""))
+            if token is None:
+                return found
+            params = {**params, "page_token": token}
+        raise ConnectError("the authorization server sent too many pages")
 
     async def _end(self, params: dict[str, str]) -> None:
         answer = await self._call(

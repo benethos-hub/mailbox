@@ -58,6 +58,11 @@ client and the common package.
    `packages/mailbox-service/tests/data/storage/test_sqlite.py`, of each
    revision to `RELEASED_REVISIONS` in
    `packages/mailbox-service/tests/data/storage/test_sql_revisions.py`.
+   Add a seed of the newest of them, every table and every new column
+   filled, as `schema_N.sql` in
+   `packages/mailbox-service/tests/data/storage/seeds/`, and its number
+   to `SEEDED` in
+   `packages/mailbox-service/tests/data/storage/test_old_databases.py`.
    Those of the agents' state file likewise: each old step, up to
    schema 5, to `RELEASED` in
    `packages/mailbox-agents/tests/store/test_store_steps.py`, and of

@@ -562,6 +562,9 @@
         "__init__": {
           "signature": "(self, path: 'Path | None', shape: 'Shape', *, keep_copy: 'bool' = True) -> 'None'"
         },
+        "alone": {
+          "signature": "(self) -> 'AbstractContextManager[bool]'"
+        },
         "close": {
           "signature": "(self) -> 'None'"
         },
@@ -787,6 +790,9 @@
       "methods": {
         "__init__": {
           "signature": "(self, *args, **kwargs)"
+        },
+        "alone": {
+          "signature": "(self) -> 'AbstractContextManager[bool]'"
         },
         "close": {
           "signature": "(self) -> 'None'"
@@ -1048,6 +1054,9 @@
         "__init__": {
           "signature": "(self, server: 'Server', shape: 'Shape', clock: 'Callable[[], float]' = <built-in function monotonic>, *, make_schema: 'bool' = False, read_only: 'bool' = False) -> 'None'"
         },
+        "alone": {
+          "signature": "(self) -> 'Iterator[bool]'"
+        },
         "claimed": {
           "signature": "(self) -> 'Iterator[None]'"
         },
@@ -1261,6 +1270,9 @@
       "methods": {
         "meta": {
           "property": true
+        },
+        "still_used": {
+          "signature": "(self, held: 'int', upto: 'int') -> 'StorageInUseError'"
         }
       }
     }

@@ -44,6 +44,8 @@ class Database:
     mean nothing. ``keep_copy``: a file of a schema before the
     revisions is copied before a step that rebuilds tables, and before a
     revision that asks for a copy.
+    A schema that waits to be migrated is refused while a program runs on
+    the database.
     ``schema``: a new database is made at that schema and migrated no
     further, to take the records of an export of it. A database whose
     schema and mark of the revisions disagree is refused."""
@@ -121,8 +123,11 @@ class Database:
         if held >= upto:
             return migrated
         notes = list(() if migrated is None else migrated.notes)
-        notes += self._copy_before(held, upto)
-        notes += self._revisions.upgrade(conn, upto)
+        with self._place.alone() as alone:
+            if not alone:
+                raise shape.still_used(held, upto)
+            notes += self._copy_before(held, upto)
+            notes += self._revisions.upgrade(conn, upto)
         before = held if migrated is None else migrated.before
         return Migrated(before, upto, tuple(notes))
 

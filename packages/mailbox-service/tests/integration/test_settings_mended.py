@@ -112,6 +112,23 @@ def test_a_backup_with_a_sealed_setting_comes_back_on_another_machine(
     assert held is not None and held.get_secret_value() == HIDDEN
 
 
+def test_beside_a_running_service_a_start_takes_no_setting(host: Settings) -> None:
+    """What it takes would be written before it learns that another one
+    runs."""
+    services = build_services(host)
+    rows = services.repositories.settings
+    assert services.store is not None
+    with services.store.connected() as conn:
+        # As before a version that makes one more setting changeable.
+        conn.exec_driver_sql("DELETE FROM settings WHERE id = 'audit_days'")
+    counter = rows.counter()
+    with services.store.serving():
+        second = build_services(host.model_copy(update={"audit_days": 30}))
+        second.close()
+        assert rows.counter() == counter
+    services.close()
+
+
 def test_the_stored_level_of_the_log_applies_when_the_server_runs(
     host: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:

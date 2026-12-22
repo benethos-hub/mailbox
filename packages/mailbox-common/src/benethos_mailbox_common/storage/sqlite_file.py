@@ -72,17 +72,35 @@ def open_file(
     # Freed pages are overwritten, so deleted secrets do not linger.
     connection.execute("PRAGMA secure_delete = ON")
     try:
-        rewritten = _shrinkable(connection, shape.errors)
-        if shape.file_steps is not None:
-            migrated = shape.file_steps.run(
-                connection, path, schema, newest, keep_copy, rewritten
-            )
-        else:
-            migrated = _no_steps(connection, shape, schema, newest, rewritten)
+        with _alone(connection, path, shape, schema):
+            rewritten = _shrinkable(connection, shape.errors)
+            if shape.file_steps is not None:
+                migrated = shape.file_steps.run(
+                    connection, path, schema, newest, keep_copy, rewritten
+                )
+            else:
+                migrated = _no_steps(connection, shape, schema, newest, rewritten)
     except BaseException:
         connection.close()
         raise
     return OpenedFile(connection, migrated)
+
+
+@contextmanager
+def _alone(
+    connection: sqlite3.Connection, path: Path | None, shape: Shape, schema: int
+) -> Iterator[None]:
+    """The lock of a running program held while the steps of a file bring
+    it towards ``schema``. Refused while a program runs on it. A file at
+    ``schema``, a new one and one beyond need no lock."""
+    held = schema_version(connection, shape.errors)
+    if not 0 < held < schema:
+        yield
+        return
+    with file_serving(path) as alone:
+        if not alone:
+            raise shape.still_used(held, schema)
+        yield
 
 
 def _no_steps(

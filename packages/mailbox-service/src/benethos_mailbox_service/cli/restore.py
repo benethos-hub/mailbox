@@ -11,7 +11,7 @@ from benethos_mailbox_common.times import stamps
 
 from ..common.clock import parse_iso
 from ..config import load_settings
-from .common import Commands, UsageError, master_key, read_recovery_key, say
+from .common import Commands, UsageError, master_key, read_recovery_key, say, stored
 
 
 def add(commands: Commands, option: argparse.ArgumentParser) -> None:
@@ -43,7 +43,7 @@ def run(args: argparse.Namespace) -> None:
 
     if args.replace_master_key and not args.recovery_key:
         raise UsageError("--replace-master-key goes with --recovery-key")
-    settings = load_settings(args.env_file)
+    settings = stored(load_settings(args.env_file), "restores")
     master = read_recovery_key() if args.recovery_key else master_key(settings)
     provider = key_provider(settings)
     held = provider.load() if args.recovery_key else master

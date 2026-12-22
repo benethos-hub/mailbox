@@ -756,6 +756,14 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: `set` in `GET /v1/settings` is described
   as what it is: whether a secret is given, true for every other
   setting.
+- `benethos-mailbox-service`: a command or a start of a newer version
+  that would migrate the database is refused while another service runs
+  on it, and names the schema. Stop the service first, also for a backup
+  before an update. The migration left the running service a database it
+  could not start on again.
+- `benethos-mailbox-common`: `Database` refuses to migrate a schema
+  while a program runs on the database, with `StorageInUseError`. A
+  `Place` has `alone`, the lock of a running program held for a block.
 
 ### Fixed
 - `benethos-mailbox-service`: a mail nobody can decode no longer makes
@@ -1008,6 +1016,11 @@ adheres to [Semantic Versioning](https://semver.org/).
 - `benethos-mailbox-service`: a settings file that is no UTF-8, and a
   list in it that is no JSON, end a command with a sentence in place of
   a traceback.
+- `benethos-mailbox-service`: a start beside a running service on the
+  same database takes no settings from its configuration into it.
+- `benethos-mailbox-service`: `restore` with
+  `MAILBOX_SERVICE_STORAGE=memory` is refused, as `backup` is. It wrote
+  a file the service never read.
 
 ## [0.19.0] - 2026-12-20
 
