@@ -184,6 +184,9 @@ def test_a_proxy_of_the_environment_only_over_https(
 ) -> None:
     """Over http the token would reach the proxy in clear (review
     2026-11-17, finding 3)."""
+    # The suite names no proxy, for every host: not in this test.
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
         monkeypatch.setenv(name, "http://proxy.example:3128")
     client = kind(base_url=url, token="tok")

@@ -152,6 +152,9 @@ TEST_CA = Path(__file__).resolve().parents[1] / "data" / "test-ca.pem"
 def test_the_export_takes_no_proxy_and_no_bundle_from_the_environment(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    # The suite names no proxy, for every host: not in this test.
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.test:3128")
     monkeypatch.setenv("REQUESTS_CA_BUNDLE", str(tmp_path / "elsewhere.pem"))
     sent: list[dict[str, Any]] = []

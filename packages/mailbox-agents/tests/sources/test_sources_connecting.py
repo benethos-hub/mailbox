@@ -58,6 +58,9 @@ async def test_an_answer_of_the_wrong_shape_is_a_refusal() -> None:
 async def test_the_environment_sets_no_proxy(monkeypatch: pytest.MonkeyPatch) -> None:
     """The client gets a transport that reads no proxy, and httpx takes no
     proxy of the environment for a client given a transport."""
+    # The suite names no proxy, for every host: not in this test.
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example.test:3128")
     monkeypatch.setenv("ALL_PROXY", "http://proxy.example.test:3128")
     made: list[dict[str, object]] = []

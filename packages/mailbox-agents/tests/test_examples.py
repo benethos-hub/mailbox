@@ -117,12 +117,15 @@ def test_the_example_lists_hand_on_to_each_other() -> None:
 
 def test_a_worker_that_is_stopped_has_the_time_of_one_model_call() -> None:
     """A stop ends a pass after the message it is at. Killed before, a
-    model call is paid twice and a send under way is left unclear."""
-    compose = ROOT / "containers/production/mailbox-agents/compose.yaml"
-    grace = re.search(
-        r"^x-agent:.*?^  stop_grace_period: (\d+)s$",
-        compose.read_text("utf-8"),
-        re.S | re.M,
-    )
-    assert grace is not None
-    assert int(grace.group(1)) >= settings().gateway_timeout_seconds + 10
+    model call is paid twice and a send under way is left unclear. Held in
+    every folder that runs a worker: Docker kills one after 10 seconds
+    where nothing is said."""
+    containers, folders = ROOT / "containers", []
+    for path in sorted(containers.rglob("compose.yaml")):
+        text = path.read_text("utf-8")
+        if not re.search(r'command: \["worker"', text):
+            continue
+        folders.append(path.parent.relative_to(containers).as_posix())
+        [grace] = re.findall(r"^  stop_grace_period: (\d+)s$", text, re.M)
+        assert int(grace) >= settings().gateway_timeout_seconds + 10, path
+    assert folders == ["development/mailbox-agents", "production/mailbox-agents"]
