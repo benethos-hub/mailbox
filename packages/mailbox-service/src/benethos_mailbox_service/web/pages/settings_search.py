@@ -7,16 +7,16 @@ its title and its description, and then lists all its settings. Case is
 ignored and a part of a word is enough. A secret has no shown value, so
 whether it is set is never searched. The page's search in the browser
 looks in the same words, which ``setting_words`` and ``group_words``
-give it. The search is the page's alone:
-``GET /v1/settings`` answers everything. Two filters narrow it as well:
-one group, and the settings not at their default.
+give it. ``GET /v1/settings`` knows no search and answers everything.
+Two filters narrow it as well: one group, and the settings not at their
+default.
 """
 
 from __future__ import annotations
 
 from dataclasses import replace
 
-from .settings import Shown, ShownGroup, ShownSettings, Value
+from ...domain.settings import Shown, ShownGroup, ShownSettings, Value
 
 # The longest text searched: a longer one is cut, not refused.
 LONGEST = 100

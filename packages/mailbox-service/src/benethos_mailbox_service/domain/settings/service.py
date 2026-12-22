@@ -24,10 +24,12 @@ from ..auth import AuthService
 from ..rights import Access
 from .changes import AppChanged, AppTaken, Changes, Changing, Proof
 from .kinds import Kind, bounds_of, choices_of, rule_words, setting_kind
-from .live import Applied, Imported, LiveSettings
+from .live import LiveSettings
 from .probe import SecretProbe, Tried
 from .register import GROUPS, Entry, variable
-from .saving import Review, Saving, Typed
+from .saving import Edits, Review, Saving
+from .source import Imported
+from .state import Applied
 from .values import taken
 
 # What a value is, as an answer names it.
@@ -128,15 +130,15 @@ class SettingsView:
             return None
         return self._changes.changing(access)
 
-    def review(self, access: Access, typed: dict[str, Typed]) -> Review:
-        """What saving ``typed`` would change, and what it refuses."""
+    def review(self, access: Access, edits: Edits) -> Review:
+        """What saving ``edits`` would change, and what it refuses."""
         _allowed(access, "change_settings")
-        return self._saving.review(typed)
+        return self._saving.review(edits)
 
-    async def save(self, access: Access, typed: dict[str, Typed], proof: Proof) -> int:
-        """``typed`` saved with one proof: ``Saving.save``."""
+    async def save(self, access: Access, edits: Edits, proof: Proof) -> int:
+        """``edits`` saved with one proof: ``Saving.save``."""
         _allowed(access, "change_settings")
-        return await self._saving.save(access, typed, proof)
+        return await self._saving.save(access, edits, proof)
 
     async def take(self, access: Access, name: str, proof: Proof) -> None:
         _allowed(access, "change_settings")

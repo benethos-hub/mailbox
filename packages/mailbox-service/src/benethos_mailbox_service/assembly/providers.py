@@ -41,7 +41,7 @@ from ..domain.activity import ActivityLog
 from ..domain.auth import AuthService
 from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
-from ..domain.system import LiveSettings
+from ..domain.settings import LiveSettings
 from ..domain.webhooks import Retries
 from ..errors import BadRequestError
 

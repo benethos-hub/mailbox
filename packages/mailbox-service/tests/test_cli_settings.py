@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from benethos_mailbox_service.cli import main
-from benethos_mailbox_service.domain.system import SecretProbe
+from benethos_mailbox_service.domain.settings import SecretProbe
 from benethos_mailbox_service.errors import BadRequestError
 
 from .conftest import PipedStdin

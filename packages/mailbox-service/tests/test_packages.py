@@ -158,7 +158,7 @@ def test_no_cycle_between_the_packages(layer: str) -> None:
 LINES = {
     "domain": (
         {"system"},
-        {"mailbox", "users", "webhooks"},
+        {"mailbox", "settings", "users", "webhooks"},
         {"sync"},
         {"accounts", "connect"},
         {"auth", "discovery", "changes", "rounds"},

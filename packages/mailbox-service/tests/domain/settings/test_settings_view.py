@@ -16,7 +16,7 @@ from benethos_mailbox_service.domain.activity import ActivityLog
 from benethos_mailbox_service.domain.auth import AuthService
 from benethos_mailbox_service.domain.rights import Access
 from benethos_mailbox_service.domain.rights.access import through_connection
-from benethos_mailbox_service.domain.system import LiveSettings, SettingsView, Shown
+from benethos_mailbox_service.domain.settings import LiveSettings, SettingsView, Shown
 from benethos_mailbox_service.errors import ForbiddenError
 
 ADMIN = Access("usr_a", "admin", [], service=["admin"])
@@ -131,7 +131,7 @@ def test_a_connected_app_is_refused_even_for_an_admin() -> None:
 
 
 def test_an_entry_not_shown_is_in_no_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    from benethos_mailbox_service.domain.system import settings as module
+    from benethos_mailbox_service.domain.settings import service as module
 
     hidden = tuple(
         replace(

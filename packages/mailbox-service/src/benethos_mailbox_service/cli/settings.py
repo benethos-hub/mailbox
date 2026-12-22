@@ -27,7 +27,7 @@ from benethos_mailbox_common.settings import files
 
 from ..config import Settings, load_settings, settings_file
 from ..domain.activity import HOST
-from ..domain.system import (
+from ..domain.settings import (
     AT_START,
     SECRET_FILES,
     STEPS,

@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from ....domain import system
+from ....domain import settings
 
 
 class ServiceSetting(BaseModel):
@@ -65,7 +65,7 @@ class ServiceSetting(BaseModel):
     )
 
     @classmethod
-    def of(cls, shown: system.Shown) -> ServiceSetting:
+    def of(cls, shown: settings.Shown) -> ServiceSetting:
         return cls(
             name=shown.name,
             variable=shown.variable,
@@ -108,7 +108,7 @@ class ServiceSettings(BaseModel):
     groups: list[SettingsGroup]
 
     @classmethod
-    def of(cls, shown: system.ShownSettings) -> ServiceSettings:
+    def of(cls, shown: settings.ShownSettings) -> ServiceSettings:
         return cls(
             source=shown.source,
             groups=[

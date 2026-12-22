@@ -10,7 +10,7 @@ from datetime import datetime
 from ..config import Settings
 from ..data.storage import Repositories
 from ..domain.activity import ActivityLog
-from ..domain.system import LiveSettings
+from ..domain.settings import LiveSettings
 
 
 @dataclass(frozen=True)

@@ -4,7 +4,6 @@ setting it does not change refused."""
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
@@ -15,12 +14,12 @@ from benethos_mailbox_service.config import Settings
 from benethos_mailbox_service.data.storage import InMemorySettingsRepository
 from benethos_mailbox_service.domain.activity import HOST, SERVICE, ActivityLog
 from benethos_mailbox_service.domain.auth import AuthService
-from benethos_mailbox_service.domain.system import LiveSettings, Review, Typed
-from benethos_mailbox_service.domain.system import changes as module
-from benethos_mailbox_service.domain.system.changes import Changes, Offered
-from benethos_mailbox_service.domain.system.register import CHANGEABLE
-from benethos_mailbox_service.domain.system.saving import Saving
-from benethos_mailbox_service.domain.system.values import IN_STEP
+from benethos_mailbox_service.domain.settings import Edits, LiveSettings, Review
+from benethos_mailbox_service.domain.settings import changes as module
+from benethos_mailbox_service.domain.settings.changes import Changes, Offered
+from benethos_mailbox_service.domain.settings.register import CHANGEABLE
+from benethos_mailbox_service.domain.settings.saving import Saving
+from benethos_mailbox_service.domain.settings.values import IN_STEP
 from benethos_mailbox_service.errors import BadRequestError
 
 MCP = "https://mcp.example.org/mcp"
@@ -50,7 +49,7 @@ class _Saving:
 
     live: LiveSettings
     offered: Callable[[], dict[str, Offered]]
-    review: Callable[[dict[str, Typed]], Review]
+    review: Callable[[Edits], Review]
 
 
 def _saving() -> _Saving:
@@ -77,13 +76,15 @@ def test_each_setting_changed_here_is_offered_and_confirmed() -> None:
 def test_a_value_is_held_to_the_rule_of_its_kind() -> None:
     saving = _saving()
     with pytest.raises(BadRequestError, match="no setting changed here"):
-        saving.review({"oauth_microsoft_tenant": Typed(("x",), "")})
+        saving.review(Edits({"oauth_microsoft_tenant": "x"}))
     review = saving.review(
-        {
-            "rate_limit_per_minute": Typed(("soon",), "120"),
-            "log_level": Typed(("loud",), "info"),
-            "connect_resources": Typed((MCP,), "[]"),
-        }
+        Edits(
+            {
+                "rate_limit_per_minute": "soon",
+                "log_level": "loud",
+                "connect_resources": [MCP],
+            }
+        )
     )
     assert review.refused == {
         "rate_limit_per_minute": "soon is no number",
@@ -94,13 +95,12 @@ def test_a_value_is_held_to_the_rule_of_its_kind() -> None:
 
 def test_an_entry_of_the_settings_file_stays_when_the_others_go() -> None:
     saving = _saving()
-    added = Typed((ADDED,), "[]")
-    review = saving.review({"connect_resources": added})
+    review = saving.review(Edits({"connect_resources": [ADDED]}))
     [change] = review.changes
     assert change.after == [MCP, ADDED]
     # Every entry added taken away: the one of the file stays.
     saving.live.save({"connect_resources": [ADDED]}, (), SERVICE)
-    review = saving.review({"connect_resources": Typed((), json.dumps([ADDED]))})
+    review = saving.review(Edits({"connect_resources": []}))
     [change] = review.changes
     assert change.after == [MCP]
 
@@ -112,17 +112,14 @@ def test_a_setting_not_shown_is_not_offered_and_not_changed(
     saving = _saving()
     assert "connect_loopback" not in saving.offered()
     with pytest.raises(BadRequestError, match="no setting changed here"):
-        saving.review({"connect_loopback": Typed((), "1", reset=True)})
+        saving.review(Edits(resets=("connect_loopback",)))
 
 
 @pytest.mark.parametrize("typed", ["inf", "Infinity", "-inf", "1e400", "nan"])
 def test_a_number_that_is_not_finite_is_refused_at_its_setting(typed: str) -> None:
     saving = _saving()
     review = saving.review(
-        {
-            "webhook_timeout": Typed((typed,), "10"),
-            "session_max_hours": Typed((typed,), "12"),
-        }
+        Edits({"webhook_timeout": typed, "session_max_hours": typed})
     )
     assert review.refused == {
         "webhook_timeout": f"{typed} is no number",

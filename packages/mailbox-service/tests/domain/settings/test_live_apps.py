@@ -22,8 +22,8 @@ from benethos_mailbox_service.data.storage import (
 )
 from benethos_mailbox_service.domain.activity import HOST, ActivityLog
 from benethos_mailbox_service.domain.activity.audit import Audit
-from benethos_mailbox_service.domain.system import LiveSettings
-from benethos_mailbox_service.domain.system.live import EVERY
+from benethos_mailbox_service.domain.settings import LiveSettings
+from benethos_mailbox_service.domain.settings.state import EVERY
 from benethos_mailbox_service.errors import (
     BadRequestError,
     ConflictError,

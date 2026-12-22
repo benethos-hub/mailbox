@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from benethos_mailbox_service.assembly import Services, build_services, create_app
 from benethos_mailbox_service.config import Settings
-from benethos_mailbox_service.domain.system.register import ENTRIES
+from benethos_mailbox_service.domain.settings.register import ENTRIES
 
 from ...conftest import ADMIN, CHEAP, browser_admin, browser_user
 from ...ui_helpers import post, sign_in

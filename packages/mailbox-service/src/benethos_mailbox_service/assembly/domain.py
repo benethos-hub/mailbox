@@ -35,15 +35,9 @@ from ..domain.mailbox import (
     SendControl,
 )
 from ..domain.rights import Access, connection_of
+from ..domain.settings import LiveSettings, SecretProbe, SettingsView
 from ..domain.sync import SyncService, SyncWorker
-from ..domain.system import (
-    LiveSettings,
-    RecoveryKey,
-    SecretProbe,
-    ServiceLog,
-    SettingsView,
-    StatusService,
-)
+from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
     AttachUrlService,
     ConnectionService,

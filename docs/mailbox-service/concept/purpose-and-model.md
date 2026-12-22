@@ -43,7 +43,7 @@ REST client can do too.
       │  who is calling (token or session) → the domain
  domain/       BUSINESS LOGIC ─ no HTTP, one package per area
    rights · auth · users · accounts · discovery · mailbox
-   sync · changes · webhooks · system · activity
+   sync · changes · webhooks · settings · system · activity
       │
  data/         DATA ─ decides nothing, one package per kind
    models/     provider-neutral types, one module per subject
@@ -69,7 +69,8 @@ a lower line, through their `__init__.py`:
 
 ```
  system                      status, recovery key, log page
- mailbox · users · webhooks  mail and sending, users, posts to webhooks
+ mailbox · settings · users  mail and sending, the settings that apply,
+   · webhooks                users, posts to webhooks
  sync                        stable message ids, the sync pass, IDLE
  accounts · connect          accounts, their live adapter, OAuth,
                              connected apps

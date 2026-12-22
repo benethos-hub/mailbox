@@ -17,7 +17,8 @@ from ..domain.auth import AuthService
 from ..domain.connect import ConnectService
 from ..domain.discovery import DiscoveryService
 from ..domain.mailbox import AttachmentLinks, MailboxService
-from ..domain.system import RecoveryKey, ServiceLog, SettingsView, StatusService
+from ..domain.settings import SettingsView
+from ..domain.system import RecoveryKey, ServiceLog, StatusService
 from ..domain.users import (
     AttachUrlService,
     ConnectionService,
